@@ -36,6 +36,11 @@
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { ask, pickDocuments, pickFolder } from '#lib/dialogs.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
+	import type { DescriptionField } from '#lib/bindings/DescriptionField.js';
+	import type { LibraryFetched } from '#lib/bindings/LibraryFetched.js';
+	import type { Volume } from '#lib/bindings/Volume.js';
+	import { describedBy } from '#lib/library.js';
+	import LibraryDialog from './LibraryDialog.svelte';
 
 	let {
 		projectId,
@@ -74,6 +79,8 @@
 	let draftDefaults = $state<Draft>({});
 	let naming = $state<null | { id: string | null; name: string }>(null);
 	let attaching = $state(false);
+	/** Add from a library's address is open. */
+	let fromLibrary = $state(false);
 	let exporting = $state(false);
 	let saving = $state(false);
 	let adding = $state(false);
@@ -206,6 +213,24 @@
 		} catch (e) {
 			action.fail(e);
 		}
+	}
+
+	/** A library's volume, fetched and made one document (#286), added to the project, its
+	 * description filled with the manifest's values the researcher ticked, where the document
+	 * leaves a part empty. */
+	async function addFetched(fetched: LibraryFetched, volume: Volume, ticked: DescriptionField[]) {
+		fromLibrary = false;
+		const document = fetched.document;
+		if (!document) return;
+		await action.run(async () => {
+			const [id] = await api.addDocuments(projectId, [document.source], collectionId ?? null);
+			if (id && ticked.length > 0) {
+				const held = (await api.documentDetail(projectId, id)).document.source_description;
+				await api.describeDocument(projectId, id, describedBy(volume.offered, ticked, held));
+			}
+			toast(m.library.added(document.source.pages?.length ?? 0));
+			await load();
+		});
 	}
 
 	async function addFolder() {
@@ -366,6 +391,14 @@
 					<button class="btn sm" disabled={adding} onclick={addFolder}>
 						<Icon name="folder" size={14} />{m.projects.addFolder}
 					</button>
+					<button
+						class="btn sm"
+						disabled={adding}
+						title={m.library.openHint}
+						onclick={() => (fromLibrary = true)}
+					>
+						<Icon name="download" size={14} />{m.library.open}
+					</button>
 					<button class="btn sm" onclick={() => (attaching = true)}>
 						<Icon name="link" size={14} />{m.projects.attachJob}
 					</button>
@@ -401,6 +434,14 @@
 
 {#if saving}
 	<SaveProjectDialog {projectId} onclose={() => (saving = false)} />
+{/if}
+
+{#if fromLibrary}
+	<LibraryDialog
+		describe
+		onclose={() => (fromLibrary = false)}
+		ondone={(fetched, volume, ticked) => void addFetched(fetched, volume, ticked)}
+	/>
 {/if}
 
 {#if attaching && view}

@@ -15,6 +15,7 @@
 	import { pickFolder } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 	import { app } from '#lib/state.svelte.js';
+	import { fromLibrary } from '#lib/library.js';
 
 	let {
 		sample = $bindable(),
@@ -56,6 +57,9 @@
 	/** A translation of text without times: its subtitles are not offered, and the hint says
 	 * why. */
 	const untimed = $derived(task === 'translation' && !keepsTimes(rule, sources));
+	/** Pages fetched from a library lie in the data folder: a folder must be chosen, as for a
+	 * video. */
+	const fetched = $derived(mode !== 'youtube' && sources.some(fromLibrary));
 
 	async function chooseDestination() {
 		const folder = await pickFolder();
@@ -108,8 +112,9 @@
 			<p class="muted">{m.newJob.subtitlesNeedTimes}</p>
 		{/if}
 	</fieldset>
-	{#if mode === 'youtube'}
-		<!-- A video has no folder of its own, so a folder must be chosen. -->
+	{#if mode === 'youtube' || fetched}
+		<!-- A video, or pages fetched from a library, have no folder of their own to write beside,
+		     so a folder must be chosen. -->
 		<div class="row wrap">
 			<span class="label">{m.newJob.saveIn}</span>
 			{#if destination.kind === 'folder'}
@@ -120,7 +125,7 @@
 			</button>
 		</div>
 		{#if destination.kind !== 'folder' && hasSources}
-			<p class="notice">{m.newJob.linkFolder}</p>
+			<p class="notice">{fetched ? m.newJob.libraryFolder : m.newJob.linkFolder}</p>
 		{/if}
 	{:else}
 		<div class="row wrap">

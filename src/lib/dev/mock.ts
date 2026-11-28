@@ -32,6 +32,7 @@ import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
 import { photoCommand, READING_ROOM, READING_ROOM_PHOTOS } from './mockPhotos.js';
+import { libraryCommand } from './mockLibrary.js';
 import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
 import { diagnosticsCommand } from './mockDiagnostics.js';
@@ -174,6 +175,8 @@ export function installMock(): void {
 		if (jobAnswer !== undefined) return jobAnswer;
 		const photoAnswer = photoCommand(cmd, a);
 		if (photoAnswer !== undefined) return photoAnswer;
+		const libraryAnswer = libraryCommand(cmd, a);
+		if (libraryAnswer !== undefined) return libraryAnswer;
 		switch (cmd) {
 			case 'app_info':
 				return {
