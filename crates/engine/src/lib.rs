@@ -19,7 +19,9 @@ mod control;
 mod document;
 mod error;
 mod estimate;
+mod gate;
 mod group;
+mod held;
 mod kept;
 mod later;
 mod length;
@@ -173,6 +175,12 @@ pub struct Engine {
     /// The last region cut from a page, by what it was cut from: the estimate cuts it, and the
     /// request that follows sends the same picture without cutting it again.
     pub(crate) region_cut: Mutex<Option<(String, kalamu_core::PreparedInput)>>,
+    /// Each provider's pace, shared by every call to it ([`gate`]).
+    pub(crate) gates: Mutex<gate::Gates>,
+    /// Jobs Kalamu paused itself, by id, with why ([`held`]).
+    pub(crate) holds: Mutex<HashMap<JobId, held::Held>>,
+    /// Work running at once, which needs the computer awake.
+    pub(crate) awake: tokio::sync::watch::Sender<u32>,
 }
 
 impl Engine {
@@ -203,6 +211,9 @@ impl Engine {
             passages: Mutex::default(),
             region_readings: Mutex::default(),
             region_cut: Mutex::default(),
+            gates: Mutex::default(),
+            holds: Mutex::default(),
+            awake: tokio::sync::watch::channel(0).0,
         })
     }
 
@@ -275,8 +286,13 @@ impl Engine {
             .ok_or_else(|| EngineError::UnknownProvider(id.to_string()))
     }
 
+    /// Every job, each Kalamu paused itself with why.
     pub fn jobs(&self) -> Result<Vec<JobSummary>, EngineError> {
-        Ok(self.store.list_jobs()?)
+        let mut jobs = self.store.list_jobs()?;
+        for job in &mut jobs {
+            job.hold = self.hold_of(job.id);
+        }
+        Ok(jobs)
     }
 
     /// The jobs whose record this version cannot read, left out of [`Engine::jobs`].
@@ -312,6 +328,7 @@ impl Engine {
     pub fn delete_jobs(&self, ids: &[JobId]) -> Result<(), EngineError> {
         for &id in ids {
             self.cancel(id);
+            self.release_hold(id);
         }
         Ok(self.store.delete_jobs(ids)?)
     }

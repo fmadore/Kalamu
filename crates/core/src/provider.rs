@@ -69,6 +69,11 @@ impl StopSignal {
     pub fn is_stopped(&self) -> bool {
         self.0.load(Ordering::Relaxed)
     }
+
+    /// Whether `other` is this very signal (a clone of it), not merely one in the same state.
+    pub fn same(&self, other: &StopSignal) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
 }
 
 /// One piece converted to a form the provider accepts.
@@ -142,6 +147,14 @@ pub enum ProviderError {
     },
     #[error("Temporary problem reaching the provider: {0}")]
     Transient(String),
+    /// No connection could be made: the request never reached the provider, so nothing was
+    /// billed. Several in a row pause the job until a request passes again.
+    #[error("The provider could not be reached: {0}")]
+    Unreachable(String),
+    /// A proxy or a firewall between this computer and the provider answered in its place: the
+    /// key was not checked, and every further call would be stopped the same way.
+    #[error("{0}")]
+    Proxy(String),
     /// A filter or the model declined. `usage` is what the provider reported consuming before
     /// it stopped, when it did, which the engine adds to the job's cost.
     #[error("The provider refused to return this text: {reason}")]
@@ -202,6 +215,8 @@ impl ProviderError {
             Self::QuotaExhausted(_) => "provider.quota",
             Self::RateLimited { .. } => "provider.rate_limited",
             Self::Transient(_) => "provider.transient",
+            Self::Unreachable(_) => "provider.unreachable",
+            Self::Proxy(_) => "provider.proxy",
             Self::Blocked { .. } => "provider.blocked",
             Self::InvalidRequest(_) => "provider.invalid_request",
             Self::Unsupported(_) => "provider.unsupported",
@@ -221,7 +236,10 @@ impl ProviderError {
     pub fn is_retryable(&self) -> bool {
         matches!(
             self,
-            Self::RateLimited { .. } | Self::Transient(_) | Self::InvalidAnswer { .. }
+            Self::RateLimited { .. }
+                | Self::Transient(_)
+                | Self::Unreachable(_)
+                | Self::InvalidAnswer { .. }
         )
     }
 
@@ -257,7 +275,7 @@ impl ProviderError {
     pub fn is_fatal_for_job(&self) -> bool {
         matches!(
             self,
-            Self::Auth(_) | Self::QuotaExhausted(_) | Self::NotInstalled(_)
+            Self::Auth(_) | Self::QuotaExhausted(_) | Self::NotInstalled(_) | Self::Proxy(_)
         )
     }
 }

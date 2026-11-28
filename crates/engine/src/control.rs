@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use kalamu_core::ahead;
 use kalamu_core::{
-    JobId, JobStatus, PieceStatus, ProgressEvent, ProviderId, RunId, StopSignal, Timestamp,
+    JobHold, JobId, JobStatus, PieceStatus, ProgressEvent, ProviderId, RunId, StopSignal, Timestamp,
 };
 
 use crate::{Engine, EngineError};
@@ -18,6 +18,8 @@ pub(crate) struct Control {
     pub pause: bool,
     pub cancel: bool,
     pub stop: StopSignal,
+    /// Why Kalamu paused the job itself, when it did ([`Engine::hold_job`]).
+    pub hold: Option<JobHold>,
 }
 
 /// Locks `mutex`, carrying on if a thread panicked while holding it, as every lock in the
@@ -35,8 +37,11 @@ impl Engine {
     }
 
     /// Stops after the pieces in flight; everything finished is kept and the job can resume.
+    /// A job Kalamu paused itself and would resume on its own stays paused instead, until the
+    /// researcher starts it.
     pub fn pause(&self, id: JobId) {
-        if let Some(control) = self.control(id) {
+        self.release_hold(id);
+        if let Some(control) = self.running_control(id) {
             let mut control = lock(&control);
             control.pause = true;
             control.stop.stop();
@@ -44,14 +49,15 @@ impl Engine {
     }
 
     pub fn cancel(&self, id: JobId) {
-        if let Some(control) = self.control(id) {
+        self.release_hold(id);
+        if let Some(control) = self.running_control(id) {
             let mut control = lock(&control);
             control.cancel = true;
             control.stop.stop();
         }
     }
 
-    fn control(&self, id: JobId) -> Option<Arc<Mutex<Control>>> {
+    pub(crate) fn running_control(&self, id: JobId) -> Option<Arc<Mutex<Control>>> {
         self.running.lock().ok()?.get(&id).cloned()
     }
 
@@ -96,8 +102,11 @@ impl Engine {
             }
             running.insert(id, control.clone());
         }
+        // Started by the researcher or by Kalamu once the connection came back: no longer
+        // waiting for it.
+        self.release_hold(id);
         let engine = self.clone();
-        let work = work(self.clone(), control);
+        let work = work(self.clone(), control.clone());
         tokio::spawn(async move {
             let status = work.await;
             let status = status.unwrap_or_else(|e| {
@@ -106,6 +115,13 @@ impl Engine {
             });
             let _ = engine.store.set_job_status(id, status);
             lock(&engine.running).remove(&id);
+            // Paused by Kalamu: said why, and watched for the moment it can go on.
+            let hold = lock(&control).hold.take();
+            if let Some(hold) = hold
+                && status == JobStatus::Paused
+            {
+                engine.keep_held(id, hold);
+            }
             engine.emit(ProgressEvent::JobFinished { job_id: id, status });
             engine.job_ended(id, then_start);
         });

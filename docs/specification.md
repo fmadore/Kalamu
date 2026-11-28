@@ -479,8 +479,34 @@ paying twice.
   meanwhile, is finished at the next launch. A deleting that fails never touches the job: it
   is tried again at later launches, five times, then left and recorded as left
   ([decision](decisions/2026-11-15-records-regions-batch-files.md)).
-- **Failures are retried, then reported.** Rate limits, network errors and answers that break
-  an analysis's fields are retried with increasing delays; an answer refused for breaking its
+- **A provider's limits hold for all its calls.** Everything sent to one provider (every
+  job's pieces, a passage asked about or a region read again from the review, the search by
+  meaning's calls) goes at one pace. A wait the provider states holds all of them, not only
+  the call refused; a refusal for the rate or an overload widens the spacing between calls,
+  and each call that passes narrows it again. A refusal for the rate is waited out without
+  counting as an attempt, for up to a quarter of an hour per piece. A limit of requests a
+  minute can be set for each cloud provider in Settings › API keys › *More choices*, for an
+  account whose tier allows few. A server of the researcher's own is one provider per server.
+  Batches are not paced: their limits are the batch service's own
+  ([decision](decisions/2026-11-28-a-providers-limits-and-a-lost-connection.md)).
+- **A lost connection pauses the job.** A call that could not connect never reached the
+  provider and was not billed: it is tried again without counting as an attempt. Three in a
+  row to one provider pause the job, its pieces in flight back to pending, and the job says
+  why ("Paused by Kalamu"). It resumes on its own once a request to the provider passes again
+  (another call's, or a request for the list of models, asked after 15 seconds, then less
+  often, at most every two minutes), or when the researcher resumes it; pausing it keeps it
+  paused. A job waiting for a batch is not paused: a poll that cannot connect is asked again
+  and never counts towards giving the batch up. A connection gone silent mid-call is found by
+  TCP keep-alive within about a minute, while a slow model may think for minutes. While a job
+  runs at once, the computer is kept from sleeping (a power request on Windows, an assertion
+  on a Mac); a job waiting for a batch keeps nothing awake.
+- **A proxy's answer is the proxy's.** A refusal from a proxy or a firewall in the provider's
+  place (a 407, headers that name a proxy, or a 401 or 403 written as a web page for a
+  provider that answers in JSON, or a proxy's tunnel that would not open) is said to be the
+  proxy's and names the provider not reached; it stops the job as a refused key does, but is
+  not called one. The system's proxy is followed; no proxy is set in Kalamu yet.
+- **Failures are retried, then reported.** Network errors and answers that break an
+  analysis's fields are retried with increasing delays; an answer refused for breaking its
   fields was billed all the same, so it counts in the job's cost and `provenance.json` lists
   it apart. A piece that still fails is marked
   as failed with a readable reason, the rest of the queue continues, and failed pieces can be

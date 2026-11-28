@@ -2228,6 +2228,9 @@ export const fr: Messages = {
 		interruptedNotice:
 			'Ce traitement s’est arrêté avant la fin, à la fermeture de l’application ou parce qu’une clé a cessé de fonctionner. Les segments terminés sont enregistrés : la reprise continue là où il s’était arrêté, et rien n’est envoyé ni payé deux fois.',
 		pausedNotice: 'En pause. Reprenez pour continuer là où il s’était arrêté.',
+		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
+		unreachableNotice: (provider: string) =>
+			`Mis en pause par Kalamu : ${provider} n’a pas pu être joint, donc plus rien n’a été envoyé. Le traitement reprend de lui-même dès que ${provider} répond de nouveau ; Reprendre essaie tout de suite. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
 		waitingNotice: (n: number, due: string) =>
 			`${n === 1 ? '1 segment est' : `${n} segments sont`} au service de traitement par lots du fournisseur, avec une réponse au plus tard le ${due}. Kalamu peut être fermé entre-temps : il récupère les réponses à sa prochaine ouverture.`,
 		heldNotice: (n: number) =>
@@ -2818,6 +2821,11 @@ export const fr: Messages = {
 		remove: 'Retirer',
 		getKey: 'Obtenir une clé',
 		testOk: (n: number) => `La clé fonctionne : ${n} modèles disponibles`,
+		more: 'Plus de choix',
+		perMinute: 'Requêtes par minute, au plus',
+		perMinuteNone: 'Sans limite',
+		perMinuteHint:
+			'Pour un compte dont l’offre permet peu de requêtes par minute. Laissé vide, Kalamu envoie aussi vite que le fournisseur répond, et ralentit de lui-même pour tous les traitements quand le fournisseur le demande.',
 		offlineTitle: 'Travailler hors ligne',
 		whisperTitle: 'Transcription avec Whisper',
 		tesseractTitle: 'Extraction de texte avec Tesseract',
@@ -2885,7 +2893,7 @@ export const fr: Messages = {
 		jobsTitle: 'Traitement',
 		concurrency: 'Pages envoyées simultanément',
 		concurrencyHint:
-			'Prend effet à la prochaine ouverture de Kalamu. Réduisez-le si un fournisseur demande à Kalamu de ralentir.',
+			'Prend effet à la prochaine ouverture de Kalamu. Quand un fournisseur demande à Kalamu de ralentir, tous les traitements le font d’eux-mêmes ; une limite par minute peut être fixée pour chaque fournisseur sous Clés d’API.',
 		catalogTitle: 'Modèles',
 		catalogUpdated: (date: string) => `Liste des modèles du ${date}`,
 		catalogRefresh: 'Chercher une liste de modèles à jour',
@@ -3679,6 +3687,10 @@ export const fr: Messages = {
 		'provider.rate_limited':
 			'Le fournisseur a demandé à Kalamu de ralentir ; la page sera relancée.',
 		'provider.transient': 'Le fournisseur n’a pas pu être joint.',
+		'provider.unreachable':
+			'Kalamu n’a pas pu se connecter au fournisseur. Vérifiez la connexion à internet ; un traitement se met en pause et reprend de lui-même dès que la connexion revient.',
+		'provider.proxy':
+			'Un proxy ou un pare-feu de ce réseau a répondu à la place du fournisseur : le fournisseur n’a pas été joint et la clé d’API n’a pas été vérifiée. Adressez-vous aux administrateurs du réseau, ou connectez-vous par un autre réseau.',
 		'provider.blocked': 'Le fournisseur a refusé de renvoyer le texte de cette page.',
 		'provider.invalid_request': 'Le fournisseur a rejeté la requête.',
 		'provider.other': 'Le fournisseur a envoyé une réponse inattendue.',

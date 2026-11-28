@@ -278,7 +278,7 @@ async fn a_model_gone_from_the_server_and_a_server_that_does_not_answer_are_name
         .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
         .await
         .err();
-    let Some(ProviderError::Transient(message)) = &err else {
+    let Some(ProviderError::Unreachable(message)) = &err else {
         panic!("{err:?}");
     };
     assert!(

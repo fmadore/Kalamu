@@ -119,6 +119,12 @@ impl Engine {
                         outcome.waiting = true;
                         return Ok(outcome);
                     }
+                    // No connection: the batch is with the provider and loses nothing by
+                    // waiting, however long the computer is offline, so this poll does not
+                    // count towards giving it up, nor pauses the job.
+                    Err(ProviderError::Unreachable(reason)) => {
+                        tracing::info!(batch = %remote, %reason, "batch not asked: no connection");
+                    }
                     Err(err) => {
                         let failures = unreadable.entry(batch.id.clone()).or_default();
                         *failures += 1;

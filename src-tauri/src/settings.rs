@@ -1,6 +1,7 @@
 //! User preferences, stored by Rust in the app data folder (not the WebView's `localStorage`),
 //! so the engine and the interface read the same values.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{ExportFormat, ExportOptions, LanguageCode, OutputDestination, ProviderId};
@@ -35,6 +36,10 @@ pub struct Settings {
     /// Offline OCR models read on the graphics processor when Kalamu finds one it can use
     /// (Windows, through Vulkan); off, they read on the processor.
     pub ocr_graphics_processor: bool,
+    /// The most requests a minute each cloud provider is sent, set under *More choices* for
+    /// an account whose tier allows few; a provider left out is sent as fast as it answers.
+    /// Applies at once, to jobs already running too.
+    pub requests_per_minute: BTreeMap<ProviderId, u32>,
 }
 
 impl Default for Settings {
@@ -57,6 +62,7 @@ impl Default for Settings {
             last_folder: None,
             ai_consent: Vec::new(),
             ocr_graphics_processor: true,
+            requests_per_minute: BTreeMap::new(),
         }
     }
 }
@@ -98,7 +104,20 @@ impl Settings {
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         write_json(path, self)
     }
+
+    /// The limits per minute as the engine takes them: those above zero, at most
+    /// [`MOST_PER_MINUTE`].
+    pub fn per_minute(&self) -> std::collections::HashMap<ProviderId, u32> {
+        self.requests_per_minute
+            .iter()
+            .filter(|(_, n)| **n > 0)
+            .map(|(id, n)| (id.clone(), (*n).min(MOST_PER_MINUTE)))
+            .collect()
+    }
 }
+
+/// The most requests a minute that may be set for a provider; more is no limit worth naming.
+pub const MOST_PER_MINUTE: u32 = 10_000;
 
 /// Where a settings file that cannot be read is moved: `settings.json.bad` beside it, or, when an
 /// earlier one is there (`taken`), the first free of `settings.json.2.bad`,
@@ -141,6 +160,26 @@ mod tests {
         };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path), (settings, None));
+    }
+
+    /// A limit of 0 is none, and a limit past the most is the most; settings saved before the
+    /// limits existed read as none.
+    #[test]
+    fn limits_a_minute_reach_the_engine_bounded() {
+        let settings = Settings {
+            requests_per_minute: BTreeMap::from([
+                (ProviderId::new("mistral"), 0),
+                (ProviderId::new("google"), 15),
+                (ProviderId::new("openai"), 99_999),
+            ]),
+            ..Settings::default()
+        };
+        let limits = settings.per_minute();
+        assert_eq!(limits.len(), 2);
+        assert_eq!(limits[&ProviderId::new("google")], 15);
+        assert_eq!(limits[&ProviderId::new("openai")], MOST_PER_MINUTE);
+        let old: Settings = serde_json::from_str(r#"{ "concurrency": 3 }"#).unwrap();
+        assert!(old.per_minute().is_empty());
     }
 
     /// An unreadable file is moved aside rather than overwritten at the next save, and an

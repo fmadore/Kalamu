@@ -70,12 +70,15 @@ ts-rs.workspace = true
 rfd = { version = "0.18.0", default-features = false, features = ["common-controls-v6"] }
 
 [target.'cfg(windows)'.dependencies]
-# The Job Object that ends FFmpeg, llama.cpp and the Whisper helper with the app
+# The Job Object that ends FFmpeg, llama.cpp and the Whisper helper with the app, and the power
+# request that keeps the computer awake while a job runs
 # (`src/platform/windows.rs`). The version the tree already builds, so nothing new is compiled.
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_JobObjects",
+    "Win32_System_Power",
+    "Win32_System_Threading",
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

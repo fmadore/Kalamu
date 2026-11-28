@@ -44,6 +44,8 @@ impl Engine {
                 .map_err(EngineError::NotReady)?;
         }
         let stop = lock(&control).stop.clone();
+        // The computer kept awake while the job sends at once; not while it waits for a batch.
+        let awake = self.stay_awake();
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
         // Set-ups sent as batches; the others, and every set-up of a fast job, go one by one.
@@ -189,9 +191,13 @@ impl Engine {
                 batch_outcome.merge(outcome);
             }
             if batch_outcome.fatal.is_none() {
+                // The provider does the work now: the computer may sleep, and the wait picks
+                // up again when it wakes.
+                drop(awake);
                 let outcome = self.wait_for_batches(&job, &control, &spent).await?;
                 batch_outcome.merge(outcome);
             }
+            let _awake = self.stay_awake();
             let setups: Vec<&Setup> = job
                 .setups
                 .iter()

@@ -228,6 +228,32 @@ pub struct JobSummary {
     /// The workflow it is a step of, by the name the run was started under.
     #[serde(default)]
     pub workflow: Option<String>,
+    /// Why Kalamu paused it itself, while the app that paused it runs; `None` for a job the
+    /// researcher paused, and for every job the store lists (the engine adds it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub hold: Option<JobHold>,
+}
+
+/// Why Kalamu paused a job itself rather than the researcher, which the interface words. The
+/// job is paused as every job is (its pieces pending, nothing lost, resumed by Start); a hold
+/// only says why, and whether Kalamu resumes it on its own.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum JobHold {
+    /// Calls to `provider` failed in a row for want of a connection: the job resumes on its own
+    /// once a request to it passes again.
+    Unreachable { provider: crate::ProviderId },
+}
+
+impl JobHold {
+    /// Whether Kalamu resumes the job on its own once the cause has passed.
+    pub fn resumes_itself(&self) -> bool {
+        match self {
+            Self::Unreachable { .. } => true,
+        }
+    }
 }
 
 /// A job whose stored record this version cannot read (written by a newer version, or

@@ -41,4 +41,10 @@ ai_consent: Array<ProviderId>,
  * Offline OCR models read on the graphics processor when Kalamu finds one it can use
  * (Windows, through Vulkan); off, they read on the processor.
  */
-ocr_graphics_processor: boolean, };
+ocr_graphics_processor: boolean, 
+/**
+ * The most requests a minute each cloud provider is sent, set under *More choices* for
+ * an account whose tier allows few; a provider left out is sent as fast as it answers.
+ * Applies at once, to jobs already running too.
+ */
+requests_per_minute: { [key in ProviderId]?: number }, };
