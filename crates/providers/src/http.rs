@@ -1010,6 +1010,9 @@ mod tests {
         let url = format!("http://{closed}/v1/models");
         let client = Client::builder().no_proxy().build().unwrap_or_default();
         let err = send_text(client.get(url)).await.err();
-        assert!(matches!(err, Some(ProviderError::Unreachable(_))), "{err:?}");
+        assert!(
+            matches!(err, Some(ProviderError::Unreachable(_))),
+            "{err:?}"
+        );
     }
 }
