@@ -107,6 +107,9 @@ import type { PrunedResults } from './bindings/PrunedResults.js';
 import type { UnusedResults } from './bindings/UnusedResults.js';
 import type { Release } from './bindings/Release.js';
 import type { DatabaseCopies } from './bindings/DatabaseCopies.js';
+import type { MoveCheck } from './bindings/MoveCheck.js';
+import type { MoveProgress } from './bindings/MoveProgress.js';
+import type { StorageReport } from './bindings/StorageReport.js';
 import type { Settings } from './bindings/Settings.js';
 import type { TagRenamed } from './bindings/TagRenamed.js';
 import type { Task } from './bindings/Task.js';
@@ -169,6 +172,19 @@ export const api = {
 	databaseCopies: () => invoke<DatabaseCopies>('database_copies'),
 	/** Opens a copy in place of the job database: Kalamu restarts, the database set aside. */
 	openDatabaseCopy: (name: string) => invoke<void>('open_database_copy', { name }),
+	/** The data folder, what each part takes, and where a move stands (measured off the window's
+	 * thread). */
+	storageReport: () => invoke<StorageReport>('storage_report'),
+	/** Removes the copies of recordings converted for listening; the bytes freed. */
+	clearListeningCopies: () => invoke<number>('clear_listening_copies'),
+	/** What moving the data folder into `folder` would copy, or why it is refused. */
+	checkDataMove: (folder: string) => invoke<MoveCheck>('check_data_move', { folder }),
+	/** Starts the copy of a move; its progress arrives as `storage-move`. */
+	moveDataFolder: (folder: string) => invoke<void>('move_data_folder', { folder }),
+	/** Stops the copy under way, or forgets a move waiting for the restart. */
+	cancelDataMove: () => invoke<void>('cancel_data_move'),
+	/** Restarts Kalamu to finish a move whose copy waits; refused while a job runs. */
+	restartToMove: () => invoke<void>('restart_to_move'),
 	keyStatus: () => invoke<KeyStatus[]>('key_status'),
 	setApiKey: (provider: string, key: string) => invoke<void>('set_api_key', { provider, key }),
 	clearApiKey: (provider: string) => invoke<void>('clear_api_key', { provider }),
@@ -584,7 +600,9 @@ export const on = {
 	projectFileProgress: (handler: (event: ProjectFileProgress) => void) =>
 		listen('project-file-progress', handler),
 	/** The job database's check after launch has run: read its copies again. */
-	databaseChecked: (handler: () => void) => listen<null>('database-checked', handler)
+	databaseChecked: (handler: () => void) => listen<null>('database-checked', handler),
+	/** How far a move of the data folder has copied, and how it ended. */
+	storageMove: (handler: (event: MoveProgress) => void) => listen('storage-move', handler)
 };
 
 export async function revealInFolder(path: string): Promise<void> {

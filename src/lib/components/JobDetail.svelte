@@ -306,6 +306,13 @@
 				app.catalog ? providerNameOf(app.catalog, summary.hold.provider) : summary.hold.provider
 			)}
 		</p>
+	{:else if stopped && summary.hold?.kind === 'disk_full'}
+		<p class="banner" role="status">
+			{m.jobs.diskFullNotice(
+				summary.hold.folder ?? null,
+				summary.hold.free_bytes == null ? null : m.settings.size(summary.hold.free_bytes)
+			)}
+		</p>
 	{:else if stopped}
 		<p class="banner" role="status">
 			{summary.status === 'paused' ? m.jobs.pausedNotice : m.jobs.interruptedNotice}
