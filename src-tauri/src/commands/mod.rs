@@ -7,6 +7,7 @@ pub mod dictionary;
 pub mod interface_errors;
 pub mod jobs;
 pub mod keys;
+pub mod library;
 pub mod meaning;
 pub mod offline;
 pub mod passage;

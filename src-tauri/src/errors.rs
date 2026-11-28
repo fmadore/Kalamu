@@ -102,6 +102,14 @@ impl From<WorkflowError> for AppError {
     }
 }
 
+/// A library's address or page that could not be read: the sentence says why, the detail
+/// gives the server's status where there is one.
+impl From<kalamu_iiif::IiifError> for AppError {
+    fn from(e: kalamu_iiif::IiifError) -> Self {
+        Self::new(e.code(), e)
+    }
+}
+
 /// An address the researcher typed for a server, refused: the sentence says why.
 impl From<kalamu_core::address::AddressError> for AppError {
     fn from(e: kalamu_core::address::AddressError) -> Self {

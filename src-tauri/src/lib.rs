@@ -49,6 +49,9 @@ pub const CATALOG_CHANGED_EVENT: &str = "catalog-changed";
 /// Name of the event carrying [`kalamu_core::ProjectFileProgress`]: how far a project file is
 /// written or opened, in bytes of the files it carries.
 pub const PROJECT_FILE_PROGRESS_EVENT: &str = "project-file-progress";
+/// Name of the event carrying [`kalamu_iiif::FetchProgress`]: how many pages of a library's
+/// volume are fetched, after each page.
+pub const LIBRARY_PROGRESS_EVENT: &str = "library-progress";
 
 /// The data folder each system keeps (`platform`); in the test build, the one its run names,
 /// with nothing of a researcher's read or moved.
@@ -185,6 +188,10 @@ pub fn run() {
             commands::jobs::image_document,
             commands::jobs::check_photos,
             commands::jobs::stop_photo_checks,
+            commands::library::read_library_address,
+            commands::library::library_thumbnail,
+            commands::library::fetch_library_pages,
+            commands::library::stop_library_fetch,
             commands::jobs::inspect_links,
             commands::jobs::estimate_cost,
             commands::jobs::create_job,
