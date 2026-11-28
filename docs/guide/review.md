@@ -25,6 +25,13 @@ player for a recording. The text is on the right.
 
 Every shortcut is listed in the **Glossary**, under *Keyboard*, written for your system.
 
+**Larger text.** <kbd>Ctrl</kbd> <kbd>+</kbd> and <kbd>Ctrl</kbd> <kbd>−</kbd> (<kbd>⌘</kbd>
+<kbd>+</kbd> and <kbd>⌘</kbd> <kbd>−</kbd> on a Mac) make the whole interface larger or smaller,
+from 80% to 150%, and <kbd>Ctrl</kbd> <kbd>0</kbd> goes back to 100%; in the review of a scan
+these keys zoom the scan instead. The text you check has a size of its own, on top of that one:
+**Settings › General › Text size**, *Size of the text being read*. Both are remembered on this
+computer. Nothing is sent and nothing costs anything.
+
 ## Correct the text
 
 Edit the text directly in place, then press **Save correction** (<kbd>Ctrl</kbd> <kbd>Enter</kbd>,

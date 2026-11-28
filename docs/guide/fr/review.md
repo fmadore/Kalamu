@@ -28,6 +28,13 @@ sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
 Tous les raccourcis sont listés dans le **Glossaire**, sous *Clavier*, tels qu’ils s’écrivent
 sur votre système.
 
+**Un texte plus grand.** <kbd>Ctrl</kbd> <kbd>+</kbd> et <kbd>Ctrl</kbd> <kbd>−</kbd>
+(<kbd>⌘</kbd> <kbd>+</kbd> et <kbd>⌘</kbd> <kbd>−</kbd> sur un Mac) agrandissent ou réduisent
+toute l’interface, de 80 % à 150 %, et <kbd>Ctrl</kbd> <kbd>0</kbd> revient à 100 % ; en relecture
+d’un scan, ces touches agrandissent ou réduisent plutôt le scan. Le texte que vous vérifiez a sa
+propre taille, en plus de celle-ci : **Paramètres › Général › Taille du texte**, *Taille du texte
+relu*. Les deux sont gardées sur cet ordinateur. Rien n’est envoyé et rien ne coûte.
+
 ## Corriger le texte
 
 Corrigez le texte directement, puis cliquez sur **Enregistrer la correction** (<kbd>Ctrl</kbd> <kbd>Entrée</kbd>,

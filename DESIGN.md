@@ -314,6 +314,9 @@ A warm graphite palette of paper greys and one ink, with two marker colours whos
 - **Status**: ok-green (#1f7a4d), warn-amber (#d97f00), danger-red (#b42318), each with a darker text tone and a pale wash. Used as coloured text on a wash, a 6px dot, or a thin bar; never as a filled button. Danger text reads at 7.0:1 or more on every surface and on its wash, in both themes (danger-red itself 5.6:1 or more). Red is as dark as the hand's blue (1.1 to 1.3:1 between them in both themes), and in dark mode no darker than the highlighter (1.1 to 1.4:1), so a failure is never told by its hue: it is always said in words ("Failed", a sentence), a correction is an underline or the "Corrected" chip, a difference is a filled mark, and red never sits on the highlighter.
 - **Speakers**: speaker 1 teal (#0f8a7e; #5cc8bc in dark) and speaker 2 amber (#d97f00), each as a tag of dark text on a pale wash, told apart by lightness as well as hue. Neither is blue, which belongs to the researcher's hand.
 
+### Contrast themes
+In Windows' contrast themes (forced colours) the system repaints every ground and drops every shadow, so a mark carried by a tint or a lift would vanish. Each keeps a second sign, drawn in the theme's system colours: the differences filled in **Highlight** with a CanvasText ring when pointed at or open, and the legend's key the same; a correction keeps its underline; chips take a 1px edge and their dot in CanvasText, the word beside it saying the state; progress and tally bars an edge and a CanvasText fill (failures striped); the speakers' tags an edge; the tier mark's bars outlined, those reached filled; and whatever is current or pressed (`aria-current`, `aria-pressed`: the sidebar row, the page tile, a turned-on view) a 2px inner ring in Highlight. Words found by a search take Highlight, the one gone to CanvasText.
+
 ### Named Rules
 **The Black Button Rule.** Graphite ink is the only button fill. Each work area has at most one primary button, and it shows its keyboard shortcut (Ctrl N for New job, Ctrl Enter for Start and Mark reviewed). The sidebar's New job button is the shell's standing action and does not count against a screen.
 
@@ -337,7 +340,7 @@ A warm graphite palette of paper greys and one ink, with two marker colours whos
 - **Body** (Instrument Sans 400, 1rem, 1.45): all interface text. Paragraphs in a sheet keep a 75ch measure.
 - **Label** (Instrument Sans 500, 0.9375rem): buttons, field labels, list items, inputs.
 - **Caption** (Instrument Sans 500, 0.875rem): chips, metadata, hints, sidebar group heads, the page strip.
-- **Reading** (Source Serif 4 400, 1.1875rem, 1.7): the text being checked and the correction editor, as wide as their pane. Rises to 1.3125rem in windows 1680px and wider.
+- **Reading** (Source Serif 4 400, 1.1875rem, 1.7): the text being checked and the correction editor, as wide as their pane. Rises to 1.3125rem in windows 1680px and wider. Times the researcher's own size for it (85% to 175%, Settings › General › Text size), on top of the interface's.
 - **Reading small** (Source Serif 4 400, 1.125rem, 1.55 to 1.65): readings in the readings card, analysis answers, text previews in a job.
 - **Machine** (IBM Plex Mono 400, 0.92em of its context): file names, model and set-up labels, times, costs, counts, page numbers, output paths, the prompt editor.
 - **Machine mark** (IBM Plex Mono, 0.75rem): keyboard shortcuts, step numbers (01, 02), marginal line numbers, sigla, sidebar counts. The smallest size in the system.
@@ -383,10 +386,12 @@ Spacing follows a 4px-based scale (0.25, 0.5, 0.75, 1, 1.5, 2, 3rem). Controls a
 
 **Responsive range:**
 - **1100px and narrower**: New job's summary leaves the side and becomes a sticky footer with the figure and Start, lifted by a soft upward shadow.
-- **1000px and narrower**: every review stacks the source above the text (source 16rem to 42vh), and the compared text below both; the splitters hide. In a short window the source gives way first and the text keeps at least 16rem; when even that does not fit, the work area scrolls above the page strip. Prompts stacks its list above the editor.
+- **1000px and narrower**: every review stacks the source above the text (source 16rem to 42vh), and the compared text below both; the splitters hide. In a short window the source gives way first and the text keeps at least 16rem; when even that does not fit, the work area scrolls above the page strip, and when the work area itself would have less than 12rem (a small window at the largest text size) the whole review scrolls, its masthead, a step's banner and the page strip keeping their height. Prompts stacks its list above the editor.
 - **820px and narrower**: masthead and sheet padding tighten to 1rem; the review tally hides.
 - **760px and narrower**: the sidebar sits above the work, folded to one row whatever was chosen in a wide window (its button or Ctrl B unfolds it to a scrolling column of at most 38vh); joined choice strips become one column. Checked down to 640 × 560, with nothing scrolling sideways.
 - **1680px and wider**: reading text rises to 1.3125rem.
+
+**Text size.** The whole interface is sized by the webview's zoom, 80% to 150% (Ctrl or ⌘ with + and −, 0 for 100%, or Settings › General › Text size), so a larger size reaches the narrower layouts above as a narrower window would: at 150% the smallest window, 640 × 560, lays out as 427 × 373, and every screen is checked there with nothing scrolling sideways and the masthead's buttons inside the window (a wide table, such as a document's results, scrolls in its own frame). A field is as wide as its box, never as wide as its select's longest choice. A change made by a key is said in the toast ("Interface size: 110%").
 
 At no width does a view scroll sideways: grids, tables, rows and diagrams fit the width there is.
 

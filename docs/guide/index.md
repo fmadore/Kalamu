@@ -93,7 +93,7 @@ The sidebar on the left holds everything:
 | **Workflows** | Several steps run one after another: read the text, check it, then analyse it. |
 | **Jobs** | Every job you ran, to search, sort, rename or delete. |
 | **Prompts** | The instructions models are given: the ones Kalamu ships and your own. |
-| **Settings** | API keys, offline models, other servers, language and theme. |
+| **Settings** | API keys, offline models, other servers, language, theme and text size. |
 | **Glossary** | Plain explanations of the words these tools use, from OCR to hallucination. |
 
 Under these, the sidebar lists your jobs: running, unfinished, waiting for you to check, and
