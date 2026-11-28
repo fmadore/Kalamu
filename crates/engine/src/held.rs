@@ -58,6 +58,8 @@ impl Engine {
             JobHold::Unreachable { provider } => {
                 self.watch_connection(id, provider.clone(), watch.clone());
             }
+            // The researcher frees space and starts the job again: nothing to watch.
+            JobHold::DiskFull { .. } => {}
         }
         let old = lock(&self.holds).insert(id, Held { hold, watch });
         if let Some(old) = old {

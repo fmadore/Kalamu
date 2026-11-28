@@ -31,6 +31,7 @@ impl SqliteStore {
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
+        forget_deleted(&conn)?;
         migrate_telling(&conn)?;
         Ok(Self {
             conn: Mutex::new(conn),
@@ -63,6 +64,18 @@ impl SqliteStore {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
+}
+
+/// What is deleted is overwritten with zeros as it is deleted (`secure_delete`), rather than
+/// left in the file's free pages until a `VACUUM`: an interview deleted on a promise is gone
+/// from the file once the write-ahead log is folded back into it, which SQLite does every
+/// thousand pages and at closing. Measured on a database of 300 MB, deleting a job of 200 pages
+/// takes about 40 ms instead of 10, and a tenth of the database 150 ms instead of 15
+/// ([decision](../../../docs/decisions/2026-11-28-storage.md)). `FAST` was measured too: it
+/// leaves a long text's overflow pages, most of it, in the file. The job database, the search
+/// index and the vectors, which all hold the documents' text, are opened so.
+pub(crate) fn forget_deleted(conn: &Connection) -> rusqlite::Result<()> {
+    conn.pragma_update(None, "secure_delete", "ON")
 }
 
 /// Brings a database's schema up to date, one migration at a time; a project file's too, on
@@ -135,8 +148,30 @@ fn schema_known(applied: i64, known: usize) -> Result<usize, StoreError> {
     Ok(applied)
 }
 
+/// SQLite's error as the store says it: a full disk told by SQLite's own code (`SQLITE_FULL`),
+/// or by the system's when SQLite passes an I/O error on, so the engine pauses the job rather
+/// than failing it; anything else in SQLite's words.
 fn db(err: rusqlite::Error) -> StoreError {
+    if disk_full(&err) {
+        return StoreError::Full;
+    }
     StoreError::Database(err.to_string())
+}
+
+/// Whether SQLite says the disk is full.
+fn disk_full(err: &rusqlite::Error) -> bool {
+    match err {
+        rusqlite::Error::SqliteFailure(e, _) => e.code == rusqlite::ErrorCode::DiskFull,
+        other => kalamu_core::disk::caused_by_full(other),
+    }
+}
+
+/// A file the store writes beside the database, failed: a full disk told by its kind.
+fn io_error(e: std::io::Error) -> StoreError {
+    if kalamu_core::disk::is_full(&e) {
+        return StoreError::Full;
+    }
+    StoreError::Database(e.to_string())
 }
 
 fn corrupt(err: impl std::fmt::Display) -> StoreError {

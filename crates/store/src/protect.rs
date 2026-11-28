@@ -484,6 +484,29 @@ pub(crate) fn damage_of(e: &rusqlite::Error) -> Option<String> {
 /// A connection of its own to an existing database, which it never creates. Not read-only: a
 /// read-only connection cannot open a database in WAL mode whose shared memory file is
 /// missing. Nothing here writes to it.
+/// Writes a whole copy of the SQLite database at `from` to `to` (which must not exist), as the
+/// copies are made: `VACUUM INTO` on a connection of its own, so what the write-ahead log holds
+/// is in it and a write by another connection is never caught half-way; then flushed to the
+/// disk. Moving the data folder copies the job database, the search index and the vectors so,
+/// never byte by byte while one may be open for writing.
+pub fn copy_database(from: &Path, to: &Path) -> Result<(), StoreError> {
+    let conn = connect(from).map_err(crate::db)?;
+    conn.execute("VACUUM INTO ?1", [to.to_string_lossy().as_ref()])
+        .map_err(crate::db)?;
+    sync(to)
+}
+
+/// SQLite's `quick_check` of the database at `path`, read on a connection of its own: `Ok` when
+/// every page reads whole, otherwise what SQLite found wrong.
+pub fn check_database(path: &Path) -> Result<(), StoreError> {
+    let conn = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .map_err(crate::db)?;
+    quick_check(&conn).map_err(StoreError::Corrupt)
+}
+
 fn connect(path: &Path) -> rusqlite::Result<Connection> {
     let conn = Connection::open_with_flags(
         path,
@@ -556,5 +579,5 @@ fn move_patiently(from: &Path, to: &Path) -> Result<(), StoreError> {
 }
 
 fn io(e: std::io::Error) -> StoreError {
-    StoreError::Database(e.to_string())
+    crate::io_error(e)
 }

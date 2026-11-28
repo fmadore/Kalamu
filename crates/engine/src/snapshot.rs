@@ -156,7 +156,7 @@ impl Engine {
             }
             let sha256 = kalamu_core::fingerprint::sha256_hex(text.as_bytes());
             std::fs::create_dir_all(&self.config.snapshots)
-                .map_err(|e| EngineError::Output(e.to_string()))?;
+                .map_err(|e| EngineError::written(&self.config.snapshots, e))?;
             let path = self.config.snapshots.join(format!("{sha256}.txt"));
             // Named by its content: the same text frozen twice is one file, written again only
             // when the file there no longer holds it.
@@ -214,7 +214,7 @@ impl Engine {
     /// text; the same text twice is one file, never rewritten.
     pub fn text_sources(&self, texts: &[(String, String)]) -> Result<Vec<SourceFile>, EngineError> {
         std::fs::create_dir_all(&self.config.snapshots)
-            .map_err(|e| EngineError::Output(e.to_string()))?;
+            .map_err(|e| EngineError::written(&self.config.snapshots, e))?;
         let mut out = Vec::new();
         for (file_name, text) in texts {
             let sha256 = kalamu_core::fingerprint::sha256_hex(text.as_bytes());

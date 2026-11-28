@@ -248,6 +248,7 @@ impl SearchError {
             Self::TooShort => "search.too_short",
             Self::Stopped => "search.stopped",
             Self::NoVectors | Self::WrongLength => "meaning.unavailable",
+            Self::Store(StoreError::Full) => kalamu_core::disk::FULL_CODE,
             Self::Store(_) => "search.index",
             Self::Jobs(_) => "job.database",
         }

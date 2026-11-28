@@ -14,6 +14,7 @@ pub mod citation;
 pub mod contents;
 pub mod correction;
 pub mod dictionary;
+pub mod disk;
 pub mod embedding;
 pub mod event;
 pub mod export;

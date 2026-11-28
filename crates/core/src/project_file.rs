@@ -234,6 +234,7 @@ impl ProjectFileError {
             Self::FrozenTextMissing(_) => "project.frozen_text_missing",
             Self::FrozenTextChanged(_) => "project.frozen_text_changed",
             Self::Store(StoreError::NotFound) => "project.not_found",
+            Self::Store(StoreError::Full) => crate::disk::FULL_CODE,
             Self::Store(_) => "job.database",
         }
     }

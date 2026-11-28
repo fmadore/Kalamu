@@ -245,6 +245,18 @@ pub enum JobHold {
     /// Calls to `provider` failed in a row for want of a connection: the job resumes on its own
     /// once a request to it passes again.
     Unreachable { provider: crate::ProviderId },
+    /// A disk Kalamu writes to is full, or too full to start: the job waits until the
+    /// researcher frees space and starts it again ([`crate::disk`]).
+    DiskFull {
+        /// The folder whose disk is full, as the researcher would find it, when known.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        folder: Option<String>,
+        /// What was free on it when the check before the job found it too full, in bytes.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional, type = "number")]
+        free_bytes: Option<u64>,
+    },
 }
 
 impl JobHold {
@@ -252,6 +264,8 @@ impl JobHold {
     pub fn resumes_itself(&self) -> bool {
         match self {
             Self::Unreachable { .. } => true,
+            // Space is freed by the researcher, who says when by starting the job again.
+            Self::DiskFull { .. } => false,
         }
     }
 }

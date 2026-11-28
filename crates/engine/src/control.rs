@@ -108,11 +108,20 @@ impl Engine {
         let engine = self.clone();
         let work = work(self.clone(), control.clone());
         tokio::spawn(async move {
-            let status = work.await;
-            let status = status.unwrap_or_else(|e| {
-                tracing::error!(job = %id, error = %e, "job stopped");
-                JobStatus::Interrupted
-            });
+            let status = match work.await {
+                Ok(status) => status,
+                // A disk with no room left: paused, saying so, rather than failed; what was
+                // finished is kept and Start goes on once space is freed.
+                Err(e) if e.is_disk_full() => {
+                    tracing::warn!(job = %id, error = %e, "job paused: the disk is full");
+                    lock(&control).hold = Some(crate::disk::full_hold(&e));
+                    JobStatus::Paused
+                }
+                Err(e) => {
+                    tracing::error!(job = %id, error = %e, "job stopped");
+                    JobStatus::Interrupted
+                }
+            };
             let _ = engine.store.set_job_status(id, status);
             lock(&engine.running).remove(&id);
             // Paused by Kalamu: said why, and watched for the moment it can go on.

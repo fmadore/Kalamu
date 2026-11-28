@@ -49,6 +49,7 @@ impl MeaningError {
         match self {
             Self::Search(e) => e.code(),
             Self::Store(StoreError::NotFound) => "project.not_found",
+            Self::Store(StoreError::Full) => kalamu_core::disk::FULL_CODE,
             Self::Store(_) => "job.database",
             Self::NoModel => "meaning.no_model",
             Self::UnknownModel(_) => "meaning.unknown_model",
