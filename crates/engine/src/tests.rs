@@ -36,6 +36,7 @@ mod limit;
 mod names;
 mod ordered;
 mod own;
+mod pace;
 mod pages;
 mod passages;
 mod reading;

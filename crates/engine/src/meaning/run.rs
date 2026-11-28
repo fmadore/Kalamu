@@ -13,6 +13,7 @@ use kalamu_core::{
 
 use super::{Meaning, MeaningError, MeaningProgress, Running, cost};
 use crate::control::lock;
+use crate::gate::Told;
 use crate::piece::wait_unless_stopped;
 
 /// What a run needs, checked before it starts: the model, its embedder and key, the
@@ -99,6 +100,8 @@ impl Meaning {
     /// paused, cancelled or fails. Returns the run as recorded.
     pub async fn run(self: Arc<Self>, ready: Ready) -> Result<EmbeddingRun, MeaningError> {
         let project = ready.project;
+        // The computer kept awake while the text is embedded.
+        let _awake = self.engine.stay_awake();
         let outcome = self.run_claimed(ready).await;
         lock(&self.running).remove(&project);
         outcome
@@ -223,7 +226,13 @@ impl Meaning {
     ) -> Called {
         let config = &self.engine.config;
         let mut last = ProviderError::Other("no attempt".into());
+        // The provider's pace, shared with its jobs' calls: a limit one of them meets holds
+        // these too, and the other way round.
+        let gate = self.engine.gate(&ready.embedder.id());
         for attempt in 0..config.max_attempts.max(1) {
+            if gate.ready(stop).await {
+                return Called::Stopped;
+            }
             let request = EmbedRequest {
                 model: &ready.model.id,
                 role,
@@ -231,15 +240,18 @@ impl Meaning {
                 dimensions: Some(ready.choice.space.dimensions),
                 stop,
             };
-            match ready.embedder.embed(ready.key.as_ref(), request).await {
+            let answer = ready.embedder.embed(ready.key.as_ref(), request).await;
+            gate.tell(match &answer {
+                Ok(_) => Told::Passed,
+                Err(e) => Told::Failed(e),
+            });
+            match answer {
                 Ok(answer) => return Called::Answer(answer),
                 Err(ProviderError::Interrupted) => return Called::Stopped,
                 Err(e) if e.is_retryable() && attempt + 1 < config.max_attempts => {
+                    // A refusal for the rate is waited out at the gate, before the next try.
                     let delay = match &e {
-                        ProviderError::RateLimited {
-                            retry_after: Some(d),
-                            ..
-                        } => *d + Duration::from_secs(1),
+                        ProviderError::RateLimited { .. } => Duration::ZERO,
                         _ => config.base_delay * 2u32.saturating_pow(attempt).min(32),
                     };
                     tracing::info!(?delay, error = %e, "embedding retried");

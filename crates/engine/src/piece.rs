@@ -5,14 +5,16 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use kalamu_core::{
-    ApiKey, CacheKey, Charge, Job, JobId, PieceState, PieceStatus, PreparedInput, ProcessOutput,
-    ProcessRequest, ProgressEvent, Provider, ProviderError, ProviderId, RequestSetting,
-    SetupOptions, SourceFile, Step, StopSignal, StoredResult, Task, Timestamp, Tuning, Usage,
+    ApiKey, CacheKey, Charge, Job, JobHold, JobId, PieceState, PieceStatus, PreparedInput,
+    ProcessOutput, ProcessRequest, ProgressEvent, Provider, ProviderError, ProviderId,
+    RequestSetting, SetupOptions, SourceFile, Step, StopSignal, StoredResult, Task, Timestamp,
+    Tuning, Usage,
 };
 use kalamu_media::{MediaError, OpenSource};
 
 use crate::check::AnswerCheck;
 use crate::control::lock;
+use crate::gate::Told;
 use crate::{Engine, EngineError};
 
 /// What a call reads: a piece still to cut from its source, or an input already made (a table
@@ -296,8 +298,12 @@ impl Engine {
         Ok(cost)
     }
 
-    /// One call with its retries: a rate limit waits as long as asked, a passing failure is
-    /// tried again after a growing delay, a pause or cancel ends the wait. Answers billed but
+    /// One call with its retries, at the provider's pace ([`crate::gate`]): a refusal for the
+    /// rate is waited out with every other call to the provider, without counting as an
+    /// attempt, for up to a quarter of an hour; a connection that could not be made is tried
+    /// again without counting either, and several in a row across the provider's calls pause
+    /// the job ([`crate::held`]); another passing failure is tried again after a growing delay;
+    /// a pause or cancel ends any wait. Answers billed but
     /// refused are charged to `state`'s piece, whose attempts are counted. An answer the
     /// caller's `check` refuses (a passage of timed lines that does not give back every line
     /// once) is refused and asked again like any broken answer; one it passes is kept as the
@@ -346,7 +352,19 @@ impl Engine {
         let mut last_empty = false;
         let started = Instant::now();
         let mut last_error: Option<ProviderError> = None;
-        for attempt in 0..self.config.max_attempts {
+        // The provider's pace, shared with every other call to it.
+        let gate = self.gate(step.provider);
+        // Attempts that count towards `max_attempts`: a refusal for the rate and a connection
+        // that could not be made do not, being waited out rather than tried again.
+        let mut attempt = 0;
+        // Since when this piece has been refused for the rate, and connections not made.
+        let mut limited_since: Option<tokio::time::Instant> = None;
+        let mut not_connected = 0u32;
+        while attempt < self.config.max_attempts {
+            // Paused or cancelled while it waited its turn: nothing sent.
+            if gate.ready(stop).await {
+                return Ok(Called::Interrupted);
+            }
             state.attempts += 1;
             let request = ProcessRequest {
                 task: job.task,
@@ -379,6 +397,10 @@ impl Engine {
             if let Err(err) = &answer {
                 self.charge(state, step.provider, step.model, err, spent)?;
             }
+            let in_a_row = gate.tell(match &answer {
+                Ok(_) => Told::Passed,
+                Err(err) => Told::Failed(err),
+            });
             match answer {
                 Ok(output) => {
                     return Ok(Called::Answer {
@@ -389,14 +411,44 @@ impl Engine {
                 }
                 Err(ProviderError::Interrupted) => return Ok(Called::Interrupted),
                 Err(err) if err.is_fatal_for_job() => return Ok(Called::Fatal(err)),
+                // The request never left. Several in a row, across every call to the provider,
+                // and the job pauses until one passes again; the piece waits pending, its
+                // attempts untouched.
+                Err(err @ ProviderError::Unreachable(_)) if not_connected < MOST_NOT_CONNECTED => {
+                    if in_a_row >= UNREACHABLE_IN_A_ROW {
+                        let hold = JobHold::Unreachable {
+                            provider: step.provider.clone(),
+                        };
+                        if self.hold_job(job.id, hold, stop) {
+                            return Ok(Called::Interrupted);
+                        }
+                        // Not a job's run (a passage asked from the review): it fails, saying
+                        // why.
+                        last_error = Some(err);
+                        break;
+                    }
+                    let delay = backoff(self.config.base_delay, not_connected, state.index);
+                    not_connected += 1;
+                    tracing::info!(piece = state.index, ?delay, error = %err, "not connected");
+                    last_error = Some(err);
+                    if wait_unless_stopped(delay, stop).await {
+                        return Ok(Called::Interrupted);
+                    }
+                }
+                // Waited out at the gate, which holds every call to the provider, for as long
+                // as the provider asks, up to a quarter of an hour in all for this piece.
+                Err(err @ ProviderError::RateLimited { .. })
+                    if limited_since
+                        .get_or_insert_with(tokio::time::Instant::now)
+                        .elapsed()
+                        < LIMIT_PATIENCE =>
+                {
+                    tracing::info!(piece = state.index, error = %err, "waiting out a limit");
+                    last_error = Some(err);
+                }
                 Err(err) if err.is_retryable() && attempt + 1 < self.config.max_attempts => {
-                    let delay = match &err {
-                        ProviderError::RateLimited {
-                            retry_after: Some(d),
-                            ..
-                        } => *d + Duration::from_secs(1),
-                        _ => backoff(self.config.base_delay, attempt, state.index),
-                    };
+                    let delay = backoff(self.config.base_delay, attempt, state.index);
+                    attempt += 1;
                     tracing::info!(piece = state.index, ?delay, error = %err, "retrying");
                     // The same request would leave every field empty again: more thinking.
                     if empty
@@ -524,6 +576,32 @@ impl Engine {
             spent_usd: total,
         });
     }
+}
+
+/// Calls to a provider that could not connect, in a row and across all its calls, after which
+/// a job pauses until a request passes again: a network that dropped or a computer just woken
+/// fails them all, where one alone may be a hiccup.
+pub(crate) const UNREACHABLE_IN_A_ROW: u32 = 3;
+
+/// Calls of one piece that could not connect before it fails anyway, when the provider's other
+/// calls keep answering.
+const MOST_NOT_CONNECTED: u32 = 8;
+
+/// How long one piece waits out refusals for the rate in all before it fails: long enough for
+/// any per-minute limit, which a provider states in seconds.
+const LIMIT_PATIENCE: Duration = Duration::from_secs(15 * 60);
+
+/// Waits until `at`, ending early if the job is paused or cancelled; true when it was.
+pub(crate) async fn wait_until_unless_stopped(at: tokio::time::Instant, stop: &StopSignal) -> bool {
+    let step = Duration::from_millis(100);
+    while !stop.is_stopped() {
+        let now = tokio::time::Instant::now();
+        if now >= at {
+            break;
+        }
+        tokio::time::sleep((at - now).min(step)).await;
+    }
+    stop.is_stopped()
 }
 
 /// Waits `delay`, ending early if the job is paused or cancelled; true when it was.
