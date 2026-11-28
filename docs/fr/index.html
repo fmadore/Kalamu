@@ -2028,11 +2028,15 @@
 							<h3>Windows</h3>
 							<ul>
 								<li>Windows 11, en versions natives x64 et ARM64.</li>
-								<li>Depuis le Microsoft Store, qui signe l’application et la met à jour.</li>
 								<li>
-									Ou un programme d’installation depuis GitHub : il n’est pas signé, donc
-									SmartScreen avertit au premier lancement ; choisissez
-									<strong>Informations complémentaires</strong>, puis
+									Depuis le Microsoft Store, qui signe l’application et la met à jour, ou depuis un
+									terminal avec <code>winget install 9MXT5555BZ1H -s msstore</code>.
+								</li>
+								<li>
+									Là où le Store est inaccessible, un programme d’installation depuis GitHub : il
+									n’est pas encore signé, vérifiez-le donc d’abord avec le fichier
+									<code>SHA256SUMS</code> de la version. SmartScreen avertit ensuite au premier
+									lancement ; choisissez <strong>Informations complémentaires</strong>, puis
 									<strong>Exécuter quand même</strong>.
 								</li>
 							</ul>
