@@ -136,4 +136,6 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     regions::MIGRATION,
     // Regions of a page read again by a model from the review, each a proposal until accepted.
     region_readings::MIGRATION,
+    // Since when a project is kept on this computer (#282).
+    projects::KEPT_HERE,
 ];

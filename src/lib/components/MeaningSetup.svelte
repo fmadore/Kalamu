@@ -12,6 +12,7 @@
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { meaningStep, usdText } from '#lib/meaning.js';
 	import { providerNameOf } from '#lib/catalogText.js';
+	import { isKept } from '#lib/keptHere.js';
 	import { app, go, toast } from '#lib/state.svelte.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 
@@ -38,6 +39,9 @@
 	const sameSpace = (a: EmbeddingSpace, b: EmbeddingSpace | undefined) =>
 		!!b && a.provider === b.provider && a.model === b.model && a.dimensions === b.dimensions;
 	const lastRun = $derived(status.runs[0]);
+	/** Kept on this computer, the project's text goes to no model off it: only local ones. */
+	const kept = $derived(isKept(app.projects, projectId));
+	const offered = $derived(kept ? status.models.filter((mod) => mod.local) : status.models);
 
 	async function act(work: () => Promise<unknown>) {
 		error = null;
@@ -96,7 +100,7 @@
 				onchange={(e) => choose(e.currentTarget.value)}
 			>
 				{#if !status.choice}<option value="" disabled>{s.chooseModel}</option>{/if}
-				{#each status.models as mod (`${mod.provider}/${mod.id}`)}
+				{#each offered as mod (`${mod.provider}/${mod.id}`)}
 					<option value={`${mod.provider}/${mod.id}`}>{mod.name}</option>
 				{/each}
 			</select>

@@ -48,6 +48,16 @@ is running, its address cannot be changed and the server cannot be removed. Offl
 engines, and a server of your own at an address of this computer (`localhost`, `127.0.0.1` to
 `127.255.255.255`, or `::1`), never ask because nothing leaves the computer.
 
+**A project kept on this computer.** When you choose *Keep on this computer* for a project,
+Kalamu sends none of its documents, nor any text read from them, to a cloud provider or to a
+server of your own on a network, whether or not you confirmed that provider before: it refuses
+every such job, workflow, dictionary proposal, passage or region asked again, and search by
+meaning, and offers only the engines on this computer. It recognises the project's documents
+by their links to the project and by their files' content. What was sent before the project
+was kept is not recalled from the provider. Keeping or lifting it sends nothing. The setting
+and the day it was set are kept in the job database, written into each result's
+`provenance.json`, and carried in a project saved to a file.
+
 **With a cloud provider**, each page, audio segment, or text passage is sent directly from your
 computer to that provider together with the task instructions (the prompt and, for analyses,
 your field definitions), processed under your own account and the provider's terms. Before
@@ -347,7 +357,8 @@ Results are also written as files where the user chooses: next to the original f
 chosen folder, each with a `provenance.json` that records the model, prompt and settings used,
 for a server of the user's own its name and address, and, for a source that is a document of a
 project, the project's name, the document's title
-and the description of its source the user typed.
+and the description of its source the user typed, and whether, and since when, that project
+was kept on this computer.
 
 ### A project saved to a file
 
@@ -477,6 +488,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 November 2026 (projects kept on this computer)**: adds projects kept on this computer: nothing of such a project is sent to a cloud provider or a server on a network, whatever was confirmed before; the setting and its date are kept in the job database, in `provenance.json` and in a project saved to a file.
 - **28 November 2026**: adds the diagnostics file saved from Settings › About (what it holds, how each log line is cut down, and that the app sends it nowhere), and says what `panic.log` holds and that it is renamed `panic.log.old` past 512 KB.
 - **26 November 2026**: adds servers of the user's own (Ollama, or a server that speaks like OpenAI's) added in Settings by their address: what is sent there and to whom, the confirmation asked for an address on a network and not for one on this computer, unencrypted `http://` addresses, the small requests that find a server and try its models (none of them carrying the user's material), keys for such servers in the system's keychain, `servers.json`, and the server's name and address in `provenance.json` and in the logs when it fails.
 - **25 November 2026 (copies of the job database)**: adds the `backups` folder: a daily copy of the job database and one before each update, kept few and skipped when the disk would be left with less than 1 GB free, and a damaged database moved there instead of being left in place.

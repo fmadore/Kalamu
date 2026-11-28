@@ -32,6 +32,11 @@ pub struct Project {
     /// each document's own value taking its place.
     #[serde(default)]
     pub source_defaults: SourceDescription,
+    /// Kept on this computer since then (#282): its documents are read only by engines on
+    /// this computer, and work that would send them elsewhere is refused. `None` when not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub kept_here: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

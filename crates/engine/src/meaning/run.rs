@@ -62,6 +62,15 @@ impl Meaning {
         } else {
             None
         };
+        // A project kept on this computer sends neither its text nor a question elsewhere.
+        if embedder.reach() != kalamu_core::Reach::ThisComputer
+            && let Some(kept) = self.engine.kept_project(project)?
+        {
+            return Err(MeaningError::KeptHere {
+                project: kept.name,
+                provider: model.provider.to_string(),
+            });
+        }
         if !model.local && choice.consented_at.is_none() {
             return Err(MeaningError::NoConsent(model.provider.to_string()));
         }

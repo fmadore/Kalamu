@@ -28,7 +28,7 @@ fn pipeline(name: &str, task: Task, model: &str, preset: Option<&str>) -> Pipeli
 }
 
 /// Extract the text, then list the people and places in it.
-fn extract_then_analyse(review: bool, analyst: &str) -> Workflow {
+pub(super) fn extract_then_analyse(review: bool, analyst: &str) -> Workflow {
     Workflow {
         id: "workflow-1".into(),
         name: "Registers".into(),
@@ -57,7 +57,11 @@ fn extract_then_analyse(review: bool, analyst: &str) -> Workflow {
 impl Fixture {
     /// Starts a run and waits until it no longer runs on its own: finished, or waiting for the
     /// researcher.
-    async fn run_workflow(&self, workflow: Workflow, sources: Vec<SourceFile>) -> RunView {
+    pub(super) async fn run_workflow(
+        &self,
+        workflow: Workflow,
+        sources: Vec<SourceFile>,
+    ) -> RunView {
         let events = self.engine.subscribe();
         let run = self
             .engine
@@ -95,7 +99,7 @@ impl Fixture {
     }
 }
 
-fn job_of(view: &RunView, step: usize) -> JobId {
+pub(super) fn job_of(view: &RunView, step: usize) -> JobId {
     view.steps[step]
         .job
         .as_ref()

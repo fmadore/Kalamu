@@ -21,6 +21,7 @@ mod answered;
 mod attach;
 mod described;
 mod documents;
+mod kept;
 mod manifest;
 mod profiled;
 mod queue;
@@ -108,6 +109,7 @@ impl Projects {
             description: description.trim().to_string(),
             archived: false,
             source_defaults: Default::default(),
+            kept_here: None,
             created_at: now,
             updated_at: now,
         };

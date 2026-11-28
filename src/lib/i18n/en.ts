@@ -957,6 +957,16 @@ export const en = {
 		restore: 'Restore',
 		archivedNotice:
 			'This project is archived. Nothing in it has changed; restore it to list it again.',
+		/** A project kept on this computer (#282). */
+		keep: 'Keep on this computer',
+		lift: 'Lift the lock',
+		keptBadge: 'On this computer only',
+		keptNotice: (date: string) =>
+			`Kept on this computer since ${date}. Its documents are read only by engines on this computer: Tesseract, Whisper, the vision and analysis models Kalamu downloads, and a server of your own at an address on this computer. New job, workflows, the dictionary’s proposals, the review and the search by meaning offer nothing else, and Kalamu refuses any other.`,
+		liftConfirm: (name: string) =>
+			`Lift the lock on “${name}”? Its documents could then be sent to a company’s service or to a server on the network, by you or by anyone using this computer, once a model there is chosen. What was read on this computer stays as it was. Keep it on this computer again at any time.`,
+		keptChoices:
+			'This project is kept on this computer: only engines on this computer are offered.',
 		delete: 'Delete project',
 		deleteConfirm: (name: string, copied: number) =>
 			copied === 0
@@ -3119,6 +3129,8 @@ export const en = {
 		'project.not_found': 'This project, or what it refers to, no longer exists.',
 		'project.elsewhere': 'This belongs to another project, or no longer exists.',
 		'project.no_name': 'Give it a name.',
+		'project.kept_here': (p: Record<string, string>) =>
+			`“${p.project}” is kept on this computer: ${p.provider} would send its files elsewhere. Choose an engine on this computer, or lift the lock in the project. Nothing has been sent.`,
 		'project.no_tag': 'Type the tag to add.',
 		'project.seed': 'A seed is a number of six digits at most.',
 		'project.export': 'The export could not be written.',

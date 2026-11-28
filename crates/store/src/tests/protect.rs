@@ -470,12 +470,13 @@ fn damage_a_migration_meets_offers_the_copy_too() -> Result<(), StoreError> {
             gone.push(job.id);
         }
         store.delete_jobs(&gone)?;
-        // One step behind: the last migration's table is made again at the next open, from a
-        // page taken off the list of free pages.
+        // Two steps behind: the region readings' table is made again at the next open, from a
+        // page taken off the list of free pages, before a kept project's column is added.
         let conn = store.conn();
         conn.execute_batch(&format!(
-            "DROP TABLE region_readings; PRAGMA user_version = {};",
-            migrations::MIGRATIONS.len() - 1
+            "DROP TABLE region_readings; ALTER TABLE projects DROP COLUMN kept_here;
+             PRAGMA user_version = {};",
+            migrations::MIGRATIONS.len() - 2
         ))
         .map_err(db)?;
     }

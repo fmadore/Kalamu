@@ -1401,6 +1401,15 @@ export const fr: Messages = {
 		restore: 'Restaurer',
 		archivedNotice:
 			'Ce projet est archivé. Rien n’y a changé ; restaurez-le pour qu’il figure de nouveau dans la liste.',
+		keep: 'Garder sur cet ordinateur',
+		lift: 'Lever le verrou',
+		keptBadge: 'Sur cet ordinateur seulement',
+		keptNotice: (date: string) =>
+			`Gardé sur cet ordinateur depuis le ${date}. Ses documents ne sont lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles de vision et d’analyse que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur. Nouveau traitement, les workflows, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent rien d’autre, et Kalamu refuse tout autre moteur.`,
+		liftConfirm: (name: string) =>
+			`Lever le verrou de « ${name} » ? Ses documents pourraient alors être envoyés au service d’une entreprise ou à un serveur du réseau, par vous ou par quiconque utilise cet ordinateur, dès qu’un modèle y est choisi. Ce qui a été lu sur cet ordinateur reste tel quel. Vous pouvez le garder de nouveau sur cet ordinateur à tout moment.`,
+		keptChoices:
+			'Ce projet est gardé sur cet ordinateur : seuls les moteurs sur cet ordinateur sont proposés.',
 		delete: 'Supprimer le projet',
 		deleteConfirm: (name: string, copied: number) =>
 			copied === 0
@@ -3520,6 +3529,8 @@ export const fr: Messages = {
 		'project.not_found': 'Ce projet, ou ce à quoi il renvoie, n’existe plus.',
 		'project.elsewhere': 'Cet élément appartient à un autre projet, ou n’existe plus.',
 		'project.no_name': 'Donnez-lui un nom.',
+		'project.kept_here': (p: Record<string, string>) =>
+			`« ${p.project} » est gardé sur cet ordinateur : ${p.provider} enverrait ses fichiers ailleurs. Choisissez un moteur sur cet ordinateur, ou levez le verrou dans le projet. Rien n’a été envoyé.`,
 		'project.no_tag': 'Tapez l’étiquette à ajouter.',
 		'project.seed': 'Un numéro de tirage a six chiffres au plus.',
 		'project.export': 'L’export n’a pas pu être écrit.',

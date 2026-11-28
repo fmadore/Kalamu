@@ -110,6 +110,7 @@ impl Engine {
     /// Checks a workflow against the files it is to run on, freezes it, and starts the steps
     /// that read the files. Call it from within the Tokio runtime.
     pub fn start_run(self: &Arc<Self>, start: StartRun) -> Result<WorkflowRun, EngineError> {
+        self.check_kept_start(&start)?;
         let StartRun {
             workflow,
             name,
@@ -315,6 +316,7 @@ impl Engine {
     /// Lets the steps that read a finished step go on: after its review, or with the pieces
     /// that were read when some could not be. Recorded with the time, and in provenance.
     pub fn approve_step(self: &Arc<Self>, id: RunId, index: u32) -> Result<(), EngineError> {
+        self.check_kept_run(id)?;
         let run = self.store.run(id)?;
         let step = run
             .steps

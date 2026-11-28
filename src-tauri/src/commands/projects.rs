@@ -79,6 +79,20 @@ pub fn archive_project(
     Ok(state.projects.set_archived(id, archived)?)
 }
 
+/// Keeps the project on this computer, or lifts that (#282). Nothing is sent or read again;
+/// the provenance of its results already written says it, written again away from the
+/// command.
+#[tauri::command]
+pub fn set_project_kept_here(
+    state: State<'_, AppState>,
+    id: ProjectId,
+    kept: bool,
+) -> CmdResult<Project> {
+    let project = state.projects.set_kept_here(id, kept)?;
+    refresh_provenance(&state, state.projects.sources_of(id, None)?);
+    Ok(project)
+}
+
 /// Deletes the project's rows, then, away from the command, the original files Kalamu copied
 /// into its data folder when it was opened from a file (#274): only its own folder there, never
 /// a file kept elsewhere. A file that cannot be removed is logged and tried again at the next

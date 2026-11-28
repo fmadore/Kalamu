@@ -12,4 +12,9 @@ archived: boolean,
  * What its documents share in their source's description (the repository, the fonds),
  * each document's own value taking its place.
  */
-source_defaults: { [key in DescriptionField]?: string }, created_at: Timestamp, updated_at: Timestamp, };
+source_defaults: { [key in DescriptionField]?: string }, 
+/**
+ * Kept on this computer since then (#282): its documents are read only by engines on
+ * this computer, and work that would send them elsewhere is refused. `None` when not.
+ */
+kept_here?: Timestamp, created_at: Timestamp, updated_at: Timestamp, };

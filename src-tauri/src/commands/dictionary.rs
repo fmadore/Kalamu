@@ -73,6 +73,9 @@ pub async fn dictionary_propose(
     setup: SetupRequest,
     pace: Pace,
 ) -> CmdResult<Job> {
+    // A project kept on this computer sends its names to no model off it: asked first, and
+    // again by the engine when the job is made for the project.
+    state.engine.check_kept_project(project, &setup)?;
     super::require_consent(&state, [&setup])?;
     let (prepared, sources) = prepared(&state, project, collection, &namespace)?;
     let sha256: Vec<String> = sources.iter().map(|s| s.sha256.clone()).collect();
@@ -83,24 +86,27 @@ pub async fn dictionary_propose(
         .join(project.to_string())
         .join(Timestamp::now().0.to_string());
     std::fs::create_dir_all(&folder).map_err(|e| AppError::new(id::INTERNAL, e))?;
-    let job = state.engine.create_job(NewJob {
-        name,
-        task: kalamu_core::Task::Analysis,
-        sources,
-        setups: vec![SetupRequest {
-            preset_id: Some(kalamu_prompts::DICTIONARY_MERGES.to_string()),
-            ..setup
-        }],
-        settings: JobSettings {
-            pace,
-            ..JobSettings::default()
+    let job = state.engine.create_job_for(
+        NewJob {
+            name,
+            task: kalamu_core::Task::Analysis,
+            sources,
+            setups: vec![SetupRequest {
+                preset_id: Some(kalamu_prompts::DICTIONARY_MERGES.to_string()),
+                ..setup
+            }],
+            settings: JobSettings {
+                pace,
+                ..JobSettings::default()
+            },
+            output: OutputSettings {
+                formats: Vec::new(),
+                destination: OutputDestination::Folder(folder.to_string_lossy().into_owned()),
+                ..OutputSettings::default()
+            },
         },
-        output: OutputSettings {
-            formats: Vec::new(),
-            destination: OutputDestination::Folder(folder.to_string_lossy().into_owned()),
-            ..OutputSettings::default()
-        },
-    })?;
+        Some(project),
+    )?;
     // A job the dictionary does not know would be paid for and never read.
     if let Err(e) = state
         .dictionary

@@ -35,6 +35,13 @@ pub enum MeaningError {
     /// Vectors of another length than the model's, or not one per text.
     #[error("The model's answer could not be read")]
     BadAnswer,
+    /// A model off this computer for a project kept on it (#282): the project's name and the
+    /// model's provider.
+    #[error(
+        "“{project}” is kept on this computer: {provider} would receive its text. Choose a \
+         model on this computer, or lift the lock in the project"
+    )]
+    KeptHere { project: String, provider: String },
 }
 
 impl MeaningError {
@@ -51,6 +58,7 @@ impl MeaningError {
             Self::AlreadyRunning => "meaning.running",
             Self::EmptyQuery => "meaning.empty_query",
             Self::BadAnswer => "provider.other",
+            Self::KeptHere { .. } => "project.kept_here",
         }
     }
 }

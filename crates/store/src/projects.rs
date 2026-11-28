@@ -64,6 +64,12 @@ ALTER TABLE projects ADD COLUMN source_defaults TEXT NOT NULL DEFAULT '{}';
 ALTER TABLE documents ADD COLUMN source_description TEXT NOT NULL DEFAULT '{}';
 "#;
 
+/// Since when a project is kept on this computer (#282), in milliseconds; null when it is not.
+/// A project file carries the column, so a project saved kept opens kept.
+pub(crate) const KEPT_HERE: &str = r#"
+ALTER TABLE projects ADD COLUMN kept_here INTEGER;
+"#;
+
 /// The links `filter` keeps (`l` is `document_links`), oldest first.
 fn links_where(
     conn: &Connection,
@@ -118,10 +124,10 @@ fn found(changed: usize) -> Result<(), StoreError> {
     }
 }
 
-type ProjectRow = (String, String, String, bool, String, i64, i64);
+type ProjectRow = (String, String, String, bool, String, Option<i64>, i64, i64);
 
 const PROJECT_COLUMNS: &str =
-    "id, name, description, archived, source_defaults, created_at, updated_at";
+    "id, name, description, archived, source_defaults, kept_here, created_at, updated_at";
 
 fn project_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectRow> {
     Ok((
@@ -132,11 +138,12 @@ fn project_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ProjectRow> {
         row.get(4)?,
         row.get(5)?,
         row.get(6)?,
+        row.get(7)?,
     ))
 }
 
 fn project(
-    (pid, name, description, archived, defaults, created, updated): ProjectRow,
+    (pid, name, description, archived, defaults, kept, created, updated): ProjectRow,
 ) -> Result<Project, StoreError> {
     Ok(Project {
         id: id(&pid)?,
@@ -144,6 +151,7 @@ fn project(
         description,
         archived,
         source_defaults: serde_json::from_str(&defaults).map_err(corrupt)?,
+        kept_here: kept.map(Timestamp),
         created_at: Timestamp(created),
         updated_at: Timestamp(updated),
     })
@@ -234,10 +242,11 @@ impl ProjectStore for SqliteStore {
         self.conn()
             .execute(
                 "INSERT INTO projects
-                    (id, name, description, archived, created_at, updated_at, source_defaults)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                    (id, name, description, archived, created_at, updated_at, source_defaults,
+                     kept_here)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
                  ON CONFLICT(id) DO UPDATE SET name = ?2, description = ?3, archived = ?4,
-                    updated_at = ?6, source_defaults = ?7",
+                    updated_at = ?6, source_defaults = ?7, kept_here = ?8",
                 params![
                     project.id.to_string(),
                     project.name,
@@ -246,6 +255,7 @@ impl ProjectStore for SqliteStore {
                     project.created_at.0,
                     project.updated_at.0,
                     to_json(&project.source_defaults)?,
+                    project.kept_here.map(|t| t.0),
                 ],
             )
             .map_err(db)?;

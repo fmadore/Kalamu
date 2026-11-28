@@ -179,6 +179,9 @@
 							<Icon name="project" size={16} />
 							<span class="ellipsis">{project.name}</span>
 							{#if project.archived}<span class="chip">{m.projects.archived}</span>{/if}
+							{#if project.kept_here != null}
+								<span class="chip"><Icon name="lock" size={12} />{m.projects.keptBadge}</span>
+							{/if}
 						</span>
 						{#if project.description}
 							<span class="description">{project.description}</span>

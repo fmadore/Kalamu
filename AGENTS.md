@@ -67,14 +67,14 @@ depends on one it may not; a new crate goes into both.
 
 | Crate | Responsibility | May depend on |
 | --- | --- | --- |
-| `core` | Domain types (job, source file, piece, result, provenance, task, language), the traits below, errors, and the shared readings of stored results (a document's results, corrected text, speakers' names); where a provider sends its files (`Reach`), the one rule for a server's address (`address`) and how a server is spoken to (`Dialect`); Kalamu's DOI, as `CITATION.cff` names it (`citation`). No I/O. | nothing internal |
+| `core` | Domain types (job, source file, piece, result, provenance, task, language), the traits below, errors, and the shared readings of stored results (a document's results, corrected text, speakers' names); where a provider sends its files (`Reach`), which work touches a project kept on this computer (`KeptHere`), the one rule for a server's address (`address`) and how a server is spoken to (`Dialect`); Kalamu's DOI, as `CITATION.cff` names it (`citation`). No I/O. | nothing internal |
 | `catalog` | Model catalogue: loading, refreshing, capability queries (tasks, inputs, languages, limits, prices), and each model's line: the successor its provider names, retired models, ids once used (aliases); the researcher's own servers and their tried models (`own/`), merged into the catalogue and never refreshed, and what Settings sends and receives while one is added. | `core` |
 | `prompts` | Default and user presets, variables, import/export; saved pipelines, workflow definitions and export profiles. | `core` |
 | `media` | Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg, reading text inputs; input checks (spreads, resolution, skew, audio levels) returning warnings with suggested fixes. Never modifies originals. | `core` |
 | `providers` | One module per cloud provider, each implementing the provider trait; and `own`, a server of the researcher's own (Ollama, or any OpenAI-style server), one provider per server added: found, each model tried, a reading in part refused. | `core` |
 | `offline` | Whisper, Tesseract and the OCR vision models (llama.cpp, run as a separate program), behind the same trait as cloud providers. | `core`, `media` |
 | `store` | SQLite job database and result cache, and the project, dictionary and search-by-meaning tables beside them; the word search's index and the vector index, each a file of its own; a project saved as one file and opened again (`project_file/`); the job database kept safe (`protect/`: its copies, its check, the way back from a damaged file). | `core` |
-| `projects` | Project workspaces: documents, collections, tags, their links to jobs, preferred results. Organises only: never calls a model or changes a result. | `core` |
+| `projects` | Project workspaces: documents, collections, tags, their links to jobs, preferred results, whether a project is kept on this computer. Organises only: never calls a model or changes a result. | `core` |
 | `dictionary` | A project's dictionary: the names its analyses listed, gathered through the corrected answers, and the researcher's entries, merges and pairs kept apart. Never calls a model or changes a result. | `core` |
 | `search` | Project search: the corrected text of every result, kept in a derived local index and searched with the project's filters, each match placed in the text shown; and by meaning: that text cut into chunks, what a preparation must embed, chunks ranked against a question's vector, documents' vectors, their neighbours and their map. Never calls a model or changes a result. | `core` |
 | `export` | One module per output format, each implementing the exporter trait; and the one CSV writer for the tables other crates make (`table_csv`). | `core` |
@@ -133,6 +133,13 @@ Rules that keep this modular:
   handed to the engine by the shell's one `use_catalog`) is never written to the cache nor
   passed through the downloaded list's checks, and a downloaded list that names a server fails
   them.
+- **A project kept on this computer is refused work that leaves it, in the engine.** Every path
+  that makes or starts work (a job created, started, resumed or retried, a workflow run or step,
+  a passage or region asked, the search by meaning, a sample's next step) asks `kept.rs` before
+  it sends, through `reach()` and the projects the shell gives the engine
+  (`SourceDocuments::kept_here`); the shell asks the same before consent. A new way of making
+  work asks it too, with a test in `tests/kept.rs`
+  ([decision](docs/decisions/2026-11-28-a-project-kept-on-this-computer.md)).
 - **What differs between operating systems lives in one place per layer.** In the shell,
   `src-tauri/src/platform/`, one file per system with the same items; in the interface,
   `src/lib/platform.ts`; in Tauri's configuration, `tauri.<system>.conf.json`. The crates below

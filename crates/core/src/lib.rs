@@ -21,6 +21,7 @@ pub mod file_names;
 pub mod fingerprint;
 pub mod ids;
 pub mod job;
+pub mod kept;
 pub mod language;
 pub mod list_items;
 pub mod meaning;
@@ -87,6 +88,7 @@ pub use job::{
     Job, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
     OutputSettings, Pace, UnreadableJob,
 };
+pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};
 pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,

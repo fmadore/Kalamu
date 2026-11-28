@@ -243,7 +243,10 @@ export const api = {
 	stopPhotoChecks: () => invoke<void>('stop_photo_checks'),
 	inspectLinks: (links: string[]) => invoke<InspectedFile[]>('inspect_links', { links }),
 	estimateCost: (request: EstimateRequest) => invoke<Estimate>('estimate_cost', { request }),
-	createJob: (job: NewJob) => invoke<Job>('create_job', { job }),
+	/** `project`: the project New job was opened from, which the shell checks is not kept on
+	 * this computer when a set-up would send its files elsewhere. */
+	createJob: (job: NewJob, project: string | null = null) =>
+		invoke<Job>('create_job', { job, project }),
 	/** The fingerprint of the prompt each set-up would freeze, nothing created. */
 	promptFingerprints: (job: NewJob) => invoke<string[]>('prompt_fingerprints', { job }),
 	startJob: (id: string) => invoke<void>('start_job', { id }),
@@ -383,6 +386,8 @@ export const api = {
 		invoke<Project>('update_project', { id, name, description }),
 	archiveProject: (id: string, archived: boolean) =>
 		invoke<Project>('archive_project', { id, archived }),
+	setProjectKeptHere: (id: string, kept: boolean) =>
+		invoke<Project>('set_project_kept_here', { id, kept }),
 	deleteProject: (id: string) => invoke<void>('delete_project', { id }),
 	projectView: (id: string) => invoke<ProjectView>('project_view', { id }),
 	createCollection: (project: string, name: string) =>

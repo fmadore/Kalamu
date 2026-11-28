@@ -3,11 +3,17 @@ import type { DescriptionField } from "./DescriptionField";
 import type { DocumentId } from "./DocumentId";
 import type { ProjectId } from "./ProjectId";
 import type { ProvenanceDescribed } from "./ProvenanceDescribed";
+import type { Timestamp } from "./Timestamp";
 
 /**
  * A project document a source is, as provenance records it.
  */
 export type ProvenanceDocument = { project_id: ProjectId, project_name: string, document_id: DocumentId, title: string, 
+/**
+ * Since when its project is kept on this computer (#282), when it is: its documents are
+ * read only by engines on this computer from then on.
+ */
+kept_here?: Timestamp, 
 /**
  * Each part of its source's description as it stands: the document's own, or else the
  * project's. Supplied by the researcher, never by a model.

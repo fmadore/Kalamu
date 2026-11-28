@@ -64,6 +64,7 @@ fn fixture_on(store: Arc<SqliteStore>) -> Fixture {
         description: String::new(),
         archived: false,
         source_defaults: Default::default(),
+        kept_here: None,
         created_at: Timestamp(1),
         updated_at: Timestamp(1),
     };

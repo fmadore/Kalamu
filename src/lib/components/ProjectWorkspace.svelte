@@ -22,7 +22,7 @@
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { changed, type Draft } from '#lib/described.js';
 	import { Action } from '#lib/action.svelte.js';
-	import { messages } from '#lib/i18n/index.js';
+	import { formatDate, messages } from '#lib/i18n/index.js';
 	import {
 		app,
 		go,
@@ -125,6 +125,13 @@
 			if (defaultsChanged) await api.setSourceDefaults(projectId, defaults);
 		});
 		if (!action.error) editing = false;
+	}
+
+	/** Keeps the project on this computer at once; lifting it asks first, saying what it means. */
+	async function setKept(kept: boolean) {
+		if (!project) return;
+		if (!kept && !(await ask(m.projects.liftConfirm(project.name)))) return;
+		await action.run(() => api.setProjectKeptHere(projectId, kept));
 	}
 
 	async function remove() {
@@ -239,6 +246,11 @@
 			<button class="btn ghost sm" onclick={() => (saving = true)}>
 				<Icon name="download" size={14} />{m.projectFile.save}
 			</button>
+			<button class="btn ghost sm" onclick={() => setKept(project.kept_here == null)}>
+				<Icon name="lock" size={14} />{project.kept_here == null
+					? m.projects.keep
+					: m.projects.lift}
+			</button>
 			<button
 				class="btn ghost sm"
 				onclick={() => action.run(() => api.archiveProject(projectId, !project.archived))}
@@ -254,6 +266,11 @@
 
 {#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
 {#if project?.archived}<p class="notice banner">{m.projects.archivedNotice}</p>{/if}
+{#if project?.kept_here != null}
+	<p class="notice banner kept">
+		<Icon name="lock" size={14} />{m.projects.keptNotice(formatDate(project.kept_here))}
+	</p>
+{/if}
 
 {#if editing}
 	<ProjectEditForm

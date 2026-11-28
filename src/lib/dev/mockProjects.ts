@@ -292,6 +292,11 @@ export function projectCommand(cmd: string, a: Record<string, unknown>): unknown
 			);
 			return projects.find((p) => p.id === a.id);
 		}
+		case 'set_project_kept_here':
+			projects = projects.map((p) =>
+				p.id !== a.id ? p : { ...p, kept_here: a.kept ? (p.kept_here ?? Date.now()) : undefined }
+			);
+			return projects.find((p) => p.id === a.id);
 		case 'delete_project':
 			projects = projects.filter((p) => p.id !== a.id);
 			return null;
