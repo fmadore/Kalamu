@@ -945,6 +945,27 @@ analysed, compared. A **project** keeps it together
   document of another project names one ([#274](https://github.com/fmadore/Kalamu/issues/274));
   deleting a job unties it from its documents, which stay. A file moved since
   it was added is marked missing, its results kept. A project can be archived and restored.
+- **Kept on this computer**
+  ([decision](decisions/2026-11-28-a-project-kept-on-this-computer.md), [#282](https://github.com/fmadore/Kalamu/issues/282)),
+  for material promised confidentiality. *Keep on this computer* in a project's header takes
+  effect at once; a notice under its title says since when and what it means, and its card in
+  the list of projects reads *On this computer only*. From then on its documents are read only
+  by engines on this computer: Tesseract, Whisper, the vision and language models Kalamu
+  downloads, and a server of the researcher's own at an address on this computer. A company's
+  service and a server elsewhere on the network, a university's included, are refused. New job
+  opened from the project, the screening dialog, the dictionary's proposals and the search by
+  meaning offer nothing else; whatever is offered, the engine and the shell refuse, in a
+  sentence naming the project and the provider, every job created, started, resumed or retried,
+  every workflow run started or step approved, every dictionary proposal, passage or region
+  asked, every preparation or question of the search by meaning, and every sample's next step
+  that would send a kept project's document elsewhere. A document is told by its link to the
+  project, by its bytes (the same file wherever it lies, however the job was made), and through
+  every text frozen from its results; a job of a kept and an open project's documents is
+  refused. A job linked to a kept project after it was made can no longer send; what was read
+  before the lock stays. *Lift the lock* asks first and says what it means. The lock is
+  recorded in each document's `provenance.json` (`kept_here`, since when) and in a saved
+  project file, which opens kept. A YouTube link in a kept project cannot be read, since only
+  Gemini reads one; the model list's refresh sends nothing of a project and is unchanged.
 - **Saved as one file, opened on another computer**
   ([decision](decisions/2026-11-20-project-file.md), [#213](https://github.com/fmadore/Kalamu/issues/213)),
   for a new computer, a colleague who shares the review, or a copy kept safe. *Save to a
@@ -1424,6 +1445,10 @@ about as a new one is. Offline
 engines, and servers at an address of this computer, are never asked about. Apple's Guideline 5.1.2(i) asks for this in
 the Mac App Store; it applies on Windows too
 ([decision](decisions/2026-11-04-ai-consent.md)).
+
+A project **kept on this computer** sends nothing of its documents to a cloud provider or to a
+server on the network, consent given or not: the engine and the shell refuse such work wherever
+it is made ([Projects](#projects)).
 
 Sending research material to an AI provider, or to a server someone else runs, is still a
 transfer of data to a third party.
