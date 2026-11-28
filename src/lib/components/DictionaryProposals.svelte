@@ -12,6 +12,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, formatUsd, messages } from '#lib/i18n/index.js';
 	import { rulesFor } from '#lib/newJob.js';
+	import { catalogFor, isKept } from '#lib/keptHere.js';
 	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { app, go, hasKey, refreshJobs } from '#lib/state.svelte.js';
 	import { askConsent, providersOf } from '#lib/dialogs.js';
@@ -52,7 +53,10 @@
 	let left = $state<Record<string, string[]>>({});
 	let labels = $state<Record<string, string>>({});
 
-	const catalog = $derived(app.catalog);
+	/** Kept on this computer, the project's names go to no model off it. */
+	const catalog = $derived(
+		app.catalog ? catalogFor(app.catalog, isKept(app.projects, projectId)) : app.catalog
+	);
 	const rule = $derived(rulesFor(app.rules, 'analysis'));
 	const providers = $derived(
 		(catalog?.providers ?? []).filter(

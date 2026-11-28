@@ -26,6 +26,7 @@
 	import { followEstimate, tooLongOf } from '#lib/newJobEstimate.svelte.js';
 	import { primary } from '#lib/platform.js';
 	import { type Mode, nameOfFile, forgetForm, formToOpen, keepForm } from '#lib/newJob.js';
+	import { isKept } from '#lib/keptHere.js';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobFiles } from '#lib/newJobFiles.svelte.js';
 	import { dictionaryNames, modelInfo, readsInput, toRequest } from '#lib/newJobModels.js';
@@ -34,6 +35,7 @@
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
 	import {
+		app,
 		go,
 		hasKey,
 		refreshOffline,
@@ -73,7 +75,7 @@
 		kept
 	);
 	/** The task, its set-ups and the settings they share. */
-	const choices: JobChoices = new JobChoices(files, kept);
+	const choices: JobChoices = new JobChoices(files, kept, from.project?.id);
 	/** The analysis that can follow the reading. */
 	const following = new FollowingAnalysis(choices, kept);
 	const task = $derived(choices.task);
@@ -304,6 +306,9 @@
 	<p class="notice from-project">
 		<Icon name="project" size={14} />{m.projects.fromProject(from.project.name)}
 	</p>
+	{#if isKept(app.projects, from.project.id)}
+		<p class="notice from-project"><Icon name="lock" size={14} />{m.projects.keptChoices}</p>
+	{/if}
 {/if}
 
 <div class="layout">

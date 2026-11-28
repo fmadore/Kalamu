@@ -16,6 +16,7 @@ import { mayStart } from './dialogs.js';
 import { draftOf, dropDraft, keepDraft } from './drafts.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
+import { catalogFor, isKept } from './keptHere.js';
 import { takesLanguage } from './languages.js';
 import { jobSettings, offeredFormats, pagesPerCallOf, rulesFor } from './newJob.js';
 import { modelInfo, newDraft, toRequest, type Draft } from './newJobModels.js';
@@ -49,15 +50,22 @@ export class Screening {
 	readonly #draftKey: string;
 	/** Set once the job is made: the question typed is then spent, and kept no longer. */
 	#started = false;
+	/** The project its documents are; kept on this computer, only the engines on it are
+	 * offered. */
+	readonly #projectId: string = '';
 	constructor(again?: Again, projectId = '') {
+		this.#projectId = projectId;
 		this.#draftKey = `screening:${projectId}:${again ? 'again' : 'new'}`;
+		if (isKept(app.projects, projectId)) {
+			this.draft = newDraft(this.catalog, this.rule, SCREENING_PRESET, hasKey);
+		}
 		const typed = draftOf<string>(this.#draftKey);
 		if (typed !== null) this.question = typed;
 		if (!again) return;
 		this.question = typed ?? again.question;
 		this.draft = {
 			...newDraft(
-				app.catalog!,
+				this.catalog,
 				rulesFor(app.rules, 'analysis'),
 				again.presetId ?? SCREENING_PRESET,
 				hasKey
@@ -89,7 +97,7 @@ export class Screening {
 	 * was edited since, or the language of the answers changed, so the answers will stand apart. */
 	promptChanged = $state(false);
 
-	readonly catalog = $derived(app.catalog!);
+	readonly catalog = $derived(catalogFor(app.catalog!, isKept(app.projects, this.#projectId)));
 	readonly rule = $derived(rulesFor(app.rules, 'analysis'));
 	readonly model = $derived(modelInfo(this.catalog, this.draft));
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
@@ -189,7 +197,7 @@ export class Screening {
 		try {
 			const request = $state.snapshot(this.request) as SetupRequest;
 			if (!(await mayStart([request], this.catalog, sources, true))) return false;
-			const job = await api.createJob(this.job(sources));
+			const job = await api.createJob(this.job(sources), project?.id ?? null);
 			this.#started = true;
 			dropDraft(this.#draftKey);
 			await launch(job.id, project);

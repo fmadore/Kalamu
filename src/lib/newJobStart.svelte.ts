@@ -47,20 +47,23 @@ export async function startJob(s: Starting): Promise<void> {
 	const m = messages();
 	const task = choices.task;
 	const sources = files.sources;
-	const job = await api.createJob({
-		name: files.name.trim() || sources[0]?.file_name || m.newJob.title,
-		task,
-		sources: $state.snapshot(sources),
-		setups: choices.drafts.map((d) => toRequest(choices.catalog, task, d)),
-		settings: choices.settings(s.pace()),
-		output: {
-			formats: choices.formats.filter((f) =>
-				offeredFormats(choices.catalog, choices.rule, choices.drafts, sources).includes(f)
-			),
-			destination: $state.snapshot(choices.destination),
-			options: $state.snapshot(app.settings!.export_options)
-		}
-	});
+	const job = await api.createJob(
+		{
+			name: files.name.trim() || sources[0]?.file_name || m.newJob.title,
+			task,
+			sources: $state.snapshot(sources),
+			setups: choices.drafts.map((d) => toRequest(choices.catalog, task, d)),
+			settings: choices.settings(s.pace()),
+			output: {
+				formats: choices.formats.filter((f) =>
+					offeredFormats(choices.catalog, choices.rule, choices.drafts, sources).includes(f)
+				),
+				destination: $state.snapshot(choices.destination),
+				options: $state.snapshot(app.settings!.export_options)
+			}
+		},
+		s.project?.id ?? null
+	);
 	await launch(job.id, s.project);
 	s.started();
 	go({ name: 'jobs', jobId: job.id });

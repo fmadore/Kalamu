@@ -31,6 +31,7 @@
 	import ListTree from '@lucide/svelte/icons/list-tree';
 	import ChartScatter from '@lucide/svelte/icons/chart-scatter';
 	import Link from '@lucide/svelte/icons/link';
+	import Lock from '@lucide/svelte/icons/lock';
 	import Merge from '@lucide/svelte/icons/merge';
 	import Mic from '@lucide/svelte/icons/mic';
 	import PanelLeftClose from '@lucide/svelte/icons/panel-left-close';
@@ -80,6 +81,7 @@
 		grip: GripVertical,
 		laptop: Laptop,
 		link: Link,
+		lock: Lock,
 		list: List,
 		map: ChartScatter,
 		more: Ellipsis,

@@ -12,6 +12,7 @@ import type { Pace } from './bindings/Pace.js';
 import type { Pipeline } from './bindings/Pipeline.js';
 import type { Preset } from './bindings/Preset.js';
 import { messages } from './i18n/index.js';
+import { catalogFor, isKept } from './keptHere.js';
 import { modelsNotDetecting, takesLanguage } from './languages.js';
 import {
 	draftsOf,
@@ -44,6 +45,8 @@ import { api } from './tauri.js';
 
 export class JobChoices {
 	readonly #files: JobFiles;
+	/** The project New job was opened from. */
+	readonly #projectId: string | undefined = undefined;
 	readonly #m = messages();
 	mode = $state<Mode>('text_extraction');
 	readonly task = $derived(taskOf(this.mode));
@@ -76,7 +79,8 @@ export class JobChoices {
 	togetherPages = $state(4);
 	formats = $state<ExportFormat[]>([]);
 	destination = $state<OutputDestination>({ kind: 'beside_sources' });
-	readonly catalog = $derived(app.catalog!);
+	/** Opened from a project kept on this computer, only the engines on it are offered. */
+	readonly catalog = $derived(catalogFor(app.catalog!, isKept(app.projects, this.#projectId)));
 	readonly models = $derived(this.drafts.map((d) => modelInfo(this.catalog, d)));
 	/** Distinct names of the chosen models matching a test, for the notes under a choice. */
 	readonly namesOf = (test: (model: ModelInfo | undefined) => boolean) => [
@@ -116,8 +120,9 @@ export class JobChoices {
 	#sampleDraft: Draft | null = null;
 
 	/** Called while New job is set up, so its effects end with it. */
-	constructor(files: JobFiles, kept: NewJobForm | null) {
+	constructor(files: JobFiles, kept: NewJobForm | null, projectId?: string) {
 		this.#files = files;
+		this.#projectId = projectId;
 		this.mode = kept?.mode ?? 'text_extraction';
 		this.languageMode = kept?.languageMode ?? 'auto';
 		this.languages = kept?.languages ?? [];
