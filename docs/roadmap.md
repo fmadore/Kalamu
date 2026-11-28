@@ -673,18 +673,62 @@ workflows) keeps its own order after them.
      its four secrets ([development.md](development.md#live-checks)), then the first run.
 3. **The test passes owed**, as *First* below describes, on the release that carries 1 and
    2: the pass on Windows, the day on a Mac, the live runs.
-4. **What a researcher's institution asks about**, small and each met early:
-   - a project that never leaves the computer ([#282](https://github.com/fmadore/Kalamu/issues/282)), before pseudonymisation
-     ([#214](https://github.com/fmadore/Kalamu/issues/214)), which it complements;
+4. **What a researcher's institution asks about**, small and each met early. Written on
+   28 November by agents in worktrees gathered on one branch, for the release after 1.11.0;
+   tested on Linux and in Chromium, the shell first compiled by CI, and none yet tried in the
+   packaged app or on a Mac:
+   - **A project kept on this computer** ([#282](https://github.com/fmadore/Kalamu/issues/282),
+     [decision](decisions/2026-11-28-a-project-kept-on-this-computer.md)), written: its
+     documents are read only by the engines on the computer and a server of the researcher's
+     own at a local address; any other is refused wherever work is made (New job, a workflow,
+     the dictionary's proposals, a passage or region read again, the search by meaning,
+     screening, a sample, resume and retry), the project's files recognised by their content
+     too; the lock recorded in `provenance.json` and in a saved project file; lifting it
+     asks first. Left: the review's passage and region dialogs, a saved workflow started from
+     a project and a sample's next steps still offer every engine before the refusal; a lock
+     per collection or document; one named server allowed. Before pseudonymisation
+     ([#214](https://github.com/fmadore/Kalamu/issues/214)), which it complements.
+   - **A provider's limits and a lost connection, for the whole job**
+     ([#284](https://github.com/fmadore/Kalamu/issues/284),
+     [decision](decisions/2026-11-28-a-providers-limits-and-a-lost-connection.md)), written:
+     one pace per provider across every job and call; a refusal for the rate or a connection
+     not made spends no attempt; a lost connection pauses the job, which resumes on its own
+     once the provider answers; requests a minute per provider in Settings; the computer kept
+     awake while a job runs; a proxy's refusal told apart from a refused key. Left: a proxy
+     typed by hand (decided not yet), batches paced, and a call waiting for one in flight
+     with the same fingerprint. To try by hand: the network pulled out mid-job, the lid
+     closed, a corporate proxy.
+   - **Text size and contrast themes** ([#287](https://github.com/fmadore/Kalamu/issues/287),
+     [decision](decisions/2026-11-28-text-size.md)), written: Ctrl or ⌘ with + and − for the
+     whole interface (80 to 150%), a size of its own for the text being read, both kept; the
+     layouts held from a 640-pixel window at the largest size; marks and states kept in
+     forced colours; axe on every screen in both themes and in forced colours; the review's
+     search several times faster on a three-hour piece, which is still drawn whole. To try:
+     the zoom in WebView2 and WKWebView, a real contrast theme, Windows' own text size.
+   - **A diagnostics file** ([#289](https://github.com/fmadore/Kalamu/issues/289),
+     [decision](decisions/2026-11-28-diagnostics-file.md)), written: *Save a diagnostics
+     file…* in Settings › About writes one zip of the last week's logs, `panic.log`, the
+     versions, the engines and the settings, cut down so that it holds no document text, key,
+     user name or server address, and listed before it is saved; the bug form asks for the
+     system and where the copy came from; a Mac's `panic.log` names its frames and Windows'
+     are named from the symbols kept with each release; `panic.log` is bounded. To try: a
+     forced panic in a packaged build on each system (G14, G15 of the test pass, D4 to D6 of
+     the day on a Mac), and the Mac app's size with its symbol table.
+   - **Citing and contributing** ([#291](https://github.com/fmadore/Kalamu/issues/291),
+     [decision](decisions/2026-11-28-citing-and-contributing.md)), written: `CITATION.cff`
+     joins the files that hold the version, checked in CI and at the tag; `CONTRIBUTING.md`,
+     a code of conduct and a pull request template. Left, by the maintainer: Zenodo linked,
+     then the DOI in its three places, and the ORCID confirmed.
+   - **The installers signed, winget and Homebrew**
+     ([#290](https://github.com/fmadore/Kalamu/issues/290),
+     [decision](decisions/2026-11-28-windows-signing.md)), decided: SignPath Foundation to
+     apply to (Azure's service takes no individual outside the United States and Canada);
+     meanwhile the Store comes first in the README, the website and the guide, with winget's
+     `msstore` source, and a Homebrew cask is written for a tap. Left, by the maintainer: the
+     application, the tap's repository.
    - spending: a ceiling, a stop past the estimate, a record by month ([#281](https://github.com/fmadore/Kalamu/issues/281));
-   - a provider's limits and a lost connection handled for the whole job ([#284](https://github.com/fmadore/Kalamu/issues/284));
-   - text size and contrast themes ([#287](https://github.com/fmadore/Kalamu/issues/287));
    - storage: what the data takes, what can be cleared, a folder that can be moved
-     ([#288](https://github.com/fmadore/Kalamu/issues/288));
-   - a diagnostics file to attach to a report, and crash traces that can be read
-     ([#289](https://github.com/fmadore/Kalamu/issues/289));
-   - citing and contributing: `CITATION.cff`, a DOI for each release ([#291](https://github.com/fmadore/Kalamu/issues/291)); the
-     installers signed, winget and Homebrew ([#290](https://github.com/fmadore/Kalamu/issues/290)). Neither waits on anything.
+     ([#288](https://github.com/fmadore/Kalamu/issues/288)).
 5. **New directions, each designed in a decision first**, taken up among the research
    workflows below in this order. The first, a server of the researcher's own
    ([#283](https://github.com/fmadore/Kalamu/issues/283)), is written and waits for its test
