@@ -505,6 +505,14 @@ paying twice.
   provider that answers in JSON, or a proxy's tunnel that would not open) is said to be the
   proxy's and names the provider not reached; it stops the job as a refused key does, but is
   not called one. The system's proxy is followed; no proxy is set in Kalamu yet.
+- **A full disk pauses the job.** Before a job starts, the disk of the data folder must keep
+  1 GB free and each disk the job writes its files to 256 MB; short of that, the job is paused
+  before anything is sent, saying how much is free. A write that fails for want of space while
+  it runs (the job database, a result file, a frozen text) is told by the error's kind, never
+  its words, and pauses the job the same way, with the calls in flight finished and kept first;
+  Start goes on once space is freed. Wherever else a full disk is met (an export, a project
+  file, the search's index), it gets the same one plain message
+  ([decision](decisions/2026-11-28-storage.md)).
 - **Failures are retried, then reported.** Network errors and answers that break an
   analysis's fields are retried with increasing delays; an answer refused for breaking its
   fields was billed all the same, so it counts in the job's cost and `provenance.json` lists
@@ -1483,6 +1491,34 @@ the Mac App Store; it applies on Windows too
 A project **kept on this computer** sends nothing of its documents to a cloud provider or to a
 server on the network, consent given or not: the engine and the shell refuse such work wherever
 it is made ([Projects](#projects)).
+
+**What is kept, and where.** Everything Kalamu keeps is in its data folder on the computer.
+Settings › General › *Storage* shows the folder, with a button to open it in File Explorer or
+Finder, and what each part takes (offline models, original files from project files, the job
+database, frozen texts, the search's index and vectors, safety copies, logs, working copies),
+measured from the folders' listings off the window's thread, with what clearing each costs:
+downloading a model again is free, embedding a project's text again is paid. The copies for
+listening can be cleared there. Deleted text is overwritten in the job database, the search
+index and the vectors as it is deleted (SQLite's `secure_delete`), so it is not left in the
+file's free pages; it stays in the safety copies until they are replaced, three days of
+launches for the daily ones. Deleting a job deletes its corrections; the answers it was given
+stay in the store for later jobs until *Clear unused results* removes them.
+
+**Moving the data folder.** *Move…*, under *Storage*, copies the data folder to another folder
+(a larger disk, an encrypted one), reads each file back and compares its size and SHA-256
+fingerprint, and leaves a request for the next launch. At the next launch, before anything
+opens a file, what changed since is brought in line, the databases are copied whole by SQLite
+(`VACUUM INTO`, never byte by byte while open) and checked, and only then is a pointer to the
+new folder written, atomically, beside the usual folder; the old folder is left as it was until
+the researcher removes it. A move cut short at any step leaves the old folder in use. A
+destination inside the data folder, holding it, in a folder a cloud service syncs (the job
+database would be damaged by a sync mid-write), not empty, or without room for the copy and
+1 GB more is refused; the Desktop and Documents on a Mac, which iCloud may sync, are warned
+about. The logs, working copies and WebView2's own data stay behind. In the Microsoft Store's
+package a destination inside AppData, which the package redirects, is refused; the Mac App
+Store's build does not move its data folder, which the sandbox keeps in its container, and says
+so. A moved folder not found at launch (a disk not connected) is asked about: the usual folder
+for this launch, or quit ([decision](decisions/2026-11-28-storage.md)).
 
 Sending research material to an AI provider, or to a server someone else runs, is still a
 transfer of data to a third party.

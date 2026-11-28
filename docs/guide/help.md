@@ -95,7 +95,57 @@ a smaller model, or the [cheaper mode](costs.md#three-ways-to-pay-less).
 ## Where are my results?
 
 On your computer, in Kalamu's data folder, until you delete the job. Deleting a job deletes
-its results; your original files are never touched. To keep or share results, export them.
+its corrections and its place in your projects; the answers the models gave stay in Kalamu's
+store, so the same pages are never paid for twice, until **Clear unused results** (Settings ›
+General) removes them. Your original files are never touched. To keep or share results,
+export them.
+
+What is deleted is overwritten in Kalamu's files as it goes, not left in their free space. It
+stays in the [safety copies](#safety-copies-of-your-work) until they are replaced, after three
+days on which you open Kalamu.
+
+## What Kalamu keeps, and how much room it takes
+
+**Settings › General › Storage** shows Kalamu's data folder, with **Show in File Explorer**
+(**Show in Finder** on a Mac), and what each part takes: offline models, original files from
+project files, jobs, answers and corrections, frozen texts, the search's index and vectors,
+safety copies, logs and working copies. Under each, a line says what clearing it costs and
+where it is done: removing an offline model is free to undo by downloading it again, while
+the search by meaning's vectors can only be made again by paying for the embedding again.
+**Clear the copies for listening** frees the copies of recordings converted for the review's
+player; they are made again, on your computer, when played. Measuring sends nothing.
+
+## Moving Kalamu's data to another disk
+
+When the system's disk is small, or you want your data on an encrypted disk, use **Move…**
+under **Settings › General › Storage**. Choose a folder: Kalamu says how much it will copy and
+how much room the disk has, then copies everything and reads each file back to check it. You
+can keep working meanwhile, or press **Stop**. Once the copy is checked, **Restart now** (or
+whenever you next open Kalamu) switches to the new folder: Kalamu brings in what changed since
+the copy, copies the job database whole and checks it, and only then uses the new folder. If
+anything fails on the way, Kalamu keeps using the old folder and says so. **Cancel the move**
+forgets a copy waiting for the restart and removes it.
+
+The old folder is left as it was, with a short `MOVED.txt` inside, until you delete it. Your
+logs and the copies for listening are not copied. Moving waits until no job is running.
+
+Kalamu refuses a folder that OneDrive, Dropbox, Google Drive, iCloud Drive or another service
+syncs, as far as it can tell: a service copying the job database while Kalamu writes to it can
+damage it. On a Mac it warns about the Desktop and Documents, which iCloud may sync. If the
+moved folder is on a disk that is not connected when Kalamu opens, Kalamu asks whether to
+**Use the folder on this computer** for now or **Quit**, so you can connect the disk first.
+The Mac App Store's Kalamu cannot move its data folder, which macOS keeps for it; the copy from
+the disk image can.
+
+## The disk is full
+
+Before a job starts, Kalamu checks that the disk holding its data has at least 1 GB free, and
+the disk the results are written to at least 256 MB. If not, or if the disk fills while the
+job runs, Kalamu pauses the job and says so: *Paused by Kalamu*, with the disk that is full.
+The pages already read are kept. Free some space (Settings › General › Storage shows what
+Kalamu keeps), then press **Resume**. A page whose answer arrived just as the disk filled is
+asked for again, and paid for again. Elsewhere (an export, a project saved to a file) a full
+disk gets the same message: free some space and try again.
 
 ## Safety copies of your work
 
