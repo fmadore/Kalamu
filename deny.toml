@@ -37,5 +37,6 @@ deny = [
   # zip 8 that docx-rs already uses; a lockfile update (Dependabot's included) may move it to
   # the zip 9 that rust_xlsxwriter and calamine need, so this fails the check instead of three builds. Undo
   # it by pointing kreuzberg-tesseract's "zip 9.x" back at "zip 8.x" in Cargo.lock.
-  { crate = "zip:>=9", wrappers = ["rust_xlsxwriter", "calamine"], reason = "kreuzberg-tesseract's build script does not compile with zip 9" },
+  # kalamu-diagnostics writes the diagnostics file with the same zip 9 those two build.
+  { crate = "zip:>=9", wrappers = ["rust_xlsxwriter", "calamine", "kalamu-diagnostics"], reason = "kreuzberg-tesseract's build script does not compile with zip 9" },
 ]
