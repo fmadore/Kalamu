@@ -58,6 +58,9 @@ const EXCEPTIONS: { rule: string; target: RegExp; why: string }[] = [
 ];
 
 async function open(page: Page, view: string, extra = ''): Promise<void> {
+	// The diagrams' steps fade in one after the other: axe would read a step half faded as
+	// too pale. Reduced motion draws them at rest at once.
+	await page.emulateMedia({ reducedMotion: 'reduce' });
 	await page.goto(`/?mock&view=${view}${extra}`);
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('main')).toBeVisible();
