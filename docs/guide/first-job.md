@@ -53,7 +53,9 @@ disk. If you exclude a photo by mistake, click **Undo** in the confirmation bann
 
 At the bottom, **Estimated cost** is worked out from the number of pages and the provider's
 published prices. It is an estimate; the provider's invoice is what counts, and it is usually
-close. Press **Start**.
+close. Above **Start**, **Stop at (USD)** can hold the most the job may cost: once it reaches
+that, the job pauses (see [Keeping to a budget](costs.md#keeping-to-a-budget)). Leave it empty
+for no ceiling. Press **Start**.
 
 The job appears in the sidebar under *Running*, page by page. You can keep working, start
 another job, or close the app: what is done is saved, and the job resumes when you come back.

@@ -231,6 +231,13 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   steps and prompts as they were when it started, the paths, sizes and fingerprints of the
   files it was started on, the job that ran each step, and when the user chose to continue
   after a step. Forgetting a run removes this record; its jobs and their results stay.
+  And it keeps a **record of spending**, which Settings › Spending shows and exports: for each
+  paid call or batch answer (and each call to an engine on this computer, counted apart), the
+  date, the provider and model, the job's and the project's names as they were then, the tokens
+  or minutes counted and the price applied. A line outlives its job and its project, so deleting
+  either leaves what it cost in its month; it is never written into a project saved to a file,
+  and nothing of it is sent anywhere. With it, each job's ceiling (*Stop at…*), its estimate,
+  and why Kalamu paused it when its cost reached either.
 - **Copies of the job database** (`backups`): a copy of `jobs.sqlite` made each day the app is
   opened, once its check has found the file whole (the three newest kept), and one made before
   an update changes its tables (kept until three later daily copies exist, two at most). They
@@ -261,7 +268,8 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   for them: the answers are kept in the job database.
 - **Settings** (`settings.json`): preferences such as formats, destination, theme, favourite
   languages, the last folder chosen, the cloud providers and servers on a network the user
-  agreed to send files to, and any limit of requests a minute set for a provider.
+  agreed to send files to, any limit of requests a minute set for a provider, the default
+  ceiling for a job and whether a job past its estimate pauses.
   A settings file the app cannot read is moved aside as `settings.json.bad` (with a number
   when an earlier one is there), never overwritten, and the app says where; it stays until
   the user deletes it.
@@ -501,6 +509,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 November 2026 (spending)**: adds the record of spending kept in the job database (each paid call's date, provider, model, job and project names, tokens and price, kept after the job or project is deleted, never in a project file and never sent), each job's ceiling and estimate, and the default ceiling kept in the settings.
 - **28 November 2026 (limits and a lost connection)**: adds the request for a provider's list of models that a job paused for want of a connection sends now and then until the provider answers again (no file or text of the user's), the limit of requests a minute per provider kept in the settings, and the computer kept from sleeping while a job runs.
 - **28 November 2026 (projects kept on this computer)**: adds projects kept on this computer: nothing of such a project is sent to a cloud provider or a server on a network, whatever was confirmed before; the setting and its date are kept in the job database, in `provenance.json` and in a project saved to a file.
 - **28 November 2026**: adds the diagnostics file saved from Settings › About (what it holds, how each log line is cut down, and that the app sends it nowhere), and says what `panic.log` holds and that it is renamed `panic.log.old` past 512 KB.

@@ -5,8 +5,8 @@
 use kalamu_core::{JobId, SpendingReport};
 use tauri::State;
 
-use super::{AppState, CmdResult};
-use crate::errors::{AppError, id};
+use super::AppState;
+use crate::errors::{AppError, CmdResult, id};
 
 /// Sets the ceiling a job stops at, or takes it away with `None`; taken at the job's next start.
 #[tauri::command]
