@@ -173,6 +173,11 @@ pub struct ProvenanceDocument {
     pub project_name: String,
     pub document_id: DocumentId,
     pub title: String,
+    /// Since when its project is kept on this computer (#282), when it is: its documents are
+    /// read only by engines on this computer from then on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub kept_here: Option<crate::Timestamp>,
     /// Each part of its source's description as it stands: the document's own, or else the
     /// project's. Supplied by the researcher, never by a model.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -195,6 +200,13 @@ pub trait SourceDocuments: Send + Sync {
         job: JobId,
         source: SourceId,
     ) -> Result<Vec<ProvenanceDocument>, StoreError>;
+
+    /// The projects kept on this computer as they stand, with what tells their material:
+    /// what the engine asks before it creates or starts work that would leave the computer.
+    /// None by default.
+    fn kept_here(&self) -> Result<crate::KeptHere, StoreError> {
+        Ok(crate::KeptHere::default())
+    }
 }
 
 /// Where a result stands in the workflow run that produced it.

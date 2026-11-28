@@ -80,6 +80,11 @@ impl From<EngineError> for AppError {
             EngineError::UnknownProvider(provider) if kalamu_catalog::is_own_id(&provider) => {
                 Self::with(id::SERVER_REMOVED, [])
             }
+            // A project kept on this computer: the interface words it, naming both.
+            EngineError::KeptHere { project, provider } => Self::with(
+                id::KEPT_HERE,
+                [("project", project), ("provider", provider)],
+            ),
             e => Self::new(e.code(), e),
         }
     }
@@ -170,7 +175,13 @@ impl From<kalamu_search::SearchError> for AppError {
 
 impl From<kalamu_engine::MeaningError> for AppError {
     fn from(e: kalamu_engine::MeaningError) -> Self {
-        Self::new(e.code(), e)
+        match e {
+            kalamu_engine::MeaningError::KeptHere { project, provider } => Self::with(
+                id::KEPT_HERE,
+                [("project", project), ("provider", provider)],
+            ),
+            e => Self::new(e.code(), e),
+        }
     }
 }
 
@@ -198,6 +209,8 @@ pub mod id {
     /// A job's source file that is no longer where it was added, so its pages cannot be shown.
     pub const FILE_MISSING: &str = "file.missing";
     pub const INTERNAL: &str = "app.internal";
+    /// Work that would send a project kept on this computer elsewhere (#282).
+    pub const KEPT_HERE: &str = "project.kept_here";
     /// A YouTube video that is private, so no one outside its owner can read it.
     pub const SOURCE_PRIVATE: &str = "source.private";
     /// A YouTube video that was removed, or a link to none.

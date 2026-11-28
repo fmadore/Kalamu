@@ -107,6 +107,13 @@ pub enum EngineError {
     /// quotation the model's answer does not.
     #[error(transparent)]
     Cited(kalamu_core::analysis::cited::CitedError),
+    /// Work that would send the files of a project kept on this computer (#282) to a provider
+    /// off it: the project's name and the provider's.
+    #[error(
+        "“{project}” is kept on this computer: {provider} would send its files elsewhere. \
+         Choose an engine on this computer, or lift the lock in the project"
+    )]
+    KeptHere { project: String, provider: String },
 }
 
 impl EngineError {
@@ -149,6 +156,7 @@ impl EngineError {
             Self::CitedNeedsText(_) => "job.cited_needs_text",
             Self::TextTooLong { .. } => "job.text_too_long",
             Self::Cited(e) => e.code(),
+            Self::KeptHere { .. } => "project.kept_here",
         }
     }
 }

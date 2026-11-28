@@ -3,7 +3,8 @@
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{
-    InputKind, Job, JobId, JobSources, JobSummary, ProviderId, SourceFile, SourceId, Task,
+    InputKind, Job, JobId, JobSources, JobSummary, ProjectId, ProviderId, SourceFile, SourceId,
+    Task,
 };
 use kalamu_engine::{Estimate, EstimateRequest, NewJob};
 use serde::Serialize;
@@ -426,13 +427,21 @@ pub fn estimate_cost(state: State<'_, AppState>, request: EstimateRequest) -> Es
     state.engine.estimate(&request)
 }
 
+/// Creates a job, `project` naming the project New job was opened from: refused, before
+/// consent is looked at, when a set-up would send the files of a project kept on this computer
+/// elsewhere, whether the project is named or its documents are among the files.
 #[tauri::command]
-pub fn create_job(state: State<'_, AppState>, job: NewJob) -> CmdResult<Job> {
+pub fn create_job(
+    state: State<'_, AppState>,
+    job: NewJob,
+    project: Option<ProjectId>,
+) -> CmdResult<Job> {
+    state.engine.check_kept_new(&job, project)?;
     super::require_consent(&state, &job.setups)?;
     state
         .grants
         .keep(super::settings::destination_folder(&job.output.destination));
-    Ok(state.engine.create_job(job)?)
+    Ok(state.engine.create_job_for(job, project)?)
 }
 
 /// The fingerprint of the prompt each set-up of a job would freeze, nothing created or sent: a
@@ -449,6 +458,8 @@ pub fn prompt_fingerprints(state: State<'_, AppState>, job: NewJob) -> CmdResult
 // thread, outside the Tokio runtime the job is spawned on.
 #[tauri::command]
 pub async fn start_job(state: State<'_, AppState>, id: JobId) -> CmdResult<()> {
+    // A project kept on this computer first: its refusal says more than the consent's.
+    state.engine.check_kept_job(id)?;
     super::require_agreed(&state, state.engine.providers_ahead(id)?)?;
     Ok(state.engine.start(id)?)
 }
@@ -479,6 +490,7 @@ pub fn providers_ahead(state: State<'_, AppState>, id: JobId) -> CmdResult<Vec<P
 /// is touched.
 #[tauri::command]
 pub async fn retry_failed(state: State<'_, AppState>, id: JobId) -> CmdResult<()> {
+    state.engine.check_kept_job(id)?;
     super::require_agreed(&state, state.engine.providers_ahead(id)?)?;
     Ok(state.engine.retry_failed(id)?)
 }

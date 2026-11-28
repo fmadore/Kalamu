@@ -30,6 +30,7 @@ mod drawn_export;
 mod drawn_regions;
 mod economy_priced;
 mod images;
+mod kept;
 mod large;
 mod later;
 mod limit;
@@ -441,6 +442,7 @@ impl SourceDocuments for Described {
             project_name: "Archives".into(),
             document_id: kalamu_core::DocumentId::new(),
             title: "Bulletin".into(),
+            kept_here: None,
             description: [(
                 kalamu_core::DescriptionField::Shelfmark,
                 ProvenanceDescribed {

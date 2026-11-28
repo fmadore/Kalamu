@@ -308,6 +308,7 @@ async fn large_job() {
             description: String::new(),
             archived: false,
             source_defaults: Default::default(),
+            kept_here: None,
             created_at: Timestamp::now(),
             updated_at: Timestamp::now(),
         };

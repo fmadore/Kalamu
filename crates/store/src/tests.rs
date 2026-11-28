@@ -767,7 +767,8 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
         conn.execute_batch(
             "DROP TABLE batch_leftovers; DROP TABLE review_kept; DROP TABLE review_samples;
              DROP TABLE review_set_aside; DROP TABLE passages; DROP TABLE meaning_runs;
-             DROP TABLE meaning_spaces; DROP TABLE drawn_regions; DROP TABLE region_readings;",
+             DROP TABLE meaning_spaces; DROP TABLE drawn_regions; DROP TABLE region_readings;
+             ALTER TABLE projects DROP COLUMN kept_here;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)

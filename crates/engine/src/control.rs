@@ -57,7 +57,10 @@ impl Engine {
 
     /// Starts or resumes a job in the background. Progress arrives through [`Engine::subscribe`].
     /// Call it from within the Tokio runtime, which runs the job.
+    /// Refused when it would send the files of a project kept on this computer elsewhere
+    /// ([`Engine::check_kept_job`]): a workflow step started when the one before ends is too.
     pub fn start(self: &Arc<Self>, id: JobId) -> Result<(), EngineError> {
+        self.check_kept_job(id)?;
         self.launch(id, true, |engine, control| async move {
             engine.run(id, control).await
         })
@@ -147,6 +150,8 @@ impl Engine {
         if self.is_running(id) {
             return Err(EngineError::AlreadyRunning);
         }
+        // And before a piece is touched: a refused retry leaves the job as it was.
+        self.check_kept_job(id)?;
         for mut piece in self.store.pieces(id)? {
             if piece.status == PieceStatus::Failed {
                 piece.status = PieceStatus::Pending;

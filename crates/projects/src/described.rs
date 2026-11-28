@@ -93,11 +93,16 @@ impl SourceDocuments for Projects {
                     project_name: project.name.clone(),
                     document_id: document.id,
                     title: document.title,
+                    kept_here: project.kept_here,
                     description,
                 });
             }
         }
         Ok(out)
+    }
+
+    fn kept_here(&self) -> Result<kalamu_core::KeptHere, StoreError> {
+        self.kept()
     }
 }
 

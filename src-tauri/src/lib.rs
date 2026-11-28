@@ -257,6 +257,7 @@ pub fn run() {
             commands::projects::create_project,
             commands::projects::update_project,
             commands::projects::archive_project,
+            commands::projects::set_project_kept_here,
             commands::projects::delete_project,
             commands::projects::project_view,
             commands::projects::create_collection,
