@@ -4,23 +4,22 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (26 November 2026)
+## Status (28 November 2026)
 
-**Version 1.10.1** ([notes](release-1.10.1.md)) is the latest release. Where each copy stands:
+**Version 1.11.0** ([notes](release-1.11.0.md)) is the latest release. Where each copy stands:
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.10.1](https://github.com/fmadore/Kalamu/releases/tag/v1.10.1) | 24 November 2026 |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted | 25 November 2026 |
+| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.11.0](https://github.com/fmadore/Kalamu/releases/tag/v1.11.0) | 27 November 2026 |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted on 25 November; 1.11.0 submitted | 28 November 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review, the first version there | 24 November 2026 |
 
-- **1.11.0** is being prepared ([notes](release-1.11.0.md)), the first release under the
-  release gate: the six bugs of the review of 25 November, the safety nets, the model list's
-  search field, and a server of the researcher's own. Its candidate, `v1.11.0-rc2` (rc1 less
-  [#300](https://github.com/fmadore/Kalamu/pull/300), a recording's estimate), waits for
-  the test pass on Windows and the day on a Mac, which have new steps for it (Part G of
-  [windows-test-pass.md](windows-test-pass.md), B10 and B11 of
-  [mac-test-day.md](mac-test-day.md)).
+- **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
+  under the release gate: the six bugs of the review of 25 November, the safety nets, the
+  model list's search field, and a server of the researcher's own. It was sent to the
+  Microsoft Store on 28 November. What it has not met is in its notes' known limitations: an
+  OpenAI-style server, the providers' captured limit answers, the safety copies' question
+  before the window opens.
 - **1.10.1** holds the eight bugs a review of the repository found on 23 November
   ([#237](https://github.com/fmadore/Kalamu/issues/237) to
   [#244](https://github.com/fmadore/Kalamu/issues/244)), a project file checked without opening
@@ -1151,8 +1150,8 @@ manuscript and a 1915 newspaper in the public domain), and the listing, What's n
 certification notes for 1.0.0, the privacy policy on GitHub Pages, the screenshots and the
 submission. Version 1.0.0 passed certification and is
 [in the Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) since 2 November 2026. Later versions follow the update steps
-in [microsoft-store.md](microsoft-store.md); 1.10.0 is live, and 1.10.1 was submitted on
-25 November (1.9.0 was not submitted). The addresses given in the listing move to
+in [microsoft-store.md](microsoft-store.md); 1.10.0 is live, 1.10.1 was submitted on
+25 November and 1.11.0 on 28 November (1.9.0 was not submitted). The addresses given in the listing move to
 `kalamu.frederickmadore.com` with a submission after it
 ([#228](https://github.com/fmadore/Kalamu/issues/228)).
 
