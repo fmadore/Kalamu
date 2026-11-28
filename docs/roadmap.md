@@ -718,7 +718,7 @@ workflows) keeps its own order after them.
      [decision](decisions/2026-11-28-citing-and-contributing.md)), written: `CITATION.cff`
      joins the files that hold the version, checked in CI and at the tag; `CONTRIBUTING.md`,
      a code of conduct and a pull request template. Left, by the maintainer: Zenodo linked,
-     then the DOI in its three places, and the ORCID confirmed.
+     then the DOI in its three places.
    - **The installers signed, winget and Homebrew**
      ([#290](https://github.com/fmadore/Kalamu/issues/290),
      [decision](decisions/2026-11-28-windows-signing.md)), decided: SignPath Foundation to

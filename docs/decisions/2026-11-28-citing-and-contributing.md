@@ -12,9 +12,9 @@ no DOI, no guide for contributors, no code of conduct and no pull request templa
 - **`CITATION.cff` at the root** (Citation File Format 1.2.0, valid by `cffconvert --validate`
   2.0.0): Kalamu as software, its author with the affiliation the README and the website give
   (University of Bayreuth) and his website, the repository, the website, the MIT licence, and the
-  version with its `date-released`. GitHub reads it for **Cite this repository**. No ORCID: none
-  is written anywhere in the repository, and one is added only by the maintainer
-  (`orcid: "https://orcid.org/…"` under the author).
+  version with its `date-released`. GitHub reads it for **Cite this repository**. The author's
+  ORCID was not in the repository when the file was written; the maintainer gave it the same
+  day, and it stands under the author.
 - **It joins the files that carry the version.** `scripts/check-version-files.sh` replaces the
   check written inline in `release.yml`: `package.json`, `src-tauri/tauri.conf.json`,
   `Cargo.toml` and `CITATION.cff` must name one version, and `date-released` must be a real
