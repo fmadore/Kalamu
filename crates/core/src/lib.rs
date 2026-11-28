@@ -83,7 +83,7 @@ pub use ids::{
     Timestamp, UnitId,
 };
 pub use job::{
-    Job, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
+    Job, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
     OutputSettings, Pace, UnreadableJob,
 };
 pub use language::{LanguageChoice, LanguageCode};

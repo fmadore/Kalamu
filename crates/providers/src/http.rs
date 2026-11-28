@@ -10,16 +10,36 @@ use serde_json::Value;
 
 /// One client for all providers: it keeps connections alive and follows the system proxy, which
 /// many institutional networks require.
+///
+/// A connection gone silent (the network dropped, the laptop woke from sleep) is found by TCP
+/// keep-alive rather than a read timeout: reqwest's read timeout also runs while a model thinks
+/// before its first byte, which on a long handwritten page takes minutes, whereas the
+/// provider's computer answers the keep-alive probes all the while. Unanswered for about a
+/// minute (30 s idle, then three probes 10 s apart, where the system lets the count be set),
+/// the request fails and is tried again. The total limit stays for a provider that keeps the
+/// connection and never answers, and a batch's upload keeps its own allowance
+/// ([`upload_timeout`]).
 pub fn client() -> Client {
     Client::builder()
         .connect_timeout(Duration::from_secs(15))
         // Long handwritten pages and recordings can take minutes on the slower models, and
         // Google advises at least 15 minutes for hard prompts on Gemini 4 Argon.
         .timeout(Duration::from_secs(900))
+        .tcp_keepalive(KEEPALIVE_IDLE)
+        .tcp_keepalive_interval(KEEPALIVE_INTERVAL)
+        .tcp_keepalive_retries(KEEPALIVE_PROBES)
         .user_agent(concat!("Kalamu/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_default()
 }
+
+/// How long a connection may carry nothing before the system asks whether the other end is
+/// still there.
+const KEEPALIVE_IDLE: Duration = Duration::from_secs(30);
+/// Between two of those questions.
+const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(10);
+/// Questions unanswered before the connection is called lost.
+const KEEPALIVE_PROBES: u32 = 3;
 
 pub(crate) fn base64(bytes: &[u8]) -> String {
     base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -62,11 +82,12 @@ pub(crate) async fn send_text(request: RequestBuilder) -> Result<String, Provide
     let status = response.status();
     let retry_after = header_retry_after(&response);
     let who = answered_by(response.url());
+    let proxied = proxy_headers(&response);
     let body = response.text().await.map_err(network)?;
     if status.is_success() {
         return Ok(body);
     }
-    Err(status_error(status, retry_after, &body, who))
+    Err(failed(status, retry_after, &body, who, proxied))
 }
 
 /// Sends a request and returns the header `name` of a successful response, for an upload
@@ -79,6 +100,7 @@ pub(crate) async fn send_for_header(
     let status = response.status();
     let retry_after = header_retry_after(&response);
     let who = answered_by(response.url());
+    let proxied = proxy_headers(&response);
     let value = response
         .headers()
         .get(name)
@@ -88,7 +110,7 @@ pub(crate) async fn send_for_header(
     if status.is_success() {
         return Ok(value);
     }
-    Err(status_error(status, retry_after, &body, who))
+    Err(failed(status, retry_after, &body, who, proxied))
 }
 
 /// Sends a request and returns the JSON body of a successful response, or `None` when the
@@ -101,12 +123,13 @@ pub(crate) async fn send_json_if_found(
     let status = response.status();
     let retry_after = header_retry_after(&response);
     let who = answered_by(response.url());
+    let proxied = proxy_headers(&response);
     let body = response.text().await.map_err(network)?;
-    if status == StatusCode::NOT_FOUND {
+    if status == StatusCode::NOT_FOUND && !proxied {
         return Ok(None);
     }
     if !status.is_success() {
-        return Err(status_error(status, retry_after, &body, who));
+        return Err(failed(status, retry_after, &body, who, proxied));
     }
     if body.trim().is_empty() {
         return Ok(Some(Value::Null));
@@ -140,14 +163,118 @@ pub(crate) async fn exchange(request: RequestBuilder) -> Result<Exchange, reqwes
     })
 }
 
+/// A request that got no answer, as the engine handles it. A connection that could not be made
+/// is [`ProviderError::Unreachable`]: the request never left, so it is tried again without
+/// counting as an attempt, and several in a row pause the job. A proxy that refused to open
+/// the way to the provider is said to be the proxy's doing.
 fn network(err: reqwest::Error) -> ProviderError {
-    if err.is_timeout() {
+    let who = err.url().map_or("the provider", answered_by);
+    if let Some(proxy) = proxy_refusal(&err, who) {
+        return proxy;
+    }
+    if err.is_connect() {
+        ProviderError::Unreachable(format!(
+            "could not connect to {who}; check the internet connection"
+        ))
+    } else if err.is_timeout() {
         ProviderError::Transient("the request timed out".into())
-    } else if err.is_connect() {
-        ProviderError::Transient("could not connect; check the internet connection".into())
     } else {
         ProviderError::Transient(err.to_string())
     }
+}
+
+/// Every message in an error's chain of causes, lower-cased, for the words a proxy's refusal is
+/// told by: reqwest names a failed tunnel only in a cause.
+pub(crate) fn causes(err: &(dyn std::error::Error + 'static)) -> String {
+    let mut words = String::new();
+    let mut next = Some(err);
+    while let Some(e) = next {
+        words.push_str(&e.to_string().to_lowercase());
+        words.push('\n');
+        next = e.source();
+    }
+    words
+}
+
+/// A proxy that would not open the way to the provider (an HTTPS request goes through a
+/// proxy's tunnel): one that asks for a name and password, which Kalamu cannot give yet, or
+/// one that refused. A proxy that could not be reached at all is a connection like any other.
+pub(crate) fn proxy_refusal(
+    err: &(dyn std::error::Error + 'static),
+    who: &str,
+) -> Option<ProviderError> {
+    let words = causes(err);
+    if words.contains("proxy authorization required") {
+        Some(ProviderError::Proxy(asks_for_password(who, None)))
+    } else if words.contains("tunnel error: unsuccessful") {
+        Some(ProviderError::Proxy(format!(
+            "{who} was not reached: the proxy this computer goes through refused to connect to \
+             it. Ask the network's administrators to let Kalamu reach {who}, or connect through \
+             another network."
+        )))
+    } else {
+        None
+    }
+}
+
+/// What a proxy that asks for a name and password is told by, `status` when it answered.
+fn asks_for_password(who: &str, status: Option<StatusCode>) -> String {
+    let words = status
+        .map(|s| format!(" ({})", status_words(s)))
+        .unwrap_or_default();
+    format!(
+        "{who} was not reached: the proxy this computer goes through asks for a name and \
+         password{words}, which Kalamu cannot give. Ask the network's administrators, or \
+         connect through another network."
+    )
+}
+
+/// Whether a response's headers say a proxy answered it: one that asks for a name and password
+/// (`Proxy-Authenticate`), or Squid's own error.
+fn proxy_headers(response: &Response) -> bool {
+    let headers = response.headers();
+    headers.contains_key(reqwest::header::PROXY_AUTHENTICATE)
+        || headers.contains_key("x-squid-error")
+}
+
+/// A failed answer as the engine handles it: a proxy's ([`proxy_answer`]) told apart from the
+/// provider's ([`status_error`]).
+pub(crate) fn failed(
+    status: StatusCode,
+    retry_after: Option<f64>,
+    body: &str,
+    who: &str,
+    proxied: bool,
+) -> ProviderError {
+    proxy_answer(status, body, who, proxied)
+        .unwrap_or_else(|| status_error(status, retry_after, body, who))
+}
+
+/// A proxy's or a firewall's answer in the provider's place, worded as theirs so that it is not
+/// read as a refused key (#284): a 407, a failure whose headers name a proxy (`proxied`), or a
+/// refusal (401, 403) written as a web page from the address of a provider Kalamu knows, all
+/// four of which answer in JSON. `None` for anything else.
+pub(crate) fn proxy_answer(
+    status: StatusCode,
+    body: &str,
+    who: &str,
+    proxied: bool,
+) -> Option<ProviderError> {
+    if status == StatusCode::PROXY_AUTHENTICATION_REQUIRED {
+        return Some(ProviderError::Proxy(asks_for_password(who, Some(status))));
+    }
+    let page = looks_like_markup(body.trim());
+    let known = PROVIDER_DOMAINS.iter().any(|(_, name)| *name == who);
+    let refused = matches!(status.as_u16(), 401 | 403);
+    if (proxied && !status.is_success()) || (refused && page && known) {
+        let words = status_words(status);
+        return Some(ProviderError::Proxy(format!(
+            "{who} was not reached: a proxy or a firewall on this network answered in its place \
+             ({words}). This is not {who}'s answer about the API key. Ask the network's \
+             administrators to let Kalamu reach {who}, or connect through another network."
+        )));
+    }
+    None
 }
 
 /// A `Retry-After` header's seconds, as asked: [`status_error`] bounds them.
@@ -788,5 +915,101 @@ mod tests {
             status_error(StatusCode::PAYMENT_REQUIRED, Some(5.0), "pay", "Mistral"),
             ProviderError::QuotaExhausted(_)
         ));
+    }
+
+    /// A proxy's or a firewall's answer in the provider's place is said to be theirs, and is
+    /// not read as a refused key (#284); the provider's own refusal still is.
+    #[test]
+    fn a_proxys_answer_is_told_apart_from_the_providers() {
+        let page = "<html><body><h1>Access denied</h1>Policy: AI services</body></html>";
+        let said = failed(StatusCode::FORBIDDEN, None, page, "Mistral", false);
+        assert!(
+            matches!(&said, ProviderError::Proxy(m)
+                if m.starts_with("Mistral was not reached") && m.contains("403 Forbidden")
+                    && m.contains("not Mistral's answer about the API key")),
+            "{said:?}"
+        );
+        assert!(said.is_fatal_for_job());
+        assert!(matches!(
+            failed(
+                StatusCode::UNAUTHORIZED,
+                None,
+                r#"{"message":"Unauthorized"}"#,
+                "Mistral",
+                false
+            ),
+            ProviderError::Auth(_)
+        ));
+        assert!(matches!(
+            failed(StatusCode::PROXY_AUTHENTICATION_REQUIRED, None, "", "OpenAI", false),
+            ProviderError::Proxy(m) if m.contains("name and password")
+        ));
+        // Headers that name a proxy, whatever the status and the body.
+        assert!(matches!(
+            failed(StatusCode::BAD_GATEWAY, None, "", "Google", true),
+            ProviderError::Proxy(_)
+        ));
+        // A page from an address Kalamu does not know (a server of the researcher's own) is
+        // not called a proxy's.
+        assert!(matches!(
+            failed(StatusCode::FORBIDDEN, None, page, "The provider", false),
+            ProviderError::Auth(_)
+        ));
+    }
+
+    /// An error with a cause, as reqwest reports a proxy's tunnel that failed.
+    #[derive(Debug)]
+    struct Tunnel(Cause);
+
+    impl std::fmt::Display for Tunnel {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("error sending request")
+        }
+    }
+
+    impl std::error::Error for Tunnel {
+        fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+            Some(&self.0)
+        }
+    }
+
+    #[derive(Debug)]
+    struct Cause(&'static str);
+
+    impl std::fmt::Display for Cause {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(self.0)
+        }
+    }
+
+    impl std::error::Error for Cause {}
+
+    #[test]
+    fn a_proxy_that_will_not_open_the_way_is_named() {
+        let asks = Tunnel(Cause("tunnel error: proxy authorization required"));
+        assert!(matches!(
+            proxy_refusal(&asks, "Anthropic"),
+            Some(ProviderError::Proxy(m)) if m.contains("asks for a name and password")
+        ));
+        let refused = Tunnel(Cause("tunnel error: unsuccessful"));
+        assert!(matches!(
+            proxy_refusal(&refused, "Anthropic"),
+            Some(ProviderError::Proxy(m)) if m.contains("refused to connect")
+        ));
+        assert!(proxy_refusal(&Tunnel(Cause("connection refused")), "Anthropic").is_none());
+    }
+
+    /// Nothing listens on the address: the request never left, which the engine waits out
+    /// rather than counting as an attempt.
+    #[tokio::test]
+    async fn a_connection_not_made_is_unreachable() {
+        let closed = std::net::TcpListener::bind("127.0.0.1:0")
+            .and_then(|l| l.local_addr())
+            .unwrap_or_else(|e| panic!("{e}"));
+        // The listener is dropped: the port refuses.
+        let url = format!("http://{closed}/v1/models");
+        let client = Client::builder().no_proxy().build().unwrap_or_default();
+        let err = send_text(client.get(url)).await.err();
+        assert!(matches!(err, Some(ProviderError::Unreachable(_))), "{err:?}");
     }
 }
