@@ -359,6 +359,9 @@ pub fn keep_awake(on: bool) {
 /// `kIOPMAssertionLevelOn`.
 const ASSERTION_LEVEL_ON: u32 = 255;
 
+// The crate denies unsafe code; declaring these two IOKit functions is the exception, as
+// calling them is below: Rust 2024 marks every `extern` block unsafe.
+#[allow(unsafe_code)]
 #[link(name = "IOKit", kind = "framework")]
 unsafe extern "C" {
     fn IOPMAssertionCreateWithName(
