@@ -16,6 +16,7 @@ mod cited;
 mod compare;
 mod contents;
 mod control;
+mod disk;
 mod document;
 mod error;
 mod estimate;
@@ -120,7 +121,13 @@ pub struct EngineConfig {
     /// uploaded, and a failed upload is sent again whole, so neither should reach the hundreds
     /// of megabytes a provider may accept.
     pub max_batch_bytes: usize,
+    /// The free space on the disk that holds a path, asked before a job starts; `None` asks
+    /// nothing (the tests' default). The app gives the system's answer.
+    pub free_space: Option<FreeSpace>,
 }
+
+/// The free space on the disk that holds a path that exists, in bytes.
+pub type FreeSpace = fn(&std::path::Path) -> std::io::Result<u64>;
 
 /// 48 MiB of prepared input, about 64 MB once pages are written in base64: a few dozen scans
 /// a batch, uploaded in under ten minutes at 1 Mbit/s.
@@ -140,6 +147,7 @@ impl Default for EngineConfig {
             snapshots: std::env::temp_dir().join("kalamu-snapshots"),
             write_delay: Duration::from_secs(3),
             max_batch_bytes: MAX_BATCH_BYTES,
+            free_space: None,
         }
     }
 }
@@ -299,6 +307,11 @@ impl Engine {
             self.store.kept_holds()?.into_iter().collect();
         for job in &mut jobs {
             job.hold = self.hold_of(job.id).or_else(|| kept.get(&job.id).cloned());
+            // Held, so not running: a disk too full to record the pause leaves the stored
+            // status behind.
+            if job.hold.is_some() && job.status == kalamu_core::JobStatus::Running {
+                job.status = kalamu_core::JobStatus::Paused;
+            }
         }
         Ok(jobs)
     }

@@ -1796,6 +1796,9 @@ export const en = {
 		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 		unreachableNotice: (provider: string) =>
 			`Paused by Kalamu: ${provider} could not be reached, so nothing more was sent. It resumes on its own once ${provider} answers again; Resume tries now. Finished pieces are saved, and nothing is sent or paid for twice.`,
+		/** A job Kalamu paused itself: a disk it writes to is full, or too full to start on. */
+		diskFullNotice: (folder: string | null, free: string | null) =>
+			`Paused by Kalamu: ${folder ? `the disk that holds ${folder}` : 'the disk that holds Kalamu’s data'} is ${free ? `too full to work on (${free} free)` : 'full'}. Free some space, then Resume. Finished pieces are saved; Settings › General › Storage shows what Kalamu keeps.`,
 		waitingNotice: (n: number, due: string) =>
 			`${n === 1 ? '1 piece is' : `${n} pieces are`} with the provider’s batch service, answered by ${due} at the latest. Kalamu can be closed in the meantime: it collects the answers when it opens again.`,
 		heldNotice: (n: number) =>
@@ -2615,6 +2618,100 @@ export const en = {
 				? `One job could not be read by this version of Kalamu, so it is not listed: ${names}. Its record is kept as it is; a newer version of Kalamu may read it.`
 				: `${count} jobs could not be read by this version of Kalamu, so they are not listed: ${names}. Their records are kept as they are; a newer version of Kalamu may read them.`
 	},
+	/** Settings › General › Storage: the data folder, what each part takes, and moving it (#288). */
+	storage: {
+		title: 'Storage',
+		hint: 'Everything Kalamu keeps is in its data folder, on this computer:',
+		show: { windows: 'Show in File Explorer', macos: 'Show in Finder' },
+		measuring: 'Measuring what each part takes…',
+		total: (size: string, files: string) => `${size} in ${files} files.`,
+		free: (size: string) => `${size} free on this disk.`,
+		unreadable: (count: number) =>
+			count === 1
+				? 'One folder or file could not be read and is left out.'
+				: `${count} folders or files could not be read and are left out.`,
+		listLabel: 'What each part takes',
+		parts: {
+			models: 'Offline models',
+			originals: 'Original files from project files',
+			job_database: 'Jobs, answers and corrections',
+			frozen: 'Frozen texts and items’ pages',
+			search_index: 'Word search index',
+			vectors: 'Search by meaning',
+			safety_copies: 'Safety copies',
+			logs: 'Logs',
+			working: 'Working copies',
+			other: 'Settings, prompts and the rest'
+		},
+		/** What clearing each part costs, and where it is cleared. */
+		costs: {
+			models:
+				'Remove a model in Settings › Offline models; downloading it again costs nothing but the time.',
+			originals:
+				'Removed with the project that brought them. Its jobs then show those files as missing.',
+			job_database:
+				'Your work: never cleared here. Clear unused results, below, shrinks it; deleting a job removes its corrections.',
+			frozen:
+				'Kept: the jobs that read them would no longer find their text. Removed when Kalamu is uninstalled.',
+			search_index:
+				'Made again from your results, on this computer and for nothing: Prepare the text again, in a project’s search.',
+			vectors:
+				'Made again only by sending the text to be embedded again, which is paid for again: kept unless you remove a project’s preparation.',
+			safety_copies:
+				'The last three daily copies and one before an update are kept and replaced by themselves. A file set aside may be deleted once you no longer need it.',
+			logs: 'Removed by themselves after thirty days.',
+			working:
+				'Copies of recordings converted for listening are made again when played; the rest is removed when done.',
+			other: 'Small: your settings, prompts, pipelines, workflows and the window’s own data.'
+		},
+		clearListening: 'Clear the copies for listening',
+		clearListeningDone: (size: string) => `${size} freed.`,
+		moveTitle: 'Move the data folder',
+		moveHint:
+			'To a larger disk, or an encrypted one. Kalamu copies everything and checks each file, then uses the new folder from the next time it opens. The old folder stays as it was until you remove it.',
+		move: 'Move…',
+		moveBusy: 'Available once no job is running.',
+		moveStoreBuild:
+			'The Mac App Store’s Kalamu keeps its data in the folder macOS gives it, which it cannot move. The copy from Kalamu’s disk image can.',
+		/** Asked once the destination is checked. */
+		moveAsk: (to: string, size: string, free: string) =>
+			`Copy ${size} into ${to}? That disk has ${free} free. Kalamu checks each file, then uses the new folder from the next time it opens; until then nothing changes, and you can cancel.`,
+		moveWarning: (service: string) =>
+			`${service} may sync this folder. A synced folder can damage the job database while Kalamu writes to it: choose a folder outside it unless you know it is not synced.`,
+		moveOk: 'Copy',
+		refused: {
+			not_absolute: 'Choose a folder.',
+			same: 'This is the data folder already.',
+			inside_current: 'This folder is inside the data folder: choose one elsewhere.',
+			holds_current: 'This folder holds the data folder: choose one elsewhere.',
+			synced: (service: string | null) =>
+				`${service ?? 'A cloud service'} syncs this folder. A synced folder can damage the job database while Kalamu writes to it: choose a folder outside it.`,
+			redirected:
+				'Windows keeps this folder for the Microsoft Store’s apps, and removes it with them: choose a folder outside AppData.',
+			not_empty: (folder: string) =>
+				`${folder} already holds files: choose an empty folder, or another place.`,
+			too_little_room: (needed: string, free: string) =>
+				`That disk has ${free} free; the copy needs ${needed}, a gigabyte to spare included.`,
+			unreachable: (detail: string) => `That folder cannot be reached (${detail}).`
+		},
+		copying: (done: string, total: string, files: string, totalFiles: string) =>
+			`Copying and checking: ${done} of ${total}, ${files} of ${totalFiles} files…`,
+		stop: 'Stop',
+		copied: (to: string) => `Copied and checked. Kalamu uses ${to} from the next time it opens.`,
+		restart: 'Restart now',
+		cancelMove: 'Cancel the move',
+		stopped: 'The copy was stopped and removed. Nothing changed.',
+		copyFailed: (reason: string) => `The copy failed and was removed; nothing changed. (${reason})`,
+		copyFull: 'That disk filled during the copy, which was removed. Nothing changed.',
+		movedFrom: (from: string) =>
+			`The data folder was moved when Kalamu opened. The old folder, ${from}, is left as it was: remove it once you have checked that your work is here.`,
+		previous: (from: string) =>
+			`The previous data folder, ${from}, is no longer used. You may remove it.`,
+		failed: (to: string) =>
+			`The move to ${to} could not be finished when Kalamu opened, so the old folder is still in use and the copy was removed. Kalamu’s logs say why.`,
+		missing: (folder: string) =>
+			`The moved data folder, ${folder}, was not found when Kalamu opened, so Kalamu opened with the folder on this computer. Connect its disk and restart Kalamu to use it again.`
+	},
 	report: {
 		/** Bugs and feedback; also the way Store policy 11.16 asks for to flag harmful output,
 		 * which the note names so a reviewer finds it. */
@@ -3382,6 +3479,11 @@ export const en = {
 		'offline.no_space':
 			'There is not enough free space on the drive that holds the models. Free some space and try again.',
 		'output.write': 'The result files could not be written.',
+		'disk.full':
+			'The disk is full. Free some space, then try again: Settings › General › Storage shows what Kalamu keeps.',
+		'storage.refused': 'This folder cannot take Kalamu’s data: choose another.',
+		'storage.busy': 'A move of the data folder is already under way.',
+		'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',
 		'keys.keychain': 'The system’s keychain refused the request.',
 		'keys.format': 'This key contains a character no API key has, so it was not saved.',
 		'settings.write': 'The settings could not be saved.',

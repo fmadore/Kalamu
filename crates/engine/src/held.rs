@@ -65,6 +65,8 @@ impl Engine {
                     tracing::warn!(job = %id, error = %e, "the hold could not be kept");
                 }
             }
+            // The researcher frees space and starts the job again: nothing to watch.
+            JobHold::DiskFull { .. } => {}
         }
         let old = lock(&self.holds).insert(id, Held { hold, watch });
         if let Some(old) = old {

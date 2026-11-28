@@ -204,7 +204,13 @@ to 1.1.2 named the folder after the app's bundle identifier, `io.github.fmadore.
 the Windows test releases up to 0.2, named Scriptorium, kept it in
 `%LOCALAPPDATA%\io.github.fmadore.scriptorium`; the first start of a newer version moves that
 folder to the new name, and the keys stored under Scriptorium's name in Credential Manager to
-Kalamu's, on the same computer only:
+Kalamu's, on the same computer only. When the user has moved the data folder (below), it is
+the folder they chose instead. Settings › General › *Storage* shows the folder and what each
+part of it takes; measuring reads the folders' listings on the computer and sends nothing.
+Deleted text (a job's corrections, a project, a dictionary entry, a passage of the search
+index) is overwritten in `jobs.sqlite`, `search.sqlite` and `vectors.sqlite` as it is deleted,
+rather than left in the files' free space; it stays in the safety copies (`backups`) until they
+are replaced, the daily ones after three days on which the app is opened. The folder holds:
 
 - **The job database** (`jobs.sqlite`): each job's name, the paths, sizes, modification times
   and fingerprints of its files, its settings and progress, the text and answers returned for each piece, the user's
@@ -381,7 +387,24 @@ the care the documents themselves do. Opening a project file sends nothing eithe
 original files it holds are copied into the app's data folder on that computer (`originals`),
 and removed from it when the project is deleted.
 
-Uninstalling the Microsoft Store app removes its local data folder. On macOS, moving the app
+### Moving the data folder
+
+*Move…*, in Settings › General › *Storage*, copies the data folder to a folder the user
+chooses on the computer or a disk attached to it, checks each file, and uses the new folder
+from the next start. Nothing is sent anywhere. The old folder is left as it was, with a short
+`MOVED.txt` saying where the data went, until the user deletes it: until then the data is in
+both places. The logs, the copies for listening and the window's own data (WebView2's, on
+Windows) are not copied. A small file beside the usual data folder (`Kalamu Data location.json`
+in `%LOCALAPPDATA%`, `Kalamu location.json` in `~/Library/Application Support`) holds the new
+folder's path and the old one's, so the app finds it at each start; while a copy waits for the
+restart, the old folder holds `move-at-next-launch.json`, with the path, size, time and SHA-256
+fingerprint of each file copied, and after a move that could not be finished,
+`move-failed.json` says why. An empty `kalamu.lock` in the data folder tells a second start
+of the app that one is already running. Kalamu refuses a folder that a cloud service syncs as far as it can
+tell, and the Mac App Store app does not move its data folder.
+
+Uninstalling the Microsoft Store app removes its local data folder, and the file that points
+to a moved folder, but not the moved folder itself. On macOS, moving the app
 to the Bin leaves its data folder, and the Mac App Store app's container, until the user
 deletes them. Exported files stay where they were written.
 
@@ -509,6 +532,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 November 2026 (storage)**: adds Settings › General › *Storage* (what each part of the data folder takes, measured on the computer), moving the data folder (the copy, the old folder left, the file beside the usual folder that points to the new one, `move-at-next-launch.json` and `move-failed.json`), and deleted text overwritten in the job database, the search index and the vectors as it is deleted, while the safety copies keep it until replaced.
 - **28 November 2026 (spending)**: adds the record of spending kept in the job database (each paid call's date, provider, model, job and project names, tokens and price, kept after the job or project is deleted, never in a project file and never sent), each job's ceiling and estimate, and the default ceiling kept in the settings.
 - **28 November 2026 (limits and a lost connection)**: adds the request for a provider's list of models that a job paused for want of a connection sends now and then until the provider answers again (no file or text of the user's), the limit of requests a minute per provider kept in the settings, and the computer kept from sleeping while a job runs.
 - **28 November 2026 (projects kept on this computer)**: adds projects kept on this computer: nothing of such a project is sent to a cloud provider or a server on a network, whatever was confirmed before; the setting and its date are kept in the job database, in `provenance.json` and in a project saved to a file.

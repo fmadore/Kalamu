@@ -24,6 +24,7 @@ const SEARCH: &str = "kalamu-search";
 const EXPORT: &str = "kalamu-export";
 const ENGINE: &str = "kalamu-engine";
 const DIAGNOSTICS: &str = "kalamu-diagnostics";
+const STORAGE: &str = "kalamu-storage";
 
 /// The engine may use every library crate; the app, everything.
 const LIBRARIES: &[&str] = &[
@@ -38,8 +39,9 @@ fn allowed(member: &str) -> Option<Vec<&'static str>> {
             vec![CORE]
         }
         OFFLINE => vec![CORE, MEDIA],
+        STORAGE => vec![CORE],
         ENGINE => LIBRARIES.to_vec(),
-        "kalamu" => [LIBRARIES, &[ENGINE, DIAGNOSTICS]].concat(),
+        "kalamu" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE]].concat(),
         // A program beside the crates: it includes `offline`'s engine file by path instead.
         "whisper-vulkan" => vec![],
         _ => return None,

@@ -87,6 +87,17 @@ pub enum StoreError {
          version knows {known})"
     )]
     Newer { found: u64, known: u64 },
+    /// The disk holding the database is full: nothing more can be written until space is
+    /// freed. Told by SQLite's own code, never by its words ([`crate::disk`]).
+    #[error("The disk is full: free some space, then try again")]
+    Full,
+}
+
+impl StoreError {
+    /// Whether the write failed for want of space on the disk.
+    pub fn is_disk_full(&self) -> bool {
+        matches!(self, Self::Full)
+    }
 }
 
 /// Persistence used by the engine. Implemented by SQLite in production and in memory in tests.

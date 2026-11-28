@@ -256,6 +256,7 @@ impl ProjectError {
             Self::NoTag => "project.no_tag",
             Self::Seed => "project.seed",
             Self::Export(_) => "project.export",
+            Self::Store(StoreError::Full) => crate::disk::FULL_CODE,
             Self::Store(_) => "job.database",
         }
     }

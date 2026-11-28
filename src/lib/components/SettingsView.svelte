@@ -35,6 +35,7 @@
 	import OtherServers from './OtherServers.svelte';
 	import ReportLink from './ReportLink.svelte';
 	import SpendingSettings from './SpendingSettings.svelte';
+	import StorageSection from './StorageSection.svelte';
 	import SupportLink from './SupportLink.svelte';
 	import TextSizeSettings from './TextSizeSettings.svelte';
 
@@ -362,6 +363,8 @@
 				</div>
 				<p class="muted small">{m.settings.catalogNote}</p>
 			</section>
+
+			<StorageSection />
 
 			<section class="card block" aria-labelledby="storage-settings">
 				<h2 id="storage-settings">{m.settings.storageTitle}</h2>

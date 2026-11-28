@@ -6,4 +6,12 @@ import type { ProviderId } from "./ProviderId";
  * job is paused as every job is (its pieces pending, nothing lost, resumed by Start); a hold
  * only says why, and whether Kalamu resumes it on its own.
  */
-export type JobHold = { "kind": "unreachable", provider: ProviderId, } | { "kind": "ceiling", limit_usd: number, spent_usd: number, } | { "kind": "past_estimate", estimate_usd: number, spent_usd: number, };
+export type JobHold = { "kind": "unreachable", provider: ProviderId, } | { "kind": "ceiling", limit_usd: number, spent_usd: number, } | { "kind": "past_estimate", estimate_usd: number, spent_usd: number, } | { "kind": "disk_full", 
+/**
+ * The folder whose disk is full, as the researcher would find it, when known.
+ */
+folder?: string, 
+/**
+ * What was free on it when the check before the job found it too full, in bytes.
+ */
+free_bytes?: number, };

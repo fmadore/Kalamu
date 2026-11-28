@@ -106,8 +106,64 @@ longues réponses peuvent encore coûter plus que les moyennes de l’estimation
 ## Où sont mes résultats ?
 
 Sur votre ordinateur, dans le dossier de données de Kalamu, jusqu’à ce que vous supprimiez le
-traitement. Supprimer un traitement supprime ses résultats ; vos fichiers d’origine ne sont
-jamais touchés. Pour garder ou partager des résultats, exportez-les.
+traitement. Supprimer un traitement supprime ses corrections et sa place dans vos projets ; les
+réponses des modèles restent dans la réserve de Kalamu, pour que les mêmes pages ne soient
+jamais payées deux fois, jusqu’à ce que **Supprimer les résultats inutilisés** (Paramètres ›
+Général) les retire. Vos fichiers d’origine ne sont jamais touchés. Pour garder ou partager des
+résultats, exportez-les.
+
+Ce qui est supprimé est effacé des fichiers de Kalamu au fur et à mesure, et non laissé dans
+leur espace libre. Il reste dans les [copies de sécurité](#les-copies-de-sécurité-de-votre-travail)
+jusqu’à ce qu’elles soient remplacées, après trois jours où vous ouvrez Kalamu.
+
+## Ce que Kalamu garde, et la place que cela prend
+
+**Paramètres › Général › Stockage** montre le dossier des données de Kalamu, avec **Afficher
+dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac), et ce que prend
+chaque partie : modèles hors ligne, fichiers originaux des fichiers de projet, traitements,
+réponses et corrections, textes figés, index de la recherche et vecteurs, copies de sécurité,
+journaux et copies de travail. Sous chacune, une ligne dit ce que coûte de la vider et où cela
+se fait : supprimer un modèle hors ligne se défait gratuitement en le téléchargeant de nouveau,
+alors que les vecteurs de la recherche par le sens ne se refont qu’en payant de nouveau leur
+calcul. **Vider les copies pour l’écoute** libère les copies d’enregistrements converties pour
+le lecteur de la relecture ; elles sont refaites, sur votre ordinateur, à la lecture. La mesure
+n’envoie rien.
+
+## Déplacer les données de Kalamu sur un autre disque
+
+Quand le disque du système est petit, ou que vous voulez vos données sur un disque chiffré,
+utilisez **Déplacer…** dans **Paramètres › Général › Stockage**. Choisissez un dossier : Kalamu
+dit combien il va copier et la place libre sur ce disque, puis copie tout et relit chaque
+fichier pour le vérifier. Vous pouvez continuer à travailler pendant ce temps, ou appuyer sur
+**Arrêter**. Une fois la copie vérifiée, **Redémarrer maintenant** (ou la prochaine ouverture de
+Kalamu) passe au nouveau dossier : Kalamu y apporte ce qui a changé depuis la copie, copie la
+base de données entière et la vérifie, et seulement alors utilise le nouveau dossier. Si quoi
+que ce soit échoue en route, Kalamu continue avec l’ancien dossier et le dit. **Annuler le
+déplacement** oublie une copie qui attend le redémarrage et la supprime.
+
+L’ancien dossier reste tel quel, avec un court `MOVED.txt`, jusqu’à ce que vous le supprimiez.
+Vos journaux et les copies pour l’écoute ne sont pas copiés. Le déplacement attend qu’aucun
+traitement ne soit en cours.
+
+Kalamu refuse un dossier que OneDrive, Dropbox, Google Drive, iCloud Drive ou un autre service
+synchronise, pour autant qu’il puisse le savoir : un service qui copie la base de données
+pendant que Kalamu y écrit peut l’endommager. Sur un Mac, il prévient pour le Bureau et les
+Documents, qu’iCloud synchronise peut-être. Si le dossier déplacé est sur un disque qui n’est
+pas branché à l’ouverture de Kalamu, Kalamu demande s’il faut **Utiliser le dossier de cet
+ordinateur** pour cette fois ou **Quitter**, pour brancher d’abord le disque. Le Kalamu du Mac
+App Store ne peut pas déplacer son dossier des données, que macOS garde pour lui ; la copie
+installée depuis l’image disque le peut.
+
+## Le disque est plein
+
+Avant qu’un traitement démarre, Kalamu vérifie que le disque de ses données a au moins 1 Go
+libre, et le disque où les résultats sont écrits au moins 256 Mo. Sinon, ou si le disque se
+remplit pendant le traitement, Kalamu met le traitement en pause et le dit : *Mis en pause par
+Kalamu*, avec le disque plein. Les pages déjà lues sont gardées. Libérez de la place
+(Paramètres › Général › Stockage montre ce que Kalamu garde), puis appuyez sur **Reprendre**.
+Une page dont la réponse est arrivée au moment où le disque s’est rempli est redemandée, et de
+nouveau payée. Ailleurs (un export, un projet enregistré dans un fichier), un disque plein
+donne le même message : libérez de la place et réessayez.
 
 ## Les copies de sécurité de votre travail
 

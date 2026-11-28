@@ -244,6 +244,71 @@ pub(crate) fn ask_damaged(
     }
 }
 
+/// Asks the researcher what to do when the data folder they moved Kalamu's data to is not there
+/// (a disk not connected), in a native message as [`ask_damaged`] does, before Tauri starts:
+/// use the usual folder on this computer for this launch, or quit and connect the disk. True to
+/// go on with the usual folder; the pointer is kept, so the moved folder is used again once
+/// it is there.
+pub(crate) fn ask_missing_folder(folder: &Path, usual: &Path) -> bool {
+    let system: Vec<String> = sys_locale::get_locales().collect();
+    let asked = missing_message(folder, usual, &system);
+    let answer = rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Warning)
+        .set_title(&asked.title)
+        .set_description(&asked.text)
+        .set_buttons(rfd::MessageButtons::OkCancelCustom(
+            asked.go.clone(),
+            asked.quit.clone(),
+        ))
+        .show();
+    match answer {
+        rfd::MessageDialogResult::Ok | rfd::MessageDialogResult::Yes => true,
+        rfd::MessageDialogResult::Custom(label) => label == asked.go,
+        _ => false,
+    }
+}
+
+fn missing_message(folder: &Path, usual: &Path, system: &[String]) -> Asked {
+    let english = language(system) == Language::English;
+    let folder = crate::platform::shown_path(folder);
+    let usual = crate::platform::shown_path(usual);
+    let (title, text, go, quit) = if english {
+        (
+            "Kalamu’s data folder cannot be found",
+            format!(
+                "Kalamu’s data was moved to {}, which cannot be found. If it is on a disk that \
+                 is not connected, quit, connect it, and open Kalamu again.\n\nKalamu can also \
+                 open with the folder on this computer, {}, as it was before the move. Work done \
+                 there is not in the moved folder.",
+                folder.display(),
+                usual.display()
+            ),
+            "Use the folder on this computer",
+            "Quit",
+        )
+    } else {
+        (
+            "Le dossier des données de Kalamu est introuvable",
+            format!(
+                "Les données de Kalamu ont été déplacées dans {}, introuvable. S’il est sur un \
+                 disque qui n’est pas branché, quittez, branchez-le et rouvrez Kalamu.\n\nKalamu \
+                 peut aussi s’ouvrir avec le dossier de cet ordinateur, {}, tel qu’il était \
+                 avant le déplacement. Le travail fait là n’est pas dans le dossier déplacé.",
+                folder.display(),
+                usual.display()
+            ),
+            "Utiliser le dossier de cet ordinateur",
+            "Quitter",
+        )
+    };
+    Asked {
+        title: title.to_owned(),
+        text,
+        go: go.to_owned(),
+        quit: quit.to_owned(),
+    }
+}
+
 /// The question about a damaged database: its title and text, and its two buttons.
 struct Asked {
     title: String,

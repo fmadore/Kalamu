@@ -56,6 +56,8 @@ impl Engine {
                             });
                         }
                     }
+                    // A full disk pauses the job: its files are written when it resumes.
+                    Err(e) if e.is_disk_full() => return Err(e),
                     Err(e) => {
                         failed = true;
                         self.emit(ProgressEvent::SourceFailed {
@@ -578,7 +580,7 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), EngineError>
         "{}.pending",
         path.extension().and_then(|e| e.to_str()).unwrap_or("out")
     ));
-    let failed = |e: std::io::Error| EngineError::Output(format!("{}: {e}", path.display()));
+    let failed = |e: std::io::Error| EngineError::written(path, e);
     match write_synced(&tmp, bytes) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             if let Some(dir) = path.parent() {
@@ -588,7 +590,7 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), EngineError>
         }
         written => written.map_err(failed)?,
     }
-    std::fs::rename(&tmp, path).map_err(|e| EngineError::Output(format!("{}: {e}", path.display())))
+    std::fs::rename(&tmp, path).map_err(failed)
 }
 
 /// Writes `bytes` to a new file at `path` and waits until the disk holds them.

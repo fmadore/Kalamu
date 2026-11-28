@@ -2231,6 +2231,8 @@ export const fr: Messages = {
 		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 		unreachableNotice: (provider: string) =>
 			`Mis en pause par Kalamu : ${provider} n’a pas pu être joint, donc plus rien n’a été envoyé. Le traitement reprend de lui-même dès que ${provider} répond de nouveau ; Reprendre essaie tout de suite. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
+		diskFullNotice: (folder: string | null, free: string | null) =>
+			`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Général › Stockage montre ce que Kalamu garde.`,
 		waitingNotice: (n: number, due: string) =>
 			`${n === 1 ? '1 segment est' : `${n} segments sont`} au service de traitement par lots du fournisseur, avec une réponse au plus tard le ${due}. Kalamu peut être fermé entre-temps : il récupère les réponses à sa prochaine ouverture.`,
 		heldNotice: (n: number) =>
@@ -3048,6 +3050,99 @@ export const fr: Messages = {
 				? `Un traitement n’a pas pu être lu par cette version de Kalamu ; il n’apparaît donc pas dans la liste : ${names}. Il est gardé tel quel ; une version plus récente de Kalamu pourra peut-être le lire.`
 				: `${count} traitements n’ont pas pu être lus par cette version de Kalamu ; ils n’apparaissent donc pas dans la liste : ${names}. Ils sont gardés tels quels ; une version plus récente de Kalamu pourra peut-être les lire.`
 	},
+	storage: {
+		title: 'Stockage',
+		hint: 'Tout ce que Kalamu garde est dans son dossier des données, sur cet ordinateur :',
+		show: { windows: 'Afficher dans l’Explorateur de fichiers', macos: 'Afficher dans le Finder' },
+		measuring: 'Mesure de ce que prend chaque partie…',
+		total: (size: string, files: string) => `${size} en ${files} fichiers.`,
+		free: (size: string) => `${size} libres sur ce disque.`,
+		unreadable: (count: number) =>
+			count === 1
+				? 'Un dossier ou fichier n’a pas pu être lu et n’est pas compté.'
+				: `${count} dossiers ou fichiers n’ont pas pu être lus et ne sont pas comptés.`,
+		listLabel: 'Ce que prend chaque partie',
+		parts: {
+			models: 'Modèles hors ligne',
+			originals: 'Fichiers originaux des fichiers de projet',
+			job_database: 'Traitements, réponses et corrections',
+			frozen: 'Textes figés et pages des éléments',
+			search_index: 'Index de la recherche par mots',
+			vectors: 'Recherche par le sens',
+			safety_copies: 'Copies de sécurité',
+			logs: 'Journaux',
+			working: 'Copies de travail',
+			other: 'Paramètres, prompts et le reste'
+		},
+		costs: {
+			models:
+				'Supprimez un modèle dans Paramètres › Modèles hors ligne ; le télécharger de nouveau ne coûte que le temps.',
+			originals:
+				'Supprimés avec le projet qui les a apportés. Ses traitements indiquent alors ces fichiers comme manquants.',
+			job_database:
+				'Votre travail : jamais vidé ici. Supprimer les résultats inutilisés, plus bas, le réduit ; supprimer un traitement efface ses corrections.',
+			frozen:
+				'Gardés : les traitements qui les lisent ne trouveraient plus leur texte. Supprimés à la désinstallation de Kalamu.',
+			search_index:
+				'Refait à partir de vos résultats, sur cet ordinateur et sans frais : Préparer à nouveau le texte, dans la recherche d’un projet.',
+			vectors:
+				'Refaite seulement en envoyant de nouveau le texte à vectoriser, ce qui est de nouveau payant : gardée sauf si vous supprimez la préparation d’un projet.',
+			safety_copies:
+				'Les trois dernières copies du jour et une d’avant une mise à jour sont gardées et remplacées d’elles-mêmes. Un fichier mis de côté peut être supprimé quand vous n’en avez plus besoin.',
+			logs: 'Supprimés d’eux-mêmes après trente jours.',
+			working:
+				'Les copies d’enregistrements converties pour l’écoute sont refaites à la lecture ; le reste est supprimé une fois le travail fini.',
+			other:
+				'Peu de place : vos paramètres, prompts, configurations, chaînes de traitement et les données propres à la fenêtre.'
+		},
+		clearListening: 'Vider les copies pour l’écoute',
+		clearListeningDone: (size: string) => `${size} libérés.`,
+		moveTitle: 'Déplacer le dossier des données',
+		moveHint:
+			'Vers un disque plus grand, ou chiffré. Kalamu copie tout et vérifie chaque fichier, puis utilise le nouveau dossier dès sa prochaine ouverture. L’ancien dossier reste tel quel jusqu’à ce que vous le supprimiez.',
+		move: 'Déplacer…',
+		moveBusy: 'Disponible quand aucun traitement n’est en cours.',
+		moveStoreBuild:
+			'Le Kalamu du Mac App Store garde ses données dans le dossier que macOS lui donne, qu’il ne peut pas déplacer. La copie installée depuis l’image disque de Kalamu le peut.',
+		moveAsk: (to: string, size: string, free: string) =>
+			`Copier ${size} dans ${to} ? Ce disque a ${free} libres. Kalamu vérifie chaque fichier, puis utilise le nouveau dossier dès sa prochaine ouverture ; d’ici là rien ne change, et vous pouvez annuler.`,
+		moveWarning: (service: string) =>
+			`${service} synchronise peut-être ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui, sauf si vous savez qu’il n’est pas synchronisé.`,
+		moveOk: 'Copier',
+		refused: {
+			not_absolute: 'Choisissez un dossier.',
+			same: 'C’est déjà le dossier des données.',
+			inside_current: 'Ce dossier est dans le dossier des données : choisissez-en un ailleurs.',
+			holds_current: 'Ce dossier contient le dossier des données : choisissez-en un ailleurs.',
+			synced: (service: string | null) =>
+				`${service ?? 'Un service en ligne'} synchronise ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui.`,
+			redirected:
+				'Windows réserve ce dossier aux applications du Microsoft Store et le supprime avec elles : choisissez un dossier hors d’AppData.',
+			not_empty: (folder: string) =>
+				`${folder} contient déjà des fichiers : choisissez un dossier vide, ou un autre endroit.`,
+			too_little_room: (needed: string, free: string) =>
+				`Ce disque a ${free} libres ; la copie demande ${needed}, un gigaoctet de marge compris.`,
+			unreachable: (detail: string) => `Ce dossier est inaccessible (${detail}).`
+		},
+		copying: (done: string, total: string, files: string, totalFiles: string) =>
+			`Copie et vérification : ${done} sur ${total}, ${files} fichiers sur ${totalFiles}…`,
+		stop: 'Arrêter',
+		copied: (to: string) => `Copié et vérifié. Kalamu utilise ${to} dès sa prochaine ouverture.`,
+		restart: 'Redémarrer maintenant',
+		cancelMove: 'Annuler le déplacement',
+		stopped: 'La copie a été arrêtée et supprimée. Rien n’a changé.',
+		copyFailed: (reason: string) =>
+			`La copie a échoué et a été supprimée ; rien n’a changé. (${reason})`,
+		copyFull: 'Ce disque s’est rempli pendant la copie, qui a été supprimée. Rien n’a changé.',
+		movedFrom: (from: string) =>
+			`Le dossier des données a été déplacé à l’ouverture de Kalamu. L’ancien dossier, ${from}, est resté tel quel : supprimez-le une fois vérifié que votre travail est bien ici.`,
+		previous: (from: string) =>
+			`L’ancien dossier des données, ${from}, n’est plus utilisé. Vous pouvez le supprimer.`,
+		failed: (to: string) =>
+			`Le déplacement vers ${to} n’a pas pu être terminé à l’ouverture de Kalamu : l’ancien dossier reste utilisé et la copie a été supprimée. Les journaux de Kalamu disent pourquoi.`,
+		missing: (folder: string) =>
+			`Le dossier des données déplacé, ${folder}, était introuvable à l’ouverture de Kalamu, qui s’est donc ouvert avec le dossier de cet ordinateur. Branchez son disque et redémarrez Kalamu pour l’utiliser de nouveau.`
+	},
 	report: {
 		link: 'Signaler un problème',
 		review: 'Signaler un problème',
@@ -3783,6 +3878,13 @@ export const fr: Messages = {
 		'offline.no_space':
 			'Il n’y a pas assez d’espace libre sur le disque qui contient les modèles. Libérez de la place et réessayez.',
 		'output.write': 'Les fichiers de résultats n’ont pas pu être écrits.',
+		'disk.full':
+			'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Général › Stockage montre ce que Kalamu garde.',
+		'storage.refused':
+			'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
+		'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',
+		'storage.store_build':
+			'Le Kalamu du Mac App Store ne peut pas déplacer son dossier des données.',
 		'keys.keychain': 'Le trousseau du système a refusé la demande.',
 		'keys.format':
 			'Cette clé contient un caractère qu’aucune clé d’API ne comporte : elle n’a pas été enregistrée.',

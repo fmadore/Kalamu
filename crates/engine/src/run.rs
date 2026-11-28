@@ -44,6 +44,12 @@ impl Engine {
                 .map_err(EngineError::NotReady)?;
         }
         let stop = lock(&control).stop.clone();
+        // A disk too full to work on: paused before anything is sent, saying how much is free.
+        if let Some(hold) = self.short_of_room(&job)
+            && self.hold_job(job_id, hold, &stop)
+        {
+            return Ok(JobStatus::Paused);
+        }
         // The computer kept awake while the job sends at once; not while it waits for a batch.
         let awake = self.stay_awake();
         self.store.set_job_status(job_id, JobStatus::Running)?;

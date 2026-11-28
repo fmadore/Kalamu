@@ -252,6 +252,18 @@ pub enum JobHold {
     /// ([`crate::spending::past_estimate`]): it resumes on the researcher's word, and is not
     /// paused for it again.
     PastEstimate { estimate_usd: f64, spent_usd: f64 },
+    /// A disk Kalamu writes to is full, or too full to start: the job waits until the
+    /// researcher frees space and starts it again ([`crate::disk`]).
+    DiskFull {
+        /// The folder whose disk is full, as the researcher would find it, when known.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        folder: Option<String>,
+        /// What was free on it when the check before the job found it too full, in bytes.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional, type = "number")]
+        free_bytes: Option<u64>,
+    },
 }
 
 impl JobHold {
@@ -260,6 +272,8 @@ impl JobHold {
         match self {
             Self::Unreachable { .. } => true,
             Self::Ceiling { .. } | Self::PastEstimate { .. } => false,
+            // Space is freed by the researcher, who says when by starting the job again.
+            Self::DiskFull { .. } => false,
         }
     }
 

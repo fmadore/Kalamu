@@ -2824,6 +2824,7 @@ version = "1.11.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
+ "fs4",
  "kalamu-catalog",
  "kalamu-core",
  "kalamu-diagnostics",
@@ -2836,6 +2837,7 @@ dependencies = [
  "kalamu-prompts",
  "kalamu-providers",
  "kalamu-search",
+ "kalamu-storage",
  "kalamu-store",
  "keyring",
  "libc",
@@ -3056,6 +3058,19 @@ dependencies = [
  "ts-rs",
  "unicode-normalization",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "kalamu-storage"
+version = "1.11.0"
+dependencies = [
+ "kalamu-core",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ts-rs",
 ]
 
 [[package]]
