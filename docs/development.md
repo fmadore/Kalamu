@@ -347,8 +347,10 @@ Releases are built by `.github/workflows/release.yml`, natively on Windows x64 a
 macOS (Apple Silicon):
 
 1. Move the version in `package.json` (with `npm version <x.y.z> --no-git-tag-version`), the
-   workspace `Cargo.toml` and `src-tauri/tauri.conf.json` together, and let Cargo update
-   `Cargo.lock`. Merge.
+   workspace `Cargo.toml`, `src-tauri/tauri.conf.json` and `CITATION.cff` together, and let
+   Cargo update `Cargo.lock`. In `CITATION.cff`, set `date-released` to the day planned for the
+   release. `bash scripts/check-version-files.sh` fails while the four disagree, as CI's
+   `scripts` job does. Merge.
 2. Push a release candidate, `v<x.y.z>-rc1`, on that commit of `main`. It builds the draft
    described below and stays unpublished: no release gate, no approval.
 
@@ -362,6 +364,9 @@ git tag v1.0.0-rc1 && git push origin v1.0.0-rc1
 4. Write the release notes in `docs/release-<x.y.z>.md`: they become the release's body,
    followed by [checking-downloads.md](checking-downloads.md) with the version filled in. They
    may be merged after the candidate: what changes only documentation does not need a new one.
+   If the day has moved, set `date-released` in `CITATION.cff` to the day the release goes out
+   in the same way: the gate counts that file as documentation, and `prepare` refuses a final
+   tag whose date is after the day it runs or more than 14 days before it.
 5. Tag the candidate's commit, or a later commit of `main` that changes only documentation,
    and push the tag:
 
@@ -388,8 +393,9 @@ final tag finds them again. Their drafts can be deleted.
 
 `prepare` refuses a final tag (`vX.Y.Z`, no hyphen) before any build time is spent unless a
 candidate of the same version, `vX.Y.Z-rcN`, points at the tag's commit, or at an ancestor of it
-whose later commits change only files under `docs/` and Markdown files at the repository's root
-([decision](decisions/2026-11-25-release-gate.md)). The refusal names each candidate it
+whose later commits change only files under `docs/`, Markdown files at the repository's root and
+`CITATION.cff` ([decision](decisions/2026-11-25-release-gate.md),
+[CITATION.cff](decisions/2026-11-28-citing-and-contributing.md)). The refusal names each candidate it
 weighed, the commits since it and the files they changed. The rule is
 `scripts/release-gate.sh`, run in a clone with every tag; `bash scripts/release-gate.test.sh`
 tries it against throwaway repositories, as CI's `scripts` job does.
@@ -487,6 +493,103 @@ programs' pins, the scripts that fetch, build or package them, `release.yml`) ru
 `.github/workflows/packaging.yml`: the Windows installer and Store package made as a tag makes
 them, from a debug build and for x64, with nothing signed or uploaded. Run it by hand from the
 Actions tab for both architectures before tagging a release whose packaging changed.
+
+### Citing Kalamu
+
+`CITATION.cff` at the repository's root is how Kalamu is cited: GitHub shows it as **Cite this
+repository** on the repository's page, with APA and BibTeX forms, and Zenodo reads it for each
+release's record. Its `version` and `date-released` move with every release (step 1 above). The
+README's *How to cite* quotes it. There is no `.zenodo.json`: Zenodo would then ignore
+`CITATION.cff` entirely, and the version would be written in a fifth place
+([decision](decisions/2026-11-28-citing-and-contributing.md)).
+
+A DOI for each release is the maintainer's to set up, once:
+
+1. Sign in to [Zenodo](https://zenodo.org/) with the GitHub account that owns the repository
+   (Log in → GitHub), and authorise Zenodo's GitHub application.
+2. In Zenodo, open the account menu → **GitHub**, choose **Sync now**, and switch
+   `fmadore/Kalamu` on. Zenodo then adds a webhook to the repository; nothing in the repository
+   changes.
+3. The next release that is published (not a draft, not a candidate) is archived by Zenodo,
+   which mints two DOIs: one for that version, and the *concept DOI*, which stands for every
+   version and always resolves to the latest. Check the record's authors, licence and keywords
+   against `CITATION.cff`.
+4. Put the concept DOI (`10.5281/zenodo.<number>`) in three places, in one pull request:
+   - `CITATION.cff`, as `doi: "10.5281/zenodo.<number>"` under `license`;
+   - `crates/core/src/citation.rs`, `KALAMU_DOI = Some("10.5281/zenodo.<number>")`: the
+     pipeline's and the workflow's Markdown records then add a line citing it under their
+     introduction;
+   - `src/lib/citation.ts`, `KALAMU_DOI = '10.5281/zenodo.<number>'`: Settings › About then
+     shows it with **To cite Kalamu in a publication, give the version above and its DOI:**.
+
+   A test on each side (`cargo test -p kalamu-core citation`, `src/lib/citation.test.ts`)
+   fails while the three disagree. Until then nothing is shown, never a placeholder.
+5. In the README, replace the comment that marks the DOI badge under *How to cite* with
+   Zenodo's badge for the concept DOI (Zenodo's record → the DOI badge → Markdown), and add the
+   DOI to the citation and the BibTeX entry there. The website's footer may carry the same
+   badge.
+
+The concept DOI is the one the app and the README carry, because a version's own DOI exists
+only after its release is published, so it can never be built into that version. A researcher
+names the version they used; the Zenodo page of the concept DOI lists every version's own DOI.
+
+### Kalamu through winget and Homebrew
+
+**winget.** The Store copy is already in winget's `msstore` source, under the Store's id:
+`winget install 9MXT5555BZ1H -s msstore`. A manifest of the installers in winget's community
+repository waits until they are signed
+([decision](decisions/2026-11-28-windows-signing.md)).
+
+**Homebrew.** A cask installs the notarised disk image. Homebrew's own collection
+(`homebrew/cask`) does not accept it yet: a repository less than 30 days old is normally not
+eligible, and one submitted by its own author needs at least 90 forks, 90 watchers or 225 stars
+([Homebrew's acceptance policy](https://docs.brew.sh/Package-Acceptance-Policy)). Kalamu's
+repository dates from 23 October 2026. Until then, a tap of the maintainer's own, which anyone
+can add:
+
+1. Create the public repository `fmadore/homebrew-kalamu` on GitHub (the `homebrew-` prefix is
+   what makes `brew tap fmadore/kalamu` find it), with `Casks/kalamu.rb`:
+
+```ruby
+cask "kalamu" do
+  version "1.11.0"
+  sha256 "eeb6d5285e407ec1ed7f1810097462d5015bca7e06c6f0031695d4ef75c60540"
+
+  url "https://github.com/fmadore/Kalamu/releases/download/v#{version}/Kalamu_#{version}_aarch64.dmg"
+  name "Kalamu"
+  desc "Read scans, transcribe interviews and analyse texts with AI models or offline"
+  homepage "https://kalamu.frederickmadore.com/"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on arch: :arm64
+  depends_on macos: :sonoma
+
+  app "Kalamu.app"
+
+  zap trash: [
+    "~/Library/Application Support/Kalamu",
+    "~/Library/Caches/io.github.fmadore.kalamu",
+    "~/Library/Logs/Kalamu",
+    "~/Library/WebKit/io.github.fmadore.kalamu",
+  ]
+end
+```
+
+2. On a Mac, check it before pushing: `brew style --fix Casks/kalamu.rb`, then
+   `brew install --cask ./Casks/kalamu.rb`, open Kalamu, and `brew uninstall --cask kalamu`.
+   Compare the `zap` paths with what Kalamu wrote under `~/Library` on that Mac first, and keep
+   only those that exist.
+3. Researchers then install it with `brew install --cask fmadore/kalamu/kalamu`.
+4. At each release, set `version` and `sha256` to the new disk image's (its line in the
+   release's `SHA256SUMS`), and push. `brew livecheck --cask fmadore/kalamu/kalamu` says when the
+   cask is behind.
+
+Once the repository meets the policy, submit the same cask to `Homebrew/homebrew-cask` and
+retire the tap; Homebrew's own collection then follows releases itself.
 
 ### Building an installer locally
 

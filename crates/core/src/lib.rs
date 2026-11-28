@@ -10,6 +10,7 @@ pub mod aligned;
 pub mod analysis;
 pub mod attention;
 pub mod batch;
+pub mod citation;
 pub mod contents;
 pub mod correction;
 pub mod dictionary;

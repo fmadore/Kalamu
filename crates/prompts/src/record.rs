@@ -6,6 +6,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
+use kalamu_core::citation::{KALAMU_DOI, doi_url};
 use kalamu_core::provenance::{GeneratorInfo, ProvenancePrompt};
 use kalamu_core::{
     FieldKind, LanguageChoice, LineBreaks, OutputDestination, RequestSetting, Task, Timestamp,
@@ -104,6 +105,7 @@ impl PipelineFile {
             self.generator.name,
             self.generator.version
         );
+        cite_kalamu(&mut out, KALAMU_DOI);
         out.push_str("## Task\n\n");
         let _ = writeln!(out, "- Task: {}", task_name(p.task));
         // An analysis's, a table of contents' or a translation's language is the one its
@@ -368,6 +370,20 @@ pub(crate) fn remap_presets(pipeline: &mut Pipeline, ids: &BTreeMap<String, Stri
     }
 }
 
+/// The paragraph that tells a methods section how to cite Kalamu itself, under a record's
+/// introduction: its DOI once it has one, and nothing at all before, so no record ever carries a
+/// placeholder.
+pub(crate) fn cite_kalamu(out: &mut String, doi: Option<&str>) {
+    if let Some(doi) = doi {
+        let _ = writeln!(
+            out,
+            "To cite Kalamu: <{}>, the DOI of every version; the version used is the one \
+             named above.\n",
+            doi_url(doi)
+        );
+    }
+}
+
 pub(crate) fn task_name(task: Task) -> &'static str {
     match task {
         Task::TextExtraction => "text extraction",
@@ -460,6 +476,26 @@ mod tests {
         assert!(md.contains("### Instructions\n\n```text\n# Tone of the document"));
         assert!(md.contains("| Tone (`tone`) | one of: Positive, Neutral, Negative, Mixed |"));
         assert!(!md.contains("someone"));
+    }
+
+    #[test]
+    fn the_doi_is_cited_once_there_is_one_and_never_as_a_placeholder() {
+        let mut out = String::new();
+        cite_kalamu(&mut out, None);
+        assert_eq!(out, "");
+        cite_kalamu(&mut out, Some("10.5281/zenodo.123"));
+        assert_eq!(
+            out,
+            "To cite Kalamu: <https://doi.org/10.5281/zenodo.123>, the DOI of every version; \
+             the version used is the one named above.\n\n"
+        );
+
+        // The record as exported today: Kalamu has no DOI yet, so the record names none, and
+        // its introduction is still the one an export is recognised by.
+        let prompts = PromptLibrary::in_memory();
+        let md = file(&prompts, "analysis.tone").to_markdown();
+        assert_eq!(md.contains("doi.org"), KALAMU_DOI.is_some());
+        assert!(crate::beside::written_by_export(&md));
     }
 
     #[test]
