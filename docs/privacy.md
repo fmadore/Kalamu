@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 26 November 2026. For earlier versions and what changed in each, see
+**Effective date:** 28 November 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -315,7 +315,33 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   in the interface itself, as the error's name, its message with anything it quotes removed,
   and where in Kalamu's code it happened; when a server the user added fails, its name and host.
   They contain no API keys and no document text. One file is written a day, and those older than thirty days
-  are deleted.
+  are deleted. When the app crashes, it also writes what it was doing to `panic.log` in the same
+  folder: the error and the list of Kalamu's functions it was in. Past 512 KB, that file is
+  renamed `panic.log.old`, replacing the one before.
+
+### A diagnostics file
+
+*Save a diagnostics file…*, in Settings › About, writes one zip file where the user chooses, to
+attach to a bug report if they wish. The app lists what it holds before it is saved, and sends
+it nowhere. It holds:
+
+- the last seven daily logs and `panic.log` (with `panic.log.old` when there is one), each line
+  cut down before it is written: a path keeps only its last two parts, and the folder after
+  `Users` or `home` is replaced by `(user)`; a web address keeps its host and path, and loses
+  what follows `?`; the address of a server on the computer or the local network, or of one the
+  user added, is replaced; anything shaped like a key or token, and what follows `Bearer`,
+  `key=` and the like, is replaced; a field that could hold text and any quoted passage longer
+  than forty characters or five words are replaced; the user name and the names of the user's
+  own servers are replaced wherever they are left;
+- the versions of Kalamu, the system, the webview, FFmpeg, llama.cpp and Tesseract, where the
+  copy came from (Microsoft Store, installer, Mac App Store or disk image), the offline models
+  installed, where each runs and the graphics processor found;
+- the settings, with the folders the user chose replaced by whether one is chosen;
+- for each server the user added, only its kind, whether it is on this computer, whether a key
+  is saved, and how many models it has: never its name or address.
+
+It holds no document, no text read from one, no prompt or answer, and no API key. The file is
+the user's to keep, share or delete.
 
 Results are also written as files where the user chooses: next to the original files or in a
 chosen folder, each with a `provenance.json` that records the model, prompt and settings used,
@@ -451,6 +477,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 November 2026**: adds the diagnostics file saved from Settings › About (what it holds, how each log line is cut down, and that the app sends it nowhere), and says what `panic.log` holds and that it is renamed `panic.log.old` past 512 KB.
 - **26 November 2026**: adds servers of the user's own (Ollama, or a server that speaks like OpenAI's) added in Settings by their address: what is sent there and to whom, the confirmation asked for an address on a network and not for one on this computer, unencrypted `http://` addresses, the small requests that find a server and try its models (none of them carrying the user's material), keys for such servers in the system's keychain, `servers.json`, and the server's name and address in `provenance.json` and in the logs when it fails.
 - **25 November 2026 (copies of the job database)**: adds the `backups` folder: a daily copy of the job database and one before each update, kept few and skipped when the disk would be left with less than 1 GB free, and a damaged database moved there instead of being left in place.
 - **25 November 2026**: deleting a project opened from a `.kalamu` file now removes the original files copied in for it (`originals`), and the copy of an older project file brought up to date is made in the app's data folder (`project-file-scratch`) instead of the system's temporary folder; what a crash left in either is removed at the next start; and the logs record failures in the interface (the error's name, its message without what it quotes, and its place in Kalamu's code).

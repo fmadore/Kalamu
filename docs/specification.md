@@ -702,7 +702,15 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   open GitHub's choice of issue forms in the browser: a bug or feedback first, and output that
   is offensive or harmful, which Microsoft Store policy 11.16 asks apps to let users flag. A
   misreading is corrected in the review, not reported. The app sends nothing itself, and the
-  forms warn not to paste confidential material.
+  forms warn not to paste confidential material. Beside the button, **Save a diagnostics
+  file…** writes one zip where the researcher chooses, to attach to a report: the last seven
+  daily logs, `panic.log`, the versions (app, system, webview, FFmpeg, llama.cpp, Tesseract),
+  where the copy came from, the offline models installed and the graphics processor found, and
+  the settings without the folders chosen. Every line is cut down first (paths to their last two
+  parts with the user's folder named `(user)`, keys, quoted passages and text fields, local and
+  own servers' addresses, the user name), and the dialog lists what the file holds before it is
+  saved ([decision](decisions/2026-11-28-diagnostics-file.md)). The bug form asks for the
+  system (Windows x64, Windows ARM64, macOS), where the copy came from, and the file.
 - **Mark as reviewed** (Ctrl Enter), so long jobs can be checked in several sittings and
   progress shows what has been verified, not only what has been processed.
 - **Error rates after review.** Every page or part the researcher corrected, or marked as
