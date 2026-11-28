@@ -286,7 +286,47 @@ export function nameSpeakers(names: Record<string, string>): void {
 }
 export const named = (label: string) => speakerNames[label]?.trim() || label;
 
+/** With `?long-piece`, the recording is a three-hour interview transcribed in one piece: some
+ * 2,160 turns and 28,000 words, to measure the review on the longest text a piece holds. */
+const LONG_PIECE_MS = 3 * 3_600_000;
+const longPiece = () =>
+	typeof location !== 'undefined' && new URLSearchParams(location.search).has('long-piece');
+
+/** The turns of the three-hour piece, one every five seconds, the sample's lines in turn with
+ * a count so no two turns read alike. */
+function longTurns(): { start_ms: number; end_ms: number; speaker: string; text: string }[] {
+	return Array.from({ length: LONG_PIECE_MS / 5_000 }, (_, k) => {
+		const [speaker, text] = lines[k % lines.length];
+		return {
+			start_ms: k * 5_000,
+			end_ms: (k + 1) * 5_000,
+			speaker: named(speaker),
+			text: `${text} (${k + 1})`
+		};
+	});
+}
+
 export const audioPieces = (): PieceView[] =>
+	longPiece() ? [longAudioPiece()] : shortAudioPieces();
+
+/** The three-hour piece; with `?long-piece=corrected`, corrected in one turn of ten, so its
+ * corrections are marked across the whole text. */
+function longAudioPiece(): PieceView {
+	const turns = longTurns();
+	const text = turns.map((t) => `${t.speaker}: ${t.text}`);
+	const corrected = new URLSearchParams(location.search).get('long-piece') === 'corrected';
+	return {
+		...shortAudioPieces()[0],
+		piece: { kind: 'segment' as const, index: 0, start_ms: 0, end_ms: LONG_PIECE_MS },
+		ai_text: text.join('\n'),
+		corrected_text: corrected
+			? text.map((line, k) => (k % 10 === 0 ? line.replace(/: (\S+)/, ': $1s') : line)).join('\n')
+			: null,
+		segments: turns
+	};
+}
+
+const shortAudioPieces = (): PieceView[] =>
 	[0, 1].map((index) => ({
 		setup_id: audioSetup.id,
 		source_id: recording.id,

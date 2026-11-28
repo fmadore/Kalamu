@@ -30,10 +30,20 @@ export function located(
 	}
 	/** The text node and offset in it of a place in the text; an end belongs to the node before. */
 	function point(offset: number, end: boolean): [Text, number] {
-		const hit =
-			nodes.find(({ node, at }) =>
-				end ? offset > at && offset <= at + node.length : offset >= at && offset < at + node.length
-			) ?? nodes[nodes.length - 1];
+		const holds = ({ node, at }: { node: Text; at: number }) =>
+			end ? offset > at && offset <= at + node.length : offset >= at && offset < at + node.length;
+		// Halving: the last node that starts before the place (at it, for a start). The nodes
+		// follow the text, so a long transcript's hundreds of matches are placed at once; the
+		// walk through them stays for a place no node holds that way.
+		let lo = 0;
+		let hi = nodes.length - 1;
+		while (lo < hi) {
+			const mid = (lo + hi + 1) >> 1;
+			if (end ? nodes[mid].at < offset : nodes[mid].at <= offset) lo = mid;
+			else hi = mid - 1;
+		}
+		const near = nodes[lo];
+		const hit = near && holds(near) ? near : (nodes.find(holds) ?? nodes[nodes.length - 1]);
 		return [hit.node, Math.min(offset - hit.at, hit.node.length)];
 	}
 	return {
