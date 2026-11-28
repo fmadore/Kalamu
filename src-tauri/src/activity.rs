@@ -437,6 +437,7 @@ mod tests {
             cost_usd: None,
             models: Vec::new(),
             workflow: None,
+            hold: None,
         }
     }
 

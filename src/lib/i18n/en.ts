@@ -1783,6 +1783,9 @@ export const en = {
 		interruptedNotice:
 			'This job stopped before it finished, when the app closed or a key stopped working. Finished pieces are saved: resuming continues where it left off, and nothing is sent or paid for twice.',
 		pausedNotice: 'Paused. Resume to continue where it left off.',
+		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
+		unreachableNotice: (provider: string) =>
+			`Paused by Kalamu: ${provider} could not be reached, so nothing more was sent. It resumes on its own once ${provider} answers again; Resume tries now. Finished pieces are saved, and nothing is sent or paid for twice.`,
 		waitingNotice: (n: number, due: string) =>
 			`${n === 1 ? '1 piece is' : `${n} pieces are`} with the provider’s batch service, answered by ${due} at the latest. Kalamu can be closed in the meantime: it collects the answers when it opens again.`,
 		heldNotice: (n: number) =>
@@ -2368,6 +2371,11 @@ export const en = {
 		remove: 'Remove',
 		getKey: 'Get a key',
 		testOk: (n: number) => `Key works: ${n} models available`,
+		more: 'More choices',
+		perMinute: 'Requests a minute, at most',
+		perMinuteNone: 'No limit',
+		perMinuteHint:
+			'For an account whose tier allows few requests a minute. Left empty, Kalamu sends as fast as the provider answers, and slows down for every job by itself when the provider asks.',
 		offlineTitle: 'Working offline',
 		whisperTitle: 'Transcription with Whisper',
 		tesseractTitle: 'Text extraction with Tesseract',
@@ -2433,7 +2441,7 @@ export const en = {
 		jobsTitle: 'Processing',
 		concurrency: 'Pages sent at the same time',
 		concurrencyHint:
-			'Takes effect the next time Kalamu opens. Lower it if a provider asks Kalamu to slow down.',
+			'Takes effect the next time Kalamu opens. When a provider asks Kalamu to slow down, every job does so by itself; a limit a minute can be set for each provider under API keys.',
 		catalogTitle: 'Models',
 		catalogUpdated: (date: string) => `Model list from ${date}`,
 		catalogRefresh: 'Check for an updated model list',
@@ -3226,6 +3234,10 @@ export const en = {
 		'provider.quota': 'Your account with this provider has no credit or quota left.',
 		'provider.rate_limited': 'The provider asked Kalamu to slow down; the page will be retried.',
 		'provider.transient': 'The provider could not be reached.',
+		'provider.unreachable':
+			'Kalamu could not connect to the provider. Check the internet connection; a job pauses and resumes on its own once the connection is back.',
+		'provider.proxy':
+			'A proxy or a firewall on this network answered in the provider’s place, so the provider was not reached and the API key was not checked. Ask the network’s administrators, or connect through another network.',
 		'provider.blocked': 'The provider refused to return text for this page.',
 		'provider.invalid_request': 'The provider rejected the request.',
 		'provider.other': 'The provider sent an unexpected response.',

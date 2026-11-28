@@ -22,7 +22,8 @@ const settings: Settings = {
 	favourite_languages: ['fr', 'ar'],
 	last_folder: null,
 	ai_consent: [],
-	ocr_graphics_processor: true
+	ocr_graphics_processor: true,
+	requests_per_minute: {}
 };
 
 /** The prompt a dictionary sends for proposed merges, as Prompts lists it. */

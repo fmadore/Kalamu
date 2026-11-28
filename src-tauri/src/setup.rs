@@ -54,6 +54,7 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
     crate::database::check_after_launch(app.handle());
     forward_progress(app, &state.engine, &store);
     forward_meaning(app, &state.meaning);
+    keep_awake(&state.engine);
     // The tray, the taskbar and the notifications follow the engine here, not in the webview.
     app.manage(activity::Activity::default());
     activity::watch(app.handle(), state.engine.subscribe());
@@ -390,6 +391,8 @@ fn assemble(
             ..EngineConfig::default()
         },
     );
+    // The researcher's limits per provider, from Settings › API keys › More choices.
+    engine.set_requests_per_minute(settings.per_minute());
     // Each result's provenance names the project documents its source is.
     engine.set_source_documents(Arc::new(kalamu_projects::Projects::new(
         store.clone(),
@@ -512,6 +515,29 @@ fn forward_progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<SqliteSt
                 }
                 Err(_) => break,
             }
+        }
+    });
+}
+
+/// Keeps the computer from sleeping while the engine runs work at once (a job's calls or an
+/// offline model, the search by meaning's preparation), and lets it sleep again when none runs;
+/// a job waiting for a batch keeps nothing awake. The screen may still turn off.
+fn keep_awake(engine: &Arc<Engine>) {
+    let mut awake = engine.awake();
+    tauri::async_runtime::spawn(async move {
+        let mut kept = false;
+        loop {
+            let wanted = *awake.borrow_and_update() > 0;
+            if wanted != kept {
+                platform::keep_awake(wanted);
+                kept = wanted;
+            }
+            if awake.changed().await.is_err() {
+                break;
+            }
+        }
+        if kept {
+            platform::keep_awake(false);
         }
     });
 }

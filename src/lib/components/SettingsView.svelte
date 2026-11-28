@@ -86,6 +86,26 @@
 		await change.run(() => api.saveSettings(settings));
 	}
 
+	/** The most requests a minute that may be set for a provider, as the shell bounds it. */
+	const MOST_PER_MINUTE = 10_000;
+
+	/** The requests a minute set for a provider, or `null` for none. */
+	function perMinute(id: string): number | null {
+		const n = app.settings?.requests_per_minute[id];
+		return n && n > 0 ? n : null;
+	}
+
+	/** Sets or clears (left empty, or 0) a provider's requests a minute, and saves. */
+	async function setPerMinute(id: string, typed: string) {
+		if (!app.settings) return;
+		const n = Math.min(MOST_PER_MINUTE, Math.max(0, Math.floor(Number(typed) || 0)));
+		const limits = { ...app.settings.requests_per_minute };
+		if (n > 0) limits[id] = n;
+		else delete limits[id];
+		app.settings.requests_per_minute = limits;
+		await saveSettings();
+	}
+
 	/** Saved first, then applied: this screen is drawn again in the new language. */
 	async function changeLanguage() {
 		await saveSettings();
@@ -269,6 +289,26 @@
 						>
 							{status[p.id]?.text ?? ''}
 						</p>
+						<!-- For a tier that allows few requests a minute: Kalamu slows down by itself
+						     when the provider refuses, and this keeps it under the limit from the start. -->
+						{#if app.settings}
+							<details class="more" open={perMinute(p.id) !== null}>
+								<summary>{m.settings.more}</summary>
+								<label class="field narrow">
+									<span>{m.settings.perMinute}</span>
+									<input
+										type="number"
+										min="1"
+										max={MOST_PER_MINUTE}
+										step="1"
+										placeholder={m.settings.perMinuteNone}
+										value={perMinute(p.id) ?? ''}
+										onchange={(e) => setPerMinute(p.id, e.currentTarget.value)}
+									/>
+									<small class="muted">{m.settings.perMinuteHint}</small>
+								</label>
+							</details>
+						{/if}
 					</div>
 				{/each}
 			</section>
@@ -497,8 +537,18 @@
 		gap: var(--space-2);
 		flex-wrap: wrap;
 	}
-	.key p {
+	.key p,
+	.key .more {
 		grid-column: 2;
+	}
+	.more summary {
+		width: fit-content;
+		color: var(--text-secondary);
+		font-size: var(--type-sm);
+		cursor: pointer;
+	}
+	.more > .field {
+		margin-top: var(--space-2);
 	}
 	/* No result yet: the row takes no room, and no gap above it. */
 	.result:empty {
