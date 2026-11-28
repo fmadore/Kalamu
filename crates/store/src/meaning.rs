@@ -6,11 +6,11 @@
 
 use kalamu_core::{
     EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace, ProjectId, ProviderId,
-    SpaceChoice, StoreError, Timestamp,
+    SpaceChoice, SpendingKind, StoreError, Timestamp,
 };
 use rusqlite::{OptionalExtension, Row, params};
 
-use super::{SqliteStore, corrupt, db};
+use super::{SqliteStore, corrupt, db, spending};
 
 pub(crate) const MIGRATION: &str = r#"
 CREATE TABLE meaning_spaces (
@@ -246,20 +246,26 @@ impl EmbeddingLog for SqliteStore {
         tokens: u64,
         cost_usd: Option<f64>,
     ) -> Result<(), StoreError> {
-        self.conn()
-            .execute(
-                "UPDATE meaning_spaces SET queries = queries + 1,
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(db)?;
+        tx.execute(
+            "UPDATE meaning_spaces SET queries = queries + 1,
                  query_tokens = query_tokens + ?5,
                  query_cost_usd = CASE WHEN ?6 IS NULL THEN query_cost_usd
                      ELSE COALESCE(query_cost_usd, 0) + ?6 END
                  WHERE project_id = ?1 AND provider = ?2 AND model = ?3 AND dimensions = ?4",
-                rusqlite::params_from_iter(space_args(project, space).into_iter().chain([
-                    i64::try_from(tokens).unwrap_or(i64::MAX).into(),
-                    cost_usd.into(),
-                ])),
-            )
-            .map_err(db)?;
-        Ok(())
+            rusqlite::params_from_iter(space_args(project, space).into_iter().chain([
+                i64::try_from(tokens).unwrap_or(i64::MAX).into(),
+                cost_usd.into(),
+            ])),
+        )
+        .map_err(db)?;
+        // The question in the spending ledger too, which outlives the project.
+        let line = spending::meaning_line(SpendingKind::Question, project, space, tokens, cost_usd);
+        if line.counts() {
+            spending::add_on(&tx, &line)?;
+        }
+        tx.commit().map_err(db)
     }
 
     fn start_run(&self, run: &EmbeddingRun) -> Result<i64, StoreError> {
@@ -287,22 +293,51 @@ impl EmbeddingLog for SqliteStore {
     }
 
     fn update_run(&self, run: &EmbeddingRun) -> Result<(), StoreError> {
-        self.conn()
-            .execute(
-                "UPDATE meaning_runs SET state = ?2, chunks = ?3, tokens = ?4, cost_usd = ?5,
-                 ended_at = ?6, error = ?7 WHERE id = ?1",
-                params![
-                    run.id,
-                    state_name(run.state),
-                    run.chunks,
-                    i64::try_from(run.tokens).unwrap_or(i64::MAX),
-                    run.cost_usd,
-                    run.ended_at.map(|t| t.0),
-                    run.error,
-                ],
+        let mut conn = self.conn();
+        let tx = conn.transaction().map_err(db)?;
+        // What the run added since it was last written goes in the spending ledger, in the
+        // same transaction, so it is never counted twice nor lost.
+        let before: Option<(i64, Option<f64>)> = tx
+            .query_row(
+                "SELECT tokens, cost_usd FROM meaning_runs WHERE id = ?1",
+                [run.id],
+                |r| Ok((r.get(0)?, r.get(1)?)),
             )
+            .optional()
             .map_err(db)?;
-        Ok(())
+        tx.execute(
+            "UPDATE meaning_runs SET state = ?2, chunks = ?3, tokens = ?4, cost_usd = ?5,
+                 ended_at = ?6, error = ?7 WHERE id = ?1",
+            params![
+                run.id,
+                state_name(run.state),
+                run.chunks,
+                i64::try_from(run.tokens).unwrap_or(i64::MAX),
+                run.cost_usd,
+                run.ended_at.map(|t| t.0),
+                run.error,
+            ],
+        )
+        .map_err(db)?;
+        if let Some((tokens, cost)) = before {
+            let added = run
+                .tokens
+                .saturating_sub(u64::try_from(tokens).unwrap_or_default());
+            if added > 0 {
+                let cost = run.cost_usd.map(|now| (now - cost.unwrap_or(0.0)).max(0.0));
+                let line = spending::meaning_line(
+                    SpendingKind::Meaning,
+                    run.project_id,
+                    &run.space,
+                    added,
+                    cost,
+                );
+                if line.counts() {
+                    spending::add_on(&tx, &line)?;
+                }
+            }
+        }
+        tx.commit().map_err(db)
     }
 
     fn embedding_runs(&self, project: ProjectId) -> Result<Vec<EmbeddingRun>, StoreError> {

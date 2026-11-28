@@ -207,6 +207,7 @@ impl Engine {
                     output.usage.batch = true;
                     let cost = model.and_then(|m| catalog.actual_cost(m, &output.usage));
                     let preview = crate::piece::preview(&output.text);
+                    let usage = output.usage.clone();
                     self.store.put_result(&StoredResult {
                         cache_key: state.cache_key.clone().unwrap_or_default(),
                         provider: setup.provider.clone(),
@@ -217,6 +218,13 @@ impl Engine {
                         duration_ms: waited,
                         created_at: Timestamp::now(),
                     })?;
+                    // Paid when collected, at the batch's price.
+                    let paid = crate::spending::Paid {
+                        job: job.id,
+                        source: state.source_id,
+                        kind: kalamu_core::SpendingKind::Batch,
+                    };
+                    self.record_spending(paid, &setup.provider, &setup.model, &usage, cost)?;
                     state.status = PieceStatus::Done;
                     state.error = None;
                     self.save(&mut state, Some(preview))?;

@@ -108,6 +108,7 @@ pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResul
         .map_err(|e| AppError::new(id::SETTINGS, e))?;
     // At once, for the calls of jobs already running too.
     state.engine.set_requests_per_minute(settings.per_minute());
+    state.engine.set_spending_rules(settings.spending_rules());
     state
         .llama
         .use_graphics_processor(settings.ocr_graphics_processor);

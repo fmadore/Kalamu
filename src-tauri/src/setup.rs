@@ -403,6 +403,8 @@ fn assemble(
     );
     // The researcher's limits per provider, from Settings › API keys › More choices.
     engine.set_requests_per_minute(settings.per_minute());
+    // The default ceiling and the pause past the estimate, from Settings › Spending.
+    engine.set_spending_rules(settings.spending_rules());
     // Each result's provenance names the project documents its source is.
     engine.set_source_documents(Arc::new(kalamu_projects::Projects::new(
         store.clone(),

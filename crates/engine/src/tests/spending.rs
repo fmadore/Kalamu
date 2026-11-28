@@ -1,0 +1,241 @@
+//! What a job spends (#281): a ceiling pauses it, losing nothing and paying nothing twice when
+//! it resumes, across a restart too; a cost far past its estimate pauses it until the
+//! researcher says to go on; and every paid call is a line of the ledger, which outlives the job.
+
+use kalamu_core::{JobHold, JobLimits, SpendingKind};
+
+use super::*;
+
+/// One call to the priced model reads 1,000 tokens and writes 100.
+fn priced(f: &Fixture, input_per_mtok: f64, output_per_mtok: f64) {
+    let mut catalog = f.engine.catalog();
+    let mut model = catalog
+        .models
+        .iter()
+        .find(|m| m.id == "gemini-3.8-flash")
+        .cloned()
+        .unwrap_or_else(|| panic!("a priced model"));
+    model.provider = ProviderId::new("fake");
+    model.id = "priced-model".into();
+    model.pricing.batch_discount = None;
+    model.pricing.input_per_mtok = Some(input_per_mtok);
+    model.pricing.output_per_mtok = Some(output_per_mtok);
+    catalog.models.push(model);
+    f.engine.set_catalog(catalog);
+}
+
+/// What one call costs at [`priced`]'s `(1.0, 10.0)`: 1,000 tokens at $1 and 100 at $10 a
+/// million.
+const CALL: f64 = 0.002;
+
+fn done(f: &Fixture, job: JobId) -> usize {
+    count(&f.store.pieces(job).unwrap_or_default(), PieceStatus::Done)
+}
+
+fn hold(f: &Fixture, job: JobId) -> Option<JobHold> {
+    f.engine
+        .jobs()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|j| j.id == job)
+        .and_then(|j| j.hold)
+}
+
+fn ledger_total(f: &Fixture) -> f64 {
+    f.store
+        .spending_entries(None)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|e| e.cost_usd)
+        .sum()
+}
+
+#[tokio::test]
+async fn a_job_paused_at_its_ceiling_loses_nothing_and_resumes_without_paying_twice() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    let job = f.new_job(vec![f.pdf("letters.pdf", 6)], &["priced-model"]);
+    // Two calls and a half: the third call's answer reaches it.
+    f.engine
+        .set_job_ceiling(job.id, Some(2.5 * CALL))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+
+    // The calls already sent were stored and paid; nothing more was sent.
+    let calls = f.fake.calls();
+    assert!((3..6).contains(&calls), "{calls} calls");
+    assert_eq!(done(&f, job.id), calls, "every call sent is kept");
+    let spent = f.store.spent(job.id).unwrap_or_default();
+    assert!((spent - calls as f64 * CALL).abs() < 1e-12);
+    assert!(
+        matches!(hold(&f, job.id), Some(JobHold::Ceiling { limit_usd, .. }) if (limit_usd - 2.5 * CALL).abs() < 1e-12)
+    );
+    assert!(
+        (ledger_total(&f) - spent).abs() < 1e-12,
+        "the ledger holds it"
+    );
+
+    // Started again with the same ceiling: paused at once, nothing sent.
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    assert_eq!(f.fake.calls(), calls);
+    assert!(matches!(hold(&f, job.id), Some(JobHold::Ceiling { .. })));
+
+    // A new ceiling, none here: every page read once, none paid twice.
+    f.engine
+        .set_job_ceiling(job.id, None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 6);
+    assert_eq!(done(&f, job.id), 6);
+    let spent = f.store.spent(job.id).unwrap_or_default();
+    assert!((spent - 6.0 * CALL).abs() < 1e-12);
+    assert!((ledger_total(&f) - spent).abs() < 1e-12);
+    assert_eq!(f.store.spending_entries(None).unwrap_or_default().len(), 6);
+    assert_eq!(hold(&f, job.id), None);
+}
+
+/// The ceiling and its hold are in the job database: an app started again shows why the job
+/// waits, and resuming it there sends nothing past the ceiling. A job started with none of its
+/// own takes the default ceiling from Settings.
+#[tokio::test]
+async fn a_ceiling_outlives_a_restart() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: Some(CALL / 2.0),
+        pause_past_estimate: true,
+    });
+    let job = f.new_job(vec![f.pdf("letters.pdf", 4)], &["priced-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    let calls = f.fake.calls();
+    assert!(calls < 4);
+    assert_eq!(
+        f.engine.job_ceiling(job.id).unwrap_or_default(),
+        Some(CALL / 2.0)
+    );
+
+    // The app started again, on the same database.
+    let engine = Engine::new(
+        f.store.clone(),
+        vec![f.fake.clone()],
+        f.engine.catalog(),
+        PromptLibrary::in_memory(),
+        Arc::new(Keys),
+        EngineConfig {
+            base_delay: Duration::from_millis(5),
+            snapshots: f.dir.path().join("snapshots"),
+            ..EngineConfig::default()
+        },
+    );
+    let listed = engine.jobs().unwrap_or_default();
+    assert!(matches!(listed[0].hold, Some(JobHold::Ceiling { .. })));
+    let mut events = engine.subscribe();
+    engine.start(job.id).unwrap_or_else(|e| panic!("{e}"));
+    let status = loop {
+        match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
+            Ok(Ok(ProgressEvent::JobFinished { status, .. })) => break status,
+            Ok(Ok(_)) => {}
+            other => panic!("no JobFinished: {other:?}"),
+        }
+    };
+    assert_eq!(status, JobStatus::Paused);
+    assert_eq!(f.fake.calls(), calls, "nothing sent past the ceiling");
+}
+
+#[tokio::test]
+async fn a_cost_far_past_the_estimate_pauses_until_the_researcher_goes_on() {
+    let f = fixture();
+    // $0.20 a call.
+    priced(&f, 200.0, 0.0);
+    let job = f.new_job(vec![f.pdf("letters.pdf", 5)], &["priced-model"]);
+    // Estimated at $0.10: paused once past $0.20 (half as much again, and ten cents more).
+    f.store
+        .put_job_limits(&JobLimits {
+            job: job.id,
+            estimate_usd: Some(0.10),
+            estimated: true,
+            ..JobLimits::default()
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    let calls = f.fake.calls();
+    assert!(calls < 5, "{calls}");
+    assert!(matches!(
+        hold(&f, job.id),
+        Some(JobHold::PastEstimate { estimate_usd, .. }) if (estimate_usd - 0.10).abs() < 1e-12
+    ));
+
+    // Resumed: the researcher's word, and the job is not paused for it again.
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 5);
+    let terms = f.store.job_limits(job.id).unwrap_or_default();
+    assert!(terms.is_some_and(|t| t.past_estimate && t.hold.is_none()));
+
+    // Off in Settings: a job past its estimate runs on.
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+    });
+    let other = f.new_job(vec![f.pdf("more.pdf", 3)], &["priced-model"]);
+    f.store
+        .put_job_limits(&JobLimits {
+            job: other.id,
+            estimate_usd: Some(0.01),
+            estimated: true,
+            ..JobLimits::default()
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(other.id).await, JobStatus::Completed);
+}
+
+#[tokio::test]
+async fn a_deleted_jobs_cost_still_counts_in_its_month() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    let job = f.new_job(vec![f.pdf("letters.pdf", 3)], &["priced-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let spent = f.store.spent(job.id).unwrap_or_default();
+    assert!((spent - 3.0 * CALL).abs() < 1e-12);
+    // A second job on the same pages takes them from the cache: no line, nothing paid.
+    let again = f.new_job(vec![f.pdf("letters.pdf", 3)], &["priced-model"]);
+    assert_eq!(f.run(again.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 3);
+
+    f.engine
+        .delete_jobs(&[job.id, again.id])
+        .unwrap_or_else(|e| panic!("{e}"));
+    let entries = f.store.spending_entries(None).unwrap_or_default();
+    assert_eq!(entries.len(), 3);
+    assert!(entries.iter().all(|e| e.kind == SpendingKind::Piece
+        && e.job_name.as_deref() == Some("Test")
+        && e.model == "priced-model"));
+    let report = f
+        .store
+        .spending_report(None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(report.rows.len(), 1);
+    assert_eq!(report.rows[0].month, entries[0].month);
+    assert!((report.rows[0].cost_usd - spent).abs() < 1e-12);
+    assert_eq!(report.rows[0].priced, 3);
+    assert_eq!(report.rows[0].input_tokens, 3000);
+}
+
+/// A model without a price is counted apart, never as nothing, and never stops a job at its
+/// ceiling.
+#[tokio::test]
+async fn an_unpriced_model_is_counted_apart() {
+    let f = fixture();
+    let job = f.new_job(vec![f.pdf("letters.pdf", 2)], &["fake-model"]);
+    f.engine
+        .set_job_ceiling(job.id, Some(0.0001))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let report = f
+        .store
+        .spending_report(None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(report.rows.len(), 1);
+    assert_eq!(report.rows[0].unpriced, 2);
+    assert_eq!(report.rows[0].priced, 0);
+    assert_eq!(report.rows[0].cost_usd, 0.0);
+}

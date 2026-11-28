@@ -174,6 +174,24 @@ pub trait JobStore: Send + Sync {
     /// reused from the cache, the answers billed but refused ([`Charge`]), and the passages
     /// corrected from its review.
     fn spent(&self, job: JobId) -> Result<f64, StoreError>;
+    /// Writes a line of the spending ledger ([`crate::SpendingLine`]), which outlives its job.
+    /// A store that keeps no ledger writes nothing.
+    fn add_spending(&self, _line: &crate::SpendingLine) -> Result<(), StoreError> {
+        Ok(())
+    }
+    /// What a job may spend, once its terms are recorded; none before.
+    fn job_limits(&self, _job: JobId) -> Result<Option<crate::JobLimits>, StoreError> {
+        Ok(None)
+    }
+    /// Records what a job may spend, replacing what was recorded. A store that keeps no terms
+    /// writes nothing, and its jobs have no ceiling.
+    fn put_job_limits(&self, _limits: &crate::JobLimits) -> Result<(), StoreError> {
+        Ok(())
+    }
+    /// The holds kept in the job database ([`crate::JobHold::is_kept`]), by job.
+    fn kept_holds(&self) -> Result<Vec<(JobId, crate::JobHold)>, StoreError> {
+        Ok(Vec::new())
+    }
     /// Records a call billed without a result to keep.
     fn add_charge(&self, charge: &Charge) -> Result<(), StoreError>;
     fn charges(&self, job: JobId) -> Result<Vec<Charge>, StoreError>;

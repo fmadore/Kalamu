@@ -21,6 +21,7 @@ pub mod sample;
 pub mod search;
 pub mod servers;
 pub mod settings;
+pub mod spending;
 pub mod units;
 pub mod window;
 pub mod workflows;

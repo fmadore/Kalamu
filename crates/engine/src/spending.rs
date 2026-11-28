@@ -1,0 +1,203 @@
+//! What the researcher spends (#281), where the engine pays: each paid call or batch answer is
+//! written to the ledger as it is stored ([`Engine::record_spending`]); and a job's run stops
+//! sending once its cost reaches its ceiling, or passes its estimate by the margin
+//! ([`kalamu_core::spending::past_estimate`]), pausing the job with a hold the job database
+//! keeps, so a job resumed after a restart never runs past either.
+//!
+//! The check is made before each unit is sent, before a source is opened, before an economy
+//! batch is sent and before a table of contents is combined: calls already sent finish, are
+//! stored and are paid, as on any pause, and a batch already with the provider is paid when it
+//! comes back. An answer taken from the cache costs nothing and writes no line.
+
+use std::sync::{Mutex, RwLock};
+
+use kalamu_core::spending::hold_for;
+use kalamu_core::{
+    Job, JobHold, JobId, JobLimits, Pace, ProviderId, SourceId, SpendingKind, SpendingLine,
+    StopSignal, StoreError, Timestamp, Usage,
+};
+
+use crate::control::lock;
+use crate::{Engine, EngineError, EstimateRequest};
+
+/// The researcher's choices in Settings › Spending.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SpendingRules {
+    /// The ceiling a job takes when it is first started without one of its own: a workflow's
+    /// steps, the rest of a sample, a job made before the ledger. `None` for none.
+    pub default_ceiling_usd: Option<f64>,
+    /// Whether a job whose cost passes its estimate by the margin pauses.
+    pub pause_past_estimate: bool,
+}
+
+impl Default for SpendingRules {
+    fn default() -> Self {
+        Self {
+            default_ceiling_usd: None,
+            pause_past_estimate: true,
+        }
+    }
+}
+
+/// Who a call was paid for, as its ledger line names it.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Paid {
+    pub job: JobId,
+    pub source: SourceId,
+    pub kind: SpendingKind,
+}
+
+/// The rules in use, replaced whole from Settings.
+pub(crate) type Rules = RwLock<SpendingRules>;
+
+impl Engine {
+    /// Takes the researcher's spending choices, at launch and at each save of the settings: a
+    /// job running takes them at its next start.
+    pub fn set_spending_rules(&self, rules: SpendingRules) {
+        match self.spending.write() {
+            Ok(mut r) => *r = rules,
+            Err(p) => *p.into_inner() = rules,
+        }
+    }
+
+    fn spending_rules(&self) -> SpendingRules {
+        self.spending
+            .read()
+            .map(|r| *r)
+            .unwrap_or_else(|p| *p.into_inner())
+    }
+
+    /// Sets the ceiling of `job`, or with `None` takes it away: at Start, before the job is first
+    /// started, and when the researcher resumes a job its ceiling paused. Takes effect at the
+    /// job's next start.
+    pub fn set_job_ceiling(&self, job: JobId, ceiling_usd: Option<f64>) -> Result<(), EngineError> {
+        let ceiling_usd = ceiling_usd.filter(|c| c.is_finite() && *c > 0.0);
+        let mut limits = self.store.job_limits(job)?.unwrap_or(JobLimits {
+            job,
+            ..JobLimits::default()
+        });
+        limits.ceiling_usd = ceiling_usd;
+        self.store.put_job_limits(&limits)?;
+        Ok(())
+    }
+
+    /// The ceiling `job` stops at, once it has one.
+    pub fn job_ceiling(&self, job: JobId) -> Result<Option<f64>, EngineError> {
+        Ok(self.store.job_limits(job)?.and_then(|l| l.ceiling_usd))
+    }
+
+    /// The researcher starts a job Kalamu paused past its estimate: their word to go on, so it
+    /// is not paused for it again. A ceiling's hold is lifted only by a new ceiling or none.
+    pub(crate) fn accept_hold(&self, job: JobId) -> Result<(), EngineError> {
+        if let Some(mut limits) = self.store.job_limits(job)?
+            && let Some(hold) = limits.hold.take()
+        {
+            if matches!(hold, JobHold::PastEstimate { .. }) {
+                limits.past_estimate = true;
+            }
+            self.store.put_job_limits(&limits)?;
+        }
+        Ok(())
+    }
+
+    /// Clears the hold kept in the job database, when there is one.
+    pub(crate) fn forget_kept_hold(&self, job: JobId) -> Result<(), StoreError> {
+        if let Some(mut limits) = self.store.job_limits(job)?
+            && limits.hold.take().is_some()
+        {
+            self.store.put_job_limits(&limits)?;
+        }
+        Ok(())
+    }
+
+    /// Keeps a hold about spending in the job database.
+    pub(crate) fn keep_hold(&self, job: JobId, hold: &JobHold) -> Result<(), StoreError> {
+        let mut limits = self.store.job_limits(job)?.unwrap_or(JobLimits {
+            job,
+            ..JobLimits::default()
+        });
+        limits.hold = Some(hold.clone());
+        self.store.put_job_limits(&limits)
+    }
+
+    /// What `job` may spend in this run: its terms, made at its first start with the default
+    /// ceiling when the researcher set none, and its estimate worked out once.
+    pub(crate) fn limits_for_run(&self, job: &Job) -> Result<JobLimits, EngineError> {
+        let mut limits = match self.store.job_limits(job.id)? {
+            Some(limits) => limits,
+            None => JobLimits {
+                job: job.id,
+                ceiling_usd: self.spending_rules().default_ceiling_usd,
+                ..JobLimits::default()
+            },
+        };
+        if !limits.estimated {
+            limits.estimate_usd = self.job_estimate(job);
+            limits.estimated = true;
+        }
+        self.store.put_job_limits(&limits)?;
+        Ok(limits)
+    }
+
+    /// What the whole job was estimated to cost at its pace, as New job showed it.
+    fn job_estimate(&self, job: &Job) -> Option<f64> {
+        let request = EstimateRequest {
+            task: job.task,
+            sources: job.sources.clone(),
+            setups: job
+                .setups
+                .iter()
+                .map(|s| crate::rest::request_of(job.task, s))
+                .collect(),
+            sample_pages: job.settings.sample_pages,
+        };
+        let estimate = self.estimate(&request);
+        match job.settings.pace {
+            Pace::Economy => estimate.total_economy_usd.or(estimate.total_usd),
+            _ => estimate.total_usd,
+        }
+    }
+
+    /// Pauses the running job `id` when what it has spent reaches its ceiling or passes its
+    /// estimate; true when it is paused. `stop` is its run's own signal.
+    pub(crate) fn hold_if_over(
+        &self,
+        id: JobId,
+        limits: &JobLimits,
+        spent: &Mutex<f64>,
+        stop: &StopSignal,
+    ) -> bool {
+        let spent = *lock(spent);
+        match hold_for(limits, spent, self.spending_rules().pause_past_estimate) {
+            Some(hold) => self.hold_job(id, hold, stop),
+            None => false,
+        }
+    }
+
+    /// Writes a paid call to the ledger: its provider, model, usage and the price applied now.
+    /// A priced call that reported nothing writes no line.
+    pub(crate) fn record_spending(
+        &self,
+        paid: Paid,
+        provider: &ProviderId,
+        model: &str,
+        usage: &Usage,
+        cost_usd: Option<f64>,
+    ) -> Result<(), StoreError> {
+        let line = SpendingLine {
+            at: Timestamp::now(),
+            kind: paid.kind,
+            provider: provider.clone(),
+            model: model.to_string(),
+            job: Some(paid.job),
+            source: Some(paid.source),
+            project: None,
+            usage: usage.clone(),
+            cost_usd,
+        };
+        if !line.counts() {
+            return Ok(());
+        }
+        self.store.add_spending(&line)
+    }
+}

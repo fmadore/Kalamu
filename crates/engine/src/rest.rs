@@ -182,7 +182,7 @@ impl Engine {
 
 /// A frozen set-up as New job would have asked for it, for the estimate and the checks: a
 /// table of contents with the model that combines its pages.
-fn request_of(task: kalamu_core::Task, setup: &Setup) -> SetupRequest {
+pub(crate) fn request_of(task: kalamu_core::Task, setup: &Setup) -> SetupRequest {
     SetupRequest {
         provider: setup.provider.clone(),
         model: setup.model.clone(),

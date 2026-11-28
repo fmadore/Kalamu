@@ -47,6 +47,7 @@ mod regions;
 mod rest;
 mod snapshot;
 mod sources;
+mod spending;
 mod subtitles;
 mod turns;
 mod unread;

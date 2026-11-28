@@ -280,8 +280,13 @@ impl Engine {
                     return Ok(Ended::Failed(reason));
                 }
                 let text = output.text.clone();
+                let paid = crate::spending::Paid {
+                    job: charged.job_id,
+                    source: charged.source_id,
+                    kind: kalamu_core::SpendingKind::Review,
+                };
                 let cost =
-                    self.store_answer(&key, setup.step(), output, sent.clone(), duration_ms)?;
+                    self.store_answer(&key, setup.step(), output, sent.clone(), duration_ms, paid)?;
                 Ok(Ended::Answer {
                     text,
                     cost,
