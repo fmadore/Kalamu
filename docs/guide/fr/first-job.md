@@ -21,6 +21,39 @@ pouvez les choisir dans une fenêtre ou les faire glisser sur celle de Kalamu. U
 photographiées peut être lu comme un seul document, les pages étant prises dans l’ordre de leurs
 noms.
 
+### Un volume d’une bibliothèque numérique
+
+Beaucoup de bibliothèques et d’archives (Gallica, la Bodleian, l’Internet Archive et d’autres)
+servent leurs volumes numérisés par IIIF. Plutôt que de télécharger les pages une à une,
+cherchez sur la page du volume son manifeste IIIF, souvent un lien près du logo IIIF, et copiez
+son adresse. Dans Nouveau traitement, sous les fichiers, choisissez **Ajouter depuis l’adresse
+d’une bibliothèque**, collez-la et appuyez sur **Lire l’adresse**.
+
+Kalamu montre alors les droits du volume, tels que la bibliothèque les énonce, avant tout
+téléchargement : vous restez responsable de l’usage des images dans le respect de ses
+conditions. Viennent ensuite les pages, avec les numéros que leur donne la bibliothèque
+(*f. 1r*, *p. 12*) et de petites vignettes. Choisissez **Toutes les pages**, ou **Pages** de
+l’une à l’autre, et appuyez sur **Télécharger** (le bouton dit combien, *Télécharger 12
+pages*). Une œuvre en plusieurs volumes montre d’abord ses volumes : choisissez-en un.
+
+Les pages sont téléchargées quelques-unes à la fois, à environ 3 000 pixels sur leur grand
+côté, et gardées dans le dossier de données de Kalamu. **Arrêter** garde ce qui a été
+téléchargé ; télécharger à nouveau le même volume, même après avoir fermé Kalamu, ne demande
+que les pages qui manquent. Une page que la bibliothèque refuse est listée avec la raison, et
+vous pouvez ajouter les autres ou **Télécharger à nouveau**. Au-delà de 300 pages, le
+téléchargement attend que vous cochiez la confirmation.
+
+Les pages forment un seul document, dans l’ordre de la bibliothèque et au nom du volume, chaque
+numéro de page affiché à côté de son fichier. Choisissez un dossier pour les résultats : les
+pages étant dans le dossier de données, Kalamu en demande un. Le `provenance.json` écrit à côté
+des résultats garde l’adresse du manifeste et, pour chaque page, le canevas de la bibliothèque
+dont elle vient.
+
+Le téléchargement ne coûte rien et n’envoie rien de vous. La bibliothèque voit l’adresse de
+votre ordinateur et ce que vous lisez, comme lorsque vous visitez son site. Kalamu ne demande
+que des adresses `https` sur internet, jamais votre ordinateur ni votre réseau local, quoi que
+le manifeste indique.
+
 Avant d’envoyer quoi que ce soit, Kalamu examine les fichiers et vous signale ce qui pourrait
 gêner la lecture : deux pages photographiées ensemble en double page, une résolution très
 faible, une page penchée. Chaque avertissement propose une correction, que vous pouvez accepter.

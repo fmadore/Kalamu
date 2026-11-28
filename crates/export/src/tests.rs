@@ -561,6 +561,7 @@ fn photographed_letter() -> ExportDocument {
         modified_ms: None,
         frames: 1,
         label: label.map(str::to_string),
+        origin: None,
     };
     let source = SourceFile::image_document(
         "Lettre au Gouverneur",
@@ -1140,6 +1141,7 @@ fn alto_of_a_document_of_images_measures_each_page_in_its_file() {
             modified_ms: None,
             frames: 1,
             label: None,
+            origin: None,
         });
     }
     let source = SourceFile::image_document("Pages", pages);

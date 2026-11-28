@@ -21,6 +21,13 @@ recording) with every transcription, extraction and analysis made of it.
 
 - **Add files** before reading them, or **add jobs** you already ran: nothing is paid again.
   You can also drag a finished job from the sidebar onto a project.
+- **Add from a library’s address** reads a digitised volume from its IIIF manifest, as in
+  [New job](first-job.md), and adds it as one document. The
+  dialog also offers the manifest's description (repository, shelfmark, creator, date, rights
+  and the manifest's address), each value saying where in the manifest it came from: untick
+  what you do not want. The values ticked fill only the parts of the document's description you
+  left empty. Fetching is allowed in a project kept on this computer: it sends none of the
+  project's documents, and the volume, once added, is read only by engines on this computer.
 - Group documents in **collections**; one document can be in several. **Tags** work across
   collections.
 - **Start a job on a selection**: tick some documents and run an extraction, an analysis or a

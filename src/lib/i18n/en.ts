@@ -1572,11 +1572,69 @@ export const en = {
 		linkFolder:
 			'A video has no folder of its own, so its transcripts and provenance files need one.',
 		needFolder: 'Choose a folder for the results before starting.',
+		libraryFolder:
+			'Pages fetched from a library are kept in Kalamu’s data folder, so their results need a folder of your choice.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */
 		tooLong: (file: string, model: string, words: string, most: string, others: number) =>
 			`${file} is too long for ${model}: about ${words} words, where it reads about ${most} at once${others === 0 ? '' : others === 1 ? ', and so is 1 other text' : `, and so are ${others} other texts`}. Choose another model, or split the text into shorter documents.`,
 		estimateVideo:
 			'A video’s length is known only once Gemini has read it, so the cost shows in Jobs as it runs.'
+	},
+	/** Add from a library's address (#286): a IIIF manifest read, its pages fetched. */
+	library: {
+		open: 'Add from a library’s address',
+		openHint:
+			'Read a volume a digital library serves through IIIF, from its manifest’s address, as one document of pages.',
+		title: 'Add from a library’s address',
+		lede: 'Paste the address of a IIIF manifest: the link a digital library gives for a volume, often beside a IIIF logo or under “IIIF”. Kalamu lists its pages, then fetches those you choose.',
+		addressLabel: 'Manifest address',
+		addressPlaceholder: 'https://…/manifest.json',
+		read: 'Read the address',
+		reading: 'Reading the manifest…',
+		privacy:
+			'Kalamu asks the library’s server for this address, then for the thumbnails and the pages you choose. The library sees your computer’s address and what you read, as when you visit its site. None of your files is sent, and nothing goes to Kalamu’s developer.',
+		collection: (label: string) => `“${label}” holds several volumes. Choose one.`,
+		collectionWithin: 'A collection',
+		back: 'Back',
+		rightsTitle: 'Rights',
+		rightsNone:
+			'The manifest gives no rights statement. Check the library’s terms on its site before you use these images.',
+		licence: 'Licence or rights statement',
+		attribution: 'Attribution',
+		responsible: 'You remain responsible for using these images within the library’s terms.',
+		descriptionTitle: 'Description from the manifest',
+		fromManifest: (from: string) => `From the manifest (${from})`,
+		fromParts: {
+			provider: 'its provider',
+			rights: 'its rights',
+			address: 'its address'
+		},
+		useDescription: 'Fill the document’s description with the values ticked',
+		pagesTitle: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+		all: 'All pages',
+		range: 'Pages',
+		rangeFrom: 'from',
+		rangeTo: 'to',
+		pieces: (n: number) => `${n} images: the one covering the page is fetched`,
+		noImage: 'No image to fetch',
+		noThumbnail: 'No thumbnail',
+		sizeNote:
+			'Each page is fetched at about 3,000 pixels on its long side, within what the library allows, and kept in Kalamu’s data folder. Nothing is fetched before you press the button.',
+		confirmMany: (n: number) =>
+			`Yes, fetch all ${n} pages: this takes a while and room in Kalamu’s data folder.`,
+		fetch: (n: number) => (n === 1 ? 'Fetch 1 page' : `Fetch ${n} pages`),
+		fetching: (done: number, total: number) => `Fetching pages: ${done} of ${total}`,
+		stop: 'Stop',
+		stopped:
+			'Stopped. The pages already fetched are kept: fetch again to go on from where it stopped.',
+		failed: (n: number) =>
+			n === 1 ? '1 page could not be fetched:' : `${n} pages could not be fetched:`,
+		failedPage: (label: string) => `Page “${label}”`,
+		retry: 'Fetch again',
+		addFetched: (n: number) => (n === 1 ? 'Add the page fetched' : `Add the ${n} pages fetched`),
+		cancel: 'Cancel',
+		added: (n: number) =>
+			n === 1 ? '1 page added from the library' : `${n} pages added from the library`
 	},
 	warning: {
 		double_page_spread: (pages: string) =>
@@ -3296,6 +3354,33 @@ export const en = {
 		atStep: (n: number, sentence: string) => `Step ${n}: ${sentence}`
 	},
 	error: {
+		'library.address_empty': 'Paste the address of a IIIF manifest.',
+		'library.address_unreadable':
+			'This is not an address Kalamu can read. Paste the manifest’s address whole, starting with https://.',
+		'library.address_scheme': 'A library’s address starts with https://.',
+		'library.address_credentials': 'Leave the user name and password out of the address.',
+		'library.address_local':
+			'Kalamu asks only addresses on the internet, never this computer or the local network.',
+		'library.refused':
+			'The library refused the request. The volume may be restricted, or need a sign-in Kalamu does not do.',
+		'library.not_found': 'The library has nothing at this address any more.',
+		'library.failed': 'The library’s server failed to answer. Try again later.',
+		'library.busy':
+			'The library asked Kalamu to wait longer than it waits. Try again later: what was fetched is kept.',
+		'library.unreachable':
+			'The library could not be reached. Check the connection, or that the library’s server answers in https.',
+		'library.too_large': 'The library’s answer is larger than Kalamu takes.',
+		'library.not_a_manifest':
+			'This address gives no IIIF manifest. Look on the library’s page for the IIIF link, often marked with the IIIF logo.',
+		'library.no_pages': 'This manifest lists no page.',
+		'library.too_many_pages': 'This manifest lists more pages than Kalamu reads as one volume.',
+		'library.not_an_image':
+			'The library answered with something that is not an image Kalamu reads (JPEG, PNG, TIFF or WebP).',
+		'library.no_image': 'None of the pages chosen has an image Kalamu can fetch.',
+		'library.stopped': 'Stopped.',
+		'library.write_failed': 'The page could not be kept in Kalamu’s data folder.',
+		'library.confirm_many': (p: Record<string, string>) =>
+			`Confirm that Kalamu should fetch all ${p.count} pages.`,
 		'meaning.unavailable': 'The search by meaning is not available in this copy of Kalamu.',
 		'meaning.no_model': 'Choose a model for the search by meaning first.',
 		'meaning.unknown_model': 'This model is not offered any more. Choose another.',
@@ -3379,7 +3464,7 @@ export const en = {
 		'job.mixed_reading':
 			'An analysis giving one row per entry reads page by page, so it cannot be compared with one answering once per document. Choose the same kind of analysis for every model.',
 		'job.link_needs_folder':
-			'Choose a folder for the results: a YouTube video has no folder of its own to write them next to.',
+			'Choose a folder for the results: a YouTube video, or pages fetched from a library, have no folder of their own to write them next to.',
 		'source.private':
 			'This video is private, so it cannot be read. Only public videos can be transcribed.',
 		'source.not_found': 'YouTube has no video at this link: it may have been removed.',

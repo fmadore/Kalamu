@@ -2831,6 +2831,7 @@ dependencies = [
  "kalamu-dictionary",
  "kalamu-engine",
  "kalamu-export",
+ "kalamu-iiif",
  "kalamu-media",
  "kalamu-offline",
  "kalamu-projects",
@@ -2955,6 +2956,25 @@ dependencies = [
  "serde_json",
  "tempfile",
  "uuid",
+]
+
+[[package]]
+name = "kalamu-iiif"
+version = "1.11.0"
+dependencies = [
+ "hex",
+ "kalamu-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+ "wiremock",
 ]
 
 [[package]]

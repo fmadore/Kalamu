@@ -27,6 +27,8 @@
 	import { primary } from '#lib/platform.js';
 	import { type Mode, nameOfFile, forgetForm, formToOpen, keepForm } from '#lib/newJob.js';
 	import { isKept } from '#lib/keptHere.js';
+	import { fromLibrary } from '#lib/library.js';
+	import LibraryDialog from './LibraryDialog.svelte';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobFiles } from '#lib/newJobFiles.svelte.js';
 	import { dictionaryNames, modelInfo, readsInput, toRequest } from '#lib/newJobModels.js';
@@ -93,6 +95,8 @@
 	let naming = $state<string | null>(null);
 	/** Times a task was picked, so its diagram plays; opening New job shows it at rest. */
 	let picked = $state(0);
+	/** Add from a library's address is open. */
+	let libraryOpen = $state(false);
 
 	/** Moves the files set aside to a task that reads them. */
 	async function switchTo(next: Mode) {
@@ -102,6 +106,9 @@
 		await choices.loadTask(next);
 		await files.add(move);
 	}
+
+	/** A video, or pages fetched from a library, have no folder to write beside. */
+	const needsFolder = $derived(choices.mode === 'youtube' || sources.some(fromLibrary));
 
 	/** A text too long for a model chosen, which the engine would refuse: Start stays off. */
 	const tooLong = $derived(tooLongOf(estimate, catalog, m));
@@ -114,7 +121,7 @@
 			(task !== 'contents' ||
 				choices.drafts.every((d) => d.mergeModel && hasKey(d.mergeProvider))) &&
 			choices.models.every((model) => readsInput(model, choices.input)) &&
-			(choices.mode !== 'youtube' || choices.destination.kind === 'folder') &&
+			(!needsFolder || choices.destination.kind === 'folder') &&
 			choices.formats.length > 0 &&
 			tooLong === null
 	);
@@ -146,7 +153,7 @@
 	/** Why Start is unavailable, when the form cannot say it where the user is looking. */
 	const blocker = $derived(
 		tooLong ??
-			(choices.mode === 'youtube' && sources.length > 0 && choices.destination.kind !== 'folder'
+			(needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
 				? m.newJob.needFolder
 				: rule.needs_language &&
 					  sources.length > 0 &&
@@ -359,6 +366,13 @@
 				photos={files.photos}
 				onleaveout={(id) => files.leaveOut(id)}
 			/>
+			{#if rule.page_documents}
+				<div class="library-add">
+					<button class="btn sm" title={m.library.openHint} onclick={() => (libraryOpen = true)}>
+						<Icon name="link" size={14} />{m.library.open}
+					</button>
+				</div>
+			{/if}
 			{#if files.oneOffered}
 				<PageOrder
 					bind:grouping={files.grouping}
@@ -475,9 +489,22 @@
 	/>
 </div>
 
+{#if libraryOpen}
+	<LibraryDialog
+		onclose={() => (libraryOpen = false)}
+		ondone={(fetched) => {
+			libraryOpen = false;
+			files.addLibrary(fetched);
+		}}
+	/>
+{/if}
+
 <style>
 	.from-project {
 		margin: var(--space-3) var(--space-5) 0;
+	}
+	.library-add {
+		margin-top: calc(-1 * var(--space-4));
 	}
 	/* The cost column is painted the whole height of the form, its line and its ground, so it
 	   reaches the foot of the page however long the form; the panel stays in view over it. */

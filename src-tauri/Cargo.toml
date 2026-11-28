@@ -27,6 +27,8 @@ kalamu-catalog.workspace = true
 kalamu-core.workspace = true
 kalamu-engine.workspace = true
 kalamu-export.workspace = true
+# A volume read from a library's IIIF manifest address (`commands/library.rs`).
+kalamu-iiif.workspace = true
 kalamu-media.workspace = true
 kalamu-offline.workspace = true
 kalamu-prompts.workspace = true

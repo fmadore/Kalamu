@@ -147,7 +147,9 @@
 					>
 						<span class="grip" aria-hidden="true"><Icon name="grip" size={14} /></span>
 						<span class="number mono">{g.position(i + 1)}</span>
-						<span class="name mono">{page.file_name}</span>
+						<span class="name mono">
+							{page.file_name}{#if page.label}<span class="page-label">{page.label}</span>{/if}
+						</span>
 						<span class="moves">
 							<button
 								class="btn sm icon ghost"
@@ -253,6 +255,12 @@
 	.name {
 		overflow-wrap: anywhere;
 		color: var(--text-bright);
+	}
+	/* A page's label, a library's canvas label (#286), after its file. */
+	.page-label {
+		margin-left: var(--space-2);
+		font-family: var(--font-body, inherit);
+		color: var(--text-muted);
 	}
 	.moves {
 		display: inline-flex;

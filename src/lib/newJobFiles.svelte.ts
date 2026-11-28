@@ -6,6 +6,7 @@
 import type { SetAside } from './components/SetAsideNotice.svelte';
 import type { ImageDocument } from './bindings/ImageDocument.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
+import type { LibraryFetched } from './bindings/LibraryFetched.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 import { describeError } from './errors.js';
@@ -22,6 +23,7 @@ import {
 	type Grouping,
 	imageSources,
 	jobSources,
+	keepPageNotes,
 	offersOneDocument,
 	sameImages
 } from './pageOrder.js';
@@ -157,7 +159,8 @@ export class JobFiles {
 			const made = await api.imageDocument(this.docName, wanted);
 			// Images changed while the engine sorted: the newer call settles it.
 			if (!sameImages(made, imageSources(this.list))) return;
-			this.pageDoc = made;
+			// Labels and where a page came from (a library's canvas) stay with the page.
+			this.pageDoc = keepPageNotes(this.pageDoc, made);
 			this.byHand = false;
 			if (!this.docName.trim()) this.docName = made.source.file_name;
 		} catch (e) {
@@ -165,6 +168,21 @@ export class JobFiles {
 		} finally {
 			this.sorting = false;
 		}
+	}
+
+	/** A library's pages, fetched and made one document in the manifest's order (#286): added
+	 * to the files and read as that document, in that order, unless the researcher moves them. */
+	addLibrary(fetched: LibraryFetched) {
+		const doc = fetched.document;
+		if (!doc) return;
+		this.#side.error(null);
+		const known = new Set(this.list.map((f) => f.path));
+		this.list = [...this.list, ...fetched.files.filter((f) => !known.has(f.path))];
+		this.docName = doc.source.file_name;
+		this.pageDoc = doc;
+		this.byHand = true;
+		this.grouping = 'one';
+		this.suggest(doc.source.file_name);
 	}
 
 	async add(paths: string[]) {

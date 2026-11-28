@@ -24,6 +24,7 @@ pub mod ids;
 pub mod job;
 pub mod kept;
 pub mod language;
+pub mod library;
 pub mod list_items;
 pub mod meaning;
 pub mod ordered;
@@ -92,6 +93,7 @@ pub use job::{
 };
 pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};
+pub use library::PageOrigin;
 pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
     SpaceChoice, SpaceSize, VectorIndex,

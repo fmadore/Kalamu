@@ -2012,11 +2012,74 @@ export const fr: Messages = {
 		linkFolder:
 			'Une vidéo n’a pas de dossier à elle : ses transcriptions et ses fichiers de provenance en demandent un.',
 		needFolder: 'Choisissez un dossier pour les résultats avant de lancer le traitement.',
+		libraryFolder:
+			'Les pages téléchargées d’une bibliothèque sont gardées dans le dossier de données de Kalamu : leurs résultats demandent un dossier de votre choix.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */
 		tooLong: (file: string, model: string, words: string, most: string, others: number) =>
 			`${file} est trop long pour ${model} : environ ${words} mots, alors qu’il en lit environ ${most} à la fois${others === 0 ? '' : others === 1 ? ', de même qu’un autre texte' : `, de même que ${others} autres textes`}. Choisissez un autre modèle, ou découpez le texte en documents plus courts.`,
 		estimateVideo:
 			'La durée d’une vidéo n’est connue qu’une fois que Gemini l’a lue : le coût s’affiche donc dans Traitements en cours d’exécution.'
+	},
+	library: {
+		open: 'Ajouter depuis l’adresse d’une bibliothèque',
+		openHint:
+			'Lire un volume qu’une bibliothèque numérique sert par IIIF, depuis l’adresse de son manifeste, comme un seul document de pages.',
+		title: 'Ajouter depuis l’adresse d’une bibliothèque',
+		lede: 'Collez l’adresse d’un manifeste IIIF : le lien qu’une bibliothèque numérique donne pour un volume, souvent près d’un logo IIIF ou sous « IIIF ». Kalamu en liste les pages, puis télécharge celles que vous choisissez.',
+		addressLabel: 'Adresse du manifeste',
+		addressPlaceholder: 'https://…/manifest.json',
+		read: 'Lire l’adresse',
+		reading: 'Lecture du manifeste…',
+		privacy:
+			'Kalamu demande cette adresse au serveur de la bibliothèque, puis les vignettes et les pages que vous choisissez. La bibliothèque voit l’adresse de votre ordinateur et ce que vous lisez, comme lorsque vous visitez son site. Aucun de vos fichiers n’est envoyé, et rien ne va au développeur de Kalamu.',
+		collection: (label: string) => `« ${label} » réunit plusieurs volumes. Choisissez-en un.`,
+		collectionWithin: 'Une collection',
+		back: 'Retour',
+		rightsTitle: 'Droits',
+		rightsNone:
+			'Le manifeste ne donne aucune mention de droits. Consultez les conditions de la bibliothèque sur son site avant d’utiliser ces images.',
+		licence: 'Licence ou mention de droits',
+		attribution: 'Attribution',
+		responsible:
+			'Vous restez responsable de l’usage de ces images dans le respect des conditions de la bibliothèque.',
+		descriptionTitle: 'Description tirée du manifeste',
+		fromManifest: (from: string) => `Tiré du manifeste (${from})`,
+		fromParts: {
+			provider: 'son fournisseur',
+			rights: 'ses droits',
+			address: 'son adresse'
+		},
+		useDescription: 'Remplir la description du document avec les valeurs cochées',
+		pagesTitle: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+		all: 'Toutes les pages',
+		range: 'Pages',
+		rangeFrom: 'de',
+		rangeTo: 'à',
+		pieces: (n: number) => `${n} images : celle qui couvre la page est téléchargée`,
+		noImage: 'Aucune image à télécharger',
+		noThumbnail: 'Pas de vignette',
+		sizeNote:
+			'Chaque page est téléchargée à environ 3 000 pixels sur son grand côté, dans ce que la bibliothèque permet, et gardée dans le dossier de données de Kalamu. Rien n’est téléchargé avant que vous appuyiez sur le bouton.',
+		confirmMany: (n: number) =>
+			`Oui, télécharger les ${n} pages : cela prend du temps et de la place dans le dossier de données de Kalamu.`,
+		fetch: (n: number) => (n === 1 ? 'Télécharger 1 page' : `Télécharger ${n} pages`),
+		fetching: (done: number, total: number) => `Téléchargement des pages : ${done} sur ${total}`,
+		stop: 'Arrêter',
+		stopped:
+			'Arrêté. Les pages déjà téléchargées sont gardées : téléchargez à nouveau pour reprendre là où cela s’est arrêté.',
+		failed: (n: number) =>
+			n === 1
+				? '1 page n’a pas pu être téléchargée :'
+				: `${n} pages n’ont pas pu être téléchargées :`,
+		failedPage: (label: string) => `Page « ${label} »`,
+		retry: 'Télécharger à nouveau',
+		addFetched: (n: number) =>
+			n === 1 ? 'Ajouter la page téléchargée' : `Ajouter les ${n} pages téléchargées`,
+		cancel: 'Annuler',
+		added: (n: number) =>
+			n === 1
+				? '1 page ajoutée depuis la bibliothèque'
+				: `${n} pages ajoutées depuis la bibliothèque`
 	},
 	warning: {
 		double_page_spread: (pages: string) =>
@@ -3684,6 +3747,34 @@ export const fr: Messages = {
 		atStep: (n: number, sentence: string) => `Étape ${n} : ${sentence}`
 	},
 	error: {
+		'library.address_empty': 'Collez l’adresse d’un manifeste IIIF.',
+		'library.address_unreadable':
+			'Kalamu ne peut pas lire cette adresse. Collez l’adresse entière du manifeste, commençant par https://.',
+		'library.address_scheme': 'L’adresse d’une bibliothèque commence par https://.',
+		'library.address_credentials': 'Retirez le nom d’utilisateur et le mot de passe de l’adresse.',
+		'library.address_local':
+			'Kalamu ne demande que des adresses sur internet, jamais cet ordinateur ni le réseau local.',
+		'library.refused':
+			'La bibliothèque a refusé la demande. Le volume est peut-être réservé, ou demande une connexion que Kalamu ne fait pas.',
+		'library.not_found': 'La bibliothèque n’a plus rien à cette adresse.',
+		'library.failed': 'Le serveur de la bibliothèque n’a pas répondu. Réessayez plus tard.',
+		'library.busy':
+			'La bibliothèque a demandé à Kalamu d’attendre plus longtemps qu’il n’attend. Réessayez plus tard : ce qui a été téléchargé est gardé.',
+		'library.unreachable':
+			'La bibliothèque n’a pas pu être jointe. Vérifiez la connexion, ou que le serveur de la bibliothèque répond en https.',
+		'library.too_large': 'La réponse de la bibliothèque dépasse ce que Kalamu accepte.',
+		'library.not_a_manifest':
+			'Cette adresse ne donne aucun manifeste IIIF. Cherchez sur la page de la bibliothèque le lien IIIF, souvent marqué du logo IIIF.',
+		'library.no_pages': 'Ce manifeste ne liste aucune page.',
+		'library.too_many_pages':
+			'Ce manifeste liste plus de pages que Kalamu n’en lit comme un seul volume.',
+		'library.not_an_image':
+			'La bibliothèque a répondu par autre chose qu’une image que Kalamu lit (JPEG, PNG, TIFF ou WebP).',
+		'library.no_image': 'Aucune des pages choisies n’a d’image que Kalamu puisse télécharger.',
+		'library.stopped': 'Arrêté.',
+		'library.write_failed': 'La page n’a pas pu être gardée dans le dossier de données de Kalamu.',
+		'library.confirm_many': (p: Record<string, string>) =>
+			`Confirmez que Kalamu doit télécharger les ${p.count} pages.`,
 		'meaning.unavailable':
 			'La recherche par le sens n’est pas disponible dans cette copie de Kalamu.',
 		'meaning.no_model': 'Choisissez d’abord un modèle pour la recherche par le sens.',
@@ -3772,7 +3863,7 @@ export const fr: Messages = {
 		'job.mixed_reading':
 			'Une analyse qui donne une ligne par entrée lit page par page : elle ne peut pas être comparée à une analyse qui répond une fois par document. Choisissez le même genre d’analyse pour chaque modèle.',
 		'job.link_needs_folder':
-			'Choisissez un dossier pour les résultats : une vidéo YouTube n’a pas de dossier à elle à côté duquel les écrire.',
+			'Choisissez un dossier pour les résultats : une vidéo YouTube, ou des pages téléchargées d’une bibliothèque, n’ont pas de dossier à elles à côté duquel les écrire.',
 		'source.private':
 			'Cette vidéo est privée : elle ne peut pas être lue. Seules les vidéos publiques peuvent être transcrites.',
 		'source.not_found': 'YouTube n’a pas de vidéo à ce lien : elle a peut-être été supprimée.',

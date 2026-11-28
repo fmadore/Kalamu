@@ -221,6 +221,7 @@ fn a_document_of_pages_is_kept_with_its_job_in_order() -> Result<(), StoreError>
         modified_ms: Some(1),
         frames: 1,
         label: Some(format!("f. {name}")),
+        origin: None,
     };
     let mut job = job();
     job.sources = vec![SourceFile::image_document(

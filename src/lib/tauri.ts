@@ -7,6 +7,9 @@ import type { AppError } from './bindings/AppError.js';
 import type { AppInfo } from './bindings/AppInfo.js';
 import type { Catalog } from './bindings/Catalog.js';
 import type { FoundServer } from './bindings/FoundServer.js';
+import type { FetchProgress } from './bindings/FetchProgress.js';
+import type { LibraryFetched } from './bindings/LibraryFetched.js';
+import type { LibraryRead } from './bindings/LibraryRead.js';
 import type { ModelTrial } from './bindings/ModelTrial.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { ServerDraft } from './bindings/ServerDraft.js';
@@ -258,6 +261,22 @@ export const api = {
 	 * `stopPhotoChecks` stopped it. */
 	checkPhotos: (sources: SourceFile[]) => invoke<PhotoChecks | null>('check_photos', { sources }),
 	stopPhotoChecks: () => invoke<void>('stop_photo_checks'),
+	/** A IIIF manifest or collection read from a library's address, its labels in `language`. */
+	readLibraryAddress: (address: string, language: string) =>
+		invoke<LibraryRead>('read_library_address', { address, language }),
+	/** A thumbnail a manifest names, as a `data:` address: the window never asks a library. */
+	libraryThumbnail: (url: string) => invoke<string>('library_thumbnail', { url }),
+	/** The pages `pages` of the volume at `address` (by their place in the manifest; all when
+	 * empty) fetched into the data folder and made one document; its progress comes as
+	 * `library-progress`. Many pages need `confirmed`. */
+	fetchLibraryPages: (
+		address: string,
+		pages: number[],
+		name: string,
+		language: string,
+		confirmed: boolean
+	) => invoke<LibraryFetched>('fetch_library_pages', { address, pages, name, language, confirmed }),
+	stopLibraryFetch: () => invoke<void>('stop_library_fetch'),
 	inspectLinks: (links: string[]) => invoke<InspectedFile[]>('inspect_links', { links }),
 	estimateCost: (request: EstimateRequest) => invoke<Estimate>('estimate_cost', { request }),
 	/** `project`: the project New job was opened from, which the shell checks is not kept on
@@ -610,6 +629,8 @@ export const on = {
 	/** How far a project file is written or opened, in bytes of the files it carries. */
 	projectFileProgress: (handler: (event: ProjectFileProgress) => void) =>
 		listen('project-file-progress', handler),
+	/** How many pages of a library's volume are fetched, after each page. */
+	libraryProgress: (handler: (event: FetchProgress) => void) => listen('library-progress', handler),
 	/** The job database's check after launch has run: read its copies again. */
 	databaseChecked: (handler: () => void) => listen<null>('database-checked', handler),
 	/** How far a move of the data folder has copied, and how it ended. */

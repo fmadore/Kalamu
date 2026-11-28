@@ -1,0 +1,164 @@
+{
+  "@context": "http://iiif.io/api/presentation/3/context.json",
+  "id": "https://iiif.college.example.ac.uk/iiif/manifest/0a1b2c3d-0000-4000-8000-000000000001.json",
+  "type": "Manifest",
+  "label": {"en": ["Register of a district office, 1904"], "fr": ["Registre d'un poste administratif, 1904"]},
+  "summary": {"en": ["A bound register of correspondence received."]},
+  "metadata": [
+    {"label": {"en": ["Shelfmark"]}, "value": {"none": ["MS. Example. c. 1"]}},
+    {"label": {"en": ["Holding Institution"]}, "value": {"en": ["Example College Library"]}},
+    {"label": {"en": ["Date Statement"], "fr": ["Date"]}, "value": {"en": ["1904"]}},
+    {"label": {"en": ["Language"]}, "value": {"en": ["English", "Arabic"]}},
+    {"label": {"en": ["Physical Description"]}, "value": {"en": ["<span>Paper, 3 folios.</span>"]}}
+  ],
+  "requiredStatement": {
+    "label": {"en": ["Terms of Use"]},
+    "value": {"en": ["Photo: © Example College Library. Licensed under a CC BY-NC 4.0 licence."]}
+  },
+  "rights": "http://creativecommons.org/licenses/by-nc/4.0/",
+  "provider": [
+    {
+      "id": "https://www.college.example.ac.uk",
+      "type": "Agent",
+      "label": {"en": ["Example College Library"]}
+    }
+  ],
+  "homepage": [
+    {"id": "https://digital.college.example.ac.uk/objects/0a1b2c3d", "type": "Text", "label": {"en": ["View on the library's site"]}, "format": "text/html"}
+  ],
+  "items": [
+    {
+      "id": "https://iiif.college.example.ac.uk/iiif/canvas/c-0001.json",
+      "type": "Canvas",
+      "label": {"en": ["Front cover"], "fr": ["Plat supérieur"]},
+      "width": 5000,
+      "height": 7000,
+      "thumbnail": [
+        {
+          "id": "https://iiif.college.example.ac.uk/iiif/image/i-0001/full/256,/0/default.jpg",
+          "type": "Image",
+          "format": "image/jpeg",
+          "service": [
+            {"@id": "https://iiif.college.example.ac.uk/iiif/image/i-0001", "@type": "ImageService2", "profile": "http://iiif.io/api/image/2/level1.json"}
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "https://iiif.college.example.ac.uk/iiif/canvas/c-0001.json/page",
+          "type": "AnnotationPage",
+          "items": [
+            {
+              "id": "https://iiif.college.example.ac.uk/iiif/annotation/a-0001.json",
+              "type": "Annotation",
+              "motivation": "painting",
+              "target": "https://iiif.college.example.ac.uk/iiif/canvas/c-0001.json",
+              "body": {
+                "id": "https://iiif.college.example.ac.uk/iiif/image/i-0001/full/max/0/default.jpg",
+                "type": "Image",
+                "format": "image/jpeg",
+                "width": 5000,
+                "height": 7000,
+                "service": [
+                  {
+                    "@id": "https://iiif.college.example.ac.uk/iiif/image/i-0001",
+                    "@type": "ImageService2",
+                    "profile": "http://iiif.io/api/image/2/level1.json"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "https://iiif.college.example.ac.uk/iiif/canvas/c-0002.json",
+      "type": "Canvas",
+      "width": 5000,
+      "height": 7000,
+      "items": [
+        {
+          "id": "https://iiif.college.example.ac.uk/iiif/canvas/c-0002.json/page",
+          "type": "AnnotationPage",
+          "items": [
+            {
+              "id": "https://iiif.college.example.ac.uk/iiif/annotation/a-0002.json",
+              "type": "Annotation",
+              "motivation": "painting",
+              "target": "https://iiif.college.example.ac.uk/iiif/canvas/c-0002.json",
+              "body": {
+                "type": "Choice",
+                "items": [
+                  {
+                    "id": "https://iiif.college.example.ac.uk/iiif/image/i-0002/full/max/0/default.jpg",
+                    "type": "Image",
+                    "format": "image/jpeg",
+                    "service": [{"id": "https://iiif.college.example.ac.uk/iiif/3/i-0002", "type": "ImageService3", "profile": "level2"}]
+                  },
+                  {
+                    "id": "https://iiif.college.example.ac.uk/iiif/image/i-0002-ir/full/max/0/default.jpg",
+                    "type": "Image",
+                    "format": "image/jpeg"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "https://iiif.college.example.ac.uk/iiif/canvas/c-0003.json",
+      "type": "Canvas",
+      "label": {"none": ["fol. 1v"]},
+      "width": 5000,
+      "height": 7000,
+      "items": [
+        {
+          "id": "https://iiif.college.example.ac.uk/iiif/canvas/c-0003.json/page",
+          "type": "AnnotationPage",
+          "items": [
+            {
+              "id": "https://iiif.college.example.ac.uk/iiif/annotation/a-0003-detail.json",
+              "type": "Annotation",
+              "motivation": "painting",
+              "target": {
+                "type": "SpecificResource",
+                "source": "https://iiif.college.example.ac.uk/iiif/canvas/c-0003.json",
+                "selector": {"type": "FragmentSelector", "value": "xywh=100,100,900,400"}
+              },
+              "body": {"id": "https://iiif.college.example.ac.uk/iiif/image/i-0003-seal.jpg", "type": "Image", "format": "image/jpeg"}
+            },
+            {
+              "id": "https://iiif.college.example.ac.uk/iiif/annotation/a-0003.json",
+              "type": "Annotation",
+              "motivation": ["painting"],
+              "target": "https://iiif.college.example.ac.uk/iiif/canvas/c-0003.json",
+              "body": [
+                {
+                  "id": "https://iiif.college.example.ac.uk/iiif/image/i-0003/full/max/0/default.jpg",
+                  "type": "Image",
+                  "format": "image/jpeg",
+                  "service": [{"id": "https://iiif.college.example.ac.uk/iiif/3/i-0003", "type": "ImageService3", "profile": "level1"}]
+                }
+              ]
+            },
+            {
+              "id": "https://iiif.college.example.ac.uk/iiif/annotation/a-0003-note.json",
+              "type": "Annotation",
+              "motivation": "commenting",
+              "target": "https://iiif.college.example.ac.uk/iiif/canvas/c-0003.json",
+              "body": {"type": "TextualBody", "value": "A note."}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "https://iiif.college.example.ac.uk/iiif/range/r-1",
+      "type": "Range",
+      "items": []
+    }
+  ]
+}

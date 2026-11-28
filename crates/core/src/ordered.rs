@@ -44,6 +44,11 @@ pub struct PageFile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub label: Option<String>,
+    /// For a page fetched from a library's IIIF manifest (#286): the manifest, the canvas and
+    /// the image address it came from. The file itself is in Kalamu's data folder.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub origin: Option<crate::PageOrigin>,
 }
 
 fn one() -> u32 {
@@ -70,6 +75,7 @@ impl PageFile {
             modified_ms: source.modified_ms,
             frames: source.page_count.unwrap_or(1).max(1),
             label: None,
+            origin: None,
         })
     }
 }

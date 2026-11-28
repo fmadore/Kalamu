@@ -38,6 +38,18 @@ export function sameImages(doc: ImageDocument | null, images: SourceFile[]): boo
 	return images.every((s) => paths.has(s.path));
 }
 
+/** The document the engine ordered, each page keeping the label and the origin (a library's
+ * canvas) it had in `previous`, found by its file. */
+export function keepPageNotes(previous: ImageDocument | null, made: ImageDocument): ImageDocument {
+	const before = new Map((previous?.source.pages ?? []).map((p) => [p.path, p]));
+	if (before.size === 0) return made;
+	const pages = (made.source.pages ?? []).map((p) => {
+		const old = before.get(p.path);
+		return old ? { ...p, label: p.label ?? old.label, origin: p.origin ?? old.origin } : p;
+	});
+	return { ...made, source: { ...made.source, pages } };
+}
+
 /** The pages with the one at `from` moved to `to`; the same pages when either is out of range. */
 export function movePage(pages: PageFile[], from: number, to: number): PageFile[] {
 	if (from === to || from < 0 || to < 0 || from >= pages.length || to >= pages.length) {

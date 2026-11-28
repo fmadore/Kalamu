@@ -18,6 +18,35 @@ Open **New job** (<kbd>Ctrl</kbd> <kbd>N</kbd>, or <kbd>⌘</kbd> <kbd>N</kbd> o
 on the window. A folder of photographed pages can be read as one document, its pages in the
 order of their names.
 
+### A volume from a digital library
+
+Many libraries and archives (Gallica, the Bodleian, the Internet Archive and others) serve their
+digitised volumes through IIIF. Instead of downloading the pages one by one, look on the
+volume's page for its IIIF manifest, often a link beside the IIIF logo, and copy its address.
+In New job, under the files, choose **Add from a library’s address**, paste it and press
+**Read the address**.
+
+Kalamu then shows the volume's rights, as the library states them, before anything is
+fetched: you remain responsible for using the images within the library's terms. Below come
+the pages with the library's own labels (*f. 1r*, *p. 12*) and small thumbnails. Choose **All
+pages**, or **Pages** from one to another, and press **Fetch** (the button says how many, *Fetch
+12 pages*). A work in several volumes shows its volumes first: choose one.
+
+The pages are fetched a few at a time, at about 3,000 pixels on their long side, and kept in
+Kalamu's data folder. **Stop** keeps what was fetched; fetching the same volume again, even
+after closing Kalamu, asks only for the pages still missing. A page the library refuses is
+listed with the reason, and you can add the others or **Fetch again**. More than 300 pages
+are fetched only once you tick the confirmation.
+
+The pages become one document, in the library's order and named after the volume, each label
+shown beside its file. Choose a folder for the results: the pages lie in the data folder, so
+Kalamu asks for one. The `provenance.json` beside the results records the manifest's address
+and, for each page, the library's canvas it came from.
+
+Fetching costs nothing and sends nothing of yours. The library sees your computer's address and
+what you read, as when you visit its site. Kalamu asks only `https` addresses on the internet,
+never your computer or your local network, whatever the manifest names.
+
 Kalamu inspects your files before sending anything and warns you about issues that could spoil
 the reading: two pages photographed as one spread, very low resolution, or a skewed page. Each
 warning comes with a suggested fix you can accept, and your original files are never modified.

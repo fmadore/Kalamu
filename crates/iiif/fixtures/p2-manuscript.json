@@ -1,0 +1,123 @@
+{
+  "@context": "http://iiif.io/api/presentation/2/context.json",
+  "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/manifest.json",
+  "@type": "sc:Manifest",
+  "label": "Correspondance d'un poste de traite, 1891-1893",
+  "description": "Recueil factice de lettres, <i>copie de travail</i>.",
+  "attribution": "Bibliothèque exemple",
+  "license": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "logo": "https://iiif.library.example.org/logo.png",
+  "metadata": [
+    {"label": "Repository", "value": "<a href=\"https://library.example.org\">Bibliothèque exemple</a>, Département des manuscrits"},
+    {"label": "Digitised by", "value": "Bibliothèque exemple"},
+    {"label": "Source Images", "value": "https://library.example.org/ark:/99999/btv1b0000001"},
+    {"label": "Metadata Source", "value": "https://library.example.org/ark:/99999/btv1b0000001.xml"},
+    {"label": "Shelfmark", "value": "Nouv. acq. fr. 0000"},
+    {"label": "Title", "value": "Correspondance d'un poste de traite, 1891-1893"},
+    {"label": "Date", "value": "1891-1893"},
+    {"label": "Language", "value": [{"@value": "French", "@language": "en"}, {"@value": "français", "@language": "fr"}]},
+    {"label": "Creator", "value": "Anonyme"}
+  ],
+  "sequences": [
+    {
+      "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/sequence/default",
+      "@type": "sc:Sequence",
+      "label": "Current Page Order",
+      "viewingDirection": "left-to-right",
+      "canvases": [
+        {
+          "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/canvas/f1",
+          "@type": "sc:Canvas",
+          "label": "NP",
+          "width": 4800,
+          "height": 6400,
+          "thumbnail": {"@id": "https://iiif.library.example.org/ark:/99999/btv1b0000001/f1.thumbnail"},
+          "images": [
+            {
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "on": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/canvas/f1",
+              "resource": {
+                "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/f1/full/full/0/native.jpg",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg",
+                "width": 4800,
+                "height": 6400,
+                "service": {
+                  "@context": "http://library.stanford.edu/iiif/image-api/1.1/context.json",
+                  "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/f1",
+                  "profile": "http://library.stanford.edu/iiif/image-api/1.1/compliance.html#level2"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/canvas/f2",
+          "@type": "sc:Canvas",
+          "label": "f. 1r",
+          "width": 4800,
+          "height": 6400,
+          "images": [
+            {
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "on": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/canvas/f2#xywh=0,0,800,600",
+              "resource": {
+                "@id": "https://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/f2-detail/full/full/0/native.jpg",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg"
+              }
+            },
+            {
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "on": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/canvas/f2",
+              "resource": {
+                "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/f2/full/full/0/native.jpg",
+                "@type": "dctypes:Image",
+                "format": "image/jpeg",
+                "service": {
+                  "@context": "http://library.stanford.edu/iiif/image-api/1.1/context.json",
+                  "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/f2",
+                  "profile": "http://library.stanford.edu/iiif/image-api/1.1/compliance.html#level2"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "@id": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/canvas/f3",
+          "@type": "sc:Canvas",
+          "label": [{"@value": "f. 1v", "@language": "fr"}],
+          "width": 4800,
+          "height": 6400,
+          "images": [
+            {
+              "@type": "oa:Annotation",
+              "motivation": "sc:painting",
+              "on": "http://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/canvas/f3",
+              "resource": {
+                "@type": "oa:Choice",
+                "default": {
+                  "@id": "https://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/f3/full/full/0/native.jpg",
+                  "@type": "dctypes:Image",
+                  "label": "Colour",
+                  "service": {
+                    "@context": "http://iiif.io/api/image/2/context.json",
+                    "@id": "https://iiif.library.example.org/iiif/2/btv1b0000001-f3",
+                    "profile": ["http://iiif.io/api/image/2/level1.json", {"maxWidth": 2000}]
+                  }
+                },
+                "item": [
+                  {"@id": "https://iiif.library.example.org/iiif/ark:/99999/btv1b0000001/f3-uv.jpg", "@type": "dctypes:Image", "label": "Ultraviolet"}
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "structures": []
+}

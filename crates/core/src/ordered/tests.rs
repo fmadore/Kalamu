@@ -74,6 +74,7 @@ fn page(name: &str, sha: &str) -> PageFile {
         modified_ms: None,
         frames: 1,
         label: None,
+        origin: None,
     }
 }
 
