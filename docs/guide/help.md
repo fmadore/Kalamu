@@ -101,8 +101,25 @@ Kalamu then says *This screen stopped working* in its place. Everything you save
 running jobs carry on. Click **Go back**, or choose another screen in the sidebar; if a screen
 keeps failing, click **Reload the window**. Kalamu writes what went wrong to its log, without
 any of your documents' text: the `logs` folder inside the data folder Settings shows on
-Windows, and `~/Library/Logs/Kalamu` on a Mac. Attach that day's file when you report the
+Windows, and `~/Library/Logs/Kalamu` on a Mac. Attach the diagnostics file when you report the
 problem.
+
+## Reporting a problem
+
+Settings › About has **Report a problem**, which opens GitHub's forms in your browser, and
+beside it **Save a diagnostics file…**. That button gathers into one zip file what helps find a
+bug: the logs of the last seven days, what Kalamu wrote if it crashed (`panic.log`), the
+versions of Kalamu, your system, the webview, FFmpeg, llama.cpp and Tesseract, the offline
+models installed and the graphics processor found, and your settings. Before you save it, the
+dialog lists each file it holds and its size, and says what is never in it: your documents or
+any text read from them, your prompts and the answers, your API keys, your user name, and the
+names and addresses of your own servers. Every path keeps only its last two parts, so a folder
+named after you does not show.
+
+Click **Save…**, choose where the file goes, then attach it to your report on GitHub: the bug
+form asks for it, with your system (Windows x64, Windows ARM64 or macOS) and where your copy
+came from. Kalamu sends nothing itself, and saving the file costs nothing. You can open the zip
+to see what it holds before you attach it.
 
 ## Questions
 

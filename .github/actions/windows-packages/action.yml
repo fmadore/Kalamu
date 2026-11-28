@@ -32,6 +32,11 @@ outputs:
   msix:
     description: The Store package, Kalamu_<version>_<arch>.msix.
     value: ${{ steps.packages.outputs.msix }}
+  symbols:
+    description: >-
+      The program's PDB, zipped (Kalamu_<version>_<arch>-symbols.zip): the names of the
+      addresses a crash writes to panic.log.
+    value: ${{ steps.packages.outputs.symbols }}
 
 runs:
   using: composite
@@ -140,11 +145,16 @@ runs:
     # executable as `tauri build --no-bundle` leaves it, as the Store bundler's own build did;
     # then the installer, whose bundler marks its executable with the bundle type as
     # `tauri build --bundles nsis` does.
+    #
+    # Not stripped: on Windows a strip makes the linker write no PDB, and the PDB is where a
+    # crash's frames find their names. The executable only gains the PDB's name and an id; the
+    # PDB is kept with the release, not shipped (docs/decisions/2026-11-28-diagnostics-file.md).
     - name: Build the app
       shell: pwsh
       env:
         ARCH: ${{ inputs.arch }}
         PROFILE: ${{ inputs.profile }}
+        CARGO_PROFILE_RELEASE_STRIP: none
       run: |
         $debug = @(if ($env:PROFILE -eq 'debug') { '--debug' })
         node node_modules/@tauri-apps/cli/tauri.js build --target $env:KALAMU_TARGET --no-bundle @debug --config "src-tauri/tauri.ffmpeg.windows-$env:ARCH.conf.json"
@@ -190,8 +200,14 @@ runs:
         if (-not $msix) { throw 'tauri-windows-bundle produced no .msix.' }
         $asset = Join-Path 'target/msix' "Kalamu_${version}_$env:ARCH.msix"
         Move-Item -LiteralPath $msix.FullName -Destination $asset -Force
+        # The program's names for panic.log's addresses, zipped beside the packages.
+        $pdb = "target/$env:KALAMU_TARGET/$env:PROFILE/kalamu.pdb"
+        if (-not (Test-Path -LiteralPath $pdb)) { throw "The linker wrote no $pdb." }
+        $symbols = "target/Kalamu_${version}_$env:ARCH-symbols.zip"
+        Compress-Archive -LiteralPath $pdb -DestinationPath $symbols -Force
         "installer=$installer" >> $env:GITHUB_OUTPUT
         "msix=$asset" >> $env:GITHUB_OUTPUT
+        "symbols=$symbols" >> $env:GITHUB_OUTPUT
 
     # The package must carry Whisper's Vulkan helper and the llama.cpp programs beside the app:
     # the bundler copies what the configuration declares, and this checks the result, so a

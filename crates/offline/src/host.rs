@@ -186,7 +186,9 @@ impl LlamaHost {
         }
     }
 
-    pub(crate) fn version(&self) -> &str {
+    /// llama.cpp's build as its programs report it (`12110 (8c5a6f1)`), or `unknown`; asked
+    /// once, for provenance and the diagnostics file.
+    pub fn version(&self) -> &str {
         self.version.get_or_init(|| {
             self.llama
                 .as_ref()

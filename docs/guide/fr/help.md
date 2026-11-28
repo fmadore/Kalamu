@@ -113,7 +113,26 @@ arrière**, ou choisissez un autre écran dans la barre latérale ; si un écra
 toujours pas, cliquez sur **Recharger la fenêtre**. Kalamu note ce qui s’est passé dans son
 journal, sans rien du texte de vos documents : le dossier `logs` du dossier de données
 qu’indiquent les Paramètres sous Windows, et `~/Library/Logs/Kalamu` sur un Mac. Joignez le
-fichier de ce jour-là quand vous signalez le problème.
+fichier de diagnostic quand vous signalez le problème.
+
+## Signaler un problème
+
+Paramètres › À propos propose **Signaler un problème**, qui ouvre les formulaires de GitHub
+dans votre navigateur, et à côté **Enregistrer un fichier de diagnostic…**. Ce bouton
+rassemble dans un seul fichier zip ce qui aide à trouver un bogue : les journaux des sept
+derniers jours, ce que Kalamu a écrit s’il a planté (`panic.log`), les versions de Kalamu, de
+votre système, de la vue web, de FFmpeg, de llama.cpp et de Tesseract, les modèles hors ligne
+installés et le processeur graphique trouvé, et vos réglages. Avant l’enregistrement, la
+fenêtre liste chaque fichier qu’il contient et sa taille, et dit ce qui n’y est jamais : vos
+documents ni aucun texte lu dans ceux-ci, vos consignes et les réponses, vos clés d’API, votre
+nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde que
+ses deux dernières parties : un dossier à votre nom n’y apparaît pas.
+
+Cliquez sur **Enregistrer…**, choisissez où va le fichier, puis joignez-le à votre signalement
+sur GitHub : le formulaire de bogue le demande, avec votre système (Windows x64, Windows ARM64
+ou macOS) et la provenance de votre copie. Kalamu n’envoie rien lui-même, et enregistrer le
+fichier ne coûte rien. Vous pouvez ouvrir le zip pour voir ce qu’il contient avant de le
+joindre.
 
 ## Questions
 

@@ -33,6 +33,8 @@ kalamu-prompts.workspace = true
 kalamu-projects.workspace = true
 kalamu-dictionary.workspace = true
 kalamu-search.workspace = true
+# The diagnostics file: what it holds and its lines cut down (`commands/diagnostics.rs`).
+kalamu-diagnostics.workspace = true
 kalamu-providers.workspace = true
 kalamu-store.workspace = true
 serde.workspace = true

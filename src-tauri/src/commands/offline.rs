@@ -48,6 +48,11 @@ pub struct OfflineStatus {
 
 #[tauri::command]
 pub fn offline_status(state: State<'_, AppState>) -> OfflineStatus {
+    status(&state)
+}
+
+/// The offline engines as they are now, for Settings and the diagnostics file.
+pub(crate) fn status(state: &AppState) -> OfflineStatus {
     OfflineStatus {
         models: state.models.list(),
         language_data: state.tessdata.list(),

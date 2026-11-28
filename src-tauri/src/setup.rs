@@ -28,6 +28,10 @@ type SetupResult<T> = Result<T, Box<dyn std::error::Error>>;
 /// How many days of logs are kept; older daily files are deleted.
 const LOG_DAYS: usize = 30;
 
+/// Set in the environment, it makes the app crash once logging has started, to check what
+/// `panic.log` says in a packaged build.
+const PANIC_TEST: &str = "KALAMU_PANIC_TEST";
+
 /// Tauri's setup: everything the app needs before its first command. A launch that cannot
 /// finish tells the researcher why and ends ([`fail`]).
 pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult<()> {
@@ -151,6 +155,12 @@ fn folders(app: &mut tauri::App, moved: platform::Moved) -> SetupResult<(PathBuf
     if let Some(guard) = init_logging(&logs) {
         // Kept for the life of the process so buffered log lines are flushed.
         app.manage(Mutex::new(Some(guard)));
+    }
+    // The one way to see what a crash writes in a packaged build: started with this variable
+    // set, the app panics here, once its hook is in place, and `panic.log` shows whether the
+    // frames are named (docs/windows-test-pass.md, docs/mac-test-day.md). Nothing else reads it.
+    if std::env::var_os(PANIC_TEST).is_some() {
+        panic!("{PANIC_TEST} is set: a crash asked for, to check panic.log");
     }
     match moved {
         platform::Moved::Nothing => {}
@@ -586,21 +596,43 @@ fn init_logging(dir: &std::path::Path) -> Option<WorkerGuard> {
 /// Writes a panic to `panic.log` before the process ends. A panic in a command aborts the app
 /// (it cannot unwind through the webview), and the daily log is written from a background thread
 /// that may not get to it.
+///
+/// Bounded (#288): past [`kalamu_diagnostics::PANIC_LOG_LIMIT`] the file is moved to
+/// `panic.log.old`, replacing the one before, and each crash's record is cut to
+/// [`kalamu_diagnostics::PANIC_RECORD_LIMIT`], so a crash repeated at every launch cannot fill
+/// the disk. The diagnostics file carries both.
+///
+/// The backtrace is written in full (`{:#}`): each frame's address beside its name, and the
+/// address this very function was loaded at, its anchor. On a Mac the names are in the app
+/// (`strip = "debuginfo"` keeps its symbol table). On Windows they are in `kalamu.pdb`, kept
+/// with each release rather than shipped: the anchor gives where the program was loaded, so the
+/// maintainer names each address from that release's PDB
+/// ([decision](../../docs/decisions/2026-11-28-diagnostics-file.md)).
 fn record_panics(dir: &std::path::Path) {
-    let path = dir.join("panic.log");
+    let [current, earlier] = kalamu_diagnostics::PANIC_LOGS;
+    let path = dir.join(current);
+    let old = dir.join(earlier);
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         use std::io::Write;
+        if std::fs::metadata(&path).is_ok_and(|meta| kalamu_diagnostics::panic_log_full(meta.len()))
+        {
+            let _ = std::fs::rename(&path, &old);
+        }
         let thread = std::thread::current();
+        let anchor = record_panics as fn(&std::path::Path);
         let line = format!(
             "{} panic in thread '{}': {info}
-{}
+Kalamu {} ({}), anchor kalamu_lib::setup::record_panics at {anchor:p}
+{:#}
 ",
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map(|d| d.as_secs())
                 .unwrap_or_default(),
             thread.name().unwrap_or("unnamed"),
+            env!("CARGO_PKG_VERSION"),
+            std::env::consts::ARCH,
             std::backtrace::Backtrace::force_capture(),
         );
         if let Ok(mut file) = std::fs::OpenOptions::new()
@@ -608,7 +640,13 @@ fn record_panics(dir: &std::path::Path) {
             .append(true)
             .open(&path)
         {
-            let _ = file.write_all(line.as_bytes());
+            let mut record =
+                kalamu_diagnostics::cut_to_bytes(&line, kalamu_diagnostics::PANIC_RECORD_LIMIT)
+                    .to_owned();
+            if record.len() < line.len() {
+                record.push_str("\n(cut)\n");
+            }
+            let _ = file.write_all(record.as_bytes());
         }
         tracing::error!("{info}");
         previous(info);

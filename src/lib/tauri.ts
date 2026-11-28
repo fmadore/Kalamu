@@ -112,6 +112,7 @@ import type { TagRenamed } from './bindings/TagRenamed.js';
 import type { Task } from './bindings/Task.js';
 import type { ShellLabels } from './bindings/ShellLabels.js';
 import type { InterfaceError } from './bindings/InterfaceError.js';
+import type { DiagnosticsEntry } from './bindings/DiagnosticsEntry.js';
 import { localisePreset } from './i18n/index.js';
 
 /** The published privacy policy, named wherever the app asks before sending files. */
@@ -552,7 +553,11 @@ export const api = {
 	setDraftOpen: (open: boolean) => invoke<void>('set_draft_open', { open }),
 	quitApp: () => invoke<void>('quit_app'),
 	/** Writes a failure nobody expected to the log, cut down there to what the log may hold. */
-	logInterfaceError: (error: InterfaceError) => invoke<void>('log_interface_error', { error })
+	logInterfaceError: (error: InterfaceError) => invoke<void>('log_interface_error', { error }),
+	/** What the diagnostics file would hold, cut down as it will be, listed before saving. */
+	diagnosticsContents: () => invoke<DiagnosticsEntry[]>('diagnostics_contents'),
+	/** Writes the diagnostics file at `path`; Kalamu sends nothing. */
+	saveDiagnostics: (path: string) => invoke<DiagnosticsEntry[]>('save_diagnostics', { path })
 };
 
 export const on = {

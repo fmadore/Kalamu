@@ -2826,6 +2826,7 @@ dependencies = [
  "base64 0.23.1",
  "kalamu-catalog",
  "kalamu-core",
+ "kalamu-diagnostics",
  "kalamu-dictionary",
  "kalamu-engine",
  "kalamu-export",
@@ -2886,6 +2887,17 @@ dependencies = [
  "unicode-normalization",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "kalamu-diagnostics"
+version = "1.11.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ts-rs",
+ "zip 9.8.1",
 ]
 
 [[package]]
