@@ -911,7 +911,7 @@ export const en = {
 		},
 		keep: {
 			action: 'Keep aside',
-			label: (document: string, place: string) => `Keep ${document}, ${place}, aside`,
+			label: (document: string, place: string) => `Keep aside ${document}, ${place}`,
 			note: 'Note',
 			notePlaceholder: 'Why, and what to do later',
 			save: 'Keep aside',
@@ -1942,6 +1942,9 @@ export const en = {
 		notDone: 'Not read yet.',
 		saved: 'Saved; the result files follow in a few seconds.',
 		pieceReviewed: (label: string) => `${label}, reviewed`,
+		/** A piece's tile named by its number as well, when its label does not show it (a
+		 * recording's "From 00:20:00"), so the name holds what the tile shows. */
+		pieceNumbered: (number: string, label: string) => `${number}, ${label}`,
 		zoomOutShortcut: '−',
 		zoomInShortcut: '+',
 		zoomFitShortcut: '0',
@@ -2591,6 +2594,12 @@ export const en = {
 				`Go back to the screen you came from, as the mouse’s back button does. In a review ${pageBack} turns to the previous page instead.`,
 			escape: 'Close a menu or a dialog, or put away a failure message that has the focus',
 			undo: 'Undo what the message at the bottom of the window reports, while it offers Undo (outside a text box)',
+			interfaceLarger:
+				'Make the whole interface larger (in the review of a scan, zoom in on the scan)',
+			interfaceSmaller:
+				'Make the whole interface smaller (in the review of a scan, zoom out of the scan)',
+			interfaceUsual:
+				'Put the interface back to its usual size (in the review of a scan, fit the page to the pane)',
 			start: 'Start the job',
 			addLinks: 'Add the YouTube links pasted',
 			newLine: 'Start another line among the links',
@@ -2990,6 +2999,23 @@ export const en = {
 			`${documents ? `${documents}: ` : ''}${from} becomes ${to}`,
 		savedChecked: (path: string) =>
 			`The project is saved in ${path} and checked: everything in it can be opened.`
+	},
+	/** The size of the interface and of the text being read (Settings › General, and the keys). */
+	textSize: {
+		title: 'Text size',
+		interface: 'Size of the interface',
+		interfaceHint: (larger: string, smaller: string, usual: string) =>
+			`Everything in the window, remembered on this computer. ${larger} and ${smaller} change it from any screen, and ${usual} goes back to 100%. In the review of a scan, these keys zoom the scan instead.`,
+		reading: 'Size of the text being read',
+		readingHint:
+			'The text you check and correct in a review, on top of the size of the interface. Remembered on this computer.',
+		/** The option for the usual size, after its percentage. */
+		usual: (size: string) => `${size} (usual)`,
+		/** A line set as the text being read, to see the size chosen. */
+		sample: 'The Governor General received the delegates of the Catholic Mission this morning.',
+		changed: (size: string) => `Interface size: ${size}`,
+		largest: (size: string) => `Interface size: ${size}, the largest`,
+		smallest: (size: string) => `Interface size: ${size}, the smallest`
 	},
 	os: {
 		windows: {

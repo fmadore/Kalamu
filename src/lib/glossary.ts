@@ -111,7 +111,10 @@ export function keyboard(m: Messages, mac = isMac): { place: KeyPlace; rows: Key
 					does: k.back(alted('←', mac))
 				},
 				{ keys: [m.keys.escape], does: k.escape },
-				{ keys: [shortcut('Z', mac)], does: k.undo }
+				{ keys: [shortcut('Z', mac)], does: k.undo },
+				{ keys: [shortcut('+', mac)], does: k.interfaceLarger },
+				{ keys: [shortcut('−', mac)], does: k.interfaceSmaller },
+				{ keys: [shortcut('0', mac)], does: k.interfaceUsual }
 			]
 		},
 		{

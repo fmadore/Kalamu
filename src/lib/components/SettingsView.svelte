@@ -32,6 +32,7 @@
 	import OtherServers from './OtherServers.svelte';
 	import ReportLink from './ReportLink.svelte';
 	import SupportLink from './SupportLink.svelte';
+	import TextSizeSettings from './TextSizeSettings.svelte';
 
 	const m = messages();
 
@@ -348,6 +349,8 @@
 				</label>
 				<p class="muted small">{m.settings.languageHint}</p>
 			</section>
+
+			<TextSizeSettings />
 		{:else if tab === 'about'}
 			<section class="card block" aria-labelledby="about">
 				<h2 id="about">{m.settings.aboutTitle}</h2>

@@ -611,6 +611,16 @@ export async function onDragging(handler: (over: boolean) => void): Promise<Unli
 	});
 }
 
+/** Zooms the whole interface by `scale` (1 is the usual size), as the webview's own zoom: the
+ *  layouts then see a narrower window and step through their widths, the same in WebView2 and
+ *  WebKit (`textSize.svelte.ts`). Nothing outside the desktop app. Needs the capability's
+ *  `core:webview:allow-set-webview-zoom`. */
+export async function zoomInterface(scale: number): Promise<void> {
+	if (!isTauri()) return;
+	const { getCurrentWebview } = await import('@tauri-apps/api/webview');
+	await getCurrentWebview().setZoom(scale);
+}
+
 /** A system notification, when the window is not in front (or `always`). */
 export async function notify(title: string, body: string, always = false): Promise<void> {
 	if (!isTauri() || (!always && document.hasFocus())) return;

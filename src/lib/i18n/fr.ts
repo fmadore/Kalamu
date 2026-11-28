@@ -2377,6 +2377,7 @@ export const fr: Messages = {
 		notDone: 'Pas encore lu.',
 		saved: 'Enregistré ; les fichiers de résultats suivent dans quelques secondes.',
 		pieceReviewed: (label: string) => `${label}, relu`,
+		pieceNumbered: (number: string, label: string) => `${number}, ${label}`,
 		zoomOutShortcut: '−',
 		zoomInShortcut: '+',
 		zoomFitShortcut: '0',
@@ -3022,6 +3023,10 @@ export const fr: Messages = {
 			escape:
 				'Fermer un menu ou une boîte de dialogue, ou ranger un message d’échec qui a le focus',
 			undo: 'Annuler ce que dit le message en bas de la fenêtre, tant qu’il propose Annuler (hors d’une zone de texte)',
+			interfaceLarger: 'Agrandir toute l’interface (en relecture d’un scan, agrandir le scan)',
+			interfaceSmaller: 'Réduire toute l’interface (en relecture d’un scan, réduire le scan)',
+			interfaceUsual:
+				'Rendre à l’interface sa taille habituelle (en relecture d’un scan, ajuster la page au volet)',
 			start: 'Lancer le traitement',
 			addLinks: 'Ajouter les liens YouTube collés',
 			newLine: 'Commencer une autre ligne de liens',
@@ -3406,6 +3411,20 @@ export const fr: Messages = {
 			`${documents ? `${documents} : ` : ''}${from} devient ${to}`,
 		savedChecked: (path: string) =>
 			`Le projet est enregistré dans ${path} et vérifié : tout ce qu’il contient peut être ouvert.`
+	},
+	textSize: {
+		title: 'Taille du texte',
+		interface: 'Taille de l’interface',
+		interfaceHint: (larger: string, smaller: string, usual: string) =>
+			`Tout ce que montre la fenêtre, gardé sur cet ordinateur. ${larger} et ${smaller} la changent depuis n’importe quel écran, et ${usual} revient à 100 %. En relecture d’un scan, ces touches agrandissent ou réduisent plutôt le scan.`,
+		reading: 'Taille du texte relu',
+		readingHint:
+			'Le texte que vous vérifiez et corrigez en relecture, en plus de la taille de l’interface. Gardée sur cet ordinateur.',
+		usual: (size: string) => `${size} (habituelle)`,
+		sample: 'Le Gouverneur général a reçu ce matin les délégués de la Mission catholique.',
+		changed: (size: string) => `Taille de l’interface : ${size}`,
+		largest: (size: string) => `Taille de l’interface : ${size}, la plus grande`,
+		smallest: (size: string) => `Taille de l’interface : ${size}, la plus petite`
 	},
 	os: {
 		windows: {

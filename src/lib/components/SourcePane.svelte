@@ -320,7 +320,9 @@
 	}
 </script>
 
-<svelte:window {onkeydown} />
+<!-- On the document, which hears a key before the window: the scan's zoom takes Ctrl + and −
+     before the interface's size does (`+page.svelte`). -->
+<svelte:document {onkeydown} />
 
 {#snippet drawnOver()}{@render overlay?.(zoom, rotation)}{/snippet}
 
@@ -581,6 +583,15 @@
 		.source {
 			border-right: 0;
 			border-bottom: 1px solid var(--line);
+		}
+	}
+	/* The words read in the region chosen, in the theme's highlight (`MarkedText.svelte`). */
+	@media (forced-colors: active) {
+		mark {
+			forced-color-adjust: none;
+			background: Highlight;
+			color: HighlightText;
+			box-shadow: 0 0 0 2px Highlight;
 		}
 	}
 </style>
