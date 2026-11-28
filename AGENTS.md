@@ -67,7 +67,7 @@ depends on one it may not; a new crate goes into both.
 
 | Crate | Responsibility | May depend on |
 | --- | --- | --- |
-| `core` | Domain types (job, source file, piece, result, provenance, task, language), the traits below, errors, and the shared readings of stored results (a document's results, corrected text, speakers' names); where a provider sends its files (`Reach`), the one rule for a server's address (`address`) and how a server is spoken to (`Dialect`). No I/O. | nothing internal |
+| `core` | Domain types (job, source file, piece, result, provenance, task, language), the traits below, errors, and the shared readings of stored results (a document's results, corrected text, speakers' names); where a provider sends its files (`Reach`), the one rule for a server's address (`address`) and how a server is spoken to (`Dialect`); Kalamu's DOI, as `CITATION.cff` names it (`citation`). No I/O. | nothing internal |
 | `catalog` | Model catalogue: loading, refreshing, capability queries (tasks, inputs, languages, limits, prices), and each model's line: the successor its provider names, retired models, ids once used (aliases); the researcher's own servers and their tried models (`own/`), merged into the catalogue and never refreshed, and what Settings sends and receives while one is added. | `core` |
 | `prompts` | Default and user presets, variables, import/export; saved pipelines, workflow definitions and export profiles. | `core` |
 | `media` | Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg, reading text inputs; input checks (spreads, resolution, skew, audio levels) returning warnings with suggested fixes. Never modifies originals. | `core` |
@@ -198,6 +198,9 @@ Rules that keep this modular:
   ancestor with only documentation changed since, and the `release` environment's approval,
   which the maintainer gives after the test pass and an agent never does
   ([development.md](docs/development.md#releases)). Candidate tags are kept: the gate reads them.
+- The version moves in four files together: `package.json`, `src-tauri/tauri.conf.json`,
+  `Cargo.toml` and `CITATION.cff`, whose `date-released` is the day the release goes out;
+  `scripts/check-version-files.sh` checks them in CI and at the tag.
 - `rust-version` in `Cargo.toml` equals the channel in `rust-toolchain.toml`; CI checks it, so
   a toolchain update moves both.
 

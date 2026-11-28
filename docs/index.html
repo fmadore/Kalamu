@@ -1996,10 +1996,15 @@
 							<h3>Windows</h3>
 							<ul>
 								<li>Windows 11, with native x64 and ARM64 packages.</li>
-								<li>From the Microsoft Store, signed and updated by the Store.</li>
 								<li>
-									Or an installer from GitHub: not signed, so SmartScreen warns on the first launch;
-									choose <strong>More info</strong>, then <strong>Run anyway</strong>.
+									From the Microsoft Store, signed and updated by the Store, or from a terminal with
+									<code>winget install 9MXT5555BZ1H -s msstore</code>.
+								</li>
+								<li>
+									Where the Store cannot be used, an installer from GitHub: not signed yet, so check
+									it against the release's <code>SHA256SUMS</code> first. SmartScreen then warns on
+									the first launch; choose <strong>More info</strong>, then
+									<strong>Run anyway</strong>.
 								</li>
 							</ul>
 							<div class="cta">

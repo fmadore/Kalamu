@@ -5,6 +5,7 @@
 	// section it is about. Above the tabs, at the first launch only, a welcome offers the two ways
 	// to start: a model on this computer, or a provider's key.
 	import { AUTHOR_URL, CREDIT_URLS } from '#lib/credits.js';
+	import { doiUrl } from '#lib/citation.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { describeError } from '#lib/errors.js';
 	import { guideUrl } from '#lib/guide.js';
@@ -36,6 +37,8 @@
 	const m = messages();
 
 	const TABS: SettingsTab[] = ['keys', 'offline', 'servers', 'general', 'about'];
+	/** Kalamu's DOI as a link, for About; `null` until it has one. */
+	const citeUrl = doiUrl();
 	const tab = $derived<SettingsTab>((app.view.name === 'settings' && app.view.tab) || 'keys');
 
 	function choose(next: SettingsTab) {
@@ -365,6 +368,13 @@
 					{m.settings.aboutGuide}
 					<ExternalLink href={guideUrl()}>{m.shell.guideLink}</ExternalLink>
 				</p>
+				<!-- Nothing until Kalamu has a DOI (#291): never a placeholder. -->
+				{#if citeUrl}
+					<p class="small">
+						{m.settings.aboutCite}
+						<ExternalLink href={citeUrl}>{citeUrl}</ExternalLink>
+					</p>
+				{/if}
 				<p class="muted small">{m.settings.privacy}</p>
 				<p class="muted small">
 					{#each placeholders(m.settings.credits) as part, i (i)}{#if 'name' in part}<ExternalLink

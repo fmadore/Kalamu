@@ -24,6 +24,7 @@
 | --- | --- |
 | [Development](development.md) | Building, checks, live runs, the browser preview with sample data |
 | [AGENTS.md](../AGENTS.md) | Architecture and rules for coding agents |
+| [Contributing](../CONTRIBUTING.md) | The contributions welcome and where each lives; the [code of conduct](../CODE_OF_CONDUCT.md) |
 | [Design](../DESIGN.md) | The Graphite and highlighter design system |
 | [FFmpeg](ffmpeg.md) | The bundled LGPL build and how its licence is met |
 | [Icon options](design/icon-options.html) | Earlier icon concepts, kept for the record |
@@ -35,6 +36,8 @@
 | [Microsoft Store](microsoft-store.md) | Status, the policies that apply, what is missing, the acceptance checklist and the Partner Center steps |
 | [MSIX packaging](packaging-msix.md) | The Store package: what is committed, the icons, building and installing it locally, what CI does |
 | [Development: releases](development.md#releases) | Version files, release notes and the tag that builds the installers and packages |
+| [Citing Kalamu](development.md#citing-kalamu) | `CITATION.cff`, and the maintainer's steps for a DOI from Zenodo |
+| [winget and Homebrew](development.md#kalamu-through-winget-and-homebrew) | The Store copy through winget, and the Homebrew cask for the disk image |
 | [Release notes](release-1.10.1.md) | Latest release notes ([1.10.1](release-1.10.1.md), [1.10.0](release-1.10.0.md), [1.9.0](release-1.9.0.md), [1.8.0](release-1.8.0.md), [1.7.0](release-1.7.0.md), [1.6.0](release-1.6.0.md), [1.5.0](release-1.5.0.md), [1.4.1](release-1.4.1.md), [1.4.0](release-1.4.0.md), [1.3.0](release-1.3.0.md), [1.2.0](release-1.2.0.md), [1.1.2](release-1.1.2.md), [1.1.1](release-1.1.1.md), [1.1.0](release-1.1.0.md), [1.0.0](release-1.0.0.md), [0.4.0](release-0.4.0.md), [0.3.0](release-0.3.0.md)) |
 | [Mac App Store](mac-app-store.md) | The Apple setup, GitHub secrets, App Store Connect answers and the steps for each version |
 | [A day on a rented Mac](mac-test-day.md) | The checklist for a day on real Apple hardware, which Claude can run there: the disk image, what was written since 1.6.0, the keyboard and VoiceOver, a crash, and the TestFlight build |

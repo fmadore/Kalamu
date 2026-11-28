@@ -76,6 +76,12 @@ commit_touching README.md "README"
 tag v1.2.0
 expect 0 "a candidate on an ancestor, documentation only since, is allowed" v1.2.0 "3 commit(s) after"
 
+new_repo ancestor-citation
+tag v1.2.0-rc1
+commit_touching CITATION.cff "The citation dated the day of the release"
+tag v1.2.0
+expect 0 "CITATION.cff's date moved after the candidate is allowed" v1.2.0 "1 commit(s) after"
+
 new_repo ancestor-code
 tag v1.2.0-rc1
 commit_touching docs/release-1.2.0.md "Release notes for 1.2.0"

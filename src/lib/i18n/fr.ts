@@ -2797,6 +2797,7 @@ export const fr: Messages = {
 			'Plus rapide et souvent plus juste. Vous ouvrez un compte chez le fournisseur, qui facture ce que vous utilisez, et vos fichiers lui sont envoyés.',
 		welcomeGuide: 'Vous découvrez ces outils ? Le guide explique chaque étape.',
 		aboutGuide: 'Pas à pas, de l’installation de Kalamu à l’export des résultats vérifiés.',
+		aboutCite: 'Pour citer Kalamu dans une publication, indiquez la version ci-dessus et son DOI :',
 		keysTitle: 'Clés d’API',
 		keysHint: (keychain: string) =>
 			`Les clés sont conservées dans ${keychain} et envoyées seulement à leur fournisseur. Les fichiers vont directement de cet ordinateur au fournisseur que vous choisissez.`,

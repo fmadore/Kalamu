@@ -1523,8 +1523,11 @@ signed, install without a security warning and update themselves, which matters 
 who are not comfortable installing software. The MSIX package (x64 and ARM64 in one bundle)
 carries FFmpeg and every licence, declares network access and no microphone, and keeps keys in
 Credential Manager; the privacy policy is published with the listing, and every installation
-lists its third-party components with their licences. Unsigned installers are also attached to
-GitHub releases. The submission, the policies it must meet, the package and the listing text are
+lists its third-party components with their licences. winget's `msstore` source installs the same
+copy (`winget install 9MXT5555BZ1H -s msstore`). Installers are also attached to GitHub releases,
+for PCs that cannot use the Store, with the checksums and build attestation that let a researcher
+check them; they are unsigned until a certificate of the project's own exists, and the Store comes
+first until then ([decision](decisions/2026-11-28-windows-signing.md)). The submission, the policies it must meet, the package and the listing text are
 in [microsoft-store.md](microsoft-store.md), [packaging-msix.md](packaging-msix.md),
 [store-listing.md](store-listing.md) and [privacy.md](privacy.md).
 

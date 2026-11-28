@@ -2357,6 +2357,8 @@ export const en = {
 		welcomeGuide: 'New to these tools? The guide explains each step.',
 		/** Settings › About, before the guide's link. */
 		aboutGuide: 'Step by step, from installing Kalamu to exporting checked results.',
+		/** Settings › About, before Kalamu's DOI; shown only once Kalamu has one. */
+		aboutCite: 'To cite Kalamu in a publication, give the version above and its DOI:',
 		keysTitle: 'API keys',
 		keysHint: (keychain: string) =>
 			`Keys are stored in ${keychain} and sent only to their provider. Files go directly from this computer to the provider you choose.`,
