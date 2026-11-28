@@ -744,4 +744,11 @@
 		font-size: var(--type-reading);
 		line-height: 1.65;
 	}
+	@media (forced-colors: active) {
+		.swatch {
+			forced-color-adjust: none;
+			background: Highlight;
+			outline: 1px solid CanvasText;
+		}
+	}
 </style>

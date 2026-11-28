@@ -142,4 +142,13 @@
 	.sep {
 		color: var(--text-faint);
 	}
+	@media (forced-colors: active) {
+		.items .item:hover,
+		.items .item:focus-visible {
+			forced-color-adjust: none;
+			background: Highlight;
+			color: HighlightText;
+			box-shadow: 0 0 0 2px Highlight;
+		}
+	}
 </style>

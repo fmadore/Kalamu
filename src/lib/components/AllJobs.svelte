@@ -514,4 +514,14 @@
 			width: 7rem;
 		}
 	}
+	/* A contrast theme repaints the grounds: the bar keeps an edge, its progress the text’s colour. */
+	@media (forced-colors: active) {
+		.bar {
+			border: 1px solid CanvasText;
+		}
+		.bar i {
+			forced-color-adjust: none;
+			background: CanvasText;
+		}
+	}
 </style>

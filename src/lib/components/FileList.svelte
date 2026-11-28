@@ -361,4 +361,11 @@
 		color: var(--text-muted);
 		max-width: 75ch;
 	}
+	/* A contrast theme repaints the dot's colour away; the file's problem is said under it. */
+	@media (forced-colors: active) {
+		.file-name::before {
+			forced-color-adjust: none;
+			background: CanvasText;
+		}
+	}
 </style>

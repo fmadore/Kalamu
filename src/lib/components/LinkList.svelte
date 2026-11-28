@@ -251,4 +251,10 @@
 		color: var(--text-muted);
 		max-width: 48rem;
 	}
+	@media (forced-colors: active) {
+		.video::before {
+			forced-color-adjust: none;
+			background: CanvasText;
+		}
+	}
 </style>

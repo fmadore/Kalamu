@@ -34,6 +34,7 @@
 		"bundle:msix:arm64": "node scripts/bundle-msix.mjs arm64"
 	},
 	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
 		"@choochmeque/tauri-windows-bundle": "^0.2.0",
 		"@playwright/test": "^1.65.1",
 		"@sveltejs/adapter-static": "^4.0.1",

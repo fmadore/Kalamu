@@ -688,7 +688,7 @@ test('what to check draws a sample at random and keeps an item aside with a note
 	);
 	await expect(sample.getByRole('button', { name: 'Draw again' })).toBeVisible();
 
-	await main.getByRole('button', { name: 'Keep Bulletin, May 1957, Page 1, aside' }).click();
+	await main.getByRole('button', { name: 'Keep aside Bulletin, May 1957, Page 1' }).click();
 	await main.getByRole('textbox', { name: 'Note' }).fill('Ask the archivist about the stamp');
 	await main.getByRole('button', { name: 'Keep aside', exact: true }).click();
 	const kept = main.getByRole('heading', { level: 3, name: /^Kept aside/ });
