@@ -726,14 +726,47 @@ workflows) keeps its own order after them.
      meanwhile the Store comes first in the README, the website and the guide, with winget's
      `msstore` source, and a Homebrew cask is written for a tap. Left, by the maintainer: the
      application, the tap's repository.
-   - spending: a ceiling, a stop past the estimate, a record by month ([#281](https://github.com/fmadore/Kalamu/issues/281));
-   - storage: what the data takes, what can be cleared, a folder that can be moved
-     ([#288](https://github.com/fmadore/Kalamu/issues/288)).
+   - **Spending** ([#281](https://github.com/fmadore/Kalamu/issues/281),
+     [decision](decisions/2026-11-28-spending.md)), a first increment written: a ledger of
+     every paid call in the job database, kept after its job or project is deleted, earlier
+     jobs' costs brought in when the database is updated; *Settings › Spending* by month,
+     provider and project, exported as `.xlsx` and `.csv`, what is not priced counted apart;
+     an optional ceiling per job at Start with a default in Settings, which pauses the job
+     and outlives a restart; and a pause when a job's cost passes its estimate by half again
+     and at least $0.10. A batch already sent is paid when it comes back, even past the
+     ceiling. Left: the ceiling shown on a job's page before it is reached, a ceiling per
+     month or per provider. To try: a real priced job paused and resumed, the update of a
+     large real database. The job database's layout changes (migration 28, after 27 for a
+     kept project): the next release adds its database to the fixtures.
+   - **Storage** ([#288](https://github.com/fmadore/Kalamu/issues/288),
+     [decision](decisions/2026-11-28-storage.md)), written: *Settings › General › Storage*
+     shows the data folder and what each part takes, with what clearing it costs; the data
+     folder moved to another disk, copied, checked, and used from the next launch, the old
+     one left in place and in use if anything fails (not in the Mac App Store build, which
+     says so, and not into a synced folder); a full disk, told by the error's kind, pauses a
+     job instead of failing it, and too little room is said before a job sends anything;
+     deleted text overwritten in the databases as it goes (`secure_delete`, measured).
+     Left: free space checked before a preparation, a project file and an export; a button
+     to remove the old folder; what a library's pages take (#286) counted. To try: a move
+     to a second disk and to a USB disk then unplugged, in the installer and the Store
+     package and on a Mac; a full disk during a job.
 5. **New directions, each designed in a decision first**, taken up among the research
    workflows below in this order. The first, a server of the researcher's own
    ([#283](https://github.com/fmadore/Kalamu/issues/283)), is written and waits for its test
    by hand with Ollama on a Mac (see *Done*); then:
-   - a digitised volume read from a library's IIIF manifest ([#286](https://github.com/fmadore/Kalamu/issues/286));
+   - **A digitised volume read from a library's IIIF manifest**
+     ([#286](https://github.com/fmadore/Kalamu/issues/286),
+     [decision](decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)), a first
+     increment written on 28 November: *Add from a library's address* in New job and in a
+     project reads a manifest (Presentation 2 and 3, a collection of volumes), shows its
+     rights before anything is fetched, lists the pages with their labels and thumbnails,
+     and fetches all or a range into the data folder as one ordered document, a few
+     requests at a time, resumable, the manifest and each canvas in provenance; the
+     manifest's description is offered to the source description. Only `https` addresses on
+     public hosts are asked. No request has reached a real library: Gallica's, the
+     Bodleian's and the Internet Archive's ways are written from their documentation, and a
+     volume read by hand from two libraries is owed. Left: regions with the library's
+     coordinates (with #84), a library's ranges, a single page keeping its origin;
    - an export for qualitative analysis software, REFI-QDA ([#285](https://github.com/fmadore/Kalamu/issues/285)), which follows
      interview analysis ([#38](https://github.com/fmadore/Kalamu/issues/38)).
 
