@@ -46,6 +46,7 @@ pub mod setup;
 pub mod snapshot;
 pub mod source;
 pub mod speakers;
+pub mod spending;
 pub mod store;
 pub mod structured;
 pub mod task;
@@ -133,6 +134,10 @@ pub use setup::{MergeModel, MergeStep, PromptSnapshot, Setup, SetupOptions, Setu
 pub use snapshot::{Anchor, AnchorError, DerivedFrom, Snapshot, SnapshotPart, Turn};
 pub use source::{DENSE_PAGE_WORDS, InputKind, SourceFile};
 pub use speakers::{SpeakerIndex, SpeakerNames};
+pub use spending::{
+    JobLimits, SpendingEntry, SpendingKind, SpendingLine, SpendingReport, SpendingRow,
+    spending_table,
+};
 pub use store::{Correction, JobStore, OutdatedFiles, PrunedResults, StoreError, UnusedResults};
 pub use task::Task;
 pub use tied::{TiedResult, TiedResults};

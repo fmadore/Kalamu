@@ -40,6 +40,11 @@ pub struct Settings {
     /// an account whose tier allows few; a provider left out is sent as fast as it answers.
     /// Applies at once, to jobs already running too.
     pub requests_per_minute: BTreeMap<ProviderId, u32>,
+    /// The ceiling New job's Start offers, in US dollars, and that a job started without one of
+    /// its own takes (a workflow's steps, the rest of a sample); `None` for none.
+    pub default_ceiling_usd: Option<f64>,
+    /// Pause a job whose cost passes its estimate by half as much again (and ten cents).
+    pub pause_past_estimate: bool,
 }
 
 impl Default for Settings {
@@ -63,6 +68,8 @@ impl Default for Settings {
             ai_consent: Vec::new(),
             ocr_graphics_processor: true,
             requests_per_minute: BTreeMap::new(),
+            default_ceiling_usd: None,
+            pause_past_estimate: true,
         }
     }
 }
@@ -113,6 +120,18 @@ impl Settings {
             .filter(|(_, n)| **n > 0)
             .map(|(id, n)| (id.clone(), (*n).min(MOST_PER_MINUTE)))
             .collect()
+    }
+}
+
+impl Settings {
+    /// The spending choices as the engine takes them: a ceiling above nothing, or none.
+    pub fn spending_rules(&self) -> kalamu_engine::SpendingRules {
+        kalamu_engine::SpendingRules {
+            default_ceiling_usd: self
+                .default_ceiling_usd
+                .filter(|c| c.is_finite() && *c > 0.0),
+            pause_past_estimate: self.pause_past_estimate,
+        }
     }
 }
 
@@ -180,6 +199,28 @@ mod tests {
         assert_eq!(limits[&ProviderId::new("openai")], MOST_PER_MINUTE);
         let old: Settings = serde_json::from_str(r#"{ "concurrency": 3 }"#).unwrap();
         assert!(old.per_minute().is_empty());
+    }
+
+    /// Settings saved before the spending choices pause a job past its estimate and set no
+    /// ceiling; a ceiling of nothing is none.
+    #[test]
+    fn spending_choices_reach_the_engine() {
+        let old: Settings = serde_json::from_str(r#"{ "concurrency": 3 }"#).unwrap();
+        assert!(old.pause_past_estimate);
+        assert_eq!(old.spending_rules().default_ceiling_usd, None);
+        let set = Settings {
+            default_ceiling_usd: Some(0.0),
+            ..Settings::default()
+        };
+        assert_eq!(set.spending_rules().default_ceiling_usd, None);
+        let set = Settings {
+            default_ceiling_usd: Some(2.5),
+            pause_past_estimate: false,
+            ..Settings::default()
+        };
+        let rules = set.spending_rules();
+        assert_eq!(rules.default_ceiling_usd, Some(2.5));
+        assert!(!rules.pause_past_estimate);
     }
 
     /// An unreadable file is moved aside rather than overwritten at the next save, and an

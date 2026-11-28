@@ -43,6 +43,7 @@ mod run;
 mod sample;
 mod setup;
 mod snapshot;
+mod spending;
 mod units;
 mod windows;
 mod workflow;
@@ -82,6 +83,7 @@ pub use review::{ListedAdded, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
 pub use setup::{ImageDocument, NewJob};
 pub use snapshot::{DerivedState, Freshness};
+pub use spending::SpendingRules;
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
 pub use workflow::{JobStep, RunView, StartRun, StepView};
 
@@ -181,6 +183,8 @@ pub struct Engine {
     pub(crate) holds: Mutex<HashMap<JobId, held::Held>>,
     /// Work running at once, which needs the computer awake.
     pub(crate) awake: tokio::sync::watch::Sender<u32>,
+    /// The researcher's spending choices ([`spending`]).
+    pub(crate) spending: spending::Rules,
 }
 
 impl Engine {
@@ -214,6 +218,7 @@ impl Engine {
             gates: Mutex::default(),
             holds: Mutex::default(),
             awake: tokio::sync::watch::channel(0).0,
+            spending: spending::Rules::default(),
         })
     }
 
@@ -289,8 +294,11 @@ impl Engine {
     /// Every job, each Kalamu paused itself with why.
     pub fn jobs(&self) -> Result<Vec<JobSummary>, EngineError> {
         let mut jobs = self.store.list_jobs()?;
+        // Holds about spending outlive the app, in the job database; the others are in memory.
+        let kept: HashMap<JobId, kalamu_core::JobHold> =
+            self.store.kept_holds()?.into_iter().collect();
         for job in &mut jobs {
-            job.hold = self.hold_of(job.id);
+            job.hold = self.hold_of(job.id).or_else(|| kept.get(&job.id).cloned());
         }
         Ok(jobs)
     }

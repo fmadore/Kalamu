@@ -22,6 +22,8 @@ export interface Starting {
 	following: FollowingAnalysis;
 	pace: () => Pace;
 	project: FromProject | undefined;
+	/** Stop at…: the job's ceiling in US dollars, `null` for none (#281). */
+	ceiling: () => number | null;
 	started: () => void;
 }
 
@@ -64,6 +66,8 @@ export async function startJob(s: Starting): Promise<void> {
 		},
 		s.project?.id ?? null
 	);
+	// Recorded before the first start, none included, so the default does not replace it.
+	await api.setJobCeiling(job.id, s.ceiling());
 	await launch(job.id, s.project);
 	s.started();
 	go({ name: 'jobs', jobId: job.id });

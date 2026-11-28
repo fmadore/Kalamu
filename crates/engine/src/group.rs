@@ -271,8 +271,19 @@ impl Engine {
                             ..ProcessOutput::default()
                         },
                     );
-                    let cost =
-                        self.store_answer(&key, step, part.clone(), sent.clone(), duration_ms)?;
+                    let paid = crate::spending::Paid {
+                        job: state.job_id,
+                        source: state.source_id,
+                        kind: kalamu_core::SpendingKind::Piece,
+                    };
+                    let cost = self.store_answer(
+                        &key,
+                        step,
+                        part.clone(),
+                        sent.clone(),
+                        duration_ms,
+                        paid,
+                    )?;
                     state.attempts = lead.attempts;
                     state.status = PieceStatus::Done;
                     state.error = None;

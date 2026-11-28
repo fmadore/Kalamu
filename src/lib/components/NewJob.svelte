@@ -32,6 +32,7 @@
 	import { dictionaryNames, modelInfo, readsInput, toRequest } from '#lib/newJobModels.js';
 	import { longest, offersSample, SAMPLE_PAGES } from '#lib/newJobSample.js';
 	import { startJob } from '#lib/newJobStart.svelte.js';
+	import { parseCeiling } from '#lib/spending.js';
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
 	import {
@@ -168,6 +169,9 @@
 		}
 	}
 
+	/** Stop at…: the default ceiling from Settings › Spending, as typed at Start (#281). */
+	let ceiling = $state(app.settings?.default_ceiling_usd?.toString() ?? '');
+
 	async function start() {
 		error = null;
 		starting = true;
@@ -178,6 +182,7 @@
 				following,
 				pace: () => chosenPace,
 				project: from.project,
+				ceiling: () => parseCeiling(ceiling),
 				started
 			});
 		} catch (e) {
@@ -463,6 +468,8 @@
 		{starting}
 		canSave={choices.drafts.length > 0}
 		bind:naming
+		bind:ceiling
+		analysisAfter={following.chosen() !== undefined}
 		onstart={start}
 		onsave={() => void savePipeline()}
 	/>

@@ -165,7 +165,8 @@ fn an_older_file_is_brought_up_to_date_in_the_working_folder() -> Result<(), Pro
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(db)?;
     file.execute_batch(&format!(
-        "ALTER TABLE projects DROP COLUMN kept_here; PRAGMA user_version = {};",
+        "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
+         PRAGMA user_version = {};",
         schema - 1
     ))
     .map_err(db)?;

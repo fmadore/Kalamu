@@ -67,6 +67,10 @@ impl Engine {
     /// ([`Engine::check_kept_job`]): a workflow step started when the one before ends is too.
     pub fn start(self: &Arc<Self>, id: JobId) -> Result<(), EngineError> {
         self.check_kept_job(id)?;
+        // Started by the researcher after Kalamu paused it past its estimate: their word.
+        if !self.is_running(id) {
+            self.accept_hold(id)?;
+        }
         self.launch(id, true, |engine, control| async move {
             engine.run(id, control).await
         })
@@ -103,8 +107,12 @@ impl Engine {
             running.insert(id, control.clone());
         }
         // Started by the researcher or by Kalamu once the connection came back: no longer
-        // waiting for it.
-        self.release_hold(id);
+        // waiting for it. Collecting batches at launch keeps a hold about spending.
+        if then_start {
+            self.release_hold(id);
+        } else {
+            self.release_watch(id);
+        }
         let engine = self.clone();
         let work = work(self.clone(), control.clone());
         tokio::spawn(async move {

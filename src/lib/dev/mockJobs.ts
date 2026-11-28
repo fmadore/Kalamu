@@ -134,9 +134,21 @@ export const summaries: JobSummary[] = [
 		pieces_truncated: 0,
 		cost_usd: 0.006,
 		models: ['gemini-3.8-flash'],
-		workflow: null
+		workflow: null,
+		// `?held=ceiling` or `?held=estimate`: paused by Kalamu about spending (#281).
+		...heldForSpending()
 	}
 ];
+
+function heldForSpending(): Pick<JobSummary, 'hold'> {
+	// Read in the browser only: the specs import these jobs in Node too.
+	if (typeof location === 'undefined') return {};
+	const held = new URLSearchParams(location.search).get('held');
+	if (held === 'ceiling') return { hold: { kind: 'ceiling', limit_usd: 0.4, spent_usd: 0.42 } };
+	if (held === 'estimate')
+		return { hold: { kind: 'past_estimate', estimate_usd: 0.002, spent_usd: 0.006 } };
+	return {};
+}
 
 /** Older finished jobs, enough for the sidebar to list only the most recent and link to the
  *  Jobs page; each with the names of its files, for the page's search. */

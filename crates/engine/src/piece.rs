@@ -7,14 +7,15 @@ use std::time::{Duration, Instant};
 use kalamu_core::{
     ApiKey, CacheKey, Charge, Job, JobHold, JobId, PieceState, PieceStatus, PreparedInput,
     ProcessOutput, ProcessRequest, ProgressEvent, Provider, ProviderError, ProviderId,
-    RequestSetting, SetupOptions, SourceFile, Step, StopSignal, StoredResult, Task, Timestamp,
-    Tuning, Usage,
+    RequestSetting, SetupOptions, SourceFile, SpendingKind, Step, StopSignal, StoredResult, Task,
+    Timestamp, Tuning, Usage,
 };
 use kalamu_media::{MediaError, OpenSource};
 
 use crate::check::AnswerCheck;
 use crate::control::lock;
 use crate::gate::Told;
+use crate::spending::Paid;
 use crate::{Engine, EngineError};
 
 /// What a call reads: a piece still to cut from its source, or an input already made (a table
@@ -244,7 +245,13 @@ impl Engine {
                 duration_ms,
             } => {
                 let output = finish(job.task, output);
-                let cost = self.store_answer(&key, step, output.clone(), sent, duration_ms)?;
+                let paid = Paid {
+                    job: state.job_id,
+                    source: state.source_id,
+                    kind: SpendingKind::Piece,
+                };
+                let cost =
+                    self.store_answer(&key, step, output.clone(), sent, duration_ms, paid)?;
                 state.status = PieceStatus::Done;
                 state.error = None;
                 self.save(&mut state, Some(preview(&output.text)))?;
@@ -272,7 +279,8 @@ impl Engine {
         }
     }
 
-    /// Stores an answer under its key with what it cost, and returns the cost.
+    /// Stores an answer under its key with what it cost, writes what it cost to the spending
+    /// ledger for whom it was `paid`, and returns the cost.
     pub(crate) fn store_answer(
         &self,
         key: &CacheKey,
@@ -280,11 +288,13 @@ impl Engine {
         output: ProcessOutput,
         sent: Vec<RequestSetting>,
         duration_ms: u64,
+        paid: Paid,
     ) -> Result<Option<f64>, EngineError> {
         let catalog = self.current_catalog();
         let cost = catalog
             .model(step.provider, step.model)
             .and_then(|m| catalog.actual_cost(m, &output.usage));
+        let usage = output.usage.clone();
         self.store.put_result(&StoredResult {
             cache_key: key.0.clone(),
             provider: step.provider.clone(),
@@ -295,6 +305,7 @@ impl Engine {
             duration_ms,
             created_at: Timestamp::now(),
         })?;
+        self.record_spending(paid, step.provider, step.model, &usage, cost)?;
         Ok(cost)
     }
 
@@ -559,6 +570,12 @@ impl Engine {
             cost_usd: cost,
             created_at: Timestamp::now(),
         })?;
+        let paid = Paid {
+            job: state.job_id,
+            source: state.source_id,
+            kind: SpendingKind::Refused,
+        };
+        self.record_spending(paid, provider, model, usage, cost)?;
         self.add_cost(state.job_id, spent, cost);
         Ok(())
     }

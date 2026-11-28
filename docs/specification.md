@@ -371,6 +371,24 @@ once, not in a batch, since a batch's answers are not checked line by line.
 - **Estimated cost before starting**, from file length and the provider's published prices; a
   server of the researcher's own has a price only where the researcher gave its model one, and
   its jobs otherwise read as not priced.
+- **A ceiling, and a stop past the estimate.** *Stop at (USD)*, under the estimate at Start,
+  filled with the default from Settings › Spending, empty for none; a job started any other way
+  (a workflow's steps, the rest of a sample) takes the default. Once the job's cost over all its
+  runs reaches it, nothing more is sent nor opened: the job pauses as a pause does, the calls
+  already sent stored and paid, a batch already sent paid when it comes back. Its page says why
+  and resumes it with a higher ceiling or none. A job whose cost passes its estimate by half as
+  much again, and at least ten cents more, pauses too, and Resume lets it go on without pausing
+  for it again (on by default, in Settings › Spending). The ceiling, the estimate and why the job
+  waits are kept in the job database, so a job resumed after a restart never runs past either
+  ([decision](decisions/2026-11-28-spending.md)).
+- **What was spent, month by month.** Every paid call or batch answer is a line of a ledger in
+  the job database: its date, provider, model, job and project, tokens and the price applied,
+  kept after the job or project is deleted and never following a later price list. Settings ›
+  Spending shows it by month, provider and project for a year or every year, what had no price
+  (an engine inside Kalamu, a server of the researcher's own given none) counted apart, and
+  exports the year's lines as an Excel workbook with a CSV file beside it. What was spent before
+  the ledger was counted at the update from the jobs and projects still held. An answer from the
+  cache costs nothing and is not a line. Prices stay in US dollars, as the providers set them.
 - **Faster or cheaper.** A job runs at once, page by page, or, for large collections, through
   the provider's batch service at about half the price, with answers within a day. Both costs
   are shown before starting; offline models and those without a batch service run at once
@@ -1478,7 +1496,9 @@ link is added, and loads YouTube's player in the review only when the video is p
 stay in the system's keychain: Credential Manager on Windows, the Keychain on macOS.
 The developer receives no files, keys, results or telemetry. A project saved to a file holds
 the documents' text, the researcher's corrections and, if chosen, the original files, and
-never a key: it leaves the computer only when the researcher moves or sends it.
+never a key: it leaves the computer only when the researcher moves or sends it. The record of
+spending (Settings › Spending) stays on the computer: it is sent nowhere and never written into
+a project file.
 
 Before the first job, workflow run or dictionary proposal sent to a cloud provider, the app asks
 once for that provider: it names it, says what is sent (the pages, recordings or text, with any

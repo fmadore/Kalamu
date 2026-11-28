@@ -6,6 +6,7 @@
 	import JobFiles from './JobFiles.svelte';
 	import JobOutputs from './JobOutputs.svelte';
 	import SampleBanner from './SampleBanner.svelte';
+	import SpendingHold from './SpendingHold.svelte';
 	import StepBanner from './StepBanner.svelte';
 	import UseTextMenu from './UseTextMenu.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
@@ -306,6 +307,8 @@
 				app.catalog ? providerNameOf(app.catalog, summary.hold.provider) : summary.hold.provider
 			)}
 		</p>
+	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate')}
+		<SpendingHold {jobId} hold={summary.hold} onresume={() => act(() => resumed(api.startJob))} />
 	{:else if stopped}
 		<p class="banner" role="status">
 			{summary.status === 'paused' ? m.jobs.pausedNotice : m.jobs.interruptedNotice}

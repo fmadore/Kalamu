@@ -241,6 +241,22 @@ impl JobStore for SqliteStore {
         jobs::spent(self, job)
     }
 
+    fn add_spending(&self, line: &kalamu_core::SpendingLine) -> Result<(), StoreError> {
+        spending::add(self, line)
+    }
+
+    fn job_limits(&self, job: JobId) -> Result<Option<kalamu_core::JobLimits>, StoreError> {
+        spending::limits(self, job)
+    }
+
+    fn put_job_limits(&self, limits: &kalamu_core::JobLimits) -> Result<(), StoreError> {
+        spending::put_limits(self, limits)
+    }
+
+    fn kept_holds(&self) -> Result<Vec<(JobId, kalamu_core::JobHold)>, StoreError> {
+        spending::kept_holds(self)
+    }
+
     fn add_charge(&self, charge: &Charge) -> Result<(), StoreError> {
         results::add_charge(self, charge)
     }
@@ -490,6 +506,7 @@ mod results;
 mod runs;
 mod search;
 mod snapshots;
+mod spending;
 mod units;
 mod vectors;
 

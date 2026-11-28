@@ -6,7 +6,8 @@
 //! why, and, for a lost connection, a watch that resumes the job once a request to the provider
 //! passes again: another call's, or a request for its list of models, which costs nothing and
 //! carries no file. Pausing the job, cancelling or deleting it, or starting it ends the watch.
-//! A hold lives as long as the app: after a restart the job is an ordinary paused one.
+//! A hold lives as long as the app: after a restart the job is an ordinary paused one, but for
+//! a hold about spending, which the job database keeps ([`crate::spending`]).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -58,6 +59,12 @@ impl Engine {
             JobHold::Unreachable { provider } => {
                 self.watch_connection(id, provider.clone(), watch.clone());
             }
+            // Kept in the job database too, as a restart does not lift it (#281).
+            JobHold::Ceiling { .. } | JobHold::PastEstimate { .. } => {
+                if let Err(e) = self.keep_hold(id, &hold) {
+                    tracing::warn!(job = %id, error = %e, "the hold could not be kept");
+                }
+            }
         }
         let old = lock(&self.holds).insert(id, Held { hold, watch });
         if let Some(old) = old {
@@ -68,6 +75,15 @@ impl Engine {
     /// Forgets the hold of `id` and ends its watch: the researcher started, paused, cancelled
     /// or deleted the job, or Kalamu started it again.
     pub(crate) fn release_hold(&self, id: JobId) {
+        self.release_watch(id);
+        if let Err(e) = self.forget_kept_hold(id) {
+            tracing::warn!(job = %id, error = %e, "the kept hold could not be cleared");
+        }
+    }
+
+    /// Forgets the hold of `id` held in memory and ends its watch, leaving one the job database
+    /// keeps.
+    pub(crate) fn release_watch(&self, id: JobId) {
         if let Some(held) = lock(&self.holds).remove(&id) {
             held.watch.stop();
         }
