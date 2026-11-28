@@ -333,6 +333,8 @@ pub fn run() {
             commands::window::set_draft_open,
             commands::window::quit_app,
             commands::interface_errors::log_interface_error,
+            commands::diagnostics::diagnostics_contents,
+            commands::diagnostics::save_diagnostics,
         ])
         .build(context)
         .map(|app| {

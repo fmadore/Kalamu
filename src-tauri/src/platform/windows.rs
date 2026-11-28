@@ -131,6 +131,29 @@ pub fn updated_by_store() -> bool {
         .is_some()
 }
 
+/// Where this copy came from, in the bug form's words, for the diagnostics file.
+pub fn copy_source() -> &'static str {
+    if updated_by_store() {
+        "Microsoft Store"
+    } else {
+        "installer"
+    }
+}
+
+/// The system's name and version for the diagnostics file (`Windows 11 (10.0.26100.2314)`),
+/// from what `ver` prints: the version Windows reports to programs that do not declare it is
+/// not to be trusted, and `ver` is in every Windows. No window shows while it runs.
+pub fn system_version() -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let output = std::process::Command::new("cmd")
+        .args(["/d", "/c", "ver"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .ok()?;
+    kalamu_diagnostics::windows_version(&String::from_utf8_lossy(&output.stdout))
+}
+
 /// Nothing to add: Windows apps have no application menu.
 pub fn init(_app: &mut App) -> tauri::Result<()> {
     Ok(())

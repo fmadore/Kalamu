@@ -11,6 +11,7 @@ name: Release
 # Release assets: Kalamu_<version>_<arch>-setup.exe  the Windows installers, unsigned
 #                 Kalamu_<version>_<arch>.msix       to sign and install locally for verification
 #                 Kalamu_<version>.msixbundle        the Store submission (docs/microsoft-store.md)
+#                 Kalamu_<version>_<arch>-symbols.zip  the Windows program's PDB, for panic.log
 #                 Kalamu_<version>_aarch64.dmg       the macOS disk image, signed and notarised
 #                 kalamu-samples.zip                 samples/, the files the certification notes use
 #                 SHA256SUMS                         the SHA-256 of each asset above, attested
@@ -260,6 +261,15 @@ jobs:
         with:
           name: asset-msix-${{ matrix.arch }}
           path: ${{ steps.packages.outputs.msix }}
+          retention-days: 1
+          if-no-files-found: error
+
+      # The PDB, zipped: what names the addresses a crash writes to panic.log on Windows. An
+      # asset like the others, so it is checksummed, attested and kept with the release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asset-symbols-${{ matrix.arch }}
+          path: ${{ steps.packages.outputs.symbols }}
           retention-days: 1
           if-no-files-found: error
 

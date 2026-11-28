@@ -219,4 +219,6 @@ pub const COMMANDS: &[&str] = &[
     "set_draft_open",
     "quit_app",
     "log_interface_error",
+    "diagnostics_contents",
+    "save_diagnostics",
 ];

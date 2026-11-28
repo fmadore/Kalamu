@@ -2,6 +2,7 @@
 //! happens in the engine and the library crates, so the interface holds no business logic.
 
 pub mod database;
+pub mod diagnostics;
 pub mod dictionary;
 pub mod interface_errors;
 pub mod jobs;
