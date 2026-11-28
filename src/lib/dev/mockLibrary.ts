@@ -55,6 +55,11 @@ function volume(address: string): Volume {
 			width: 5000,
 			height: 7000,
 			thumbnail: `https://iiif.example.org/thumb/${i + 1}.jpg`,
+			image: {
+				width: 5000,
+				height: 7000,
+				service: { id: `https://iiif.example.org/iiif/p${i + 1}`, version: 2, level: 1 }
+			},
 			images: i === 2 ? 2 : 1
 		}))
 	};
