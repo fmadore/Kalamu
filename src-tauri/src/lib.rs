@@ -14,6 +14,7 @@ mod secrets;
 mod settings;
 mod setup;
 mod start_failure;
+mod storage;
 #[cfg(feature = "test-overrides")]
 mod test_overrides;
 mod tray;
@@ -63,7 +64,9 @@ fn data_folder() -> (
             platform::Moved::Nothing,
         );
     }
-    platform::data_folder()
+    // A moved data folder, and the switch of a move waiting for this launch (`storage`).
+    let (folders, moved) = platform::data_folder();
+    (storage::settle(folders), moved)
 }
 
 pub fn run() {
@@ -139,6 +142,12 @@ pub fn run() {
             commands::settings::unused_results,
             commands::database::database_copies,
             commands::database::open_database_copy,
+            commands::storage::storage_report,
+            commands::storage::clear_listening_copies,
+            commands::storage::check_data_move,
+            commands::storage::move_data_folder,
+            commands::storage::cancel_data_move,
+            commands::storage::restart_to_move,
             commands::keys::key_status,
             commands::keys::set_api_key,
             commands::keys::clear_api_key,

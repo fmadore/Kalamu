@@ -271,6 +271,30 @@ impl Drop for Job {
 /// Nothing beyond the window itself to bring back.
 pub fn show_app(_app: &AppHandle) {}
 
+/// The folders in the data folder that are the window's own data, left behind when the data
+/// folder is moved: WebView2's, which it holds open while the window exists. The interface's
+/// conveniences kept there (panes, sorting) start afresh in the new folder.
+pub const WEBVIEW_DATA: &[&str] = &["EBWebView"];
+
+/// Folders a cloud service may sync though their path does not say so: none on Windows, where
+/// OneDrive's own Desktop and Documents lie under its folder, which the move refuses.
+pub fn maybe_synced() -> Vec<(PathBuf, String)> {
+    Vec::new()
+}
+
+/// Folders the data folder may not be moved into: in the Microsoft Store's package,
+/// `%LOCALAPPDATA%` and `%APPDATA%`, whose writes the package redirects into its own folder,
+/// removed with it. Anywhere else the package writes where it is told, as the installer's app.
+pub fn redirected() -> Vec<PathBuf> {
+    if !updated_by_store() {
+        return Vec::new();
+    }
+    ["LOCALAPPDATA", "APPDATA"]
+        .iter()
+        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
+        .collect()
+}
+
 /// No sandbox: every path stays reachable, so nothing is kept. The Microsoft Store's package
 /// is a full-trust app, which may read and write wherever the researcher can.
 pub fn access() -> Access {

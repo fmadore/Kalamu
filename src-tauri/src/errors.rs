@@ -234,9 +234,24 @@ pub mod id {
     /// Work that names a server removed in Settings › Other servers: a server added again is a
     /// new one, under a new id, which the work does not name.
     pub const SERVER_REMOVED: &str = "server.removed";
+    /// A destination for the data folder that the check refuses (the interface checks first).
+    pub const MOVE_REFUSED: &str = "storage.refused";
+    /// A move asked while another's copy is under way.
+    pub const MOVE_BUSY: &str = "storage.busy";
+    /// The Mac App Store's build, whose data folder the sandbox keeps in its container.
+    pub const MOVE_STORE_BUILD: &str = "storage.store_build";
 }
 
 pub type CmdResult<T> = Result<T, AppError>;
+
+/// A file the researcher asked to write that could not be: a full disk told by the error's
+/// kind, in the one message every full disk gets (#288); anything else as a file's failure.
+pub fn file_error(e: std::io::Error) -> AppError {
+    if kalamu_core::disk::is_full(&e) {
+        return AppError::new(kalamu_core::disk::FULL_CODE, e);
+    }
+    AppError::new(id::FILE, e)
+}
 
 #[cfg(test)]
 mod tests {

@@ -21,6 +21,7 @@ pub mod sample;
 pub mod search;
 pub mod servers;
 pub mod settings;
+pub mod storage;
 pub mod units;
 pub mod window;
 pub mod workflows;
@@ -280,7 +281,7 @@ async fn off_thread<T: Send + 'static>(
 
 /// Writes an exported file (a record, a dictionary) where the researcher chose.
 fn write_text(path: PathBuf, text: String) -> Result<(), AppError> {
-    std::fs::write(path, text).map_err(|e| AppError::new(crate::errors::id::FILE, e))
+    std::fs::write(path, text).map_err(crate::errors::file_error)
 }
 
 /// The file of a table export the save dialog asked about, the one whose name the researcher
@@ -342,7 +343,7 @@ fn write_table(
 /// Writes `bytes` at `path` through a temporary file in the same folder, renamed at the end, so
 /// a failure leaves whatever stood there whole.
 fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
-    let file_error = |e: std::io::Error| AppError::new(crate::errors::id::FILE, e);
+    let file_error = crate::errors::file_error;
     let folder = match path.parent() {
         Some(folder) if !folder.as_os_str().is_empty() => folder,
         _ => Path::new("."),

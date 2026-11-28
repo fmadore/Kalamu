@@ -1,0 +1,21 @@
+[package]
+name = "kalamu-storage"
+description = "Kalamu's data folder on the disk: what each part takes, and a move copied, checked and switched at the next launch."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+kalamu-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+ts-rs.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

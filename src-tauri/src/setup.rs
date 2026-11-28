@@ -163,6 +163,7 @@ fn folders(app: &mut tauri::App, moved: platform::Moved) -> SetupResult<(PathBuf
     if std::env::var_os(PANIC_TEST).is_some() {
         panic!("{PANIC_TEST} is set: a crash asked for, to check panic.log");
     }
+    crate::storage::log_launch();
     match moved {
         platform::Moved::Nothing => {}
         platform::Moved::From(old) => {
@@ -398,6 +399,8 @@ fn assemble(
             listening_cache: data.join("listening"),
             playback: platform::PLAYBACK,
             snapshots: data.join("snapshots"),
+            // Asked before a job starts: a disk too full pauses it, saying so (#288).
+            free_space: Some(crate::storage::free_space as kalamu_engine::FreeSpace),
             ..EngineConfig::default()
         },
     );
