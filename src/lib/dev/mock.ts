@@ -36,6 +36,7 @@ import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
 import { diagnosticsCommand } from './mockDiagnostics.js';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
+import { spendingCommand } from './mockSpending.js';
 import {
 	keyless,
 	serverCommand,
@@ -129,6 +130,8 @@ export function installMock(): void {
 		if (diagnosed !== undefined) return diagnosed;
 		const database = databaseCommand(cmd, a);
 		if (database !== undefined) return database;
+		const spent = spendingCommand(cmd, a);
+		if (spent !== undefined) return spent;
 		const server = serverCommand(cmd, a);
 		if (server !== undefined) return server;
 		const filed = projectFileCommand(cmd, a);

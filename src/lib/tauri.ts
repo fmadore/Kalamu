@@ -108,6 +108,7 @@ import type { UnusedResults } from './bindings/UnusedResults.js';
 import type { Release } from './bindings/Release.js';
 import type { DatabaseCopies } from './bindings/DatabaseCopies.js';
 import type { Settings } from './bindings/Settings.js';
+import type { SpendingReport } from './bindings/SpendingReport.js';
 import type { TagRenamed } from './bindings/TagRenamed.js';
 import type { Task } from './bindings/Task.js';
 import type { ShellLabels } from './bindings/ShellLabels.js';
@@ -253,6 +254,16 @@ export const api = {
 	/** The providers starting the job now would send to, the workflow steps it may start
 	 * included: asked consent for before it is started, resumed or retried. */
 	providersAhead: (id: string) => invoke<string[]>('providers_ahead', { id }),
+	/** The ceiling a job stops at, in US dollars, or `null` for none; taken at its next start. */
+	setJobCeiling: (id: string, ceilingUsd: number | null) =>
+		invoke<void>('set_job_ceiling', { id, ceilingUsd }),
+	jobCeiling: (id: string) => invoke<number | null>('job_ceiling', { id }),
+	/** The spending ledger by month, provider, model and project, for a year or every year. */
+	spendingReport: (year: number | null) => invoke<SpendingReport>('spending_report', { year }),
+	/** The ledger's lines of a year, or every year, as a workbook at `path` and CSV beside it;
+	 *  the CSV's path when it went under another name. */
+	exportSpending: (year: number | null, path: string) =>
+		invoke<string[]>('export_spending', { year, path }),
 	/** After a sample (#215): every page with one of its set-ups, the pages it read from the
 	 * cache; and another model on its pages. Each job is made, not started. */
 	restEstimate: (job: string, setup: string) =>

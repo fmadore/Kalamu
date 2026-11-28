@@ -69,6 +69,8 @@ export function mockView(): View | null {
 			return { name: 'settings', tab: 'general' };
 		case 'settings-servers':
 			return { name: 'settings', tab: 'servers' };
+		case 'settings-spending':
+			return { name: 'settings', tab: 'spending' };
 		case 'settings-about':
 			return { name: 'settings', tab: 'about' };
 		case 'glossary':

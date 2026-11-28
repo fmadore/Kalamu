@@ -23,7 +23,10 @@ const settings: Settings = {
 	last_folder: null,
 	ai_consent: [],
 	ocr_graphics_processor: true,
-	requests_per_minute: {}
+	requests_per_minute: {},
+	// `?ceiling`: a default ceiling, offered at Start.
+	default_ceiling_usd: new URLSearchParams(location.search).has('ceiling') ? 5 : null,
+	pause_past_estimate: true
 };
 
 /** The prompt a dictionary sends for proposed merges, as Prompts lists it. */

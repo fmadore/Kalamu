@@ -2345,15 +2345,65 @@ export const en = {
 		},
 		toneValues: ['Positive', 'Neutral', 'Negative', 'Mixed']
 	},
+	/** Settings › Spending (#281): the ledger of what was spent, month by month, the default
+	 * ceiling and the pause past an estimate; and a job's ceiling at Start and when it is held. */
+	spending: {
+		title: 'Spending',
+		lede: 'What your work cost, month by month, from the record Kalamu keeps on this computer of every paid call. Prices are in US dollars, as the providers set them; the figures are what Kalamu worked out from them, not the providers’ invoices.',
+		limitsTitle: 'Limits',
+		defaultCeiling: 'Stop a job at (USD)',
+		defaultCeilingHint:
+			'Offered at Start in New job, and taken by every job started without a ceiling of its own: a workflow’s steps, the rest of a sample. Empty for none.',
+		pastEstimate: 'Pause a job whose cost runs well past its estimate',
+		pastEstimateHint:
+			'A job that has cost half as much again as its estimate, and at least ten cents more, pauses and says why. Resume lets it go on.',
+		reportTitle: 'What was spent',
+		year: 'Year',
+		allYears: 'Every year',
+		month: 'Month',
+		cost: 'Cost',
+		notPriced: 'Not priced',
+		byProvider: 'By provider',
+		byProject: 'By project',
+		noProject: 'No project',
+		calls: (n: number) => (n === 1 ? '1 call' : `${n} calls`),
+		total: (amount: string) => `${amount} in all`,
+		unpricedNote:
+			'Calls to an engine on this computer, or to a server of your own given no price, are counted apart and never added in as nothing.',
+		earlierNote: (day: string) =>
+			`Spending before ${day} was counted from the jobs and projects Kalamu held that day; jobs deleted before then are not counted.`,
+		nothing: 'Nothing spent yet.',
+		export: 'Export as a spreadsheet…',
+		exportTitle:
+			'Every paid call of the year shown, as an Excel workbook with a CSV file beside it.',
+		exportName: 'Kalamu spending',
+		exported: 'Spending exported.',
+		/** New job's Start. */
+		ceiling: 'Stop at (USD)',
+		ceilingHint:
+			'The job pauses once its cost reaches this; calls already sent are paid, and a batch already sent is paid when it comes back. Empty for no ceiling.',
+		ceilingAnalysis:
+			'Each job of the reading and the analysis after it takes the ceiling set in Settings › Spending.',
+		/** A job Kalamu paused at its ceiling, or past its estimate. */
+		ceilingNotice: (limit: string, spent: string) =>
+			`Paused by Kalamu: this job has cost ${spent}, which reached its ceiling of ${limit}. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, set a higher ceiling or none.`,
+		newCeiling: 'New ceiling (USD)',
+		resumeWith: 'Resume with this ceiling',
+		resumeWithout: 'Resume without a ceiling',
+		ceilingAbove: (spent: string) => `Set a ceiling above ${spent}, what the job has cost.`,
+		pastEstimateNotice: (estimate: string, spent: string) =>
+			`Paused by Kalamu: this job has cost ${spent}, well past its estimate of ${estimate}. Look at the cost of the pieces finished before going on. Resume lets it go on, and it is not paused for this again.`
+	},
 	settings: {
 		title: 'Settings',
-		lede: 'Keys, offline models, other servers, processing, appearance and language.',
+		lede: 'Keys, offline models, other servers, processing, spending, appearance and language.',
 		tabsLabel: 'Settings sections',
 		tabs: {
 			keys: 'API keys',
 			offline: 'Offline models',
 			servers: 'Other servers',
 			general: 'General',
+			spending: 'Spending',
 			about: 'About'
 		},
 		/** The welcome at the top of Settings, only while no key is saved and nothing is

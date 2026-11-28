@@ -1,0 +1,57 @@
+import { describe, expect, it } from 'vitest';
+import type { SpendingRow } from './bindings/SpendingRow.js';
+import { byMonth, monthName, parseCeiling, totalOf } from './spending.js';
+
+function row(over: Partial<SpendingRow>): SpendingRow {
+	return {
+		month: '2026-03',
+		provider: 'gemini',
+		model: 'gemini-3.8-flash',
+		project_id: 'p1',
+		project_name: 'Letters',
+		priced: 1,
+		unpriced: 0,
+		input_tokens: 1000,
+		output_tokens: 100,
+		cost_usd: 0.5,
+		...over
+	};
+}
+
+describe('the spending ledger by month', () => {
+	it('gathers months newest first, with providers and projects by cost', () => {
+		const months = byMonth([
+			row({}),
+			row({ provider: 'openai', model: 'gpt', cost_usd: 1.5 }),
+			row({ month: '2026-04', project_id: null, project_name: null, cost_usd: 0.25 }),
+			row({ provider: 'tesseract', model: 'tesseract', priced: 0, unpriced: 3, cost_usd: 0 })
+		]);
+		expect(months.map((m) => m.month)).toEqual(['2026-04', '2026-03']);
+		const march = months[1];
+		expect(march.cost).toBe(2);
+		expect(march.unpriced).toBe(3);
+		expect(march.providers.map((p) => p.key)).toEqual(['openai', 'gemini', 'tesseract']);
+		expect(march.projects).toEqual([
+			{ key: 'p1', name: 'Letters', cost: 2, priced: 2, unpriced: 3 }
+		]);
+		expect(months[0].projects[0].key).toBeNull();
+		expect(totalOf(months)).toEqual({ cost: 2.25, unpriced: 3 });
+	});
+
+	it('writes a month as the language does', () => {
+		expect(monthName('2026-03', 'en')).toBe('March 2026');
+		expect(monthName('2026-03', 'fr')).toBe('mars 2026');
+		expect(monthName('soon', 'en')).toBe('soon');
+	});
+
+	it('reads a ceiling to the cent, or none', () => {
+		expect(parseCeiling('')).toBeNull();
+		expect(parseCeiling('0')).toBeNull();
+		expect(parseCeiling('-2')).toBeNull();
+		expect(parseCeiling('many')).toBeNull();
+		expect(parseCeiling(null)).toBeNull();
+		expect(parseCeiling('2,5')).toBe(2.5);
+		expect(parseCeiling(' 3.456 ')).toBe(3.46);
+		expect(parseCeiling(0.001)).toBe(0.01);
+	});
+});

@@ -2787,15 +2787,63 @@ export const fr: Messages = {
 		},
 		toneValues: ['Positive', 'Neutre', 'Négative', 'Mitigée']
 	},
+	/** Paramètres › Dépenses (#281). */
+	spending: {
+		title: 'Dépenses',
+		lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont en dollars américains, tels que les fournisseurs les fixent ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
+		limitsTitle: 'Limites',
+		defaultCeiling: 'Arrêter un traitement à (USD)',
+		defaultCeilingHint:
+			'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon. Vide : aucun.',
+		pastEstimate: 'Mettre en pause un traitement dont le coût dépasse nettement l’estimation',
+		pastEstimateHint:
+			'Un traitement qui a coûté la moitié de plus que son estimation, et au moins dix cents de plus, se met en pause et dit pourquoi. Reprendre le laisse continuer.',
+		reportTitle: 'Ce qui a été dépensé',
+		year: 'Année',
+		allYears: 'Toutes les années',
+		month: 'Mois',
+		cost: 'Coût',
+		notPriced: 'Sans prix',
+		byProvider: 'Par fournisseur',
+		byProject: 'Par projet',
+		noProject: 'Hors projet',
+		calls: (n: number) => (n === 1 ? '1 appel' : `${n} appels`),
+		total: (amount: string) => `${amount} au total`,
+		unpricedNote:
+			'Les appels à un moteur sur cet ordinateur, ou à un serveur personnel sans prix, sont comptés à part et jamais additionnés comme s’ils ne coûtaient rien.',
+		earlierNote: (day: string) =>
+			`Les dépenses antérieures au ${day} ont été comptées d’après les traitements et projets que Kalamu conservait ce jour-là ; les traitements supprimés auparavant ne sont pas comptés.`,
+		nothing: 'Aucune dépense pour l’instant.',
+		export: 'Exporter en tableur…',
+		exportTitle:
+			'Chaque appel payé de l’année affichée, en classeur Excel accompagné d’un fichier CSV.',
+		exportName: 'Dépenses Kalamu',
+		exported: 'Dépenses exportées.',
+		ceiling: 'Arrêter à (USD)',
+		ceilingHint:
+			'Le traitement se met en pause dès que son coût atteint ce montant ; les appels déjà envoyés sont payés, et un lot déjà envoyé l’est à son retour. Vide : aucun plafond.',
+		ceilingAnalysis:
+			'Chaque traitement de la lecture et de l’analyse qui la suit prend le plafond fixé dans Paramètres › Dépenses.',
+		ceilingNotice: (limit: string, spent: string) =>
+			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, ce qui atteint son plafond de ${limit}. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, fixez un plafond plus élevé ou aucun.`,
+		newCeiling: 'Nouveau plafond (USD)',
+		resumeWith: 'Reprendre avec ce plafond',
+		resumeWithout: 'Reprendre sans plafond',
+		ceilingAbove: (spent: string) =>
+			`Fixez un plafond supérieur à ${spent}, ce que le traitement a déjà coûté.`,
+		pastEstimateNotice: (estimate: string, spent: string) =>
+			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`
+	},
 	settings: {
 		title: 'Paramètres',
-		lede: 'Clés, modèles hors ligne, autres serveurs, traitement, apparence et langue.',
+		lede: 'Clés, modèles hors ligne, autres serveurs, traitement, dépenses, apparence et langue.',
 		tabsLabel: 'Sections des paramètres',
 		tabs: {
 			keys: 'Clés d’API',
 			offline: 'Modèles hors ligne',
 			servers: 'Autres serveurs',
 			general: 'Général',
+			spending: 'Dépenses',
 			about: 'À propos'
 		},
 		welcomeTitle: 'Bienvenue dans Kalamu',

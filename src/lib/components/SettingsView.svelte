@@ -34,11 +34,12 @@
 	import OfflineModels from './OfflineModels.svelte';
 	import OtherServers from './OtherServers.svelte';
 	import ReportLink from './ReportLink.svelte';
+	import SpendingSettings from './SpendingSettings.svelte';
 	import SupportLink from './SupportLink.svelte';
 
 	const m = messages();
 
-	const TABS: SettingsTab[] = ['keys', 'offline', 'servers', 'general', 'about'];
+	const TABS: SettingsTab[] = ['keys', 'offline', 'servers', 'general', 'spending', 'about'];
 	/** Kalamu's DOI as a link, for About; `null` until it has one. */
 	const citeUrl = doiUrl();
 	const tab = $derived<SettingsTab>((app.view.name === 'settings' && app.view.tab) || 'keys');
@@ -395,6 +396,8 @@
 				</label>
 				<p class="muted small">{m.settings.languageHint}</p>
 			</section>
+		{:else if tab === 'spending'}
+			<SpendingSettings onsave={saveSettings} />
 		{:else if tab === 'about'}
 			<section class="card block" aria-labelledby="about">
 				<h2 id="about">{m.settings.aboutTitle}</h2>

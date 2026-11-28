@@ -1,0 +1,107 @@
+// Settings › Spending (#281): the ledger's rows gathered by month, and within a month by
+// provider and by project, with what is not priced counted apart; and a ceiling as typed.
+// Pure, so it is tested without the app.
+
+import type { SpendingRow } from './bindings/SpendingRow.js';
+
+/** What one provider, or one project, cost in a month. */
+export interface Share {
+	/** The provider's id, or the project's id (`null`: no project). */
+	key: string | null;
+	/** The project's name, when `key` is a project. */
+	name: string | null;
+	cost: number;
+	priced: number;
+	unpriced: number;
+}
+
+/** One month of the ledger. */
+export interface Month {
+	/** `YYYY-MM`, in the computer's own time zone. */
+	month: string;
+	cost: number;
+	priced: number;
+	unpriced: number;
+	providers: Share[];
+	projects: Share[];
+}
+
+function add(
+	shares: Map<string, Share>,
+	key: string | null,
+	name: string | null,
+	row: SpendingRow
+) {
+	const id = key ?? '';
+	const share = shares.get(id) ?? { key, name, cost: 0, priced: 0, unpriced: 0 };
+	share.cost += row.cost_usd;
+	share.priced += row.priced;
+	share.unpriced += row.unpriced;
+	share.name = share.name ?? name;
+	shares.set(id, share);
+}
+
+/** The most costly first; those of equal cost (nothing priced) by most calls. */
+function ranked(shares: Map<string, Share>): Share[] {
+	return [...shares.values()].sort(
+		(x, y) => y.cost - x.cost || y.priced + y.unpriced - (x.priced + x.unpriced)
+	);
+}
+
+/** The rows gathered by month, newest first, each with its providers and projects. */
+export function byMonth(rows: SpendingRow[]): Month[] {
+	const months = new Map<
+		string,
+		{ month: Month; providers: Map<string, Share>; projects: Map<string, Share> }
+	>();
+	for (const row of rows) {
+		let found = months.get(row.month);
+		if (!found) {
+			found = {
+				month: { month: row.month, cost: 0, priced: 0, unpriced: 0, providers: [], projects: [] },
+				providers: new Map(),
+				projects: new Map()
+			};
+			months.set(row.month, found);
+		}
+		found.month.cost += row.cost_usd;
+		found.month.priced += row.priced;
+		found.month.unpriced += row.unpriced;
+		add(found.providers, row.provider, null, row);
+		add(found.projects, row.project_id, row.project_name, row);
+	}
+	return [...months.values()]
+		.map(({ month, providers, projects }) => ({
+			...month,
+			providers: ranked(providers),
+			projects: ranked(projects)
+		}))
+		.sort((x, y) => y.month.localeCompare(x.month));
+}
+
+/** What the months cost together, and how many calls had no price. */
+export function totalOf(months: Month[]): { cost: number; unpriced: number } {
+	return months.reduce(
+		(sum, m) => ({ cost: sum.cost + m.cost, unpriced: sum.unpriced + m.unpriced }),
+		{ cost: 0, unpriced: 0 }
+	);
+}
+
+/** `YYYY-MM` written as the interface language writes a month: "March 2026". */
+export function monthName(month: string, locale: string): string {
+	const found = /^(\d{4})-(\d{2})$/.exec(month);
+	if (!found) return month;
+	return new Date(Number(found[1]), Number(found[2]) - 1, 1).toLocaleDateString(locale, {
+		year: 'numeric',
+		month: 'long'
+	});
+}
+
+/** A ceiling as typed, in US dollars: `null` for none (left empty, nothing, or not a number),
+ *  otherwise to the cent, a comma read as the decimal mark. */
+export function parseCeiling(typed: string | number | null | undefined): number | null {
+	if (typed === null || typed === undefined) return null;
+	const n = typeof typed === 'number' ? typed : Number(typed.trim().replace(',', '.'));
+	if (!Number.isFinite(n) || n <= 0) return null;
+	return Math.max(0.01, Math.round(n * 100) / 100);
+}
