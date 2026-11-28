@@ -37,4 +37,19 @@
 	.failed {
 		background: var(--danger);
 	}
+	/* A contrast theme repaints the grounds: the bar keeps its edge, what is done is filled in the
+	   text's colour, what failed in a stripe of it. */
+	@media (forced-colors: active) {
+		.bar {
+			border: 1px solid CanvasText;
+		}
+		.done,
+		.failed {
+			forced-color-adjust: none;
+			background: CanvasText;
+		}
+		.failed {
+			background: repeating-linear-gradient(45deg, CanvasText 0 2px, Canvas 2px 4px);
+		}
+	}
 </style>

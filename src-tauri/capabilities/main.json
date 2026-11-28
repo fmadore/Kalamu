@@ -10,6 +10,7 @@
     "core:event:default",
     "core:window:allow-set-theme",
     "core:window:allow-set-progress-bar",
+    "core:webview:allow-set-webview-zoom",
     "dialog:allow-open",
     "dialog:allow-save",
     "dialog:allow-ask",

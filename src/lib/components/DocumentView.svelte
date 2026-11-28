@@ -271,85 +271,92 @@
 			{#each byTask as [task, results] (task)}
 				<div class="task">
 					<h3><Icon name={task} size={14} />{m.task[task]}</h3>
-					<table class="data-table">
-						<thead>
-							<tr>
-								<th>{m.projects.document.job}</th>
-								<th>{m.projects.document.setup}</th>
-								<th>{m.projects.document.progress}</th>
-								<th>{m.projects.document.reviewed}</th>
-								<th>{m.projects.document.cost}</th>
-								<th><span class="sr-only">{m.projects.document.preferred}</span></th>
-								<th><span class="sr-only">{m.projects.document.open}</span></th>
-							</tr>
-						</thead>
-						<tbody>
-							{#each results as r (`${r.job_id}/${r.setup_id}`)}
-								<tr class:preferred={r.preferred}>
-									<td>
-										<span class="job">{r.job_name}</span>
-										<span class="muted small num">
-											{formatDateTime(r.created_at)} · {m.status[r.job_status]}
-										</span>
-									</td>
-									<td class="mono small">{r.model}</td>
-									<td class="num">{m.projects.document.pieces(r.finished, r.pieces, r.failed)}</td>
-									<td class="num">
-										{m.projects.document.reviewedCount(r.reviewed, r.pieces, r.corrected)}
-									</td>
-									<td class="num">
-										{#if r.cost_usd !== null}{formatUsd(r.cost_usd)}{:else}<Missing />{/if}
-									</td>
-									<td>
-										<button
-											class="btn ghost sm"
-											class:on={r.preferred}
-											aria-pressed={r.preferred}
-											title={m.projects.document.preferHint}
-											onclick={() => prefer(r)}
-										>
-											<Icon name="star" size={14} filled={r.preferred} />{r.preferred
-												? m.projects.document.preferred
-												: m.projects.document.prefer}
-										</button>
-									</td>
-									<td class="open">
-										<button
-											class="btn sm"
-											onclick={() => go({ name: 'review', jobId: r.job_id, sourceId: r.source_id })}
-										>
-											{m.projects.document.open}
-										</button>
-										<button
-											class="btn ghost sm"
-											onclick={() => go({ name: 'jobs', jobId: r.job_id })}
-										>
-											{m.projects.document.openJob}
-										</button>
-										{#if rulesFor(app.rules, r.task).yields_text && r.finished > 0}
-											<UseTextMenu
-												small
-												jobId={r.job_id}
-												setupId={r.setup_id}
-												sourceId={r.source_id}
-												task={r.task}
-												project={{ id: projectId, name: project?.project.name ?? '' }}
-												onerror={(e) => (action.error = e)}
-											/>
-										{/if}
-										<button
-											class="btn ghost sm icon"
-											aria-label={m.projects.document.detach}
-											title={m.projects.document.detach}
-											onclick={() => detach(r)}
-										>
-											<Icon name="unlink" size={14} />
-										</button>
-									</td>
+					<!-- In a window narrowed (or zoomed) past its seven columns, the table scrolls in its
+					     own frame rather than push the page sideways. -->
+					<div class="results-frame">
+						<table class="data-table">
+							<thead>
+								<tr>
+									<th>{m.projects.document.job}</th>
+									<th>{m.projects.document.setup}</th>
+									<th>{m.projects.document.progress}</th>
+									<th>{m.projects.document.reviewed}</th>
+									<th>{m.projects.document.cost}</th>
+									<th><span class="sr-only">{m.projects.document.preferred}</span></th>
+									<th><span class="sr-only">{m.projects.document.open}</span></th>
 								</tr>
-							{/each}
-						</tbody>
-					</table>
+							</thead>
+							<tbody>
+								{#each results as r (`${r.job_id}/${r.setup_id}`)}
+									<tr class:preferred={r.preferred}>
+										<td>
+											<span class="job">{r.job_name}</span>
+											<span class="muted small num">
+												{formatDateTime(r.created_at)} · {m.status[r.job_status]}
+											</span>
+										</td>
+										<td class="mono small">{r.model}</td>
+										<td class="num">
+											{m.projects.document.pieces(r.finished, r.pieces, r.failed)}
+										</td>
+										<td class="num">
+											{m.projects.document.reviewedCount(r.reviewed, r.pieces, r.corrected)}
+										</td>
+										<td class="num">
+											{#if r.cost_usd !== null}{formatUsd(r.cost_usd)}{:else}<Missing />{/if}
+										</td>
+										<td>
+											<button
+												class="btn ghost sm"
+												class:on={r.preferred}
+												aria-pressed={r.preferred}
+												title={m.projects.document.preferHint}
+												onclick={() => prefer(r)}
+											>
+												<Icon name="star" size={14} filled={r.preferred} />{r.preferred
+													? m.projects.document.preferred
+													: m.projects.document.prefer}
+											</button>
+										</td>
+										<td class="open">
+											<button
+												class="btn sm"
+												onclick={() =>
+													go({ name: 'review', jobId: r.job_id, sourceId: r.source_id })}
+											>
+												{m.projects.document.open}
+											</button>
+											<button
+												class="btn ghost sm"
+												onclick={() => go({ name: 'jobs', jobId: r.job_id })}
+											>
+												{m.projects.document.openJob}
+											</button>
+											{#if rulesFor(app.rules, r.task).yields_text && r.finished > 0}
+												<UseTextMenu
+													small
+													jobId={r.job_id}
+													setupId={r.setup_id}
+													sourceId={r.source_id}
+													task={r.task}
+													project={{ id: projectId, name: project?.project.name ?? '' }}
+													onerror={(e) => (action.error = e)}
+												/>
+											{/if}
+											<button
+												class="btn ghost sm icon"
+												aria-label={m.projects.document.detach}
+												title={m.projects.document.detach}
+												onclick={() => detach(r)}
+											>
+												<Icon name="unlink" size={14} />
+											</button>
+										</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+					</div>
 				</div>
 			{/each}
 		</section>
@@ -475,5 +482,8 @@
 	   rather than widening the table past the pane. */
 	.open {
 		line-height: 2.25;
+	}
+	.results-frame {
+		overflow-x: auto;
 	}
 </style>

@@ -144,4 +144,11 @@
 	.line:not(:has(.speaker)) {
 		grid-template-columns: 4.75rem minmax(0, 1fr);
 	}
+	/* A contrast theme repaints the speakers' washes: each tag keeps an edge, and the name says
+	   who speaks. */
+	@media (forced-colors: active) {
+		.speaker {
+			border: 1px solid;
+		}
+	}
 </style>

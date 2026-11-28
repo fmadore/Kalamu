@@ -131,13 +131,15 @@
 	--type-md: 1rem;
 	--type-lg: 1.125rem;
 	--type-xl: 1.5rem;
-	--type-reading: 1.1875rem;
+	/* The text being checked, times the size chosen for it in Settings (`--reading-scale`, set
+	   on the page by `textSize.svelte.ts`), on top of the interface's own size. */
+	--type-reading: calc(1.1875rem * var(--reading-scale, 1));
 }
 
 /* A wide window gives the text being checked more room. */
 @media (min-width: 1680px) {
 	:root {
-		--type-reading: 1.3125rem;
+		--type-reading: calc(1.3125rem * var(--reading-scale, 1));
 	}
 }
 
@@ -408,6 +410,9 @@ textarea {
    wraps) keeps its control the same size and leaves the space below. */
 .field {
 	display: grid;
+	/* As wide as the field, never as wide as its longest choice: a select whose options are long
+	   sentences shrinks with a narrow (or zoomed) window rather than push the page sideways. */
+	grid-template-columns: minmax(0, 1fr);
 	gap: var(--space-1);
 	align-content: start;
 }
@@ -783,6 +788,46 @@ textarea:focus-visible {
 	}
 	.data-table .chip {
 		white-space: normal;
+	}
+}
+
+/* Windows' contrast themes (forced colours) repaint every ground in the theme's colours and drop
+   every shadow, so what a tint, a dot or a lift said is said by an edge, the system's highlight
+   or the words beside it. Components draw their own marks the same way (the differences, the
+   legend, progress bars, the speakers' tags, the tier marks). */
+@media (forced-colors: active) {
+	/* A chip keeps its shape by an edge; its dot is drawn in the text's colour, as the word
+	   beside it says the state. */
+	.chip {
+		border: 1px solid;
+	}
+	.chip.ok::before,
+	.chip.warn::before,
+	.chip.danger::before,
+	.chip.hand::before {
+		forced-color-adjust: none;
+		background: CanvasText;
+	}
+	/* What is current or pressed, which a lift onto white, an ink ring or the wash said: an
+	   inner ring in the theme's highlight. */
+	[aria-current='page'],
+	[aria-current='true'],
+	[aria-pressed='true'] {
+		outline: 2px solid Highlight;
+		outline-offset: -2px;
+	}
+	/* Words found by a search, and the one gone to, in the theme's own colours for marked text. */
+	::highlight(found) {
+		background-color: Highlight;
+		color: HighlightText;
+	}
+	::highlight(found-now) {
+		background-color: CanvasText;
+		color: Canvas;
+	}
+	::highlight(heard) {
+		background-color: transparent;
+		text-decoration: underline dotted;
 	}
 }
 

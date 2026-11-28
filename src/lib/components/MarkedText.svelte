@@ -246,4 +246,37 @@
 			margin-left: calc(var(--space-2) - var(--space-4));
 		}
 	}
+	/* A contrast theme (forced colours) drops the highlighter's fill and every shadow: the
+	   differences take the theme's highlight, the one pointed at or open a ring in its text
+	   colour, and words another text adds a bar in it; corrections keep their underline. */
+	@media (forced-colors: active) {
+		.mark.marked {
+			forced-color-adjust: none;
+			background: Highlight;
+			color: HighlightText;
+			box-shadow: 0 0 0 2px Highlight;
+		}
+		.mark.marked.on,
+		.mark.marked:hover,
+		.mark.marked.linked {
+			box-shadow:
+				0 0 0 2px Highlight,
+				0 0 0 3.5px CanvasText;
+		}
+		.mark.empty::before {
+			forced-color-adjust: none;
+			background: GrayText;
+		}
+		.mark.empty.marked {
+			background: none;
+			box-shadow: none;
+		}
+		.mark.empty.marked::before {
+			background: Highlight;
+			box-shadow: 0 0 0 1px CanvasText;
+		}
+		.mark.corr {
+			text-decoration-color: CanvasText;
+		}
+	}
 </style>

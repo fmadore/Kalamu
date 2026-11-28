@@ -20,7 +20,7 @@
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { isBack, primary } from '#lib/platform.js';
-	import { api, on, onDragging } from '#lib/tauri.js';
+	import { api, on, onDragging, zoomInterface } from '#lib/tauri.js';
 	import {
 		app,
 		applyLanguage,
@@ -46,6 +46,15 @@
 	} from '#lib/state.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { installFaultNet } from '#lib/unexpected.js';
+	import {
+		LARGEST_INTERFACE,
+		INTERFACE_SIZES,
+		changeInterfaceSize,
+		followSystemSize,
+		percent,
+		sizeKey,
+		textSize
+	} from '#lib/textSize.svelte.js';
 
 	// Read again when the language changes; the screens below are drawn anew with it.
 	const m = $derived.by(() => (app.locale, messages()));
@@ -70,6 +79,34 @@
 		document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
 	});
 
+	// The interface's size is the webview's zoom, set again at every launch; the text being read
+	// has a size of its own, a factor on `--type-reading` (`textSize.svelte.ts`).
+	followSystemSize();
+	$effect(() => {
+		void zoomInterface(textSize.interface).catch(() => undefined);
+	});
+	$effect(() => {
+		document.documentElement.style.setProperty('--reading-scale', String(textSize.reading));
+	});
+
+	/** Ctrl (⌘) with +, − or 0 sizes the whole interface, once a screen's own use of the key
+	 * (the scan's zoom, on the document) has not taken it; said in a message, as a browser's
+	 * zoom shows its level. */
+	function sizeInterface(e: KeyboardEvent): boolean {
+		const how = sizeKey(e);
+		if (!how) return false;
+		e.preventDefault();
+		const now = changeInterfaceSize(how);
+		const size = now ?? textSize.interface;
+		const shown = percent(size, m.locale.tag);
+		const t = m.textSize;
+		if (now === null && how === 'larger' && size === LARGEST_INTERFACE) toast(t.largest(shown));
+		else if (now === null && how === 'smaller' && size === INTERFACE_SIZES[0])
+			toast(t.smallest(shown));
+		else toast(t.changed(shown));
+		return true;
+	}
+
 	// The job list folds to a rail of icons, leaving the room to the work; remembered on this
 	// computer, and unfolded when storage is unavailable.
 	const SIDEBAR_KEY = 'kalamu.sidebar.collapsed';
@@ -92,7 +129,9 @@
 	// The window's shortcuts. A screen's own come first (the review's are on the document) and
 	// take the key, as a review takes Alt and the arrows to turn its pages.
 	function onKey(e: KeyboardEvent) {
-		if (e.defaultPrevented || shortcutsHeld()) return;
+		if (e.defaultPrevented) return;
+		// The size answers in a dialog too: the text there must be readable as well.
+		if (sizeInterface(e) || shortcutsHeld()) return;
 		if (isBack(e)) {
 			if (typing(e)) return;
 			e.preventDefault();

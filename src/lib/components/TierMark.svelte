@@ -25,4 +25,19 @@
 	rect.on {
 		fill: currentColor;
 	}
+	/* In a contrast theme, the bars not reached are outlined rather than in a grey the theme
+	   repaints, and those reached filled in the text's colour. */
+	@media (forced-colors: active) {
+		.tier {
+			forced-color-adjust: none;
+		}
+		rect {
+			fill: Canvas;
+			stroke: CanvasText;
+			stroke-width: 0.75;
+		}
+		rect.on {
+			fill: CanvasText;
+		}
+	}
 </style>

@@ -189,7 +189,10 @@ package identity changes where data is kept and how the window is drawn.
       the browser, as does the button in Settings › About.
 - [ ] The Buy Me a Coffee link opens `https://buymeacoffee.com/fmadore` in the default browser,
       not in a window of the app.
-- [ ] Light, dark and system themes; Windows text size; keyboard use of New job and the review.
+- [ ] Light, dark and system themes; a contrast theme (Settings › Accessibility › Contrast
+      themes): the differences, chips and current rows keep a mark; Kalamu's text size
+      (Ctrl + and −, Settings › General › Text size) kept after a restart; keyboard use of New job
+      and the review.
 - [ ] Windows App Certification Kit passes on the final packages.
 - [ ] The listing text, screenshots and the published privacy policy match this version.
 

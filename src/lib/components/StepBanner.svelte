@@ -103,8 +103,10 @@
 		border-bottom-color: var(--warn-border);
 		color: var(--warn-text);
 	}
+	/* At least 16rem for the sentence: in a narrow (or zoomed) window the buttons go under it
+	   rather than squeeze it to a column of single words. */
 	p {
-		flex: 1;
+		flex: 1 1 16rem;
 		margin: 0;
 		min-width: 0;
 	}

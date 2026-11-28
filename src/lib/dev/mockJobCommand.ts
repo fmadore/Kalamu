@@ -74,6 +74,9 @@ function toneWav(): ArrayBuffer {
 function wordDiff(left: string, right: string): { kind: string; text: string }[] {
 	const a = left.split(/(\s+)/).filter(Boolean);
 	const b = right.split(/(\s+)/).filter(Boolean);
+	// A text as long as `?long-piece`'s is compared line by line when its lines match up, as the
+	// table of every pair of words would not fit in memory; the engine's diff needs no such help.
+	if (a.length * b.length > 4_000_000) return longDiff(left, right);
 	const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
 	for (let i = a.length - 1; i >= 0; i--)
 		for (let j = b.length - 1; j >= 0; j--)
@@ -93,6 +96,34 @@ function wordDiff(left: string, right: string): { kind: string; text: string }[]
 		else push('removed', a[i++]);
 	}
 	return out;
+}
+
+/** Two long texts compared line by line, or as one changed block between what they share at
+ * either end when their lines do not match up. */
+function longDiff(left: string, right: string): { kind: string; text: string }[] {
+	const a = left.split('\n');
+	const b = right.split('\n');
+	if (a.length === b.length) {
+		return a.flatMap((line, i) => {
+			const spans = line === b[i] ? [{ kind: 'same', text: line }] : wordDiff(line, b[i]);
+			return i < a.length - 1 ? [...spans, { kind: 'same', text: '\n' }] : spans;
+		});
+	}
+	let start = 0;
+	while (start < left.length && left[start] === right[start]) start++;
+	let end = 0;
+	while (
+		end < left.length - start &&
+		end < right.length - start &&
+		left[left.length - 1 - end] === right[right.length - 1 - end]
+	)
+		end++;
+	return [
+		{ kind: 'same', text: left.slice(0, start) },
+		{ kind: 'removed', text: left.slice(start, left.length - end) },
+		{ kind: 'added', text: right.slice(start, right.length - end) },
+		{ kind: 'same', text: left.slice(left.length - end) }
+	].filter((span) => span.text !== '');
 }
 
 /** Keeps a correction on its sample piece, as the store keeps it, so the review shows it again

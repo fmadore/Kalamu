@@ -322,4 +322,14 @@
 		font-size: var(--type-sm);
 		color: var(--text-muted);
 	}
+	/* A contrast theme repaints the grounds: the bar keeps an edge, its progress the text’s colour. */
+	@media (forced-colors: active) {
+		.job-bar {
+			border: 1px solid CanvasText;
+		}
+		.job-bar i {
+			forced-color-adjust: none;
+			background: CanvasText;
+		}
+	}
 </style>

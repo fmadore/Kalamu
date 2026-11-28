@@ -776,6 +776,22 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
 The review opens while a job is still running, so the first pages can be checked before the
 rest of the folder is processed.
 
+**Text size and contrast themes.** Hours of proofreading are what the review is for, so the size
+of what is read is the researcher's. Ctrl (⌘ on a Mac) with + and − sizes the whole interface
+from 80% to 150%, and 0 brings back 100%, from any screen and in a dialog; in the review of a
+scan the scan's zoom keeps these keys. The size is the webview's own zoom, so the layouts step
+through the widths they were drawn for, and they hold from a 640-pixel window at 150%. The text
+being read (the review's text, the correction editor, the passage and region dialogs) has a size
+of its own on top, from 85% to 175%. Both are set in **Settings › General › Text size**, said in
+a message when changed by a key, and remembered on this computer. Until a size is chosen, the
+interface follows the system's text size where the webview reports it
+(`env(preferred-text-scale)`, which Chromium offers), to the nearest size offered. In Windows'
+contrast themes (forced colours) every mark that a colour carried keeps an edge, the theme's
+highlight or the word beside it: the differences, the legend, chips and their dots, progress
+bars, the speakers' tags, the tier marks, and what is current or pressed. Every screen is
+checked by axe in both themes and in forced colours, and at the largest size from the smallest
+window ([decision](decisions/2026-11-28-text-size.md)).
+
 ## Comparison mode
 
 Which model reads a given archive best is an empirical question. Comparison mode runs the same

@@ -103,4 +103,17 @@
 		height: 2px;
 		background: var(--hand);
 	}
+	/* The legend's keys drawn as the marks are in a contrast theme (`MarkedText.svelte`). */
+	@media (forced-colors: active) {
+		.key {
+			forced-color-adjust: none;
+		}
+		.key.marker {
+			background: Highlight;
+			outline: 1px solid CanvasText;
+		}
+		.key.hand {
+			background: CanvasText;
+		}
+	}
 </style>
