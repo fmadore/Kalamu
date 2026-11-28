@@ -403,7 +403,8 @@ pub struct ProvenanceSource {
     pub sha256: String,
     #[ts(type = "number")]
     pub size_bytes: u64,
-    /// A YouTube video's address: what was read, since there is no file to keep.
+    /// A YouTube video's address: what was read, since there is no file to keep; or the IIIF
+    /// manifest a document of pages was fetched from, each page's canvas under `pages`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub url: Option<String>,

@@ -87,9 +87,11 @@ impl Engine {
         if new.sources.is_empty() || new.setups.is_empty() {
             return Err(EngineError::EmptyJob);
         }
-        // A video, or text frozen from a video's transcript, has no folder to write beside.
+        // A video, or text frozen from a video's transcript, has no folder to write beside; nor
+        // have pages fetched from a library, which lie in Kalamu's data folder.
         let online = |s: &SourceFile| {
             s.kind == InputKind::YouTube
+                || s.from_library()
                 || s.derived_from
                     .as_ref()
                     .is_some_and(|d| d.original_path.starts_with("http"))

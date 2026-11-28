@@ -1,0 +1,14 @@
+{
+  "@context": "http://iiif.io/api/presentation/3/context.json",
+  "id": "https://iiif.archive.example.org/iiif/3/missionreports/collection.json",
+  "type": "Collection",
+  "label": {"en": ["Annual reports of a mission station, 1910-1912"], "fr": ["Rapports annuels d'une station missionnaire, 1910-1912"]},
+  "requiredStatement": {"label": {"en": ["Attribution"]}, "value": {"en": ["A university library"]}},
+  "items": [
+    {"id": "https://iiif.archive.example.org/iiif/3/missionreport1910/manifest.json", "type": "Manifest", "label": {"en": ["1910"]}},
+    {"id": "https://iiif.archive.example.org/iiif/3/missionreport1911/manifest.json", "type": "Manifest", "label": {"en": ["1911"]}},
+    {"id": "https://iiif.archive.example.org/iiif/3/missionreport1912/manifest.json", "type": "Manifest", "label": {"en": ["1912"], "fr": ["1912 (fr)"]}},
+    {"id": "https://iiif.archive.example.org/iiif/3/missionreports-maps/collection.json", "type": "Collection", "label": {"en": ["Maps"]}},
+    {"id": "https://iiif.archive.example.org/iiif/3/missionreport1913/manifest.json", "type": "Manifest"}
+  ]
+}

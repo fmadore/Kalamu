@@ -1,0 +1,29 @@
+[package]
+name = "kalamu-iiif"
+description = "A library's IIIF manifest read (Presentation 2 and 3) and a volume's images fetched, politely, into Kalamu's data folder."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+hex.workspace = true
+kalamu-core.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+# `net` for the resolver that keeps requests off this computer and the local network: already
+# built for reqwest.
+tokio = { workspace = true, features = ["net"] }
+tracing.workspace = true
+ts-rs.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+wiremock.workspace = true
+
+[lints]
+workspace = true

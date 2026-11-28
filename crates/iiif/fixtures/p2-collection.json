@@ -1,0 +1,17 @@
+{
+  "@context": "http://iiif.io/api/presentation/2/context.json",
+  "@id": "https://iiif.library.example.org/iiif/collection/journal",
+  "@type": "sc:Collection",
+  "label": "Journal d'une mission, en trois volumes",
+  "attribution": "Bibliothèque exemple",
+  "manifests": [
+    {"@id": "https://iiif.library.example.org/iiif/journal-1/manifest.json", "@type": "sc:Manifest", "label": "Volume 1"},
+    {"@id": "https://iiif.library.example.org/iiif/journal-2/manifest.json", "@type": "sc:Manifest", "label": "Volume 2"}
+  ],
+  "members": [
+    {"@id": "https://iiif.library.example.org/iiif/journal-2/manifest.json", "@type": "sc:Manifest", "label": "Volume 2"},
+    {"@id": "https://iiif.library.example.org/iiif/journal-3/manifest.json", "@type": "sc:Manifest", "label": "Volume 3"},
+    {"@id": "https://iiif.library.example.org/iiif/journal-plates.json", "@type": "sc:Collection", "label": "Planches"},
+    {"@id": "https://iiif.library.example.org/iiif/journal-notes", "@type": "sc:Range", "label": "Not a volume"}
+  ]
+}
