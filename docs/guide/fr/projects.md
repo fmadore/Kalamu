@@ -24,6 +24,15 @@ ont été faites.
 - Ajoutez des fichiers avant de les faire lire (**Ajouter des fichiers**), ou des traitements
   que vous avez déjà lancés (**Ajouter un traitement existant**) : rien n’est payé une seconde
   fois. Vous pouvez aussi faire glisser un traitement terminé de la barre latérale sur un projet.
+- **Ajouter depuis l’adresse d’une bibliothèque** lit un volume numérisé depuis son manifeste
+  IIIF, comme dans [Nouveau traitement](first-job.md), et
+  l’ajoute comme un seul document. La fenêtre propose aussi la description du manifeste (dépôt,
+  cote, auteur ou producteur, date, droits et adresse du manifeste), chaque valeur disant
+  d’où elle vient dans le manifeste : décochez ce que vous ne voulez pas. Les valeurs cochées ne
+  remplissent que les parties de la description du document que vous avez laissées vides. Le
+  téléchargement est permis dans un projet gardé sur cet ordinateur : il n’envoie aucun des
+  documents du projet, et le volume, une fois ajouté, n’est lu que par des moteurs de cet
+  ordinateur.
 - Rangez les documents dans des **collections** ; un même document peut être dans plusieurs. Les
   **étiquettes**, elles, valent pour toutes les collections.
 - **Lancez un traitement sur une sélection** : cochez quelques documents et lancez sur eux une

@@ -293,6 +293,11 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   model runs, the page image it reads, or the text, its instructions and the fields asked for,
   are written there, and removed once it has answered. What a crash or a forced quit left is
   removed when the app next starts.
+- **Pages fetched from a library** (`libraries`): the page images of a volume the user fetched
+  through **Add from a library's address**, one folder per manifest, with `volume.json`
+  recording each page's canvas, the address it was fetched from and its fingerprint, so a
+  fetch stopped goes on where it was. They stay until the user removes them, and are never
+  sent anywhere by this step.
 - **Original files from a project file** (`originals`): when a `.kalamu` file that holds its
   original files is opened, its scans and recordings are copied here, in a folder of the new
   project's own, and its documents and jobs read them there. They are never sent anywhere by
@@ -358,7 +363,8 @@ chosen folder, each with a `provenance.json` that records the model, prompt and 
 for a server of the user's own its name and address, and, for a source that is a document of a
 project, the project's name, the document's title
 and the description of its source the user typed, and whether, and since when, that project
-was kept on this computer.
+was kept on this computer; for pages fetched from a library, the manifest's address and, for
+each page, its canvas and the image address it was fetched from.
 
 ### A project saved to a file
 
@@ -420,6 +426,19 @@ Besides the provider the user chooses, the app connects to:
 - **YouTube**, when a link is added: the app asks YouTube's public oEmbed service for the
   video's title. When the user plays a video in the review, YouTube's privacy-enhanced player
   (`youtube-nocookie.com`) loads inside the app; until then, opening a review contacts no one.
+- **A library's server**, only when the user pastes the address of a IIIF manifest in **Add
+  from a library's address** (New job, or a project) and presses **Read the address**: the app
+  asks that address for the manifest, then, from the addresses the manifest gives, the
+  thumbnails of the pages shown, the image service's description (`info.json`) of the first
+  page, and the pages the user chooses to fetch. Nothing of the user's is sent: no file, no
+  text, no key. The library sees, as when its site is visited, the computer's IP address and
+  which volume and pages are read; the requests name the app (`Kalamu/<version>`) and nothing
+  else. The app asks only `https` addresses on the internet (an `http://` address is asked in
+  `https` instead), never an address on the computer or the local network, whatever the
+  manifest names, and at most three requests at a time. This is allowed in a project kept on
+  this computer, since it sends none of the project's documents. The images are sent to no one
+  but kept as described below, and the image fetched, not its address, is what a model is
+  later sent when the user starts a job on it.
 
 These services receive ordinary request information, such as the computer's IP address. When a
 proxy is set in the system's network settings, connections go through it; Kalamu has no proxy
@@ -501,6 +520,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 November 2026 (a library's address)**: adds reading a volume from a library's IIIF manifest address: what is asked of the library's server and what it learns (the computer's IP address and what is read, nothing of the user's), the addresses the app refuses, the images kept in the data folder (`libraries`) with `volume.json`, and the manifest's address and each page's canvas in `provenance.json`.
 - **28 November 2026 (limits and a lost connection)**: adds the request for a provider's list of models that a job paused for want of a connection sends now and then until the provider answers again (no file or text of the user's), the limit of requests a minute per provider kept in the settings, and the computer kept from sleeping while a job runs.
 - **28 November 2026 (projects kept on this computer)**: adds projects kept on this computer: nothing of such a project is sent to a cloud provider or a server on a network, whatever was confirmed before; the setting and its date are kept in the job database, in `provenance.json` and in a project saved to a file.
 - **28 November 2026**: adds the diagnostics file saved from Settings › About (what it holds, how each log line is cut down, and that the app sends it nowhere), and says what `panic.log` holds and that it is renamed `panic.log.old` past 512 KB.

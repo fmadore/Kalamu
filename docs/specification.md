@@ -75,6 +75,27 @@ poster: YouTube's privacy-enhanced player loads only when the researcher plays, 
 spoken is highlighted and kept in view, and clicking a line plays the video from there. Videos
 whose owner forbids embedding, or an offline PC, get a card that opens the video on YouTube.
 
+**A volume a library serves through IIIF is read from its manifest's address.** New job (for a
+task that reads documents of pages) and a project offer **Add from a library's address**: the
+researcher pastes a IIIF manifest's address (Presentation 2 or 3), and Kalamu lists the
+volume's pages with their labels and thumbnails, or a collection's volumes to choose one. The
+rights the manifest states are shown before anything is fetched, with a sentence saying the
+researcher remains responsible for their use. All the pages or a range are fetched, a few at a
+time, each at about 3,000 pixels on its long side within what the library's image service
+allows, waiting when the server asks and saying plainly when it refuses; more than 300 pages
+are fetched only once confirmed. The images are kept in the data folder (`libraries/`), each
+with its fingerprint, so a fetch stopped or cut by a restart goes on with the pages missing, and
+they make one document of pages in the manifest's order, each page labelled as the library
+labels it, read, cached and resumed as photographs are. Its results go to a chosen folder.
+`provenance.json` records the manifest's address and, for each page, its canvas and the image
+address fetched. In a project, the manifest's description (repository, shelfmark, creator,
+date, rights, its address) is offered for the document's, each value saying where in the
+manifest it came from, and fills only the parts the researcher left empty. Kalamu asks only
+`https` addresses on the internet, never this computer or the local network, whatever the
+manifest names, and sends the image it fetched to the model, never the address
+([decision](decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md),
+[#286](https://github.com/fmadore/Kalamu/issues/286)).
+
 **Line breaks are a choice of the job**, offered in plain words for every text extraction:
 
 - *As on the page*: one line per line in the source, end-of-line hyphens kept. Easiest to check
@@ -1458,7 +1479,12 @@ provider; there is no intermediate server. With a server of the researcher's own
 network, they go directly to the address the researcher gave: Kalamu knows only that address,
 and what the machine there does with the files is under its owner's rules. For a YouTube video only its link is sent, and
 Google reads the video from YouTube; the app also asks YouTube for the video's title when the
-link is added, and loads YouTube's player in the review only when the video is played. API keys
+link is added, and loads YouTube's player in the review only when the video is played. Reading
+a volume from a library's address asks that library's server for the manifest, the thumbnails
+and the pages chosen, and sends nothing of the researcher's: the library sees the computer's
+address and what is read, as when its site is visited; the dialog says so before the first
+request. It is allowed in a project kept on this computer, since it brings a document in and
+sends none out. API keys
 stay in the system's keychain: Credential Manager on Windows, the Keychain on macOS.
 The developer receives no files, keys, results or telemetry. A project saved to a file holds
 the documents' text, the researcher's corrections and, if chosen, the original files, and
