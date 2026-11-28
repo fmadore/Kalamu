@@ -16,6 +16,12 @@ copied all of it, that the key has not been deleted on the provider's site, and 
 account has billing set up (most providers refuse API calls without it, even for cheap
 models).
 
+If Kalamu says that a proxy or a firewall answered in the provider's place, the key was not
+checked: the network you are on stops the request before it reaches the provider. Kalamu goes
+through the proxy your system is set to use; ask the network's administrators to let Kalamu
+reach the provider, or connect through another network. A proxy that asks for a name and
+password cannot be used yet.
+
 ## A job stopped or some pages failed
 
 Open the job: each failed page explains why in plain language. The usual causes are a dropped
@@ -29,6 +35,31 @@ levels tried: choose another model rather than running it again.
 
 A job that was paused, or cut short because the app was closed, is at the foot of the sidebar
 under *To resume*.
+
+## A provider asks Kalamu to slow down
+
+Providers limit how many requests an account may send a minute, and their lower tiers allow
+few. When a provider refuses for that reason, Kalamu waits as long as it asks, and every job
+sending to that provider waits with it, then sends more slowly and speeds up again as answers
+come back. Such a refusal is not counted among a page's tries, so a burst of them no longer
+fails pages that a minute's wait would have read.
+
+If you know your account's limit, set it in **Settings › API keys**: under the provider, open
+*More choices* and fill in *Requests a minute, at most*. It applies at once, to jobs already
+running too, and leaving it empty removes it. It costs nothing and sends nothing.
+
+## The connection dropped during a job
+
+When three requests in a row to a provider cannot connect (the network dropped, the laptop
+slept), Kalamu pauses the job and says so: *Paused by Kalamu*. Nothing is lost: the pages
+being read go back in the queue and nothing is paid twice. The job resumes on its own once the
+provider answers again; to know, Kalamu asks the provider for its list of models, after 15
+seconds and then less often, which is free and carries none of your files. Press **Resume** to
+try at once, or **Pause** to keep it paused until you resume it.
+
+While a job runs, Kalamu keeps the computer from going to sleep (the screen may still turn
+off). A job waiting for a batch in the cheaper mode does not keep it awake: the provider does
+the work, and Kalamu collects the answers when the computer is back.
 
 ## The text is cut off, or lines are missing
 

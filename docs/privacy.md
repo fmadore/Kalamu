@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 26 November 2026. For earlier versions and what changed in each, see
+**Effective date:** 28 November 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -250,8 +250,8 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   model, the prompt and what the request cost, in a folder per project. Nothing else is written
   for them: the answers are kept in the job database.
 - **Settings** (`settings.json`): preferences such as formats, destination, theme, favourite
-  languages, the last folder chosen, and the cloud providers and servers on a network the user
-  agreed to send files to.
+  languages, the last folder chosen, the cloud providers and servers on a network the user
+  agreed to send files to, and any limit of requests a minute set for a provider.
   A settings file the app cannot read is moved aside as `settings.json.bad` (with a number
   when an earlier one is there), never overwritten, and the app says where; it stays until
   the user deletes it.
@@ -354,6 +354,13 @@ for it; removing the server removes its key. It is never written to the job data
 
 Besides the provider the user chooses, the app connects to:
 
+- **The provider of a job paused for want of a connection**, and only it: when requests to it
+  failed in a row because no connection could be made, Kalamu pauses the job and asks the
+  provider for its list of models, with the user's key, now and then until it answers (after
+  15 seconds, then less often, at most every two minutes), to resume the job on its own. The
+  request carries no file and no text of the user's, and providers do not charge for it. It
+  stops when the job resumes, or when the user pauses, cancels or deletes it.
+
 - **A server of the user's own**, at the address the user gave and nowhere else, when the user
   adds or changes it in Settings (to learn what it is, list its models and try those chosen, as
   described above) and when work is sent to it.
@@ -378,7 +385,8 @@ Besides the provider the user chooses, the app connects to:
   (`youtube-nocookie.com`) loads inside the app; until then, opening a review contacts no one.
 
 These services receive ordinary request information, such as the computer's IP address. When a
-proxy is set in the system's network settings, connections go through it.
+proxy is set in the system's network settings, connections go through it; Kalamu has no proxy
+setting of its own, and keeps no proxy name or password.
 
 ## Running in the background
 
@@ -386,6 +394,11 @@ Kalamu does not start with the computer. When the user closes the window or quit
 job, the app asks whether to keep the job running; if so, it stays in the notification area
 (the menu bar on macOS) until the job ends or the user quits. On macOS, closing the window
 leaves the app open in the Dock, as Mac apps do, until the user quits it. Jobs waiting for a provider's batch resume when the app is next opened.
+
+While a job runs, Kalamu asks the system to keep the computer from going to sleep (a power
+request on Windows, a power assertion on macOS, each naming Kalamu); the screen may still turn
+off. It asks nothing while a job only waits for a provider's batch, and lets the computer sleep
+again once no job runs.
 
 ## Support link
 
@@ -451,6 +464,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 November 2026**: adds the request for a provider's list of models that a job paused for want of a connection sends now and then until the provider answers again (no file or text of the user's), the limit of requests a minute per provider kept in the settings, and the computer kept from sleeping while a job runs.
 - **26 November 2026**: adds servers of the user's own (Ollama, or a server that speaks like OpenAI's) added in Settings by their address: what is sent there and to whom, the confirmation asked for an address on a network and not for one on this computer, unencrypted `http://` addresses, the small requests that find a server and try its models (none of them carrying the user's material), keys for such servers in the system's keychain, `servers.json`, and the server's name and address in `provenance.json` and in the logs when it fails.
 - **25 November 2026 (copies of the job database)**: adds the `backups` folder: a daily copy of the job database and one before each update, kept few and skipped when the disk would be left with less than 1 GB free, and a damaged database moved there instead of being left in place.
 - **25 November 2026**: deleting a project opened from a `.kalamu` file now removes the original files copied in for it (`originals`), and the copy of an older project file brought up to date is made in the app's data folder (`project-file-scratch`) instead of the system's temporary folder; what a crash left in either is removed at the next start; and the logs record failures in the interface (the error's name, its message without what it quotes, and its place in Kalamu's code).

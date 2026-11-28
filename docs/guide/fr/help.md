@@ -17,6 +17,12 @@ vérifiez que vous l’avez copiée en entier, qu’elle n’a pas été supprim
 fournisseur, et que la facturation est bien configurée sur le compte (la plupart des
 fournisseurs refusent les appels à l’API sans elle, même pour les modèles bon marché).
 
+Si Kalamu indique qu’un proxy ou un pare-feu a répondu à la place du fournisseur, la clé n’a
+pas été vérifiée : le réseau sur lequel vous êtes arrête la requête avant qu’elle n’atteigne le
+fournisseur. Kalamu passe par le proxy que votre système utilise ; demandez aux administrateurs
+du réseau de laisser Kalamu joindre le fournisseur, ou connectez-vous par un autre réseau. Un
+proxy qui demande un nom et un mot de passe ne peut pas encore être utilisé.
+
 ## Un traitement s’est arrêté, ou des pages ont échoué
 
 Ouvrez le traitement : chaque page en échec explique la raison en langage clair. Les causes
@@ -32,6 +38,36 @@ que de relancer.
 
 Un traitement mis en pause, ou interrompu parce que l’application a été fermée, se trouve en bas
 de la barre latérale, sous *À reprendre*.
+
+## Un fournisseur demande à Kalamu de ralentir
+
+Les fournisseurs limitent le nombre de requêtes qu’un compte peut envoyer par minute, et leurs
+offres d’entrée de gamme en permettent peu. Quand un fournisseur refuse pour cette raison,
+Kalamu attend aussi longtemps qu’il le demande, et tous les traitements qui envoient à ce
+fournisseur attendent avec lui ; puis Kalamu envoie plus lentement, et accélère de nouveau à
+mesure que les réponses reviennent. Un tel refus ne compte pas parmi les essais d’une page :
+une série de refus ne fait plus échouer des pages qu’une minute d’attente aurait lues.
+
+Si vous connaissez la limite de votre compte, indiquez-la dans **Paramètres › Clés d’API** :
+sous le fournisseur, ouvrez *Plus de choix* et remplissez *Requêtes par minute, au plus*. Elle
+s’applique tout de suite, aux traitements en cours aussi, et la laisser vide la retire. Cela ne
+coûte rien et n’envoie rien.
+
+## La connexion a été perdue pendant un traitement
+
+Quand trois requêtes de suite vers un fournisseur ne peuvent pas se connecter (le réseau est
+tombé, l’ordinateur s’est mis en veille), Kalamu met le traitement en pause et l’indique :
+*Mis en pause par Kalamu*. Rien n’est perdu : les pages en cours de lecture retournent dans la
+file, et rien n’est payé deux fois. Le traitement reprend de lui-même dès que le fournisseur
+répond de nouveau ; pour le savoir, Kalamu lui demande la liste de ses modèles, au bout de
+15 secondes puis moins souvent, ce qui est gratuit et n’emporte aucun de vos fichiers. Cliquez
+sur **Reprendre** pour essayer tout de suite, ou sur **Mettre en pause** pour le laisser en pause jusqu’à
+ce que vous le repreniez.
+
+Pendant qu’un traitement tourne, Kalamu empêche l’ordinateur de se mettre en veille (l’écran
+peut tout de même s’éteindre). Un traitement qui attend un lot dans le mode économique ne le
+garde pas éveillé : le fournisseur fait le travail, et Kalamu recueille les réponses quand
+l’ordinateur est de retour.
 
 ## Le texte est coupé, ou des lignes manquent
 
