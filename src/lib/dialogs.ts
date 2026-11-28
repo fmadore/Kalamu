@@ -48,6 +48,13 @@ export async function pickJsonSave(name: string): Promise<string | null> {
 	return save({ defaultPath: `${name}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
 }
 
+/** Where to write the diagnostics file, `name` (with its extension) offered. */
+export async function pickDiagnosticsSave(name: string, fileType: string): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { save } = await import('@tauri-apps/plugin-dialog');
+	return save({ defaultPath: name, filters: [{ name: fileType, extensions: ['zip'] }] });
+}
+
 /** Where to write a table named `name`: an Excel workbook, its CSV twin written beside it. */
 export async function pickTableSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;

@@ -34,6 +34,7 @@ import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
 import { photoCommand, READING_ROOM, READING_ROOM_PHOTOS } from './mockPhotos.js';
 import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
+import { diagnosticsCommand } from './mockDiagnostics.js';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import {
 	keyless,
@@ -124,6 +125,8 @@ export function installMock(): void {
 		const a = (args ?? {}) as Record<string, unknown>;
 		const windowed = windowCommand(cmd, a);
 		if (windowed !== undefined) return windowed;
+		const diagnosed = diagnosticsCommand(cmd, a);
+		if (diagnosed !== undefined) return diagnosed;
 		const database = databaseCommand(cmd, a);
 		if (database !== undefined) return database;
 		const server = serverCommand(cmd, a);

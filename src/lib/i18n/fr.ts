@@ -2986,6 +2986,35 @@ export const fr: Messages = {
 		review: 'Signaler un problème',
 		note: 'Un bogue, une idée, ou un texte choquant écrit par un modèle : dites-le-nous sur GitHub. La page s’ouvre dans votre navigateur ; Kalamu n’envoie rien, ne partagez donc que ce qui peut être rendu public.'
 	},
+	diagnostics: {
+		button: 'Enregistrer un fichier de diagnostic…',
+		title: 'Enregistrer un fichier de diagnostic',
+		lede: 'Un seul fichier zip à joindre à un signalement de bogue, pour qu’on trouve ce qui n’a pas marché. Kalamu ne l’envoie pas : vous choisissez où il est enregistré, et vous pouvez l’ouvrir pour voir ce qu’il contient.',
+		reading: 'Kalamu rassemble ce que le fichier contiendra…',
+		inFile: 'Dans le fichier',
+		parts: {
+			readme: 'Ce qu’est chaque fichier, en anglais',
+			about:
+				'Les versions de Kalamu, du système, de la vue web, de FFmpeg, de llama.cpp et de Tesseract, les modèles hors ligne installés et le processeur graphique trouvé',
+			settings: 'Vos réglages, sans les dossiers que vous avez choisis',
+			log: (day: string) => `Le journal du ${day}`,
+			panic: 'Ce que Kalamu a écrit quand il a planté'
+		},
+		never:
+			'Jamais dans le fichier : vos documents ni aucun texte lu dans ceux-ci, vos consignes et les réponses, vos clés d’API, votre nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde que ses deux dernières parties.',
+		size: (size: string) => `Le fichier pèsera ${size}.`,
+		bytes: (bytes: number) =>
+			bytes < 1e6
+				? `${Math.max(1, Math.round(bytes / 1e3))} Ko`
+				: `${(bytes / 1e6).toFixed(1).replace('.', ',')} Mo`,
+		saveButton: 'Enregistrer…',
+		cancel: 'Annuler',
+		close: 'Fermer',
+		saving: 'Enregistrement du fichier…',
+		saved: (path: string) => `Enregistré dans ${path}. Joignez-le à votre signalement sur GitHub.`,
+		show: { windows: 'Afficher dans l’Explorateur de fichiers', macos: 'Afficher dans le Finder' },
+		fileType: 'Archive zip'
+	},
 	unexpected: {
 		screenTitle: 'Cet écran ne fonctionne plus',
 		screenBody:

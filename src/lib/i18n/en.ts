@@ -2549,6 +2549,35 @@ export const en = {
 		review: 'Report a problem',
 		note: 'A bug, an idea, or offensive output from a model: tell us on GitHub. It opens in your browser; Kalamu sends nothing, so share only what is safe to make public.'
 	},
+	/** Settings › About: one zip of the logs and how Kalamu is set up, to attach to a report
+	 * (#289). Rust decides what goes in; the dialog lists it before saving. */
+	diagnostics: {
+		button: 'Save a diagnostics file…',
+		title: 'Save a diagnostics file',
+		lede: 'One zip file to attach to a bug report, so that what went wrong can be found. Kalamu does not send it: you choose where it is saved, and you can open it to see what it holds.',
+		reading: 'Gathering what the file will hold…',
+		inFile: 'In the file',
+		parts: {
+			readme: 'What each file is, in English',
+			about:
+				'The versions of Kalamu, the system, the webview, FFmpeg, llama.cpp and Tesseract, the offline models installed and the graphics processor found',
+			settings: 'Your settings, without the folders you chose',
+			log: (day: string) => `The log of ${day}`,
+			panic: 'What Kalamu wrote when it crashed'
+		},
+		never:
+			'Never in the file: your documents or any text read from them, your prompts and the answers, your API keys, your user name, or the names and addresses of your own servers. Every path keeps only its last two parts.',
+		size: (size: string) => `The file will take ${size}.`,
+		bytes: (bytes: number) =>
+			bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`,
+		saveButton: 'Save…',
+		cancel: 'Cancel',
+		close: 'Close',
+		saving: 'Saving the file…',
+		saved: (path: string) => `Saved to ${path}. Attach it to your report on GitHub.`,
+		show: { windows: 'Show in File Explorer', macos: 'Show in Finder' },
+		fileType: 'Zip archive'
+	},
 	/** A failure nobody expected: a screen that broke as it was drawn, or an error no code
 	 * caught. Both are written to the log. */
 	unexpected: {

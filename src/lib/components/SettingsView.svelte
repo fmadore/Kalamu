@@ -27,7 +27,9 @@
 		type SettingsTab
 	} from '#lib/state.svelte.js';
 	import DatabaseCopies from './DatabaseCopies.svelte';
+	import DiagnosticsDialog from './DiagnosticsDialog.svelte';
 	import ExternalLink from './ExternalLink.svelte';
+	import Icon from './Icon.svelte';
 	import OfflineModels from './OfflineModels.svelte';
 	import OtherServers from './OtherServers.svelte';
 	import ReportLink from './ReportLink.svelte';
@@ -108,6 +110,8 @@
 	/** Whether the last model list downloaded failed Kalamu's checks and was set aside; said
 	 *  under the date of the list in use until one passes. */
 	let catalogRefused = $state(false);
+	/** Whether Save a diagnostics file… is open (About). */
+	let diagnosticsOpen = $state(false);
 	async function readCatalogRefused() {
 		catalogRefused = await api.catalogRefused().catch(() => false);
 	}
@@ -375,7 +379,17 @@
 							</ExternalLink>{:else}{part.text}{/if}{/each}
 				</p>
 				<p class="muted small">{m.report.note}</p>
-				<div><ReportLink /></div>
+				<!-- The diagnostics file beside it, in every build, the Mac App Store's too: it is
+				     saved where the researcher chooses and sent by nobody. -->
+				<div class="report">
+					<ReportLink />
+					<button class="btn sm" onclick={() => (diagnosticsOpen = true)}>
+						<Icon name="download" size={14} />{m.diagnostics.button}
+					</button>
+				</div>
+				{#if diagnosticsOpen}
+					<DiagnosticsDialog onclose={() => (diagnosticsOpen = false)} />
+				{/if}
 			</section>
 
 			<!-- Last, so it is there for anyone who looks and in the way of nobody. Not in the
@@ -398,6 +412,12 @@
 </div>
 
 <style>
+	/* Report a problem and the diagnostics file beside it, wrapping in a narrow window. */
+	.report {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
 	/* The first launch's welcome: a section like the others, a heading and no box, its two ways
 	   side by side, stacked when the window is narrow. */
 	.welcome {
