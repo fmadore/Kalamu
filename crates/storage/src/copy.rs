@@ -15,7 +15,7 @@ use sha2::{Digest, Sha256};
 
 use crate::plan::{Plan, real};
 use crate::walk::{from_parts, parts, top, walk};
-use crate::{DATABASES, FAILED, MARKER, MOVED_NOTE, MoveError, REQUEST, write_atomic};
+use crate::{DATABASES, FAILED, LOCK, MARKER, MOVED_NOTE, MoveError, REQUEST, write_atomic};
 
 /// Names at the top of the data folder never moved, whatever the shell adds: the logs (on
 /// Windows, inside the data folder; Kalamu writes new ones in the new folder) and working files
@@ -82,7 +82,7 @@ pub(crate) struct Marker {
 pub(crate) fn left_behind(rel: &Path, extra: &[String]) -> bool {
     let top = top(rel);
     let own = rel.components().count() == 1
-        && ([REQUEST, MARKER, FAILED, MOVED_NOTE].contains(&top.as_str())
+        && ([REQUEST, MARKER, FAILED, MOVED_NOTE, LOCK].contains(&top.as_str())
             || top.ends_with(".partial"));
     own || NEVER_MOVED.contains(&top.as_str()) || extra.contains(&top)
 }

@@ -63,6 +63,10 @@ pub const FAILED: &str = "move-failed.json";
 /// Left in the old folder once the switch is done: a few lines for a researcher who opens it.
 pub const MOVED_NOTE: &str = "MOVED.txt";
 
+/// Locked by the running Kalamu in the folder it uses, for as long as it runs, so that a second
+/// launch never switches a folder in use (the shell takes it with the system's file lock).
+pub const LOCK: &str = "kalamu.lock";
+
 /// Why a move could not be made.
 #[derive(Debug, thiserror::Error)]
 pub enum MoveError {

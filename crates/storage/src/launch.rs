@@ -50,7 +50,17 @@ pub(crate) struct Failure {
 /// at `pointer_file` names; and, when a copy waits in that folder, the switch: files changed
 /// since brought in line, the databases copied whole by `databases` and checked, then the
 /// pointer written. The request is forgotten first, so a switch is tried once.
-pub fn at_launch(default: &Path, pointer_file: &Path, databases: &dyn Databases) -> Settled {
+///
+/// `alone` is asked, with the folder in use, only when a copy waits: whether no other Kalamu
+/// uses that folder now (a second launch while one runs, or the one that asked for the restart
+/// not yet gone). When it says no, nothing is switched and the request waits for a later launch:
+/// the running app would go on writing to the old folder after the switch.
+pub fn at_launch(
+    default: &Path,
+    pointer_file: &Path,
+    databases: &dyn Databases,
+    alone: &mut dyn FnMut(&Path) -> bool,
+) -> Settled {
     let (current, previous) = match pointer::read(pointer_file) {
         None => (default.to_path_buf(), None),
         Some(p) if p.folder.join(MARKER).is_file() => (p.folder, p.previous),
@@ -69,6 +79,7 @@ pub fn at_launch(default: &Path, pointer_file: &Path, databases: &dyn Databases)
     };
     let request = match read_request(&current) {
         Ok(None) => return unchanged(Switch::None),
+        Ok(Some(_)) | Err(_) if !alone(&current) => return unchanged(Switch::None),
         Ok(Some(request)) => Ok(request),
         Err(e) => Err(e),
     };

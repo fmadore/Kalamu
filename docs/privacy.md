@@ -391,7 +391,8 @@ in `%LOCALAPPDATA%`, `Kalamu location.json` in `~/Library/Application Support`) 
 folder's path and the old one's, so the app finds it at each start; while a copy waits for the
 restart, the old folder holds `move-at-next-launch.json`, with the path, size, time and SHA-256
 fingerprint of each file copied, and after a move that could not be finished,
-`move-failed.json` says why. Kalamu refuses a folder that a cloud service syncs as far as it can
+`move-failed.json` says why. An empty `kalamu.lock` in the data folder tells a second start
+of the app that one is already running. Kalamu refuses a folder that a cloud service syncs as far as it can
 tell, and the Mac App Store app does not move its data folder.
 
 Uninstalling the Microsoft Store app removes its local data folder, and the file that points

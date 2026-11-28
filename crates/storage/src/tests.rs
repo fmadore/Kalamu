@@ -84,6 +84,7 @@ impl Computer {
         );
         write(&default.join("logs").join("kalamu.log"), b"a log line");
         write(&default.join("listening").join("piece.ogg"), b"sound");
+        write(&default.join(LOCK), b"");
         write(
             &default.join("EBWebView").join("Default").join("Cookies"),
             b"webview",
@@ -111,7 +112,7 @@ impl Computer {
     }
 
     fn launch(&self, databases: &Plain) -> Settled {
-        at_launch(&self.default, &self.pointer, databases)
+        at_launch(&self.default, &self.pointer, databases, &mut |_| true)
     }
 }
 
@@ -233,7 +234,14 @@ fn a_move_is_copied_checked_and_switched_at_the_next_launch() {
     }
     // Left behind: the logs, working files, the window's own data, a database's log (in the
     // copy SQLite made).
-    for rel in ["logs", "listening", "EBWebView", "jobs.sqlite-wal", REQUEST] {
+    for rel in [
+        "logs",
+        "listening",
+        "EBWebView",
+        "jobs.sqlite-wal",
+        REQUEST,
+        LOCK,
+    ] {
         assert!(!to.join(rel).exists(), "{rel}");
     }
     // The old folder is left whole, saying it is no longer used.
@@ -292,6 +300,29 @@ fn a_switch_that_fails_half_way_leaves_the_old_folder_in_use() {
     let next = c.launch(&databases);
     assert_eq!(next.folder, c.default);
     assert_eq!(next.switch, Switch::None);
+}
+
+#[test]
+fn a_second_launch_while_kalamu_runs_switches_nothing() {
+    let c = Computer::new();
+    let plan = plan_to(&c, &c.elsewhere);
+    copied_all(&plan);
+    // Another Kalamu holds the folder in use: the request waits, the old folder stays in use.
+    let mut asked = Vec::new();
+    let settled = at_launch(&c.default, &c.pointer, &Plain::new(), &mut |folder| {
+        asked.push(folder.to_path_buf());
+        false
+    });
+    assert_eq!(asked, vec![c.default.clone()]);
+    assert_eq!(settled.folder, c.default);
+    assert_eq!(settled.switch, Switch::None);
+    assert!(waiting(&c.default).is_some(), "kept for a later launch");
+    assert!(!c.pointer.exists());
+    // Alone at the next launch: the switch is made.
+    assert!(matches!(
+        c.launch(&Plain::new()).switch,
+        Switch::Moved { .. }
+    ));
 }
 
 #[test]

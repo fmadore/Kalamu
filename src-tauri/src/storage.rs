@@ -5,7 +5,7 @@
 //! there. What happened is kept for the logs, once they start, and for Settings.
 
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use kalamu_storage::{Settled, Switch};
 use tauri::utils::config::AppDirectoriesOverride;
@@ -34,6 +34,38 @@ pub struct AtLaunch {
 
 static AT_LAUNCH: OnceLock<AtLaunch> = OnceLock::new();
 
+/// The lock this Kalamu holds on the folder it uses, with that folder.
+static HELD: Mutex<Option<(PathBuf, std::fs::File)>> = Mutex::new(None);
+
+/// How often, and how long apart, the lock is tried before a copy waiting is switched.
+const LOCK_TRIES: u32 = 40;
+const LOCK_WAIT: std::time::Duration = std::time::Duration::from_millis(250);
+
+/// Takes the system's lock on `folder`'s lock file and keeps it, letting go of one held on
+/// another folder; false when another process holds it, or it cannot be made.
+fn hold(folder: &Path) -> bool {
+    let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+    if held.as_ref().is_some_and(|(f, _)| f == folder) {
+        return true;
+    }
+    // At a first launch the folder is not made yet; setup would make it a moment later.
+    let _ = std::fs::create_dir_all(folder);
+    let Ok(file) = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(folder.join(kalamu_storage::LOCK))
+    else {
+        return false;
+    };
+    if file.try_lock().is_err() {
+        return false;
+    }
+    // The old one let go, so the folder left behind can be removed while this Kalamu runs.
+    *held = Some((folder.to_path_buf(), file));
+    true
+}
+
 /// What this launch settled, once [`settle`] has run (not in the test build).
 pub fn at_launch() -> Option<&'static AtLaunch> {
     AT_LAUNCH.get()
@@ -46,7 +78,19 @@ pub fn settle(folders: AppDirectoriesOverride) -> AppDirectoriesOverride {
         return folders;
     };
     let pointer = kalamu_storage::pointer::beside(&usual);
-    let settled = kalamu_storage::at_launch(&usual, &pointer, &SqliteCopies);
+    // A copy waiting is switched only while no other Kalamu holds the folder: the one that
+    // asked for the restart may take a moment to end, so the lock is tried for a few seconds.
+    let settled = kalamu_storage::at_launch(&usual, &pointer, &SqliteCopies, &mut |folder| {
+        (0..LOCK_TRIES).any(|i| {
+            if i > 0 {
+                std::thread::sleep(LOCK_WAIT);
+            }
+            hold(folder)
+        })
+    });
+    // Held for as long as this Kalamu runs, in the folder it uses; a second launch, which the
+    // single-instance plugin ends a moment later, finds it held.
+    hold(&settled.folder);
     if let Switch::Missing { folder } = &settled.switch
         && !crate::start_failure::ask_missing_folder(folder, &usual)
     {
