@@ -83,6 +83,7 @@ fn project(name: &str) -> Project {
         description: "Letters of the mission, 1912–1960".into(),
         archived: true,
         source_defaults: BTreeMap::from([(DescriptionField::Repository, "ANOM".into())]),
+        kept_here: None,
         created_at: Timestamp(1),
         updated_at: Timestamp(1),
     }
@@ -331,6 +332,32 @@ pub(super) fn opened(
     name: &str,
 ) -> Result<ProjectFileOpened, ProjectFileError> {
     store.open_project_file(path, &f.places(name), &|_| {})
+}
+
+#[test]
+fn a_project_kept_on_this_computer_opens_kept() -> Result<(), ProjectFileError> {
+    let f = fixture()?;
+    let mut kept = f.store.project(f.project)?;
+    kept.kept_here = Some(Timestamp(20));
+    f.store.put_project(&kept)?;
+    let path = f.saved(false)?;
+
+    let there = SqliteStore::in_memory()?;
+    let opened = opened(&f, &there, &path, "there")?;
+    let project = there.project(opened.project_id)?;
+    assert_eq!(
+        project.kept_here,
+        Some(Timestamp(20)),
+        "kept since the day it was kept"
+    );
+
+    // One not kept opens not kept.
+    kept.kept_here = None;
+    f.store.put_project(&kept)?;
+    let path = f.saved(false)?;
+    let opened = self::opened(&f, &there, &path, "there")?;
+    assert_eq!(there.project(opened.project_id)?.kept_here, None);
+    Ok(())
 }
 
 #[test]

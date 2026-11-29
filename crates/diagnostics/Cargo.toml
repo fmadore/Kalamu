@@ -1,0 +1,17 @@
+[package]
+name = "kalamu-diagnostics"
+description = "Kalamu's diagnostics file: what it holds, its logs cut down to nothing personal, and its zip."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ts-rs.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

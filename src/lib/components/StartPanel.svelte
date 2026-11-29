@@ -22,6 +22,8 @@
 		starting,
 		canSave,
 		naming = $bindable(),
+		ceiling = $bindable(),
+		analysisAfter = false,
 		onstart,
 		onsave
 	}: {
@@ -44,6 +46,10 @@
 		canSave: boolean;
 		/** The name being typed for a new pipeline, while saving one. */
 		naming: string | null;
+		/** Stop at…, in US dollars as typed: empty for no ceiling. */
+		ceiling: string;
+		/** An analysis follows: each of the two jobs takes the default ceiling instead. */
+		analysisAfter?: boolean;
 		onstart: () => void;
 		/** Saves the form as a pipeline under the name typed. */
 		onsave: () => void;
@@ -85,6 +91,20 @@
 	{/if}
 
 	<div class="go">
+		{#if analysisAfter}
+			<p class="hint">{m.spending.ceilingAnalysis}</p>
+		{:else}
+			<label class="field ceiling">
+				<span>{m.spending.ceiling}</span>
+				<input
+					type="text"
+					inputmode="decimal"
+					bind:value={ceiling}
+					aria-describedby="ceiling-hint"
+				/>
+				<small id="ceiling-hint">{m.spending.ceilingHint}</small>
+			</label>
+		{/if}
 		{#if blocker && !starting}
 			<p class="blocker" id="start-blocker">{blocker}</p>
 		{/if}
@@ -194,6 +214,9 @@
 		font-size: var(--type-xs);
 		color: var(--warn-text);
 	}
+	.ceiling input {
+		max-width: 10rem;
+	}
 	.naming {
 		display: grid;
 		gap: var(--space-2);
@@ -216,7 +239,8 @@
 			box-shadow: 0 -10px 24px -18px rgba(23, 22, 18, 0.35);
 		}
 		.summary .rows,
-		.summary .hint {
+		.summary .hint,
+		.summary .ceiling small {
 			display: none;
 		}
 		.total {

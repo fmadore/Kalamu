@@ -36,12 +36,15 @@ You do not need Python, the command line, or a Kalamu account.
 ## Install
 
 **Windows.** Install Kalamu from the
-[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H), which keeps it up to date.
-Or download the installer from the
+[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H), which signs it and keeps it up
+to date. From a terminal, `winget install 9MXT5555BZ1H -s msstore` installs the same copy.
+
+If your computer cannot use the Store, download the installer from the
 [releases page](https://github.com/fmadore/Kalamu/releases): `Kalamu_<version>_x64-setup.exe`
 for Intel and AMD PCs, `Kalamu_<version>_arm64-setup.exe` for Snapdragon laptops. These two are
-not signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run
-anyway**.
+not signed yet, so check the file first, as the release's notes explain under *Checking a
+download*: its SHA-256 must match its line in `SHA256SUMS`. Windows SmartScreen then warns the
+first time: choose **More info**, then **Run anyway**.
 
 **macOS.** Download `Kalamu_<version>_aarch64.dmg` from the
 [releases page](https://github.com/fmadore/Kalamu/releases), open it and drag Kalamu to
@@ -93,7 +96,7 @@ The sidebar on the left holds everything:
 | **Workflows** | Several steps run one after another: read the text, check it, then analyse it. |
 | **Jobs** | Every job you ran, to search, sort, rename or delete. |
 | **Prompts** | The instructions models are given: the ones Kalamu ships and your own. |
-| **Settings** | API keys, offline models, other servers, language and theme. |
+| **Settings** | API keys, offline models, other servers, language, theme and text size. |
 | **Glossary** | Plain explanations of the words these tools use, from OCR to hallucination. |
 
 Under these, the sidebar lists your jobs: running, unfinished, waiting for you to check, and

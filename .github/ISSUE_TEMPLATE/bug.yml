@@ -1,5 +1,5 @@
 name: Report a bug
-description: Something in Kalamu does not work as it should.
+description: Something in Kalamu does not work as it should, on Windows or on a Mac.
 title: "[Bug] "
 labels: ["bug"]
 body:
@@ -19,8 +19,42 @@ body:
     attributes:
       label: Kalamu version
       description: Settings › About.
-  - type: input
-    id: windows
+      placeholder: "1.12.0"
+  - type: dropdown
+    id: system
     attributes:
-      label: Windows version and PC
-      placeholder: Windows 11 24H2, ARM64
+      label: System
+      description: The computer Kalamu runs on. On Windows, Settings › System › About says x64 or ARM64 under "System type".
+      options:
+        - Windows x64
+        - Windows ARM64
+        - macOS (Apple Silicon)
+    validations:
+      required: true
+  - type: input
+    id: system-version
+    attributes:
+      label: System version
+      description: Optional. On Windows, Settings › System › About; on a Mac, Apple menu › About This Mac.
+      placeholder: Windows 11 24H2, or macOS 15.2
+  - type: dropdown
+    id: copy
+    attributes:
+      label: Where your copy came from
+      options:
+        - Microsoft Store
+        - Installer from GitHub (Windows)
+        - Mac App Store
+        - Disk image from GitHub (Mac)
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics file
+      description: >-
+        In Kalamu, Settings › About › Save a diagnostics file… saves one zip with the last days'
+        logs and how Kalamu is set up, with no document text, no key and no user name. Drag it
+        here to attach it. Kalamu does not send it: you choose whether to attach it.
+      placeholder: Drag the zip here, or say why you cannot.

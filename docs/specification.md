@@ -75,6 +75,27 @@ poster: YouTube's privacy-enhanced player loads only when the researcher plays, 
 spoken is highlighted and kept in view, and clicking a line plays the video from there. Videos
 whose owner forbids embedding, or an offline PC, get a card that opens the video on YouTube.
 
+**A volume a library serves through IIIF is read from its manifest's address.** New job (for a
+task that reads documents of pages) and a project offer **Add from a library's address**: the
+researcher pastes a IIIF manifest's address (Presentation 2 or 3), and Kalamu lists the
+volume's pages with their labels and thumbnails, or a collection's volumes to choose one. The
+rights the manifest states are shown before anything is fetched, with a sentence saying the
+researcher remains responsible for their use. All the pages or a range are fetched, a few at a
+time, each at about 3,000 pixels on its long side within what the library's image service
+allows, waiting when the server asks and saying plainly when it refuses; more than 300 pages
+are fetched only once confirmed. The images are kept in the data folder (`libraries/`), each
+with its fingerprint, so a fetch stopped or cut by a restart goes on with the pages missing, and
+they make one document of pages in the manifest's order, each page labelled as the library
+labels it, read, cached and resumed as photographs are. Its results go to a chosen folder.
+`provenance.json` records the manifest's address and, for each page, its canvas and the image
+address fetched. In a project, the manifest's description (repository, shelfmark, creator,
+date, rights, its address) is offered for the document's, each value saying where in the
+manifest it came from, and fills only the parts the researcher left empty. Kalamu asks only
+`https` addresses on the internet, never this computer or the local network, whatever the
+manifest names, and sends the image it fetched to the model, never the address
+([decision](decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md),
+[#286](https://github.com/fmadore/Kalamu/issues/286)).
+
 **Line breaks are a choice of the job**, offered in plain words for every text extraction:
 
 - *As on the page*: one line per line in the source, end-of-line hyphens kept. Easiest to check
@@ -371,6 +392,24 @@ once, not in a batch, since a batch's answers are not checked line by line.
 - **Estimated cost before starting**, from file length and the provider's published prices; a
   server of the researcher's own has a price only where the researcher gave its model one, and
   its jobs otherwise read as not priced.
+- **A ceiling, and a stop past the estimate.** *Stop at (USD)*, under the estimate at Start,
+  filled with the default from Settings › Spending, empty for none; a job started any other way
+  (a workflow's steps, the rest of a sample) takes the default. Once the job's cost over all its
+  runs reaches it, nothing more is sent nor opened: the job pauses as a pause does, the calls
+  already sent stored and paid, a batch already sent paid when it comes back. Its page says why
+  and resumes it with a higher ceiling or none. A job whose cost passes its estimate by half as
+  much again, and at least ten cents more, pauses too, and Resume lets it go on without pausing
+  for it again (on by default, in Settings › Spending). The ceiling, the estimate and why the job
+  waits are kept in the job database, so a job resumed after a restart never runs past either
+  ([decision](decisions/2026-11-28-spending.md)).
+- **What was spent, month by month.** Every paid call or batch answer is a line of a ledger in
+  the job database: its date, provider, model, job and project, tokens and the price applied,
+  kept after the job or project is deleted and never following a later price list. Settings ›
+  Spending shows it by month, provider and project for a year or every year, what had no price
+  (an engine inside Kalamu, a server of the researcher's own given none) counted apart, and
+  exports the year's lines as an Excel workbook with a CSV file beside it. What was spent before
+  the ledger was counted at the update from the jobs and projects still held. An answer from the
+  cache costs nothing and is not a line. Prices stay in US dollars, as the providers set them.
 - **Faster or cheaper.** A job runs at once, page by page, or, for large collections, through
   the provider's batch service at about half the price, with answers within a day. Both costs
   are shown before starting; offline models and those without a batch service run at once
@@ -479,8 +518,42 @@ paying twice.
   meanwhile, is finished at the next launch. A deleting that fails never touches the job: it
   is tried again at later launches, five times, then left and recorded as left
   ([decision](decisions/2026-11-15-records-regions-batch-files.md)).
-- **Failures are retried, then reported.** Rate limits, network errors and answers that break
-  an analysis's fields are retried with increasing delays; an answer refused for breaking its
+- **A provider's limits hold for all its calls.** Everything sent to one provider (every
+  job's pieces, a passage asked about or a region read again from the review, the search by
+  meaning's calls) goes at one pace. A wait the provider states holds all of them, not only
+  the call refused; a refusal for the rate or an overload widens the spacing between calls,
+  and each call that passes narrows it again. A refusal for the rate is waited out without
+  counting as an attempt, for up to a quarter of an hour per piece. A limit of requests a
+  minute can be set for each cloud provider in Settings › API keys › *More choices*, for an
+  account whose tier allows few. A server of the researcher's own is one provider per server.
+  Batches are not paced: their limits are the batch service's own
+  ([decision](decisions/2026-11-28-a-providers-limits-and-a-lost-connection.md)).
+- **A lost connection pauses the job.** A call that could not connect never reached the
+  provider and was not billed: it is tried again without counting as an attempt. Three in a
+  row to one provider pause the job, its pieces in flight back to pending, and the job says
+  why ("Paused by Kalamu"). It resumes on its own once a request to the provider passes again
+  (another call's, or a request for the list of models, asked after 15 seconds, then less
+  often, at most every two minutes), or when the researcher resumes it; pausing it keeps it
+  paused. A job waiting for a batch is not paused: a poll that cannot connect is asked again
+  and never counts towards giving the batch up. A connection gone silent mid-call is found by
+  TCP keep-alive within about a minute, while a slow model may think for minutes. While a job
+  runs at once, the computer is kept from sleeping (a power request on Windows, an assertion
+  on a Mac); a job waiting for a batch keeps nothing awake.
+- **A proxy's answer is the proxy's.** A refusal from a proxy or a firewall in the provider's
+  place (a 407, headers that name a proxy, or a 401 or 403 written as a web page for a
+  provider that answers in JSON, or a proxy's tunnel that would not open) is said to be the
+  proxy's and names the provider not reached; it stops the job as a refused key does, but is
+  not called one. The system's proxy is followed; no proxy is set in Kalamu yet.
+- **A full disk pauses the job.** Before a job starts, the disk of the data folder must keep
+  1 GB free and each disk the job writes its files to 256 MB; short of that, the job is paused
+  before anything is sent, saying how much is free. A write that fails for want of space while
+  it runs (the job database, a result file, a frozen text) is told by the error's kind, never
+  its words, and pauses the job the same way, with the calls in flight finished and kept first;
+  Start goes on once space is freed. Wherever else a full disk is met (an export, a project
+  file, the search's index), it gets the same one plain message
+  ([decision](decisions/2026-11-28-storage.md)).
+- **Failures are retried, then reported.** Network errors and answers that break an
+  analysis's fields are retried with increasing delays; an answer refused for breaking its
   fields was billed all the same, so it counts in the job's cost and `provenance.json` lists
   it apart. A piece that still fails is marked
   as failed with a readable reason, the rest of the queue continues, and failed pieces can be
@@ -702,7 +775,15 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   open GitHub's choice of issue forms in the browser: a bug or feedback first, and output that
   is offensive or harmful, which Microsoft Store policy 11.16 asks apps to let users flag. A
   misreading is corrected in the review, not reported. The app sends nothing itself, and the
-  forms warn not to paste confidential material.
+  forms warn not to paste confidential material. Beside the button, **Save a diagnostics
+  file…** writes one zip where the researcher chooses, to attach to a report: the last seven
+  daily logs, `panic.log`, the versions (app, system, webview, FFmpeg, llama.cpp, Tesseract),
+  where the copy came from, the offline models installed and the graphics processor found, and
+  the settings without the folders chosen. Every line is cut down first (paths to their last two
+  parts with the user's folder named `(user)`, keys, quoted passages and text fields, local and
+  own servers' addresses, the user name), and the dialog lists what the file holds before it is
+  saved ([decision](decisions/2026-11-28-diagnostics-file.md)). The bug form asks for the
+  system (Windows x64, Windows ARM64, macOS), where the copy came from, and the file.
 - **Mark as reviewed** (Ctrl Enter), so long jobs can be checked in several sittings and
   progress shows what has been verified, not only what has been processed.
 - **Error rates after review.** Every page or part the researcher corrected, or marked as
@@ -741,6 +822,22 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
 
 The review opens while a job is still running, so the first pages can be checked before the
 rest of the folder is processed.
+
+**Text size and contrast themes.** Hours of proofreading are what the review is for, so the size
+of what is read is the researcher's. Ctrl (⌘ on a Mac) with + and − sizes the whole interface
+from 80% to 150%, and 0 brings back 100%, from any screen and in a dialog; in the review of a
+scan the scan's zoom keeps these keys. The size is the webview's own zoom, so the layouts step
+through the widths they were drawn for, and they hold from a 640-pixel window at 150%. The text
+being read (the review's text, the correction editor, the passage and region dialogs) has a size
+of its own on top, from 85% to 175%. Both are set in **Settings › General › Text size**, said in
+a message when changed by a key, and remembered on this computer. Until a size is chosen, the
+interface follows the system's text size where the webview reports it
+(`env(preferred-text-scale)`, which Chromium offers), to the nearest size offered. In Windows'
+contrast themes (forced colours) every mark that a colour carried keeps an edge, the theme's
+highlight or the word beside it: the differences, the legend, chips and their dots, progress
+bars, the speakers' tags, the tier marks, and what is current or pressed. Every screen is
+checked by axe in both themes and in forced colours, and at the largest size from the smallest
+window ([decision](decisions/2026-11-28-text-size.md)).
 
 ## Comparison mode
 
@@ -945,6 +1042,27 @@ analysed, compared. A **project** keeps it together
   document of another project names one ([#274](https://github.com/fmadore/Kalamu/issues/274));
   deleting a job unties it from its documents, which stay. A file moved since
   it was added is marked missing, its results kept. A project can be archived and restored.
+- **Kept on this computer**
+  ([decision](decisions/2026-11-28-a-project-kept-on-this-computer.md), [#282](https://github.com/fmadore/Kalamu/issues/282)),
+  for material promised confidentiality. *Keep on this computer* in a project's header takes
+  effect at once; a notice under its title says since when and what it means, and its card in
+  the list of projects reads *On this computer only*. From then on its documents are read only
+  by engines on this computer: Tesseract, Whisper, the vision and language models Kalamu
+  downloads, and a server of the researcher's own at an address on this computer. A company's
+  service and a server elsewhere on the network, a university's included, are refused. New job
+  opened from the project, the screening dialog, the dictionary's proposals and the search by
+  meaning offer nothing else; whatever is offered, the engine and the shell refuse, in a
+  sentence naming the project and the provider, every job created, started, resumed or retried,
+  every workflow run started or step approved, every dictionary proposal, passage or region
+  asked, every preparation or question of the search by meaning, and every sample's next step
+  that would send a kept project's document elsewhere. A document is told by its link to the
+  project, by its bytes (the same file wherever it lies, however the job was made), and through
+  every text frozen from its results; a job of a kept and an open project's documents is
+  refused. A job linked to a kept project after it was made can no longer send; what was read
+  before the lock stays. *Lift the lock* asks first and says what it means. The lock is
+  recorded in each document's `provenance.json` (`kept_here`, since when) and in a saved
+  project file, which opens kept. A YouTube link in a kept project cannot be read, since only
+  Gemini reads one; the model list's refresh sends nothing of a project and is unchanged.
 - **Saved as one file, opened on another computer**
   ([decision](decisions/2026-11-20-project-file.md), [#213](https://github.com/fmadore/Kalamu/issues/213)),
   for a new computer, a colleague who shares the review, or a copy kept safe. *Save to a
@@ -1403,11 +1521,18 @@ provider; there is no intermediate server. With a server of the researcher's own
 network, they go directly to the address the researcher gave: Kalamu knows only that address,
 and what the machine there does with the files is under its owner's rules. For a YouTube video only its link is sent, and
 Google reads the video from YouTube; the app also asks YouTube for the video's title when the
-link is added, and loads YouTube's player in the review only when the video is played. API keys
+link is added, and loads YouTube's player in the review only when the video is played. Reading
+a volume from a library's address asks that library's server for the manifest, the thumbnails
+and the pages chosen, and sends nothing of the researcher's: the library sees the computer's
+address and what is read, as when its site is visited; the dialog says so before the first
+request. It is allowed in a project kept on this computer, since it brings a document in and
+sends none out. API keys
 stay in the system's keychain: Credential Manager on Windows, the Keychain on macOS.
 The developer receives no files, keys, results or telemetry. A project saved to a file holds
 the documents' text, the researcher's corrections and, if chosen, the original files, and
-never a key: it leaves the computer only when the researcher moves or sends it.
+never a key: it leaves the computer only when the researcher moves or sends it. The record of
+spending (Settings › Spending) stays on the computer: it is sent nowhere and never written into
+a project file.
 
 Before the first job, workflow run or dictionary proposal sent to a cloud provider, the app asks
 once for that provider: it names it, says what is sent (the pages, recordings or text, with any
@@ -1424,6 +1549,38 @@ about as a new one is. Offline
 engines, and servers at an address of this computer, are never asked about. Apple's Guideline 5.1.2(i) asks for this in
 the Mac App Store; it applies on Windows too
 ([decision](decisions/2026-11-04-ai-consent.md)).
+
+A project **kept on this computer** sends nothing of its documents to a cloud provider or to a
+server on the network, consent given or not: the engine and the shell refuse such work wherever
+it is made ([Projects](#projects)).
+
+**What is kept, and where.** Everything Kalamu keeps is in its data folder on the computer.
+Settings › General › *Storage* shows the folder, with a button to open it in File Explorer or
+Finder, and what each part takes (offline models, original files from project files, the job
+database, frozen texts, the search's index and vectors, safety copies, logs, working copies),
+measured from the folders' listings off the window's thread, with what clearing each costs:
+downloading a model again is free, embedding a project's text again is paid. The copies for
+listening can be cleared there. Deleted text is overwritten in the job database, the search
+index and the vectors as it is deleted (SQLite's `secure_delete`), so it is not left in the
+file's free pages; it stays in the safety copies until they are replaced, three days of
+launches for the daily ones. Deleting a job deletes its corrections; the answers it was given
+stay in the store for later jobs until *Clear unused results* removes them.
+
+**Moving the data folder.** *Move…*, under *Storage*, copies the data folder to another folder
+(a larger disk, an encrypted one), reads each file back and compares its size and SHA-256
+fingerprint, and leaves a request for the next launch. At the next launch, before anything
+opens a file, what changed since is brought in line, the databases are copied whole by SQLite
+(`VACUUM INTO`, never byte by byte while open) and checked, and only then is a pointer to the
+new folder written, atomically, beside the usual folder; the old folder is left as it was until
+the researcher removes it. A move cut short at any step leaves the old folder in use. A
+destination inside the data folder, holding it, in a folder a cloud service syncs (the job
+database would be damaged by a sync mid-write), not empty, or without room for the copy and
+1 GB more is refused; the Desktop and Documents on a Mac, which iCloud may sync, are warned
+about. The logs, working copies and WebView2's own data stay behind. In the Microsoft Store's
+package a destination inside AppData, which the package redirects, is refused; the Mac App
+Store's build does not move its data folder, which the sandbox keeps in its container, and says
+so. A moved folder not found at launch (a disk not connected) is asked about: the usual folder
+for this launch, or quit ([decision](decisions/2026-11-28-storage.md)).
 
 Sending research material to an AI provider, or to a server someone else runs, is still a
 transfer of data to a third party.
@@ -1523,8 +1680,11 @@ signed, install without a security warning and update themselves, which matters 
 who are not comfortable installing software. The MSIX package (x64 and ARM64 in one bundle)
 carries FFmpeg and every licence, declares network access and no microphone, and keeps keys in
 Credential Manager; the privacy policy is published with the listing, and every installation
-lists its third-party components with their licences. Unsigned installers are also attached to
-GitHub releases. The submission, the policies it must meet, the package and the listing text are
+lists its third-party components with their licences. winget's `msstore` source installs the same
+copy (`winget install 9MXT5555BZ1H -s msstore`). Installers are also attached to GitHub releases,
+for PCs that cannot use the Store, with the checksums and build attestation that let a researcher
+check them; they are unsigned until a certificate of the project's own exists, and the Store comes
+first until then ([decision](decisions/2026-11-28-windows-signing.md)). The submission, the policies it must meet, the package and the listing text are
 in [microsoft-store.md](microsoft-store.md), [packaging-msix.md](packaging-msix.md),
 [store-listing.md](store-listing.md) and [privacy.md](privacy.md).
 

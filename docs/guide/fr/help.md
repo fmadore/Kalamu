@@ -17,6 +17,12 @@ vérifiez que vous l’avez copiée en entier, qu’elle n’a pas été supprim
 fournisseur, et que la facturation est bien configurée sur le compte (la plupart des
 fournisseurs refusent les appels à l’API sans elle, même pour les modèles bon marché).
 
+Si Kalamu indique qu’un proxy ou un pare-feu a répondu à la place du fournisseur, la clé n’a
+pas été vérifiée : le réseau sur lequel vous êtes arrête la requête avant qu’elle n’atteigne le
+fournisseur. Kalamu passe par le proxy que votre système utilise ; demandez aux administrateurs
+du réseau de laisser Kalamu joindre le fournisseur, ou connectez-vous par un autre réseau. Un
+proxy qui demande un nom et un mot de passe ne peut pas encore être utilisé.
+
 ## Un traitement s’est arrêté, ou des pages ont échoué
 
 Ouvrez le traitement : chaque page en échec explique la raison en langage clair. Les causes
@@ -32,6 +38,36 @@ que de relancer.
 
 Un traitement mis en pause, ou interrompu parce que l’application a été fermée, se trouve en bas
 de la barre latérale, sous *À reprendre*.
+
+## Un fournisseur demande à Kalamu de ralentir
+
+Les fournisseurs limitent le nombre de requêtes qu’un compte peut envoyer par minute, et leurs
+offres d’entrée de gamme en permettent peu. Quand un fournisseur refuse pour cette raison,
+Kalamu attend aussi longtemps qu’il le demande, et tous les traitements qui envoient à ce
+fournisseur attendent avec lui ; puis Kalamu envoie plus lentement, et accélère de nouveau à
+mesure que les réponses reviennent. Un tel refus ne compte pas parmi les essais d’une page :
+une série de refus ne fait plus échouer des pages qu’une minute d’attente aurait lues.
+
+Si vous connaissez la limite de votre compte, indiquez-la dans **Paramètres › Clés d’API** :
+sous le fournisseur, ouvrez *Plus de choix* et remplissez *Requêtes par minute, au plus*. Elle
+s’applique tout de suite, aux traitements en cours aussi, et la laisser vide la retire. Cela ne
+coûte rien et n’envoie rien.
+
+## La connexion a été perdue pendant un traitement
+
+Quand trois requêtes de suite vers un fournisseur ne peuvent pas se connecter (le réseau est
+tombé, l’ordinateur s’est mis en veille), Kalamu met le traitement en pause et l’indique :
+*Mis en pause par Kalamu*. Rien n’est perdu : les pages en cours de lecture retournent dans la
+file, et rien n’est payé deux fois. Le traitement reprend de lui-même dès que le fournisseur
+répond de nouveau ; pour le savoir, Kalamu lui demande la liste de ses modèles, au bout de
+15 secondes puis moins souvent, ce qui est gratuit et n’emporte aucun de vos fichiers. Cliquez
+sur **Reprendre** pour essayer tout de suite, ou sur **Mettre en pause** pour le laisser en pause jusqu’à
+ce que vous le repreniez.
+
+Pendant qu’un traitement tourne, Kalamu empêche l’ordinateur de se mettre en veille (l’écran
+peut tout de même s’éteindre). Un traitement qui attend un lot dans le mode économique ne le
+garde pas éveillé : le fournisseur fait le travail, et Kalamu recueille les réponses quand
+l’ordinateur est de retour.
 
 ## Le texte est coupé, ou des lignes manquent
 
@@ -70,8 +106,64 @@ longues réponses peuvent encore coûter plus que les moyennes de l’estimation
 ## Où sont mes résultats ?
 
 Sur votre ordinateur, dans le dossier de données de Kalamu, jusqu’à ce que vous supprimiez le
-traitement. Supprimer un traitement supprime ses résultats ; vos fichiers d’origine ne sont
-jamais touchés. Pour garder ou partager des résultats, exportez-les.
+traitement. Supprimer un traitement supprime ses corrections et sa place dans vos projets ; les
+réponses des modèles restent dans la réserve de Kalamu, pour que les mêmes pages ne soient
+jamais payées deux fois, jusqu’à ce que **Supprimer les résultats inutilisés** (Paramètres ›
+Général) les retire. Vos fichiers d’origine ne sont jamais touchés. Pour garder ou partager des
+résultats, exportez-les.
+
+Ce qui est supprimé est effacé des fichiers de Kalamu au fur et à mesure, et non laissé dans
+leur espace libre. Il reste dans les [copies de sécurité](#les-copies-de-sécurité-de-votre-travail)
+jusqu’à ce qu’elles soient remplacées, après trois jours où vous ouvrez Kalamu.
+
+## Ce que Kalamu garde, et la place que cela prend
+
+**Paramètres › Général › Stockage** montre le dossier des données de Kalamu, avec **Afficher
+dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac), et ce que prend
+chaque partie : modèles hors ligne, fichiers originaux des fichiers de projet, traitements,
+réponses et corrections, textes figés, index de la recherche et vecteurs, copies de sécurité,
+journaux et copies de travail. Sous chacune, une ligne dit ce que coûte de la vider et où cela
+se fait : supprimer un modèle hors ligne se défait gratuitement en le téléchargeant de nouveau,
+alors que les vecteurs de la recherche par le sens ne se refont qu’en payant de nouveau leur
+calcul. **Vider les copies pour l’écoute** libère les copies d’enregistrements converties pour
+le lecteur de la relecture ; elles sont refaites, sur votre ordinateur, à la lecture. La mesure
+n’envoie rien.
+
+## Déplacer les données de Kalamu sur un autre disque
+
+Quand le disque du système est petit, ou que vous voulez vos données sur un disque chiffré,
+utilisez **Déplacer…** dans **Paramètres › Général › Stockage**. Choisissez un dossier : Kalamu
+dit combien il va copier et la place libre sur ce disque, puis copie tout et relit chaque
+fichier pour le vérifier. Vous pouvez continuer à travailler pendant ce temps, ou appuyer sur
+**Arrêter**. Une fois la copie vérifiée, **Redémarrer maintenant** (ou la prochaine ouverture de
+Kalamu) passe au nouveau dossier : Kalamu y apporte ce qui a changé depuis la copie, copie la
+base de données entière et la vérifie, et seulement alors utilise le nouveau dossier. Si quoi
+que ce soit échoue en route, Kalamu continue avec l’ancien dossier et le dit. **Annuler le
+déplacement** oublie une copie qui attend le redémarrage et la supprime.
+
+L’ancien dossier reste tel quel, avec un court `MOVED.txt`, jusqu’à ce que vous le supprimiez.
+Vos journaux et les copies pour l’écoute ne sont pas copiés. Le déplacement attend qu’aucun
+traitement ne soit en cours.
+
+Kalamu refuse un dossier que OneDrive, Dropbox, Google Drive, iCloud Drive ou un autre service
+synchronise, pour autant qu’il puisse le savoir : un service qui copie la base de données
+pendant que Kalamu y écrit peut l’endommager. Sur un Mac, il prévient pour le Bureau et les
+Documents, qu’iCloud synchronise peut-être. Si le dossier déplacé est sur un disque qui n’est
+pas branché à l’ouverture de Kalamu, Kalamu demande s’il faut **Utiliser le dossier de cet
+ordinateur** pour cette fois ou **Quitter**, pour brancher d’abord le disque. Le Kalamu du Mac
+App Store ne peut pas déplacer son dossier des données, que macOS garde pour lui ; la copie
+installée depuis l’image disque le peut.
+
+## Le disque est plein
+
+Avant qu’un traitement démarre, Kalamu vérifie que le disque de ses données a au moins 1 Go
+libre, et le disque où les résultats sont écrits au moins 256 Mo. Sinon, ou si le disque se
+remplit pendant le traitement, Kalamu met le traitement en pause et le dit : *Mis en pause par
+Kalamu*, avec le disque plein. Les pages déjà lues sont gardées. Libérez de la place
+(Paramètres › Général › Stockage montre ce que Kalamu garde), puis appuyez sur **Reprendre**.
+Une page dont la réponse est arrivée au moment où le disque s’est rempli est redemandée, et de
+nouveau payée. Ailleurs (un export, un projet enregistré dans un fichier), un disque plein
+donne le même message : libérez de la place et réessayez.
 
 ## Les copies de sécurité de votre travail
 
@@ -113,7 +205,26 @@ arrière**, ou choisissez un autre écran dans la barre latérale ; si un écra
 toujours pas, cliquez sur **Recharger la fenêtre**. Kalamu note ce qui s’est passé dans son
 journal, sans rien du texte de vos documents : le dossier `logs` du dossier de données
 qu’indiquent les Paramètres sous Windows, et `~/Library/Logs/Kalamu` sur un Mac. Joignez le
-fichier de ce jour-là quand vous signalez le problème.
+fichier de diagnostic quand vous signalez le problème.
+
+## Signaler un problème
+
+Paramètres › À propos propose **Signaler un problème**, qui ouvre les formulaires de GitHub
+dans votre navigateur, et à côté **Enregistrer un fichier de diagnostic…**. Ce bouton
+rassemble dans un seul fichier zip ce qui aide à trouver un bogue : les journaux des sept
+derniers jours, ce que Kalamu a écrit s’il a planté (`panic.log`), les versions de Kalamu, de
+votre système, de la vue web, de FFmpeg, de llama.cpp et de Tesseract, les modèles hors ligne
+installés et le processeur graphique trouvé, et vos réglages. Avant l’enregistrement, la
+fenêtre liste chaque fichier qu’il contient et sa taille, et dit ce qui n’y est jamais : vos
+documents ni aucun texte lu dans ceux-ci, vos consignes et les réponses, vos clés d’API, votre
+nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde que
+ses deux dernières parties : un dossier à votre nom n’y apparaît pas.
+
+Cliquez sur **Enregistrer…**, choisissez où va le fichier, puis joignez-le à votre signalement
+sur GitHub : le formulaire de bogue le demande, avec votre système (Windows x64, Windows ARM64
+ou macOS) et la provenance de votre copie. Kalamu n’envoie rien lui-même, et enregistrer le
+fichier ne coûte rien. Vous pouvez ouvrir le zip pour voir ce qu’il contient avant de le
+joindre.
 
 ## Questions
 

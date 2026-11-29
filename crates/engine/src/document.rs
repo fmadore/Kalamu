@@ -308,7 +308,9 @@ impl Engine {
                 file_name: source.file_name.clone(),
                 sha256: source.sha256.clone(),
                 size_bytes: source.size_bytes,
-                url: online.then(|| source.path.clone()),
+                url: online
+                    .then(|| source.path.clone())
+                    .or_else(|| source.library_manifest().map(str::to_string)),
                 title: source.title.clone(),
                 read_at: first_read.filter(|_| online),
                 derived_from: self.snapshot_of(&source).map(|s| ProvenanceDerived {

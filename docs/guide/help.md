@@ -16,6 +16,12 @@ copied all of it, that the key has not been deleted on the provider's site, and 
 account has billing set up (most providers refuse API calls without it, even for cheap
 models).
 
+If Kalamu says that a proxy or a firewall answered in the provider's place, the key was not
+checked: the network you are on stops the request before it reaches the provider. Kalamu goes
+through the proxy your system is set to use; ask the network's administrators to let Kalamu
+reach the provider, or connect through another network. A proxy that asks for a name and
+password cannot be used yet.
+
 ## A job stopped or some pages failed
 
 Open the job: each failed page explains why in plain language. The usual causes are a dropped
@@ -29,6 +35,31 @@ levels tried: choose another model rather than running it again.
 
 A job that was paused, or cut short because the app was closed, is at the foot of the sidebar
 under *To resume*.
+
+## A provider asks Kalamu to slow down
+
+Providers limit how many requests an account may send a minute, and their lower tiers allow
+few. When a provider refuses for that reason, Kalamu waits as long as it asks, and every job
+sending to that provider waits with it, then sends more slowly and speeds up again as answers
+come back. Such a refusal is not counted among a page's tries, so a burst of them no longer
+fails pages that a minute's wait would have read.
+
+If you know your account's limit, set it in **Settings › API keys**: under the provider, open
+*More choices* and fill in *Requests a minute, at most*. It applies at once, to jobs already
+running too, and leaving it empty removes it. It costs nothing and sends nothing.
+
+## The connection dropped during a job
+
+When three requests in a row to a provider cannot connect (the network dropped, the laptop
+slept), Kalamu pauses the job and says so: *Paused by Kalamu*. Nothing is lost: the pages
+being read go back in the queue and nothing is paid twice. The job resumes on its own once the
+provider answers again; to know, Kalamu asks the provider for its list of models, after 15
+seconds and then less often, which is free and carries none of your files. Press **Resume** to
+try at once, or **Pause** to keep it paused until you resume it.
+
+While a job runs, Kalamu keeps the computer from going to sleep (the screen may still turn
+off). A job waiting for a batch in the cheaper mode does not keep it awake: the provider does
+the work, and Kalamu collects the answers when the computer is back.
 
 ## The text is cut off, or lines are missing
 
@@ -64,7 +95,57 @@ a smaller model, or the [cheaper mode](costs.md#three-ways-to-pay-less).
 ## Where are my results?
 
 On your computer, in Kalamu's data folder, until you delete the job. Deleting a job deletes
-its results; your original files are never touched. To keep or share results, export them.
+its corrections and its place in your projects; the answers the models gave stay in Kalamu's
+store, so the same pages are never paid for twice, until **Clear unused results** (Settings ›
+General) removes them. Your original files are never touched. To keep or share results,
+export them.
+
+What is deleted is overwritten in Kalamu's files as it goes, not left in their free space. It
+stays in the [safety copies](#safety-copies-of-your-work) until they are replaced, after three
+days on which you open Kalamu.
+
+## What Kalamu keeps, and how much room it takes
+
+**Settings › General › Storage** shows Kalamu's data folder, with **Show in File Explorer**
+(**Show in Finder** on a Mac), and what each part takes: offline models, original files from
+project files, jobs, answers and corrections, frozen texts, the search's index and vectors,
+safety copies, logs and working copies. Under each, a line says what clearing it costs and
+where it is done: removing an offline model is free to undo by downloading it again, while
+the search by meaning's vectors can only be made again by paying for the embedding again.
+**Clear the copies for listening** frees the copies of recordings converted for the review's
+player; they are made again, on your computer, when played. Measuring sends nothing.
+
+## Moving Kalamu's data to another disk
+
+When the system's disk is small, or you want your data on an encrypted disk, use **Move…**
+under **Settings › General › Storage**. Choose a folder: Kalamu says how much it will copy and
+how much room the disk has, then copies everything and reads each file back to check it. You
+can keep working meanwhile, or press **Stop**. Once the copy is checked, **Restart now** (or
+whenever you next open Kalamu) switches to the new folder: Kalamu brings in what changed since
+the copy, copies the job database whole and checks it, and only then uses the new folder. If
+anything fails on the way, Kalamu keeps using the old folder and says so. **Cancel the move**
+forgets a copy waiting for the restart and removes it.
+
+The old folder is left as it was, with a short `MOVED.txt` inside, until you delete it. Your
+logs and the copies for listening are not copied. Moving waits until no job is running.
+
+Kalamu refuses a folder that OneDrive, Dropbox, Google Drive, iCloud Drive or another service
+syncs, as far as it can tell: a service copying the job database while Kalamu writes to it can
+damage it. On a Mac it warns about the Desktop and Documents, which iCloud may sync. If the
+moved folder is on a disk that is not connected when Kalamu opens, Kalamu asks whether to
+**Use the folder on this computer** for now or **Quit**, so you can connect the disk first.
+The Mac App Store's Kalamu cannot move its data folder, which macOS keeps for it; the copy from
+the disk image can.
+
+## The disk is full
+
+Before a job starts, Kalamu checks that the disk holding its data has at least 1 GB free, and
+the disk the results are written to at least 256 MB. If not, or if the disk fills while the
+job runs, Kalamu pauses the job and says so: *Paused by Kalamu*, with the disk that is full.
+The pages already read are kept. Free some space (Settings › General › Storage shows what
+Kalamu keeps), then press **Resume**. A page whose answer arrived just as the disk filled is
+asked for again, and paid for again. Elsewhere (an export, a project saved to a file) a full
+disk gets the same message: free some space and try again.
 
 ## Safety copies of your work
 
@@ -101,8 +182,25 @@ Kalamu then says *This screen stopped working* in its place. Everything you save
 running jobs carry on. Click **Go back**, or choose another screen in the sidebar; if a screen
 keeps failing, click **Reload the window**. Kalamu writes what went wrong to its log, without
 any of your documents' text: the `logs` folder inside the data folder Settings shows on
-Windows, and `~/Library/Logs/Kalamu` on a Mac. Attach that day's file when you report the
+Windows, and `~/Library/Logs/Kalamu` on a Mac. Attach the diagnostics file when you report the
 problem.
+
+## Reporting a problem
+
+Settings › About has **Report a problem**, which opens GitHub's forms in your browser, and
+beside it **Save a diagnostics file…**. That button gathers into one zip file what helps find a
+bug: the logs of the last seven days, what Kalamu wrote if it crashed (`panic.log`), the
+versions of Kalamu, your system, the webview, FFmpeg, llama.cpp and Tesseract, the offline
+models installed and the graphics processor found, and your settings. Before you save it, the
+dialog lists each file it holds and its size, and says what is never in it: your documents or
+any text read from them, your prompts and the answers, your API keys, your user name, and the
+names and addresses of your own servers. Every path keeps only its last two parts, so a folder
+named after you does not show.
+
+Click **Save…**, choose where the file goes, then attach it to your report on GitHub: the bug
+form asks for it, with your system (Windows x64, Windows ARM64 or macOS) and where your copy
+came from. Kalamu sends nothing itself, and saving the file costs nothing. You can open the zip
+to see what it holds before you attach it.
 
 ## Questions
 

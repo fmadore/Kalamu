@@ -4,23 +4,22 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (26 November 2026)
+## Status (28 November 2026)
 
-**Version 1.10.1** ([notes](release-1.10.1.md)) is the latest release. Where each copy stands:
+**Version 1.11.0** ([notes](release-1.11.0.md)) is the latest release. Where each copy stands:
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.10.1](https://github.com/fmadore/Kalamu/releases/tag/v1.10.1) | 24 November 2026 |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted | 25 November 2026 |
+| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.11.0](https://github.com/fmadore/Kalamu/releases/tag/v1.11.0) | 27 November 2026 |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted on 25 November; 1.11.0 submitted | 28 November 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review, the first version there | 24 November 2026 |
 
-- **1.11.0** is being prepared ([notes](release-1.11.0.md)), the first release under the
-  release gate: the six bugs of the review of 25 November, the safety nets, the model list's
-  search field, and a server of the researcher's own. Its candidate, `v1.11.0-rc2` (rc1 less
-  [#300](https://github.com/fmadore/Kalamu/pull/300), a recording's estimate), waits for
-  the test pass on Windows and the day on a Mac, which have new steps for it (Part G of
-  [windows-test-pass.md](windows-test-pass.md), B10 and B11 of
-  [mac-test-day.md](mac-test-day.md)).
+- **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
+  under the release gate: the six bugs of the review of 25 November, the safety nets, the
+  model list's search field, and a server of the researcher's own. It was sent to the
+  Microsoft Store on 28 November. What it has not met is in its notes' known limitations: an
+  OpenAI-style server, the providers' captured limit answers, the safety copies' question
+  before the window opens.
 - **1.10.1** holds the eight bugs a review of the repository found on 23 November
   ([#237](https://github.com/fmadore/Kalamu/issues/237) to
   [#244](https://github.com/fmadore/Kalamu/issues/244)), a project file checked without opening
@@ -674,23 +673,100 @@ workflows) keeps its own order after them.
      its four secrets ([development.md](development.md#live-checks)), then the first run.
 3. **The test passes owed**, as *First* below describes, on the release that carries 1 and
    2: the pass on Windows, the day on a Mac, the live runs.
-4. **What a researcher's institution asks about**, small and each met early:
-   - a project that never leaves the computer ([#282](https://github.com/fmadore/Kalamu/issues/282)), before pseudonymisation
-     ([#214](https://github.com/fmadore/Kalamu/issues/214)), which it complements;
-   - spending: a ceiling, a stop past the estimate, a record by month ([#281](https://github.com/fmadore/Kalamu/issues/281));
-   - a provider's limits and a lost connection handled for the whole job ([#284](https://github.com/fmadore/Kalamu/issues/284));
-   - text size and contrast themes ([#287](https://github.com/fmadore/Kalamu/issues/287));
-   - storage: what the data takes, what can be cleared, a folder that can be moved
-     ([#288](https://github.com/fmadore/Kalamu/issues/288));
-   - a diagnostics file to attach to a report, and crash traces that can be read
-     ([#289](https://github.com/fmadore/Kalamu/issues/289));
-   - citing and contributing: `CITATION.cff`, a DOI for each release ([#291](https://github.com/fmadore/Kalamu/issues/291)); the
-     installers signed, winget and Homebrew ([#290](https://github.com/fmadore/Kalamu/issues/290)). Neither waits on anything.
+4. **What a researcher's institution asks about**, small and each met early. Written on
+   28 November by agents in worktrees gathered on one branch, for the release after 1.11.0;
+   tested on Linux and in Chromium, the shell first compiled by CI, and none yet tried in the
+   packaged app or on a Mac:
+   - **A project kept on this computer** ([#282](https://github.com/fmadore/Kalamu/issues/282),
+     [decision](decisions/2026-11-28-a-project-kept-on-this-computer.md)), written: its
+     documents are read only by the engines on the computer and a server of the researcher's
+     own at a local address; any other is refused wherever work is made (New job, a workflow,
+     the dictionary's proposals, a passage or region read again, the search by meaning,
+     screening, a sample, resume and retry), the project's files recognised by their content
+     too; the lock recorded in `provenance.json` and in a saved project file; lifting it
+     asks first. Left: the review's passage and region dialogs, a saved workflow started from
+     a project and a sample's next steps still offer every engine before the refusal; a lock
+     per collection or document; one named server allowed. Before pseudonymisation
+     ([#214](https://github.com/fmadore/Kalamu/issues/214)), which it complements.
+   - **A provider's limits and a lost connection, for the whole job**
+     ([#284](https://github.com/fmadore/Kalamu/issues/284),
+     [decision](decisions/2026-11-28-a-providers-limits-and-a-lost-connection.md)), written:
+     one pace per provider across every job and call; a refusal for the rate or a connection
+     not made spends no attempt; a lost connection pauses the job, which resumes on its own
+     once the provider answers; requests a minute per provider in Settings; the computer kept
+     awake while a job runs; a proxy's refusal told apart from a refused key. Left: a proxy
+     typed by hand (decided not yet), batches paced, and a call waiting for one in flight
+     with the same fingerprint. To try by hand: the network pulled out mid-job, the lid
+     closed, a corporate proxy.
+   - **Text size and contrast themes** ([#287](https://github.com/fmadore/Kalamu/issues/287),
+     [decision](decisions/2026-11-28-text-size.md)), written: Ctrl or ⌘ with + and − for the
+     whole interface (80 to 150%), a size of its own for the text being read, both kept; the
+     layouts held from a 640-pixel window at the largest size; marks and states kept in
+     forced colours; axe on every screen in both themes and in forced colours; the review's
+     search several times faster on a three-hour piece, which is still drawn whole. To try:
+     the zoom in WebView2 and WKWebView, a real contrast theme, Windows' own text size.
+   - **A diagnostics file** ([#289](https://github.com/fmadore/Kalamu/issues/289),
+     [decision](decisions/2026-11-28-diagnostics-file.md)), written: *Save a diagnostics
+     file…* in Settings › About writes one zip of the last week's logs, `panic.log`, the
+     versions, the engines and the settings, cut down so that it holds no document text, key,
+     user name or server address, and listed before it is saved; the bug form asks for the
+     system and where the copy came from; a Mac's `panic.log` names its frames and Windows'
+     are named from the symbols kept with each release; `panic.log` is bounded. To try: a
+     forced panic in a packaged build on each system (G14, G15 of the test pass, D4 to D6 of
+     the day on a Mac), and the Mac app's size with its symbol table.
+   - **Citing and contributing** ([#291](https://github.com/fmadore/Kalamu/issues/291),
+     [decision](decisions/2026-11-28-citing-and-contributing.md)), written: `CITATION.cff`
+     joins the files that hold the version, checked in CI and at the tag; `CONTRIBUTING.md`,
+     a code of conduct and a pull request template. Left, by the maintainer: Zenodo linked,
+     then the DOI in its three places.
+   - **The installers signed, winget and Homebrew**
+     ([#290](https://github.com/fmadore/Kalamu/issues/290),
+     [decision](decisions/2026-11-28-windows-signing.md)), decided: SignPath Foundation to
+     apply to (Azure's service takes no individual outside the United States and Canada);
+     meanwhile the Store comes first in the README, the website and the guide, with winget's
+     `msstore` source, and a Homebrew cask is written for a tap. Left, by the maintainer: the
+     application, the tap's repository.
+   - **Spending** ([#281](https://github.com/fmadore/Kalamu/issues/281),
+     [decision](decisions/2026-11-28-spending.md)), a first increment written: a ledger of
+     every paid call in the job database, kept after its job or project is deleted, earlier
+     jobs' costs brought in when the database is updated; *Settings › Spending* by month,
+     provider and project, exported as `.xlsx` and `.csv`, what is not priced counted apart;
+     an optional ceiling per job at Start with a default in Settings, which pauses the job
+     and outlives a restart; and a pause when a job's cost passes its estimate by half again
+     and at least $0.10. A batch already sent is paid when it comes back, even past the
+     ceiling. Left: the ceiling shown on a job's page before it is reached, a ceiling per
+     month or per provider. To try: a real priced job paused and resumed, the update of a
+     large real database. The job database's layout changes (migration 28, after 27 for a
+     kept project): the next release adds its database to the fixtures.
+   - **Storage** ([#288](https://github.com/fmadore/Kalamu/issues/288),
+     [decision](decisions/2026-11-28-storage.md)), written: *Settings › General › Storage*
+     shows the data folder and what each part takes, with what clearing it costs; the data
+     folder moved to another disk, copied, checked, and used from the next launch, the old
+     one left in place and in use if anything fails (not in the Mac App Store build, which
+     says so, and not into a synced folder); a full disk, told by the error's kind, pauses a
+     job instead of failing it, and too little room is said before a job sends anything;
+     deleted text overwritten in the databases as it goes (`secure_delete`, measured).
+     Left: free space checked before a preparation, a project file and an export; a button
+     to remove the old folder; what a library's pages take (#286) counted. To try: a move
+     to a second disk and to a USB disk then unplugged, in the installer and the Store
+     package and on a Mac; a full disk during a job.
 5. **New directions, each designed in a decision first**, taken up among the research
    workflows below in this order. The first, a server of the researcher's own
    ([#283](https://github.com/fmadore/Kalamu/issues/283)), is written and waits for its test
    by hand with Ollama on a Mac (see *Done*); then:
-   - a digitised volume read from a library's IIIF manifest ([#286](https://github.com/fmadore/Kalamu/issues/286));
+   - **A digitised volume read from a library's IIIF manifest**
+     ([#286](https://github.com/fmadore/Kalamu/issues/286),
+     [decision](decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)), a first
+     increment written on 28 November: *Add from a library's address* in New job and in a
+     project reads a manifest (Presentation 2 and 3, a collection of volumes), shows its
+     rights before anything is fetched, lists the pages with their labels and thumbnails,
+     and fetches all or a range into the data folder as one ordered document, a few
+     requests at a time, resumable, the manifest and each canvas in provenance; the
+     manifest's description is offered to the source description. Only `https` addresses on
+     public hosts are asked. No request has reached a real library: Gallica's, the
+     Bodleian's and the Internet Archive's ways are written from their documentation, and a
+     volume read by hand from two libraries is owed. Left: regions with the library's
+     coordinates (with #84), a library's ranges, a single page keeping its origin;
    - an export for qualitative analysis software, REFI-QDA ([#285](https://github.com/fmadore/Kalamu/issues/285)), which follows
      interview analysis ([#38](https://github.com/fmadore/Kalamu/issues/38)).
 
@@ -1151,8 +1227,8 @@ manuscript and a 1915 newspaper in the public domain), and the listing, What's n
 certification notes for 1.0.0, the privacy policy on GitHub Pages, the screenshots and the
 submission. Version 1.0.0 passed certification and is
 [in the Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) since 2 November 2026. Later versions follow the update steps
-in [microsoft-store.md](microsoft-store.md); 1.10.0 is live, and 1.10.1 was submitted on
-25 November (1.9.0 was not submitted). The addresses given in the listing move to
+in [microsoft-store.md](microsoft-store.md); 1.10.0 is live, 1.10.1 was submitted on
+25 November and 1.11.0 on 28 November (1.9.0 was not submitted). The addresses given in the listing move to
 `kalamu.frederickmadore.com` with a submission after it
 ([#228](https://github.com/fmadore/Kalamu/issues/228)).
 

@@ -32,7 +32,7 @@ use serde_json::Value;
 use tokio::sync::{Semaphore, SemaphorePermit};
 
 use crate::analysis;
-use crate::http::{Exchange, error_message, exchange, status_error};
+use crate::http::{Exchange, error_message, exchange};
 use address::host_is;
 
 pub use address::{AddressError, checked_address, host_of, on_this_computer};
@@ -217,13 +217,19 @@ impl OwnServer {
 
     fn unreachable(&self, err: &reqwest::Error) -> ProviderError {
         let (name, host) = (&self.config.name, self.host());
-        ProviderError::Transient(if err.is_timeout() {
-            format!("{name} did not answer at {host} in time")
-        } else if err.is_connect() {
-            format!(
+        if let Some(proxy) = crate::http::proxy_refusal(err, name) {
+            return proxy;
+        }
+        // No connection made: tried again without counting, and several in a row pause the
+        // job until the server answers again.
+        if err.is_connect() {
+            return ProviderError::Unreachable(format!(
                 "{name} did not answer at {host}: check that the server is running and that \
                  this computer can reach it"
-            )
+            ));
+        }
+        ProviderError::Transient(if err.is_timeout() {
+            format!("{name} did not answer at {host} in time")
         } else {
             format!("{name} at {host}: {err}")
         })
@@ -259,7 +265,7 @@ impl OwnServer {
                 "{name} has not the memory to run {model}: {message}"
             ));
         }
-        status_error(answer.status, answer.retry_after, &answer.body, name)
+        crate::http::failed(answer.status, answer.retry_after, &answer.body, name, false)
     }
 
     async fn ask(

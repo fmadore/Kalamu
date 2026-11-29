@@ -166,6 +166,7 @@ impl Engine {
     /// [`Engine::cancel_passage`] is called meanwhile; an answer that arrives after is still
     /// stored, so asking again costs nothing.
     pub async fn ask_passage(&self, ask: PassageAsk) -> Result<PassageProposal, EngineError> {
+        self.check_kept_ask(ask.job_id, ask.source_id, &ask.provider)?;
         let Prepared {
             mut job,
             state,

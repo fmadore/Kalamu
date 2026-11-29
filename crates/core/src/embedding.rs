@@ -11,7 +11,7 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{ApiKey, ProviderError, ProviderId, StopSignal};
+use crate::{ApiKey, ProviderError, ProviderId, Reach, StopSignal};
 
 /// What a text is embedded as. Most models embed a question and the passages that answer it
 /// differently; an embedder whose model does not tell them apart ignores it.
@@ -66,6 +66,17 @@ pub trait Embedder: Send + Sync {
     /// Whether a call needs an API key; a model run on this computer needs none.
     fn needs_key(&self) -> bool {
         true
+    }
+
+    /// Where the texts go: asked, never [`needs_key`](Self::needs_key), wherever the question
+    /// is whether work leaves this computer (a project kept on it, #282). Follows
+    /// `needs_key` by default, as [`crate::Provider::reach`] does.
+    fn reach(&self) -> Reach {
+        if self.needs_key() {
+            Reach::Cloud
+        } else {
+            Reach::ThisComputer
+        }
     }
 
     /// Whether `model` can run now: for a local model, that its file is downloaded and its

@@ -2,7 +2,7 @@
 
 use super::{
     batches, checks, dictionary, meaning, outdated, passages, progress, projects, region_readings,
-    regions, runs, snapshots, units,
+    regions, runs, snapshots, spending, units,
 };
 
 /// Schema migrations, applied in order; `PRAGMA user_version` records how many have run.
@@ -136,4 +136,8 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     regions::MIGRATION,
     // Regions of a page read again by a model from the review, each a proposal until accepted.
     region_readings::MIGRATION,
+    // Since when a project is kept on this computer (#282).
+    projects::KEPT_HERE,
+    // The spending ledger, what was spent before it, and what each job may spend (#281).
+    spending::MIGRATION,
 ];

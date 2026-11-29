@@ -10,9 +10,11 @@ pub mod aligned;
 pub mod analysis;
 pub mod attention;
 pub mod batch;
+pub mod citation;
 pub mod contents;
 pub mod correction;
 pub mod dictionary;
+pub mod disk;
 pub mod embedding;
 pub mod event;
 pub mod export;
@@ -20,7 +22,9 @@ pub mod file_names;
 pub mod fingerprint;
 pub mod ids;
 pub mod job;
+pub mod kept;
 pub mod language;
+pub mod library;
 pub mod list_items;
 pub mod meaning;
 pub mod ordered;
@@ -44,6 +48,7 @@ pub mod setup;
 pub mod snapshot;
 pub mod source;
 pub mod speakers;
+pub mod spending;
 pub mod store;
 pub mod structured;
 pub mod task;
@@ -83,10 +88,12 @@ pub use ids::{
     Timestamp, UnitId,
 };
 pub use job::{
-    Job, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
+    Job, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
     OutputSettings, Pace, UnreadableJob,
 };
+pub use kept::{KeptHere, KeptProject};
 pub use language::{LanguageChoice, LanguageCode};
+pub use library::PageOrigin;
 pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
     SpaceChoice, SpaceSize, VectorIndex,
@@ -130,6 +137,10 @@ pub use setup::{MergeModel, MergeStep, PromptSnapshot, Setup, SetupOptions, Setu
 pub use snapshot::{Anchor, AnchorError, DerivedFrom, Snapshot, SnapshotPart, Turn};
 pub use source::{DENSE_PAGE_WORDS, InputKind, SourceFile};
 pub use speakers::{SpeakerIndex, SpeakerNames};
+pub use spending::{
+    JobLimits, SpendingEntry, SpendingKind, SpendingLine, SpendingReport, SpendingRow,
+    spending_table,
+};
 pub use store::{Correction, JobStore, OutdatedFiles, PrunedResults, StoreError, UnusedResults};
 pub use task::Task;
 pub use tied::{TiedResult, TiedResults};

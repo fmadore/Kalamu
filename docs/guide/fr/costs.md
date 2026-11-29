@@ -33,6 +33,50 @@ les Paramètres.
 Un conseil simple : essayez d’abord le plus petit modèle sur quelques pages représentatives.
 Pour beaucoup de collections d’imprimés nets, il n’en faut pas plus.
 
+## Tenir un budget {#tenir-un-budget}
+
+- **Un plafond par traitement.** **Arrêter à (USD)**, au-dessus de **Lancer** dans Nouveau
+  traitement, est ce que le traitement peut coûter au plus, toutes reprises comprises. Dès que son
+  coût l’atteint, Kalamu n’envoie plus rien et met le traitement en pause : ce qui était déjà
+  envoyé est enregistré et payé, si bien qu’un traitement qui envoie plusieurs pages à la fois
+  peut dépasser son plafond de ces pages, et qu’un lot déjà envoyé en mode moins cher est payé à
+  son retour. La page du traitement indique « Mis en pause par Kalamu » avec ce qu’il a coûté ;
+  pour continuer, saisissez un montant plus élevé sous **Nouveau plafond (USD)** et cliquez sur
+  **Reprendre avec ce plafond**, ou cliquez sur **Reprendre sans plafond**. Le plafond tient même
+  si Kalamu est relancé.
+- **Un plafond par défaut.** Dans **Paramètres**, onglet **Dépenses**, **Arrêter un traitement à
+  (USD)** remplit ce champ dans Nouveau traitement, et sert de plafond à tout traitement lancé
+  sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon, une lecture
+  suivie d’une analyse.
+- **Un traitement qui coûte bien plus que son estimation se met en pause.** Quand un traitement a
+  coûté la moitié de plus que son estimation, et au moins dix cents de plus, Kalamu le met en
+  pause et le dit : regardez ce qu’ont coûté les pages terminées avant de continuer.
+  **Reprendre** le laisse continuer, et il n’est plus mis en pause pour cette raison. Désactivez
+  ce contrôle dans **Paramètres** › **Dépenses** avec **Mettre en pause un traitement dont le coût
+  dépasse nettement l’estimation**.
+
+## Ce que vous avez dépensé, mois par mois {#ce-que-vous-avez-depense}
+
+**Paramètres** › **Dépenses** › **Ce qui a été dépensé** additionne ce que votre travail a
+coûté, mois par mois, pour une année ou pour **Toutes les années** ; chaque mois s’ouvre sur ce
+qu’ont coûté chaque fournisseur et chaque projet. Kalamu inscrit une ligne pour chaque appel payé
+dès sa réponse, avec sa date, le fournisseur, le modèle, le traitement, le projet, les tokens
+comptés et le prix appliqué alors : supprimer un traitement ou un projet laisse ce qu’il a coûté
+dans son mois, et une liste de prix plus récente ne change rien à ce qui a été dépensé. Un moteur
+sur cet ordinateur, ou un serveur à vous sans prix, est compté à part sous **Sans prix**, jamais
+comme s’il ne coûtait rien. Une page reprise de ce que Kalamu a déjà lu ne coûte rien et n’est pas
+comptée.
+
+**Exporter en tableur…** écrit chaque appel payé de l’année affichée en classeur Excel,
+accompagné d’un fichier CSV, pour vos comptes ou le rapport d’un financement. Les montants sont
+ceux de Kalamu, calculés d’après les prix qu’il connaît, en dollars américains : la facture du
+fournisseur fait foi.
+
+Ce que vous avez dépensé avant cette version a été compté lors de la mise à jour de Kalamu,
+d’après les traitements et projets qu’il conservait ce jour-là ; les traitements supprimés
+auparavant ne sont pas comptés, et l’onglet Dépenses le dit. Ce relevé reste sur votre
+ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dans un fichier.
+
 ## Trois façons de payer moins {#trois-facons-de-payer-moins}
 
 - **Ne jamais payer deux fois.** Le résultat de chaque page est enregistré dès qu’il arrive. Un

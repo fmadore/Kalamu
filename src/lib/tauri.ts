@@ -7,6 +7,9 @@ import type { AppError } from './bindings/AppError.js';
 import type { AppInfo } from './bindings/AppInfo.js';
 import type { Catalog } from './bindings/Catalog.js';
 import type { FoundServer } from './bindings/FoundServer.js';
+import type { FetchProgress } from './bindings/FetchProgress.js';
+import type { LibraryFetched } from './bindings/LibraryFetched.js';
+import type { LibraryRead } from './bindings/LibraryRead.js';
 import type { ModelTrial } from './bindings/ModelTrial.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { ServerDraft } from './bindings/ServerDraft.js';
@@ -107,11 +110,16 @@ import type { PrunedResults } from './bindings/PrunedResults.js';
 import type { UnusedResults } from './bindings/UnusedResults.js';
 import type { Release } from './bindings/Release.js';
 import type { DatabaseCopies } from './bindings/DatabaseCopies.js';
+import type { MoveCheck } from './bindings/MoveCheck.js';
+import type { MoveProgress } from './bindings/MoveProgress.js';
+import type { StorageReport } from './bindings/StorageReport.js';
 import type { Settings } from './bindings/Settings.js';
+import type { SpendingReport } from './bindings/SpendingReport.js';
 import type { TagRenamed } from './bindings/TagRenamed.js';
 import type { Task } from './bindings/Task.js';
 import type { ShellLabels } from './bindings/ShellLabels.js';
 import type { InterfaceError } from './bindings/InterfaceError.js';
+import type { DiagnosticsEntry } from './bindings/DiagnosticsEntry.js';
 import { localisePreset } from './i18n/index.js';
 
 /** The published privacy policy, named wherever the app asks before sending files. */
@@ -168,6 +176,19 @@ export const api = {
 	databaseCopies: () => invoke<DatabaseCopies>('database_copies'),
 	/** Opens a copy in place of the job database: Kalamu restarts, the database set aside. */
 	openDatabaseCopy: (name: string) => invoke<void>('open_database_copy', { name }),
+	/** The data folder, what each part takes, and where a move stands (measured off the window's
+	 * thread). */
+	storageReport: () => invoke<StorageReport>('storage_report'),
+	/** Removes the copies of recordings converted for listening; the bytes freed. */
+	clearListeningCopies: () => invoke<number>('clear_listening_copies'),
+	/** What moving the data folder into `folder` would copy, or why it is refused. */
+	checkDataMove: (folder: string) => invoke<MoveCheck>('check_data_move', { folder }),
+	/** Starts the copy of a move; its progress arrives as `storage-move`. */
+	moveDataFolder: (folder: string) => invoke<void>('move_data_folder', { folder }),
+	/** Stops the copy under way, or forgets a move waiting for the restart. */
+	cancelDataMove: () => invoke<void>('cancel_data_move'),
+	/** Restarts Kalamu to finish a move whose copy waits; refused while a job runs. */
+	restartToMove: () => invoke<void>('restart_to_move'),
 	keyStatus: () => invoke<KeyStatus[]>('key_status'),
 	setApiKey: (provider: string, key: string) => invoke<void>('set_api_key', { provider, key }),
 	clearApiKey: (provider: string) => invoke<void>('clear_api_key', { provider }),
@@ -240,15 +261,44 @@ export const api = {
 	 * `stopPhotoChecks` stopped it. */
 	checkPhotos: (sources: SourceFile[]) => invoke<PhotoChecks | null>('check_photos', { sources }),
 	stopPhotoChecks: () => invoke<void>('stop_photo_checks'),
+	/** A IIIF manifest or collection read from a library's address, its labels in `language`. */
+	readLibraryAddress: (address: string, language: string) =>
+		invoke<LibraryRead>('read_library_address', { address, language }),
+	/** A thumbnail a manifest names, as a `data:` address: the window never asks a library. */
+	libraryThumbnail: (url: string) => invoke<string>('library_thumbnail', { url }),
+	/** The pages `pages` of the volume at `address` (by their place in the manifest; all when
+	 * empty) fetched into the data folder and made one document; its progress comes as
+	 * `library-progress`. Many pages need `confirmed`. */
+	fetchLibraryPages: (
+		address: string,
+		pages: number[],
+		name: string,
+		language: string,
+		confirmed: boolean
+	) => invoke<LibraryFetched>('fetch_library_pages', { address, pages, name, language, confirmed }),
+	stopLibraryFetch: () => invoke<void>('stop_library_fetch'),
 	inspectLinks: (links: string[]) => invoke<InspectedFile[]>('inspect_links', { links }),
 	estimateCost: (request: EstimateRequest) => invoke<Estimate>('estimate_cost', { request }),
-	createJob: (job: NewJob) => invoke<Job>('create_job', { job }),
+	/** `project`: the project New job was opened from, which the shell checks is not kept on
+	 * this computer when a set-up would send its files elsewhere. */
+	createJob: (job: NewJob, project: string | null = null) =>
+		invoke<Job>('create_job', { job, project }),
 	/** The fingerprint of the prompt each set-up would freeze, nothing created. */
 	promptFingerprints: (job: NewJob) => invoke<string[]>('prompt_fingerprints', { job }),
 	startJob: (id: string) => invoke<void>('start_job', { id }),
 	/** The providers starting the job now would send to, the workflow steps it may start
 	 * included: asked consent for before it is started, resumed or retried. */
 	providersAhead: (id: string) => invoke<string[]>('providers_ahead', { id }),
+	/** The ceiling a job stops at, in US dollars, or `null` for none; taken at its next start. */
+	setJobCeiling: (id: string, ceilingUsd: number | null) =>
+		invoke<void>('set_job_ceiling', { id, ceilingUsd }),
+	jobCeiling: (id: string) => invoke<number | null>('job_ceiling', { id }),
+	/** The spending ledger by month, provider, model and project, for a year or every year. */
+	spendingReport: (year: number | null) => invoke<SpendingReport>('spending_report', { year }),
+	/** The ledger's lines of a year, or every year, as a workbook at `path` and CSV beside it;
+	 *  the CSV's path when it went under another name. */
+	exportSpending: (year: number | null, path: string) =>
+		invoke<string[]>('export_spending', { year, path }),
 	/** After a sample (#215): every page with one of its set-ups, the pages it read from the
 	 * cache; and another model on its pages. Each job is made, not started. */
 	restEstimate: (job: string, setup: string) =>
@@ -382,6 +432,8 @@ export const api = {
 		invoke<Project>('update_project', { id, name, description }),
 	archiveProject: (id: string, archived: boolean) =>
 		invoke<Project>('archive_project', { id, archived }),
+	setProjectKeptHere: (id: string, kept: boolean) =>
+		invoke<Project>('set_project_kept_here', { id, kept }),
 	deleteProject: (id: string) => invoke<void>('delete_project', { id }),
 	projectView: (id: string) => invoke<ProjectView>('project_view', { id }),
 	createCollection: (project: string, name: string) =>
@@ -552,7 +604,11 @@ export const api = {
 	setDraftOpen: (open: boolean) => invoke<void>('set_draft_open', { open }),
 	quitApp: () => invoke<void>('quit_app'),
 	/** Writes a failure nobody expected to the log, cut down there to what the log may hold. */
-	logInterfaceError: (error: InterfaceError) => invoke<void>('log_interface_error', { error })
+	logInterfaceError: (error: InterfaceError) => invoke<void>('log_interface_error', { error }),
+	/** What the diagnostics file would hold, cut down as it will be, listed before saving. */
+	diagnosticsContents: () => invoke<DiagnosticsEntry[]>('diagnostics_contents'),
+	/** Writes the diagnostics file at `path`; Kalamu sends nothing. */
+	saveDiagnostics: (path: string) => invoke<DiagnosticsEntry[]>('save_diagnostics', { path })
 };
 
 export const on = {
@@ -573,8 +629,12 @@ export const on = {
 	/** How far a project file is written or opened, in bytes of the files it carries. */
 	projectFileProgress: (handler: (event: ProjectFileProgress) => void) =>
 		listen('project-file-progress', handler),
+	/** How many pages of a library's volume are fetched, after each page. */
+	libraryProgress: (handler: (event: FetchProgress) => void) => listen('library-progress', handler),
 	/** The job database's check after launch has run: read its copies again. */
-	databaseChecked: (handler: () => void) => listen<null>('database-checked', handler)
+	databaseChecked: (handler: () => void) => listen<null>('database-checked', handler),
+	/** How far a move of the data folder has copied, and how it ended. */
+	storageMove: (handler: (event: MoveProgress) => void) => listen('storage-move', handler)
 };
 
 export async function revealInFolder(path: string): Promise<void> {
@@ -609,6 +669,16 @@ export async function onDragging(handler: (over: boolean) => void): Promise<Unli
 	return getCurrentWebview().onDragDropEvent((event) => {
 		handler(event.payload.type === 'enter' || event.payload.type === 'over');
 	});
+}
+
+/** Zooms the whole interface by `scale` (1 is the usual size), as the webview's own zoom: the
+ *  layouts then see a narrower window and step through their widths, the same in WebView2 and
+ *  WebKit (`textSize.svelte.ts`). Nothing outside the desktop app. Needs the capability's
+ *  `core:webview:allow-set-webview-zoom`. */
+export async function zoomInterface(scale: number): Promise<void> {
+	if (!isTauri()) return;
+	const { getCurrentWebview } = await import('@tauri-apps/api/webview');
+	await getCurrentWebview().setZoom(scale);
 }
 
 /** A system notification, when the window is not in front (or `always`). */

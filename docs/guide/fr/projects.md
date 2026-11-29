@@ -24,6 +24,15 @@ ont été faites.
 - Ajoutez des fichiers avant de les faire lire (**Ajouter des fichiers**), ou des traitements
   que vous avez déjà lancés (**Ajouter un traitement existant**) : rien n’est payé une seconde
   fois. Vous pouvez aussi faire glisser un traitement terminé de la barre latérale sur un projet.
+- **Ajouter depuis l’adresse d’une bibliothèque** lit un volume numérisé depuis son manifeste
+  IIIF, comme dans [Nouveau traitement](first-job.md), et
+  l’ajoute comme un seul document. La fenêtre propose aussi la description du manifeste (dépôt,
+  cote, auteur ou producteur, date, droits et adresse du manifeste), chaque valeur disant
+  d’où elle vient dans le manifeste : décochez ce que vous ne voulez pas. Les valeurs cochées ne
+  remplissent que les parties de la description du document que vous avez laissées vides. Le
+  téléchargement est permis dans un projet gardé sur cet ordinateur : il n’envoie aucun des
+  documents du projet, et le volume, une fois ajouté, n’est lu que par des moteurs de cet
+  ordinateur.
 - Rangez les documents dans des **collections** ; un même document peut être dans plusieurs. Les
   **étiquettes**, elles, valent pour toutes les collections.
 - **Lancez un traitement sur une sélection** : cochez quelques documents et lancez sur eux une
@@ -56,6 +65,38 @@ ont été faites.
 
 ![Les documents du projet filtrés sur les pertinents, chacun avec sa raison et ses passages](../../store/screenshots/windows/fr/07-screening.png)
 *Les réponses dans le tableau : la réponse de chaque document, sa raison, et les passages retrouvés dans son texte.*
+
+## Garder un projet sur cet ordinateur
+
+Pour des documents qui ne doivent pas quitter votre ordinateur (des entretiens dont la
+confidentialité a été promise, des archives qu’un comité d’éthique encadre), cliquez sur
+**Garder sur cet ordinateur** en haut du projet. C’est immédiat et ne coûte rien. Dès lors, les
+documents du projet ne sont lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les
+modèles de vision et de langue téléchargés dans **Paramètres › Modèles hors ligne**, et un serveur à vous
+à une adresse de cet ordinateur (`localhost`). Le service d’une entreprise (Gemini, OpenAI,
+Anthropic Claude, Mistral) et un serveur ailleurs sur le réseau, y compris celui d’une
+université, sont refusés.
+
+- Un avis sous le titre du projet indique depuis quand il est gardé, et sa carte dans la liste
+  des projets porte **Sur cet ordinateur seulement**.
+- Nouveau traitement ouvert depuis le projet, **Lesquels parlent de ma question ?**, les
+  propositions du dictionnaire et la recherche par le sens ne proposent que des moteurs sur cet
+  ordinateur.
+- Quoi qu’on choisisse, Kalamu refuse ce qui enverrait ailleurs les documents d’un projet gardé,
+  et le dit : un traitement lancé, repris ou relancé, une chaîne de traitement, un passage ou une
+  zone redemandés dans la relecture, la suite d’un échantillon. Il reconnaît aussi un document
+  au contenu de son fichier : le même fichier ajouté à Nouveau traitement depuis ailleurs, ou
+  sous un autre nom, est refusé lui aussi. Un traitement mêlant les documents d’un projet gardé
+  et ceux d’un autre projet est refusé. Rien n’est envoyé quand Kalamu refuse.
+- Ce qui a été lu avant que le projet soit gardé reste tel quel. Un traitement ajouté au projet
+  ensuite ne peut plus rien envoyer une fois dans le projet.
+- Un lien YouTube dans un projet gardé ne peut pas être lu, car seul Gemini les lit.
+- Le `provenance.json` de chaque résultat indique que son projet était gardé, et depuis quand.
+  Un projet enregistré dans un fichier s’ouvre gardé sur un autre ordinateur.
+
+**Lever le verrou** demande d’abord confirmation, et rappelle que les documents pourraient alors
+être envoyés au service d’une entreprise ou à un serveur du réseau dès qu’un modèle y est
+choisi.
 
 ## Enregistrer un projet dans un fichier
 

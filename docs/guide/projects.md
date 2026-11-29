@@ -21,6 +21,13 @@ recording) with every transcription, extraction and analysis made of it.
 
 - **Add files** before reading them, or **add jobs** you already ran: nothing is paid again.
   You can also drag a finished job from the sidebar onto a project.
+- **Add from a library’s address** reads a digitised volume from its IIIF manifest, as in
+  [New job](first-job.md), and adds it as one document. The
+  dialog also offers the manifest's description (repository, shelfmark, creator, date, rights
+  and the manifest's address), each value saying where in the manifest it came from: untick
+  what you do not want. The values ticked fill only the parts of the document's description you
+  left empty. Fetching is allowed in a project kept on this computer: it sends none of the
+  project's documents, and the volume, once added, is read only by engines on this computer.
 - Group documents in **collections**; one document can be in several. **Tags** work across
   collections.
 - **Start a job on a selection**: tick some documents and run an extraction, an analysis or a
@@ -50,6 +57,35 @@ recording) with every transcription, extraction and analysis made of it.
 
 ![The project's documents filtered to the relevant ones, each with its reason and passages](../store/screenshots/windows/en/07-screening.png)
 *The answers in the table: each document's answer, its reason, and the passages found in its text.*
+
+## Keep a project on this computer
+
+For material that must not leave your computer (interviews promised confidentiality, records an
+ethics board restricts), click **Keep on this computer** at the top of the project. It takes
+effect at once and costs nothing. From then on the project's documents are read only by engines
+on this computer: Tesseract, Whisper, the vision and language models you downloaded in
+**Settings › Offline models**, and a server of your own at an address on this computer (`localhost`).
+A company's service (Gemini, OpenAI, Anthropic Claude, Mistral) and a server elsewhere on the
+network, a university's included, are refused.
+
+- A notice under the project's title says since when it is kept, and its card in the list of
+  projects reads **On this computer only**.
+- New job opened from the project, **Which of these speak of my question?**, the dictionary's
+  proposals and the search by meaning offer only engines on this computer.
+- Whatever is chosen, Kalamu refuses work that would send a kept project's documents elsewhere,
+  and says so: a job started, resumed or retried, a workflow, a passage or a region asked again
+  in the review, the rest of a sample. It recognises a document by its file's content too, so
+  the same file added to New job from elsewhere, or under another name, is refused as well. A
+  job of documents from a kept project and another project is refused. Nothing is sent when it
+  refuses.
+- What was read before you kept the project stays as it was. A job you add to the project
+  afterwards can no longer send anything once it is in the project.
+- A YouTube link in a kept project cannot be read, since only Gemini reads one.
+- Each result's `provenance.json` records that its project was kept, and since when. A project
+  saved to a file opens kept on another computer.
+
+**Lift the lock** asks first, and says that the documents could then be sent to a company's
+service or a server on the network once a model there is chosen.
 
 ## Save a project to a file
 

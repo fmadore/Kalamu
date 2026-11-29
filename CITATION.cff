@@ -1,0 +1,31 @@
+# How to cite Kalamu. GitHub reads this file for the repository's "Cite this repository"
+# button, and Zenodo for each release's record (docs/development.md#citing-kalamu).
+# `version` and `date-released` move with every release, with package.json,
+# src-tauri/tauri.conf.json and Cargo.toml: scripts/check-version-files.sh fails when they
+# disagree.
+cff-version: 1.2.0
+message: 'If you use Kalamu in your research, please cite the version you used as below.'
+type: software
+title: Kalamu
+abstract: >-
+  A desktop app for Windows and macOS for reading scanned and handwritten documents,
+  transcribing interviews, and analysing texts with a choice of AI provider or offline, each
+  result checked side by side with its source and exported with its provenance.
+authors:
+  - given-names: Frédérick
+    family-names: Madore
+    orcid: 'https://orcid.org/0000-0003-0959-2092'
+    affiliation: University of Bayreuth
+    website: 'https://www.frederickmadore.com/'
+repository-code: 'https://github.com/fmadore/Kalamu'
+url: 'https://kalamu.frederickmadore.com/'
+license: MIT
+version: '1.11.0'
+date-released: '2026-11-27'
+keywords:
+  - optical character recognition
+  - handwritten text recognition
+  - transcription
+  - digital humanities
+  - archives
+  - large language models

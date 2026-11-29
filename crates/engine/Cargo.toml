@@ -31,6 +31,8 @@ kalamu-offline.workspace = true
 kalamu-projects.workspace = true
 kalamu-store.workspace = true
 tempfile.workspace = true
+# Paused time, so the tests of waits and limits do not sleep.
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true

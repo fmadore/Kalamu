@@ -19,32 +19,47 @@ interface Folded {
 const MARKS = /\p{M}/gu;
 const SPACE = /\s/u;
 
+/**
+ * Folds a text for matching. Built in arrays rather than by adding to a string, and asking
+ * whether the last character was a space rather than reading the string's end, so the text of
+ * a three-hour recording folds in milliseconds rather than a second (measured in
+ * docs/decisions/2026-11-28-text-size.md); a plain ASCII character needs no decomposing.
+ */
 function fold(text: string): Folded {
-	const out: Folded = { text: '', from: [], to: [] };
+	const chars: string[] = [];
+	const from: number[] = [];
+	const to: number[] = [];
+	let afterSpace = false;
 	let i = 0;
 	for (const ch of text) {
 		const next = i + ch.length;
-		if (SPACE.test(ch)) {
+		const code = ch.charCodeAt(0);
+		const ascii = code < 0x80;
+		if (ascii ? code === 32 || (code >= 9 && code <= 13) : SPACE.test(ch)) {
 			// A run of white space is one space.
-			if (out.text.endsWith(' ')) out.to[out.to.length - 1] = next;
+			if (afterSpace) to[to.length - 1] = next;
 			else {
-				out.text += ' ';
-				out.from.push(i);
-				out.to.push(next);
+				chars.push(' ');
+				from.push(i);
+				to.push(next);
+				afterSpace = true;
 			}
 		} else {
-			const letters = ch.normalize('NFD').replace(MARKS, '').toLowerCase();
+			const letters = ascii
+				? ch.toLowerCase()
+				: ch.normalize('NFD').replace(MARKS, '').toLowerCase();
 			// A mark on its own (a vowel mark, an accent typed apart) belongs to the letter before.
-			if (letters === '' && out.to.at(-1) === i) out.to[out.to.length - 1] = next;
+			if (letters === '' && to.at(-1) === i) to[to.length - 1] = next;
 			for (const c of letters) {
-				out.text += c;
-				out.from.push(i);
-				out.to.push(next);
+				chars.push(c);
+				from.push(i);
+				to.push(next);
+				afterSpace = false;
 			}
 		}
 		i = next;
 	}
-	return out;
+	return { text: chars.join(''), from, to };
 }
 
 /** The query as it is matched: folded, without space at either end. */

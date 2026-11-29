@@ -1,0 +1,470 @@
+//! Projects kept on this computer (#282): every way work is made or started for a kept
+//! project's documents refuses a set-up that would send them off the computer, with a plain
+//! message naming the project; engines on this computer go on reading them.
+
+use kalamu_catalog::Catalog;
+use kalamu_core::{JobSettings, PassageAsk, ProjectId, Reach, ReadingTarget, RegionAsk};
+use kalamu_projects::Projects;
+
+use super::own::{Own, SERVER, servers};
+use super::workflow::{extract_then_analyse, job_of};
+use super::*;
+
+/// The fixture (whose provider is a company's service) with its projects given to the engine,
+/// and one project, *Entretiens*, not kept yet.
+struct Kept {
+    f: Fixture,
+    projects: Projects,
+    project: ProjectId,
+}
+
+fn kept() -> Kept {
+    let f = fixture();
+    let projects = Projects::new(f.store.clone(), f.store.clone());
+    f.engine.set_source_documents(Arc::new(projects.clone()));
+    let project = projects
+        .create("Entretiens", "")
+        .unwrap_or_else(|e| panic!("{e}"))
+        .id;
+    Kept {
+        f,
+        projects,
+        project,
+    }
+}
+
+impl Kept {
+    fn keep(&self, kept: bool) {
+        self.projects
+            .set_kept_here(self.project, kept)
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    fn add(&self, source: &SourceFile) {
+        self.projects
+            .add_documents(self.project, vec![source.clone()], None)
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    fn link(&self, job: JobId) {
+        self.projects
+            .link_job(self.project, job, None)
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+}
+
+/// A job of `sources` read by the fake provider, a company's service.
+fn cloud_job(task: Task, sources: Vec<SourceFile>) -> NewJob {
+    NewJob {
+        name: "Entretien".into(),
+        task,
+        sources,
+        setups: vec![SetupRequest {
+            provider: ProviderId::new("fake"),
+            model: "fake-model".into(),
+            preset_id: None,
+            label: None,
+            options: Default::default(),
+            merge: None,
+        }],
+        settings: Default::default(),
+        output: OutputSettings {
+            formats: vec![ExportFormat::Txt, ExportFormat::Json],
+            ..Default::default()
+        },
+    }
+}
+
+/// The refusal's sentence, after checking it is the kept project's refusal.
+fn refused<T: std::fmt::Debug>(result: Result<T, EngineError>) -> String {
+    match result {
+        Err(e @ EngineError::KeptHere { .. }) => {
+            assert_eq!(e.code(), "project.kept_here");
+            let said = e.to_string();
+            assert!(
+                said.contains("“Entretiens” is kept on this computer"),
+                "{said}"
+            );
+            said
+        }
+        other => panic!("not refused as kept on this computer: {other:?}"),
+    }
+}
+
+#[tokio::test]
+async fn new_job_on_a_kept_project_s_documents_is_refused_with_a_cloud_set_up() {
+    let k = kept();
+    let interview = k.f.pdf("entretien.pdf", 1);
+    k.add(&interview);
+    k.keep(true);
+    let said = refused(
+        k.f.engine
+            .create_job(cloud_job(Task::TextExtraction, vec![interview.clone()])),
+    );
+    assert!(said.contains("Choose an engine on this computer"), "{said}");
+    assert!(k.f.store.list_jobs().unwrap_or_default().is_empty());
+
+    // The same bytes elsewhere, under another name, are the same document.
+    let copy = k.f.dir.path().join("copie.pdf");
+    std::fs::copy(&interview.path, &copy).unwrap_or_else(|e| panic!("{e}"));
+    let copy = kalamu_media::inspect(&copy, None).unwrap_or_else(|e| panic!("{e}"));
+    refused(
+        k.f.engine
+            .create_job(cloud_job(Task::TextExtraction, vec![copy])),
+    );
+
+    // Lifted, the same job is made.
+    k.keep(false);
+    assert!(
+        k.f.engine
+            .create_job(cloud_job(Task::TextExtraction, vec![interview]))
+            .is_ok()
+    );
+}
+
+#[tokio::test]
+async fn new_job_opened_from_a_kept_project_is_refused_before_its_files_are_documents() {
+    let k = kept();
+    k.keep(true);
+    // A file added in New job joins the project only once the job is made.
+    let fresh = k.f.pdf("nouveau.pdf", 1);
+    refused(k.f.engine.create_job_for(
+        cloud_job(Task::TextExtraction, vec![fresh.clone()]),
+        Some(k.project),
+    ));
+    // The check the shell asks before consent says the same.
+    refused(k.f.engine.check_kept_new(
+        &cloud_job(Task::TextExtraction, vec![fresh]),
+        Some(k.project),
+    ));
+}
+
+#[tokio::test]
+async fn the_dictionary_s_proposals_for_a_kept_project_are_refused() {
+    // The dictionary sends the names its analyses listed, in a text of their own that is no
+    // document: its job is made for the project by name.
+    let k = kept();
+    k.keep(true);
+    let names = k.f.dir.path().join("names.txt");
+    std::fs::write(&names, "Amadou Hampâté Bâ\nA. H. Bâ\n").unwrap_or_else(|e| panic!("{e}"));
+    let names = kalamu_media::inspect(&names, None).unwrap_or_else(|e| panic!("{e}"));
+    let mut request = cloud_job(Task::Analysis, vec![names]);
+    request.setups[0].preset_id = Some(kalamu_prompts::DICTIONARY_MERGES.to_string());
+    refused(k.f.engine.create_job_for(request, Some(k.project)));
+}
+
+#[tokio::test]
+async fn a_job_of_a_kept_and_an_open_project_s_documents_is_refused() {
+    let k = kept();
+    let interview = k.f.pdf("entretien.pdf", 1);
+    k.add(&interview);
+    let open = k
+        .projects
+        .create("Presse", "")
+        .unwrap_or_else(|e| panic!("{e}"));
+    let newspaper = k.f.pdf("journal.pdf", 2);
+    k.projects
+        .add_documents(open.id, vec![newspaper.clone()], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    k.keep(true);
+    refused(k.f.engine.create_job(cloud_job(
+        Task::TextExtraction,
+        vec![newspaper.clone(), interview],
+    )));
+    assert!(
+        k.f.engine
+            .create_job(cloud_job(Task::TextExtraction, vec![newspaper]))
+            .is_ok(),
+        "the open project's documents alone"
+    );
+}
+
+#[tokio::test]
+async fn an_older_job_is_refused_on_resume_and_retry_once_its_documents_are_kept() {
+    let k = kept();
+    k.f.fake
+        .fail(2, vec![ProviderError::Transient("busy".into()); 3]);
+    let job =
+        k.f.new_job(vec![k.f.pdf("entretien.pdf", 2)], &["fake-model"]);
+    k.link(job.id);
+    assert_eq!(k.f.run(job.id).await, JobStatus::CompletedWithErrors);
+    let calls = k.f.fake.calls();
+
+    k.keep(true);
+    refused(k.f.engine.retry_failed(job.id));
+    let pieces = k.f.store.pieces(job.id).unwrap_or_default();
+    assert_eq!(
+        count(&pieces, PieceStatus::Failed),
+        1,
+        "a refused retry puts nothing back"
+    );
+    refused(k.f.engine.start(job.id));
+    assert_eq!(k.f.fake.calls(), calls);
+    refused(k.f.engine.check_kept_job(job.id));
+}
+
+#[tokio::test]
+async fn a_job_made_first_and_linked_to_a_kept_project_afterwards_cannot_start() {
+    let k = kept();
+    k.keep(true);
+    // Made outside the project, of a file no project holds: nothing refuses it yet.
+    let job = k.f.new_job(vec![k.f.pdf("lettre.pdf", 1)], &["fake-model"]);
+    // Linking sends nothing and is allowed; starting would send, and is refused.
+    k.link(job.id);
+    refused(k.f.engine.start(job.id));
+    assert_eq!(k.f.fake.calls(), 0);
+    assert_eq!(
+        k.f.store.job(job.id).map(|j| j.status).ok(),
+        Some(JobStatus::Pending)
+    );
+}
+
+#[tokio::test]
+async fn a_workflow_run_for_a_kept_project_is_refused_and_its_next_steps_held() {
+    let k = kept();
+    let scan = k.f.pdf("registre.pdf", 1);
+    k.add(&scan);
+    k.keep(true);
+    refused(k.f.engine.start_run(StartRun {
+        workflow: extract_then_analyse(false, "fake-model"),
+        name: "Registre".into(),
+        sources: vec![k.f.pdf("autre.pdf", 1)],
+        project: Some(k.project),
+        collection: None,
+    }));
+    refused(k.f.engine.start_run(StartRun {
+        workflow: extract_then_analyse(false, "fake-model"),
+        name: "Registre".into(),
+        sources: vec![scan.clone()],
+        project: None,
+        collection: None,
+    }));
+
+    // A run started before the project was kept, waiting at its review: going on is refused.
+    k.keep(false);
+    let view =
+        k.f.run_workflow(extract_then_analyse(true, "fake-model"), vec![scan])
+            .await;
+    assert!(view.steps[1].job.is_none(), "{view:?}");
+    job_of(&view, 0);
+    k.keep(true);
+    refused(k.f.engine.approve_step(view.run.id, 0));
+    refused(k.f.engine.check_kept_run(view.run.id));
+    assert!(
+        k.f.engine
+            .run_view(view.run.id)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .steps[1]
+            .job
+            .is_none()
+    );
+}
+
+#[tokio::test]
+async fn a_passage_or_a_region_read_again_from_a_kept_project_is_refused() {
+    let k = kept();
+    let job =
+        k.f.new_job(vec![k.f.pdf("entretien.pdf", 1)], &["fake-model"]);
+    k.link(job.id);
+    assert_eq!(k.f.run(job.id).await, JobStatus::Completed);
+    k.keep(true);
+    let calls = k.f.fake.calls();
+    let passage = PassageAsk {
+        id: "p1".into(),
+        job_id: job.id,
+        setup_id: job.setups[0].id,
+        source_id: job.sources[0].id,
+        index: 0,
+        before: String::new(),
+        passage: "fake-model".into(),
+        after: String::new(),
+        at: 0,
+        provider: ProviderId::new("fake"),
+        model: "fake-model".into(),
+        preset_id: None,
+    };
+    refused(k.f.engine.ask_passage(passage).await);
+    let region = RegionAsk {
+        id: "r1".into(),
+        job_id: job.id,
+        source_id: job.sources[0].id,
+        page: 1,
+        half: None,
+        x: 0.1,
+        y: 0.1,
+        width: 0.5,
+        height: 0.2,
+        region_id: "drawn-1".into(),
+        target: ReadingTarget::Region,
+        provider: ProviderId::new("fake"),
+        model: "fake-model".into(),
+        preset_id: None,
+    };
+    refused(k.f.engine.ask_region_reading(region).await);
+    assert_eq!(k.f.fake.calls(), calls);
+}
+
+#[tokio::test]
+async fn screening_a_kept_project_s_texts_is_refused() {
+    // The screening dialog freezes each document's text from its result and makes a job of
+    // those texts: they are followed back to the documents they were read from.
+    let k = kept();
+    let job =
+        k.f.new_job(vec![k.f.pdf("entretien.pdf", 1)], &["fake-model"]);
+    k.link(job.id);
+    assert_eq!(k.f.run(job.id).await, JobStatus::Completed);
+    let texts =
+        k.f.engine
+            .snapshot_sources(job.id, job.setups[0].id, None)
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert!(texts[0].derived_from.is_some());
+    k.keep(true);
+    let mut screening = cloud_job(Task::Analysis, texts);
+    screening.setups[0].preset_id = Some("analysis.screening".into());
+    refused(k.f.engine.create_job(screening));
+}
+
+#[tokio::test]
+async fn the_rest_of_a_sample_and_a_comparison_on_a_kept_project_are_refused() {
+    let k = kept();
+    let mut request = cloud_job(Task::TextExtraction, vec![k.f.pdf("bulletin.pdf", 4)]);
+    request.settings = JobSettings {
+        sample_pages: Some(1),
+        ..Default::default()
+    };
+    let sample =
+        k.f.engine
+            .create_job(request)
+            .unwrap_or_else(|e| panic!("{e}"));
+    k.link(sample.id);
+    assert_eq!(k.f.run(sample.id).await, JobStatus::Completed);
+    k.keep(true);
+    refused(
+        k.f.engine
+            .rest_of_sample(sample.id, sample.setups[0].id, "Reste".into()),
+    );
+    refused(k.f.engine.compare_sample(
+        sample.id,
+        ProviderId::new("fake"),
+        "fake-model".into(),
+        "Comparaison".into(),
+    ));
+}
+
+/// An engine whose providers are the fake service and a server of the researcher's own at
+/// `address`, with its projects given, and one kept project holding a scan.
+struct Own2 {
+    engine: Arc<Engine>,
+    projects: Projects,
+    own: Arc<Own>,
+    dir: tempfile::TempDir,
+    scan: SourceFile,
+}
+
+fn with_server(reach: Reach, address: &str) -> Own2 {
+    let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
+    let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
+    let own = Own::new(reach, address, false);
+    let engine = Engine::new(
+        store.clone(),
+        vec![Fake::new(), own.clone()],
+        Catalog::bundled().with_servers(&servers(address)),
+        PromptLibrary::in_memory(),
+        Arc::new(Keys),
+        EngineConfig {
+            concurrency: 1,
+            max_attempts: 2,
+            base_delay: Duration::from_millis(5),
+            app_version: "test".into(),
+            listening_cache: dir.path().join("listening"),
+            snapshots: dir.path().join("snapshots"),
+            ..EngineConfig::default()
+        },
+    );
+    let projects = Projects::new(store.clone(), store);
+    engine.set_source_documents(Arc::new(projects.clone()));
+    let path = dir.path().join("entretien.pdf");
+    std::fs::write(&path, kalamu_media::sample_pdf(&[(595.0, 842.0)], false))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let scan = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    let project = projects
+        .create("Entretiens", "")
+        .unwrap_or_else(|e| panic!("{e}"));
+    projects
+        .add_documents(project.id, vec![scan.clone()], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    projects
+        .set_kept_here(project.id, true)
+        .unwrap_or_else(|e| panic!("{e}"));
+    Own2 {
+        engine,
+        projects,
+        own,
+        dir,
+        scan,
+    }
+}
+
+fn on_the_server(sources: Vec<SourceFile>) -> NewJob {
+    NewJob {
+        setups: vec![SetupRequest {
+            provider: ProviderId::new(SERVER),
+            model: "pages-only".into(),
+            preset_id: None,
+            label: None,
+            options: Default::default(),
+            merge: None,
+        }],
+        ..cloud_job(Task::TextExtraction, sources)
+    }
+}
+
+#[tokio::test]
+async fn a_server_on_this_computer_reads_a_kept_project_and_provenance_says_it_is_kept() {
+    let s = with_server(Reach::ThisComputer, "http://localhost:11434");
+    let job = s
+        .engine
+        .create_job(on_the_server(vec![s.scan.clone()]))
+        .unwrap_or_else(|e| panic!("an engine on this computer: {e}"));
+    let project = s.projects.list().unwrap_or_default()[0].project.id;
+    s.projects
+        .link_job(project, job.id, None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut events = s.engine.subscribe();
+    s.engine.start(job.id).unwrap_or_else(|e| panic!("{e}"));
+    loop {
+        match tokio::time::timeout(Duration::from_secs(10), events.recv()).await {
+            Ok(Ok(ProgressEvent::JobFinished { status, .. })) => {
+                assert_eq!(status, JobStatus::Completed);
+                break;
+            }
+            Ok(Ok(_)) => {}
+            other => panic!("no JobFinished event: {other:?}"),
+        }
+    }
+    assert_eq!(s.own.calls.load(Ordering::SeqCst), 1);
+    let provenance: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(s.dir.path().join("entretien.provenance.json")).unwrap_or_default(),
+    )
+    .unwrap_or_default();
+    let document = &provenance["documents"][0];
+    assert_eq!(document["project_name"], "Entretiens");
+    assert!(document["kept_here"].is_number(), "{provenance}");
+
+    // The company's service beside it is refused all the same.
+    refused(
+        s.engine
+            .create_job(cloud_job(Task::TextExtraction, vec![s.scan.clone()])),
+    );
+}
+
+#[tokio::test]
+async fn a_server_elsewhere_on_the_network_is_refused_for_a_kept_project() {
+    let s = with_server(Reach::Network, "http://192.168.1.20:11434");
+    let said = refused(s.engine.create_job(on_the_server(vec![s.scan.clone()])));
+    assert!(
+        said.contains("Office Mac"),
+        "named as the researcher named it: {said}"
+    );
+    assert_eq!(s.own.calls.load(Ordering::SeqCst), 0);
+}

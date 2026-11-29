@@ -159,6 +159,7 @@ pub(crate) fn list_jobs(store: &SqliteStore) -> Result<Vec<JobSummary>, StoreErr
             pieces_failed: failed,
             pieces_truncated: truncated,
             cost_usd: cost,
+            hold: None,
         });
     }
     Ok(jobs)

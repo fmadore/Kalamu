@@ -37,16 +37,26 @@
 		onselect: (index: number) => void;
 	} = $props();
 	const m = messages();
+	/** The tile's name, holding the number it shows (WCAG's label in name). */
+	const named = (item: StripItem) =>
+		item.label.split(/\P{N}+/u).includes(item.number)
+			? item.label
+			: m.review.pieceNumbered(item.number, item.label);
 
 	let strip = $state<HTMLElement | null>(null);
 	const reviewed = $derived(items.filter((i) => i.done).length);
 
 	// The open piece stays in view when it is changed from elsewhere (the arrows, an entry).
+	// Only the strip scrolls, along itself: a short window's review, which scrolls as a whole,
+	// stays where it is (`ReviewFrame.svelte`).
 	$effect(() => {
 		const index = current;
-		strip
-			?.querySelector<HTMLElement>(`[data-index="${index}"]`)
-			?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+		const tile = strip?.querySelector<HTMLElement>(`[data-index="${index}"]`);
+		if (!strip || !tile) return;
+		const box = strip.getBoundingClientRect();
+		const at = tile.getBoundingClientRect();
+		if (at.left < box.left) strip.scrollLeft -= box.left - at.left;
+		else if (at.right > box.right) strip.scrollLeft += at.right - box.right;
 	});
 </script>
 
@@ -61,7 +71,7 @@
 					class:done={item.done}
 					data-index={item.index}
 					aria-current={item.index === current ? 'page' : undefined}
-					aria-label={item.done ? m.review.pieceReviewed(item.label) : item.label}
+					aria-label={item.done ? m.review.pieceReviewed(named(item)) : named(item)}
 					onclick={() => onselect(item.index)}
 				>
 					{#if paged}<PageThumb {jobId} {sourceId} index={item.index} />{/if}
@@ -176,6 +186,15 @@
 	@media (max-width: 820px) {
 		.tally {
 			display: none;
+		}
+	}
+	@media (forced-colors: active) {
+		.tally-bar {
+			border: 1px solid CanvasText;
+		}
+		.tally-bar i {
+			forced-color-adjust: none;
+			background: CanvasText;
 		}
 	}
 </style>

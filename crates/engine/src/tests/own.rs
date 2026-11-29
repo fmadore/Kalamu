@@ -8,14 +8,14 @@ use tokio::sync::{Notify, Semaphore};
 
 use super::*;
 
-const SERVER: &str = "own-0000abcd";
+pub(super) const SERVER: &str = "own-0000abcd";
 
 /// A server of one's own: it reads every page as its model's name and the page's number, from
 /// a picture, and can be made to wait inside each call until let go.
-struct Own {
+pub(super) struct Own {
     reach: Reach,
     address: String,
-    calls: AtomicUsize,
+    pub(super) calls: AtomicUsize,
     /// The types of file it was sent, in order.
     sent: Mutex<Vec<String>>,
     /// When set, each call says it started and waits for a permit.
@@ -25,7 +25,7 @@ struct Own {
 }
 
 impl Own {
-    fn new(reach: Reach, address: &str, gated: bool) -> Arc<Self> {
+    pub(super) fn new(reach: Reach, address: &str, gated: bool) -> Arc<Self> {
         Arc::new(Self {
             reach,
             address: address.into(),
@@ -116,7 +116,7 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
     }
 }
 
-fn servers(address: &str) -> OwnServers {
+pub(super) fn servers(address: &str) -> OwnServers {
     OwnServers {
         servers: vec![OwnServer {
             id: ProviderId::new(SERVER),

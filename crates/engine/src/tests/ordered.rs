@@ -406,3 +406,129 @@ async fn records_read_a_document_of_images_page_by_page() {
             .all(|s| matches!(s.piece, PieceRef::Page { .. }))
     );
 }
+
+/// A volume fetched from a library (#286): its pages in the manifest's order whatever their
+/// names, each with the canvas's label, read once, and provenance naming the manifest and
+/// each canvas. Its files lie in the data folder, so its results need a folder of their own.
+#[tokio::test]
+async fn a_volume_from_a_library_keeps_the_manifests_order_and_names_each_canvas() {
+    let p = pages();
+    let files = p.images(&["p0003.png", "p0001.png", "p0010.png"]);
+    let manifest = "https://iiif.example.org/iiif/register/manifest.json";
+    let made = p
+        .engine
+        .library_document(
+            "Register, 1904",
+            files
+                .iter()
+                .zip(["f. 2r", "", "f. 9v"])
+                .enumerate()
+                .map(|(i, (source, label))| crate::LibraryPage {
+                    source: source.clone(),
+                    label: Some(label.to_string()),
+                    origin: kalamu_core::PageOrigin {
+                        manifest: manifest.into(),
+                        canvas: format!("{manifest}/canvas/{i}"),
+                        index: i as u32 + 1,
+                        image: format!(
+                            "https://iiif.example.org/iiif/p{i}/full/3000,/0/default.jpg"
+                        ),
+                        fetched_at: kalamu_core::Timestamp(1),
+                    },
+                })
+                .collect(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let order: Vec<&str> = made
+        .source
+        .pages
+        .iter()
+        .map(|p| p.file_name.as_str())
+        .collect();
+    assert_eq!(
+        order,
+        ["p0003.png", "p0001.png", "p0010.png"],
+        "the manifest's order"
+    );
+    let labels: Vec<Option<&str>> = made
+        .source
+        .pages
+        .iter()
+        .map(|p| p.label.as_deref())
+        .collect();
+    assert_eq!(labels, [Some("f. 2r"), None, Some("f. 9v")]);
+    assert_eq!(made.source.library_manifest(), Some(manifest));
+
+    // Beside its sources would be the data folder: refused.
+    let beside = p.engine.create_job(NewJob {
+        name: "Register".into(),
+        task: Task::TextExtraction,
+        sources: vec![made.source.clone()],
+        setups: vec![SetupRequest {
+            provider: ProviderId::new("eye"),
+            model: "eye-1".into(),
+            preset_id: None,
+            label: None,
+            options: Default::default(),
+            merge: None,
+        }],
+        settings: Default::default(),
+        output: OutputSettings::default(),
+    });
+    assert!(
+        matches!(beside, Err(EngineError::LinkNeedsFolder)),
+        "{beside:?}"
+    );
+
+    let out = p.dir.path().join("results");
+    let job = p
+        .engine
+        .create_job(NewJob {
+            name: "Register".into(),
+            task: Task::TextExtraction,
+            sources: vec![made.source.clone()],
+            setups: vec![SetupRequest {
+                provider: ProviderId::new("eye"),
+                model: "eye-1".into(),
+                preset_id: None,
+                label: None,
+                options: Default::default(),
+                merge: None,
+            }],
+            settings: Default::default(),
+            output: OutputSettings {
+                formats: vec![ExportFormat::Txt],
+                destination: kalamu_core::OutputDestination::Folder(out.display().to_string()),
+                ..Default::default()
+            },
+        })
+        .unwrap_or_else(|e| panic!("create job: {e}"));
+    assert_eq!(
+        job.sources[0].pages[0].origin, made.source.pages[0].origin,
+        "kept with the job"
+    );
+    assert_eq!(p.run(job.id).await, JobStatus::Completed);
+    assert_eq!(p.eye.calls.load(Ordering::SeqCst), 3);
+    let read = |name: &str| std::fs::read_to_string(out.join(name)).unwrap_or_default();
+    let txt = read("Register, 1904.txt");
+    let at = |file: &SourceFile| txt.find(&answer(file)).unwrap_or(usize::MAX);
+    assert!(
+        at(&files[0]) < at(&files[1]) && at(&files[1]) < at(&files[2]),
+        "{txt}"
+    );
+    let provenance: serde_json::Value =
+        serde_json::from_str(&read("Register, 1904.provenance.json"))
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(provenance["source"]["url"], manifest);
+    let recorded = &provenance["source"]["pages"];
+    assert_eq!(recorded[0]["label"], "f. 2r");
+    assert_eq!(
+        recorded[2]["origin"]["canvas"],
+        format!("{manifest}/canvas/2")
+    );
+    assert_eq!(recorded[2]["origin"]["index"], 3);
+    assert_eq!(
+        recorded[1]["origin"]["image"],
+        "https://iiif.example.org/iiif/p1/full/3000,/0/default.jpg"
+    );
+}

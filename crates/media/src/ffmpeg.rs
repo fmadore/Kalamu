@@ -99,6 +99,19 @@ impl Ffmpeg {
         parse_probe(&output.stdout)
     }
 
+    /// The build FFmpeg reports (`7.1.1`, `n7.1-12-gabc`), for the diagnostics file; `None`
+    /// when it does not answer as expected.
+    pub fn version(&self) -> Option<String> {
+        let output = self
+            .run(
+                &self.ffmpeg,
+                &["-hide_banner", "-version"],
+                &StopSignal::default(),
+            )
+            .ok()?;
+        parse_version(&String::from_utf8_lossy(&output.stdout))
+    }
+
     /// Silences and loudness over the whole recording, in one decoding pass.
     pub fn analyse(&self, path: &Path) -> Result<Analysis, MediaError> {
         self.analyse_with_stop(path, &StopSignal::default())
@@ -383,6 +396,16 @@ struct FormatJson {
     duration: Option<String>,
 }
 
+/// The version on the first line `ffmpeg -version` prints:
+/// `ffmpeg version 7.1.1 Copyright (c) 2000-2025 the FFmpeg developers`.
+fn parse_version(output: &str) -> Option<String> {
+    output
+        .lines()
+        .find_map(|line| line.trim().strip_prefix("ffmpeg version "))
+        .and_then(|rest| rest.split_whitespace().next())
+        .map(str::to_owned)
+}
+
 fn parse_probe(json: &[u8]) -> Result<Probe, MediaError> {
     let probe: ProbeJson =
         serde_json::from_slice(json).map_err(|e| MediaError::Tool(format!("ffprobe: {e}")))?;
@@ -453,6 +476,14 @@ mod tests {
         assert_eq!(probe.duration_ms, 3_725_480);
         assert!(probe.has_audio);
         assert!(!probe.has_video);
+    }
+
+    #[test]
+    fn reads_the_version_from_its_first_line() {
+        let output = "ffmpeg version n7.1-12-g1234abc Copyright (c) 2000-2025 the FFmpeg developers\n\
+                      built with clang version 19.1.0\n";
+        assert_eq!(parse_version(output).as_deref(), Some("n7.1-12-g1234abc"));
+        assert_eq!(parse_version("something else\n"), None);
     }
 
     #[test]

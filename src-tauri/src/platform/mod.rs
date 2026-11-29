@@ -38,6 +38,41 @@ pub fn log_folder(folders: &AppDirectoriesOverride) -> Option<PathBuf> {
     (!unresolved).then_some(log)
 }
 
+/// The data folder of the folders each system's `data_folder` gives; `None` when it names a
+/// folder only Tauri can resolve (`$LOCALDATA`…, when the home folder is not known).
+pub fn data_of(folders: &AppDirectoriesOverride) -> Option<PathBuf> {
+    let data = match folders {
+        AppDirectoriesOverride::Root(root) => root.clone(),
+        AppDirectoriesOverride::Directories(dirs) => dirs.local_data.clone()?,
+    };
+    let unresolved = data
+        .components()
+        .next()
+        .and_then(|c| c.as_os_str().to_str())
+        .is_some_and(|first| first.starts_with('$'));
+    (!unresolved).then_some(data)
+}
+
+/// The same folders with the data folder moved to `data` (`storage.rs`). A single root moves
+/// whole, the logs in it too (Windows); otherwise the logs keep their own place (macOS).
+pub fn with_data(
+    folders: AppDirectoriesOverride,
+    data: &std::path::Path,
+) -> AppDirectoriesOverride {
+    match folders {
+        AppDirectoriesOverride::Root(_) => AppDirectoriesOverride::Root(data.to_path_buf()),
+        AppDirectoriesOverride::Directories(dirs) => {
+            AppDirectoriesOverride::Directories(tauri::utils::config::AppDirectoryOverrides {
+                config: Some(data.to_path_buf()),
+                data: Some(data.to_path_buf()),
+                local_data: Some(data.to_path_buf()),
+                cache: dirs.cache,
+                log: dirs.log,
+            })
+        }
+    }
+}
+
 /// What became of an earlier data folder at this start.
 pub enum Moved {
     /// There was none, or the data folder already exists.

@@ -107,13 +107,54 @@ pub enum EngineError {
     /// quotation the model's answer does not.
     #[error(transparent)]
     Cited(kalamu_core::analysis::cited::CitedError),
+    /// Work that would send the files of a project kept on this computer (#282) to a provider
+    /// off it: the project's name and the provider's.
+    #[error(
+        "“{project}” is kept on this computer: {provider} would send its files elsewhere. \
+         Choose an engine on this computer, or lift the lock in the project"
+    )]
+    KeptHere { project: String, provider: String },
+    /// A file Kalamu writes that the disk had no room for: the folder it was written into.
+    #[error("The disk is full: {0} could not be written. Free some space, then try again")]
+    DiskFull(String),
 }
 
 impl EngineError {
+    /// Whether the work failed for want of space on a disk: the job that met it is paused, not
+    /// failed ([`kalamu_core::JobHold::DiskFull`]).
+    pub fn is_disk_full(&self) -> bool {
+        match self {
+            Self::DiskFull(_) => true,
+            Self::Store(e) => e.is_disk_full(),
+            Self::Step { source, .. } => source.is_disk_full(),
+            _ => false,
+        }
+    }
+
+    /// The folder whose disk is full, when the failure names one.
+    pub fn full_folder(&self) -> Option<String> {
+        match self {
+            Self::DiskFull(folder) => Some(folder.clone()),
+            Self::Step { source, .. } => source.full_folder(),
+            _ => None,
+        }
+    }
+
+    /// A file at `path` that could not be written: a full disk told by the error's kind, any
+    /// other failure as the result files' own.
+    pub(crate) fn written(path: &std::path::Path, e: std::io::Error) -> Self {
+        if kalamu_core::disk::is_full(&e) {
+            let folder = path.parent().unwrap_or(path);
+            return Self::DiskFull(folder.display().to_string());
+        }
+        Self::Output(format!("{}: {e}", path.display()))
+    }
+
     /// A stable id the interface translates.
     pub fn code(&self) -> &'static str {
         match self {
             Self::Store(StoreError::NotFound) => "job.not_found",
+            Self::Store(StoreError::Full) | Self::DiskFull(_) => kalamu_core::disk::FULL_CODE,
             Self::Store(_) => "job.database",
             Self::Media(MediaError::Encrypted) => "media.encrypted",
             Self::Media(MediaError::UnsupportedKind) => "media.unsupported",
@@ -149,6 +190,7 @@ impl EngineError {
             Self::CitedNeedsText(_) => "job.cited_needs_text",
             Self::TextTooLong { .. } => "job.text_too_long",
             Self::Cited(e) => e.code(),
+            Self::KeptHere { .. } => "project.kept_here",
         }
     }
 }

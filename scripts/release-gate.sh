@@ -51,14 +51,15 @@ if ! commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}"); then
 fi
 
 # What may change between a candidate and the final tag without a new candidate: the
-# documentation folder (release notes, test-pass results, the guide) and the Markdown files at
-# the repository's root. Not Markdown elsewhere: the default prompts (crates/prompts/defaults)
-# are Markdown compiled into the app.
+# documentation folder (release notes, test-pass results, the guide), the Markdown files at
+# the repository's root, and CITATION.cff, whose date-released is set to the day the release
+# goes out (scripts/check-version-files.sh). Not Markdown elsewhere: the default prompts
+# (crates/prompts/defaults) are Markdown compiled into the app.
 documentation_only() {
   local path
   while IFS= read -r -d '' path; do
     case $path in
-      docs/*) ;;
+      docs/* | CITATION.cff) ;;
       */*) return 1 ;;
       *.md) ;;
       *) return 1 ;;
@@ -70,7 +71,7 @@ files_outside_documentation() {
   local path
   while IFS= read -r -d '' path; do
     case $path in
-      docs/*) ;;
+      docs/* | CITATION.cff) ;;
       */*) echo "    $path" ;;
       *.md) ;;
       *) echo "    $path" ;;
@@ -107,7 +108,7 @@ for candidate in "${candidates[@]}"; do
   else
     report+=("  $candidate ($short) is $distance commit(s) behind $tag, and they change more than documentation:")
     while IFS= read -r line; do report+=("    $line"); done < <(git log --format='%h %s' "$candidate_commit..$commit")
-    report+=("  Files changed outside docs/ and the root's Markdown files:")
+    report+=("  Files changed outside docs/, the root's Markdown files and CITATION.cff:")
     while IFS= read -r line; do report+=("$line"); done < <(files_outside_documentation "$candidate_commit" "$commit")
   fi
 done

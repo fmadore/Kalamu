@@ -5,7 +5,8 @@ import type { Timestamp } from "./Timestamp";
 
 export type ProvenanceSource = { file_name: string, sha256: string, size_bytes: number, 
 /**
- * A YouTube video's address: what was read, since there is no file to keep.
+ * A YouTube video's address: what was read, since there is no file to keep; or the IIIF
+ * manifest a document of pages was fetched from, each page's canvas under `pages`.
  */
 url?: string, 
 /**

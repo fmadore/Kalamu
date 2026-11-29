@@ -2824,17 +2824,21 @@ version = "1.11.0"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
+ "fs4",
  "kalamu-catalog",
  "kalamu-core",
+ "kalamu-diagnostics",
  "kalamu-dictionary",
  "kalamu-engine",
  "kalamu-export",
+ "kalamu-iiif",
  "kalamu-media",
  "kalamu-offline",
  "kalamu-projects",
  "kalamu-prompts",
  "kalamu-providers",
  "kalamu-search",
+ "kalamu-storage",
  "kalamu-store",
  "keyring",
  "libc",
@@ -2886,6 +2890,17 @@ dependencies = [
  "unicode-normalization",
  "url",
  "uuid",
+]
+
+[[package]]
+name = "kalamu-diagnostics"
+version = "1.11.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ts-rs",
+ "zip 9.8.1",
 ]
 
 [[package]]
@@ -2941,6 +2956,25 @@ dependencies = [
  "serde_json",
  "tempfile",
  "uuid",
+]
+
+[[package]]
+name = "kalamu-iiif"
+version = "1.11.0"
+dependencies = [
+ "hex",
+ "kalamu-core",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "ts-rs",
+ "url",
+ "wiremock",
 ]
 
 [[package]]
@@ -3044,6 +3078,19 @@ dependencies = [
  "ts-rs",
  "unicode-normalization",
  "unicode-segmentation",
+]
+
+[[package]]
+name = "kalamu-storage"
+version = "1.11.0"
+dependencies = [
+ "kalamu-core",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "tempfile",
+ "thiserror 2.0.21",
+ "ts-rs",
 ]
 
 [[package]]

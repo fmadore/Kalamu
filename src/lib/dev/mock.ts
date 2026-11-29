@@ -32,9 +32,13 @@ import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
 import { photoCommand, READING_ROOM, READING_ROOM_PHOTOS } from './mockPhotos.js';
+import { libraryCommand } from './mockLibrary.js';
 import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
+import { diagnosticsCommand } from './mockDiagnostics.js';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
+import { spendingCommand } from './mockSpending.js';
+import { storageCommand } from './mockStorage.js';
 import {
 	keyless,
 	serverCommand,
@@ -124,8 +128,14 @@ export function installMock(): void {
 		const a = (args ?? {}) as Record<string, unknown>;
 		const windowed = windowCommand(cmd, a);
 		if (windowed !== undefined) return windowed;
+		const diagnosed = diagnosticsCommand(cmd, a);
+		if (diagnosed !== undefined) return diagnosed;
 		const database = databaseCommand(cmd, a);
 		if (database !== undefined) return database;
+		const spent = spendingCommand(cmd, a);
+		if (spent !== undefined) return spent;
+		const stored = storageCommand(cmd, a);
+		if (stored !== undefined) return stored;
 		const server = serverCommand(cmd, a);
 		if (server !== undefined) return server;
 		const filed = projectFileCommand(cmd, a);
@@ -171,6 +181,8 @@ export function installMock(): void {
 		if (jobAnswer !== undefined) return jobAnswer;
 		const photoAnswer = photoCommand(cmd, a);
 		if (photoAnswer !== undefined) return photoAnswer;
+		const libraryAnswer = libraryCommand(cmd, a);
+		if (libraryAnswer !== undefined) return libraryAnswer;
 		switch (cmd) {
 			case 'app_info':
 				return {

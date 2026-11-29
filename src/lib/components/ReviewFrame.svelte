@@ -332,11 +332,18 @@
 </div>
 
 <style>
+	/* The masthead, a step's banner and the page strip keep their height; the work area takes
+	   what is left, never less than 12rem: in a window too short for that (a small one at the
+	   largest text size) the whole review scrolls rather than the bars covering each other. */
 	.review {
 		display: flex;
 		flex-direction: column;
 		height: 100%;
 		min-height: 0;
+		overflow-y: auto;
+	}
+	.review > :global(*) {
+		flex-shrink: 0;
 	}
 	.masthead .crumbs {
 		flex: 1 1 16rem;
@@ -384,6 +391,13 @@
 		justify-content: flex-end;
 		gap: var(--space-2);
 	}
+	/* Narrower than the smallest window, as the largest text size makes it: the buttons wrap
+	   rather than push the primary one past the edge. */
+	@media (max-width: 560px) {
+		.actions {
+			flex-wrap: wrap;
+		}
+	}
 	/* A view that is on reads as pressed in, not as an action. */
 	.toggle[aria-pressed='true'] {
 		background: var(--wash);
@@ -395,10 +409,10 @@
 	}
 	.work {
 		--columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-		flex: 1;
+		flex: 1 1 0;
+		min-height: 12rem;
 		display: grid;
 		grid-template-columns: var(--columns);
-		min-height: 0;
 		position: relative;
 	}
 	.text {

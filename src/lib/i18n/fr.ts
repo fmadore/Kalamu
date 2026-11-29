@@ -1401,6 +1401,15 @@ export const fr: Messages = {
 		restore: 'Restaurer',
 		archivedNotice:
 			'Ce projet est archivé. Rien n’y a changé ; restaurez-le pour qu’il figure de nouveau dans la liste.',
+		keep: 'Garder sur cet ordinateur',
+		lift: 'Lever le verrou',
+		keptBadge: 'Sur cet ordinateur seulement',
+		keptNotice: (date: string) =>
+			`Gardé sur cet ordinateur depuis le ${date}. Ses documents ne sont lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles de vision et d’analyse que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur. Nouveau traitement, les workflows, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent rien d’autre, et Kalamu refuse tout autre moteur.`,
+		liftConfirm: (name: string) =>
+			`Lever le verrou de « ${name} » ? Ses documents pourraient alors être envoyés au service d’une entreprise ou à un serveur du réseau, par vous ou par quiconque utilise cet ordinateur, dès qu’un modèle y est choisi. Ce qui a été lu sur cet ordinateur reste tel quel. Vous pouvez le garder de nouveau sur cet ordinateur à tout moment.`,
+		keptChoices:
+			'Ce projet est gardé sur cet ordinateur : seuls les moteurs sur cet ordinateur sont proposés.',
 		delete: 'Supprimer le projet',
 		deleteConfirm: (name: string, copied: number) =>
 			copied === 0
@@ -2003,11 +2012,74 @@ export const fr: Messages = {
 		linkFolder:
 			'Une vidéo n’a pas de dossier à elle : ses transcriptions et ses fichiers de provenance en demandent un.',
 		needFolder: 'Choisissez un dossier pour les résultats avant de lancer le traitement.',
+		libraryFolder:
+			'Les pages téléchargées d’une bibliothèque sont gardées dans le dossier de données de Kalamu : leurs résultats demandent un dossier de votre choix.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */
 		tooLong: (file: string, model: string, words: string, most: string, others: number) =>
 			`${file} est trop long pour ${model} : environ ${words} mots, alors qu’il en lit environ ${most} à la fois${others === 0 ? '' : others === 1 ? ', de même qu’un autre texte' : `, de même que ${others} autres textes`}. Choisissez un autre modèle, ou découpez le texte en documents plus courts.`,
 		estimateVideo:
 			'La durée d’une vidéo n’est connue qu’une fois que Gemini l’a lue : le coût s’affiche donc dans Traitements en cours d’exécution.'
+	},
+	library: {
+		open: 'Ajouter depuis l’adresse d’une bibliothèque',
+		openHint:
+			'Lire un volume qu’une bibliothèque numérique sert par IIIF, depuis l’adresse de son manifeste, comme un seul document de pages.',
+		title: 'Ajouter depuis l’adresse d’une bibliothèque',
+		lede: 'Collez l’adresse d’un manifeste IIIF : le lien qu’une bibliothèque numérique donne pour un volume, souvent près d’un logo IIIF ou sous « IIIF ». Kalamu en liste les pages, puis télécharge celles que vous choisissez.',
+		addressLabel: 'Adresse du manifeste',
+		addressPlaceholder: 'https://…/manifest.json',
+		read: 'Lire l’adresse',
+		reading: 'Lecture du manifeste…',
+		privacy:
+			'Kalamu demande cette adresse au serveur de la bibliothèque, puis les vignettes et les pages que vous choisissez. La bibliothèque voit l’adresse de votre ordinateur et ce que vous lisez, comme lorsque vous visitez son site. Aucun de vos fichiers n’est envoyé, et rien ne va au développeur de Kalamu.',
+		collection: (label: string) => `« ${label} » réunit plusieurs volumes. Choisissez-en un.`,
+		collectionWithin: 'Une collection',
+		back: 'Retour',
+		rightsTitle: 'Droits',
+		rightsNone:
+			'Le manifeste ne donne aucune mention de droits. Consultez les conditions de la bibliothèque sur son site avant d’utiliser ces images.',
+		licence: 'Licence ou mention de droits',
+		attribution: 'Attribution',
+		responsible:
+			'Vous restez responsable de l’usage de ces images dans le respect des conditions de la bibliothèque.',
+		descriptionTitle: 'Description tirée du manifeste',
+		fromManifest: (from: string) => `Tiré du manifeste (${from})`,
+		fromParts: {
+			provider: 'son fournisseur',
+			rights: 'ses droits',
+			address: 'son adresse'
+		},
+		useDescription: 'Remplir la description du document avec les valeurs cochées',
+		pagesTitle: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+		all: 'Toutes les pages',
+		range: 'Pages',
+		rangeFrom: 'de',
+		rangeTo: 'à',
+		pieces: (n: number) => `${n} images : celle qui couvre la page est téléchargée`,
+		noImage: 'Aucune image à télécharger',
+		noThumbnail: 'Pas de vignette',
+		sizeNote:
+			'Chaque page est téléchargée à environ 3 000 pixels sur son grand côté, dans ce que la bibliothèque permet, et gardée dans le dossier de données de Kalamu. Rien n’est téléchargé avant que vous appuyiez sur le bouton.',
+		confirmMany: (n: number) =>
+			`Oui, télécharger les ${n} pages : cela prend du temps et de la place dans le dossier de données de Kalamu.`,
+		fetch: (n: number) => (n === 1 ? 'Télécharger 1 page' : `Télécharger ${n} pages`),
+		fetching: (done: number, total: number) => `Téléchargement des pages : ${done} sur ${total}`,
+		stop: 'Arrêter',
+		stopped:
+			'Arrêté. Les pages déjà téléchargées sont gardées : téléchargez à nouveau pour reprendre là où cela s’est arrêté.',
+		failed: (n: number) =>
+			n === 1
+				? '1 page n’a pas pu être téléchargée :'
+				: `${n} pages n’ont pas pu être téléchargées :`,
+		failedPage: (label: string) => `Page « ${label} »`,
+		retry: 'Télécharger à nouveau',
+		addFetched: (n: number) =>
+			n === 1 ? 'Ajouter la page téléchargée' : `Ajouter les ${n} pages téléchargées`,
+		cancel: 'Annuler',
+		added: (n: number) =>
+			n === 1
+				? '1 page ajoutée depuis la bibliothèque'
+				: `${n} pages ajoutées depuis la bibliothèque`
 	},
 	warning: {
 		double_page_spread: (pages: string) =>
@@ -2219,6 +2291,11 @@ export const fr: Messages = {
 		interruptedNotice:
 			'Ce traitement s’est arrêté avant la fin, à la fermeture de l’application ou parce qu’une clé a cessé de fonctionner. Les segments terminés sont enregistrés : la reprise continue là où il s’était arrêté, et rien n’est envoyé ni payé deux fois.',
 		pausedNotice: 'En pause. Reprenez pour continuer là où il s’était arrêté.',
+		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
+		unreachableNotice: (provider: string) =>
+			`Mis en pause par Kalamu : ${provider} n’a pas pu être joint, donc plus rien n’a été envoyé. Le traitement reprend de lui-même dès que ${provider} répond de nouveau ; Reprendre essaie tout de suite. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
+		diskFullNotice: (folder: string | null, free: string | null) =>
+			`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Général › Stockage montre ce que Kalamu garde.`,
 		waitingNotice: (n: number, due: string) =>
 			`${n === 1 ? '1 segment est' : `${n} segments sont`} au service de traitement par lots du fournisseur, avec une réponse au plus tard le ${due}. Kalamu peut être fermé entre-temps : il récupère les réponses à sa prochaine ouverture.`,
 		heldNotice: (n: number) =>
@@ -2377,6 +2454,7 @@ export const fr: Messages = {
 		notDone: 'Pas encore lu.',
 		saved: 'Enregistré ; les fichiers de résultats suivent dans quelques secondes.',
 		pieceReviewed: (label: string) => `${label}, relu`,
+		pieceNumbered: (number: string, label: string) => `${number}, ${label}`,
 		zoomOutShortcut: '−',
 		zoomInShortcut: '+',
 		zoomFitShortcut: '0',
@@ -2775,15 +2853,63 @@ export const fr: Messages = {
 		},
 		toneValues: ['Positive', 'Neutre', 'Négative', 'Mitigée']
 	},
+	/** Paramètres › Dépenses (#281). */
+	spending: {
+		title: 'Dépenses',
+		lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont en dollars américains, tels que les fournisseurs les fixent ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
+		limitsTitle: 'Limites',
+		defaultCeiling: 'Arrêter un traitement à (USD)',
+		defaultCeilingHint:
+			'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon. Vide : aucun.',
+		pastEstimate: 'Mettre en pause un traitement dont le coût dépasse nettement l’estimation',
+		pastEstimateHint:
+			'Un traitement qui a coûté la moitié de plus que son estimation, et au moins dix cents de plus, se met en pause et dit pourquoi. Reprendre le laisse continuer.',
+		reportTitle: 'Ce qui a été dépensé',
+		year: 'Année',
+		allYears: 'Toutes les années',
+		month: 'Mois',
+		cost: 'Coût',
+		notPriced: 'Sans prix',
+		byProvider: 'Par fournisseur',
+		byProject: 'Par projet',
+		noProject: 'Hors projet',
+		calls: (n: number) => (n === 1 ? '1 appel' : `${n} appels`),
+		total: (amount: string) => `${amount} au total`,
+		unpricedNote:
+			'Les appels à un moteur sur cet ordinateur, ou à un serveur personnel sans prix, sont comptés à part et jamais additionnés comme s’ils ne coûtaient rien.',
+		earlierNote: (day: string) =>
+			`Les dépenses antérieures au ${day} ont été comptées d’après les traitements et projets que Kalamu conservait ce jour-là ; les traitements supprimés auparavant ne sont pas comptés.`,
+		nothing: 'Aucune dépense pour l’instant.',
+		export: 'Exporter en tableur…',
+		exportTitle:
+			'Chaque appel payé de l’année affichée, en classeur Excel accompagné d’un fichier CSV.',
+		exportName: 'Dépenses Kalamu',
+		exported: 'Dépenses exportées.',
+		ceiling: 'Arrêter à (USD)',
+		ceilingHint:
+			'Le traitement se met en pause dès que son coût atteint ce montant ; les appels déjà envoyés sont payés, et un lot déjà envoyé l’est à son retour. Vide : aucun plafond.',
+		ceilingAnalysis:
+			'Chaque traitement de la lecture et de l’analyse qui la suit prend le plafond fixé dans Paramètres › Dépenses.',
+		ceilingNotice: (limit: string, spent: string) =>
+			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, ce qui atteint son plafond de ${limit}. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, fixez un plafond plus élevé ou aucun.`,
+		newCeiling: 'Nouveau plafond (USD)',
+		resumeWith: 'Reprendre avec ce plafond',
+		resumeWithout: 'Reprendre sans plafond',
+		ceilingAbove: (spent: string) =>
+			`Fixez un plafond supérieur à ${spent}, ce que le traitement a déjà coûté.`,
+		pastEstimateNotice: (estimate: string, spent: string) =>
+			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`
+	},
 	settings: {
 		title: 'Paramètres',
-		lede: 'Clés, modèles hors ligne, autres serveurs, traitement, apparence et langue.',
+		lede: 'Clés, modèles hors ligne, autres serveurs, traitement, dépenses, apparence et langue.',
 		tabsLabel: 'Sections des paramètres',
 		tabs: {
 			keys: 'Clés d’API',
 			offline: 'Modèles hors ligne',
 			servers: 'Autres serveurs',
 			general: 'Général',
+			spending: 'Dépenses',
 			about: 'À propos'
 		},
 		welcomeTitle: 'Bienvenue dans Kalamu',
@@ -2797,6 +2923,7 @@ export const fr: Messages = {
 			'Plus rapide et souvent plus juste. Vous ouvrez un compte chez le fournisseur, qui facture ce que vous utilisez, et vos fichiers lui sont envoyés.',
 		welcomeGuide: 'Vous découvrez ces outils ? Le guide explique chaque étape.',
 		aboutGuide: 'Pas à pas, de l’installation de Kalamu à l’export des résultats vérifiés.',
+		aboutCite: 'Pour citer Kalamu dans une publication, indiquez la version ci-dessus et son DOI :',
 		keysTitle: 'Clés d’API',
 		keysHint: (keychain: string) =>
 			`Les clés sont conservées dans ${keychain} et envoyées seulement à leur fournisseur. Les fichiers vont directement de cet ordinateur au fournisseur que vous choisissez.`,
@@ -2808,6 +2935,11 @@ export const fr: Messages = {
 		remove: 'Retirer',
 		getKey: 'Obtenir une clé',
 		testOk: (n: number) => `La clé fonctionne : ${n} modèles disponibles`,
+		more: 'Plus de choix',
+		perMinute: 'Requêtes par minute, au plus',
+		perMinuteNone: 'Sans limite',
+		perMinuteHint:
+			'Pour un compte dont l’offre permet peu de requêtes par minute. Laissé vide, Kalamu envoie aussi vite que le fournisseur répond, et ralentit de lui-même pour tous les traitements quand le fournisseur le demande.',
 		offlineTitle: 'Travailler hors ligne',
 		whisperTitle: 'Transcription avec Whisper',
 		tesseractTitle: 'Extraction de texte avec Tesseract',
@@ -2875,7 +3007,7 @@ export const fr: Messages = {
 		jobsTitle: 'Traitement',
 		concurrency: 'Pages envoyées simultanément',
 		concurrencyHint:
-			'Prend effet à la prochaine ouverture de Kalamu. Réduisez-le si un fournisseur demande à Kalamu de ralentir.',
+			'Prend effet à la prochaine ouverture de Kalamu. Quand un fournisseur demande à Kalamu de ralentir, tous les traitements le font d’eux-mêmes ; une limite par minute peut être fixée pour chaque fournisseur sous Clés d’API.',
 		catalogTitle: 'Modèles',
 		catalogUpdated: (date: string) => `Liste des modèles du ${date}`,
 		catalogRefresh: 'Chercher une liste de modèles à jour',
@@ -2981,10 +3113,132 @@ export const fr: Messages = {
 				? `Un traitement n’a pas pu être lu par cette version de Kalamu ; il n’apparaît donc pas dans la liste : ${names}. Il est gardé tel quel ; une version plus récente de Kalamu pourra peut-être le lire.`
 				: `${count} traitements n’ont pas pu être lus par cette version de Kalamu ; ils n’apparaissent donc pas dans la liste : ${names}. Ils sont gardés tels quels ; une version plus récente de Kalamu pourra peut-être les lire.`
 	},
+	storage: {
+		title: 'Stockage',
+		hint: 'Tout ce que Kalamu garde est dans son dossier des données, sur cet ordinateur :',
+		show: { windows: 'Afficher dans l’Explorateur de fichiers', macos: 'Afficher dans le Finder' },
+		measuring: 'Mesure de ce que prend chaque partie…',
+		total: (size: string, files: string) => `${size} en ${files} fichiers.`,
+		free: (size: string) => `${size} libres sur ce disque.`,
+		unreadable: (count: number) =>
+			count === 1
+				? 'Un dossier ou fichier n’a pas pu être lu et n’est pas compté.'
+				: `${count} dossiers ou fichiers n’ont pas pu être lus et ne sont pas comptés.`,
+		listLabel: 'Ce que prend chaque partie',
+		parts: {
+			models: 'Modèles hors ligne',
+			originals: 'Fichiers originaux des fichiers de projet',
+			job_database: 'Traitements, réponses et corrections',
+			frozen: 'Textes figés et pages des éléments',
+			search_index: 'Index de la recherche par mots',
+			vectors: 'Recherche par le sens',
+			safety_copies: 'Copies de sécurité',
+			logs: 'Journaux',
+			working: 'Copies de travail',
+			other: 'Paramètres, prompts et le reste'
+		},
+		costs: {
+			models:
+				'Supprimez un modèle dans Paramètres › Modèles hors ligne ; le télécharger de nouveau ne coûte que le temps.',
+			originals:
+				'Supprimés avec le projet qui les a apportés. Ses traitements indiquent alors ces fichiers comme manquants.',
+			job_database:
+				'Votre travail : jamais vidé ici. Supprimer les résultats inutilisés, plus bas, le réduit ; supprimer un traitement efface ses corrections.',
+			frozen:
+				'Gardés : les traitements qui les lisent ne trouveraient plus leur texte. Supprimés à la désinstallation de Kalamu.',
+			search_index:
+				'Refait à partir de vos résultats, sur cet ordinateur et sans frais : Préparer à nouveau le texte, dans la recherche d’un projet.',
+			vectors:
+				'Refaite seulement en envoyant de nouveau le texte à vectoriser, ce qui est de nouveau payant : gardée sauf si vous supprimez la préparation d’un projet.',
+			safety_copies:
+				'Les trois dernières copies du jour et une d’avant une mise à jour sont gardées et remplacées d’elles-mêmes. Un fichier mis de côté peut être supprimé quand vous n’en avez plus besoin.',
+			logs: 'Supprimés d’eux-mêmes après trente jours.',
+			working:
+				'Les copies d’enregistrements converties pour l’écoute sont refaites à la lecture ; le reste est supprimé une fois le travail fini.',
+			other:
+				'Peu de place : vos paramètres, prompts, configurations, chaînes de traitement et les données propres à la fenêtre.'
+		},
+		clearListening: 'Vider les copies pour l’écoute',
+		clearListeningDone: (size: string) => `${size} libérés.`,
+		moveTitle: 'Déplacer le dossier des données',
+		moveHint:
+			'Vers un disque plus grand, ou chiffré. Kalamu copie tout et vérifie chaque fichier, puis utilise le nouveau dossier dès sa prochaine ouverture. L’ancien dossier reste tel quel jusqu’à ce que vous le supprimiez.',
+		move: 'Déplacer…',
+		moveBusy: 'Disponible quand aucun traitement n’est en cours.',
+		moveStoreBuild:
+			'Le Kalamu du Mac App Store garde ses données dans le dossier que macOS lui donne, qu’il ne peut pas déplacer. La copie installée depuis l’image disque de Kalamu le peut.',
+		moveAsk: (to: string, size: string, free: string) =>
+			`Copier ${size} dans ${to} ? Ce disque a ${free} libres. Kalamu vérifie chaque fichier, puis utilise le nouveau dossier dès sa prochaine ouverture ; d’ici là rien ne change, et vous pouvez annuler.`,
+		moveWarning: (service: string) =>
+			`${service} synchronise peut-être ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui, sauf si vous savez qu’il n’est pas synchronisé.`,
+		moveOk: 'Copier',
+		refused: {
+			not_absolute: 'Choisissez un dossier.',
+			same: 'C’est déjà le dossier des données.',
+			inside_current: 'Ce dossier est dans le dossier des données : choisissez-en un ailleurs.',
+			holds_current: 'Ce dossier contient le dossier des données : choisissez-en un ailleurs.',
+			synced: (service: string | null) =>
+				`${service ?? 'Un service en ligne'} synchronise ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui.`,
+			redirected:
+				'Windows réserve ce dossier aux applications du Microsoft Store et le supprime avec elles : choisissez un dossier hors d’AppData.',
+			not_empty: (folder: string) =>
+				`${folder} contient déjà des fichiers : choisissez un dossier vide, ou un autre endroit.`,
+			too_little_room: (needed: string, free: string) =>
+				`Ce disque a ${free} libres ; la copie demande ${needed}, un gigaoctet de marge compris.`,
+			unreachable: (detail: string) => `Ce dossier est inaccessible (${detail}).`
+		},
+		copying: (done: string, total: string, files: string, totalFiles: string) =>
+			`Copie et vérification : ${done} sur ${total}, ${files} fichiers sur ${totalFiles}…`,
+		stop: 'Arrêter',
+		copied: (to: string) => `Copié et vérifié. Kalamu utilise ${to} dès sa prochaine ouverture.`,
+		restart: 'Redémarrer maintenant',
+		cancelMove: 'Annuler le déplacement',
+		stopped: 'La copie a été arrêtée et supprimée. Rien n’a changé.',
+		copyFailed: (reason: string) =>
+			`La copie a échoué et a été supprimée ; rien n’a changé. (${reason})`,
+		copyFull: 'Ce disque s’est rempli pendant la copie, qui a été supprimée. Rien n’a changé.',
+		movedFrom: (from: string) =>
+			`Le dossier des données a été déplacé à l’ouverture de Kalamu. L’ancien dossier, ${from}, est resté tel quel : supprimez-le une fois vérifié que votre travail est bien ici.`,
+		previous: (from: string) =>
+			`L’ancien dossier des données, ${from}, n’est plus utilisé. Vous pouvez le supprimer.`,
+		failed: (to: string) =>
+			`Le déplacement vers ${to} n’a pas pu être terminé à l’ouverture de Kalamu : l’ancien dossier reste utilisé et la copie a été supprimée. Les journaux de Kalamu disent pourquoi.`,
+		missing: (folder: string) =>
+			`Le dossier des données déplacé, ${folder}, était introuvable à l’ouverture de Kalamu, qui s’est donc ouvert avec le dossier de cet ordinateur. Branchez son disque et redémarrez Kalamu pour l’utiliser de nouveau.`
+	},
 	report: {
 		link: 'Signaler un problème',
 		review: 'Signaler un problème',
 		note: 'Un bogue, une idée, ou un texte choquant écrit par un modèle : dites-le-nous sur GitHub. La page s’ouvre dans votre navigateur ; Kalamu n’envoie rien, ne partagez donc que ce qui peut être rendu public.'
+	},
+	diagnostics: {
+		button: 'Enregistrer un fichier de diagnostic…',
+		title: 'Enregistrer un fichier de diagnostic',
+		lede: 'Un seul fichier zip à joindre à un signalement de bogue, pour qu’on trouve ce qui n’a pas marché. Kalamu ne l’envoie pas : vous choisissez où il est enregistré, et vous pouvez l’ouvrir pour voir ce qu’il contient.',
+		reading: 'Kalamu rassemble ce que le fichier contiendra…',
+		inFile: 'Dans le fichier',
+		parts: {
+			readme: 'Ce qu’est chaque fichier, en anglais',
+			about:
+				'Les versions de Kalamu, du système, de la vue web, de FFmpeg, de llama.cpp et de Tesseract, les modèles hors ligne installés et le processeur graphique trouvé',
+			settings: 'Vos réglages, sans les dossiers que vous avez choisis',
+			log: (day: string) => `Le journal du ${day}`,
+			panic: 'Ce que Kalamu a écrit quand il a planté'
+		},
+		never:
+			'Jamais dans le fichier : vos documents ni aucun texte lu dans ceux-ci, vos consignes et les réponses, vos clés d’API, votre nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde que ses deux dernières parties.',
+		size: (size: string) => `Le fichier pèsera ${size}.`,
+		bytes: (bytes: number) =>
+			bytes < 1e6
+				? `${Math.max(1, Math.round(bytes / 1e3))} Ko`
+				: `${(bytes / 1e6).toFixed(1).replace('.', ',')} Mo`,
+		saveButton: 'Enregistrer…',
+		cancel: 'Annuler',
+		close: 'Fermer',
+		saving: 'Enregistrement du fichier…',
+		saved: (path: string) => `Enregistré dans ${path}. Joignez-le à votre signalement sur GitHub.`,
+		show: { windows: 'Afficher dans l’Explorateur de fichiers', macos: 'Afficher dans le Finder' },
+		fileType: 'Archive zip'
 	},
 	unexpected: {
 		screenTitle: 'Cet écran ne fonctionne plus',
@@ -3022,6 +3276,10 @@ export const fr: Messages = {
 			escape:
 				'Fermer un menu ou une boîte de dialogue, ou ranger un message d’échec qui a le focus',
 			undo: 'Annuler ce que dit le message en bas de la fenêtre, tant qu’il propose Annuler (hors d’une zone de texte)',
+			interfaceLarger: 'Agrandir toute l’interface (en relecture d’un scan, agrandir le scan)',
+			interfaceSmaller: 'Réduire toute l’interface (en relecture d’un scan, réduire le scan)',
+			interfaceUsual:
+				'Rendre à l’interface sa taille habituelle (en relecture d’un scan, ajuster la page au volet)',
 			start: 'Lancer le traitement',
 			addLinks: 'Ajouter les liens YouTube collés',
 			newLine: 'Commencer une autre ligne de liens',
@@ -3407,6 +3665,20 @@ export const fr: Messages = {
 		savedChecked: (path: string) =>
 			`Le projet est enregistré dans ${path} et vérifié : tout ce qu’il contient peut être ouvert.`
 	},
+	textSize: {
+		title: 'Taille du texte',
+		interface: 'Taille de l’interface',
+		interfaceHint: (larger: string, smaller: string, usual: string) =>
+			`Tout ce que montre la fenêtre, gardé sur cet ordinateur. ${larger} et ${smaller} la changent depuis n’importe quel écran, et ${usual} revient à 100 %. En relecture d’un scan, ces touches agrandissent ou réduisent plutôt le scan.`,
+		reading: 'Taille du texte relu',
+		readingHint:
+			'Le texte que vous vérifiez et corrigez en relecture, en plus de la taille de l’interface. Gardée sur cet ordinateur.',
+		usual: (size: string) => `${size} (habituelle)`,
+		sample: 'Le Gouverneur général a reçu ce matin les délégués de la Mission catholique.',
+		changed: (size: string) => `Taille de l’interface : ${size}`,
+		largest: (size: string) => `Taille de l’interface : ${size}, la plus grande`,
+		smallest: (size: string) => `Taille de l’interface : ${size}, la plus petite`
+	},
 	os: {
 		windows: {
 			keychain: 'le Gestionnaire d’identification Windows',
@@ -3475,6 +3747,34 @@ export const fr: Messages = {
 		atStep: (n: number, sentence: string) => `Étape ${n} : ${sentence}`
 	},
 	error: {
+		'library.address_empty': 'Collez l’adresse d’un manifeste IIIF.',
+		'library.address_unreadable':
+			'Kalamu ne peut pas lire cette adresse. Collez l’adresse entière du manifeste, commençant par https://.',
+		'library.address_scheme': 'L’adresse d’une bibliothèque commence par https://.',
+		'library.address_credentials': 'Retirez le nom d’utilisateur et le mot de passe de l’adresse.',
+		'library.address_local':
+			'Kalamu ne demande que des adresses sur internet, jamais cet ordinateur ni le réseau local.',
+		'library.refused':
+			'La bibliothèque a refusé la demande. Le volume est peut-être réservé, ou demande une connexion que Kalamu ne fait pas.',
+		'library.not_found': 'La bibliothèque n’a plus rien à cette adresse.',
+		'library.failed': 'Le serveur de la bibliothèque n’a pas répondu. Réessayez plus tard.',
+		'library.busy':
+			'La bibliothèque a demandé à Kalamu d’attendre plus longtemps qu’il n’attend. Réessayez plus tard : ce qui a été téléchargé est gardé.',
+		'library.unreachable':
+			'La bibliothèque n’a pas pu être jointe. Vérifiez la connexion, ou que le serveur de la bibliothèque répond en https.',
+		'library.too_large': 'La réponse de la bibliothèque dépasse ce que Kalamu accepte.',
+		'library.not_a_manifest':
+			'Cette adresse ne donne aucun manifeste IIIF. Cherchez sur la page de la bibliothèque le lien IIIF, souvent marqué du logo IIIF.',
+		'library.no_pages': 'Ce manifeste ne liste aucune page.',
+		'library.too_many_pages':
+			'Ce manifeste liste plus de pages que Kalamu n’en lit comme un seul volume.',
+		'library.not_an_image':
+			'La bibliothèque a répondu par autre chose qu’une image que Kalamu lit (JPEG, PNG, TIFF ou WebP).',
+		'library.no_image': 'Aucune des pages choisies n’a d’image que Kalamu puisse télécharger.',
+		'library.stopped': 'Arrêté.',
+		'library.write_failed': 'La page n’a pas pu être gardée dans le dossier de données de Kalamu.',
+		'library.confirm_many': (p: Record<string, string>) =>
+			`Confirmez que Kalamu doit télécharger les ${p.count} pages.`,
 		'meaning.unavailable':
 			'La recherche par le sens n’est pas disponible dans cette copie de Kalamu.',
 		'meaning.no_model': 'Choisissez d’abord un modèle pour la recherche par le sens.',
@@ -3490,6 +3790,8 @@ export const fr: Messages = {
 		'project.not_found': 'Ce projet, ou ce à quoi il renvoie, n’existe plus.',
 		'project.elsewhere': 'Cet élément appartient à un autre projet, ou n’existe plus.',
 		'project.no_name': 'Donnez-lui un nom.',
+		'project.kept_here': (p: Record<string, string>) =>
+			`« ${p.project} » est gardé sur cet ordinateur : ${p.provider} enverrait ses fichiers ailleurs. Choisissez un moteur sur cet ordinateur, ou levez le verrou dans le projet. Rien n’a été envoyé.`,
 		'project.no_tag': 'Tapez l’étiquette à ajouter.',
 		'project.seed': 'Un numéro de tirage a six chiffres au plus.',
 		'project.export': 'L’export n’a pas pu être écrit.',
@@ -3561,7 +3863,7 @@ export const fr: Messages = {
 		'job.mixed_reading':
 			'Une analyse qui donne une ligne par entrée lit page par page : elle ne peut pas être comparée à une analyse qui répond une fois par document. Choisissez le même genre d’analyse pour chaque modèle.',
 		'job.link_needs_folder':
-			'Choisissez un dossier pour les résultats : une vidéo YouTube n’a pas de dossier à elle à côté duquel les écrire.',
+			'Choisissez un dossier pour les résultats : une vidéo YouTube, ou des pages téléchargées d’une bibliothèque, n’ont pas de dossier à elles à côté duquel les écrire.',
 		'source.private':
 			'Cette vidéo est privée : elle ne peut pas être lue. Seules les vidéos publiques peuvent être transcrites.',
 		'source.not_found': 'YouTube n’a pas de vidéo à ce lien : elle a peut-être été supprimée.',
@@ -3638,6 +3940,10 @@ export const fr: Messages = {
 		'provider.rate_limited':
 			'Le fournisseur a demandé à Kalamu de ralentir ; la page sera relancée.',
 		'provider.transient': 'Le fournisseur n’a pas pu être joint.',
+		'provider.unreachable':
+			'Kalamu n’a pas pu se connecter au fournisseur. Vérifiez la connexion à internet ; un traitement se met en pause et reprend de lui-même dès que la connexion revient.',
+		'provider.proxy':
+			'Un proxy ou un pare-feu de ce réseau a répondu à la place du fournisseur : le fournisseur n’a pas été joint et la clé d’API n’a pas été vérifiée. Adressez-vous aux administrateurs du réseau, ou connectez-vous par un autre réseau.',
 		'provider.blocked': 'Le fournisseur a refusé de renvoyer le texte de cette page.',
 		'provider.invalid_request': 'Le fournisseur a rejeté la requête.',
 		'provider.other': 'Le fournisseur a envoyé une réponse inattendue.',
@@ -3663,6 +3969,13 @@ export const fr: Messages = {
 		'offline.no_space':
 			'Il n’y a pas assez d’espace libre sur le disque qui contient les modèles. Libérez de la place et réessayez.',
 		'output.write': 'Les fichiers de résultats n’ont pas pu être écrits.',
+		'disk.full':
+			'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Général › Stockage montre ce que Kalamu garde.',
+		'storage.refused':
+			'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
+		'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',
+		'storage.store_build':
+			'Le Kalamu du Mac App Store ne peut pas déplacer son dossier des données.',
 		'keys.keychain': 'Le trousseau du système a refusé la demande.',
 		'keys.format':
 			'Cette clé contient un caractère qu’aucune clé d’API ne comporte : elle n’a pas été enregistrée.',

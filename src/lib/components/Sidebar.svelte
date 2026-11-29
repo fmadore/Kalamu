@@ -515,4 +515,10 @@
 			border: 0;
 		}
 	}
+	@media (forced-colors: active) {
+		.dot {
+			forced-color-adjust: none;
+			background: CanvasText;
+		}
+	}
 </style>

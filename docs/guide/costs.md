@@ -29,6 +29,42 @@ A [server of your own](other-servers.md) costs nothing unless its owner charges:
 A rule of thumb: try the smallest model first on a few typical pages. Many collections of
 clean print do not need more.
 
+## Keeping to a budget
+
+- **A ceiling for a job.** **Stop at (USD)**, above **Start** in New job, is the most the job may
+  cost, over all its runs. Once its cost reaches it, Kalamu sends nothing more and pauses the
+  job: what was already sent is saved and paid for, so a job sending several pages at the same
+  time may pass its ceiling by those pages, and a batch already sent in the cheaper mode is paid
+  when it comes back. The job's page says *Paused by Kalamu* with what it cost; to go on, type a
+  higher amount under **New ceiling (USD)** and press **Resume with this ceiling**, or press
+  **Resume without a ceiling**. The ceiling holds across a restart of Kalamu.
+- **A default ceiling.** In **Settings**, under **Spending**, **Stop a job at (USD)** fills that
+  field in New job, and is the ceiling of every job started without one of its own: the steps of
+  a workflow, the rest of a sample, a reading with an analysis after it.
+- **A job that costs far more than its estimate pauses.** When a job has cost half as much again
+  as its estimate, and at least ten cents more, Kalamu pauses it and says so: look at what the
+  finished pages cost before going on. **Resume** lets it go on, and it is not paused for this
+  again. Turn this off in **Settings** › **Spending** with **Pause a job whose cost runs well past
+  its estimate**.
+
+## What you spent, month by month
+
+**Settings** › **Spending** › **What was spent** adds up what your work cost, month by month,
+for one year or **Every year**; each month opens on what each provider and each project cost.
+Kalamu writes a line for every paid call as it is answered, with its date, provider, model, job,
+project, the tokens counted and the price applied then, so deleting a job or a project leaves
+what it cost in its month, and a later price list changes nothing already spent. An engine on
+this computer, or a server of your own given no price, is counted apart under **Not priced**,
+never as nothing. A page taken from what Kalamu already read costs nothing and is not counted.
+
+**Export as a spreadsheet…** writes every paid call of the year shown as an Excel workbook, with
+a CSV file beside it, for your accounts or a grant's report. The figures are Kalamu's, worked out
+from the prices it knows, in US dollars: the provider's invoice is the reference.
+
+What you spent before this version was counted when Kalamu was updated, from the jobs and
+projects it held that day; jobs deleted before then are not counted, and Spending says so.
+The record stays on your computer: it is never sent, nor written into a project saved to a file.
+
 ## Three ways to pay less
 
 - **Never pay twice.** Every page's result is saved as it arrives. A job that fails halfway, or

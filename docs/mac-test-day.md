@@ -254,10 +254,19 @@ done twice: with it off, then on (yours to switch).
 - [ ] **D2. A crash**: the same, ended with `kill -9` on Kalamu's process.
 - [ ] **D3. Whisper**: the same once more during a Whisper transcription.
 - [ ] **D4. The logs**: find the logs folder (`find ~/Library -name "kalamu.log*"`). It holds
-  the day's log, and D1 to D3 left their last lines in it. If it holds a `panic.log`, note
-  whether its lines name functions or only addresses, and give the size of
-  `/Applications/Kalamu.app` (`du -sh`): the build is stripped until that size is known
-  ([decision](decisions/2026-11-10-shell.md)).
+  the day's log, and D1 to D3 left their last lines in it. Give the size of
+  `/Applications/Kalamu.app` (`du -sh`) and of `Contents/MacOS/kalamu` (`ls -l`): since 1.12
+  the build keeps its symbol table, and that size decides whether it stays so
+  ([decision](decisions/2026-11-28-diagnostics-file.md)).
+- [ ] **D5. A crash's names** (#289): `KALAMU_PANIC_TEST=1 /Applications/Kalamu.app/Contents/MacOS/kalamu`
+  in Terminal. The app ends at once; `~/Library/Logs/Kalamu/panic.log` holds the crash. Write
+  down whether its frames name functions (`kalamu_lib::setup::folders`…) or show only
+  addresses.
+- [ ] **D6. The diagnostics file** (#289): **Settings › About** → **Save a diagnostics file…**,
+  **Save…**, then open the zip: your user name is nowhere in it, each path keeps its last two
+  parts, `about.json` names macOS, *disk image*, WebKit's version, FFmpeg's and llama.cpp's,
+  and `panic.log` is there from D5. The same in the Mac App Store's build (Part E), where
+  `about.json` says *Mac App Store*.
 
 ## Part E: the Mac App Store build, through TestFlight (2 hours)
 

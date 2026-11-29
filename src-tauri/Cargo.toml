@@ -27,14 +27,23 @@ kalamu-catalog.workspace = true
 kalamu-core.workspace = true
 kalamu-engine.workspace = true
 kalamu-export.workspace = true
+# A volume read from a library's IIIF manifest address (`commands/library.rs`).
+kalamu-iiif.workspace = true
 kalamu-media.workspace = true
 kalamu-offline.workspace = true
 kalamu-prompts.workspace = true
 kalamu-projects.workspace = true
 kalamu-dictionary.workspace = true
 kalamu-search.workspace = true
+# The diagnostics file: what it holds and its lines cut down (`commands/diagnostics.rs`).
+kalamu-diagnostics.workspace = true
 kalamu-providers.workspace = true
+# The data folder measured and moved (`storage.rs`, `commands/storage.rs`).
+kalamu-storage.workspace = true
 kalamu-store.workspace = true
+# Free space on a disk, asked before a job starts and before the data folder is moved; already
+# built for the store and the offline models.
+fs4.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 # The system's languages, for the interface's default: the webview's own list is unreliable on
@@ -68,12 +77,15 @@ ts-rs.workspace = true
 rfd = { version = "0.18.0", default-features = false, features = ["common-controls-v6"] }
 
 [target.'cfg(windows)'.dependencies]
-# The Job Object that ends FFmpeg, llama.cpp and the Whisper helper with the app
+# The Job Object that ends FFmpeg, llama.cpp and the Whisper helper with the app, and the power
+# request that keeps the computer awake while a job runs
 # (`src/platform/windows.rs`). The version the tree already builds, so nothing new is compiled.
 windows-sys = { version = "0.61.2", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_JobObjects",
+    "Win32_System_Power",
+    "Win32_System_Threading",
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]

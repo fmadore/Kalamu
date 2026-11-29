@@ -44,6 +44,14 @@ impl Engine {
                 .map_err(EngineError::NotReady)?;
         }
         let stop = lock(&control).stop.clone();
+        // A disk too full to work on: paused before anything is sent, saying how much is free.
+        if let Some(hold) = self.short_of_room(&job)
+            && self.hold_job(job_id, hold, &stop)
+        {
+            return Ok(JobStatus::Paused);
+        }
+        // The computer kept awake while the job sends at once; not while it waits for a batch.
+        let awake = self.stay_awake();
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
         // Set-ups sent as batches; the others, and every set-up of a fast job, go one by one.
@@ -83,6 +91,8 @@ impl Engine {
             });
         }
         let spent = Arc::new(Mutex::new(earlier));
+        // What the job may spend: checked before anything more is sent ([`crate::spending`]).
+        let limits = self.limits_for_run(&job)?;
         // The names of the job's files, worked out once for every source the run writes.
         let names = OutputNames::of(&job);
         let run = Shared {
@@ -110,6 +120,13 @@ impl Engine {
         loop {
             while !stopped && in_flight.len() < limit {
                 if stop_requested(&control).is_some() {
+                    stopped = true;
+                    break;
+                }
+                // At its ceiling, or past its estimate: nothing more is sent nor opened.
+                let more =
+                    open.iter().any(|o| o.has_next()) || (open.len() < limit && sources.len() > 0);
+                if more && self.hold_if_over(job_id, &limits, &spent, &stop) {
                     stopped = true;
                     break;
                 }
@@ -184,14 +201,23 @@ impl Engine {
         // Economy mode: send what is gathered, then wait for every batch of the job, including
         // those sent before the app was last closed.
         if !batched.is_empty() {
-            if stop_requested(&control).is_none() {
+            // A batch is sent whole while the job is under its ceiling, and paid when it comes
+            // back, even past it.
+            let to_send = gathered.values().any(|g| !g.pieces.is_empty());
+            if stop_requested(&control).is_none()
+                && !(to_send && self.hold_if_over(job_id, &limits, &spent, &stop))
+            {
                 let outcome = self.send_gathered(&job, &mut gathered, &stop).await?;
                 batch_outcome.merge(outcome);
             }
             if batch_outcome.fatal.is_none() {
+                // The provider does the work now: the computer may sleep, and the wait picks
+                // up again when it wakes.
+                drop(awake);
                 let outcome = self.wait_for_batches(&job, &control, &spent).await?;
                 batch_outcome.merge(outcome);
             }
+            let _awake = self.stay_awake();
             let setups: Vec<&Setup> = job
                 .setups
                 .iter()
@@ -202,6 +228,7 @@ impl Engine {
                 if job.task == Task::Contents
                     && stop_requested(&control).is_none()
                     && !unread.contains(&source.id)
+                    && !self.hold_if_over(job_id, &limits, &spent, &stop)
                 {
                     for setup in &setups {
                         match self.merge_pages(&job, source, setup, &spent, &stop).await? {

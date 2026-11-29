@@ -1,6 +1,7 @@
 //! User preferences, stored by Rust in the app data folder (not the WebView's `localStorage`),
 //! so the engine and the interface read the same values.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use kalamu_core::{ExportFormat, ExportOptions, LanguageCode, OutputDestination, ProviderId};
@@ -35,6 +36,15 @@ pub struct Settings {
     /// Offline OCR models read on the graphics processor when Kalamu finds one it can use
     /// (Windows, through Vulkan); off, they read on the processor.
     pub ocr_graphics_processor: bool,
+    /// The most requests a minute each cloud provider is sent, set under *More choices* for
+    /// an account whose tier allows few; a provider left out is sent as fast as it answers.
+    /// Applies at once, to jobs already running too.
+    pub requests_per_minute: BTreeMap<ProviderId, u32>,
+    /// The ceiling New job's Start offers, in US dollars, and that a job started without one of
+    /// its own takes (a workflow's steps, the rest of a sample); `None` for none.
+    pub default_ceiling_usd: Option<f64>,
+    /// Pause a job whose cost passes its estimate by half as much again (and ten cents).
+    pub pause_past_estimate: bool,
 }
 
 impl Default for Settings {
@@ -57,6 +67,9 @@ impl Default for Settings {
             last_folder: None,
             ai_consent: Vec::new(),
             ocr_graphics_processor: true,
+            requests_per_minute: BTreeMap::new(),
+            default_ceiling_usd: None,
+            pause_past_estimate: true,
         }
     }
 }
@@ -98,7 +111,32 @@ impl Settings {
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         write_json(path, self)
     }
+
+    /// The limits per minute as the engine takes them: those above zero, at most
+    /// [`MOST_PER_MINUTE`].
+    pub fn per_minute(&self) -> std::collections::HashMap<ProviderId, u32> {
+        self.requests_per_minute
+            .iter()
+            .filter(|(_, n)| **n > 0)
+            .map(|(id, n)| (id.clone(), (*n).min(MOST_PER_MINUTE)))
+            .collect()
+    }
 }
+
+impl Settings {
+    /// The spending choices as the engine takes them: a ceiling above nothing, or none.
+    pub fn spending_rules(&self) -> kalamu_engine::SpendingRules {
+        kalamu_engine::SpendingRules {
+            default_ceiling_usd: self
+                .default_ceiling_usd
+                .filter(|c| c.is_finite() && *c > 0.0),
+            pause_past_estimate: self.pause_past_estimate,
+        }
+    }
+}
+
+/// The most requests a minute that may be set for a provider; more is no limit worth naming.
+pub const MOST_PER_MINUTE: u32 = 10_000;
 
 /// Where a settings file that cannot be read is moved: `settings.json.bad` beside it, or, when an
 /// earlier one is there (`taken`), the first free of `settings.json.2.bad`,
@@ -141,6 +179,48 @@ mod tests {
         };
         settings.save(&path).unwrap();
         assert_eq!(Settings::load(&path), (settings, None));
+    }
+
+    /// A limit of 0 is none, and a limit past the most is the most; settings saved before the
+    /// limits existed read as none.
+    #[test]
+    fn limits_a_minute_reach_the_engine_bounded() {
+        let settings = Settings {
+            requests_per_minute: BTreeMap::from([
+                (ProviderId::new("mistral"), 0),
+                (ProviderId::new("google"), 15),
+                (ProviderId::new("openai"), 99_999),
+            ]),
+            ..Settings::default()
+        };
+        let limits = settings.per_minute();
+        assert_eq!(limits.len(), 2);
+        assert_eq!(limits[&ProviderId::new("google")], 15);
+        assert_eq!(limits[&ProviderId::new("openai")], MOST_PER_MINUTE);
+        let old: Settings = serde_json::from_str(r#"{ "concurrency": 3 }"#).unwrap();
+        assert!(old.per_minute().is_empty());
+    }
+
+    /// Settings saved before the spending choices pause a job past its estimate and set no
+    /// ceiling; a ceiling of nothing is none.
+    #[test]
+    fn spending_choices_reach_the_engine() {
+        let old: Settings = serde_json::from_str(r#"{ "concurrency": 3 }"#).unwrap();
+        assert!(old.pause_past_estimate);
+        assert_eq!(old.spending_rules().default_ceiling_usd, None);
+        let set = Settings {
+            default_ceiling_usd: Some(0.0),
+            ..Settings::default()
+        };
+        assert_eq!(set.spending_rules().default_ceiling_usd, None);
+        let set = Settings {
+            default_ceiling_usd: Some(2.5),
+            pause_past_estimate: false,
+            ..Settings::default()
+        };
+        let rules = set.spending_rules();
+        assert_eq!(rules.default_ceiling_usd, Some(2.5));
+        assert!(!rules.pause_past_estimate);
     }
 
     /// An unreadable file is moved aside rather than overwritten at the next save, and an

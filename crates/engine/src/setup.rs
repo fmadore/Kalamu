@@ -37,7 +37,20 @@ pub struct ImageDocument {
 }
 
 impl Engine {
-    pub fn create_job(&self, mut new: NewJob) -> Result<Job, EngineError> {
+    pub fn create_job(&self, new: NewJob) -> Result<Job, EngineError> {
+        self.create_job_for(new, None)
+    }
+
+    /// Creates a job, made for `project` when it is named (New job opened from a project, its
+    /// dictionary): refused when a set-up would send the files of a project kept on this
+    /// computer elsewhere ([`Engine::check_kept_new`]), whether the project is named or its
+    /// documents are among the files.
+    pub fn create_job_for(
+        &self,
+        mut new: NewJob,
+        project: Option<kalamu_core::ProjectId>,
+    ) -> Result<Job, EngineError> {
+        self.check_kept_new(&new, project)?;
         // A document of pages as the researcher ordered it: its hash, count and place follow
         // from its pages, worked out here rather than trusted from the interface.
         for source in &mut new.sources {
@@ -74,9 +87,11 @@ impl Engine {
         if new.sources.is_empty() || new.setups.is_empty() {
             return Err(EngineError::EmptyJob);
         }
-        // A video, or text frozen from a video's transcript, has no folder to write beside.
+        // A video, or text frozen from a video's transcript, has no folder to write beside; nor
+        // have pages fetched from a library, which lie in Kalamu's data folder.
         let online = |s: &SourceFile| {
             s.kind == InputKind::YouTube
+                || s.from_library()
                 || s.derived_from
                     .as_ref()
                     .is_some_and(|d| d.original_path.starts_with("http"))

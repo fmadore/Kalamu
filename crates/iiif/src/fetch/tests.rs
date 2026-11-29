@@ -1,0 +1,145 @@
+//! Requests against a stand-in library on this computer: never a real one.
+
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+use super::*;
+
+#[tokio::test]
+async fn a_server_that_asks_to_wait_is_waited_for_then_read() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/m.json"))
+        .respond_with(ResponseTemplate::new(429).insert_header("Retry-After", "2"))
+        .up_to_n_times(1)
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/m.json"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_raw(
+                std::fs::read(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/fixtures/p3-collection.json"
+                ))
+                .unwrap(),
+                "application/ld+json",
+            ),
+        )
+        .expect(1)
+        .mount(&server)
+        .await;
+    let library = Library::for_tests();
+    let read = library
+        .read(&format!("{}/m.json", server.uri()), &["en".to_string()])
+        .await
+        .unwrap();
+    assert!(matches!(read, LibraryRead::Collection(c) if c.parts.len() == 5));
+}
+
+#[tokio::test]
+async fn a_refusal_and_a_missing_address_are_said_plainly_and_not_asked_again() {
+    let server = MockServer::start().await;
+    Mock::given(path("/private.json"))
+        .respond_with(ResponseTemplate::new(403))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(path("/gone.json"))
+        .respond_with(ResponseTemplate::new(404))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let library = Library::for_tests();
+    let languages = ["en".to_string()];
+    assert_eq!(
+        library
+            .read(&format!("{}/private.json", server.uri()), &languages)
+            .await,
+        Err(IiifError::Refused(403))
+    );
+    assert_eq!(
+        library
+            .read(&format!("{}/gone.json", server.uri()), &languages)
+            .await,
+        Err(IiifError::NotFound(404))
+    );
+}
+
+#[tokio::test]
+async fn a_server_still_busy_after_a_few_tries_is_left_for_later() {
+    let server = MockServer::start().await;
+    Mock::given(path("/busy.json"))
+        .respond_with(ResponseTemplate::new(503))
+        .expect(4)
+        .mount(&server)
+        .await;
+    // Asking to wait longer than Kalamu waits stops at once.
+    Mock::given(path("/later.json"))
+        .respond_with(ResponseTemplate::new(429).insert_header("Retry-After", "3600"))
+        .expect(1)
+        .mount(&server)
+        .await;
+    let library = Library::for_tests();
+    let languages = ["en".to_string()];
+    assert_eq!(
+        library
+            .read(&format!("{}/busy.json", server.uri()), &languages)
+            .await,
+        Err(IiifError::Busy)
+    );
+    assert_eq!(
+        library
+            .read(&format!("{}/later.json", server.uri()), &languages)
+            .await,
+        Err(IiifError::Busy)
+    );
+}
+
+#[tokio::test]
+async fn an_answer_past_its_bound_is_not_read_further() {
+    let server = MockServer::start().await;
+    Mock::given(path("/huge.json"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(vec![b' '; 3 * 1024 * 1024]))
+        .mount(&server)
+        .await;
+    let library = Library::for_tests();
+    assert_eq!(
+        library
+            .small(&format!("{}/huge.json", server.uri()))
+            .await
+            .map(|f| f.bytes.len()),
+        Err(IiifError::TooLarge(2))
+    );
+}
+
+#[tokio::test]
+async fn the_apps_client_refuses_what_the_address_rule_refuses_before_any_request() {
+    let library = Library::new("0.0.0");
+    let languages = ["en".to_string()];
+    for address in [
+        "https://localhost/m.json",
+        "https://192.168.1.10/m.json",
+        "file:///etc/passwd",
+    ] {
+        assert!(
+            library.read(address, &languages).await.is_err(),
+            "{address}"
+        );
+    }
+}
+
+#[test]
+fn retry_after_reads_seconds_and_dates() {
+    assert_eq!(retry_after("120"), Some(120));
+    assert_eq!(retry_after(" 0 "), Some(0));
+    assert_eq!(
+        http_date("Sun, 06 Nov 1994 08:49:37 GMT"),
+        Some(784_111_777)
+    );
+    assert_eq!(retry_after("Sun, 06 Nov 1994 08:49:37 GMT"), Some(0));
+    assert_eq!(retry_after("soon"), None);
+}

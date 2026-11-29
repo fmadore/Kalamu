@@ -14,6 +14,7 @@ mod secrets;
 mod settings;
 mod setup;
 mod start_failure;
+mod storage;
 #[cfg(feature = "test-overrides")]
 mod test_overrides;
 mod tray;
@@ -49,6 +50,9 @@ pub const CATALOG_CHANGED_EVENT: &str = "catalog-changed";
 /// Name of the event carrying [`kalamu_core::ProjectFileProgress`]: how far a project file is
 /// written or opened, in bytes of the files it carries.
 pub const PROJECT_FILE_PROGRESS_EVENT: &str = "project-file-progress";
+/// Name of the event carrying [`kalamu_iiif::FetchProgress`]: how many pages of a library's
+/// volume are fetched, after each page.
+pub const LIBRARY_PROGRESS_EVENT: &str = "library-progress";
 
 /// The data folder each system keeps (`platform`); in the test build, the one its run names,
 /// with nothing of a researcher's read or moved.
@@ -63,7 +67,9 @@ fn data_folder() -> (
             platform::Moved::Nothing,
         );
     }
-    platform::data_folder()
+    // A moved data folder, and the switch of a move waiting for this launch (`storage`).
+    let (folders, moved) = platform::data_folder();
+    (storage::settle(folders), moved)
 }
 
 pub fn run() {
@@ -139,6 +145,12 @@ pub fn run() {
             commands::settings::unused_results,
             commands::database::database_copies,
             commands::database::open_database_copy,
+            commands::storage::storage_report,
+            commands::storage::clear_listening_copies,
+            commands::storage::check_data_move,
+            commands::storage::move_data_folder,
+            commands::storage::cancel_data_move,
+            commands::storage::restart_to_move,
             commands::keys::key_status,
             commands::keys::set_api_key,
             commands::keys::clear_api_key,
@@ -185,12 +197,20 @@ pub fn run() {
             commands::jobs::image_document,
             commands::jobs::check_photos,
             commands::jobs::stop_photo_checks,
+            commands::library::read_library_address,
+            commands::library::library_thumbnail,
+            commands::library::fetch_library_pages,
+            commands::library::stop_library_fetch,
             commands::jobs::inspect_links,
             commands::jobs::estimate_cost,
             commands::jobs::create_job,
             commands::jobs::prompt_fingerprints,
             commands::jobs::start_job,
             commands::jobs::providers_ahead,
+            commands::spending::set_job_ceiling,
+            commands::spending::job_ceiling,
+            commands::spending::spending_report,
+            commands::spending::export_spending,
             commands::sample::rest_estimate,
             commands::sample::rest_of_sample,
             commands::sample::compare_sample,
@@ -257,6 +277,7 @@ pub fn run() {
             commands::projects::create_project,
             commands::projects::update_project,
             commands::projects::archive_project,
+            commands::projects::set_project_kept_here,
             commands::projects::delete_project,
             commands::projects::project_view,
             commands::projects::create_collection,
@@ -333,6 +354,8 @@ pub fn run() {
             commands::window::set_draft_open,
             commands::window::quit_app,
             commands::interface_errors::log_interface_error,
+            commands::diagnostics::diagnostics_contents,
+            commands::diagnostics::save_diagnostics,
         ])
         .build(context)
         .map(|app| {

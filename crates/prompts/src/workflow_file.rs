@@ -61,6 +61,7 @@ impl WorkflowFile {
             self.generator.name,
             self.generator.version
         );
+        crate::record::cite_kalamu(&mut out, kalamu_core::citation::KALAMU_DOI);
         out.push_str("## Steps\n\n");
         for (i, step) in w.steps.iter().enumerate() {
             let reads = match step.input {

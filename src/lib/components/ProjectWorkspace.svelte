@@ -22,7 +22,7 @@
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { changed, type Draft } from '#lib/described.js';
 	import { Action } from '#lib/action.svelte.js';
-	import { messages } from '#lib/i18n/index.js';
+	import { formatDate, messages } from '#lib/i18n/index.js';
 	import {
 		app,
 		go,
@@ -36,6 +36,11 @@
 	import { keepFor, recallFor } from '#lib/stored.js';
 	import { ask, pickDocuments, pickFolder } from '#lib/dialogs.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
+	import type { DescriptionField } from '#lib/bindings/DescriptionField.js';
+	import type { LibraryFetched } from '#lib/bindings/LibraryFetched.js';
+	import type { Volume } from '#lib/bindings/Volume.js';
+	import { describedBy } from '#lib/library.js';
+	import LibraryDialog from './LibraryDialog.svelte';
 
 	let {
 		projectId,
@@ -74,6 +79,8 @@
 	let draftDefaults = $state<Draft>({});
 	let naming = $state<null | { id: string | null; name: string }>(null);
 	let attaching = $state(false);
+	/** Add from a library's address is open. */
+	let fromLibrary = $state(false);
 	let exporting = $state(false);
 	let saving = $state(false);
 	let adding = $state(false);
@@ -125,6 +132,13 @@
 			if (defaultsChanged) await api.setSourceDefaults(projectId, defaults);
 		});
 		if (!action.error) editing = false;
+	}
+
+	/** Keeps the project on this computer at once; lifting it asks first, saying what it means. */
+	async function setKept(kept: boolean) {
+		if (!project) return;
+		if (!kept && !(await ask(m.projects.liftConfirm(project.name)))) return;
+		await action.run(() => api.setProjectKeptHere(projectId, kept));
 	}
 
 	async function remove() {
@@ -201,6 +215,24 @@
 		}
 	}
 
+	/** A library's volume, fetched and made one document (#286), added to the project, its
+	 * description filled with the manifest's values the researcher ticked, where the document
+	 * leaves a part empty. */
+	async function addFetched(fetched: LibraryFetched, volume: Volume, ticked: DescriptionField[]) {
+		fromLibrary = false;
+		const document = fetched.document;
+		if (!document) return;
+		await action.run(async () => {
+			const [id] = await api.addDocuments(projectId, [document.source], collectionId ?? null);
+			if (id && ticked.length > 0) {
+				const held = (await api.documentDetail(projectId, id)).document.source_description;
+				await api.describeDocument(projectId, id, describedBy(volume.offered, ticked, held));
+			}
+			toast(m.library.added(document.source.pages?.length ?? 0));
+			await load();
+		});
+	}
+
 	async function addFolder() {
 		const folder = await pickFolder();
 		if (folder) await addExpanded([folder]);
@@ -239,6 +271,11 @@
 			<button class="btn ghost sm" onclick={() => (saving = true)}>
 				<Icon name="download" size={14} />{m.projectFile.save}
 			</button>
+			<button class="btn ghost sm" onclick={() => setKept(project.kept_here == null)}>
+				<Icon name="lock" size={14} />{project.kept_here == null
+					? m.projects.keep
+					: m.projects.lift}
+			</button>
 			<button
 				class="btn ghost sm"
 				onclick={() => action.run(() => api.archiveProject(projectId, !project.archived))}
@@ -254,6 +291,11 @@
 
 {#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
 {#if project?.archived}<p class="notice banner">{m.projects.archivedNotice}</p>{/if}
+{#if project?.kept_here != null}
+	<p class="notice banner kept">
+		<Icon name="lock" size={14} />{m.projects.keptNotice(formatDate(project.kept_here))}
+	</p>
+{/if}
 
 {#if editing}
 	<ProjectEditForm
@@ -349,6 +391,14 @@
 					<button class="btn sm" disabled={adding} onclick={addFolder}>
 						<Icon name="folder" size={14} />{m.projects.addFolder}
 					</button>
+					<button
+						class="btn sm"
+						disabled={adding}
+						title={m.library.openHint}
+						onclick={() => (fromLibrary = true)}
+					>
+						<Icon name="download" size={14} />{m.library.open}
+					</button>
 					<button class="btn sm" onclick={() => (attaching = true)}>
 						<Icon name="link" size={14} />{m.projects.attachJob}
 					</button>
@@ -384,6 +434,14 @@
 
 {#if saving}
 	<SaveProjectDialog {projectId} onclose={() => (saving = false)} />
+{/if}
+
+{#if fromLibrary}
+	<LibraryDialog
+		describe
+		onclose={() => (fromLibrary = false)}
+		ondone={(fetched, volume, ticked) => void addFetched(fetched, volume, ticked)}
+	/>
 {/if}
 
 {#if attaching && view}

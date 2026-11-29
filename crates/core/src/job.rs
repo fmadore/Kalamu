@@ -228,6 +228,60 @@ pub struct JobSummary {
     /// The workflow it is a step of, by the name the run was started under.
     #[serde(default)]
     pub workflow: Option<String>,
+    /// Why Kalamu paused it itself, while the app that paused it runs; `None` for a job the
+    /// researcher paused, and for every job the store lists (the engine adds it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub hold: Option<JobHold>,
+}
+
+/// Why Kalamu paused a job itself rather than the researcher, which the interface words. The
+/// job is paused as every job is (its pieces pending, nothing lost, resumed by Start); a hold
+/// only says why, and whether Kalamu resumes it on its own.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum JobHold {
+    /// Calls to `provider` failed in a row for want of a connection: the job resumes on its own
+    /// once a request to it passes again.
+    Unreachable { provider: crate::ProviderId },
+    /// The job's cost reached the ceiling the researcher set (#281): it resumes on their word,
+    /// with a new ceiling or none.
+    Ceiling { limit_usd: f64, spent_usd: f64 },
+    /// The job's cost passed its estimate by more than the margin
+    /// ([`crate::spending::past_estimate`]): it resumes on the researcher's word, and is not
+    /// paused for it again.
+    PastEstimate { estimate_usd: f64, spent_usd: f64 },
+    /// A disk Kalamu writes to is full, or too full to start: the job waits until the
+    /// researcher frees space and starts it again ([`crate::disk`]).
+    DiskFull {
+        /// The folder whose disk is full, as the researcher would find it, when known.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        folder: Option<String>,
+        /// What was free on it when the check before the job found it too full, in bytes.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional, type = "number")]
+        free_bytes: Option<u64>,
+    },
+}
+
+impl JobHold {
+    /// Whether Kalamu resumes the job on its own once the cause has passed.
+    pub fn resumes_itself(&self) -> bool {
+        match self {
+            Self::Unreachable { .. } => true,
+            Self::Ceiling { .. } | Self::PastEstimate { .. } => false,
+            // Space is freed by the researcher, who says when by starting the job again.
+            Self::DiskFull { .. } => false,
+        }
+    }
+
+    /// Whether the hold is kept in the job database, so that it outlives the app: one about
+    /// spending, whose cause a restart does not change.
+    pub fn is_kept(&self) -> bool {
+        matches!(self, Self::Ceiling { .. } | Self::PastEstimate { .. })
+    }
 }
 
 /// A job whose stored record this version cannot read (written by a newer version, or

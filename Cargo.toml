@@ -27,6 +27,9 @@ kalamu-offline = { path = "crates/offline" }
 kalamu-projects = { path = "crates/projects" }
 kalamu-dictionary = { path = "crates/dictionary" }
 kalamu-search = { path = "crates/search" }
+kalamu-diagnostics = { path = "crates/diagnostics" }
+kalamu-storage = { path = "crates/storage" }
+kalamu-iiif = { path = "crates/iiif" }
 
 anyhow = "1.0.104"
 async-trait = "0.1.92"
@@ -68,6 +71,9 @@ unicode-segmentation = "1.13.3"
 # Reads the address of a server of the researcher's own, in core, so the catalogue and the
 # providers check it alike: already built for reqwest (MIT or Apache-2.0).
 url = "2.5.9"
+# The diagnostics file's zip (crates/diagnostics): the version and features rust_xlsxwriter
+# already builds, so nothing new is compiled (MIT).
+zip = { version = "9.8.1", default-features = false, features = ["deflate"] }
 uuid = { version = "1.29.0", features = ["v4", "serde"] }
 wiremock = "0.6.5"
 
@@ -81,4 +87,8 @@ expect_used = "deny"
 [profile.release]
 lto = true
 codegen-units = 1
-strip = true
+# Debug information goes, the symbol table stays: a Mac's `panic.log` then names each frame of a
+# crash (docs/decisions/2026-11-28-diagnostics-file.md). Windows keeps names in a PDB, never in
+# the executable, so its release build sets `CARGO_PROFILE_RELEASE_STRIP=none` for the linker to
+# write `kalamu.pdb`, kept with the release (.github/actions/windows-packages).
+strip = "debuginfo"

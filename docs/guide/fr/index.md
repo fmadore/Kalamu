@@ -40,13 +40,17 @@ L’application fonctionne sans Python, ligne de commande ni compte Kalamu.
 ## Installer Kalamu
 
 **Windows.** Installez Kalamu depuis le
-[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H), qui le tient à jour. Vous
-pouvez aussi télécharger le programme d’installation sur la
+[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H), qui le signe et le tient à
+jour. Depuis un terminal, `winget install 9MXT5555BZ1H -s msstore` installe la même copie.
+
+Si votre ordinateur ne peut pas utiliser le Store, téléchargez le programme d’installation sur la
 [page des versions](https://github.com/fmadore/Kalamu/releases) :
 `Kalamu_<version>_x64-setup.exe` pour les PC Intel et AMD, `Kalamu_<version>_arm64-setup.exe`
-pour les portables Snapdragon. Ces deux fichiers ne sont pas signés : la première fois, Windows
-SmartScreen affiche un avertissement. Choisissez **Informations complémentaires**, puis
-**Exécuter quand même**.
+pour les portables Snapdragon. Ces deux fichiers ne sont pas encore signés. Vérifiez donc d’abord
+le fichier comme l’expliquent les notes de la version, sous *Checking a download* (en
+anglais) : son empreinte SHA-256 doit correspondre à sa ligne dans `SHA256SUMS`. La
+première fois, Windows SmartScreen affiche ensuite un avertissement. Choisissez **Informations
+complémentaires**, puis **Exécuter quand même**.
 
 **macOS.** Téléchargez `Kalamu_<version>_aarch64.dmg` sur la
 [page des versions](https://github.com/fmadore/Kalamu/releases), ouvrez-le et faites glisser
@@ -101,7 +105,7 @@ Tout se trouve dans la barre latérale, à gauche :
 | **Chaînes de traitement** | Plusieurs étapes à la suite : lire le texte, le vérifier, puis l’analyser. |
 | **Traitements** | Tous les traitements que vous avez lancés, pour les retrouver, les trier, les renommer ou les supprimer. |
 | **Prompts** | Les consignes données aux modèles : celles que fournit Kalamu et les vôtres. |
-| **Paramètres** | Les clés d’API, les modèles hors ligne, les autres serveurs, la langue et l’apparence. |
+| **Paramètres** | Les clés d’API, les modèles hors ligne, les autres serveurs, la langue, l’apparence et la taille du texte. |
 | **Glossaire** | Des explications simples des mots qu’emploient ces outils, de l’OCR à l’hallucination. |
 
 En dessous, la barre latérale liste vos traitements : en cours, inachevés, à vérifier et

@@ -29,6 +29,9 @@ pub async fn ask_region_reading(
     state: State<'_, AppState>,
     ask: RegionAsk,
 ) -> CmdResult<RegionReading> {
+    state
+        .engine
+        .check_kept_ask(ask.job_id, ask.source_id, &ask.provider)?;
     consented(&state, &ask.provider)?;
     let engine = state.engine.clone();
     Ok(engine.ask_region_reading(ask).await?)

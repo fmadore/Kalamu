@@ -29,13 +29,16 @@ mod drawn;
 mod drawn_export;
 mod drawn_regions;
 mod economy_priced;
+mod full;
 mod images;
+mod kept;
 mod large;
 mod later;
 mod limit;
 mod names;
 mod ordered;
 mod own;
+mod pace;
 mod pages;
 mod passages;
 mod reading;
@@ -45,6 +48,7 @@ mod regions;
 mod rest;
 mod snapshot;
 mod sources;
+mod spending;
 mod subtitles;
 mod turns;
 mod unread;
@@ -441,6 +445,7 @@ impl SourceDocuments for Described {
             project_name: "Archives".into(),
             document_id: kalamu_core::DocumentId::new(),
             title: "Bulletin".into(),
+            kept_here: None,
             description: [(
                 kalamu_core::DescriptionField::Shelfmark,
                 ProvenanceDescribed {

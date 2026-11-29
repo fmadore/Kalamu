@@ -911,7 +911,7 @@ export const en = {
 		},
 		keep: {
 			action: 'Keep aside',
-			label: (document: string, place: string) => `Keep ${document}, ${place}, aside`,
+			label: (document: string, place: string) => `Keep aside ${document}, ${place}`,
 			note: 'Note',
 			notePlaceholder: 'Why, and what to do later',
 			save: 'Keep aside',
@@ -957,6 +957,16 @@ export const en = {
 		restore: 'Restore',
 		archivedNotice:
 			'This project is archived. Nothing in it has changed; restore it to list it again.',
+		/** A project kept on this computer (#282). */
+		keep: 'Keep on this computer',
+		lift: 'Lift the lock',
+		keptBadge: 'On this computer only',
+		keptNotice: (date: string) =>
+			`Kept on this computer since ${date}. Its documents are read only by engines on this computer: Tesseract, Whisper, the vision and analysis models Kalamu downloads, and a server of your own at an address on this computer. New job, workflows, the dictionary’s proposals, the review and the search by meaning offer nothing else, and Kalamu refuses any other.`,
+		liftConfirm: (name: string) =>
+			`Lift the lock on “${name}”? Its documents could then be sent to a company’s service or to a server on the network, by you or by anyone using this computer, once a model there is chosen. What was read on this computer stays as it was. Keep it on this computer again at any time.`,
+		keptChoices:
+			'This project is kept on this computer: only engines on this computer are offered.',
 		delete: 'Delete project',
 		deleteConfirm: (name: string, copied: number) =>
 			copied === 0
@@ -1562,11 +1572,69 @@ export const en = {
 		linkFolder:
 			'A video has no folder of its own, so its transcripts and provenance files need one.',
 		needFolder: 'Choose a folder for the results before starting.',
+		libraryFolder:
+			'Pages fetched from a library are kept in Kalamu’s data folder, so their results need a folder of your choice.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */
 		tooLong: (file: string, model: string, words: string, most: string, others: number) =>
 			`${file} is too long for ${model}: about ${words} words, where it reads about ${most} at once${others === 0 ? '' : others === 1 ? ', and so is 1 other text' : `, and so are ${others} other texts`}. Choose another model, or split the text into shorter documents.`,
 		estimateVideo:
 			'A video’s length is known only once Gemini has read it, so the cost shows in Jobs as it runs.'
+	},
+	/** Add from a library's address (#286): a IIIF manifest read, its pages fetched. */
+	library: {
+		open: 'Add from a library’s address',
+		openHint:
+			'Read a volume a digital library serves through IIIF, from its manifest’s address, as one document of pages.',
+		title: 'Add from a library’s address',
+		lede: 'Paste the address of a IIIF manifest: the link a digital library gives for a volume, often beside a IIIF logo or under “IIIF”. Kalamu lists its pages, then fetches those you choose.',
+		addressLabel: 'Manifest address',
+		addressPlaceholder: 'https://…/manifest.json',
+		read: 'Read the address',
+		reading: 'Reading the manifest…',
+		privacy:
+			'Kalamu asks the library’s server for this address, then for the thumbnails and the pages you choose. The library sees your computer’s address and what you read, as when you visit its site. None of your files is sent, and nothing goes to Kalamu’s developer.',
+		collection: (label: string) => `“${label}” holds several volumes. Choose one.`,
+		collectionWithin: 'A collection',
+		back: 'Back',
+		rightsTitle: 'Rights',
+		rightsNone:
+			'The manifest gives no rights statement. Check the library’s terms on its site before you use these images.',
+		licence: 'Licence or rights statement',
+		attribution: 'Attribution',
+		responsible: 'You remain responsible for using these images within the library’s terms.',
+		descriptionTitle: 'Description from the manifest',
+		fromManifest: (from: string) => `From the manifest (${from})`,
+		fromParts: {
+			provider: 'its provider',
+			rights: 'its rights',
+			address: 'its address'
+		},
+		useDescription: 'Fill the document’s description with the values ticked',
+		pagesTitle: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+		all: 'All pages',
+		range: 'Pages',
+		rangeFrom: 'from',
+		rangeTo: 'to',
+		pieces: (n: number) => `${n} images: the one covering the page is fetched`,
+		noImage: 'No image to fetch',
+		noThumbnail: 'No thumbnail',
+		sizeNote:
+			'Each page is fetched at about 3,000 pixels on its long side, within what the library allows, and kept in Kalamu’s data folder. Nothing is fetched before you press the button.',
+		confirmMany: (n: number) =>
+			`Yes, fetch all ${n} pages: this takes a while and room in Kalamu’s data folder.`,
+		fetch: (n: number) => (n === 1 ? 'Fetch 1 page' : `Fetch ${n} pages`),
+		fetching: (done: number, total: number) => `Fetching pages: ${done} of ${total}`,
+		stop: 'Stop',
+		stopped:
+			'Stopped. The pages already fetched are kept: fetch again to go on from where it stopped.',
+		failed: (n: number) =>
+			n === 1 ? '1 page could not be fetched:' : `${n} pages could not be fetched:`,
+		failedPage: (label: string) => `Page “${label}”`,
+		retry: 'Fetch again',
+		addFetched: (n: number) => (n === 1 ? 'Add the page fetched' : `Add the ${n} pages fetched`),
+		cancel: 'Cancel',
+		added: (n: number) =>
+			n === 1 ? '1 page added from the library' : `${n} pages added from the library`
 	},
 	warning: {
 		double_page_spread: (pages: string) =>
@@ -1783,6 +1851,12 @@ export const en = {
 		interruptedNotice:
 			'This job stopped before it finished, when the app closed or a key stopped working. Finished pieces are saved: resuming continues where it left off, and nothing is sent or paid for twice.',
 		pausedNotice: 'Paused. Resume to continue where it left off.',
+		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
+		unreachableNotice: (provider: string) =>
+			`Paused by Kalamu: ${provider} could not be reached, so nothing more was sent. It resumes on its own once ${provider} answers again; Resume tries now. Finished pieces are saved, and nothing is sent or paid for twice.`,
+		/** A job Kalamu paused itself: a disk it writes to is full, or too full to start on. */
+		diskFullNotice: (folder: string | null, free: string | null) =>
+			`Paused by Kalamu: ${folder ? `the disk that holds ${folder}` : 'the disk that holds Kalamu’s data'} is ${free ? `too full to work on (${free} free)` : 'full'}. Free some space, then Resume. Finished pieces are saved; Settings › General › Storage shows what Kalamu keeps.`,
 		waitingNotice: (n: number, due: string) =>
 			`${n === 1 ? '1 piece is' : `${n} pieces are`} with the provider’s batch service, answered by ${due} at the latest. Kalamu can be closed in the meantime: it collects the answers when it opens again.`,
 		heldNotice: (n: number) =>
@@ -1942,6 +2016,9 @@ export const en = {
 		notDone: 'Not read yet.',
 		saved: 'Saved; the result files follow in a few seconds.',
 		pieceReviewed: (label: string) => `${label}, reviewed`,
+		/** A piece's tile named by its number as well, when its label does not show it (a
+		 * recording's "From 00:20:00"), so the name holds what the tile shows. */
+		pieceNumbered: (number: string, label: string) => `${number}, ${label}`,
 		zoomOutShortcut: '−',
 		zoomInShortcut: '+',
 		zoomFitShortcut: '0',
@@ -2332,15 +2409,65 @@ export const en = {
 		},
 		toneValues: ['Positive', 'Neutral', 'Negative', 'Mixed']
 	},
+	/** Settings › Spending (#281): the ledger of what was spent, month by month, the default
+	 * ceiling and the pause past an estimate; and a job's ceiling at Start and when it is held. */
+	spending: {
+		title: 'Spending',
+		lede: 'What your work cost, month by month, from the record Kalamu keeps on this computer of every paid call. Prices are in US dollars, as the providers set them; the figures are what Kalamu worked out from them, not the providers’ invoices.',
+		limitsTitle: 'Limits',
+		defaultCeiling: 'Stop a job at (USD)',
+		defaultCeilingHint:
+			'Offered at Start in New job, and taken by every job started without a ceiling of its own: a workflow’s steps, the rest of a sample. Empty for none.',
+		pastEstimate: 'Pause a job whose cost runs well past its estimate',
+		pastEstimateHint:
+			'A job that has cost half as much again as its estimate, and at least ten cents more, pauses and says why. Resume lets it go on.',
+		reportTitle: 'What was spent',
+		year: 'Year',
+		allYears: 'Every year',
+		month: 'Month',
+		cost: 'Cost',
+		notPriced: 'Not priced',
+		byProvider: 'By provider',
+		byProject: 'By project',
+		noProject: 'No project',
+		calls: (n: number) => (n === 1 ? '1 call' : `${n} calls`),
+		total: (amount: string) => `${amount} in all`,
+		unpricedNote:
+			'Calls to an engine on this computer, or to a server of your own given no price, are counted apart and never added in as nothing.',
+		earlierNote: (day: string) =>
+			`Spending before ${day} was counted from the jobs and projects Kalamu held that day; jobs deleted before then are not counted.`,
+		nothing: 'Nothing spent yet.',
+		export: 'Export as a spreadsheet…',
+		exportTitle:
+			'Every paid call of the year shown, as an Excel workbook with a CSV file beside it.',
+		exportName: 'Kalamu spending',
+		exported: 'Spending exported.',
+		/** New job's Start. */
+		ceiling: 'Stop at (USD)',
+		ceilingHint:
+			'The job pauses once its cost reaches this; calls already sent are paid, and a batch already sent is paid when it comes back. Empty for no ceiling.',
+		ceilingAnalysis:
+			'Each job of the reading and the analysis after it takes the ceiling set in Settings › Spending.',
+		/** A job Kalamu paused at its ceiling, or past its estimate. */
+		ceilingNotice: (limit: string, spent: string) =>
+			`Paused by Kalamu: this job has cost ${spent}, which reached its ceiling of ${limit}. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, set a higher ceiling or none.`,
+		newCeiling: 'New ceiling (USD)',
+		resumeWith: 'Resume with this ceiling',
+		resumeWithout: 'Resume without a ceiling',
+		ceilingAbove: (spent: string) => `Set a ceiling above ${spent}, what the job has cost.`,
+		pastEstimateNotice: (estimate: string, spent: string) =>
+			`Paused by Kalamu: this job has cost ${spent}, well past its estimate of ${estimate}. Look at the cost of the pieces finished before going on. Resume lets it go on, and it is not paused for this again.`
+	},
 	settings: {
 		title: 'Settings',
-		lede: 'Keys, offline models, other servers, processing, appearance and language.',
+		lede: 'Keys, offline models, other servers, processing, spending, appearance and language.',
 		tabsLabel: 'Settings sections',
 		tabs: {
 			keys: 'API keys',
 			offline: 'Offline models',
 			servers: 'Other servers',
 			general: 'General',
+			spending: 'Spending',
 			about: 'About'
 		},
 		/** The welcome at the top of Settings, only while no key is saved and nothing is
@@ -2357,6 +2484,8 @@ export const en = {
 		welcomeGuide: 'New to these tools? The guide explains each step.',
 		/** Settings › About, before the guide's link. */
 		aboutGuide: 'Step by step, from installing Kalamu to exporting checked results.',
+		/** Settings › About, before Kalamu's DOI; shown only once Kalamu has one. */
+		aboutCite: 'To cite Kalamu in a publication, give the version above and its DOI:',
 		keysTitle: 'API keys',
 		keysHint: (keychain: string) =>
 			`Keys are stored in ${keychain} and sent only to their provider. Files go directly from this computer to the provider you choose.`,
@@ -2368,6 +2497,11 @@ export const en = {
 		remove: 'Remove',
 		getKey: 'Get a key',
 		testOk: (n: number) => `Key works: ${n} models available`,
+		more: 'More choices',
+		perMinute: 'Requests a minute, at most',
+		perMinuteNone: 'No limit',
+		perMinuteHint:
+			'For an account whose tier allows few requests a minute. Left empty, Kalamu sends as fast as the provider answers, and slows down for every job by itself when the provider asks.',
 		offlineTitle: 'Working offline',
 		whisperTitle: 'Transcription with Whisper',
 		tesseractTitle: 'Text extraction with Tesseract',
@@ -2433,7 +2567,7 @@ export const en = {
 		jobsTitle: 'Processing',
 		concurrency: 'Pages sent at the same time',
 		concurrencyHint:
-			'Takes effect the next time Kalamu opens. Lower it if a provider asks Kalamu to slow down.',
+			'Takes effect the next time Kalamu opens. When a provider asks Kalamu to slow down, every job does so by itself; a limit a minute can be set for each provider under API keys.',
 		catalogTitle: 'Models',
 		catalogUpdated: (date: string) => `Model list from ${date}`,
 		catalogRefresh: 'Check for an updated model list',
@@ -2542,12 +2676,135 @@ export const en = {
 				? `One job could not be read by this version of Kalamu, so it is not listed: ${names}. Its record is kept as it is; a newer version of Kalamu may read it.`
 				: `${count} jobs could not be read by this version of Kalamu, so they are not listed: ${names}. Their records are kept as they are; a newer version of Kalamu may read them.`
 	},
+	/** Settings › General › Storage: the data folder, what each part takes, and moving it (#288). */
+	storage: {
+		title: 'Storage',
+		hint: 'Everything Kalamu keeps is in its data folder, on this computer:',
+		show: { windows: 'Show in File Explorer', macos: 'Show in Finder' },
+		measuring: 'Measuring what each part takes…',
+		total: (size: string, files: string) => `${size} in ${files} files.`,
+		free: (size: string) => `${size} free on this disk.`,
+		unreadable: (count: number) =>
+			count === 1
+				? 'One folder or file could not be read and is left out.'
+				: `${count} folders or files could not be read and are left out.`,
+		listLabel: 'What each part takes',
+		parts: {
+			models: 'Offline models',
+			originals: 'Original files from project files',
+			job_database: 'Jobs, answers and corrections',
+			frozen: 'Frozen texts and items’ pages',
+			search_index: 'Word search index',
+			vectors: 'Search by meaning',
+			safety_copies: 'Safety copies',
+			logs: 'Logs',
+			working: 'Working copies',
+			other: 'Settings, prompts and the rest'
+		},
+		/** What clearing each part costs, and where it is cleared. */
+		costs: {
+			models:
+				'Remove a model in Settings › Offline models; downloading it again costs nothing but the time.',
+			originals:
+				'Removed with the project that brought them. Its jobs then show those files as missing.',
+			job_database:
+				'Your work: never cleared here. Clear unused results, below, shrinks it; deleting a job removes its corrections.',
+			frozen:
+				'Kept: the jobs that read them would no longer find their text. Removed when Kalamu is uninstalled.',
+			search_index:
+				'Made again from your results, on this computer and for nothing: Prepare the text again, in a project’s search.',
+			vectors:
+				'Made again only by sending the text to be embedded again, which is paid for again: kept unless you remove a project’s preparation.',
+			safety_copies:
+				'The last three daily copies and one before an update are kept and replaced by themselves. A file set aside may be deleted once you no longer need it.',
+			logs: 'Removed by themselves after thirty days.',
+			working:
+				'Copies of recordings converted for listening are made again when played; the rest is removed when done.',
+			other: 'Small: your settings, prompts, pipelines, workflows and the window’s own data.'
+		},
+		clearListening: 'Clear the copies for listening',
+		clearListeningDone: (size: string) => `${size} freed.`,
+		moveTitle: 'Move the data folder',
+		moveHint:
+			'To a larger disk, or an encrypted one. Kalamu copies everything and checks each file, then uses the new folder from the next time it opens. The old folder stays as it was until you remove it.',
+		move: 'Move…',
+		moveBusy: 'Available once no job is running.',
+		moveStoreBuild:
+			'The Mac App Store’s Kalamu keeps its data in the folder macOS gives it, which it cannot move. The copy from Kalamu’s disk image can.',
+		/** Asked once the destination is checked. */
+		moveAsk: (to: string, size: string, free: string) =>
+			`Copy ${size} into ${to}? That disk has ${free} free. Kalamu checks each file, then uses the new folder from the next time it opens; until then nothing changes, and you can cancel.`,
+		moveWarning: (service: string) =>
+			`${service} may sync this folder. A synced folder can damage the job database while Kalamu writes to it: choose a folder outside it unless you know it is not synced.`,
+		moveOk: 'Copy',
+		refused: {
+			not_absolute: 'Choose a folder.',
+			same: 'This is the data folder already.',
+			inside_current: 'This folder is inside the data folder: choose one elsewhere.',
+			holds_current: 'This folder holds the data folder: choose one elsewhere.',
+			synced: (service: string | null) =>
+				`${service ?? 'A cloud service'} syncs this folder. A synced folder can damage the job database while Kalamu writes to it: choose a folder outside it.`,
+			redirected:
+				'Windows keeps this folder for the Microsoft Store’s apps, and removes it with them: choose a folder outside AppData.',
+			not_empty: (folder: string) =>
+				`${folder} already holds files: choose an empty folder, or another place.`,
+			too_little_room: (needed: string, free: string) =>
+				`That disk has ${free} free; the copy needs ${needed}, a gigabyte to spare included.`,
+			unreachable: (detail: string) => `That folder cannot be reached (${detail}).`
+		},
+		copying: (done: string, total: string, files: string, totalFiles: string) =>
+			`Copying and checking: ${done} of ${total}, ${files} of ${totalFiles} files…`,
+		stop: 'Stop',
+		copied: (to: string) => `Copied and checked. Kalamu uses ${to} from the next time it opens.`,
+		restart: 'Restart now',
+		cancelMove: 'Cancel the move',
+		stopped: 'The copy was stopped and removed. Nothing changed.',
+		copyFailed: (reason: string) => `The copy failed and was removed; nothing changed. (${reason})`,
+		copyFull: 'That disk filled during the copy, which was removed. Nothing changed.',
+		movedFrom: (from: string) =>
+			`The data folder was moved when Kalamu opened. The old folder, ${from}, is left as it was: remove it once you have checked that your work is here.`,
+		previous: (from: string) =>
+			`The previous data folder, ${from}, is no longer used. You may remove it.`,
+		failed: (to: string) =>
+			`The move to ${to} could not be finished when Kalamu opened, so the old folder is still in use and the copy was removed. Kalamu’s logs say why.`,
+		missing: (folder: string) =>
+			`The moved data folder, ${folder}, was not found when Kalamu opened, so Kalamu opened with the folder on this computer. Connect its disk and restart Kalamu to use it again.`
+	},
 	report: {
 		/** Bugs and feedback; also the way Store policy 11.16 asks for to flag harmful output,
 		 * which the note names so a reviewer finds it. */
 		link: 'Report a problem',
 		review: 'Report a problem',
 		note: 'A bug, an idea, or offensive output from a model: tell us on GitHub. It opens in your browser; Kalamu sends nothing, so share only what is safe to make public.'
+	},
+	/** Settings › About: one zip of the logs and how Kalamu is set up, to attach to a report
+	 * (#289). Rust decides what goes in; the dialog lists it before saving. */
+	diagnostics: {
+		button: 'Save a diagnostics file…',
+		title: 'Save a diagnostics file',
+		lede: 'One zip file to attach to a bug report, so that what went wrong can be found. Kalamu does not send it: you choose where it is saved, and you can open it to see what it holds.',
+		reading: 'Gathering what the file will hold…',
+		inFile: 'In the file',
+		parts: {
+			readme: 'What each file is, in English',
+			about:
+				'The versions of Kalamu, the system, the webview, FFmpeg, llama.cpp and Tesseract, the offline models installed and the graphics processor found',
+			settings: 'Your settings, without the folders you chose',
+			log: (day: string) => `The log of ${day}`,
+			panic: 'What Kalamu wrote when it crashed'
+		},
+		never:
+			'Never in the file: your documents or any text read from them, your prompts and the answers, your API keys, your user name, or the names and addresses of your own servers. Every path keeps only its last two parts.',
+		size: (size: string) => `The file will take ${size}.`,
+		bytes: (bytes: number) =>
+			bytes < 1e6 ? `${Math.max(1, Math.round(bytes / 1e3))} KB` : `${(bytes / 1e6).toFixed(1)} MB`,
+		saveButton: 'Save…',
+		cancel: 'Cancel',
+		close: 'Close',
+		saving: 'Saving the file…',
+		saved: (path: string) => `Saved to ${path}. Attach it to your report on GitHub.`,
+		show: { windows: 'Show in File Explorer', macos: 'Show in Finder' },
+		fileType: 'Zip archive'
 	},
 	/** A failure nobody expected: a screen that broke as it was drawn, or an error no code
 	 * caught. Both are written to the log. */
@@ -2591,6 +2848,12 @@ export const en = {
 				`Go back to the screen you came from, as the mouse’s back button does. In a review ${pageBack} turns to the previous page instead.`,
 			escape: 'Close a menu or a dialog, or put away a failure message that has the focus',
 			undo: 'Undo what the message at the bottom of the window reports, while it offers Undo (outside a text box)',
+			interfaceLarger:
+				'Make the whole interface larger (in the review of a scan, zoom in on the scan)',
+			interfaceSmaller:
+				'Make the whole interface smaller (in the review of a scan, zoom out of the scan)',
+			interfaceUsual:
+				'Put the interface back to its usual size (in the review of a scan, fit the page to the pane)',
 			start: 'Start the job',
 			addLinks: 'Add the YouTube links pasted',
 			newLine: 'Start another line among the links',
@@ -2991,6 +3254,23 @@ export const en = {
 		savedChecked: (path: string) =>
 			`The project is saved in ${path} and checked: everything in it can be opened.`
 	},
+	/** The size of the interface and of the text being read (Settings › General, and the keys). */
+	textSize: {
+		title: 'Text size',
+		interface: 'Size of the interface',
+		interfaceHint: (larger: string, smaller: string, usual: string) =>
+			`Everything in the window, remembered on this computer. ${larger} and ${smaller} change it from any screen, and ${usual} goes back to 100%. In the review of a scan, these keys zoom the scan instead.`,
+		reading: 'Size of the text being read',
+		readingHint:
+			'The text you check and correct in a review, on top of the size of the interface. Remembered on this computer.',
+		/** The option for the usual size, after its percentage. */
+		usual: (size: string) => `${size} (usual)`,
+		/** A line set as the text being read, to see the size chosen. */
+		sample: 'The Governor General received the delegates of the Catholic Mission this morning.',
+		changed: (size: string) => `Interface size: ${size}`,
+		largest: (size: string) => `Interface size: ${size}, the largest`,
+		smallest: (size: string) => `Interface size: ${size}, the smallest`
+	},
 	os: {
 		windows: {
 			keychain: 'Windows Credential Manager',
@@ -3074,6 +3354,33 @@ export const en = {
 		atStep: (n: number, sentence: string) => `Step ${n}: ${sentence}`
 	},
 	error: {
+		'library.address_empty': 'Paste the address of a IIIF manifest.',
+		'library.address_unreadable':
+			'This is not an address Kalamu can read. Paste the manifest’s address whole, starting with https://.',
+		'library.address_scheme': 'A library’s address starts with https://.',
+		'library.address_credentials': 'Leave the user name and password out of the address.',
+		'library.address_local':
+			'Kalamu asks only addresses on the internet, never this computer or the local network.',
+		'library.refused':
+			'The library refused the request. The volume may be restricted, or need a sign-in Kalamu does not do.',
+		'library.not_found': 'The library has nothing at this address any more.',
+		'library.failed': 'The library’s server failed to answer. Try again later.',
+		'library.busy':
+			'The library asked Kalamu to wait longer than it waits. Try again later: what was fetched is kept.',
+		'library.unreachable':
+			'The library could not be reached. Check the connection, or that the library’s server answers in https.',
+		'library.too_large': 'The library’s answer is larger than Kalamu takes.',
+		'library.not_a_manifest':
+			'This address gives no IIIF manifest. Look on the library’s page for the IIIF link, often marked with the IIIF logo.',
+		'library.no_pages': 'This manifest lists no page.',
+		'library.too_many_pages': 'This manifest lists more pages than Kalamu reads as one volume.',
+		'library.not_an_image':
+			'The library answered with something that is not an image Kalamu reads (JPEG, PNG, TIFF or WebP).',
+		'library.no_image': 'None of the pages chosen has an image Kalamu can fetch.',
+		'library.stopped': 'Stopped.',
+		'library.write_failed': 'The page could not be kept in Kalamu’s data folder.',
+		'library.confirm_many': (p: Record<string, string>) =>
+			`Confirm that Kalamu should fetch all ${p.count} pages.`,
 		'meaning.unavailable': 'The search by meaning is not available in this copy of Kalamu.',
 		'meaning.no_model': 'Choose a model for the search by meaning first.',
 		'meaning.unknown_model': 'This model is not offered any more. Choose another.',
@@ -3088,6 +3395,8 @@ export const en = {
 		'project.not_found': 'This project, or what it refers to, no longer exists.',
 		'project.elsewhere': 'This belongs to another project, or no longer exists.',
 		'project.no_name': 'Give it a name.',
+		'project.kept_here': (p: Record<string, string>) =>
+			`“${p.project}” is kept on this computer: ${p.provider} would send its files elsewhere. Choose an engine on this computer, or lift the lock in the project. Nothing has been sent.`,
 		'project.no_tag': 'Type the tag to add.',
 		'project.seed': 'A seed is a number of six digits at most.',
 		'project.export': 'The export could not be written.',
@@ -3155,7 +3464,7 @@ export const en = {
 		'job.mixed_reading':
 			'An analysis giving one row per entry reads page by page, so it cannot be compared with one answering once per document. Choose the same kind of analysis for every model.',
 		'job.link_needs_folder':
-			'Choose a folder for the results: a YouTube video has no folder of its own to write them next to.',
+			'Choose a folder for the results: a YouTube video, or pages fetched from a library, have no folder of their own to write them next to.',
 		'source.private':
 			'This video is private, so it cannot be read. Only public videos can be transcribed.',
 		'source.not_found': 'YouTube has no video at this link: it may have been removed.',
@@ -3226,6 +3535,10 @@ export const en = {
 		'provider.quota': 'Your account with this provider has no credit or quota left.',
 		'provider.rate_limited': 'The provider asked Kalamu to slow down; the page will be retried.',
 		'provider.transient': 'The provider could not be reached.',
+		'provider.unreachable':
+			'Kalamu could not connect to the provider. Check the internet connection; a job pauses and resumes on its own once the connection is back.',
+		'provider.proxy':
+			'A proxy or a firewall on this network answered in the provider’s place, so the provider was not reached and the API key was not checked. Ask the network’s administrators, or connect through another network.',
 		'provider.blocked': 'The provider refused to return text for this page.',
 		'provider.invalid_request': 'The provider rejected the request.',
 		'provider.other': 'The provider sent an unexpected response.',
@@ -3251,6 +3564,11 @@ export const en = {
 		'offline.no_space':
 			'There is not enough free space on the drive that holds the models. Free some space and try again.',
 		'output.write': 'The result files could not be written.',
+		'disk.full':
+			'The disk is full. Free some space, then try again: Settings › General › Storage shows what Kalamu keeps.',
+		'storage.refused': 'This folder cannot take Kalamu’s data: choose another.',
+		'storage.busy': 'A move of the data folder is already under way.',
+		'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',
 		'keys.keychain': 'The system’s keychain refused the request.',
 		'keys.format': 'This key contains a character no API key has, so it was not saved.',
 		'settings.write': 'The settings could not be saved.',

@@ -294,6 +294,7 @@ impl DictionaryError {
             Self::SameEntry => "dictionary.same_entry",
             Self::NothingToCompare => "dictionary.nothing_to_compare",
             Self::Export(_) => "file.read",
+            Self::Store(StoreError::Full) => crate::disk::FULL_CODE,
             Self::Store(_) => "job.database",
         }
     }

@@ -41,4 +41,19 @@ ai_consent: Array<ProviderId>,
  * Offline OCR models read on the graphics processor when Kalamu finds one it can use
  * (Windows, through Vulkan); off, they read on the processor.
  */
-ocr_graphics_processor: boolean, };
+ocr_graphics_processor: boolean, 
+/**
+ * The most requests a minute each cloud provider is sent, set under *More choices* for
+ * an account whose tier allows few; a provider left out is sent as fast as it answers.
+ * Applies at once, to jobs already running too.
+ */
+requests_per_minute: { [key in ProviderId]: number }, 
+/**
+ * The ceiling New job's Start offers, in US dollars, and that a job started without one of
+ * its own takes (a workflow's steps, the rest of a sample); `None` for none.
+ */
+default_ceiling_usd: number | null, 
+/**
+ * Pause a job whose cost passes its estimate by half as much again (and ten cents).
+ */
+pause_past_estimate: boolean, };

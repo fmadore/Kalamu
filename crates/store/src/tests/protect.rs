@@ -470,12 +470,15 @@ fn damage_a_migration_meets_offers_the_copy_too() -> Result<(), StoreError> {
             gone.push(job.id);
         }
         store.delete_jobs(&gone)?;
-        // One step behind: the last migration's table is made again at the next open, from a
-        // page taken off the list of free pages.
+        // Three steps behind: the region readings' table is made again at the next open, from
+        // a page taken off the list of free pages, before a kept project's column and the
+        // spending ledger are added.
         let conn = store.conn();
         conn.execute_batch(&format!(
-            "DROP TABLE region_readings; PRAGMA user_version = {};",
-            migrations::MIGRATIONS.len() - 1
+            "DROP TABLE region_readings; ALTER TABLE projects DROP COLUMN kept_here;
+             DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
+             PRAGMA user_version = {};",
+            migrations::MIGRATIONS.len() - 3
         ))
         .map_err(db)?;
     }
@@ -538,5 +541,24 @@ fn a_failure_that_is_not_the_file_s_asks_nothing() -> Result<(), StoreError> {
         Err(StoreError::Newer { .. })
     ));
     nothing_moved(&place, &protection);
+    Ok(())
+}
+
+/// Moving the data folder (#288) copies a database still open, with what its write-ahead log
+/// holds, and checks the copy; a file that is not a database fails the check.
+#[test]
+fn a_database_open_for_writing_is_copied_whole_and_checked() -> Result<(), StoreError> {
+    let place = Place::new();
+    let store = SqliteStore::open(&place.database)?;
+    let job = job();
+    store.create_job(&job)?;
+    let to = place.database.with_file_name("moved.sqlite");
+    crate::protect::copy_database(&place.database, &to)?;
+    crate::protect::check_database(&to)?;
+    assert_eq!(SqliteStore::open(&to)?.job(job.id)?.name, job.name);
+
+    let not = place.database.with_file_name("not.sqlite");
+    std::fs::write(&not, b"not a database at all, only words").map_err(fail)?;
+    assert!(crate::protect::check_database(&not).is_err());
     Ok(())
 }

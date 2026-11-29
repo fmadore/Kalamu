@@ -38,11 +38,18 @@ service. The developer receives no files, results or keys. See the
 
 ## Installer signing
 
-The installers on GitHub Releases are **unsigned**, so Windows SmartScreen may warn on first
-launch ("Windows protected your PC": choose **More info**, then **Run anyway**). Download them
-only from the releases page linked above. From version 1.0.0 Kalamu is also in the
-[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H), whose copy is signed by
-Microsoft and updated automatically ([docs/microsoft-store.md](docs/microsoft-store.md)). The `.msix` and `.msixbundle` files on a
+On Windows, install Kalamu from the
+[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) (from version 1.0.0), whose copy
+is signed by Microsoft and updated automatically ([docs/microsoft-store.md](docs/microsoft-store.md));
+`winget install 9MXT5555BZ1H -s msstore` installs the same copy from a terminal. The installers
+on GitHub Releases are **not yet code-signed**
+([decision](docs/decisions/2026-11-28-windows-signing.md)) and are meant for PCs that cannot use
+the Store. Download them only from the releases page linked above, and check them before running
+them: every release lists each file's SHA-256 in `SHA256SUMS` and carries a build attestation,
+kept by GitHub, that the file was built by Kalamu's release workflow from the tagged commit
+([docs/checking-downloads.md](docs/checking-downloads.md)). Windows SmartScreen still warns on
+the first launch ("Windows protected your PC"); choose **More info**, then **Run anyway**, only
+for a file that checked out. The `.msix` and `.msixbundle` files on a
 release are the unsigned Store submission, for testing; they do not install as they are.
 
 From version 1.4.0 the macOS disk image is **signed with an Apple Developer ID** (team

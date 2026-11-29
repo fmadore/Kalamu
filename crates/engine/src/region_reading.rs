@@ -295,6 +295,7 @@ impl Engine {
     /// cancelled when [`Engine::cancel_region_reading`] is called meanwhile; an answer that
     /// arrives after is still stored, so asking again costs nothing.
     pub async fn ask_region_reading(&self, ask: RegionAsk) -> Result<RegionReading, EngineError> {
+        self.check_kept_ask(ask.job_id, ask.source_id, &ask.provider)?;
         let planned = self.plan_reading(&ask)?;
         let api_key = self.ready_key(
             &ask.provider,

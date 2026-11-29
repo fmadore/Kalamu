@@ -67,19 +67,22 @@ depends on one it may not; a new crate goes into both.
 
 | Crate | Responsibility | May depend on |
 | --- | --- | --- |
-| `core` | Domain types (job, source file, piece, result, provenance, task, language), the traits below, errors, and the shared readings of stored results (a document's results, corrected text, speakers' names); where a provider sends its files (`Reach`), the one rule for a server's address (`address`) and how a server is spoken to (`Dialect`). No I/O. | nothing internal |
+| `core` | Domain types (job, source file, piece, result, provenance, task, language), the traits below, errors, and the shared readings of stored results (a document's results, corrected text, speakers' names); where a provider sends its files (`Reach`), which work touches a project kept on this computer (`KeptHere`), the one rule for a server's address (`address`) and how a server is spoken to (`Dialect`); Kalamu's DOI, as `CITATION.cff` names it (`citation`); what is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate). No I/O. | nothing internal |
 | `catalog` | Model catalogue: loading, refreshing, capability queries (tasks, inputs, languages, limits, prices), and each model's line: the successor its provider names, retired models, ids once used (aliases); the researcher's own servers and their tried models (`own/`), merged into the catalogue and never refreshed, and what Settings sends and receives while one is added. | `core` |
 | `prompts` | Default and user presets, variables, import/export; saved pipelines, workflow definitions and export profiles. | `core` |
 | `media` | Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg, reading text inputs; input checks (spreads, resolution, skew, audio levels) returning warnings with suggested fixes. Never modifies originals. | `core` |
+| `iiif` | A volume from a library's IIIF manifest address: the manifest read (Presentation 2 and 3, collections, labels in several languages, a canvas's images, the Image API's sizes, the description offered) with no I/O, and its pages fetched politely into the data folder (`https` only, never this computer or the local network, a few requests at a time, resumable). Never calls a model. | `core` |
 | `providers` | One module per cloud provider, each implementing the provider trait; and `own`, a server of the researcher's own (Ollama, or any OpenAI-style server), one provider per server added: found, each model tried, a reading in part refused. | `core` |
 | `offline` | Whisper, Tesseract and the OCR vision models (llama.cpp, run as a separate program), behind the same trait as cloud providers. | `core`, `media` |
-| `store` | SQLite job database and result cache, and the project, dictionary and search-by-meaning tables beside them; the word search's index and the vector index, each a file of its own; a project saved as one file and opened again (`project_file/`); the job database kept safe (`protect/`: its copies, its check, the way back from a damaged file). | `core` |
-| `projects` | Project workspaces: documents, collections, tags, their links to jobs, preferred results. Organises only: never calls a model or changes a result. | `core` |
+| `store` | SQLite job database and result cache, and the project, dictionary and search-by-meaning tables beside them; the word search's index and the vector index, each a file of its own; a project saved as one file and opened again (`project_file/`); the job database kept safe (`protect/`: its copies, its check, the way back from a damaged file); the spending ledger and each job's limits (`spending.rs`), read for Settings › Spending. | `core` |
+| `projects` | Project workspaces: documents, collections, tags, their links to jobs, preferred results, whether a project is kept on this computer. Organises only: never calls a model or changes a result. | `core` |
 | `dictionary` | A project's dictionary: the names its analyses listed, gathered through the corrected answers, and the researcher's entries, merges and pairs kept apart. Never calls a model or changes a result. | `core` |
 | `search` | Project search: the corrected text of every result, kept in a derived local index and searched with the project's filters, each match placed in the text shown; and by meaning: that text cut into chunks, what a preparation must embed, chunks ranked against a question's vector, documents' vectors, their neighbours and their map. Never calls a model or changes a result. | `core` |
 | `export` | One module per output format, each implementing the exporter trait; and the one CSV writer for the tables other crates make (`table_csv`). | `core` |
-| `engine` | Job orchestration: queue, splitting, calls, retries, caching, resume, progress events, cost; workflow runs, each step a job; the search by meaning's calls (preparation runs and questions), consented to, retried, resumable and costed; its providers and catalogue replaced while the app runs. | all of the above through their traits |
-| `app` | Tauri shell: commands, events, settings, the system keychain, the researcher's servers (`servers.json`, `commands/servers.rs`), what differs between Windows and macOS (`platform/`), packaging; the test build's overrides (`test_overrides.rs`, debug builds only, never released). | `engine`, `projects`, `dictionary`, `search`, and others only to wire them up |
+| `diagnostics` | The diagnostics file a researcher saves to attach to a report: what it holds, every log line cut down (paths, keys, text, addresses, the user name), the zip's layout, the size limits of `panic.log`; and reading the system's version from what each system says. No I/O beyond the writer it is handed. | nothing internal |
+| `storage` | The data folder on the disk: what each part takes (read from the folders' listings), and moving it: the destination checked, the copy with its sizes and fingerprints, the switch at the next launch with the databases copied whole through a trait the shell gives (`VACUUM INTO`, in `store`), and the pointer beside the usual folder, written last. Never matches on the system. | `core` |
+| `engine` | Job orchestration: queue, splitting, calls, retries, caching, resume, progress events, cost; one pace per provider for every call to it (`gate`), and a job paused by Kalamu with its reason (`held`); workflow runs, each step a job; the search by meaning's calls (preparation runs and questions), consented to, retried, resumable and costed; its providers and catalogue replaced while the app runs; what is spent (`spending.rs`): a ledger line where it pays, a job paused at its ceiling or past its estimate. | all of the above through their traits |
+| `app` | Tauri shell: commands, events, settings, the system keychain, the researcher's servers (`servers.json`, `commands/servers.rs`), what differs between Windows and macOS (`platform/`), packaging; the test build's overrides (`test_overrides.rs`, debug builds only, never released); the logs, `panic.log` and gathering the diagnostics file (`commands/diagnostics.rs`); the data folder settled at launch and Settings' *Storage* (`storage.rs`, `commands/storage.rs`). | `engine`, `projects`, `dictionary`, `search`, `diagnostics`, `storage`, and others only to wire them up |
 
 Beside the crates, `helpers/whisper-vulkan` is a program, not a library: whisper.cpp built with
 Vulkan, shipped next to the app on Windows like llama.cpp's programs and started by `offline`
@@ -96,7 +99,8 @@ Key traits, defined in `core`:
   address (`server()`). The engine never matches on a provider's name, nor a provider on a
   model's: what shapes a model's request is a catalogue field, passed in `Tuning`.
 - **`Exporter`**: turns stored results into one format. Adding a format touches nothing else.
-- **`JobStore`**: persistence used by the engine (jobs, results, snapshots, workflow runs), so
+- **`JobStore`**: persistence used by the engine (jobs, results, snapshots, workflow runs, the
+  spending ledger and each job's limits), so
   the engine can be tested with an in-memory store.
 - **`ProjectStore`**: persistence of projects, kept apart from `JobStore` so organising work
   never reaches the code that runs it.
@@ -132,6 +136,13 @@ Rules that keep this modular:
   handed to the engine by the shell's one `use_catalog`) is never written to the cache nor
   passed through the downloaded list's checks, and a downloaded list that names a server fails
   them.
+- **A project kept on this computer is refused work that leaves it, in the engine.** Every path
+  that makes or starts work (a job created, started, resumed or retried, a workflow run or step,
+  a passage or region asked, the search by meaning, a sample's next step) asks `kept.rs` before
+  it sends, through `reach()` and the projects the shell gives the engine
+  (`SourceDocuments::kept_here`); the shell asks the same before consent. A new way of making
+  work asks it too, with a test in `tests/kept.rs`
+  ([decision](docs/decisions/2026-11-28-a-project-kept-on-this-computer.md)).
 - **What differs between operating systems lives in one place per layer.** In the shell,
   `src-tauri/src/platform/`, one file per system with the same items; in the interface,
   `src/lib/platform.ts`; in Tauri's configuration, `tauri.<system>.conf.json`. The crates below
@@ -198,6 +209,9 @@ Rules that keep this modular:
   ancestor with only documentation changed since, and the `release` environment's approval,
   which the maintainer gives after the test pass and an agent never does
   ([development.md](docs/development.md#releases)). Candidate tags are kept: the gate reads them.
+- The version moves in four files together: `package.json`, `src-tauri/tauri.conf.json`,
+  `Cargo.toml` and `CITATION.cff`, whose `date-released` is the day the release goes out;
+  `scripts/check-version-files.sh` checks them in CI and at the tag.
 - `rust-version` in `Cargo.toml` equals the channel in `rust-toolchain.toml`; CI checks it, so
   a toolchain update moves both.
 

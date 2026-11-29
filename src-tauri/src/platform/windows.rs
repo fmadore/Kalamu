@@ -4,17 +4,23 @@
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use std::process::Child;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock, PoisonError};
 
 use kalamu_media::Playback;
 use tauri::image::Image;
 use tauri::utils::config::AppDirectoriesOverride;
 use tauri::{App, AppHandle, RunEvent};
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE};
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
     SetInformationJobObject,
+};
+use windows_sys::Win32::System::Power::{
+    PowerClearRequest, PowerCreateRequest, PowerRequestSystemRequired, PowerSetRequest,
+};
+use windows_sys::Win32::System::Threading::{
+    POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0,
 };
 
 use super::Moved;
@@ -131,6 +137,29 @@ pub fn updated_by_store() -> bool {
         .is_some()
 }
 
+/// Where this copy came from, in the bug form's words, for the diagnostics file.
+pub fn copy_source() -> &'static str {
+    if updated_by_store() {
+        "Microsoft Store"
+    } else {
+        "installer"
+    }
+}
+
+/// The system's name and version for the diagnostics file (`Windows 11 (10.0.26100.2314)`),
+/// from what `ver` prints: the version Windows reports to programs that do not declare it is
+/// not to be trusted, and `ver` is in every Windows. No window shows while it runs.
+pub fn system_version() -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let output = std::process::Command::new("cmd")
+        .args(["/d", "/c", "ver"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .ok()?;
+    kalamu_diagnostics::windows_version(&String::from_utf8_lossy(&output.stdout))
+}
+
 /// Nothing to add: Windows apps have no application menu.
 pub fn init(_app: &mut App) -> tauri::Result<()> {
     Ok(())
@@ -242,6 +271,30 @@ impl Drop for Job {
 /// Nothing beyond the window itself to bring back.
 pub fn show_app(_app: &AppHandle) {}
 
+/// The folders in the data folder that are the window's own data, left behind when the data
+/// folder is moved: WebView2's, which it holds open while the window exists. The interface's
+/// conveniences kept there (panes, sorting) start afresh in the new folder.
+pub const WEBVIEW_DATA: &[&str] = &["EBWebView"];
+
+/// Folders a cloud service may sync though their path does not say so: none on Windows, where
+/// OneDrive's own Desktop and Documents lie under its folder, which the move refuses.
+pub fn maybe_synced() -> Vec<(PathBuf, String)> {
+    Vec::new()
+}
+
+/// Folders the data folder may not be moved into: in the Microsoft Store's package,
+/// `%LOCALAPPDATA%` and `%APPDATA%`, whose writes the package redirects into its own folder,
+/// removed with it. Anywhere else the package writes where it is told, as the installer's app.
+pub fn redirected() -> Vec<PathBuf> {
+    if !updated_by_store() {
+        return Vec::new();
+    }
+    ["LOCALAPPDATA", "APPDATA"]
+        .iter()
+        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
+        .collect()
+}
+
 /// No sandbox: every path stays reachable, so nothing is kept. The Microsoft Store's package
 /// is a full-trust app, which may read and write wherever the researcher can.
 pub fn access() -> Access {
@@ -249,6 +302,73 @@ pub fn access() -> Access {
         sandboxed: false,
         bookmark: |_| None,
         open: |_| None,
+    }
+}
+
+/// Keeps the computer from going to sleep while `on` (a job runs at once), and lets it sleep
+/// again when off, through a power request that names Kalamu (`powercfg /requests` lists it).
+/// The screen may still turn off. A request Windows refuses is logged and changes nothing else.
+pub fn keep_awake(on: bool) {
+    static REQUEST: Mutex<Option<PowerRequest>> = Mutex::new(None);
+    let mut held = REQUEST.lock().unwrap_or_else(PoisonError::into_inner);
+    if on && held.is_none() {
+        *held = PowerRequest::new();
+        if held.is_none() {
+            tracing::warn!(
+                error = %std::io::Error::last_os_error(),
+                "the computer may sleep while a job runs"
+            );
+        }
+    } else if !on {
+        // Dropped: cleared and closed.
+        *held = None;
+    }
+}
+
+/// A power request keeping the system awake, cleared and closed when dropped.
+struct PowerRequest(HANDLE);
+
+// SAFETY: a kernel handle may be used and closed from any thread.
+#[allow(unsafe_code)]
+unsafe impl Send for PowerRequest {}
+
+// The crate denies unsafe code; these power calls are the exception, as the Job Object's are.
+#[allow(unsafe_code)]
+impl PowerRequest {
+    fn new() -> Option<Self> {
+        let mut reason: Vec<u16> = "Kalamu is running a job"
+            .encode_utf16()
+            .chain(std::iter::once(0))
+            .collect();
+        let context = REASON_CONTEXT {
+            // POWER_REQUEST_CONTEXT_VERSION, which windows-sys keeps in another module.
+            Version: 0,
+            Flags: POWER_REQUEST_CONTEXT_SIMPLE_STRING,
+            Reason: REASON_CONTEXT_0 {
+                SimpleReasonString: reason.as_mut_ptr(),
+            },
+        };
+        // SAFETY: `context` and the string it points to live for the whole call, which copies
+        // what it keeps.
+        let handle = unsafe { PowerCreateRequest(&context) };
+        if handle.is_null() || handle == INVALID_HANDLE_VALUE {
+            return None;
+        }
+        let request = Self(handle);
+        // SAFETY: the handle is open, and owned by `request`.
+        let set = unsafe { PowerSetRequest(request.0, PowerRequestSystemRequired) };
+        (set != 0).then_some(request)
+    }
+}
+
+#[allow(unsafe_code)]
+impl Drop for PowerRequest {
+    fn drop(&mut self) {
+        // SAFETY: the handle is open and owned by this value alone.
+        unsafe {
+            PowerClearRequest(self.0, PowerRequestSystemRequired);
+            CloseHandle(self.0);
+        }
     }
 }
 

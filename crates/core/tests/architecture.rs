@@ -23,22 +23,28 @@ const DICTIONARY: &str = "kalamu-dictionary";
 const SEARCH: &str = "kalamu-search";
 const EXPORT: &str = "kalamu-export";
 const ENGINE: &str = "kalamu-engine";
+const DIAGNOSTICS: &str = "kalamu-diagnostics";
+const STORAGE: &str = "kalamu-storage";
+const IIIF: &str = "kalamu-iiif";
 
 /// The engine may use every library crate; the app, everything.
 const LIBRARIES: &[&str] = &[
     CORE, CATALOG, PROMPTS, MEDIA, PROVIDERS, OFFLINE, STORE, PROJECTS, DICTIONARY, SEARCH, EXPORT,
+    IIIF,
 ];
 
 /// The internal crates each workspace member may depend on, as the table in `AGENTS.md` says.
 fn allowed(member: &str) -> Option<Vec<&'static str>> {
     Some(match member {
-        CORE => vec![],
-        CATALOG | PROMPTS | MEDIA | PROVIDERS | STORE | PROJECTS | DICTIONARY | SEARCH | EXPORT => {
+        CORE | DIAGNOSTICS => vec![],
+        CATALOG | PROMPTS | MEDIA | PROVIDERS | STORE | PROJECTS | DICTIONARY | SEARCH | EXPORT
+        | IIIF => {
             vec![CORE]
         }
         OFFLINE => vec![CORE, MEDIA],
+        STORAGE => vec![CORE],
         ENGINE => LIBRARIES.to_vec(),
-        "kalamu" => [LIBRARIES, &[ENGINE]].concat(),
+        "kalamu" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE]].concat(),
         // A program beside the crates: it includes `offline`'s engine file by path instead.
         "whisper-vulkan" => vec![],
         _ => return None,

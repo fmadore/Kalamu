@@ -90,6 +90,11 @@ impl Engine {
     ) -> Result<Job, EngineError> {
         let (job, mut chosen) = self.sample_setup(sample, setup)?;
         self.provider(&chosen.provider)?;
+        // Its files are the sample's, and the projects they are documents of the same.
+        let providers: Vec<_> = std::iter::once(chosen.provider.clone())
+            .chain(chosen.merge.as_ref().map(|m| m.provider.clone()))
+            .collect();
+        self.refuse_leaving(None, Some(sample), &job.sources, &providers)?;
         chosen.id = SetupId::new();
         let mut settings = job.settings.clone();
         settings.sample_pages = None;
@@ -118,6 +123,12 @@ impl Engine {
         name: String,
     ) -> Result<Job, EngineError> {
         let job = self.store.job(sample)?;
+        self.refuse_leaving(
+            None,
+            Some(sample),
+            &job.sources,
+            std::slice::from_ref(&provider),
+        )?;
         let first = job.setups.first().ok_or(EngineError::EmptyJob)?;
         // The prompt a set-up that takes one was given: a model that takes no prompt records
         // none.
@@ -171,7 +182,7 @@ impl Engine {
 
 /// A frozen set-up as New job would have asked for it, for the estimate and the checks: a
 /// table of contents with the model that combines its pages.
-fn request_of(task: kalamu_core::Task, setup: &Setup) -> SetupRequest {
+pub(crate) fn request_of(task: kalamu_core::Task, setup: &Setup) -> SetupRequest {
     SetupRequest {
         provider: setup.provider.clone(),
         model: setup.model.clone(),

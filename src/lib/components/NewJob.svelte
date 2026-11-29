@@ -26,14 +26,19 @@
 	import { followEstimate, tooLongOf } from '#lib/newJobEstimate.svelte.js';
 	import { primary } from '#lib/platform.js';
 	import { type Mode, nameOfFile, forgetForm, formToOpen, keepForm } from '#lib/newJob.js';
+	import { isKept } from '#lib/keptHere.js';
+	import { fromLibrary } from '#lib/library.js';
+	import LibraryDialog from './LibraryDialog.svelte';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobFiles } from '#lib/newJobFiles.svelte.js';
 	import { dictionaryNames, modelInfo, readsInput, toRequest } from '#lib/newJobModels.js';
 	import { longest, offersSample, SAMPLE_PAGES } from '#lib/newJobSample.js';
 	import { startJob } from '#lib/newJobStart.svelte.js';
+	import { parseCeiling } from '#lib/spending.js';
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
 	import {
+		app,
 		go,
 		hasKey,
 		refreshOffline,
@@ -73,7 +78,7 @@
 		kept
 	);
 	/** The task, its set-ups and the settings they share. */
-	const choices: JobChoices = new JobChoices(files, kept);
+	const choices: JobChoices = new JobChoices(files, kept, from.project?.id);
 	/** The analysis that can follow the reading. */
 	const following = new FollowingAnalysis(choices, kept);
 	const task = $derived(choices.task);
@@ -90,6 +95,8 @@
 	let naming = $state<string | null>(null);
 	/** Times a task was picked, so its diagram plays; opening New job shows it at rest. */
 	let picked = $state(0);
+	/** Add from a library's address is open. */
+	let libraryOpen = $state(false);
 
 	/** Moves the files set aside to a task that reads them. */
 	async function switchTo(next: Mode) {
@@ -99,6 +106,9 @@
 		await choices.loadTask(next);
 		await files.add(move);
 	}
+
+	/** A video, or pages fetched from a library, have no folder to write beside. */
+	const needsFolder = $derived(choices.mode === 'youtube' || sources.some(fromLibrary));
 
 	/** A text too long for a model chosen, which the engine would refuse: Start stays off. */
 	const tooLong = $derived(tooLongOf(estimate, catalog, m));
@@ -111,7 +121,7 @@
 			(task !== 'contents' ||
 				choices.drafts.every((d) => d.mergeModel && hasKey(d.mergeProvider))) &&
 			choices.models.every((model) => readsInput(model, choices.input)) &&
-			(choices.mode !== 'youtube' || choices.destination.kind === 'folder') &&
+			(!needsFolder || choices.destination.kind === 'folder') &&
 			choices.formats.length > 0 &&
 			tooLong === null
 	);
@@ -143,7 +153,7 @@
 	/** Why Start is unavailable, when the form cannot say it where the user is looking. */
 	const blocker = $derived(
 		tooLong ??
-			(choices.mode === 'youtube' && sources.length > 0 && choices.destination.kind !== 'folder'
+			(needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
 				? m.newJob.needFolder
 				: rule.needs_language &&
 					  sources.length > 0 &&
@@ -166,6 +176,9 @@
 		}
 	}
 
+	/** Stop at…: the default ceiling from Settings › Spending, as typed at Start (#281). */
+	let ceiling = $state(app.settings?.default_ceiling_usd?.toString() ?? '');
+
 	async function start() {
 		error = null;
 		starting = true;
@@ -176,6 +189,7 @@
 				following,
 				pace: () => chosenPace,
 				project: from.project,
+				ceiling: () => parseCeiling(ceiling),
 				started
 			});
 		} catch (e) {
@@ -304,6 +318,9 @@
 	<p class="notice from-project">
 		<Icon name="project" size={14} />{m.projects.fromProject(from.project.name)}
 	</p>
+	{#if isKept(app.projects, from.project.id)}
+		<p class="notice from-project"><Icon name="lock" size={14} />{m.projects.keptChoices}</p>
+	{/if}
 {/if}
 
 <div class="layout">
@@ -349,6 +366,13 @@
 				photos={files.photos}
 				onleaveout={(id) => files.leaveOut(id)}
 			/>
+			{#if rule.page_documents}
+				<div class="library-add">
+					<button class="btn sm" title={m.library.openHint} onclick={() => (libraryOpen = true)}>
+						<Icon name="link" size={14} />{m.library.open}
+					</button>
+				</div>
+			{/if}
 			{#if files.oneOffered}
 				<PageOrder
 					bind:grouping={files.grouping}
@@ -458,14 +482,29 @@
 		{starting}
 		canSave={choices.drafts.length > 0}
 		bind:naming
+		bind:ceiling
+		analysisAfter={following.chosen() !== undefined}
 		onstart={start}
 		onsave={() => void savePipeline()}
 	/>
 </div>
 
+{#if libraryOpen}
+	<LibraryDialog
+		onclose={() => (libraryOpen = false)}
+		ondone={(fetched) => {
+			libraryOpen = false;
+			files.addLibrary(fetched);
+		}}
+	/>
+{/if}
+
 <style>
 	.from-project {
 		margin: var(--space-3) var(--space-5) 0;
+	}
+	.library-add {
+		margin-top: calc(-1 * var(--space-4));
 	}
 	/* The cost column is painted the whole height of the form, its line and its ground, so it
 	   reaches the foot of the page however long the form; the panel stays in view over it. */

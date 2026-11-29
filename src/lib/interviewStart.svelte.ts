@@ -249,7 +249,7 @@ export class InterviewAnalysis {
 			if (!(await mayStart([this.request], this.catalog, sources, true))) return false;
 			const request = await this.keepTyped($state.snapshot(this.request), project?.name);
 			keepChoice(this.choice);
-			const job = await api.createJob(this.job(sources, request));
+			const job = await api.createJob(this.job(sources, request), project?.id ?? null);
 			await launch(job.id, project);
 			go({ name: 'jobs', jobId: job.id });
 			return true;

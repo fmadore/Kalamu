@@ -17,6 +17,7 @@ use super::*;
 mod asked_again;
 mod counted;
 mod described;
+mod kept;
 mod profiled;
 mod project_file;
 mod queue;

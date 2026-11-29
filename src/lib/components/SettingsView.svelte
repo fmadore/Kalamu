@@ -5,6 +5,7 @@
 	// section it is about. Above the tabs, at the first launch only, a welcome offers the two ways
 	// to start: a model on this computer, or a provider's key.
 	import { AUTHOR_URL, CREDIT_URLS } from '#lib/credits.js';
+	import { doiUrl } from '#lib/citation.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { describeError } from '#lib/errors.js';
 	import { guideUrl } from '#lib/guide.js';
@@ -27,15 +28,22 @@
 		type SettingsTab
 	} from '#lib/state.svelte.js';
 	import DatabaseCopies from './DatabaseCopies.svelte';
+	import DiagnosticsDialog from './DiagnosticsDialog.svelte';
 	import ExternalLink from './ExternalLink.svelte';
+	import Icon from './Icon.svelte';
 	import OfflineModels from './OfflineModels.svelte';
 	import OtherServers from './OtherServers.svelte';
 	import ReportLink from './ReportLink.svelte';
+	import SpendingSettings from './SpendingSettings.svelte';
+	import StorageSection from './StorageSection.svelte';
 	import SupportLink from './SupportLink.svelte';
+	import TextSizeSettings from './TextSizeSettings.svelte';
 
 	const m = messages();
 
-	const TABS: SettingsTab[] = ['keys', 'offline', 'servers', 'general', 'about'];
+	const TABS: SettingsTab[] = ['keys', 'offline', 'servers', 'general', 'spending', 'about'];
+	/** Kalamu's DOI as a link, for About; `null` until it has one. */
+	const citeUrl = doiUrl();
 	const tab = $derived<SettingsTab>((app.view.name === 'settings' && app.view.tab) || 'keys');
 
 	function choose(next: SettingsTab) {
@@ -86,6 +94,26 @@
 		await change.run(() => api.saveSettings(settings));
 	}
 
+	/** The most requests a minute that may be set for a provider, as the shell bounds it. */
+	const MOST_PER_MINUTE = 10_000;
+
+	/** The requests a minute set for a provider, or `null` for none. */
+	function perMinute(id: string): number | null {
+		const n = app.settings?.requests_per_minute[id];
+		return n && n > 0 ? n : null;
+	}
+
+	/** Sets or clears (left empty, or 0) a provider's requests a minute, and saves. */
+	async function setPerMinute(id: string, typed: string) {
+		if (!app.settings) return;
+		const n = Math.min(MOST_PER_MINUTE, Math.max(0, Math.floor(Number(typed) || 0)));
+		const limits = { ...app.settings.requests_per_minute };
+		if (n > 0) limits[id] = n;
+		else delete limits[id];
+		app.settings.requests_per_minute = limits;
+		await saveSettings();
+	}
+
 	/** Saved first, then applied: this screen is drawn again in the new language. */
 	async function changeLanguage() {
 		await saveSettings();
@@ -108,6 +136,8 @@
 	/** Whether the last model list downloaded failed Kalamu's checks and was set aside; said
 	 *  under the date of the list in use until one passes. */
 	let catalogRefused = $state(false);
+	/** Whether Save a diagnostics file… is open (About). */
+	let diagnosticsOpen = $state(false);
 	async function readCatalogRefused() {
 		catalogRefused = await api.catalogRefused().catch(() => false);
 	}
@@ -269,6 +299,26 @@
 						>
 							{status[p.id]?.text ?? ''}
 						</p>
+						<!-- For a tier that allows few requests a minute: Kalamu slows down by itself
+						     when the provider refuses, and this keeps it under the limit from the start. -->
+						{#if app.settings}
+							<details class="more" open={perMinute(p.id) !== null}>
+								<summary>{m.settings.more}</summary>
+								<label class="field narrow">
+									<span>{m.settings.perMinute}</span>
+									<input
+										type="number"
+										min="1"
+										max={MOST_PER_MINUTE}
+										step="1"
+										placeholder={m.settings.perMinuteNone}
+										value={perMinute(p.id) ?? ''}
+										onchange={(e) => setPerMinute(p.id, e.currentTarget.value)}
+									/>
+									<small class="muted">{m.settings.perMinuteHint}</small>
+								</label>
+							</details>
+						{/if}
 					</div>
 				{/each}
 			</section>
@@ -314,6 +364,8 @@
 				<p class="muted small">{m.settings.catalogNote}</p>
 			</section>
 
+			<StorageSection />
+
 			<section class="card block" aria-labelledby="storage-settings">
 				<h2 id="storage-settings">{m.settings.storageTitle}</h2>
 				<p class="muted small">{m.settings.storageHint}</p>
@@ -348,6 +400,10 @@
 				</label>
 				<p class="muted small">{m.settings.languageHint}</p>
 			</section>
+
+			<TextSizeSettings />
+		{:else if tab === 'spending'}
+			<SpendingSettings onsave={saveSettings} />
 		{:else if tab === 'about'}
 			<section class="card block" aria-labelledby="about">
 				<h2 id="about">{m.settings.aboutTitle}</h2>
@@ -365,6 +421,13 @@
 					{m.settings.aboutGuide}
 					<ExternalLink href={guideUrl()}>{m.shell.guideLink}</ExternalLink>
 				</p>
+				<!-- Nothing until Kalamu has a DOI (#291): never a placeholder. -->
+				{#if citeUrl}
+					<p class="small">
+						{m.settings.aboutCite}
+						<ExternalLink href={citeUrl}>{citeUrl}</ExternalLink>
+					</p>
+				{/if}
 				<p class="muted small">{m.settings.privacy}</p>
 				<p class="muted small">
 					{#each placeholders(m.settings.credits) as part, i (i)}{#if 'name' in part}<ExternalLink
@@ -375,7 +438,17 @@
 							</ExternalLink>{:else}{part.text}{/if}{/each}
 				</p>
 				<p class="muted small">{m.report.note}</p>
-				<div><ReportLink /></div>
+				<!-- The diagnostics file beside it, in every build, the Mac App Store's too: it is
+				     saved where the researcher chooses and sent by nobody. -->
+				<div class="report">
+					<ReportLink />
+					<button class="btn sm" onclick={() => (diagnosticsOpen = true)}>
+						<Icon name="download" size={14} />{m.diagnostics.button}
+					</button>
+				</div>
+				{#if diagnosticsOpen}
+					<DiagnosticsDialog onclose={() => (diagnosticsOpen = false)} />
+				{/if}
 			</section>
 
 			<!-- Last, so it is there for anyone who looks and in the way of nobody. Not in the
@@ -398,6 +471,12 @@
 </div>
 
 <style>
+	/* Report a problem and the diagnostics file beside it, wrapping in a narrow window. */
+	.report {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
 	/* The first launch's welcome: a section like the others, a heading and no box, its two ways
 	   side by side, stacked when the window is narrow. */
 	.welcome {
@@ -497,8 +576,18 @@
 		gap: var(--space-2);
 		flex-wrap: wrap;
 	}
-	.key p {
+	.key p,
+	.key .more {
 		grid-column: 2;
+	}
+	.more summary {
+		width: fit-content;
+		color: var(--text-secondary);
+		font-size: var(--type-sm);
+		cursor: pointer;
+	}
+	.more > .field {
+		margin-top: var(--space-2);
 	}
 	/* No result yet: the row takes no room, and no gap above it. */
 	.result:empty {

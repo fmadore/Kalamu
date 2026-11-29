@@ -6,6 +6,7 @@
 	import JobFiles from './JobFiles.svelte';
 	import JobOutputs from './JobOutputs.svelte';
 	import SampleBanner from './SampleBanner.svelte';
+	import SpendingHold from './SpendingHold.svelte';
 	import StepBanner from './StepBanner.svelte';
 	import UseTextMenu from './UseTextMenu.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
@@ -14,6 +15,7 @@
 	import type { JobAgreement as Agreement } from '#lib/bindings/JobAgreement.js';
 	import type { JobProgress } from '#lib/bindings/JobProgress.js';
 	import { Action } from '#lib/action.svelte.js';
+	import { providerNameOf } from '#lib/catalogText.js';
 	import { mayResume } from '#lib/dialogs.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
 	import { deleteJob, renameJob } from '#lib/jobActions.svelte.js';
@@ -299,6 +301,21 @@
 		<p class="banner calm" role="status">{m.jobs.waitingNotice(held, formatDateTime(dueBy))}</p>
 	{:else if held > 0 && !running}
 		<p class="banner" role="status">{m.jobs.heldNotice(held)}</p>
+	{:else if stopped && summary.hold?.kind === 'unreachable'}
+		<p class="banner" role="status">
+			{m.jobs.unreachableNotice(
+				app.catalog ? providerNameOf(app.catalog, summary.hold.provider) : summary.hold.provider
+			)}
+		</p>
+	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate')}
+		<SpendingHold {jobId} hold={summary.hold} onresume={() => act(() => resumed(api.startJob))} />
+	{:else if stopped && summary.hold?.kind === 'disk_full'}
+		<p class="banner" role="status">
+			{m.jobs.diskFullNotice(
+				summary.hold.folder ?? null,
+				summary.hold.free_bytes == null ? null : m.settings.size(summary.hold.free_bytes)
+			)}
+		</p>
 	{:else if stopped}
 		<p class="banner" role="status">
 			{summary.status === 'paused' ? m.jobs.pausedNotice : m.jobs.interruptedNotice}

@@ -125,12 +125,21 @@ against the original source before relying on it.
 ## Install
 
 **Windows 11 (x64 and ARM64):** install Kalamu from the
-[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) for signed builds and automatic
-updates. Alternatively, download `Kalamu_<version>_x64-setup.exe` (Intel and AMD PCs) or
-`Kalamu_<version>_arm64-setup.exe` (Snapdragon laptops) from the
-[releases page](https://github.com/fmadore/Kalamu/releases). Because the standalone installers are
-unsigned, Windows SmartScreen will warn you on first launch: click **More info**, then **Run
-anyway**.
+[Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). Its copy is signed by
+Microsoft and updated automatically. From a terminal, winget installs the same Store copy:
+
+```
+winget install 9MXT5555BZ1H -s msstore
+```
+
+If you cannot use the Store (some university PCs block it), download
+`Kalamu_<version>_x64-setup.exe` (Intel and AMD PCs) or `Kalamu_<version>_arm64-setup.exe`
+(Snapdragon laptops) from the [releases page](https://github.com/fmadore/Kalamu/releases). These
+installers are not code-signed yet ([why](docs/decisions/2026-11-28-windows-signing.md)), so check
+the file first: each release lists every file's SHA-256 in `SHA256SUMS` and carries a build
+attestation from GitHub, and its notes say how to check both
+([checking a download](docs/checking-downloads.md)). Windows SmartScreen then warns on the first
+launch; once the file has checked out, choose **More info**, then **Run anyway**.
 
 **macOS 14 and later (Apple Silicon):** download `Kalamu_<version>_aarch64.dmg` from the
 [releases page](https://github.com/fmadore/Kalamu/releases) and drag Kalamu into Applications. The
@@ -165,6 +174,34 @@ npm run tauri dev
 ```
 
 Requirements, checks and the sample-data preview are in [docs/development.md](docs/development.md).
+Contributions are welcome, from a translation or a prompt to a report of how Kalamu did on your
+own archive: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md).
+
+## How to cite
+
+If you use Kalamu in your research, cite the version you used (Settings › About shows it). GitHub's
+**Cite this repository** button, on the right of the repository's page, gives the same reference
+in APA and BibTeX from [CITATION.cff](CITATION.cff):
+
+> Madore, F. (2026). *Kalamu* (Version 1.11.0) [Computer software].
+> https://github.com/fmadore/Kalamu
+
+```bibtex
+@software{madore_kalamu,
+  author  = {Madore, Frédérick},
+  title   = {Kalamu},
+  version = {1.11.0},
+  year    = {2026},
+  url     = {https://github.com/fmadore/Kalamu}
+}
+```
+
+Replace the version and year with those of the release you used. A pipeline or workflow exported
+from Kalamu also writes a Markdown record of the models, settings and prompts for a methods
+section.
+
+<!-- The DOI badge goes here once the repository is linked to Zenodo, and the DOI in the
+     citation and the BibTeX entry above (docs/development.md#citing-kalamu). -->
 
 ## Support development
 

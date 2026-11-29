@@ -218,6 +218,7 @@ fn project(store: &SqliteStore) -> ProjectId {
         description: String::new(),
         archived: false,
         source_defaults: Default::default(),
+        kept_here: None,
         created_at: Timestamp(1),
         updated_at: Timestamp(1),
     };

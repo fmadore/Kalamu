@@ -273,6 +273,7 @@ fn page_xml_places_halves_on_the_whole_page_and_names_each_image() {
             modified_ms: None,
             frames: 1,
             label: None,
+            origin: None,
         });
     }
     let source = SourceFile::image_document("Pages", pages);

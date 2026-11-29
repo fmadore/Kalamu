@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 26 November 2026. For earlier versions and what changed in each, see
+**Effective date:** 28 November 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -47,6 +47,16 @@ made before the change included when it is resumed or retried; while a job that 
 is running, its address cannot be changed and the server cannot be removed. Offline
 engines, and a server of your own at an address of this computer (`localhost`, `127.0.0.1` to
 `127.255.255.255`, or `::1`), never ask because nothing leaves the computer.
+
+**A project kept on this computer.** When you choose *Keep on this computer* for a project,
+Kalamu sends none of its documents, nor any text read from them, to a cloud provider or to a
+server of your own on a network, whether or not you confirmed that provider before: it refuses
+every such job, workflow, dictionary proposal, passage or region asked again, and search by
+meaning, and offers only the engines on this computer. It recognises the project's documents
+by their links to the project and by their files' content. What was sent before the project
+was kept is not recalled from the provider. Keeping or lifting it sends nothing. The setting
+and the day it was set are kept in the job database, written into each result's
+`provenance.json`, and carried in a project saved to a file.
 
 **With a cloud provider**, each page, audio segment, or text passage is sent directly from your
 computer to that provider together with the task instructions (the prompt and, for analyses,
@@ -194,7 +204,13 @@ to 1.1.2 named the folder after the app's bundle identifier, `io.github.fmadore.
 the Windows test releases up to 0.2, named Scriptorium, kept it in
 `%LOCALAPPDATA%\io.github.fmadore.scriptorium`; the first start of a newer version moves that
 folder to the new name, and the keys stored under Scriptorium's name in Credential Manager to
-Kalamu's, on the same computer only:
+Kalamu's, on the same computer only. When the user has moved the data folder (below), it is
+the folder they chose instead. Settings › General › *Storage* shows the folder and what each
+part of it takes; measuring reads the folders' listings on the computer and sends nothing.
+Deleted text (a job's corrections, a project, a dictionary entry, a passage of the search
+index) is overwritten in `jobs.sqlite`, `search.sqlite` and `vectors.sqlite` as it is deleted,
+rather than left in the files' free space; it stays in the safety copies (`backups`) until they
+are replaced, the daily ones after three days on which the app is opened. The folder holds:
 
 - **The job database** (`jobs.sqlite`): each job's name, the paths, sizes, modification times
   and fingerprints of its files, its settings and progress, the text and answers returned for each piece, the user's
@@ -221,6 +237,13 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   steps and prompts as they were when it started, the paths, sizes and fingerprints of the
   files it was started on, the job that ran each step, and when the user chose to continue
   after a step. Forgetting a run removes this record; its jobs and their results stay.
+  And it keeps a **record of spending**, which Settings › Spending shows and exports: for each
+  paid call or batch answer (and each call to an engine on this computer, counted apart), the
+  date, the provider and model, the job's and the project's names as they were then, the tokens
+  or minutes counted and the price applied. A line outlives its job and its project, so deleting
+  either leaves what it cost in its month; it is never written into a project saved to a file,
+  and nothing of it is sent anywhere. With it, each job's ceiling (*Stop at…*), its estimate,
+  and why Kalamu paused it when its cost reached either.
 - **Copies of the job database** (`backups`): a copy of `jobs.sqlite` made each day the app is
   opened, once its check has found the file whole (the three newest kept), and one made before
   an update changes its tables (kept until three later daily copies exist, two at most). They
@@ -250,8 +273,9 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   model, the prompt and what the request cost, in a folder per project. Nothing else is written
   for them: the answers are kept in the job database.
 - **Settings** (`settings.json`): preferences such as formats, destination, theme, favourite
-  languages, the last folder chosen, and the cloud providers and servers on a network the user
-  agreed to send files to.
+  languages, the last folder chosen, the cloud providers and servers on a network the user
+  agreed to send files to, any limit of requests a minute set for a provider, the default
+  ceiling for a job and whether a job past its estimate pauses.
   A settings file the app cannot read is moved aside as `settings.json.bad` (with a number
   when an earlier one is there), never overwritten, and the app says where; it stays until
   the user deletes it.
@@ -283,6 +307,11 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   model runs, the page image it reads, or the text, its instructions and the fields asked for,
   are written there, and removed once it has answered. What a crash or a forced quit left is
   removed when the app next starts.
+- **Pages fetched from a library** (`libraries`): the page images of a volume the user fetched
+  through **Add from a library's address**, one folder per manifest, with `volume.json`
+  recording each page's canvas, the address it was fetched from and its fingerprint, so a
+  fetch stopped goes on where it was. They stay until the user removes them, and are never
+  sent anywhere by this step.
 - **Original files from a project file** (`originals`): when a `.kalamu` file that holds its
   original files is opened, its scans and recordings are copied here, in a folder of the new
   project's own, and its documents and jobs read them there. They are never sent anywhere by
@@ -315,13 +344,41 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   in the interface itself, as the error's name, its message with anything it quotes removed,
   and where in Kalamu's code it happened; when a server the user added fails, its name and host.
   They contain no API keys and no document text. One file is written a day, and those older than thirty days
-  are deleted.
+  are deleted. When the app crashes, it also writes what it was doing to `panic.log` in the same
+  folder: the error and the list of Kalamu's functions it was in. Past 512 KB, that file is
+  renamed `panic.log.old`, replacing the one before.
+
+### A diagnostics file
+
+*Save a diagnostics file…*, in Settings › About, writes one zip file where the user chooses, to
+attach to a bug report if they wish. The app lists what it holds before it is saved, and sends
+it nowhere. It holds:
+
+- the last seven daily logs and `panic.log` (with `panic.log.old` when there is one), each line
+  cut down before it is written: a path keeps only its last two parts, and the folder after
+  `Users` or `home` is replaced by `(user)`; a web address keeps its host and path, and loses
+  what follows `?`; the address of a server on the computer or the local network, or of one the
+  user added, is replaced; anything shaped like a key or token, and what follows `Bearer`,
+  `key=` and the like, is replaced; a field that could hold text and any quoted passage longer
+  than forty characters or five words are replaced; the user name and the names of the user's
+  own servers are replaced wherever they are left;
+- the versions of Kalamu, the system, the webview, FFmpeg, llama.cpp and Tesseract, where the
+  copy came from (Microsoft Store, installer, Mac App Store or disk image), the offline models
+  installed, where each runs and the graphics processor found;
+- the settings, with the folders the user chose replaced by whether one is chosen;
+- for each server the user added, only its kind, whether it is on this computer, whether a key
+  is saved, and how many models it has: never its name or address.
+
+It holds no document, no text read from one, no prompt or answer, and no API key. The file is
+the user's to keep, share or delete.
 
 Results are also written as files where the user chooses: next to the original files or in a
 chosen folder, each with a `provenance.json` that records the model, prompt and settings used,
 for a server of the user's own its name and address, and, for a source that is a document of a
 project, the project's name, the document's title
-and the description of its source the user typed.
+and the description of its source the user typed, and whether, and since when, that project
+was kept on this computer; for pages fetched from a library, the manifest's address and, for
+each page, its canvas and the image address it was fetched from.
 
 ### A project saved to a file
 
@@ -336,7 +393,24 @@ the care the documents themselves do. Opening a project file sends nothing eithe
 original files it holds are copied into the app's data folder on that computer (`originals`),
 and removed from it when the project is deleted.
 
-Uninstalling the Microsoft Store app removes its local data folder. On macOS, moving the app
+### Moving the data folder
+
+*Move…*, in Settings › General › *Storage*, copies the data folder to a folder the user
+chooses on the computer or a disk attached to it, checks each file, and uses the new folder
+from the next start. Nothing is sent anywhere. The old folder is left as it was, with a short
+`MOVED.txt` saying where the data went, until the user deletes it: until then the data is in
+both places. The logs, the copies for listening and the window's own data (WebView2's, on
+Windows) are not copied. A small file beside the usual data folder (`Kalamu Data location.json`
+in `%LOCALAPPDATA%`, `Kalamu location.json` in `~/Library/Application Support`) holds the new
+folder's path and the old one's, so the app finds it at each start; while a copy waits for the
+restart, the old folder holds `move-at-next-launch.json`, with the path, size, time and SHA-256
+fingerprint of each file copied, and after a move that could not be finished,
+`move-failed.json` says why. An empty `kalamu.lock` in the data folder tells a second start
+of the app that one is already running. Kalamu refuses a folder that a cloud service syncs as far as it can
+tell, and the Mac App Store app does not move its data folder.
+
+Uninstalling the Microsoft Store app removes its local data folder, and the file that points
+to a moved folder, but not the moved folder itself. On macOS, moving the app
 to the Bin leaves its data folder, and the Mac App Store app's container, until the user
 deletes them. Exported files stay where they were written.
 
@@ -353,6 +427,13 @@ for it; removing the server removes its key. It is never written to the job data
 ## Other connections
 
 Besides the provider the user chooses, the app connects to:
+
+- **The provider of a job paused for want of a connection**, and only it: when requests to it
+  failed in a row because no connection could be made, Kalamu pauses the job and asks the
+  provider for its list of models, with the user's key, now and then until it answers (after
+  15 seconds, then less often, at most every two minutes), to resume the job on its own. The
+  request carries no file and no text of the user's, and providers do not charge for it. It
+  stops when the job resumes, or when the user pauses, cancels or deletes it.
 
 - **A server of the user's own**, at the address the user gave and nowhere else, when the user
   adds or changes it in Settings (to learn what it is, list its models and try those chosen, as
@@ -376,9 +457,23 @@ Besides the provider the user chooses, the app connects to:
 - **YouTube**, when a link is added: the app asks YouTube's public oEmbed service for the
   video's title. When the user plays a video in the review, YouTube's privacy-enhanced player
   (`youtube-nocookie.com`) loads inside the app; until then, opening a review contacts no one.
+- **A library's server**, only when the user pastes the address of a IIIF manifest in **Add
+  from a library's address** (New job, or a project) and presses **Read the address**: the app
+  asks that address for the manifest, then, from the addresses the manifest gives, the
+  thumbnails of the pages shown, the image service's description (`info.json`) of the first
+  page, and the pages the user chooses to fetch. Nothing of the user's is sent: no file, no
+  text, no key. The library sees, as when its site is visited, the computer's IP address and
+  which volume and pages are read; the requests name the app (`Kalamu/<version>`) and nothing
+  else. The app asks only `https` addresses on the internet (an `http://` address is asked in
+  `https` instead), never an address on the computer or the local network, whatever the
+  manifest names, and at most three requests at a time. This is allowed in a project kept on
+  this computer, since it sends none of the project's documents. The images are sent to no one
+  but kept as described below, and the image fetched, not its address, is what a model is
+  later sent when the user starts a job on it.
 
 These services receive ordinary request information, such as the computer's IP address. When a
-proxy is set in the system's network settings, connections go through it.
+proxy is set in the system's network settings, connections go through it; Kalamu has no proxy
+setting of its own, and keeps no proxy name or password.
 
 ## Running in the background
 
@@ -386,6 +481,11 @@ Kalamu does not start with the computer. When the user closes the window or quit
 job, the app asks whether to keep the job running; if so, it stays in the notification area
 (the menu bar on macOS) until the job ends or the user quits. On macOS, closing the window
 leaves the app open in the Dock, as Mac apps do, until the user quits it. Jobs waiting for a provider's batch resume when the app is next opened.
+
+While a job runs, Kalamu asks the system to keep the computer from going to sleep (a power
+request on Windows, a power assertion on macOS, each naming Kalamu); the screen may still turn
+off. It asks nothing while a job only waits for a provider's batch, and lets the computer sleep
+again once no job runs.
 
 ## Support link
 
@@ -451,6 +551,12 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **28 November 2026 (a library's address)**: adds reading a volume from a library's IIIF manifest address: what is asked of the library's server and what it learns (the computer's IP address and what is read, nothing of the user's), the addresses the app refuses, the images kept in the data folder (`libraries`) with `volume.json`, and the manifest's address and each page's canvas in `provenance.json`.
+- **28 November 2026 (storage)**: adds Settings › General › *Storage* (what each part of the data folder takes, measured on the computer), moving the data folder (the copy, the old folder left, the file beside the usual folder that points to the new one, `move-at-next-launch.json` and `move-failed.json`), and deleted text overwritten in the job database, the search index and the vectors as it is deleted, while the safety copies keep it until replaced.
+- **28 November 2026 (spending)**: adds the record of spending kept in the job database (each paid call's date, provider, model, job and project names, tokens and price, kept after the job or project is deleted, never in a project file and never sent), each job's ceiling and estimate, and the default ceiling kept in the settings.
+- **28 November 2026 (limits and a lost connection)**: adds the request for a provider's list of models that a job paused for want of a connection sends now and then until the provider answers again (no file or text of the user's), the limit of requests a minute per provider kept in the settings, and the computer kept from sleeping while a job runs.
+- **28 November 2026 (projects kept on this computer)**: adds projects kept on this computer: nothing of such a project is sent to a cloud provider or a server on a network, whatever was confirmed before; the setting and its date are kept in the job database, in `provenance.json` and in a project saved to a file.
+- **28 November 2026**: adds the diagnostics file saved from Settings › About (what it holds, how each log line is cut down, and that the app sends it nowhere), and says what `panic.log` holds and that it is renamed `panic.log.old` past 512 KB.
 - **26 November 2026**: adds servers of the user's own (Ollama, or a server that speaks like OpenAI's) added in Settings by their address: what is sent there and to whom, the confirmation asked for an address on a network and not for one on this computer, unencrypted `http://` addresses, the small requests that find a server and try its models (none of them carrying the user's material), keys for such servers in the system's keychain, `servers.json`, and the server's name and address in `provenance.json` and in the logs when it fails.
 - **25 November 2026 (copies of the job database)**: adds the `backups` folder: a daily copy of the job database and one before each update, kept few and skipped when the disk would be left with less than 1 GB free, and a damaged database moved there instead of being left in place.
 - **25 November 2026**: deleting a project opened from a `.kalamu` file now removes the original files copied in for it (`originals`), and the copy of an older project file brought up to date is made in the app's data folder (`project-file-scratch`) instead of the system's temporary folder; what a crash left in either is removed at the next start; and the logs record failures in the interface (the error's name, its message without what it quotes, and its place in Kalamu's code).

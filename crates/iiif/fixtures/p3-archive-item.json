@@ -1,0 +1,112 @@
+{
+  "@context": "http://iiif.io/api/presentation/3/context.json",
+  "id": "https://iiif.archive.example.org/iiif/3/missionreport1912/manifest.json",
+  "type": "Manifest",
+  "label": {"none": ["Annual report of a mission station, 1912"]},
+  "metadata": [
+    {"label": {"none": ["creator"]}, "value": {"none": ["A mission society"]}},
+    {"label": {"none": ["date"]}, "value": {"none": ["1912"]}},
+    {"label": {"none": ["call number"]}, "value": {"none": ["BV-0000"]}},
+    {"label": {"none": ["contributor"]}, "value": {"none": ["A university library"]}},
+    {"label": {"none": ["identifier"]}, "value": {"none": ["missionreport1912"]}}
+  ],
+  "rights": "http://rightsstatements.org/vocab/NoC-US/1.0/",
+  "items": [
+    {
+      "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$0/canvas",
+      "type": "Canvas",
+      "label": {"none": ["n0"]},
+      "width": 2400,
+      "height": 3600,
+      "items": [
+        {
+          "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$0/canvas/page",
+          "type": "AnnotationPage",
+          "items": [
+            {
+              "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$0/annotation",
+              "type": "Annotation",
+              "motivation": "painting",
+              "target": "https://iiif.archive.example.org/iiif/3/missionreport1912$0/canvas",
+              "body": {
+                "id": "https://iiif.archive.example.org/image/iiif/3/missionreport1912%2fmissionreport1912_jp2.zip%2fmissionreport1912_jp2%2fmissionreport1912_0000.jp2/full/max/0/default.jpg",
+                "type": "Image",
+                "format": "image/jpeg",
+                "width": 2400,
+                "height": 3600,
+                "service": [
+                  {
+                    "id": "https://iiif.archive.example.org/image/iiif/3/missionreport1912%2fmissionreport1912_jp2.zip%2fmissionreport1912_jp2%2fmissionreport1912_0000.jp2",
+                    "type": "ImageService3",
+                    "profile": "level2"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$1/canvas",
+      "type": "Canvas",
+      "label": {"none": ["n1"]},
+      "width": 2400,
+      "height": 3600,
+      "items": [
+        {
+          "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$1/canvas/page",
+          "type": "AnnotationPage",
+          "items": [
+            {
+              "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$1/annotation",
+              "type": "Annotation",
+              "motivation": "painting",
+              "target": "https://iiif.archive.example.org/iiif/3/missionreport1912$1/canvas",
+              "body": {
+                "id": "https://iiif.archive.example.org/static/missionreport1912_0001.png",
+                "type": "Image",
+                "format": "image/png",
+                "width": 2400,
+                "height": 3600
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$2/canvas",
+      "type": "Canvas",
+      "label": {"none": ["n2"]},
+      "width": 2400,
+      "height": 3600,
+      "items": [
+        {
+          "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$2/canvas/page",
+          "type": "AnnotationPage",
+          "items": [
+            {
+              "id": "https://iiif.archive.example.org/iiif/3/missionreport1912$2/annotation",
+              "type": "Annotation",
+              "motivation": "painting",
+              "target": "https://iiif.archive.example.org/iiif/3/missionreport1912$2/canvas",
+              "body": {
+                "id": "https://iiif.archive.example.org/static/p2/full/max/0/default.jpg",
+                "type": "Image",
+                "service": [
+                  {
+                    "id": "https://iiif.archive.example.org/static/p2",
+                    "type": "ImageService3",
+                    "profile": "level0",
+                    "sizes": [{"width": 600, "height": 900}, {"width": 1200, "height": 1800}]
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

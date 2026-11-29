@@ -11,6 +11,7 @@ name: Release
 # Release assets: Kalamu_<version>_<arch>-setup.exe  the Windows installers, unsigned
 #                 Kalamu_<version>_<arch>.msix       to sign and install locally for verification
 #                 Kalamu_<version>.msixbundle        the Store submission (docs/microsoft-store.md)
+#                 Kalamu_<version>_<arch>-symbols.zip  the Windows program's PDB, for panic.log
 #                 Kalamu_<version>_aarch64.dmg       the macOS disk image, signed and notarised
 #                 kalamu-samples.zip                 samples/, the files the certification notes use
 #                 SHA256SUMS                         the SHA-256 of each asset above, attested
@@ -71,8 +72,9 @@ env:
 
 jobs:
   # Cheap checks before Windows build time, then the one release every later job uploads to.
-  # Three files carry the version: package.json, src-tauri/tauri.conf.json (the installer's name
-  # and version) and the workspace Cargo.toml (every crate's). They move together.
+  # Four files carry the version: package.json, src-tauri/tauri.conf.json (the installer's name
+  # and version), the workspace Cargo.toml (every crate's) and CITATION.cff (the version a
+  # researcher cites, with its date). They move together (scripts/check-version-files.sh).
   prepare:
     name: Version check and draft release
     runs-on: ubuntu-24.04
@@ -97,15 +99,9 @@ jobs:
         id: version
         shell: bash
         run: |
+          # package.json, src-tauri/tauri.conf.json, Cargo.toml and CITATION.cff agree.
+          bash scripts/check-version-files.sh
           package=$(jq -r .version package.json)
-          tauri=$(jq -r .version src-tauri/tauri.conf.json)
-          # The first `version =` under [workspace.package], not a dependency's.
-          cargo=$(awk -F'"' '/^\[/ { in_package = /^\[workspace\.package\]/ } in_package && /^version[[:space:]]*=/ { print $2; exit }' Cargo.toml)
-
-          if [ "$package" != "$tauri" ] || [ "$package" != "$cargo" ]; then
-            echo "::error::The version files disagree: package.json says $package, src-tauri/tauri.conf.json $tauri and Cargo.toml ${cargo:-no [workspace.package] version}. Bump all three together."
-            exit 1
-          fi
 
           case "$TAG" in
             "v$package" | "v$package"-?*) ;;
@@ -146,6 +142,10 @@ jobs:
             echo "without_candidate=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+          # The date a researcher cites is this release's: CITATION.cff's date-released no later
+          # than today and no more than 14 days before it. A rebuild, above, keeps the date the
+          # release had.
+          bash scripts/check-version-files.sh --release
           bash scripts/release-gate.sh "$TAG"
 
       # As in Live Translation, the release is found or created here, and `upload` attaches every
@@ -260,6 +260,15 @@ jobs:
         with:
           name: asset-msix-${{ matrix.arch }}
           path: ${{ steps.packages.outputs.msix }}
+          retention-days: 1
+          if-no-files-found: error
+
+      # The PDB, zipped: what names the addresses a crash writes to panic.log on Windows. An
+      # asset like the others, so it is checksummed, attested and kept with the release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asset-symbols-${{ matrix.arch }}
+          path: ${{ steps.packages.outputs.symbols }}
           retention-days: 1
           if-no-files-found: error
 

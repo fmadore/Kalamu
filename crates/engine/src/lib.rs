@@ -16,12 +16,17 @@ mod cited;
 mod compare;
 mod contents;
 mod control;
+mod disk;
 mod document;
 mod error;
 mod estimate;
+mod gate;
 mod group;
+mod held;
+mod kept;
 mod later;
 mod length;
+mod library;
 mod listen;
 mod meaning;
 mod output;
@@ -40,6 +45,7 @@ mod run;
 mod sample;
 mod setup;
 mod snapshot;
+mod spending;
 mod units;
 mod windows;
 mod workflow;
@@ -72,6 +78,7 @@ pub use estimate::{Estimate, EstimateRequest, EstimateRow};
 pub use kalamu_core::SetupRequest;
 pub use kalamu_core::{AgreementMeasure, FieldAgreement, JobAgreement, PairAgreement};
 pub use kalamu_core::{FileProgress, JobProgress};
+pub use library::LibraryPage;
 pub use listen::{LISTENING_CACHE_BYTES, PieceAudio};
 pub use meaning::{Meaning, MeaningError, MeaningProgress, MeaningStatus, Ready};
 pub use rest::RestEstimate;
@@ -79,6 +86,7 @@ pub use review::{ListedAdded, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
 pub use setup::{ImageDocument, NewJob};
 pub use snapshot::{DerivedState, Freshness};
+pub use spending::SpendingRules;
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
 pub use workflow::{JobStep, RunView, StartRun, StepView};
 
@@ -115,7 +123,13 @@ pub struct EngineConfig {
     /// uploaded, and a failed upload is sent again whole, so neither should reach the hundreds
     /// of megabytes a provider may accept.
     pub max_batch_bytes: usize,
+    /// The free space on the disk that holds a path, asked before a job starts; `None` asks
+    /// nothing (the tests' default). The app gives the system's answer.
+    pub free_space: Option<FreeSpace>,
 }
+
+/// The free space on the disk that holds a path that exists, in bytes.
+pub type FreeSpace = fn(&std::path::Path) -> std::io::Result<u64>;
 
 /// 48 MiB of prepared input, about 64 MB once pages are written in base64: a few dozen scans
 /// a batch, uploaded in under ten minutes at 1 Mbit/s.
@@ -135,6 +149,7 @@ impl Default for EngineConfig {
             snapshots: std::env::temp_dir().join("kalamu-snapshots"),
             write_delay: Duration::from_secs(3),
             max_batch_bytes: MAX_BATCH_BYTES,
+            free_space: None,
         }
     }
 }
@@ -172,6 +187,14 @@ pub struct Engine {
     /// The last region cut from a page, by what it was cut from: the estimate cuts it, and the
     /// request that follows sends the same picture without cutting it again.
     pub(crate) region_cut: Mutex<Option<(String, kalamu_core::PreparedInput)>>,
+    /// Each provider's pace, shared by every call to it ([`gate`]).
+    pub(crate) gates: Mutex<gate::Gates>,
+    /// Jobs Kalamu paused itself, by id, with why ([`held`]).
+    pub(crate) holds: Mutex<HashMap<JobId, held::Held>>,
+    /// Work running at once, which needs the computer awake.
+    pub(crate) awake: tokio::sync::watch::Sender<u32>,
+    /// The researcher's spending choices ([`spending`]).
+    pub(crate) spending: spending::Rules,
 }
 
 impl Engine {
@@ -202,6 +225,10 @@ impl Engine {
             passages: Mutex::default(),
             region_readings: Mutex::default(),
             region_cut: Mutex::default(),
+            gates: Mutex::default(),
+            holds: Mutex::default(),
+            awake: tokio::sync::watch::channel(0).0,
+            spending: spending::Rules::default(),
         })
     }
 
@@ -274,8 +301,21 @@ impl Engine {
             .ok_or_else(|| EngineError::UnknownProvider(id.to_string()))
     }
 
+    /// Every job, each Kalamu paused itself with why.
     pub fn jobs(&self) -> Result<Vec<JobSummary>, EngineError> {
-        Ok(self.store.list_jobs()?)
+        let mut jobs = self.store.list_jobs()?;
+        // Holds about spending outlive the app, in the job database; the others are in memory.
+        let kept: HashMap<JobId, kalamu_core::JobHold> =
+            self.store.kept_holds()?.into_iter().collect();
+        for job in &mut jobs {
+            job.hold = self.hold_of(job.id).or_else(|| kept.get(&job.id).cloned());
+            // Held, so not running: a disk too full to record the pause leaves the stored
+            // status behind.
+            if job.hold.is_some() && job.status == kalamu_core::JobStatus::Running {
+                job.status = kalamu_core::JobStatus::Paused;
+            }
+        }
+        Ok(jobs)
     }
 
     /// The jobs whose record this version cannot read, left out of [`Engine::jobs`].
@@ -311,6 +351,7 @@ impl Engine {
     pub fn delete_jobs(&self, ids: &[JobId]) -> Result<(), EngineError> {
         for &id in ids {
             self.cancel(id);
+            self.release_hold(id);
         }
         Ok(self.store.delete_jobs(ids)?)
     }

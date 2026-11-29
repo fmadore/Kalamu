@@ -118,6 +118,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
         description: String::new(),
         archived: false,
         source_defaults: Default::default(),
+        kept_here: None,
         created_at: Timestamp(1),
         updated_at: Timestamp(1),
     };
@@ -435,4 +436,40 @@ async fn a_second_run_does_not_start_beside_the_first_and_runs_left_running_are_
     run.state = EmbeddingRunState::Running;
     f.store.update_run(&run).unwrap();
     assert_eq!(f.meaning.recover().unwrap(), 1);
+}
+
+#[tokio::test]
+async fn a_project_kept_on_this_computer_sends_neither_its_text_nor_a_question_elsewhere() {
+    let f = fixture(3);
+    let projects = kalamu_projects::Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    projects.set_kept_here(f.project, true).unwrap();
+
+    // Even with consent given before the project was kept.
+    f.choose("cloud");
+    f.meaning.consent(f.project).unwrap();
+    let refused = f.meaning.check(f.project).err().unwrap();
+    assert_eq!(refused.code(), "project.kept_here");
+    assert!(refused.to_string().contains("Presse"), "{refused}");
+    assert!(matches!(
+        f.meaning.search(f.project, ask("mosque")).await,
+        Err(MeaningError::KeptHere { .. })
+    ));
+    assert!(f.cloud.calls().is_empty());
+
+    // A model on this computer prepares and answers as before.
+    f.choose("offline");
+    let run = f.prepare().await.unwrap();
+    assert_eq!(run.state, EmbeddingRunState::Done);
+    assert!(f.meaning.search(f.project, ask("mosque")).await.is_ok());
+
+    // Lifted, the cloud model may be used again.
+    projects.set_kept_here(f.project, false).unwrap();
+    f.choose("cloud");
+    assert!(!matches!(
+        f.meaning.check(f.project),
+        Err(MeaningError::KeptHere { .. })
+    ));
 }
