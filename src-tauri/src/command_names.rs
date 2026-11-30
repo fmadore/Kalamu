@@ -158,6 +158,7 @@ pub const COMMANDS: &[&str] = &[
     "update_project",
     "archive_project",
     "set_project_kept_here",
+    "job_kept_here",
     "delete_project",
     "project_view",
     "create_collection",

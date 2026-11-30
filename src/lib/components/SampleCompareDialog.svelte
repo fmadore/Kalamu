@@ -4,11 +4,14 @@
 	// Start. The sample's set-ups come from the cache, so only the new model is paid for; the
 	// comparison is a job of several set-ups like any other, reviewed side by side.
 	import Dialog from './Dialog.svelte';
+	import Icon from './Icon.svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
+	import type { KeptProject } from '#lib/bindings/KeptProject.js';
 	import { modelNameOf } from '#lib/catalogText.js';
 	import { describeError } from '#lib/errors.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
+	import { catalogFor } from '#lib/keptHere.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
 	import { modelsFor, providerDefault, toRequest } from '#lib/newJobModels.js';
@@ -16,15 +19,25 @@
 	import { app, hasKey } from '#lib/state.svelte.js';
 	import { recallModelsBy } from '#lib/tiers.js';
 
-	let { job, onclose }: { job: Job; onclose: () => void } = $props();
+	let {
+		job,
+		kept = null,
+		onclose
+	}: {
+		job: Job;
+		/** The kept project the sample's documents belong to: only engines on this computer are
+		 * offered then (#282). */
+		kept?: KeptProject | null;
+		onclose: () => void;
+	} = $props();
 	const m = messages();
 	const t = m.jobs.sample;
 
-	const catalog = $derived(app.catalog!);
+	const catalog = $derived(catalogFor(app.catalog!, kept !== null));
 	const rule = $derived(rulesFor(app.rules, job.task));
 	const input = $derived(sampleInput(job));
 	// svelte-ignore state_referenced_locally
-	let draft = $state(compareDraft(job));
+	let draft = $state(compareDraft(job, catalog));
 	let cost = $state<number | null>(null);
 	let busy = $state(false);
 	let error = $state<string | null>(null);
@@ -36,6 +49,8 @@
 			.map((p) => p.id)
 	);
 	const first = $derived(job.setups[0]);
+	/** The model chosen is among those offered (a kept project's: on this computer). */
+	const offered = $derived(providers.includes(draft.provider));
 	const usedAlready = $derived(
 		job.setups.some((s) => s.provider === draft.provider && s.model === draft.model)
 	);
@@ -68,24 +83,35 @@
 	{#if first}
 		<p class="lede">{t.compareLede(modelNameOf(catalog, first.provider, first.model))}</p>
 	{/if}
-	<div class="picker">
-		<ModelPicker
-			{catalog}
-			{by}
-			{providers}
-			models={(provider) => modelsFor(catalog, rule, provider, input)}
-			defaultFor={(provider) => providerDefault(catalog, rule, provider, input)}
-			bind:provider={draft.provider}
-			bind:model={draft.model}
-		/>
-	</div>
-	{#if cost !== null && !usedAlready}<p class="cost">{t.compareCost(formatUsd(cost))}</p>{/if}
+	{#if kept}
+		<p class="notice" role="note">
+			<Icon name="lock" size={14} />{m.projects.keptChoicesOf(kept.name)}
+		</p>
+	{/if}
+	{#if kept && providers.length === 0}
+		<p class="notice" role="status">{m.projects.keptNone}</p>
+	{:else}
+		<div class="picker">
+			<ModelPicker
+				{catalog}
+				{by}
+				{providers}
+				models={(provider) => modelsFor(catalog, rule, provider, input)}
+				defaultFor={(provider) => providerDefault(catalog, rule, provider, input)}
+				bind:provider={draft.provider}
+				bind:model={draft.model}
+			/>
+		</div>
+	{/if}
+	{#if cost !== null && !usedAlready && offered}<p class="cost">
+			{t.compareCost(formatUsd(cost))}
+		</p>{/if}
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
 	<div class="actions">
 		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
-			disabled={busy || !draft.model || !hasKey(draft.provider) || usedAlready}
+			disabled={busy || !draft.model || !hasKey(draft.provider) || usedAlready || !offered}
 			onclick={start}
 		>
 			{t.compareStart}

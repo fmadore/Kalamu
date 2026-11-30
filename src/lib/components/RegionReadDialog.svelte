@@ -11,6 +11,7 @@
 	import AskStatus from './AskStatus.svelte';
 	import Dialog from './Dialog.svelte';
 	import DiffSpans from './DiffSpans.svelte';
+	import Icon from './Icon.svelte';
 	import ModelPickers from './ModelPickers.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { PageHalf } from '#lib/bindings/PageHalf.js';
@@ -113,6 +114,8 @@
 	}
 
 	$effect(() => choice.loadPresets());
+	// A document of a project kept on this computer: only the engines on it are offered.
+	$effect(() => choice.loadKept(job.id, sourceId));
 
 	// The region's picture, cut from the page the review already shows: the page drawn wide
 	// enough for the region to be legible, then only the region copied.
@@ -192,7 +195,14 @@
 	{/if}
 
 	{#if request.stage === 'ask'}
-		{#if choice.providers.length === 0}
+		{#if choice.kept}
+			<p class="notice" role="note">
+				<Icon name="lock" size={14} />{m.projects.keptChoicesOf(choice.kept.name)}
+			</p>
+		{/if}
+		{#if choice.none}
+			<p class="notice" role="status">{m.projects.keptNone}</p>
+		{:else if choice.providers.length === 0}
 			<p class="notice" role="status">{r.noModel}</p>
 		{:else}
 			<p class="model">

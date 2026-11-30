@@ -304,6 +304,67 @@ async fn a_passage_or_a_region_read_again_from_a_kept_project_is_refused() {
     assert_eq!(k.f.fake.calls(), calls);
 }
 
+/// What the interface asks before it offers a model for a job's review or its sample's next
+/// step: the kept project the work would touch, by link, by the same bytes, or by a text
+/// frozen from it; none for a source of no kept project, and none once the lock is lifted.
+#[tokio::test]
+async fn a_job_says_which_kept_project_its_work_would_touch() {
+    let k = kept();
+    let interview = k.f.pdf("entretien.pdf", 1);
+    // Two pages: other bytes than the interview's.
+    let other = k.f.pdf("autre.pdf", 2);
+    let job =
+        k.f.new_job(vec![interview.clone(), other.clone()], &["fake-model"]);
+    let named = |source: Option<SourceId>| {
+        k.f.engine
+            .job_kept_here(job.id, source)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .map(|p| p.name)
+    };
+    // Nothing kept: nothing to say.
+    assert_eq!(named(None), None);
+
+    // The interview, by its bytes, becomes a kept project's document.
+    k.add(&interview);
+    k.keep(true);
+    let interview_id = job.sources[0].id;
+    let other_id = job.sources[1].id;
+    assert_eq!(named(None).as_deref(), Some("Entretiens"));
+    assert_eq!(named(Some(interview_id)).as_deref(), Some("Entretiens"));
+    assert_eq!(
+        named(Some(other_id)),
+        None,
+        "the other file is no kept project's"
+    );
+    let found =
+        k.f.engine
+            .job_kept_here(job.id, None)
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.map(|p| p.id), Some(k.project));
+
+    // A text frozen from its result is followed back to it.
+    k.keep(false);
+    assert_eq!(k.f.run(job.id).await, JobStatus::Completed);
+    let texts =
+        k.f.engine
+            .snapshot_sources(job.id, job.setups[0].id, None)
+            .unwrap_or_else(|e| panic!("{e}"));
+    let analysis = k.f.new_job_for(Task::Analysis, texts, &["fake-model"]);
+    k.keep(true);
+    assert_eq!(
+        k.f.engine
+            .job_kept_here(analysis.id, None)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .map(|p| p.name)
+            .as_deref(),
+        Some("Entretiens")
+    );
+
+    // Lifted: nothing.
+    k.keep(false);
+    assert_eq!(named(None), None);
+}
+
 #[tokio::test]
 async fn screening_a_kept_project_s_texts_is_refused() {
     // The screening dialog freezes each document's text from its result and makes a job of

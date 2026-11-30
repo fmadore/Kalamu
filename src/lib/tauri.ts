@@ -65,6 +65,7 @@ import type { RowEdit } from './bindings/RowEdit.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { ImageDocument } from './bindings/ImageDocument.js';
 import type { Job } from './bindings/Job.js';
+import type { KeptProject } from './bindings/KeptProject.js';
 import type { JobScores } from './bindings/JobScores.js';
 import type { JobAgreement } from './bindings/JobAgreement.js';
 import type { JobProgress } from './bindings/JobProgress.js';
@@ -434,6 +435,10 @@ export const api = {
 		invoke<Project>('archive_project', { id, archived }),
 	setProjectKeptHere: (id: string, kept: boolean) =>
 		invoke<Project>('set_project_kept_here', { id, kept }),
+	/** The kept project a job's work would touch (of one source, when named): its review's
+	 *  requests and its sample's next step then offer only engines on this computer. */
+	jobKeptHere: (jobId: string, sourceId: string | null = null) =>
+		invoke<KeptProject | null>('job_kept_here', { jobId, sourceId }),
 	deleteProject: (id: string) => invoke<void>('delete_project', { id }),
 	projectView: (id: string) => invoke<ProjectView>('project_view', { id }),
 	createCollection: (project: string, name: string) =>

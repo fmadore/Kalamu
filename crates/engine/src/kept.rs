@@ -220,6 +220,29 @@ impl Engine {
         self.refuse_leaving(Some(project), None, &[], &providers)
     }
 
+    /// The kept project the work asked of the job `id` would touch, as the checks above read
+    /// it: a passage or region asked from its review (of `source` alone, when named), or its
+    /// sample's next steps. The interface offers only engines on this computer then; whatever
+    /// it offers, the checks refuse any other. Nothing is read of the job when no project is
+    /// kept.
+    pub fn job_kept_here(
+        &self,
+        id: JobId,
+        source: Option<SourceId>,
+    ) -> Result<Option<KeptProject>, EngineError> {
+        let kept = self.kept_here()?;
+        if kept.is_empty() {
+            return Ok(None);
+        }
+        let job = self.store.job(id)?;
+        let sources: Vec<SourceFile> = job
+            .sources
+            .into_iter()
+            .filter(|s| source.is_none_or(|one| s.id == one))
+            .collect();
+        Ok(self.kept_among(&kept, None, Some(id), &sources))
+    }
+
     /// The kept project `project` is, when it is: the search by meaning asks before it sends
     /// the project's text or a question to a model off this computer.
     pub fn kept_project(&self, project: ProjectId) -> Result<Option<KeptProject>, StoreError> {

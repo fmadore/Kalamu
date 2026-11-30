@@ -967,6 +967,16 @@ export const en = {
 			`Lift the lock on “${name}”? Its documents could then be sent to a company’s service or to a server on the network, by you or by anyone using this computer, once a model there is chosen. What was read on this computer stays as it was. Keep it on this computer again at any time.`,
 		keptChoices:
 			'This project is kept on this computer: only engines on this computer are offered.',
+		/** Where a job's work is asked outside the project's page: a passage or region asked
+		 * from the review, a sample's next step, a workflow started. */
+		keptChoicesOf: (name: string) =>
+			`The project “${name}” is kept on this computer: only engines on this computer are offered.`,
+		keptNone:
+			'No engine on this computer can do this, and the project’s documents are sent nowhere else. A server of your own at an address on this computer may: add it in Settings › Other servers.',
+		keptRestNone:
+			'The sample’s model is not on this computer, so reading the rest with it is not offered.',
+		keptSteps: (name: string) =>
+			`The project “${name}” is kept on this computer, and a step of this workflow sends to a model off it. Change the workflow so that every step uses an engine on this computer to run it on this project’s documents.`,
 		delete: 'Delete project',
 		deleteConfirm: (name: string, copied: number) =>
 			copied === 0

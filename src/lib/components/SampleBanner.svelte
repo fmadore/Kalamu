@@ -2,6 +2,7 @@
 	// A sample's page, once pages are read (#215): what the sample read, then one button per
 	// set-up to read every page with it, priced with the pages already read at no cost, and one
 	// to try another model on the same pages.
+	import Icon from './Icon.svelte';
 	import SampleCompareDialog from './SampleCompareDialog.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { RestEstimate } from '#lib/bindings/RestEstimate.js';
@@ -25,12 +26,14 @@
 	const nameOf = (provider: string, model: string) =>
 		app.catalog ? modelNameOf(app.catalog, provider, model) : model;
 	/** The set-ups with pages left, or whose estimate is not known yet. */
-	const offered = $derived(
+	const left = $derived(
 		job.setups.filter((s) => {
 			const rest = next.rests[s.id];
 			return !rest || leftOf(rest) > 0;
 		})
 	);
+	/** Those of them offered: for a kept project's documents, the engines on this computer. */
+	const offered = $derived(left.filter((s) => next.offers(s)));
 </script>
 
 <section class="sample" aria-labelledby="sample-head">
@@ -40,6 +43,12 @@
 		</strong>
 		{t.next}
 	</p>
+	{#if next.kept}
+		<p class="notice" role="note">
+			<Icon name="lock" size={14} />{m.projects.keptChoicesOf(next.kept.name)}
+		</p>
+		{#if left.length > offered.length}<p class="muted">{m.projects.keptRestNone}</p>{/if}
+	{/if}
 	{#if offered.length > 0}
 		<ul class="rests">
 			{#each offered as s (s.id)}
@@ -69,7 +78,7 @@
 </section>
 
 {#if comparing}
-	<SampleCompareDialog {job} onclose={() => (comparing = false)} />
+	<SampleCompareDialog {job} kept={next.kept} onclose={() => (comparing = false)} />
 {/if}
 
 <style>

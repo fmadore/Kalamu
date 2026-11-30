@@ -25,6 +25,9 @@ const BULLETINS = '00000000-0000-0000-0000-0000000000c2';
 
 const day = 86_400_000;
 const now = Date.now();
+/** `?kept`: the mission archives are kept on this computer (#282) from the start. */
+const keptAtStart =
+	typeof location !== 'undefined' && new URLSearchParams(location.search).has('kept');
 
 let projects: Project[] = [
 	{
@@ -35,7 +38,8 @@ let projects: Project[] = [
 		archived: false,
 		source_defaults: { repository: 'Archives nationales du Sénégal', fonds: 'Fonds AOF' },
 		created_at: now - 30 * day,
-		updated_at: now - day
+		updated_at: now - day,
+		...(keptAtStart ? { kept_here: now - 2 * day } : {})
 	},
 	{
 		id: '00000000-0000-0000-0000-0000000000p2',
@@ -65,6 +69,26 @@ export interface MockJobs {
 }
 
 let jobs: Job[] = [];
+
+/** The kept project a job's `sources` belong to, as the engine finds it (#282): by a link from
+ *  one of its documents, or by the same bytes as one. */
+export function keptHolding(
+	jobId: string,
+	sources: SourceFile[]
+): { id: string; name: string } | null {
+	for (const project of projects.filter((p) => p.kept_here != null)) {
+		const mine = documents.filter((d) => d.project_id === project.id);
+		const found = sources.some((s) =>
+			mine.some(
+				(d) =>
+					d.source.sha256 === s.sha256 ||
+					links.some(([doc, job, src]) => doc === d.id && job === jobId && src === s.id)
+			)
+		);
+		if (found) return { id: project.id, name: project.name };
+	}
+	return null;
+}
 
 /** A document's description as it stands, as `kalamu-projects` gives it. */
 function described(document: Document): Described[] {

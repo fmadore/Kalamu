@@ -10,6 +10,7 @@
 	import type { Workflow } from '#lib/bindings/Workflow.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { describeError } from '#lib/errors.js';
+	import { isKept } from '#lib/keptHere.js';
 	import { formatUsd, messages, shownName } from '#lib/i18n/index.js';
 	import { app, go, refreshJobs, type FromProject } from '#lib/state.svelte.js';
 	import { mayStart, pickDocuments } from '#lib/dialogs.js';
@@ -43,6 +44,13 @@
 	/** Every set-up of the step reads on this computer: an engine inside Kalamu, or a server here. */
 	const offline = (i: number) =>
 		workflow.steps[i].pipeline.setups.every((s) => staysHere(catalog, s.provider));
+	/** Started from a project kept on this computer (#282), whose documents a step would send
+	 * off it: not offered, as the engine would refuse it. */
+	const keptAway = $derived(
+		project !== undefined &&
+			isKept(app.projects, project.id) &&
+			workflow.steps.some((_, i) => !offline(i))
+	);
 	/** A step on this PC whose text a later step sends to a cloud provider. */
 	const leaves = $derived(
 		workflow.steps.some((s, i) => s.input.kind === 'step' && offline(s.input.step) && !offline(i))
@@ -169,14 +177,18 @@
 				</li>
 			{/each}
 		</ol>
-		{#if leaves}<p class="notice">{w.cloudAfterOffline}</p>{/if}
+		{#if keptAway && project}
+			<p class="notice" role="status">
+				<Icon name="lock" size={14} />{m.projects.keptSteps(project.name)}
+			</p>
+		{:else if leaves}<p class="notice">{w.cloudAfterOffline}</p>{/if}
 
 		<div class="start">
 			<label class="field">
 				<span>{w.runName}</span>
 				<input type="text" bind:value={name} />
 			</label>
-			<button class="btn primary" onclick={start} disabled={action.busy}>
+			<button class="btn primary" onclick={start} disabled={action.busy || keptAway}>
 				<Icon name="play" />{w.start}
 			</button>
 		</div>

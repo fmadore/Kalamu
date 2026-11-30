@@ -5,6 +5,7 @@
 // is its own: what it sends, where an answer goes, and how it is drawn. Nothing here changes a
 // text: the engine records the request and its answer, and only the researcher's choice writes.
 import type { DiffSpan } from './bindings/DiffSpan.js';
+import type { KeptProject } from './bindings/KeptProject.js';
 import type { PassageEstimate } from './bindings/PassageEstimate.js';
 import type { Preset } from './bindings/Preset.js';
 import type { ProposalStatus } from './bindings/ProposalStatus.js';
@@ -12,6 +13,7 @@ import { ownOf, providerName as providerNameOf, staysHere } from './catalogText.
 import { askConsent } from './dialogs.js';
 import { describeError, isAppError } from './errors.js';
 import { messages } from './i18n/index.js';
+import { catalogFor } from './keptHere.js';
 import { rulesFor } from './newJob.js';
 import { findModel, modelsFor, providerDefault } from './newJobModels.js';
 import { app, isInstalled } from './state.svelte.js';
@@ -36,12 +38,19 @@ export class ModelChoice {
 	readonly task: AskTask;
 	readonly inputs: string[];
 	readonly #usable: (provider: string) => boolean;
+	readonly #candidates: (Setup | null)[];
+	readonly #preset: string;
 	provider = $state('');
 	model = $state('');
 	preset = $state('');
 	presets = $state<Preset[]>([]);
+	/** The kept project the request's document belongs to (#282), once the engine says: only
+	 * engines on this computer are offered then. */
+	kept = $state<KeptProject | null>(null);
 
-	readonly catalog = $derived(app.catalog);
+	readonly catalog = $derived(
+		app.catalog ? catalogFor(app.catalog, this.kept !== null) : app.catalog
+	);
 	readonly rule = $derived.by(() => rulesFor(app.rules, this.task));
 	/** The providers with a model that does the task over these inputs. */
 	readonly providers = $derived(
@@ -67,6 +76,8 @@ export class ModelChoice {
 	/** The provider can be asked: its key is saved (or, where `usable` says so, it is local). */
 	readonly keyed = $derived.by(() => this.#usable(this.provider));
 	readonly installed = $derived(isInstalled(this.provider, this.model));
+	/** Kept on this computer, and no engine on it does the task: nothing can be offered. */
+	readonly none = $derived(this.kept !== null && this.providers.length === 0);
 
 	/**
 	 * Starts from the first of `candidates` still offered, else the first usable provider (or the
@@ -82,10 +93,34 @@ export class ModelChoice {
 		this.task = task;
 		this.inputs = inputs;
 		this.#usable = usable;
-		const start = candidates.find((s) => s !== null && this.offers(s)) ?? this.#fallback();
+		this.#candidates = candidates;
+		this.#preset = preset;
+		this.#choose();
+	}
+
+	/** The first of the candidates still offered, else the first usable provider. */
+	#choose(): void {
+		const start = this.#candidates.find((s) => s !== null && this.offers(s)) ?? this.#fallback();
 		this.provider = start.provider;
 		this.model = start.model;
-		this.preset = start.preset ?? preset;
+		this.preset = start.preset ?? this.#preset;
+	}
+
+	/** Asks the engine whether the job's work (on `sourceId` alone, when named) touches a project
+	 * kept on this computer; when it does, only engines on this computer are offered. Unanswered,
+	 * the choices stay as they are: the engine refuses any other whatever is offered. */
+	loadKept(jobId: string, sourceId: string | null): void {
+		void api
+			.jobKeptHere(jobId, sourceId)
+			.then((kept) => this.keepTo(kept))
+			.catch(() => undefined);
+	}
+
+	/** The kept project `kept`, or none: a model no longer offered gives way to the first that
+	 * is. */
+	keepTo(kept: KeptProject | null): void {
+		this.kept = kept;
+		if (!this.offers({ provider: this.provider, model: this.model, preset: null })) this.#choose();
 	}
 
 	/** Whether `s`'s model is still offered for the task. */

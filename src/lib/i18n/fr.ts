@@ -1410,6 +1410,14 @@ export const fr: Messages = {
 			`Lever le verrou de « ${name} » ? Ses documents pourraient alors être envoyés au service d’une entreprise ou à un serveur du réseau, par vous ou par quiconque utilise cet ordinateur, dès qu’un modèle y est choisi. Ce qui a été lu sur cet ordinateur reste tel quel. Vous pouvez le garder de nouveau sur cet ordinateur à tout moment.`,
 		keptChoices:
 			'Ce projet est gardé sur cet ordinateur : seuls les moteurs sur cet ordinateur sont proposés.',
+		keptChoicesOf: (name: string) =>
+			`Le projet « ${name} » est gardé sur cet ordinateur : seuls les moteurs sur cet ordinateur sont proposés.`,
+		keptNone:
+			'Aucun moteur sur cet ordinateur ne peut le faire, et les documents du projet ne sont envoyés nulle part ailleurs. Un serveur à vous à une adresse de cet ordinateur le pourra peut-être : ajoutez-le dans Paramètres › Autres serveurs.',
+		keptRestNone:
+			'Le modèle de l’échantillon n’est pas sur cet ordinateur : lire la suite avec lui n’est donc pas proposé.',
+		keptSteps: (name: string) =>
+			`Le projet « ${name} » est gardé sur cet ordinateur, et une étape de cette chaîne de traitement envoie à un modèle hors de cet ordinateur. Pour la lancer sur les documents de ce projet, modifiez la chaîne afin que chaque étape utilise un moteur sur cet ordinateur.`,
 		delete: 'Supprimer le projet',
 		deleteConfirm: (name: string, copied: number) =>
 			copied === 0

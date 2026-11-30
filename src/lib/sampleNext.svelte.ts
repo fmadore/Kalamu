@@ -3,11 +3,14 @@
 // both jobs from the sample, copying its set-ups as they ran; here the researcher agrees to what
 // is sent, as New job asks, and the job made starts and opens.
 
+import type { Catalog } from './bindings/Catalog.js';
 import type { Job } from './bindings/Job.js';
+import type { KeptProject } from './bindings/KeptProject.js';
 import type { RestEstimate } from './bindings/RestEstimate.js';
 import type { Setup } from './bindings/Setup.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
 import { mayStart } from './dialogs.js';
+import { staysHere } from './catalogText.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { inputOf, type Mode, rulesFor } from './newJob.js';
@@ -55,13 +58,30 @@ export class SampleNext {
 	rests = $state<Record<string, RestEstimate | null>>({});
 	busy = $state(false);
 	error = $state<string | null>(null);
+	/** The kept project the sample's documents belong to (#282): only engines on this computer
+	 * are offered then, for the rest and for a comparison. */
+	kept = $state<KeptProject | null>(null);
 
 	constructor(job: Job) {
 		this.#job = job;
 	}
 
-	/** Asks the engine what the rest costs with each set-up. */
+	/** Whether the rest may be offered with `setup`: always, but for a kept project's documents
+	 * only when the set-up (and the step that combines, if any) stays on this computer. */
+	offers(setup: Setup): boolean {
+		if (!this.kept) return true;
+		return [setup.provider, setup.merge?.provider]
+			.filter((p): p is string => !!p)
+			.every((p) => staysHere(app.catalog, p));
+	}
+
+	/** Asks the engine what the rest costs with each set-up, and whether the sample's documents
+	 * belong to a kept project. */
 	load(): void {
+		api
+			.jobKeptHere(this.#job.id)
+			.then((kept) => (this.kept = kept))
+			.catch(() => undefined);
 		for (const setup of this.#job.setups) {
 			api
 				.restEstimate(this.#job.id, setup.id)
@@ -102,18 +122,12 @@ export function sampleInput(job: Job) {
 }
 
 /** The model first offered to compare with the sample: the first with a key (or on this
- * computer) that the sample does not use, asked what the sample asked. */
-export function compareDraft(job: Job): Draft {
+ * computer) that the sample does not use, asked what the sample asked; among `catalog`'s, the
+ * engines on this computer alone for a kept project's documents. */
+export function compareDraft(job: Job, catalog: Catalog = app.catalog!): Draft {
 	const used = job.setups.map((s) => `${s.provider}/${s.model}`);
 	const preset = job.setups.find((s) => s.prompt.preset_id)?.prompt.preset_id ?? null;
-	return newDraft(
-		app.catalog!,
-		rulesFor(app.rules, job.task),
-		preset,
-		hasKey,
-		used,
-		sampleInput(job)
-	);
+	return newDraft(catalog, rulesFor(app.rules, job.task), preset, hasKey, used, sampleInput(job));
 }
 
 /** Another model, `draft`'s, beside the sample's on its pages, started; false when the

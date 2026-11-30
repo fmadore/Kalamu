@@ -11,6 +11,7 @@
 	import AskStatus from './AskStatus.svelte';
 	import Dialog from './Dialog.svelte';
 	import DiffSpans from './DiffSpans.svelte';
+	import Icon from './Icon.svelte';
 	import ModelPickers from './ModelPickers.svelte';
 	import type { Correction } from '#lib/bindings/Correction.js';
 	import type { Job } from '#lib/bindings/Job.js';
@@ -108,6 +109,8 @@
 	}
 
 	$effect(() => choice.loadPresets());
+	// A document of a project kept on this computer: only the engines on it are offered.
+	$effect(() => choice.loadKept(job.id, sourceId));
 
 	// What the request would cost, and whether it is answered already, as the choice changes.
 	$effect(() => {
@@ -159,15 +162,24 @@
 	{/if}
 
 	{#if request.stage === 'ask'}
-		<ModelPickers {choice} />
-		<p class="muted">
-			{choice.local
-				? p.sentOffline(choice.modelName)
-				: choice.server
-					? p.sentServer(choice.providerName, choice.server.host, PASSAGE_LIMITS.context)
-					: p.sentCloud(choice.providerName, PASSAGE_LIMITS.context)}
-		</p>
-		<AskStatus {choice} estimate={request.estimate} texts={p} />
+		{#if choice.kept}
+			<p class="notice" role="note">
+				<Icon name="lock" size={14} />{m.projects.keptChoicesOf(choice.kept.name)}
+			</p>
+		{/if}
+		{#if choice.none}
+			<p class="notice" role="status">{m.projects.keptNone}</p>
+		{:else}
+			<ModelPickers {choice} />
+			<p class="muted">
+				{choice.local
+					? p.sentOffline(choice.modelName)
+					: choice.server
+						? p.sentServer(choice.providerName, choice.server.host, PASSAGE_LIMITS.context)
+						: p.sentCloud(choice.providerName, PASSAGE_LIMITS.context)}
+			</p>
+			<AskStatus {choice} estimate={request.estimate} texts={p} />
+		{/if}
 	{:else if request.stage === 'waiting'}
 		<p class="waiting">{p.waiting(choice.modelName)}</p>
 	{:else if request.stage === 'answer' && request.answer}
@@ -210,6 +222,7 @@
 				class="btn primary"
 				disabled={problem !== null ||
 					request.estimateError !== null ||
+					choice.none ||
 					!choice.model ||
 					!choice.keyed ||
 					!choice.installed}
