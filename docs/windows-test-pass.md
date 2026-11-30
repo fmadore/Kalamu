@@ -4,11 +4,14 @@ A checklist for trying the packaged app on a Windows PC before a version is tagg
 roadmap's *Next* gathers as "to try by hand", what was written since the last pass, and the live
 runs that touch the researcher's own accounts. CI builds and tests everything here, but none of
 it has been opened in an installed copy. The first pass, before 1.8.0, is in
-[Results](#results); the second, for 1.10.0 on `v1.10.0-rc1` and `rc2`, is there too. This is
-the third, for 1.11.0 on `v1.11.0-rc1`: [Part G](#part-g-what-1101-and-1110-added-3-hours) is
-what 1.10.1 (published without a pass) and 1.11.0 added, and Parts A to F stay as 1.10.0's
-pass left them. A step that passed on `v1.10.0-rc2` and that nothing since has touched may be
-left out, and Results says so; the steps 1.10.0's pass did not try are still owed. The Mac's
+[Results](#results); the second, for 1.10.0 on `v1.10.0-rc1` and `rc2`, is there too. 1.11.0's
+pass left no results here, so its [Part G](#part-g-what-1101-and-1110-added-3-hours) is still
+owed. This is the fourth, for 1.12.0 on `v1.12.0-rc1`:
+[Part H](#part-h-what-1120-added-4-hours) is what 1.12.0 added and comes first, then Part G,
+then Parts A to F as 1.10.0's pass left them. A step that passed on `v1.10.0-rc2` and that
+nothing since has touched may be left out, and Results says so; the steps 1.10.0's pass did not
+try are still owed. [What each step can close](#what-each-step-can-close) says which open
+issue each step settles. The Mac's
 share is in [mac-test-day.md](mac-test-day.md).
 
 Each step has a letter and a number, which the results name. Tick each box, and write what went
@@ -22,8 +25,8 @@ that touches the shell or the engine and on every release candidate
 correction found after a restart, a project saved to a file and opened, a paused job resumed
 after a restart, a batch collected after a restart. It drives the built executable, not the
 installed copy. A step marked **CI** below is done there whole and need not be done by hand;
-one marked **CI, in part** says what CI does and what is still yours. Of the 85 steps, 1 is
-done whole by CI (A9) and 4 in part (A1, A3, F6, F22): **84 are left by hand**, 4 of them
+one marked **CI, in part** says what CI does and what is still yours. Of the 104 steps, 1 is
+done whole by CI (A9) and 4 in part (A1, A3, F6, F22): **103 are left by hand**, 4 of them
 shorter.
 
 ## Before starting
@@ -72,7 +75,7 @@ Kalamu writes beside the sources, in `Downloads\kalamu-test-pass`, and the data 
 
 - **Keys and passwords.** You paste each key into Settings → API keys when Claude asks, and
   type any password Windows asks for. Claude never types either.
-- **System settings**: networking off and on for F8, another Windows account for F9.
+- **System settings**: networking off and on for F8 and H9, another Windows account for F9, `powercfg` as administrator for H10, contrast themes and text size for H15, and the USB stick plugged and unplugged in H12 and H13.
 - **Your own job database**: damaging it and putting it back in G2, and Ollama on the second
   computer in G9.
 - **Narrator's voice**, which Claude cannot hear: D6. It does the keyboard half of Part D.
@@ -93,11 +96,11 @@ This is a test pass of Kalamu, a desktop app for researchers (https://github.com
 2. Download the validation build <tag> into this folder with `gh release download <tag> --repo fmadore/Kalamu` (the installer for this PC's architecture, SHA256SUMS and kalamu-samples.zip), check the installer against SHA256SUMS, and unzip the samples into samples\.
 3. Install Kalamu by opening that installer in File Explorer with computer use, never from your terminal: your terminal sees a private copy of AppData, and an install from it would not reach the real Kalamu. Then check Settings → About gives the build's version.
 4. Ask me to paste the keys into Settings → API keys (Gemini and Mistral first; OpenAI and Claude before Part F). You never type a key or a password.
-5. Work through Part G first, then Parts A to F in order, leaving out the steps that passed on v1.10.0-rc2 and that nothing since has touched (say which in results.md). Use only the files in samples\. Check results by reading the files Kalamu writes beside them and Kalamu's logs, never Kalamu's database.
+5. Work through Part H first, then Part G, then Parts A to F in order, leaving out the steps that passed on v1.10.0-rc2 and that nothing since has touched (say which in results.md). Use only the files in samples\. Check results by reading the files Kalamu writes beside them and Kalamu's logs, never Kalamu's database.
 6. Write results.md in this folder after each step, not at the end: the step's letter and number, then passed, failed or not tried. For a failure: what you did, what you expected, what happened, and a screenshot in problems\. For "not tried": why.
 7. I agree now to: the consent dialog at the first send to Gemini, Mistral, OpenAI and Claude, for the sample files only; any job the checklist asks for whose estimate, which you read before starting, is under $0.25, up to $3 in all; and Clear unused results in step A4. Ask me for anything beyond that.
-8. Ask me for what the checklist keeps mine: system settings (networking, another account), Narrator's voice, the providers' web pages, the damaged database of G2 and the second computer of G9.
-9. Change nothing outside this folder, Kalamu and its own data, and install nothing else: Ollama and its models are already installed for G8 to G10.
+8. Ask me for what the checklist keeps mine: system settings (networking, another account, powercfg as administrator, contrast themes and text size), the USB stick of H12 and H13, Narrator's voice, the providers' web pages, the damaged database of G2 and the second computer of G9.
+9. Change nothing outside this folder, Kalamu and its own data, and install nothing else: Ollama and its models are already installed for G8 to G10 and H2. For H16 and H17 you may read public IIIF manifests from Gallica, the Bodleian or the Internet Archive and fetch up to 20 pages from each.
 At the end, summarise what failed, what you could not try, and what passed, in that order.
 ```
 
@@ -491,6 +494,129 @@ own* lists what the first run must settle: write it down as you go.
   write down whether the new record names its frames (`kalamu_lib::setup::folders`…). Remove
   `kalamu.pdb` afterwards. Close PowerShell, or `Remove-Item Env:KALAMU_PANIC_TEST`, before
   starting Kalamu again.
+
+## Part H: what 1.12.0 added (4 hours)
+
+What [#319](https://github.com/fmadore/Kalamu/pull/319) gathered on 28 November, each from its
+decision's *Untried*: a project kept on this computer, spending, a provider's limits and a lost
+connection, storage, text size, a library's address. The diagnostics file is G14 and G15
+above. Have ready: a USB stick you can empty (H12, H13), Ollama running with a small model for
+H2 (G8's), and a Gemini key. The sends here stay under the brief's limits: H6 stops itself at
+two cents.
+
+**Install over your 1.11.0 first**, with your own job database, before anything else: H1 is
+that update.
+
+- [ ] **H1. The update of a real database** (#281): the first launch of the candidate over
+  1.11.0 brings the job database up to migration 28 and counts its earlier spending. Write down
+  how long the window takes to open. **Settings › Spending** lists earlier months, with the note
+  *Spending before … was counted from the jobs and projects Kalamu held that day*; pick two
+  jobs of one month in Jobs and check their costs are inside that month's total. Safety copies
+  (G1) lists a copy made *before the update*.
+- [ ] **H2. Keep on this computer** (#282): a project with two documents (`bulletin-page.jpg`,
+  `bulletin.txt`), then **Keep on this computer** on its page. A notice under the title says
+  since when and what reads its documents; the list of projects marks it **On this computer
+  only**. New job opened from the project offers only engines on this computer (Tesseract, the
+  OCR models, Gemma, Whisper, and G8's Ollama): no Gemini, Mistral, OpenAI or Claude, in the
+  provider list or the model search. Read the page with Tesseract: its `provenance.json` says
+  the project was kept.
+- [ ] **H3. Refused wherever it is asked** (#282): New job opened from Jobs, not from the
+  project, with a copy of `bulletin-page.jpg` renamed, and Gemini. Start is refused before any
+  consent dialog with *“…” is kept on this computer: Gemini would send its files elsewhere…
+  Nothing has been sent.* The same for a job of that project made with Gemini before it was
+  kept: **Retry** or **Resume** is refused in the same words. The search by meaning's choice of
+  model and the dictionary's proposals offer only engines on this computer.
+- [ ] **H4. The review and a sample offer only what is accepted** (#282): in the review of
+  H2's Tesseract job, ask a passage again and read a region again: only engines on this
+  computer are offered, with a line saying why. A sample drawn in the project: its next steps
+  (the rest of the sample, a comparison) offer the same.
+- [ ] **H5. Lifting the lock, and a kept project saved** (#282): **Lift the lock** asks first
+  (its question says the documents could then be sent once a model there is chosen); cancel,
+  then lift: Gemini is offered again. **Keep on this computer** again: the notice gives today's
+  date. Save the kept project to a file and open it again: the opened project is kept too.
+- [ ] **H6. Stop at (USD)** (#281): New job, `daily-nebraskan-1911-issue.pdf` with Gemini, and
+  at Start **Stop at (USD)** `0.02`. Before the ceiling is reached, the job's page shows it with
+  what is spent so far. The job pauses with *Paused by Kalamu: this job has cost …, which
+  reached its ceiling of $0.02*. Quit Kalamu and open it again: the job is still paused, with
+  the same notice. **New ceiling (USD)** below what it cost is refused (*Set a ceiling above
+  …*); `0.05` → **Resume with this ceiling**, or **Resume without a ceiling**: it goes on and
+  no page is paid twice (the ledger's lines in H7 count each page once).
+- [ ] **H7. Settings › Spending** (#281): **Stop a job at (USD)** set there appears at Start in
+  New job; **Pause a job whose cost runs well past its estimate** is ticked. The month shows
+  H6's job **By provider** and **By project**; a Tesseract job is counted apart as not priced.
+  **Export as a spreadsheet…** writes `Kalamu spending.xlsx` and its CSV: open both in Excel.
+  Delete H6's job: the month's total does not change.
+- [ ] **H8. Requests a minute, at most** (#284): **Settings › API keys**, Gemini's **More
+  choices**, **Requests a minute, at most** `2`. A Gemini job of six pages: pages finish about
+  two a minute, none fails, and the job ends *completed*, not *with errors*. Empty the field
+  afterwards.
+- [ ] **H9. A lost connection** (#284, yours: networking off): a Gemini job of ten pages; turn
+  Wi-Fi off after the first pages. The job pauses with *Paused by Kalamu: Gemini could not be
+  reached…*, no piece is marked failed. Turn Wi-Fi on: it resumes by itself within a minute,
+  and ends with every page read once.
+- [ ] **H10. The computer kept awake** (#284): while a job runs, in PowerShell as administrator
+  (yours) `powercfg /requests` lists Kalamu under SYSTEM; once it ends, it does not. Close the
+  lid during a long Tesseract job and open it after a minute: write down whether the job went
+  on or picked up where it was.
+- [ ] **H11. Storage** (#288): **Settings › General › Storage** names the data folder, its
+  total, what is free, and each part with what clearing it costs. **Show in File Explorer**
+  opens it. Play `interview.wav` in a review, then **Clear the copies for listening**:
+  it says what it freed.
+- [ ] **H12. Moving the data folder** (#288): **Move the data folder** → **Move…** onto the
+  USB stick: the question gives the size and what is free, **Copy**, then the restart. Jobs,
+  projects, prompts, models and settings are all there; Storage shows the new place; the old
+  folder is still on C:. Quit, unplug the stick, start Kalamu: write down exactly what it asks.
+  A destination inside OneDrive warns that a synced folder can damage the job database. Move
+  back to C: afterwards. Once more from the Microsoft Store copy.
+- [ ] **H13. A full disk** (#288): fill the stick until a few MB are left and choose it as the
+  folder New job writes its files to; a Tesseract job of the newspaper. It pauses with *Paused
+  by Kalamu: the disk that holds … is full*, nothing failed; free space, **Resume**: it ends.
+- [ ] **H14. Text size** (#287): Ctrl and + four times, Ctrl and − twice, Ctrl and 0: each
+  change says the size (from 80% to 150%, *the largest* at the top), and 0 goes back to 100%.
+  The size is kept after a restart. **Settings › General › Text size**: **Size of the
+  interface** and **Size of the text being read**, the second changing only the review's text.
+  At 150% in a window 640 pixels wide, New job, a review, a project and Settings hold together:
+  nothing cut off or on top of something else.
+- [ ] **H15. Contrast themes and Windows' text size** (#287, yours: the system settings):
+  Windows Settings › Accessibility › Contrast themes, **Night sky** then **Desert**. In each,
+  the selected item in the sidebar, the focus ring, a review's differences, the badges of
+  Jobs and the progress bar can be seen. Then Accessibility › Text size at 125%, without a
+  contrast theme: write down whether Kalamu's text grows.
+- [ ] **H16. A volume from a library** (#286): New job, **Extract text**, **Add from a
+  library’s address**, a Gallica manuscript's manifest
+  (`https://gallica.bnf.fr/iiif/ark:/12148/<ark>/manifest.json`), **Read the address**. The
+  rights are shown before anything is fetched; the pages carry their labels (`NP`, `f. 1r`…)
+  and thumbnails. Pages 1 to 5, **Fetch 5 pages**: one document in the volume's order, named
+  after it. Read it with Tesseract: `provenance.json` names the manifest and each canvas.
+- [ ] **H17. A second library, and a fetch stopped** (#286): the same with a manifest of the
+  Bodleian or the Internet Archive, 20 pages, stopped halfway, then fetched again: only the
+  missing pages are asked. From a project's page, **Add from a library’s address** adds the
+  volume as one of its documents. An `http://` address and `http://localhost/…` are refused in
+  a sentence.
+
+### What each step can close
+
+An issue closes once its steps here, and its share of the [Mac day](mac-test-day.md), pass or
+are written in the release notes' *Known limitations* with a follow-up issue.
+
+| Issue | Steps on Windows | On a Mac |
+| --- | --- | --- |
+| [#281](https://github.com/fmadore/Kalamu/issues/281) Spending | H1, H6, H7 | G3 |
+| [#282](https://github.com/fmadore/Kalamu/issues/282) A project kept on this computer | H2 to H5 | |
+| [#283](https://github.com/fmadore/Kalamu/issues/283) A server of the researcher's own | G8 to G10 | |
+| [#284](https://github.com/fmadore/Kalamu/issues/284) Limits and a lost connection | H8 to H10 | G4 |
+| [#286](https://github.com/fmadore/Kalamu/issues/286) A library's address | H16, H17 | G5 |
+| [#287](https://github.com/fmadore/Kalamu/issues/287) Text size | H14, H15 | G1 |
+| [#288](https://github.com/fmadore/Kalamu/issues/288) Storage | H11 to H13 | G2 |
+| [#289](https://github.com/fmadore/Kalamu/issues/289) Diagnostics | G14, G15 | D5, D6 |
+| [#148](https://github.com/fmadore/Kalamu/issues/148) The shell | A1 to A9 | Part A, D4 |
+| [#144](https://github.com/fmadore/Kalamu/issues/144) Offline engines | B and C's offline steps | D1 to D3 |
+
+[#270](https://github.com/fmadore/Kalamu/issues/270) waits for a provider's real answer to a
+per-minute limit, which neither H8 nor the weekly live check provokes on purpose. The research
+workflows' issues (#38, #47 to #52, #84, #85, #167, #213) each have a first part built: the
+steps of Parts B and C that try it close that part, and what is left of each becomes an issue
+of its own.
 
 ## The sign-off
 
