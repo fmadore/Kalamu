@@ -456,3 +456,17 @@ date,tag,asset,downloads
 2026-11-29,v1.11.0,Kalamu_1.11.0_x64-setup.exe,3
 2026-11-29,v1.11.0,Kalamu_1.11.0_x64.msix,3
 2026-11-29,v1.11.0,kalamu-samples.zip,3
+2026-11-30,ffmpeg-9.0.2-2,ffmpeg-9.0.2-aarch64-apple-darwin.zip,37
+2026-11-30,ffmpeg-9.0.2-2,ffmpeg-9.0.2-aarch64-pc-windows-msvc.zip,39
+2026-11-30,ffmpeg-9.0.2-2,ffmpeg-9.0.2-x86_64-pc-windows-msvc.zip,74
+2026-11-30,llama-b12110-2,llama-b12110-aarch64-apple-darwin.zip,29
+2026-11-30,llama-b12110-2,llama-b12110-aarch64-pc-windows-msvc.zip,28
+2026-11-30,llama-b12110-2,llama-b12110-x86_64-pc-windows-msvc.zip,53
+2026-11-30,llama-b12110-2,llama-opencl-b12110-aarch64-pc-windows-msvc.zip,30
+2026-11-30,llama-b12110-2,llama-vulkan-b12110-aarch64-pc-windows-msvc.zip,28
+2026-11-30,llama-b12110-2,llama-vulkan-b12110-x86_64-pc-windows-msvc.zip,53
+2026-11-30,v1.11.0,Kalamu_1.11.0_aarch64.dmg,4
+2026-11-30,v1.11.0,Kalamu_1.11.0_arm64-setup.exe,4
+2026-11-30,v1.11.0,Kalamu_1.11.0_arm64.msix,4
+2026-11-30,v1.11.0,Kalamu_1.11.0_x64-setup.exe,4
+2026-11-30,v1.11.0,Kalamu_1.11.0_x64.msix,4
