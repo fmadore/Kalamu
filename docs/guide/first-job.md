@@ -23,8 +23,8 @@ order of their names.
 Many libraries and archives (Gallica, the Bodleian, the Internet Archive and others) serve their
 digitised volumes through IIIF. Instead of downloading the pages one by one, look on the
 volume's page for its IIIF manifest, often a link beside the IIIF logo, and copy its address.
-In New job, under the files, choose **Add from a library’s address**, paste it and press
-**Read the address**.
+In New job, beside **Add files** and **Add a folder**, choose **Add from a digital library
+(IIIF)**, paste it and press **Read the address**.
 
 Kalamu then shows the volume's rights, as the library states them, before anything is
 fetched: you remain responsible for using the images within the library's terms. Below come
@@ -33,8 +33,10 @@ pages**, or **Pages** from one to another, and press **Fetch** (the button says 
 12 pages*). A work in several volumes shows its volumes first: choose one.
 
 The pages are fetched a few at a time, at about 3,000 pixels on their long side, and kept in
-Kalamu's data folder. **Stop** keeps what was fetched; fetching the same volume again, even
-after closing Kalamu, asks only for the pages still missing. A page the library refuses is
+Kalamu's data folder. **Stop** asks for no more pages: those already asked finish, and the
+pages fetched are kept. Nothing is added until you press **Add the 12 pages fetched** (the
+button gives the number); fetching the same volume again, even after closing Kalamu, asks
+only for the pages still missing. A page the library refuses is
 listed with the reason, and you can add the others or **Fetch again**. More than 300 pages
 are fetched only once you tick the confirmation.
 

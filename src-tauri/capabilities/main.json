@@ -33,6 +33,7 @@
     "allow-database-copies",
     "allow-open-database-copy",
     "allow-storage-report",
+    "allow-show-folder",
     "allow-clear-listening-copies",
     "allow-check-data-move",
     "allow-move-data-folder",

@@ -1,4 +1,4 @@
-// Add from a library's address (#286): which pages are chosen, and what the manifest's
+// Add from a digital library (IIIF) (#286): which pages are chosen, and what the manifest's
 // description gives the document's. Reading the manifest, the address rule, the sizes asked and
 // the fetching are Rust's; this only turns the researcher's choices into the shell's arguments.
 

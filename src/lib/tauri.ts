@@ -113,6 +113,7 @@ import type { Release } from './bindings/Release.js';
 import type { DatabaseCopies } from './bindings/DatabaseCopies.js';
 import type { MoveCheck } from './bindings/MoveCheck.js';
 import type { MoveProgress } from './bindings/MoveProgress.js';
+import type { ShownFolder } from './bindings/ShownFolder.js';
 import type { StorageReport } from './bindings/StorageReport.js';
 import type { Settings } from './bindings/Settings.js';
 import type { SpendingReport } from './bindings/SpendingReport.js';
@@ -180,6 +181,8 @@ export const api = {
 	/** The data folder, what each part takes, and where a move stands (measured off the window's
 	 * thread). */
 	storageReport: () => invoke<StorageReport>('storage_report'),
+	/** Opens a folder of Kalamu's itself in File Explorer or the Finder. */
+	showFolder: (which: ShownFolder) => invoke<void>('show_folder', { which }),
 	/** Removes the copies of recordings converted for listening; the bytes freed. */
 	clearListeningCopies: () => invoke<number>('clear_listening_copies'),
 	/** What moving the data folder into `folder` would copy, or why it is refused. */

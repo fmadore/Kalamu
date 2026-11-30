@@ -362,7 +362,7 @@ TestFlight build too.
   Wi-Fi off mid-job: the job pauses as *could not be reached*, and resumes by itself once
   Wi-Fi is back.
 - [ ] **G5. A library's address in the sandbox** (#286), in the TestFlight build: **Add from a
-  library’s address** with a Gallica manifest, five pages fetched and read with Tesseract. The
+  digital library (IIIF)** with a Gallica manifest, five pages fetched and read with Tesseract. The
   sandbox lets the requests through, and the pages are in the app's container.
 
 ## Before giving the Mac back (30 minutes)

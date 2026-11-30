@@ -26,6 +26,7 @@ pub const COMMANDS: &[&str] = &[
     "database_copies",
     "open_database_copy",
     "storage_report",
+    "show_folder",
     "clear_listening_copies",
     "check_data_move",
     "move_data_folder",

@@ -31,9 +31,10 @@ pub async fn spending_report(
     year: Option<i32>,
 ) -> CmdResult<SpendingReport> {
     let store = state.result_cache.clone();
+    let apart = state.engine.engines_inside();
     super::off_thread(move || {
         store
-            .spending_report(year)
+            .spending_report(year, &apart)
             .map_err(|e| AppError::new(id::INTERNAL, e))
     })
     .await
@@ -50,9 +51,10 @@ pub async fn export_spending(
 ) -> CmdResult<Vec<String>> {
     let store = state.result_cache.clone();
     let ledger = state.exports.clone();
+    let apart = state.engine.engines_inside();
     super::off_thread(move || {
         let entries = store
-            .spending_entries(year)
+            .spending_entries(year, &apart)
             .map_err(|e| AppError::new(id::INTERNAL, e))?;
         write_spending(
             std::path::Path::new(&path),

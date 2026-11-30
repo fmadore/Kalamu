@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Add from a library's address (#286): a IIIF manifest's address pasted, read in Rust, its
+	// Add from a digital library (IIIF) (#286): a IIIF manifest's address pasted, read in Rust, its
 	// rights shown before anything is fetched, its pages listed with their labels and
 	// thumbnails, all or a range chosen, then fetched into the data folder. A collection lists
 	// its volumes to choose one. Thumbnails are fetched by Rust as each row comes into view and
@@ -52,6 +52,8 @@
 	let confirmed = $state(false);
 	let progress = $state<FetchProgress | null>(null);
 	let result = $state<LibraryFetched | null>(null);
+	/** Stop was pressed: the pages already asked finish, no other is asked. */
+	let stopping = $state(false);
 	let thumbs = $state<Record<string, string | null>>({});
 	const reading = new Action();
 	const fetching = new Action();
@@ -115,6 +117,7 @@
 		const v = volume;
 		progress = null;
 		result = null;
+		stopping = false;
 		fetching.error = null;
 		fetching.busy = true;
 		try {
@@ -136,7 +139,17 @@
 			else fetching.fail(e);
 		} finally {
 			fetching.busy = false;
+			stopping = false;
 		}
+	}
+
+	/** Stops the fetch: the pages already asked finish, and what was kept stays for later. */
+	function stop() {
+		stopping = true;
+		api.stopLibraryFetch().catch((e: unknown) => {
+			stopping = false;
+			fetching.fail(e);
+		});
 	}
 
 	function toggle(field: DescriptionField) {
@@ -296,7 +309,9 @@
 			</label>
 		{/if}
 		{#if fetching.busy && progress}
-			<p class="muted" role="status">{t.fetching(progress.done, progress.total)}</p>
+			<p class="muted" role="status">
+				{t.fetching(progress.done, progress.total)}{#if stopping}. {t.stopping}{/if}
+			</p>
 		{/if}
 		{#if fetching.error}<p class="chip danger" role="alert">{fetching.error}</p>{/if}
 		{#if result}
@@ -318,7 +333,7 @@
 
 		<div class="actions">
 			{#if fetching.busy}
-				<button class="btn ghost" onclick={() => void api.stopLibraryFetch()}>
+				<button class="btn ghost" disabled={stopping} onclick={stop}>
 					<Icon name="pause" size={14} />{t.stop}
 				</button>
 			{:else}

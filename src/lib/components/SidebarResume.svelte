@@ -34,16 +34,28 @@
 
 	/** The job being resumed, while the engine is asked. */
 	let busy = $state<string | null>(null);
-	/** What went wrong last, and for which job: said under the foot until the next attempt. The
-	 * rail has no room for it, so there it is the toast's failure, read out and kept the same. */
-	let failure = $state<{ id: string; text: string } | null>(null);
+	/** What the refusal of a job's Resume depended on: the job as listed, and which projects
+	 * are kept on this computer. */
+	const groundOf = (id: string) => {
+		const job = app.jobs.find((j) => j.id === id);
+		const kept = app.projects.map((p) => `${p.project.id}:${p.project.kept_here ?? ''}`);
+		return `${job?.status}|${job?.updated_at}|${kept.join(',')}`;
+	};
+	/** What went wrong last, and for which job: said under the foot until the next attempt, or
+	 * until what it depended on changes (a project's lock lifted, the job changed). The rail has
+	 * no room for it, so there it is the toast's failure, read out and kept the same. */
+	let failure = $state<{ id: string; text: string; ground: string } | null>(null);
 	const action = new Action({
 		report: (text) => {
 			if (collapsed) toast(text, { kind: 'error' });
-			else if (busy) failure = { id: busy, text };
+			else if (busy) failure = { id: busy, text, ground: groundOf(busy) };
 		}
 	});
-	const failed = $derived(failure && jobs.some((j) => j.id === failure?.id) ? failure.text : '');
+	const failed = $derived(
+		failure && jobs.some((j) => j.id === failure?.id) && groundOf(failure.id) === failure.ground
+			? failure.text
+			: ''
+	);
 
 	/** The Resume buttons by job, to move the focus between them. */
 	const buttons = $state<Record<string, HTMLButtonElement>>({});

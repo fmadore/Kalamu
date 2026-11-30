@@ -25,10 +25,13 @@
 	const hasSetAside = $derived(view?.copies.some((c) => c.kind === 'set_aside') ?? false);
 	const newest = $derived(view ? newestCopy(view) : null);
 
-	/** The newest copy shown in its folder, or the folder itself when there is none. */
+	/** The newest copy shown in its folder, or the folder itself when there is none (revealed,
+	 * it would open the data folder instead, the copies' folder selected in it). */
 	function show() {
 		if (!view) return;
-		void revealInFolder(view.copies[0]?.path ?? view.folder);
+		const newest = view.copies[0]?.path;
+		if (newest) void revealInFolder(newest);
+		else void api.showFolder('backups').catch(() => undefined);
 	}
 </script>
 

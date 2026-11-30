@@ -85,7 +85,7 @@ fn a_deleted_jobs_cost_still_counts_in_its_month() -> Result<(), StoreError> {
     store.delete_job(job.id)?;
     store.delete_project(letters)?;
 
-    let report = store.spending_report(Some(2026))?;
+    let report = store.spending_report(Some(2026), &[])?;
     assert_eq!(report.years, vec![2026]);
     let march: Vec<_> = report
         .rows
@@ -105,9 +105,9 @@ fn a_deleted_jobs_cost_still_counts_in_its_month() -> Result<(), StoreError> {
     assert_eq!(april, 0.5);
     let unpriced: u32 = report.rows.iter().map(|r| r.unpriced).sum();
     assert_eq!(unpriced, 1);
-    assert!(store.spending_report(Some(2025))?.rows.is_empty());
+    assert!(store.spending_report(Some(2025), &[])?.rows.is_empty());
 
-    let entries = store.spending_entries(None)?;
+    let entries = store.spending_entries(None, &[])?;
     assert_eq!(entries.len(), 3);
     assert_eq!(entries[0].job_name.as_deref(), Some("Letters"));
     assert_eq!(entries[0].input_tokens, 1000);
@@ -151,7 +151,7 @@ fn a_jobs_terms_and_its_kept_hold_are_read_back() -> Result<(), StoreError> {
     store.add_spending(&line(&job, MARCH, Some(0.1)))?;
     store.delete_job(job.id)?;
     assert_eq!(store.job_limits(job.id)?, None);
-    assert_eq!(store.spending_entries(None)?.len(), 1);
+    assert_eq!(store.spending_entries(None, &[])?.len(), 1);
     Ok(())
 }
 
@@ -224,7 +224,7 @@ fn the_search_by_meaning_writes_what_it_adds() -> Result<(), StoreError> {
     store.update_run(&run)?;
     store.delete_project(p)?;
 
-    let entries = store.spending_entries(None)?;
+    let entries = store.spending_entries(None, &[])?;
     let kinds: Vec<SpendingKind> = entries.iter().map(|e| e.kind).collect();
     assert_eq!(
         kinds,
@@ -301,7 +301,7 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
         .map_err(db)?;
     }
     let store = SqliteStore::open(&path)?;
-    let entries = store.spending_entries(None)?;
+    let entries = store.spending_entries(None, &[])?;
     assert_eq!(entries.len(), 2);
     assert!(entries.iter().all(|e| e.kind == SpendingKind::Earlier));
     assert_eq!(entries[0].at, MARCH);
@@ -315,8 +315,56 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
         (total - store.spent(job.id)?).abs() < 1e-9,
         "the job's own cost"
     );
-    let report = store.spending_report(None)?;
+    let report = store.spending_report(None, &[])?;
     assert!(report.earlier);
     assert!(report.since.is_some());
+    Ok(())
+}
+
+/// A call to an engine inside Kalamu that 1.12.0's first candidate wrote at its catalogue price
+/// of nothing reads as not priced, in the report and in the export, once its provider is named
+/// apart; any other provider's line of nothing stays priced (rc1's H7).
+#[test]
+fn an_engine_inside_kalamu_written_at_nothing_reads_as_not_priced() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let job = job();
+    store.create_job(&job)?;
+    store.add_spending(&SpendingLine {
+        provider: ProviderId::new("tesseract"),
+        model: "tesseract-5".into(),
+        ..line(&job, MARCH, Some(0.0))
+    })?;
+    store.add_spending(&line(&job, MARCH, Some(0.0)))?;
+    store.add_spending(&line(&job, MARCH, Some(0.25)))?;
+    let apart = [ProviderId::new("tesseract")];
+
+    let report = store.spending_report(Some(2026), &apart)?;
+    let row = |provider: &str| {
+        report
+            .rows
+            .iter()
+            .find(|r| r.provider.as_str() == provider)
+            .cloned()
+            .unwrap_or_else(|| panic!("{provider}"))
+    };
+    assert_eq!((row("tesseract").priced, row("tesseract").unpriced), (0, 1));
+    assert_eq!((row("gemini").priced, row("gemini").unpriced), (2, 0));
+    assert!((row("gemini").cost_usd - 0.25).abs() < 1e-12);
+
+    let entries = store.spending_entries(None, &apart)?;
+    let tesseract: Vec<_> = entries
+        .iter()
+        .filter(|e| e.provider.as_str() == "tesseract")
+        .collect();
+    assert_eq!(tesseract.len(), 1);
+    assert_eq!(tesseract[0].cost_usd, None);
+    // Named nowhere, the line reads as it was written.
+    let unnamed = store.spending_report(Some(2026), &[])?;
+    assert!(
+        unnamed
+            .rows
+            .iter()
+            .any(|r| r.provider.as_str() == "tesseract" && r.priced == 1)
+    );
     Ok(())
 }

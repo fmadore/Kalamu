@@ -95,7 +95,7 @@
 	let naming = $state<string | null>(null);
 	/** Times a task was picked, so its diagram plays; opening New job shows it at rest. */
 	let picked = $state(0);
-	/** Add from a library's address is open. */
+	/** Add from a digital library (IIIF) is open. */
 	let libraryOpen = $state(false);
 
 	/** Moves the files set aside to a task that reads them. */
@@ -115,6 +115,7 @@
 
 	const ready = $derived(
 		sources.length > 0 &&
+			!choices.offCatalog &&
 			choices.languagesReady &&
 			choices.drafts.length > 0 &&
 			choices.drafts.every((d) => d.model && hasKey(d.provider)) &&
@@ -153,13 +154,15 @@
 	/** Why Start is unavailable, when the form cannot say it where the user is looking. */
 	const blocker = $derived(
 		tooLong ??
-			(needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
-				? m.newJob.needFolder
-				: rule.needs_language &&
-					  sources.length > 0 &&
-					  !(choices.languageMode === 'explicit' && choices.languages.length > 0)
-					? m.error['job.no_language']
-					: null)
+			(choices.offCatalog
+				? m.newJob.keptStart
+				: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
+					? m.newJob.needFolder
+					: rule.needs_language &&
+						  sources.length > 0 &&
+						  !(choices.languageMode === 'explicit' && choices.languages.length > 0)
+						? m.error['job.no_language']
+						: null)
 	);
 
 	async function savePipeline() {
@@ -365,14 +368,8 @@
 				onadd={(paths) => files.add(paths)}
 				photos={files.photos}
 				onleaveout={(id) => files.leaveOut(id)}
+				onlibrary={rule.page_documents ? () => (libraryOpen = true) : undefined}
 			/>
-			{#if rule.page_documents}
-				<div class="library-add">
-					<button class="btn sm" title={m.library.openHint} onclick={() => (libraryOpen = true)}>
-						<Icon name="link" size={14} />{m.library.open}
-					</button>
-				</div>
-			{/if}
 			{#if files.oneOffered}
 				<PageOrder
 					bind:grouping={files.grouping}
@@ -408,6 +405,7 @@
 
 		<SetupList
 			bind:drafts={choices.drafts}
+			{catalog}
 			{task}
 			presets={choices.presets}
 			input={choices.input}
@@ -502,9 +500,6 @@
 <style>
 	.from-project {
 		margin: var(--space-3) var(--space-5) 0;
-	}
-	.library-add {
-		margin-top: calc(-1 * var(--space-4));
 	}
 	/* The cost column is painted the whole height of the form, its line and its ground, so it
 	   reaches the foot of the page however long the form; the panel stays in view over it. */

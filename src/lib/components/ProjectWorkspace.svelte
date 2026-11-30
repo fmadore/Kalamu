@@ -79,7 +79,7 @@
 	let draftDefaults = $state<Draft>({});
 	let naming = $state<null | { id: string | null; name: string }>(null);
 	let attaching = $state(false);
-	/** Add from a library's address is open. */
+	/** Add from a digital library (IIIF) is open. */
 	let fromLibrary = $state(false);
 	let exporting = $state(false);
 	let saving = $state(false);

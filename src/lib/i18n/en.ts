@@ -1582,6 +1582,9 @@ export const en = {
 		linkFolder:
 			'A video has no folder of its own, so its transcripts and provenance files need one.',
 		needFolder: 'Choose a folder for the results before starting.',
+		/** Said where Start is, off, when a set-up names an engine off a project kept on this
+		 * computer (#282). */
+		keptStart: 'This project is kept on this computer: choose an engine on this computer to start.',
 		libraryFolder:
 			'Pages fetched from a library are kept in Kalamu’s data folder, so their results need a folder of your choice.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */
@@ -1590,12 +1593,12 @@ export const en = {
 		estimateVideo:
 			'A video’s length is known only once Gemini has read it, so the cost shows in Jobs as it runs.'
 	},
-	/** Add from a library's address (#286): a IIIF manifest read, its pages fetched. */
+	/** Add from a digital library (IIIF) (#286): a IIIF manifest read, its pages fetched. */
 	library: {
-		open: 'Add from a library’s address',
+		open: 'Add from a digital library (IIIF)',
 		openHint:
 			'Read a volume a digital library serves through IIIF, from its manifest’s address, as one document of pages.',
-		title: 'Add from a library’s address',
+		title: 'Add from a digital library (IIIF)',
 		lede: 'Paste the address of a IIIF manifest: the link a digital library gives for a volume, often beside a IIIF logo or under “IIIF”. Kalamu lists its pages, then fetches those you choose.',
 		addressLabel: 'Manifest address',
 		addressPlaceholder: 'https://…/manifest.json',
@@ -1635,6 +1638,7 @@ export const en = {
 		fetch: (n: number) => (n === 1 ? 'Fetch 1 page' : `Fetch ${n} pages`),
 		fetching: (done: number, total: number) => `Fetching pages: ${done} of ${total}`,
 		stop: 'Stop',
+		stopping: 'Stopping: the pages already asked for are finishing.',
 		stopped:
 			'Stopped. The pages already fetched are kept: fetch again to go on from where it stopped.',
 		failed: (n: number) =>

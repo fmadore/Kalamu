@@ -230,4 +230,22 @@ impl IiifError {
             Self::Write(_) => "library.write_failed",
         }
     }
+
+    /// The technical part the interface shows after its sentence, short and said once: the
+    /// server's status (`HTTP 403`), the size, the type answered or the system's words; `None`
+    /// where the sentence says it all. Never the whole message, which the sentence already
+    /// words (rc1 showed *The library refused the request… (The library refused the request
+    /// (HTTP 403))*).
+    pub fn detail(&self) -> Option<String> {
+        match self {
+            Self::Refused(status) | Self::NotFound(status) | Self::Failed(status) => {
+                Some(format!("HTTP {status}"))
+            }
+            Self::TooLarge(mb) => Some(format!("{mb} MB")),
+            Self::TooManyPages(n) => Some(n.to_string()),
+            Self::NotAnImage(kind) if !kind.is_empty() => Some(kind.clone()),
+            Self::Unreachable(why) | Self::Write(why) => Some(why.clone()),
+            _ => None,
+        }
+    }
 }

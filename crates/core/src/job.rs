@@ -287,6 +287,33 @@ impl JobHold {
     pub fn is_kept(&self) -> bool {
         matches!(self, Self::Ceiling { .. } | Self::PastEstimate { .. })
     }
+
+    /// A hold about spending saying what the job has cost by now, `spent_usd`, when that is
+    /// more than when it was paused: calls already sent are paid when they come back, after
+    /// the pause, and the notice and the check of a new ceiling must not use the cost before
+    /// them (rc1's H6). Any other hold, or a figure no higher, is left as it is.
+    pub fn spent_by_now(self, spent_usd: Option<f64>) -> Self {
+        let Some(now) = spent_usd.filter(|s| s.is_finite()) else {
+            return self;
+        };
+        match self {
+            Self::Ceiling {
+                limit_usd,
+                spent_usd,
+            } => Self::Ceiling {
+                limit_usd,
+                spent_usd: spent_usd.max(now),
+            },
+            Self::PastEstimate {
+                estimate_usd,
+                spent_usd,
+            } => Self::PastEstimate {
+                estimate_usd,
+                spent_usd: spent_usd.max(now),
+            },
+            other => other,
+        }
+    }
 }
 
 /// A job whose stored record this version cannot read (written by a newer version, or

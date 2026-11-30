@@ -308,7 +308,11 @@ impl Engine {
         let kept: HashMap<JobId, kalamu_core::JobHold> =
             self.store.kept_holds()?.into_iter().collect();
         for job in &mut jobs {
-            job.hold = self.hold_of(job.id).or_else(|| kept.get(&job.id).cloned());
+            // What the job has cost by now, calls paid after the pause included.
+            job.hold = self
+                .hold_of(job.id)
+                .or_else(|| kept.get(&job.id).cloned())
+                .map(|hold| hold.spent_by_now(job.cost_usd));
             // Held, so not running: a disk too full to record the pause leaves the stored
             // status behind.
             if job.hold.is_some() && job.status == kalamu_core::JobStatus::Running {

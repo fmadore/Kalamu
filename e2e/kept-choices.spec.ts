@@ -121,3 +121,56 @@ test('a kept project’s sample offers neither the rest with a cloud model nor o
 	const compared = (await asked(page)).find((a) => a.cmd === 'compare_sample');
 	expect(['tesseract', 'local-ocr']).toContain(compared?.args.provider);
 });
+
+/** New job opened from the kept project's page, with its documents chosen. */
+async function newJobFromProject(page: Page) {
+	await page.goto('/?mock&view=project&kept');
+	await page.waitForLoadState('networkidle');
+	const main = page.getByRole('main');
+	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
+	await main.getByRole('toolbar').getByRole('button', { name: 'New job with these' }).click();
+	await expect(
+		main.getByText(
+			'This project is kept on this computer: only engines on this computer are offered.'
+		)
+	).toBeVisible();
+	return main;
+}
+
+const CLOUD = /Gemini|Anthropic|OpenAI|Mistral|Claude|GPT/;
+
+test('New job from a kept project offers only engines on this computer, by provider and by tier', async ({
+	page
+}) => {
+	const main = await newJobFromProject(page);
+	const setups = main.getByRole('region', { name: /^Model and prompt/ });
+	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
+	const providers = await options(page, setups.getByRole('combobox', { name: 'Provider' }));
+	expect(providers.length).toBeGreaterThan(0);
+	for (const name of providers) expect(name).not.toMatch(CLOUD);
+
+	await setups.getByRole('button', { name: 'Tier', exact: true }).click();
+	await setups.getByRole('combobox', { name: 'Model' }).first().click();
+	const list = page.getByRole('listbox', { name: 'Model' });
+	const offered = await list.getByRole('option').allTextContents();
+	expect(offered.length).toBeGreaterThan(0);
+	for (const name of offered) expect(name).not.toMatch(CLOUD);
+	await page.keyboard.press('Escape');
+	// Nothing in the way of Start but the engine on this computer itself.
+	await expect(
+		main.getByText('This project is kept on this computer: choose an engine on this computer')
+	).toHaveCount(0);
+});
+
+test('a saved pipeline naming a cloud model, applied from a kept project, moves to one here', async ({
+	page
+}) => {
+	const main = await newJobFromProject(page);
+	await main.getByRole('button', { name: /^Printed bulletins/ }).click();
+	const setups = main.getByRole('region', { name: /^Model and prompt/ });
+	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
+	const provider = setups.getByRole('combobox', { name: 'Provider' });
+	await expect(provider).not.toHaveValue('gemini');
+	for (const name of await options(page, provider)) expect(name).not.toMatch(CLOUD);
+	await expect(setups.getByRole('combobox', { name: 'Model' }).first()).not.toHaveText(CLOUD);
+});

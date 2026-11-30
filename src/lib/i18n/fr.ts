@@ -2020,6 +2020,8 @@ export const fr: Messages = {
 		linkFolder:
 			'Une vidéo n’a pas de dossier à elle : ses transcriptions et ses fichiers de provenance en demandent un.',
 		needFolder: 'Choisissez un dossier pour les résultats avant de lancer le traitement.',
+		keptStart:
+			'Ce projet est gardé sur cet ordinateur : choisissez un moteur sur cet ordinateur pour lancer le traitement.',
 		libraryFolder:
 			'Les pages téléchargées d’une bibliothèque sont gardées dans le dossier de données de Kalamu : leurs résultats demandent un dossier de votre choix.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */
@@ -2029,10 +2031,10 @@ export const fr: Messages = {
 			'La durée d’une vidéo n’est connue qu’une fois que Gemini l’a lue : le coût s’affiche donc dans Traitements en cours d’exécution.'
 	},
 	library: {
-		open: 'Ajouter depuis l’adresse d’une bibliothèque',
+		open: 'Ajouter depuis une bibliothèque numérique (IIIF)',
 		openHint:
 			'Lire un volume qu’une bibliothèque numérique sert par IIIF, depuis l’adresse de son manifeste, comme un seul document de pages.',
-		title: 'Ajouter depuis l’adresse d’une bibliothèque',
+		title: 'Ajouter depuis une bibliothèque numérique (IIIF)',
 		lede: 'Collez l’adresse d’un manifeste IIIF : le lien qu’une bibliothèque numérique donne pour un volume, souvent près d’un logo IIIF ou sous « IIIF ». Kalamu en liste les pages, puis télécharge celles que vous choisissez.',
 		addressLabel: 'Adresse du manifeste',
 		addressPlaceholder: 'https://…/manifest.json',
@@ -2073,6 +2075,7 @@ export const fr: Messages = {
 		fetch: (n: number) => (n === 1 ? 'Télécharger 1 page' : `Télécharger ${n} pages`),
 		fetching: (done: number, total: number) => `Téléchargement des pages : ${done} sur ${total}`,
 		stop: 'Arrêter',
+		stopping: 'Arrêt en cours : les pages déjà demandées se terminent.',
 		stopped:
 			'Arrêté. Les pages déjà téléchargées sont gardées : téléchargez à nouveau pour reprendre là où cela s’est arrêté.',
 		failed: (n: number) =>

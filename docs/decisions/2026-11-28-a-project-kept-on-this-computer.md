@@ -167,3 +167,26 @@ engine, not of the interface, for the same reason consent is enforced in the she
   only engines on this computer (the engine refuses them). The review's requests, a sample's
   next steps and a workflow started from a kept project were done on 30 November (above); their
   dialogs have not been seen in the packaged app.
+
+## Added 30 November, rc2
+
+The test pass of 1.12.0-rc1 (H2) found New job opened from a kept project offering every cloud
+engine, in its **Provider** field and in its list by tier, under its own notice that only engines
+on this computer were offered; a cloud model chosen there left Start off, saying nothing. New
+job's choices had narrowed the catalogue (`catalogFor`), but its set-up cards (`SetupList`,
+`SetupCard`) read the whole one from the app's state. The narrowed catalogue is now handed down to
+them. A set-up carried in from the form last left or from a saved pipeline that names an engine
+off this computer is moved to one on it as New job opens or the pipeline is applied
+(`withinCatalog`: the model `newDraft` would pick, the prompt and the set-up's name kept, and a
+table of contents' combining model likewise), which settles "a saved pipeline applied in New job"
+listed as later above. Should a set-up off this computer still be chosen, Start says why
+(*This project is kept on this computer: choose an engine on this computer to start.*). The
+engine's refusal is unchanged. Tests: `keptHere.test.ts` (the move) and
+`e2e/kept-choices.spec.ts` (New job from the project, by provider and by tier, and a pipeline
+naming Gemini applied there).
+
+A refusal said under a job's **Resume** at the sidebar's foot stayed after the lock was lifted
+(H5): it now lasts only while what it depended on holds (the job as listed, and which projects
+are kept), and goes when either changes (`e2e/resume.spec.ts`).
+
+Untried in the packaged app: both, on Windows and on a Mac (H2, H3 and H5 on rc2).

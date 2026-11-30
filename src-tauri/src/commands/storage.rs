@@ -12,7 +12,9 @@ use std::time::{Duration, Instant};
 use kalamu_storage::{
     MoveCheck, MoveError, MoveProgress, Places, Plan, Refusal, StorageReport, Switch,
 };
+use serde::Deserialize;
 use tauri::{AppHandle, Emitter, State};
+use ts_rs::TS;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
@@ -65,6 +67,40 @@ fn report(data: &Path, logs: &Path) -> StorageReport {
         },
         can_move: !platform::access().sandboxed,
     }
+}
+
+/// A folder of Kalamu's that Settings opens in File Explorer or the Finder.
+#[derive(Debug, Clone, Copy, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ShownFolder {
+    /// The data folder itself.
+    Data,
+    /// The job database's safety copies.
+    Backups,
+}
+
+/// Opens `which` itself in File Explorer or the Finder, as the system's file manager shows it
+/// (`platform::shown_path`). Revealing the folder, as rc1 did, opened its parent with it
+/// selected. The shell names the folder, so the interface cannot open any other.
+#[tauri::command]
+pub async fn show_folder(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    database: State<'_, crate::database::Database>,
+    which: ShownFolder,
+) -> CmdResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let folder = match which {
+        ShownFolder::Data => state.paths.data.clone(),
+        ShownFolder::Backups => database.protection.folder().to_path_buf(),
+    };
+    if !folder.is_dir() {
+        return Err(AppError::new(id::FILE_MISSING, folder.display()));
+    }
+    app.opener()
+        .open_path(shown(&folder), None::<&str>)
+        .map_err(|e| AppError::new(id::OPEN, e))
 }
 
 /// Removes the copies of recording pieces converted for listening: made again, on this

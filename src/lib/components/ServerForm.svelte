@@ -4,7 +4,8 @@
 	// lists its models, the researcher ticks those to use; Try and add tries each ticked model in
 	// turn and saves the server with those that read the trial's picture or filled its form. A
 	// model is offered only for what its trial showed, which the shell keeps; a model added before
-	// at the same address keeps its trial and is not tried again.
+	// at the same address keeps its trial and is not tried again. Once saved, the form gives way
+	// to what was tried and how it went, the fields filled in gone, until Done (rc1's G8).
 	import type { FoundServer } from '#lib/bindings/FoundServer.js';
 	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
@@ -192,68 +193,70 @@
 <section class="form" aria-labelledby="{id}-title">
 	<h3 id="{id}-title">{start ? s.editTitle(start.name) : s.addTitle}</h3>
 
-	<form
-		class="part who"
-		onsubmit={(e) => {
-			e.preventDefault();
-			void connect();
-		}}
-	>
-		<label class="field">
-			<span>{s.name}</span>
-			<input type="text" bind:value={name} autocomplete="off" disabled={locked} />
-			<small>{s.nameHint}</small>
-		</label>
-		<label class="field">
-			<span>{s.address}</span>
-			<input
-				type="text"
-				bind:value={address}
-				placeholder="http://localhost:11434"
-				autocomplete="off"
-				spellcheck="false"
-				inputmode="url"
-				disabled={locked}
-				oninput={addressChanged}
-			/>
-			<small>{s.addressHint}</small>
-		</label>
-		<label class="inline">
-			<input type="checkbox" bind:checked={asksKey} disabled={locked} />
-			{s.asksKey}
-		</label>
-		{#if asksKey}
+	{#if !saved}
+		<form
+			class="part who"
+			onsubmit={(e) => {
+				e.preventDefault();
+				void connect();
+			}}
+		>
 			<label class="field">
-				<span>{s.key}</span>
+				<span>{s.name}</span>
+				<input type="text" bind:value={name} autocomplete="off" disabled={locked} />
+				<small>{s.nameHint}</small>
+			</label>
+			<label class="field">
+				<span>{s.address}</span>
 				<input
-					type="password"
-					bind:value={key}
+					type="text"
+					bind:value={address}
+					placeholder="http://localhost:11434"
 					autocomplete="off"
 					spellcheck="false"
+					inputmode="url"
 					disabled={locked}
+					oninput={addressChanged}
 				/>
-				<small>
-					{start?.key ? s.keyKept(osNames().keychain) : s.keyHint(osNames().keychain)}
-				</small>
+				<small>{s.addressHint}</small>
 			</label>
-		{/if}
-		<div class="row">
-			<button
-				type="submit"
-				class="btn"
-				class:primary={found === null}
-				disabled={connecting || locked}
-			>
-				{connecting ? s.connecting : s.connect}
-			</button>
-			{#if !saved}
-				<button type="button" class="btn ghost" disabled={running} onclick={onclose}>
-					{m.common.cancel}
-				</button>
+			<label class="inline">
+				<input type="checkbox" bind:checked={asksKey} disabled={locked} />
+				{s.asksKey}
+			</label>
+			{#if asksKey}
+				<label class="field">
+					<span>{s.key}</span>
+					<input
+						type="password"
+						bind:value={key}
+						autocomplete="off"
+						spellcheck="false"
+						disabled={locked}
+					/>
+					<small>
+						{start?.key ? s.keyKept(osNames().keychain) : s.keyHint(osNames().keychain)}
+					</small>
+				</label>
 			{/if}
-		</div>
-		{#if connectError}<p class="err small" role="alert">{connectError}</p>{/if}
-	</form>
+			<div class="row">
+				<button
+					type="submit"
+					class="btn"
+					class:primary={found === null}
+					disabled={connecting || locked}
+				>
+					{connecting ? s.connecting : s.connect}
+				</button>
+				{#if !saved}
+					<button type="button" class="btn ghost" disabled={running} onclick={onclose}>
+						{m.common.cancel}
+					</button>
+				{/if}
+			</div>
+			{#if connectError}<p class="err small" role="alert">{connectError}</p>{/if}
+		</form>
+	{/if}
 
 	{#if found}
 		{@const at = found}
@@ -262,13 +265,13 @@
 			{#if unencrypted(at)}
 				<p class="notice" role="note">{asksKey ? s.unencryptedKey : s.unencrypted}</p>
 			{/if}
-			<h4>{s.modelsTitle}</h4>
+			{#if !saved}<h4>{s.modelsTitle}</h4>{/if}
 			{#if at.models.length === 0}
 				<p class="muted small">{s.noModels}</p>
 			{:else}
-				<p class="muted small">{s.modelsHint}</p>
+				{#if !saved}<p class="muted small">{s.modelsHint}</p>{/if}
 				<ul class="models">
-					{#each at.models as x (x.id)}
+					{#each saved ? at.models.filter((x) => trials[x.id]) : at.models as x (x.id)}
 						{@const size = sizeOf(x)}
 						<li class="model" class:off={x.elsewhere !== null}>
 							<label class="tick">
@@ -288,7 +291,7 @@
 									{size ? `${size} · ` : ''}{visionWords(m, x.vision)}
 								{/if}
 							</p>
-							{#if ticked[x.id] && x.elsewhere === null}
+							{#if ticked[x.id] && x.elsewhere === null && !saved}
 								<details class="more">
 									<summary>{s.more}</summary>
 									<div class="limits">
@@ -344,21 +347,23 @@
 						</li>
 					{/each}
 				</ul>
-				<details class="more">
-					<summary>{s.more}</summary>
-					<label class="field narrow">
-						<span>{s.atOnce}</span>
-						<input
-							type="number"
-							min="1"
-							max={MOST_AT_ONCE}
-							step="1"
-							bind:value={atOnce}
-							disabled={locked}
-						/>
-						<small>{s.atOnceHint}</small>
-					</label>
-				</details>
+				{#if !saved}
+					<details class="more">
+						<summary>{s.more}</summary>
+						<label class="field narrow">
+							<span>{s.atOnce}</span>
+							<input
+								type="number"
+								min="1"
+								max={MOST_AT_ONCE}
+								step="1"
+								bind:value={atOnce}
+								disabled={locked}
+							/>
+							<small>{s.atOnceHint}</small>
+						</label>
+					</details>
+				{/if}
 			{/if}
 		</div>
 

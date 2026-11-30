@@ -260,3 +260,41 @@ Resuming holds through the files' fingerprints and `volume.json`; caching throug
 fingerprint, as for any image; progress through `library-progress` for the fetch and the
 engine's events for the job; provenance through `PageFile.origin`. No file passes 500 lines
 (`manifest.rs` is the largest at about 380, its tests in a file of their own).
+
+## Added 30 November, rc2
+
+From the test pass of 1.12.0-rc1 (H16, H17):
+
+- **Stop did nothing.** Every page of a fetch is a task from the start, each waiting for its
+  turn among the few requests at a time (`AT_ONCE`); the stop was looked at before that wait,
+  when nobody had pressed it yet, so the whole volume was fetched. `Library::get_unless_stopped`
+  looks at it again once a page has its turn, and while it waits as a server asked: a page
+  already sent finishes and is kept, no other is asked. The shell takes the fetch's stop at the
+  start of `fetch_library_pages`, so Stop pressed while the manifest or `info.json` is read
+  counts too. As before, a stopped fetch adds no document until **Add the … pages fetched** is
+  pressed, and fetching again asks only the pages missing. The dialog says *Stopping…* until the
+  pages already asked come back. Tests: `volume/tests.rs`
+  (`a_stop_during_the_fetch_asks_no_page_waiting_its_turn_and_a_second_fetch_goes_on`) and
+  `e2e/library.spec.ts`.
+- **The dialog's errors ran out of sight.** A chip holding an error sentence (`.chip` with
+  `role="alert"`, app-wide) now wraps within its place; the dialog no longer scrolls sideways,
+  at 100% and at 150% from the smallest window (`e2e/library.spec.ts`).
+  Nor does it repeat itself: the error's detail was its whole message, so the dialog read *The
+  library refused the request. The volume may … (The library refused the request (HTTP 403))*.
+  `IiifError::detail` gives only the technical part, once and short (`HTTP 403`, a size, the
+  type answered, the system's words), and nothing where the sentence says it all; the shell's
+  `AppError` and a page's failure in a fetch both take it.
+- **The control is renamed** *Add from a digital library (IIIF)* (French: *Ajouter depuis une
+  bibliothèque numérique (IIIF)*), button and dialog title alike, since "a library's address"
+  did not say what kind of address. The dialog's lede, which explains the manifest and the IIIF
+  logo, is unchanged. In New job it moved into the Files step's header, beside **Add files**
+  and **Add a folder**, the other ways of adding sources, where it had sat under the files
+  with its left edge in the steps' numbers' gutter; the project's page already had it in its
+  header beside **Add files**.
+- **Gallica answered 403** to the manifest asked, and to a plain `curl` from the same computer.
+  Kalamu already sends an honest identifying agent, `Kalamu/<version> (IIIF;
+  +https://github.com/fmadore/Kalamu)`, never a browser's, so nothing was changed there; why
+  Gallica refused (its protection against automated clients, or that ark) is not settled, and
+  has not been tried again against Gallica. Known limitation for 1.12.0.
+- An `http://` address is read in `https` by design (the address rule above); the test pass's
+  step expected a refusal and was corrected.

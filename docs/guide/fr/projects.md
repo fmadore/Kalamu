@@ -24,7 +24,7 @@ ont été faites.
 - Ajoutez des fichiers avant de les faire lire (**Ajouter des fichiers**), ou des traitements
   que vous avez déjà lancés (**Ajouter un traitement existant**) : rien n’est payé une seconde
   fois. Vous pouvez aussi faire glisser un traitement terminé de la barre latérale sur un projet.
-- **Ajouter depuis l’adresse d’une bibliothèque** lit un volume numérisé depuis son manifeste
+- **Ajouter depuis une bibliothèque numérique (IIIF)** lit un volume numérisé depuis son manifeste
   IIIF, comme dans [Nouveau traitement](first-job.md), et
   l’ajoute comme un seul document. La fenêtre propose aussi la description du manifeste (dépôt,
   cote, auteur ou producteur, date, droits et adresse du manifeste), chaque valeur disant

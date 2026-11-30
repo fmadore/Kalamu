@@ -20,7 +20,8 @@
 		inspecting,
 		onadd,
 		photos = null,
-		onleaveout
+		onleaveout,
+		onlibrary
 	}: {
 		files: InspectedFile[];
 		task: Task;
@@ -30,6 +31,9 @@
 		photos?: JobPhotos | null;
 		/** Takes a photograph out of this job's list; what puts it back. */
 		onleaveout?: (sourceId: string) => (() => void) | null;
+		/** Opens *Add from a digital library (IIIF)*, beside the other ways of adding sources,
+		 * for a task that reads documents of pages; absent, the button is not offered. */
+		onlibrary?: () => void;
 	} = $props();
 
 	const m = messages();
@@ -108,6 +112,11 @@
 			>
 				<Icon name="folder" size={14} />{m.newJob.addFolder}
 			</button>
+			{#if onlibrary}
+				<button class="btn sm" title={m.library.openHint} onclick={onlibrary}>
+					<Icon name="link" size={14} />{m.library.open}
+				</button>
+			{/if}
 		</div>
 	</div>
 	{#if inspecting}

@@ -454,7 +454,8 @@ own* lists what the first run must settle: write it down as you go.
 - [ ] **G8. Ollama on this computer** (#283): with Ollama running and a small model that reads
   images and one that does not pulled, **Settings › Other servers** → **Add a server**, the
   **Address** `http://localhost:11434`, **Connect**. It says *Ollama* with its version, *on this
-  computer*, and lists both models; tick them, **Try and add**. The model that read the trial's
+  computer*, and lists both models; tick them, **Try and add**. Once saved, the fields filled in
+  give way to the two trials' results and **Done** (rc2). The model that read the trial's
   picture is offered in New job for reading pages, the other only for analyses, corrections and
   translations. Read `bulletin-page.jpg` and analyse `bulletin.txt`: no consent is asked, and
   `provenance.json` names the server. Write down whether a model without thinking accepted the
@@ -518,13 +519,16 @@ that update.
   since when and what reads its documents; the list of projects marks it **On this computer
   only**. New job opened from the project offers only engines on this computer (Tesseract, the
   OCR models, Gemma, Whisper, and G8's Ollama): no Gemini, Mistral, OpenAI or Claude, in the
-  provider list or the model search. Read the page with Tesseract: its `provenance.json` says
-  the project was kept.
+  **Provider** list, nor in the model list with **List models by Tier** (look at the whole
+  list, not only the model chosen). A saved pipeline naming Gemini, applied there, moves to an
+  engine on this computer. Read the page with Tesseract: its `provenance.json` says the project
+  was kept.
 - [ ] **H3. Refused wherever it is asked** (#282): New job opened from Jobs, not from the
   project, with a copy of `bulletin-page.jpg` renamed, and Gemini. Start is refused before any
   consent dialog with *“…” is kept on this computer: Gemini would send its files elsewhere…
   Nothing has been sent.* The same for a job of that project made with Gemini before it was
-  kept: **Retry** or **Resume** is refused in the same words. The search by meaning's choice of
+  kept: **Retry** or **Resume** is refused in the same words; refused from the sidebar's
+  **Resume**, the words there go once the lock is lifted (H5). The search by meaning's choice of
   model and the dictionary's proposals offer only engines on this computer.
 - [ ] **H4. The review and a sample offer only what is accepted** (#282): in the review of
   H2's Tesseract job, ask a passage again and read a region again: only engines on this
@@ -537,13 +541,17 @@ that update.
 - [ ] **H6. Stop at (USD)** (#281): New job, `daily-nebraskan-1911-issue.pdf` with Gemini, and
   at Start **Stop at (USD)** `0.02`. Before the ceiling is reached, the job's page shows it with
   what is spent so far. The job pauses with *Paused by Kalamu: this job has cost …, which
-  reached its ceiling of $0.02*. Quit Kalamu and open it again: the job is still paused, with
-  the same notice. **New ceiling (USD)** below what it cost is refused (*Set a ceiling above
-  …*); `0.05` → **Resume with this ceiling**, or **Resume without a ceiling**: it goes on and
-  no page is paid twice (the ledger's lines in H7 count each page once).
+  reached its ceiling of $0.02*, the figure the same as **Spent** in the facts strip once the
+  pages already sent have come back (rc2). Quit Kalamu and open it again: the job is still
+  paused, with the same notice. **New ceiling (USD)** at or below **Spent** is refused (*Set a
+  ceiling above …*, naming that figure); one above it → **Resume with this ceiling**, or
+  **Resume without a ceiling**: it goes on and no page is paid twice (the ledger's lines in H7
+  count each page once). Once it is done, the facts no longer say *Pauses at …*.
 - [ ] **H7. Settings › Spending** (#281): **Stop a job at (USD)** set there appears at Start in
   New job; **Pause a job whose cost runs well past its estimate** is ticked. The month shows
-  H6's job **By provider** and **By project**; a Tesseract job is counted apart as not priced.
+  H6's job **By provider** and **By project**; a Tesseract job is counted apart under **Not
+  priced** (so many calls), never as $0.000, and the export writes its lines with `priced` `no`
+  and no cost, those 1.12.0-rc1 wrote at $0 included.
   **Export as a spreadsheet…** writes `Kalamu spending.xlsx` and its CSV: open both in Excel.
   Delete H6's job: the month's total does not change.
 - [ ] **H8. Requests a minute, at most** (#284): **Settings › API keys**, Gemini's **More
@@ -560,7 +568,8 @@ that update.
   on or picked up where it was.
 - [ ] **H11. Storage** (#288): **Settings › General › Storage** names the data folder, its
   total, what is free, and each part with what clearing it costs. **Show in File Explorer**
-  opens it. Play `interview.wav` in a review, then **Clear the copies for listening**:
+  opens the data folder itself, not the folder that holds it; in **Safety copies**, its
+  button opens `backups` (rc2). Play `interview.wav` in a review, then **Clear the copies for listening**:
   it says what it freed.
 - [ ] **H12. Moving the data folder** (#288): **Move the data folder** → **Move…** onto the
   USB stick: the question gives the size and what is free, **Copy**, then the restart. Jobs,
@@ -583,16 +592,19 @@ that update.
   Jobs and the progress bar can be seen. Then Accessibility › Text size at 125%, without a
   contrast theme: write down whether Kalamu's text grows.
 - [ ] **H16. A volume from a library** (#286): New job, **Extract text**, **Add from a
-  library’s address**, a Gallica manuscript's manifest
+  digital library (IIIF)**, a Gallica manuscript's manifest
   (`https://gallica.bnf.fr/iiif/ark:/12148/<ark>/manifest.json`), **Read the address**. The
   rights are shown before anything is fetched; the pages carry their labels (`NP`, `f. 1r`…)
   and thumbnails. Pages 1 to 5, **Fetch 5 pages**: one document in the volume's order, named
   after it. Read it with Tesseract: `provenance.json` names the manifest and each canvas.
 - [ ] **H17. A second library, and a fetch stopped** (#286): the same with a manifest of the
-  Bodleian or the Internet Archive, 20 pages, stopped halfway, then fetched again: only the
-  missing pages are asked. From a project's page, **Add from a library’s address** adds the
-  volume as one of its documents. An `http://` address and `http://localhost/…` are refused in
-  a sentence.
+  Bodleian or the Internet Archive, 20 pages, **Stop** pressed halfway: the counter stops
+  within a few pages, *Stopping…* is said meanwhile, and no document is added until **Add the
+  … pages fetched** is pressed. Fetched again: only the missing pages are asked. From a
+  project's page, **Add from a digital library (IIIF)** adds the volume as one of its
+  documents. An `http://` address is read in `https`, by design (a library's address is
+  always asked in `https`); `https://localhost/…` is refused in a sentence that wraps inside
+  the dialog, at 100% and at 150%.
 
 ### What each step can close
 

@@ -50,6 +50,10 @@ test('a server is added in three steps, and New job offers each model for what i
 	const llama = main.getByRole('listitem').filter({ hasText: 'llama3.1:8b' });
 	await expect(gemma.getByText(/^Trying…/)).toBeVisible();
 	await expect(main.getByText('“Lab Ollama” is saved.', { exact: false })).toBeVisible();
+	// The fields filled in give way to what was tried, and the models left unticked go.
+	await expect(main.getByRole('textbox', { name: 'Name' })).toHaveCount(0);
+	await expect(main.getByRole('textbox', { name: 'Address' })).toHaveCount(0);
+	await expect(main.getByRole('checkbox', { name: /gpt-oss:120b-cloud/ })).toHaveCount(0);
 	// Both results, each with what follows from it.
 	await expect(gemma.getByText('offered for text extraction', { exact: true })).toBeVisible();
 	await expect(
