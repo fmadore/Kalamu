@@ -65,6 +65,8 @@ test('a job paused at its ceiling resumes with a higher ceiling or none', async 
 		.click();
 	const main = page.getByRole('main');
 	await expect(main).toContainText('which reached its ceiling of $0.40');
+	// The notice says it now, not the line under what it spent.
+	await expect(main).not.toContainText('Pauses at $0.40, its ceiling');
 	const ceiling = main.getByRole('textbox', { name: 'New ceiling (USD)' });
 	const resume = main.getByRole('button', { name: 'Resume with this ceiling' });
 	await expect(resume).toBeDisabled();
@@ -74,6 +76,27 @@ test('a job paused at its ceiling resumes with a higher ceiling or none', async 
 	await ceiling.fill('1');
 	await expect(resume).toBeEnabled();
 	await expect(main.getByRole('button', { name: 'Resume without a ceiling' })).toBeVisible();
+});
+
+test('a job’s page shows its ceiling under what it has spent before it is reached', async ({
+	page
+}) => {
+	await page.goto('/?mock');
+	await page.waitForLoadState('networkidle');
+	await page
+		.getByRole('button', { name: /^Rapports de cercle, Dori/ })
+		.first()
+		.click();
+	const main = page.getByRole('main');
+	await expect(main.getByRole('definition').filter({ hasText: '$0.006' })).toBeVisible();
+	await expect(main.getByText('Pauses at $0.40, its ceiling')).toBeVisible();
+	// A job with no ceiling says nothing of one.
+	await page
+		.getByRole('button', { name: /^Bulletin, May 1957/ })
+		.first()
+		.click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bulletin, May 1957');
+	await expect(main).not.toContainText('its ceiling');
 });
 
 test('a job paused past its estimate says so', async ({ page }) => {

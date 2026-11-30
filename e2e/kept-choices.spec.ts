@@ -1,0 +1,123 @@
+// A project kept on this computer (#282), where work is asked of a job rather than of the
+// project: the review's passage dialog and a sample's page offer only engines on this computer,
+// and say why. `?kept` keeps the sample project, whose documents the sample jobs read
+// (src/lib/dev/mockProjects.ts). That the engine refuses any other is Rust's, tested in
+// `crates/engine/src/tests/kept.rs`.
+
+import { expect, test, type Page } from '@playwright/test';
+
+test.describe.configure({ timeout: 60_000 });
+
+const NOTE =
+	'The project “Missions in French West Africa” is kept on this computer: only engines on this computer are offered.';
+const PHRASE = "plus de deux cents fidèles autour de l'imam";
+
+type Asked = { cmd: string; args: Record<string, unknown> }[];
+const asked = (page: Page) =>
+	page.evaluate(() => (window as unknown as { __kalamuSample?: Asked }).__kalamuSample ?? []);
+
+/** The names of a picker's choices. */
+const options = (page: Page, select: ReturnType<Page['getByRole']>) =>
+	select.locator('option').allTextContents();
+
+/** Selects `phrase` in the text shown, across the marks that may cut it, as a pointer would. */
+async function select(page: Page, phrase = PHRASE): Promise<void> {
+	await page.evaluate((phrase) => {
+		const root = document.querySelector('.text.numbered');
+		if (!root) throw new Error('no text');
+		for (const line of root.querySelectorAll('.line .t')) {
+			const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+			const nodes: Text[] = [];
+			let all = '';
+			for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+				nodes.push(n as Text);
+				all += n.textContent ?? '';
+			}
+			const at = all.indexOf(phrase);
+			if (at < 0) continue;
+			const place = (offset: number): [Text, number] => {
+				let seen = 0;
+				for (const node of nodes) {
+					const length = node.textContent?.length ?? 0;
+					if (offset <= seen + length) return [node, offset - seen];
+					seen += length;
+				}
+				const last = nodes[nodes.length - 1];
+				return [last, last.textContent?.length ?? 0];
+			};
+			line.scrollIntoView({ block: 'center' });
+			const range = document.createRange();
+			range.setStart(...place(at));
+			range.setEnd(...place(at + phrase.length));
+			const chosen = getSelection();
+			chosen?.removeAllRanges();
+			chosen?.addRange(range);
+			return;
+		}
+		throw new Error(`not found: ${phrase}`);
+	}, phrase);
+}
+
+test('a passage of a kept project’s document is offered only engines on this computer', async ({
+	page
+}) => {
+	await page.goto('/?mock&view=review&kept');
+	await page.waitForLoadState('networkidle');
+	const text = page.getByRole('main').getByRole('region', { name: 'Reading text' });
+	await expect(text).toContainText('deux cents fidèles');
+	await select(page);
+	await page.getByRole('button', { name: 'Correct with a model…' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Correct a passage with a model' });
+	await expect(dialog).toContainText(NOTE);
+	const providers = await options(page, dialog.getByRole('combobox', { name: 'Provider' }));
+	expect(providers.length).toBeGreaterThan(0);
+	for (const name of providers) expect(name).not.toMatch(/Gemini|Anthropic|OpenAI|Mistral/);
+});
+
+test('without the lock, the same passage is offered every engine, with no note', async ({
+	page
+}) => {
+	await page.goto('/?mock&view=review');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('main').getByRole('region', { name: 'Reading text' })).toContainText(
+		'deux cents fidèles'
+	);
+	await select(page);
+	await page.getByRole('button', { name: 'Correct with a model…' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Correct a passage with a model' });
+	await expect(dialog.getByRole('combobox', { name: 'Provider' })).toBeVisible();
+	expect(await options(page, dialog.getByRole('combobox', { name: 'Provider' }))).toContain(
+		'Anthropic Claude'
+	);
+	await expect(dialog).not.toContainText('is kept on this computer');
+});
+
+test('a kept project’s sample offers neither the rest with a cloud model nor one to compare', async ({
+	page
+}) => {
+	await page.goto('/?mock&view=new&sample&kept');
+	await page.waitForLoadState('networkidle');
+	await page
+		.getByRole('button', { name: /Bulletin, January 1958/ })
+		.first()
+		.click();
+	const main = page.getByRole('main');
+	await expect(main.getByText(NOTE)).toBeVisible();
+	await expect(
+		main.getByText(
+			'The sample’s model is not on this computer, so reading the rest with it is not offered.'
+		)
+	).toBeVisible();
+	await expect(main.getByRole('button', { name: /^Run the rest/ })).toHaveCount(0);
+
+	await main.getByRole('button', { name: 'Compare with another model' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
+	await expect(dialog).toContainText(NOTE);
+	const providers = await options(page, dialog.getByRole('combobox', { name: 'Provider' }));
+	expect(providers.length).toBeGreaterThan(0);
+	for (const name of providers) expect(name).not.toMatch(/Gemini|Anthropic|OpenAI|Mistral/);
+	await dialog.getByRole('button', { name: 'Start' }).click();
+	await expect(dialog).toHaveCount(0);
+	const compared = (await asked(page)).find((a) => a.cmd === 'compare_sample');
+	expect(['tesseract', 'local-ocr']).toContain(compared?.args.provider);
+});

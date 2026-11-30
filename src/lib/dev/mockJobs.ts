@@ -98,7 +98,8 @@ export const summaries: JobSummary[] = [
 		pieces_truncated: 1,
 		cost_usd: 0.0162,
 		models: ['gemini-3.8-flash'],
-		workflow: 'Bulletins: text, then people and places'
+		workflow: 'Bulletins: text, then people and places',
+		ceiling_usd: null
 	},
 	{
 		id: '00000000-0000-0000-0000-0000000000j2',
@@ -115,7 +116,8 @@ export const summaries: JobSummary[] = [
 		pieces_truncated: 0,
 		cost_usd: 0.02,
 		models: ['voxtral-mini-transcribe-2'],
-		workflow: null
+		workflow: null,
+		ceiling_usd: null
 	},
 	// Paused by the researcher half an hour ago: with the interview cut short by a quit, two jobs
 	// for the sidebar's foot to offer to resume.
@@ -135,6 +137,8 @@ export const summaries: JobSummary[] = [
 		cost_usd: 0.006,
 		models: ['gemini-3.8-flash'],
 		workflow: null,
+		// Stops at 40 cents (#281): its page says so under what it has spent, until it is reached.
+		ceiling_usd: 0.4,
 		// `?held=ceiling` or `?held=estimate`: paused by Kalamu about spending (#281).
 		...heldForSpending()
 	}
@@ -201,6 +205,7 @@ export const archiveJobs: (JobSummary & { files: string[] })[] = ARCHIVE.map(
 			cost_usd: task === 'text_correction' ? null : 0.004 * pieces,
 			models: [task === 'audio_transcription' ? 'voxtral-mini-transcribe-2' : 'gemini-3.8-flash'],
 			workflow: null,
+			ceiling_usd: null,
 			files: Array.from({ length: sources }, (_, n) => `${stem}-${n + 1}.${ext}`)
 		};
 	}

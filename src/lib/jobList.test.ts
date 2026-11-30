@@ -27,6 +27,7 @@ function job(id: string, options: Partial<JobSummary> = {}): JobSummary {
 		cost_usd: null,
 		models: [],
 		workflow: null,
+		ceiling_usd: null,
 		...options
 	};
 }

@@ -125,7 +125,8 @@ export function projectFileCommand(cmd: string, a: Record<string, unknown>): unk
 				pieces_truncated: 0,
 				cost_usd: 0.004,
 				models: ['gemini-3.8-flash'],
-				workflow: null
+				workflow: null,
+				ceiling_usd: null
 			});
 			return {
 				project_id: project.id,

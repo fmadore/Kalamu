@@ -71,7 +71,12 @@ network, a university's included, are refused.
 - A notice under the project's title says since when it is kept, and its card in the list of
   projects reads **On this computer only**.
 - New job opened from the project, **Which of these speak of my question?**, the dictionary's
-  proposals and the search by meaning offer only engines on this computer.
+  proposals and the search by meaning offer only engines on this computer. So do the review, when
+  you ask a model to correct a passage or read a region again, and a sample's page, for the rest
+  of the sample and **Compare with another model**: they say *The project “…” is kept on this
+  computer: only engines on this computer are offered.*, and when none of them can do it, they say
+  so instead of offering a model. A workflow started from the project whose steps send elsewhere
+  cannot be started there: change its steps to engines on this computer.
 - Whatever is chosen, Kalamu refuses work that would send a kept project's documents elsewhere,
   and says so: a job started, resumed or retried, a workflow, a passage or a region asked again
   in the review, the rest of a sample. It recognises a document by its file's content too, so

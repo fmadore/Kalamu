@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SpendingRow } from './bindings/SpendingRow.js';
-import { byMonth, monthName, parseCeiling, totalOf } from './spending.js';
+import { byMonth, ceilingShown, monthName, parseCeiling, totalOf } from './spending.js';
 
 function row(over: Partial<SpendingRow>): SpendingRow {
 	return {
@@ -53,5 +53,21 @@ describe('the spending ledger by month', () => {
 		expect(parseCeiling('2,5')).toBe(2.5);
 		expect(parseCeiling(' 3.456 ')).toBe(3.46);
 		expect(parseCeiling(0.001)).toBe(0.01);
+	});
+
+	it('shows a job’s ceiling until the ceiling holds it', () => {
+		expect(ceilingShown({ ceiling_usd: null })).toBeNull();
+		expect(ceilingShown({ ceiling_usd: 2 })).toBe(2);
+		// Paused past its estimate: the ceiling still stands, and is shown.
+		expect(
+			ceilingShown({
+				ceiling_usd: 2,
+				hold: { kind: 'past_estimate', estimate_usd: 0.2, spent_usd: 0.5 }
+			})
+		).toBe(2);
+		// Held by it: the hold's notice says it, with what was spent.
+		expect(
+			ceilingShown({ ceiling_usd: 2, hold: { kind: 'ceiling', limit_usd: 2, spent_usd: 2.01 } })
+		).toBeNull();
 	});
 });

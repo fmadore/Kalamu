@@ -5,12 +5,13 @@
 import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import type { Catalog } from '../bindings/Catalog.js';
 import type { EstimateRequest } from '../bindings/EstimateRequest.js';
+import type { Job } from '../bindings/Job.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import type { TaskRules } from '../bindings/TaskRules.js';
 import { layout } from '../review.svelte.js';
 import catalogJson from '../../../crates/catalog/catalog.json';
 import taskRulesJson from './taskRules.json';
-import { projectCommand, seedProjects } from './mockProjects.js';
+import { keptHolding, projectCommand, seedProjects } from './mockProjects.js';
 import { projectFileCommand } from './mockProjectFile.js';
 import { NO_RESULT } from './noResult.js';
 import { enlarge, largeRows } from './mockLarge.js';
@@ -184,6 +185,14 @@ export function installMock(): void {
 		const libraryAnswer = libraryCommand(cmd, a);
 		if (libraryAnswer !== undefined) return libraryAnswer;
 		switch (cmd) {
+			// The kept project a job's work would touch, by the job as the mock gives it.
+			case 'job_kept_here': {
+				const found = answer('get_job', { id: a.jobId }) as Job | undefined;
+				const sources = (found?.sources ?? []).filter(
+					(s) => a.sourceId == null || s.id === a.sourceId
+				);
+				return keptHolding(String(a.jobId), sources);
+			}
 			case 'app_info':
 				return {
 					version: '0.1.0',

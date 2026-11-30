@@ -4,8 +4,8 @@
 //! `provenance.json`, and the `.json` result holding it, again.
 
 use kalamu_core::{
-    Collection, CollectionId, DocumentId, JobId, Project, ProjectId, ReviewQueue, SampleSpec,
-    SetupId, SourceDescription, SourceFile, SourceId, Task,
+    Collection, CollectionId, DocumentId, JobId, KeptProject, Project, ProjectId, ReviewQueue,
+    SampleSpec, SetupId, SourceDescription, SourceFile, SourceId, Task,
 };
 use kalamu_projects::{
     AttachChoice, DocumentDetail, ProjectSummary, ProjectView, QueueItemKey, QueueSelection,
@@ -91,6 +91,20 @@ pub fn set_project_kept_here(
     let project = state.projects.set_kept_here(id, kept)?;
     refresh_provenance(&state, state.projects.sources_of(id, None)?);
     Ok(project)
+}
+
+/// The kept project, if any, that work asked of a job would touch (#282): a passage or region
+/// asked from its review (of `source_id` alone, when named) or its sample's next step. The
+/// interface then offers only engines on this computer; the engine refuses any other whatever
+/// is offered.
+#[tauri::command]
+pub async fn job_kept_here(
+    state: State<'_, AppState>,
+    job_id: JobId,
+    source_id: Option<SourceId>,
+) -> CmdResult<Option<KeptProject>> {
+    let engine = state.engine.clone();
+    super::off_thread(move || Ok(engine.job_kept_here(job_id, source_id)?)).await
 }
 
 /// Deletes the project's rows, then, away from the command, the original files Kalamu copied

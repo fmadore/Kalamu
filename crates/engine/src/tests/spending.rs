@@ -2,7 +2,7 @@
 //! it resumes, across a restart too; a cost far past its estimate pauses it until the
 //! researcher says to go on; and every paid call is a line of the ledger, which outlives the job.
 
-use kalamu_core::{JobHold, JobLimits, SpendingKind};
+use kalamu_core::{JobHold, JobLimits, JobSummary, SpendingKind};
 
 use super::*;
 
@@ -32,13 +32,17 @@ fn done(f: &Fixture, job: JobId) -> usize {
     count(&f.store.pieces(job).unwrap_or_default(), PieceStatus::Done)
 }
 
-fn hold(f: &Fixture, job: JobId) -> Option<JobHold> {
+fn listed(f: &Fixture, job: JobId) -> JobSummary {
     f.engine
         .jobs()
         .unwrap_or_default()
         .into_iter()
         .find(|j| j.id == job)
-        .and_then(|j| j.hold)
+        .unwrap_or_else(|| panic!("listed"))
+}
+
+fn hold(f: &Fixture, job: JobId) -> Option<JobHold> {
+    listed(f, job).hold
 }
 
 fn ledger_total(f: &Fixture) -> f64 {
@@ -59,6 +63,10 @@ async fn a_job_paused_at_its_ceiling_loses_nothing_and_resumes_without_paying_tw
     f.engine
         .set_job_ceiling(job.id, Some(2.5 * CALL))
         .unwrap_or_else(|e| panic!("{e}"));
+    // Listed with its ceiling before it is reached, so the job's page can say where it stops.
+    let before = listed(&f, job.id);
+    assert_eq!(before.ceiling_usd, Some(2.5 * CALL));
+    assert_eq!(before.hold, None);
     assert_eq!(f.run(job.id).await, JobStatus::Paused);
 
     // The calls already sent were stored and paid; nothing more was sent.
@@ -92,6 +100,11 @@ async fn a_job_paused_at_its_ceiling_loses_nothing_and_resumes_without_paying_tw
     assert!((ledger_total(&f) - spent).abs() < 1e-12);
     assert_eq!(f.store.spending_entries(None).unwrap_or_default().len(), 6);
     assert_eq!(hold(&f, job.id), None);
+    assert_eq!(
+        listed(&f, job.id).ceiling_usd,
+        None,
+        "none, once taken away"
+    );
 }
 
 /// The ceiling and its hold are in the job database: an app started again shows why the job
@@ -129,6 +142,11 @@ async fn a_ceiling_outlives_a_restart() {
     );
     let listed = engine.jobs().unwrap_or_default();
     assert!(matches!(listed[0].hold, Some(JobHold::Ceiling { .. })));
+    assert_eq!(
+        listed[0].ceiling_usd,
+        Some(CALL / 2.0),
+        "the default it took"
+    );
     let mut events = engine.subscribe();
     engine.start(job.id).unwrap_or_else(|e| panic!("{e}"));
     let status = loop {

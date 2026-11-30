@@ -10,10 +10,15 @@
 
 use std::collections::HashMap;
 
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
 use crate::{Document, DocumentLink, JobId, Project, ProjectId, SourceId};
 
-/// A project kept on this computer, as a refusal names it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// A project kept on this computer, as a refusal names it, and as the interface names it where
+/// it offers only engines on this computer for a job's documents.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
 pub struct KeptProject {
     pub id: ProjectId,
     pub name: String,

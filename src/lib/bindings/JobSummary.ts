@@ -28,6 +28,12 @@ models: Array<string>,
  */
 workflow: string | null, 
 /**
+ * The ceiling it pauses at, in US dollars, over all its runs (#281): the one chosen at
+ * Start, or the default it took at its first start; `None` for none, and for a job not yet
+ * started that was given no ceiling of its own (it takes the default when it starts).
+ */
+ceiling_usd: number | null, 
+/**
  * Why Kalamu paused it itself, while the app that paused it runs; `None` for a job the
  * researcher paused, and for every job the store lists (the engine adds it).
  */

@@ -9,6 +9,8 @@ vi.mock('./tauri.js', () => ({
 	api: {
 		providersToConsent: async () => [],
 		listPresets: async () => [{ id: 'p1', name: 'One' }],
+		jobKeptHere: async (jobId: string) =>
+			jobId === 'kept' ? { id: 'p1', name: 'Entretiens' } : null,
 		diffTexts: async (a: string, b: string) => {
 			calls.diffs.push([a, b]);
 			return [
@@ -78,6 +80,38 @@ describe('the model a review asks', () => {
 		const c = new ModelChoice('text_correction', TEXT, keyed, [null], '');
 		c.loadPresets();
 		await vi.waitFor(() => expect(c.presets).toHaveLength(1));
+	});
+
+	it('offers only engines on this computer for a kept project’s document', async () => {
+		const cloud = { provider: 'anthropic', model: 'claude-sonnet-5-5', preset: 'mine' };
+		const c = new ModelChoice('text_extraction', [IMAGES], keyed, [cloud], '');
+		expect(c.provider).toBe('anthropic');
+		c.loadKept('open', null);
+		await Promise.resolve();
+		expect(c.kept).toBeNull();
+		expect(c.provider).toBe('anthropic');
+
+		c.loadKept('kept', 'source');
+		await vi.waitFor(() => expect(c.kept?.name).toBe('Entretiens'));
+		// The cloud model gives way to one on this computer; only those are offered.
+		expect(c.providers.length).toBeGreaterThan(0);
+		expect(c.providers.every((p) => p.local || p.own?.this_computer)).toBe(true);
+		expect(c.providers.some((p) => p.id === c.provider)).toBe(true);
+		expect(c.local).toBe(true);
+		expect(c.none).toBe(false);
+	});
+
+	it('says so when no engine on this computer does the task', () => {
+		// No engine bundled with Kalamu reads a PDF whole; companies' models do.
+		const c = new ModelChoice('text_extraction', ['application/pdf'], keyed, [null], '');
+		expect(c.none).toBe(false);
+		c.keepTo({ id: 'p1', name: 'Entretiens' });
+		expect(c.providers).toEqual([]);
+		expect(c.none).toBe(true);
+		// Lifted: the choices come back.
+		c.keepTo(null);
+		expect(c.none).toBe(false);
+		expect(c.providers.length).toBeGreaterThan(0);
 	});
 });
 

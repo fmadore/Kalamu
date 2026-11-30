@@ -4,7 +4,9 @@ A checklist for one day on a cloud Mac. The first such day, before 1.6.0, was Ka
 run on real Apple hardware, with the Mac App Store build and the App Store screenshots
 ([decision](decisions/2026-11-02-macos.md)). This is the second: what that day did not write
 down as tried, and everything written since, which CI builds and tests on macOS but no one has
-opened on a Mac. The Windows share is in [windows-test-pass.md](windows-test-pass.md).
+opened on a Mac. [Part G](#part-g-what-1120-added-in-webkit-and-the-sandbox-2-hours) is what
+1.12.0 added that only a Mac can show. The Windows share is in
+[windows-test-pass.md](windows-test-pass.md).
 
 A virtual Mac on a Windows PC is ruled out by Apple's licence (macOS runs only on Apple
 hardware) and would not run the Apple Silicon build anyway; a rented Mac mini is real hardware,
@@ -102,8 +104,8 @@ Today is a test day for Kalamu, a desktop app for researchers (https://github.co
 
 1. Download the two checklists into this folder (the repository is public; do not log in to GitHub on this Mac):
    https://raw.githubusercontent.com/fmadore/Kalamu/main/docs/mac-test-day.md
-   https://raw.githubusercontent.com/fmadore/Kalamu/main/docs/windows-test-pass.md (Part B of the Mac's list sends you to its Parts B, C and G)
-2. Work through mac-test-day.md, Parts A to E, in order. Skip "Before booking", "If Claude runs the day" and "Booking and first connection" except its display and quiet-desktop steps. Part F only if I ask.
+   https://raw.githubusercontent.com/fmadore/Kalamu/main/docs/windows-test-pass.md (Part B of the Mac's list sends you to its Parts B, C and G; its own Part G is what 1.12.0 added)
+2. Work through mac-test-day.md, Parts A to E, in order, then Part G. Skip "Before booking", "If Claude runs the day" and "Booking and first connection" except its display and quiet-desktop steps. Part F only if I ask.
 3. A file copied with scp is not quarantined, so before opening the disk image mark it as a browser would, to test Gatekeeper's first-open question:
    xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" Kalamu_*_aarch64.dmg
 4. Write results.md in this folder after each step, not at the end: the step's letter and number, then passed, failed or not tried. For a failure: what you did, what you expected, what happened, and a screenshot in problems/. For "not tried": why.
@@ -335,6 +337,33 @@ counts as the listing's text.
   ```bash
   sips -s format jpeg ~/kalamu-test-day/screenshots/01-comparison.png --out ~/kalamu-test-day/screenshots/01-comparison.jpg
   ```
+
+## Part G: what 1.12.0 added, in WebKit and the sandbox (2 hours)
+
+What only a Mac can show of [#319](https://github.com/fmadore/Kalamu/pull/319); the rest is
+the Windows pass's Part H, which the same code passes on both systems. The diagnostics file and
+a crash's names are D5 and D6. Each step on the disk image's copy, and the one marked so in the
+TestFlight build too.
+
+- [ ] **G1. Text size in WKWebView** (#287): ⌘ and + four times, ⌘ and − twice, ⌘ and 0.
+  Each change says the size and the layout reflows as on Windows; at 150% in a window 640
+  points wide, New job, a review and Settings hold together. Write down whether the scan is
+  drawn as sharp at 125% as at 100%, and whether the window jumps from 100% at launch.
+- [ ] **G2. Moving the data folder** (#288): **Move the data folder** onto an external disk or
+  a second volume, the restart, everything found after it; then quit, eject the disk, start
+  Kalamu: write down the question it asks before the window. A folder in iCloud Drive warns. In
+  the TestFlight build, Storage says *The Mac App Store’s Kalamu keeps its data in the folder
+  macOS gives it, which it cannot move.*
+- [ ] **G3. A ceiling, after a restart** (#281): a Gemini job with **Stop at (USD)** `0.02`
+  pauses at its ceiling; quit with ⌘Q, open again: still paused with its notice;
+  **Export as a spreadsheet…** in Settings › Spending writes the workbook, which Numbers opens.
+- [ ] **G4. A lost connection and the Mac kept awake** (#284): during a Gemini job,
+  `pmset -g assertions` in Terminal lists Kalamu preventing sleep, and nothing once it ends.
+  Wi-Fi off mid-job: the job pauses as *could not be reached*, and resumes by itself once
+  Wi-Fi is back.
+- [ ] **G5. A library's address in the sandbox** (#286), in the TestFlight build: **Add from a
+  library’s address** with a Gallica manifest, five pages fetched and read with Tesseract. The
+  sandbox lets the requests through, and the pages are in the app's container.
 
 ## Before giving the Mac back (30 minutes)
 

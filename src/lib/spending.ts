@@ -1,7 +1,9 @@
 // Settings › Spending (#281): the ledger's rows gathered by month, and within a month by
-// provider and by project, with what is not priced counted apart; and a ceiling as typed.
+// provider and by project, with what is not priced counted apart; a ceiling as typed, and the
+// one a job's page shows.
 // Pure, so it is tested without the app.
 
+import type { JobSummary } from './bindings/JobSummary.js';
 import type { SpendingRow } from './bindings/SpendingRow.js';
 
 /** What one provider, or one project, cost in a month. */
@@ -104,4 +106,11 @@ export function parseCeiling(typed: string | number | null | undefined): number 
 	const n = typeof typed === 'number' ? typed : Number(typed.trim().replace(',', '.'));
 	if (!Number.isFinite(n) || n <= 0) return null;
 	return Math.max(0.01, Math.round(n * 100) / 100);
+}
+
+/** The ceiling a job's page shows under what it has spent, before the ceiling is reached: the
+ *  job's own, or `null` when it has none or is held by it (the hold's notice says it then). */
+export function ceilingShown(summary: Pick<JobSummary, 'ceiling_usd' | 'hold'>): number | null {
+	if (summary.ceiling_usd == null || summary.hold?.kind === 'ceiling') return null;
+	return summary.ceiling_usd;
 }

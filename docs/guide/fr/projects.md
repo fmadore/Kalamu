@@ -81,6 +81,12 @@ université, sont refusés.
   des projets porte **Sur cet ordinateur seulement**.
 - Nouveau traitement ouvert depuis le projet, **Lesquels parlent de ma question ?**, les
   propositions du dictionnaire et la recherche par le sens ne proposent que des moteurs sur cet
+  ordinateur. La relecture aussi, quand vous demandez à un modèle de corriger un passage ou de
+  relire une zone, et la page d’un échantillon, pour la suite de l’échantillon et **Comparer avec
+  un autre modèle** : elles indiquent « Le projet « … » est gardé sur cet ordinateur : seuls
+  les moteurs sur cet ordinateur sont proposés. », et, quand aucun ne peut le faire, elles le
+  disent au lieu de proposer un modèle. Une chaîne de traitement lancée depuis le projet dont une
+  étape envoie ailleurs ne peut pas y être lancée : modifiez ses étapes pour des moteurs sur cet
   ordinateur.
 - Quoi qu’on choisisse, Kalamu refuse ce qui enverrait ailleurs les documents d’un projet gardé,
   et le dit : un traitement lancé, repris ou relancé, une chaîne de traitement, un passage ou une

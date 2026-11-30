@@ -36,11 +36,12 @@ Pour beaucoup de collections d’imprimés nets, il n’en faut pas plus.
 ## Tenir un budget {#tenir-un-budget}
 
 - **Un plafond par traitement.** **Arrêter à (USD)**, au-dessus de **Lancer** dans Nouveau
-  traitement, est ce que le traitement peut coûter au plus, toutes reprises comprises. Dès que son
-  coût l’atteint, Kalamu n’envoie plus rien et met le traitement en pause : ce qui était déjà
-  envoyé est enregistré et payé, si bien qu’un traitement qui envoie plusieurs pages à la fois
-  peut dépasser son plafond de ces pages, et qu’un lot déjà envoyé en mode moins cher est payé à
-  son retour. La page du traitement indique « Mis en pause par Kalamu » avec ce qu’il a coûté ;
+  traitement, est ce que le traitement peut coûter au plus, toutes reprises comprises. D’ici là,
+  la page du traitement l’indique sous **Dépensé**, par exemple « Se met en pause à 2,00 $US,
+  son plafond ». Dès que son coût l’atteint, Kalamu n’envoie plus rien et met le traitement en
+  pause : ce qui était déjà envoyé est enregistré et payé, si bien qu’un traitement qui envoie
+  plusieurs pages à la fois peut dépasser son plafond de ces pages, et qu’un lot déjà envoyé en
+  mode moins cher est payé à son retour. La page du traitement indique « Mis en pause par Kalamu » avec ce qu’il a coûté ;
   pour continuer, saisissez un montant plus élevé sous **Nouveau plafond (USD)** et cliquez sur
   **Reprendre avec ce plafond**, ou cliquez sur **Reprendre sans plafond**. Le plafond tient même
   si Kalamu est relancé.
