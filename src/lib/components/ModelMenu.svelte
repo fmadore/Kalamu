@@ -205,6 +205,7 @@
 		aria-controls="{id}-list"
 		aria-labelledby="{id}-label {id}-button"
 		popovertarget="{id}-popup"
+		title={chosen ? [nameOf(chosen), providerOf(chosen)].filter(Boolean).join(' · ') : undefined}
 		onkeydown={triggerKeys}
 	>
 		{#if chosen}

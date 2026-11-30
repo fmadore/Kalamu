@@ -142,12 +142,16 @@
 	/>
 	<!-- The label holds the glossary's button, which keeps it from naming the list: each list
 	     is named by its own aria-label. -->
-	<label class="field">
+	<label class="field prompt">
 		<span>{promptLabel}<TermLink term="prompt" /></span>
 		{#if !acceptsPrompt(info)}
 			<select disabled aria-label={promptLabel}><option>{m.newJob.noPrompt}</option></select>
 		{:else}
-			<select bind:value={d.presetId} aria-label={promptLabel}>
+			<select
+				bind:value={d.presetId}
+				aria-label={promptLabel}
+				title={presets.find((p) => p.id === d.presetId)?.name}
+			>
 				{#each presets as p (p.id)}
 					<option value={p.id}>{p.name}</option>
 				{/each}
@@ -156,7 +160,7 @@
 	</label>
 	{#if info?.reasoning}
 		{@const suggested = suggestedReasoning(rule, d)}
-		<label class="field">
+		<label class="field thinking">
 			<span>{m.newJob.reasoning.title}<TermLink term="reasoning" /></span>
 			<!-- Each level once; choosing the suggested one leaves the choice to the engine. -->
 			<select
@@ -343,21 +347,42 @@
 	.small {
 		font-size: var(--type-xs);
 	}
+	/* The fields share the card's width, wrapping below 10rem each; what spans the set-up (its
+	   description, its switches, the second step) takes a line of its own. A grid of auto-fit
+	   columns left the right of a wide card empty (rc1): the items spanning every column kept
+	   the empty columns from collapsing, so three fields sat in three of six. */
 	.setup {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--space-3);
 		/* Top-aligned, so a field with a hint under it keeps its label and control in line. */
-		align-items: start;
-		align-content: start;
+		align-items: flex-start;
+		align-content: flex-start;
 		padding: var(--space-4);
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
 		background: var(--surface-2);
 	}
+	/* Grown from nothing, each at least 10rem: the row is shared by weight, not by what each
+	   name would take, and a field too narrow for 10rem wraps to the next line. */
+	.setup > :global(*) {
+		flex: 1 1 0;
+		min-width: min(10rem, 100%);
+	}
+	/* Shared by what each holds: a provider's name is a word or two, a model's a few with its
+	   tier's mark, a prompt's a phrase, a thinking level a word and "(suggested)". */
+	.setup > :global(.field:has(> [aria-haspopup='listbox'])) {
+		flex-grow: 1.3;
+	}
+	.setup > .prompt {
+		flex-grow: 1.5;
+	}
+	.setup > .thinking {
+		flex-grow: 1.1;
+	}
 	/* In a comparison each column stacks its fields, so every set-up reads top to bottom. */
-	:global(.compare) > .setup {
-		grid-template-columns: minmax(0, 1fr);
+	:global(.compare) > .setup > :global(*) {
+		flex-basis: 100%;
 	}
 	.setup select,
 	.setup input {
@@ -369,6 +394,7 @@
 	.witness,
 	.setup .warning {
 		grid-column: 1 / -1;
+		flex-basis: 100%;
 	}
 	.langs summary {
 		width: fit-content;
@@ -408,6 +434,7 @@
 	/* The transcription's switches, across the set-up and wrapping, never past its edge. */
 	.opts {
 		grid-column: 1 / -1;
+		flex-basis: 100%;
 		flex-wrap: wrap;
 		gap: var(--space-2) var(--space-4);
 		min-height: var(--control-md);
@@ -431,6 +458,7 @@
 	/* The second step, under the first: its own provider and model, side by side. */
 	.merge {
 		grid-column: 1 / -1;
+		flex-basis: 100%;
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
 		gap: var(--space-2) var(--space-3);
@@ -447,6 +475,7 @@
 	/* Across the whole set-up, as the second step of a table of contents is. */
 	.wide {
 		grid-column: 1 / -1;
+		flex-basis: 100%;
 		margin: 0;
 	}
 	.wide textarea {

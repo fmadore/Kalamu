@@ -68,7 +68,11 @@
 {#if by === 'provider'}
 	<label class="field">
 		<span>{m.newJob.provider}</span>
-		<select bind:value={provider} onchange={() => (model = defaultFor(provider))}>
+		<select
+			bind:value={provider}
+			title={providerNameOf(catalog, provider)}
+			onchange={() => (model = defaultFor(provider))}
+		>
 			{#each providers as id (id)}
 				<option value={id} disabled={!hasKey(id)}>{providerNameOf(catalog, id)}</option>
 			{/each}

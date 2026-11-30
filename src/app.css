@@ -105,6 +105,9 @@
 	--text-bright: #171612;
 	--text-body: #1e1d19;
 	--text-secondary: #4d4a42;
+	/* A select's chevron, drawn as the model menu's (Lucide's chevron-down) in the
+	   secondary text's colour: an image cannot read a token, so each theme writes its own. */
+	--select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234d4a42' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 	--text-muted: #615d54;
 	/* Only for decoration that repeats a value spoken elsewhere, such as line numbers. */
 	--text-faint: #938e84;
@@ -201,6 +204,7 @@
 	--text-bright: #f4f2ec;
 	--text-body: #e4e0d8;
 	--text-secondary: #bab5ab;
+	--select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23bab5ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 	--text-muted: #a09a8f;
 	--text-faint: #767168;
 	--modal-scrim: rgba(0, 0, 0, 0.6);
@@ -451,6 +455,21 @@ textarea {
 input::placeholder,
 textarea::placeholder {
 	color: var(--text-muted);
+}
+
+/* A select drawn as the model menu's button is: the same edge, height and padding, its chevron
+   at the right with room before it, so a long choice ends in an ellipsis rather than under the
+   arrow. Forced colours give it back the system's own arrow (below). */
+select {
+	appearance: none;
+	padding-right: calc(var(--space-2) * 2 + 16px);
+	background-image: var(--select-chevron);
+	background-repeat: no-repeat;
+	background-position: right var(--space-2) center;
+	background-size: 16px 16px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	overflow: hidden;
 }
 
 textarea {
@@ -804,6 +823,12 @@ textarea:focus-visible {
    or the words beside it. Components draw their own marks the same way (the differences, the
    legend, progress bars, the speakers' tags, the tier marks). */
 @media (forced-colors: active) {
+	/* A select keeps the system's own arrow, in the theme's colours. */
+	select {
+		appearance: auto;
+		background-image: none;
+		padding-right: var(--space-3);
+	}
 	/* A chip keeps its shape by an edge; its dot is drawn in the text's colour, as the word
 	   beside it says the state. */
 	.chip {

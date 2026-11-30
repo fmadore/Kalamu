@@ -368,14 +368,8 @@
 				onadd={(paths) => files.add(paths)}
 				photos={files.photos}
 				onleaveout={(id) => files.leaveOut(id)}
+				onlibrary={rule.page_documents ? () => (libraryOpen = true) : undefined}
 			/>
-			{#if rule.page_documents}
-				<div class="library-add">
-					<button class="btn sm" title={m.library.openHint} onclick={() => (libraryOpen = true)}>
-						<Icon name="link" size={14} />{m.library.open}
-					</button>
-				</div>
-			{/if}
 			{#if files.oneOffered}
 				<PageOrder
 					bind:grouping={files.grouping}
@@ -506,9 +500,6 @@
 <style>
 	.from-project {
 		margin: var(--space-3) var(--space-5) 0;
-	}
-	.library-add {
-		margin-top: calc(-1 * var(--space-4));
 	}
 	/* The cost column is painted the whole height of the form, its line and its ground, so it
 	   reaches the foot of the page however long the form; the panel stays in view over it. */
