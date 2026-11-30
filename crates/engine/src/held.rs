@@ -54,6 +54,13 @@ impl Engine {
     /// Records the hold of a job whose run just ended as paused, and starts watching for the
     /// moment it can go on, for a hold Kalamu lifts itself.
     pub(crate) fn keep_held(self: &Arc<Self>, id: JobId, hold: JobHold) {
+        // The run has ended: calls sent before the pause are back and paid, so a hold about
+        // spending says what the job cost by then, not when it was paused.
+        let hold = if hold.is_kept() {
+            hold.spent_by_now(self.store.spent(id).ok())
+        } else {
+            hold
+        };
         let watch = StopSignal::default();
         match &hold {
             JobHold::Unreachable { provider } => {

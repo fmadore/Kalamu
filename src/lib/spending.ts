@@ -109,8 +109,13 @@ export function parseCeiling(typed: string | number | null | undefined): number 
 }
 
 /** The ceiling a job's page shows under what it has spent, before the ceiling is reached: the
- *  job's own, or `null` when it has none or is held by it (the hold's notice says it then). */
-export function ceilingShown(summary: Pick<JobSummary, 'ceiling_usd' | 'hold'>): number | null {
+ *  job's own, or `null` when it has none, is held by it (the hold's notice says it then), or
+ *  can no longer run: finished whole or cancelled, it pauses at nothing (rc1's H6). A job
+ *  finished with errors keeps it, as retrying its failures runs under it. */
+export function ceilingShown(
+	summary: Pick<JobSummary, 'ceiling_usd' | 'hold'> & Partial<Pick<JobSummary, 'status'>>
+): number | null {
 	if (summary.ceiling_usd == null || summary.hold?.kind === 'ceiling') return null;
+	if (summary.status === 'completed' || summary.status === 'cancelled') return null;
 	return summary.ceiling_usd;
 }

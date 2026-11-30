@@ -69,5 +69,10 @@ describe('the spending ledger by month', () => {
 		expect(
 			ceilingShown({ ceiling_usd: 2, hold: { kind: 'ceiling', limit_usd: 2, spent_usd: 2.01 } })
 		).toBeNull();
+		// Only while the job can still run: not once it is finished whole or cancelled.
+		expect(ceilingShown({ ceiling_usd: 2, status: 'paused' })).toBe(2);
+		expect(ceilingShown({ ceiling_usd: 2, status: 'completed_with_errors' })).toBe(2);
+		expect(ceilingShown({ ceiling_usd: 2, status: 'completed' })).toBeNull();
+		expect(ceilingShown({ ceiling_usd: 2, status: 'cancelled' })).toBeNull();
 	});
 });

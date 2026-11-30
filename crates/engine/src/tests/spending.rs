@@ -47,7 +47,7 @@ fn hold(f: &Fixture, job: JobId) -> Option<JobHold> {
 
 fn ledger_total(f: &Fixture) -> f64 {
     f.store
-        .spending_entries(None)
+        .spending_entries(None, &[])
         .unwrap_or_default()
         .iter()
         .filter_map(|e| e.cost_usd)
@@ -98,7 +98,13 @@ async fn a_job_paused_at_its_ceiling_loses_nothing_and_resumes_without_paying_tw
     let spent = f.store.spent(job.id).unwrap_or_default();
     assert!((spent - 6.0 * CALL).abs() < 1e-12);
     assert!((ledger_total(&f) - spent).abs() < 1e-12);
-    assert_eq!(f.store.spending_entries(None).unwrap_or_default().len(), 6);
+    assert_eq!(
+        f.store
+            .spending_entries(None, &[])
+            .unwrap_or_default()
+            .len(),
+        6
+    );
     assert_eq!(hold(&f, job.id), None);
     assert_eq!(
         listed(&f, job.id).ceiling_usd,
@@ -222,14 +228,14 @@ async fn a_deleted_jobs_cost_still_counts_in_its_month() {
     f.engine
         .delete_jobs(&[job.id, again.id])
         .unwrap_or_else(|e| panic!("{e}"));
-    let entries = f.store.spending_entries(None).unwrap_or_default();
+    let entries = f.store.spending_entries(None, &[]).unwrap_or_default();
     assert_eq!(entries.len(), 3);
     assert!(entries.iter().all(|e| e.kind == SpendingKind::Piece
         && e.job_name.as_deref() == Some("Test")
         && e.model == "priced-model"));
     let report = f
         .store
-        .spending_report(None)
+        .spending_report(None, &[])
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(report.rows.len(), 1);
     assert_eq!(report.rows[0].month, entries[0].month);
@@ -250,10 +256,107 @@ async fn an_unpriced_model_is_counted_apart() {
     assert_eq!(f.run(job.id).await, JobStatus::Completed);
     let report = f
         .store
-        .spending_report(None)
+        .spending_report(None, &[])
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(report.rows.len(), 1);
     assert_eq!(report.rows[0].unpriced, 2);
     assert_eq!(report.rows[0].priced, 0);
     assert_eq!(report.rows[0].cost_usd, 0.0);
+}
+
+/// Calls already sent when a job reaches its ceiling are paid as they come back, after the
+/// pause: the hold says what the job cost by then, as the facts strip does, so the notice and
+/// the check of a new ceiling never use the cost before them (rc1's H6). A hold an earlier
+/// version kept with the cost at the pause reads the same after a restart.
+#[tokio::test]
+async fn a_ceilings_hold_says_what_the_job_cost_by_now() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    let job = f.new_job(vec![f.pdf("letters.pdf", 6)], &["priced-model"]);
+    f.engine
+        .set_job_ceiling(job.id, Some(2.5 * CALL))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    let spent = f.store.spent(job.id).unwrap_or_default();
+    let held = |f: &Fixture| match hold(f, job.id) {
+        Some(JobHold::Ceiling { spent_usd, .. }) => spent_usd,
+        other => panic!("{other:?}"),
+    };
+    assert!((held(&f) - spent).abs() < 1e-12, "{} {spent}", held(&f));
+
+    // As rc1 kept it: the cost when the check fired, one call before the last came back.
+    let mut limits = f
+        .store
+        .job_limits(job.id)
+        .unwrap_or_default()
+        .unwrap_or_else(|| panic!("terms"));
+    limits.hold = Some(JobHold::Ceiling {
+        limit_usd: 2.5 * CALL,
+        spent_usd: spent - CALL,
+    });
+    f.store
+        .put_job_limits(&limits)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let engine = Engine::new(
+        f.store.clone(),
+        vec![f.fake.clone()],
+        f.engine.catalog(),
+        PromptLibrary::in_memory(),
+        Arc::new(Keys),
+        EngineConfig {
+            base_delay: Duration::from_millis(5),
+            snapshots: f.dir.path().join("snapshots"),
+            ..EngineConfig::default()
+        },
+    );
+    let again = engine
+        .jobs()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|j| j.id == job.id)
+        .and_then(|j| j.hold);
+    assert!(
+        matches!(again, Some(JobHold::Ceiling { spent_usd, .. }) if (spent_usd - spent).abs() < 1e-12),
+        "{again:?}"
+    );
+}
+
+/// A call to an engine inside Kalamu, priced at nothing in the catalogue, is written without a
+/// cost: counted apart in Settings › Spending, never added in as nothing (rc1's H7).
+#[tokio::test]
+async fn an_engine_inside_kalamu_is_written_without_a_cost() {
+    let f = fixture();
+    priced(&f, 0.0, 0.0);
+    let mut catalog = f.engine.catalog();
+    for p in catalog
+        .providers
+        .iter_mut()
+        .filter(|p| p.id.as_str() == "fake")
+    {
+        p.local = true;
+    }
+    if !catalog.providers.iter().any(|p| p.id.as_str() == "fake") {
+        let mut fake = catalog.providers[0].clone();
+        fake.id = ProviderId::new("fake");
+        fake.local = true;
+        catalog.providers.push(fake);
+    }
+    f.engine.set_catalog(catalog);
+    assert!(f.engine.engines_inside().contains(&ProviderId::new("fake")));
+    assert!(
+        !f.engine
+            .engines_inside()
+            .contains(&ProviderId::new("gemini"))
+    );
+
+    let job = f.new_job(vec![f.pdf("letters.pdf", 2)], &["priced-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let entries = f.store.spending_entries(None, &[]).unwrap_or_default();
+    assert_eq!(entries.len(), 2);
+    assert!(entries.iter().all(|e| e.cost_usd.is_none()));
+    let report = f
+        .store
+        .spending_report(None, &[])
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!((report.rows[0].priced, report.rows[0].unpriced), (0, 2));
 }

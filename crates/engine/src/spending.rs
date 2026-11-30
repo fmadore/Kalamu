@@ -175,7 +175,9 @@ impl Engine {
     }
 
     /// Writes a paid call to the ledger: its provider, model, usage and the price applied now.
-    /// A priced call that reported nothing writes no line.
+    /// A priced call that reported nothing writes no line. A call to an engine inside Kalamu
+    /// (a provider the catalogue marks `local`) is written without a cost, counted apart and
+    /// never added in as nothing, whatever its catalogue price of nothing says (rc1's H7).
     pub(crate) fn record_spending(
         &self,
         paid: Paid,
@@ -184,6 +186,11 @@ impl Engine {
         usage: &Usage,
         cost_usd: Option<f64>,
     ) -> Result<(), StoreError> {
+        let cost_usd = if self.inside_kalamu(provider) {
+            None
+        } else {
+            cost_usd
+        };
         let line = SpendingLine {
             at: Timestamp::now(),
             kind: paid.kind,
@@ -199,5 +206,23 @@ impl Engine {
             return Ok(());
         }
         self.store.add_spending(&line)
+    }
+
+    /// Whether `provider` is an engine inside Kalamu, as the catalogue says.
+    fn inside_kalamu(&self, provider: &ProviderId) -> bool {
+        self.current_catalog()
+            .providers
+            .iter()
+            .any(|p| &p.id == provider && p.local)
+    }
+
+    /// The engines inside Kalamu, whose calls Settings › Spending counts as not priced.
+    pub fn engines_inside(&self) -> Vec<ProviderId> {
+        self.current_catalog()
+            .providers
+            .iter()
+            .filter(|p| p.local)
+            .map(|p| p.id.clone())
+            .collect()
     }
 }

@@ -207,16 +207,35 @@ pub(crate) fn add_on(conn: &Connection, line: &SpendingLine) -> Result<(), Store
     Ok(())
 }
 
+/// A line's cost as the report and the export read it: none for a call to an engine inside
+/// Kalamu, whose providers are bound as a JSON list in `?2`, which 1.12.0's first candidate wrote
+/// at its catalogue price of nothing (rc1's H7). Such a call is counted apart, never added in as
+/// nothing; the engine writes it without a cost since.
+const COST: &str = "CASE WHEN cost_usd = 0 AND provider IN (SELECT value FROM json_each(?2))
+     THEN NULL ELSE cost_usd END";
+
+/// The providers read as not priced, as the JSON list [`COST`] takes.
+fn apart_json(apart: &[ProviderId]) -> String {
+    serde_json::to_string(&apart.iter().map(ProviderId::as_str).collect::<Vec<_>>())
+        .unwrap_or_else(|_| "[]".into())
+}
+
 /// The month and the year of a line, in the computer's own time zone.
 const MONTH: &str = "strftime('%Y-%m', at / 1000, 'unixepoch', 'localtime')";
 const YEAR: &str = "strftime('%Y', at / 1000, 'unixepoch', 'localtime')";
 
 impl SqliteStore {
     /// The ledger added up by month, provider, model and project, for one year (in the
-    /// computer's own time zone) or every year, newest month first.
-    pub fn spending_report(&self, year: Option<i32>) -> Result<SpendingReport, StoreError> {
+    /// computer's own time zone) or every year, newest month first. Calls to the providers
+    /// `apart` (the engines inside Kalamu) are counted as not priced.
+    pub fn spending_report(
+        &self,
+        year: Option<i32>,
+        apart: &[ProviderId],
+    ) -> Result<SpendingReport, StoreError> {
         let conn = self.conn();
         let year = year.map(|y| format!("{y:04}"));
+        let apart = apart_json(apart);
         let mut stmt = conn
             .prepare(&format!(
                 "SELECT {MONTH} AS month, provider, model, project_id,
@@ -224,13 +243,15 @@ impl SqliteStore {
                               MAX(project_name)),
                      SUM(cost_usd IS NOT NULL), SUM(cost_usd IS NULL),
                      SUM(input_tokens), SUM(output_tokens), COALESCE(SUM(cost_usd), 0)
-                 FROM spending WHERE ?1 IS NULL OR {YEAR} = ?1
+                 FROM (SELECT at, provider, model, project_id, project_name, input_tokens,
+                           output_tokens, {COST} AS cost_usd FROM spending)
+                 WHERE ?1 IS NULL OR {YEAR} = ?1
                  GROUP BY month, provider, model, project_id
                  ORDER BY month DESC, provider, model, project_id"
             ))
             .map_err(db)?;
         let rows = stmt
-            .query_map([&year], |r| {
+            .query_map(params![year, apart], |r| {
                 Ok(SpendingRow {
                     month: r.get(0)?,
                     provider: ProviderId::new(r.get::<_, String>(1)?),
@@ -276,18 +297,24 @@ impl SqliteStore {
     }
 
     /// The ledger's lines of one year, or of every year, oldest first: what the export writes.
-    pub fn spending_entries(&self, year: Option<i32>) -> Result<Vec<SpendingEntry>, StoreError> {
+    /// Calls to the providers `apart` (the engines inside Kalamu) have no cost.
+    pub fn spending_entries(
+        &self,
+        year: Option<i32>,
+        apart: &[ProviderId],
+    ) -> Result<Vec<SpendingEntry>, StoreError> {
         let conn = self.conn();
         let year = year.map(|y| format!("{y:04}"));
+        let apart = apart_json(apart);
         let mut stmt = conn
             .prepare(&format!(
                 "SELECT at, {MONTH}, kind, provider, model, job_id, job_name, project_id,
                      COALESCE((SELECT name FROM projects WHERE id = project_id), project_name),
-                     input_tokens, output_tokens, audio_seconds, pages, batch, cost_usd
+                     input_tokens, output_tokens, audio_seconds, pages, batch, {COST}
                  FROM spending WHERE ?1 IS NULL OR {YEAR} = ?1 ORDER BY at, id"
             ))
             .map_err(db)?;
-        let rows = stmt.query_map([&year], entry).map_err(db)?;
+        let rows = stmt.query_map(params![year, apart], entry).map_err(db)?;
         let mut out = Vec::new();
         for row in rows {
             let (kind, mut e) = row.map_err(db)?;
