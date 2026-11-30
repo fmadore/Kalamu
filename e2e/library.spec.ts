@@ -1,4 +1,4 @@
-// Add from a library's address (#286), against the sample data's library
+// Add from a digital library (IIIF) (#286), against the sample data's library
 // (src/lib/dev/mockLibrary.ts), in both engines: a refusal said in a sentence that wraps inside
 // the dialog, at the usual size and at 150% from the smallest window, rather than run out of
 // sight; and Stop pressed while the pages are fetched, which ends the fetch with the pages
@@ -15,9 +15,9 @@ async function openDialog(page: Page) {
 	await page.waitForLoadState('networkidle');
 	await page
 		.getByRole('main')
-		.getByRole('button', { name: 'Add from a library’s address' })
+		.getByRole('button', { name: 'Add from a digital library (IIIF)' })
 		.click();
-	return page.getByRole('dialog', { name: 'Add from a library’s address' });
+	return page.getByRole('dialog', { name: 'Add from a digital library (IIIF)' });
 }
 
 /** What scrolls sideways in the dialog, by its tag and class: nothing when everything wraps. A

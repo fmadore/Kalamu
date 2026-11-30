@@ -1,6 +1,6 @@
-//! **Add from a library's address** (#286): a IIIF manifest read, its thumbnails shown, and the
-//! pages chosen fetched into the data folder and made one ordered document. Wiring only: the
-//! reading, the address rule and the polite fetching are `kalamu-iiif`'s, the document the
+//! **Add from a digital library (IIIF)** (#286): a IIIF manifest read, its thumbnails shown,
+//! and the pages chosen fetched into the data folder and made one ordered document. Wiring only:
+//! the reading, the address rule and the polite fetching are `kalamu-iiif`'s, the document the
 //! engine's ([decision](../../../docs/decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)).
 //!
 //! Nothing of the researcher's is sent: only the addresses the manifest gives. The library

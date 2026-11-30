@@ -95,7 +95,7 @@
 	let naming = $state<string | null>(null);
 	/** Times a task was picked, so its diagram plays; opening New job shows it at rest. */
 	let picked = $state(0);
-	/** Add from a library's address is open. */
+	/** Add from a digital library (IIIF) is open. */
 	let libraryOpen = $state(false);
 
 	/** Moves the files set aside to a task that reads them. */

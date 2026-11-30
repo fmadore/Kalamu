@@ -21,7 +21,7 @@ recording) with every transcription, extraction and analysis made of it.
 
 - **Add files** before reading them, or **add jobs** you already ran: nothing is paid again.
   You can also drag a finished job from the sidebar onto a project.
-- **Add from a library’s address** reads a digitised volume from its IIIF manifest, as in
+- **Add from a digital library (IIIF)** reads a digitised volume from its IIIF manifest, as in
   [New job](first-job.md), and adds it as one document. The
   dialog also offers the manifest's description (repository, shelfmark, creator, date, rights
   and the manifest's address), each value saying where in the manifest it came from: untick

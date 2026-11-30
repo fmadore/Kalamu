@@ -2031,10 +2031,10 @@ export const fr: Messages = {
 			'La durée d’une vidéo n’est connue qu’une fois que Gemini l’a lue : le coût s’affiche donc dans Traitements en cours d’exécution.'
 	},
 	library: {
-		open: 'Ajouter depuis l’adresse d’une bibliothèque',
+		open: 'Ajouter depuis une bibliothèque numérique (IIIF)',
 		openHint:
 			'Lire un volume qu’une bibliothèque numérique sert par IIIF, depuis l’adresse de son manifeste, comme un seul document de pages.',
-		title: 'Ajouter depuis l’adresse d’une bibliothèque',
+		title: 'Ajouter depuis une bibliothèque numérique (IIIF)',
 		lede: 'Collez l’adresse d’un manifeste IIIF : le lien qu’une bibliothèque numérique donne pour un volume, souvent près d’un logo IIIF ou sous « IIIF ». Kalamu en liste les pages, puis télécharge celles que vous choisissez.',
 		addressLabel: 'Adresse du manifeste',
 		addressPlaceholder: 'https://…/manifest.json',

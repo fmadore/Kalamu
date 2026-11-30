@@ -23,7 +23,7 @@ order of their names.
 Many libraries and archives (Gallica, the Bodleian, the Internet Archive and others) serve their
 digitised volumes through IIIF. Instead of downloading the pages one by one, look on the
 volume's page for its IIIF manifest, often a link beside the IIIF logo, and copy its address.
-In New job, under the files, choose **Add from a library’s address**, paste it and press
+In New job, under the files, choose **Add from a digital library (IIIF)**, paste it and press
 **Read the address**.
 
 Kalamu then shows the volume's rights, as the library states them, before anything is

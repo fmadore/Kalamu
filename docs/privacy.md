@@ -308,7 +308,7 @@ turned down. The texts sent for proposals are kept with the frozen text below. A
   are written there, and removed once it has answered. What a crash or a forced quit left is
   removed when the app next starts.
 - **Pages fetched from a library** (`libraries`): the page images of a volume the user fetched
-  through **Add from a library's address**, one folder per manifest, with `volume.json`
+  through **Add from a digital library (IIIF)**, one folder per manifest, with `volume.json`
   recording each page's canvas, the address it was fetched from and its fingerprint, so a
   fetch stopped goes on where it was. They stay until the user removes them, and are never
   sent anywhere by this step.
@@ -458,7 +458,7 @@ Besides the provider the user chooses, the app connects to:
   video's title. When the user plays a video in the review, YouTube's privacy-enhanced player
   (`youtube-nocookie.com`) loads inside the app; until then, opening a review contacts no one.
 - **A library's server**, only when the user pastes the address of a IIIF manifest in **Add
-  from a library's address** (New job, or a project) and presses **Read the address**: the app
+  from a digital library (IIIF)** (New job, or a project) and presses **Read the address**: the app
   asks that address for the manifest, then, from the addresses the manifest gives, the
   thumbnails of the pages shown, the image service's description (`info.json`) of the first
   page, and the pages the user chooses to fetch. Nothing of the user's is sent: no file, no

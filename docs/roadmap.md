@@ -758,7 +758,7 @@ workflows) keeps its own order after them.
    - **A digitised volume read from a library's IIIF manifest**
      ([#286](https://github.com/fmadore/Kalamu/issues/286),
      [decision](decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)), a first
-     increment written on 28 November: *Add from a library's address* in New job and in a
+     increment written on 28 November: *Add from a digital library (IIIF)* in New job and in a
      project reads a manifest (Presentation 2 and 3, a collection of volumes), shows its
      rights before anything is fetched, lists the pages with their labels and thumbnails,
      and fetches all or a range into the data folder as one ordered document, a few

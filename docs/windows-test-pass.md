@@ -583,14 +583,14 @@ that update.
   Jobs and the progress bar can be seen. Then Accessibility › Text size at 125%, without a
   contrast theme: write down whether Kalamu's text grows.
 - [ ] **H16. A volume from a library** (#286): New job, **Extract text**, **Add from a
-  library’s address**, a Gallica manuscript's manifest
+  digital library (IIIF)**, a Gallica manuscript's manifest
   (`https://gallica.bnf.fr/iiif/ark:/12148/<ark>/manifest.json`), **Read the address**. The
   rights are shown before anything is fetched; the pages carry their labels (`NP`, `f. 1r`…)
   and thumbnails. Pages 1 to 5, **Fetch 5 pages**: one document in the volume's order, named
   after it. Read it with Tesseract: `provenance.json` names the manifest and each canvas.
 - [ ] **H17. A second library, and a fetch stopped** (#286): the same with a manifest of the
   Bodleian or the Internet Archive, 20 pages, stopped halfway, then fetched again: only the
-  missing pages are asked. From a project's page, **Add from a library’s address** adds the
+  missing pages are asked. From a project's page, **Add from a digital library (IIIF)** adds the
   volume as one of its documents. An `http://` address and `http://localhost/…` are refused in
   a sentence.
 

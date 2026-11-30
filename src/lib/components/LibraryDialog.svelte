@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Add from a library's address (#286): a IIIF manifest's address pasted, read in Rust, its
+	// Add from a digital library (IIIF) (#286): a IIIF manifest's address pasted, read in Rust, its
 	// rights shown before anything is fetched, its pages listed with their labels and
 	// thumbnails, all or a range chosen, then fetched into the data folder. A collection lists
 	// its volumes to choose one. Thumbnails are fetched by Rust as each row comes into view and

@@ -1593,12 +1593,12 @@ export const en = {
 		estimateVideo:
 			'A video’s length is known only once Gemini has read it, so the cost shows in Jobs as it runs.'
 	},
-	/** Add from a library's address (#286): a IIIF manifest read, its pages fetched. */
+	/** Add from a digital library (IIIF) (#286): a IIIF manifest read, its pages fetched. */
 	library: {
-		open: 'Add from a library’s address',
+		open: 'Add from a digital library (IIIF)',
 		openHint:
 			'Read a volume a digital library serves through IIIF, from its manifest’s address, as one document of pages.',
-		title: 'Add from a library’s address',
+		title: 'Add from a digital library (IIIF)',
 		lede: 'Paste the address of a IIIF manifest: the link a digital library gives for a volume, often beside a IIIF logo or under “IIIF”. Kalamu lists its pages, then fetches those you choose.',
 		addressLabel: 'Manifest address',
 		addressPlaceholder: 'https://…/manifest.json',

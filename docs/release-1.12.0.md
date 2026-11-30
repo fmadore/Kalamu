@@ -48,9 +48,9 @@ library's IIIF address. For what 1.11.0 changed, see the
   Ctrl (⌘ on a Mac) with + and − sizes the whole interface from 80 to 150%, and **Settings ›
   General › Text size** gives the text being read in a review a size of its own; both are
   remembered. Windows' contrast themes keep every mark and state visible.
-- **A volume from a library's address** ([#286](https://github.com/fmadore/Kalamu/issues/286),
+- **A volume from a digital library (IIIF)** ([#286](https://github.com/fmadore/Kalamu/issues/286),
   [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)).
-  **Add from a library’s address**, in New job and in a project, reads a library's or an
+  **Add from a digital library (IIIF)**, in New job and in a project, reads a library's or an
   archive's IIIF manifest (Gallica, the Bodleian, the Internet Archive and many others), shows
   its rights before anything is fetched, lists its pages with their labels, and fetches all of
   them or a range as one document in the volume's order. A fetch stopped carries on where it

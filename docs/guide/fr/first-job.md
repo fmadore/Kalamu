@@ -26,8 +26,8 @@ noms.
 Beaucoup de bibliothèques et d’archives (Gallica, la Bodleian, l’Internet Archive et d’autres)
 servent leurs volumes numérisés par IIIF. Plutôt que de télécharger les pages une à une,
 cherchez sur la page du volume son manifeste IIIF, souvent un lien près du logo IIIF, et copiez
-son adresse. Dans Nouveau traitement, sous les fichiers, choisissez **Ajouter depuis l’adresse
-d’une bibliothèque**, collez-la et appuyez sur **Lire l’adresse**.
+son adresse. Dans Nouveau traitement, sous les fichiers, choisissez **Ajouter depuis une bibliothèque
+numérique (IIIF)**, collez-la et appuyez sur **Lire l’adresse**.
 
 Kalamu montre alors les droits du volume, tels que la bibliothèque les énonce, avant tout
 téléchargement : vous restez responsable de l’usage des images dans le respect de ses

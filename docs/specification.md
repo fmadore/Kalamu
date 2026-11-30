@@ -76,7 +76,7 @@ spoken is highlighted and kept in view, and clicking a line plays the video from
 whose owner forbids embedding, or an offline PC, get a card that opens the video on YouTube.
 
 **A volume a library serves through IIIF is read from its manifest's address.** New job (for a
-task that reads documents of pages) and a project offer **Add from a library's address**: the
+task that reads documents of pages) and a project offer **Add from a digital library (IIIF)**: the
 researcher pastes a IIIF manifest's address (Presentation 2 or 3), and Kalamu lists the
 volume's pages with their labels and thumbnails, or a collection's volumes to choose one. The
 rights the manifest states are shown before anything is fetched, with a sentence saying the
