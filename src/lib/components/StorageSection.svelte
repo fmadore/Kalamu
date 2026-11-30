@@ -10,7 +10,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { forSystem } from '#lib/platform.js';
 	import { app, sayFailure, toast } from '#lib/state.svelte.js';
-	import { api, listenWhileMounted, on, revealInFolder } from '#lib/tauri.js';
+	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 
 	const m = messages();
 	const size = (bytes: number) => m.settings.size(bytes);
@@ -130,7 +130,7 @@
 	{#if report}
 		<div class="row">
 			<span class="path small">{report.folder}</span>
-			<button class="btn sm ghost" onclick={() => report && revealInFolder(report.folder)}>
+			<button class="btn sm ghost" onclick={() => void api.showFolder('data').catch(sayFailure)}>
 				{forSystem(m.storage.show)}
 			</button>
 		</div>

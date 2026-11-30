@@ -75,3 +75,20 @@ test('a job the engine will not resume says why at the foot and keeps the focus'
 	await expect(paused).toBeFocused();
 	await expect(paused).toHaveAccessibleDescription(/No API key is saved/);
 });
+
+test('a refusal at the foot goes once what it depended on changes, as a project’s lock', async ({
+	page
+}) => {
+	await open(page, 'project&resume-fails');
+	const foot = page
+		.getByRole('navigation', { name: 'Jobs' })
+		.getByRole('region', { name: /^To resume/ });
+	await foot.getByRole('button', { name: 'Resume “Rapports de cercle, Dori”' }).click();
+	const said = foot.getByText(/^No API key is saved for this provider/);
+	await expect(said).toBeVisible();
+	// The project's lock changed (here, kept): the refusal no longer says what Resume would do.
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Keep on this computer' }).click();
+	await expect(main.getByRole('button', { name: 'Lift the lock' })).toBeVisible();
+	await expect(said).toHaveCount(0);
+});

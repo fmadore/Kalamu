@@ -146,6 +146,7 @@ pub fn run() {
             commands::database::database_copies,
             commands::database::open_database_copy,
             commands::storage::storage_report,
+            commands::storage::show_folder,
             commands::storage::clear_listening_copies,
             commands::storage::check_data_move,
             commands::storage::move_data_folder,

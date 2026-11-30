@@ -91,6 +91,8 @@ export function storageCommand(cmd: string, a: Record<string, unknown>): unknown
 	switch (cmd) {
 		case 'storage_report':
 			return report();
+		case 'show_folder':
+			return null;
 		case 'clear_listening_copies':
 			return 3_100_000;
 		case 'check_data_move':
