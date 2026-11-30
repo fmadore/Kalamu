@@ -26,8 +26,9 @@ noms.
 Beaucoup de bibliothèques et d’archives (Gallica, la Bodleian, l’Internet Archive et d’autres)
 servent leurs volumes numérisés par IIIF. Plutôt que de télécharger les pages une à une,
 cherchez sur la page du volume son manifeste IIIF, souvent un lien près du logo IIIF, et copiez
-son adresse. Dans Nouveau traitement, sous les fichiers, choisissez **Ajouter depuis une bibliothèque
-numérique (IIIF)**, collez-la et appuyez sur **Lire l’adresse**.
+son adresse. Dans Nouveau traitement, à côté d’**Ajouter des fichiers** et d’**Ajouter un
+dossier**, choisissez **Ajouter depuis une bibliothèque numérique (IIIF)**, collez-la et appuyez
+sur **Lire l’adresse**.
 
 Kalamu montre alors les droits du volume, tels que la bibliothèque les énonce, avant tout
 téléchargement : vous restez responsable de l’usage des images dans le respect de ses
@@ -37,8 +38,10 @@ l’une à l’autre, et appuyez sur **Télécharger** (le bouton dit combien, *
 pages*). Une œuvre en plusieurs volumes montre d’abord ses volumes : choisissez-en un.
 
 Les pages sont téléchargées quelques-unes à la fois, à environ 3 000 pixels sur leur grand
-côté, et gardées dans le dossier de données de Kalamu. **Arrêter** garde ce qui a été
-téléchargé ; télécharger à nouveau le même volume, même après avoir fermé Kalamu, ne demande
+côté, et gardées dans le dossier de données de Kalamu. **Arrêter** ne demande plus aucune
+page : celles déjà demandées se terminent, et les pages téléchargées sont gardées. Rien n’est
+ajouté avant que vous appuyiez sur **Ajouter les 12 pages téléchargées** (le bouton dit
+combien) ; télécharger à nouveau le même volume, même après avoir fermé Kalamu, ne demande
 que les pages qui manquent. Une page que la bibliothèque refuse est listée avec la raison, et
 vous pouvez ajouter les autres ou **Télécharger à nouveau**. Au-delà de 300 pages, le
 téléchargement attend que vous cochiez la confirmation.

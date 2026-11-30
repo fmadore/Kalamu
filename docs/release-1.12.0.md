@@ -25,8 +25,9 @@ library's IIIF address. For what 1.11.0 changed, see the
   **Stop at (USD)**, at Start in New job, pauses a job once its cost reaches it, and the job's
   page shows the ceiling and what is spent so far. A job whose cost runs well past its estimate
   pauses and says why. **Settings › Spending** gives what your work cost by month, provider and
-  project, from a record of every paid call that stays when a job or project is deleted, and
-  exports it as a spreadsheet for a grant's accounts. Spending before this version is counted
+  project, from a record of every paid call that stays when a job or project is deleted, with
+  the engines on this computer counted apart as not priced, and exports it as a spreadsheet for
+  a grant's accounts. Spending before this version is counted
   from the jobs Kalamu still held.
 - **A provider's limits and a lost connection, for the whole job**
   ([#284](https://github.com/fmadore/Kalamu/issues/284),
@@ -53,8 +54,9 @@ library's IIIF address. For what 1.11.0 changed, see the
   **Add from a digital library (IIIF)**, in New job and in a project, reads a library's or an
   archive's IIIF manifest (Gallica, the Bodleian, the Internet Archive and many others), shows
   its rights before anything is fetched, lists its pages with their labels, and fetches all of
-  them or a range as one document in the volume's order. A fetch stopped carries on where it
-  stopped; the manifest and each page are named in provenance.
+  them or a range as one document in the volume's order. **Stop** ends a fetch within the pages
+  already asked, and fetching again carries on where it stopped; the manifest and each page are
+  named in provenance.
 - **A diagnostics file** ([#289](https://github.com/fmadore/Kalamu/issues/289),
   [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-11-28-diagnostics-file.md)).
   **Save a diagnostics file…**, in **Settings › About**, gathers the last week's logs, versions
@@ -108,15 +110,17 @@ it.
 Those of [1.11.0](https://github.com/fmadore/Kalamu/blob/main/docs/release-1.11.0.md#known-limitations)
 still hold. What this version adds:
 
-- **A kept project's documents chosen from elsewhere** (a saved pipeline applied in New job, a
-  workflow started outside the project) are still offered every engine, and refused at Start.
+- **A kept project's documents chosen from elsewhere** (a workflow started outside the
+  project) are still offered every engine, and refused at Start.
 - **A kept project** allows only engines on this computer: a named server of your university's
   cannot yet be allowed for it, and the lock is for a whole project, not a collection or a
   document.
 - **A ceiling** is per job: there is none per month or per provider.
 - **Storage** does not yet check the free space before a preparation, a project file or an
   export, and a moved data folder's old copy is removed by hand.
-- **A library's address** fetches whole pages: a library's regions and ranges are not read.
+- **A digital library (IIIF)**: whole pages are fetched, and a library's regions and ranges
+  are not read. Gallica refused Kalamu's requests during the test pass (it refuses a plain
+  terminal request from the same computer too); why is not yet settled.
 - **Windows' own text size** may not reach Kalamu, if WebView2 does not pass it on; Kalamu's
   own sizes do.
 - **A proxy** that refuses or asks for a password is told apart from a refused key, but no
