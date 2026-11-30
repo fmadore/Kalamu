@@ -40,8 +40,26 @@ forgets the day.
 
 Offering only engines on this computer is done where the project is known: New job opened from
 the project, the screening dialog, the dictionary's proposals, the search by meaning's choice
-of model. Elsewhere (a saved pipeline or workflow, a passage or region asked again from the
-review, a sample's next step) the choices are as before, and the refusal below says why one is not accepted.
+of model. Where work is asked of a job rather than of the project (a passage or region asked
+again from the review, a sample's rest and its comparison), the interface asks the engine which
+kept project the job's documents belong to (`job_kept_here`, below) and offers the same; a
+saved workflow started from a kept project whose steps leave the computer cannot be started
+there. Elsewhere (a saved pipeline applied in New job, a workflow started outside the project)
+the choices are as before, and the refusal below says why one is not accepted.
+
+*Added 30 November, for 1.12.0.* `Engine::job_kept_here(job, source)` answers with the kept
+project (`KeptProject`, now exported to the interface) that work asked of a job would touch, by
+the same reading as the refusals: a source linked to a kept project's document, holding the
+same bytes, or frozen from a result of either, followed back; one source alone when a review's
+request names it, so a job of several documents narrows only for the kept one's. The shell's
+`job_kept_here` command carries it. The passage and region dialogs (through `ModelChoice`),
+the sample's banner and its comparison dialog then offer only engines on this computer, say
+why in one line (*The project “…” is kept on this computer: only engines on this computer are
+offered.*), and say when none can do the work instead of showing an empty choice; the rest of
+the sample is offered only with a set-up that stays. A workflow's set-ups are fixed, so
+*Run this workflow* from a kept project says which project and why, and Start waits, when a
+step would send elsewhere. The engine's refusals are unchanged: this only stops offering what
+they would refuse.
 
 ### Enforced where work is made and started
 
@@ -144,7 +162,8 @@ engine, not of the interface, for the same reason consent is enforced in the she
   container); CI compiles them on Windows and macOS.
 - The button, notice, card mark and the lift's dialog have not been seen in the packaged app on
   either system, nor the choices offered in New job from a kept project.
-- Later: a lock per collection or document; one named server allowed for a kept project; the
-  review's passage and region requests, a saved workflow and a sample's next step offering only
-  engines on this computer for a kept project's documents, as New job does (the engine refuses
-  them now).
+- Later: a lock per collection or document; one named server allowed for a kept project; a
+  saved pipeline applied in New job, and a workflow started outside a kept project, offering
+  only engines on this computer (the engine refuses them). The review's requests, a sample's
+  next steps and a workflow started from a kept project were done on 30 November (above); their
+  dialogs have not been seen in the packaged app.

@@ -684,9 +684,10 @@ workflows) keeps its own order after them.
      the dictionary's proposals, a passage or region read again, the search by meaning,
      screening, a sample, resume and retry), the project's files recognised by their content
      too; the lock recorded in `provenance.json` and in a saved project file; lifting it
-     asks first. Left: the review's passage and region dialogs, a saved workflow started from
-     a project and a sample's next steps still offer every engine before the refusal; a lock
-     per collection or document; one named server allowed. Before pseudonymisation
+     asks first. The review's passage and region dialogs and a sample's next steps offer only
+     engines on this computer for a kept project's documents, saying when none can do the
+     work, and a saved workflow started from a kept project whose steps leave it cannot be
+     started there. Left: a lock per collection or document; one named server allowed. Before pseudonymisation
      ([#214](https://github.com/fmadore/Kalamu/issues/214)), which it complements.
    - **A provider's limits and a lost connection, for the whole job**
      ([#284](https://github.com/fmadore/Kalamu/issues/284),
@@ -734,8 +735,8 @@ workflows) keeps its own order after them.
      an optional ceiling per job at Start with a default in Settings, which pauses the job
      and outlives a restart; and a pause when a job's cost passes its estimate by half again
      and at least $0.10. A batch already sent is paid when it comes back, even past the
-     ceiling. Left: the ceiling shown on a job's page before it is reached, a ceiling per
-     month or per provider. To try: a real priced job paused and resumed, the update of a
+     ceiling. A job's page shows its ceiling under what it has spent until the ceiling is
+     reached. Left: a ceiling per month or per provider. To try: a real priced job paused and resumed, the update of a
      large real database. The job database's layout changes (migration 28, after 27 for a
      kept project): the next release adds its database to the fixtures.
    - **Storage** ([#288](https://github.com/fmadore/Kalamu/issues/288),

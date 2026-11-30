@@ -396,7 +396,8 @@ once, not in a batch, since a batch's answers are not checked line by line.
   filled with the default from Settings › Spending, empty for none; a job started any other way
   (a workflow's steps, the rest of a sample) takes the default. Once the job's cost over all its
   runs reaches it, nothing more is sent nor opened: the job pauses as a pause does, the calls
-  already sent stored and paid, a batch already sent paid when it comes back. Its page says why
+  already sent stored and paid, a batch already sent paid when it comes back. Until then the
+  job's page shows the ceiling under what it has spent; once it is reached, the page says why
   and resumes it with a higher ceiling or none. A job whose cost passes its estimate by half as
   much again, and at least ten cents more, pauses too, and Resume lets it go on without pausing
   for it again (on by default, in Settings › Spending). The ceiling, the estimate and why the job
@@ -1050,8 +1051,11 @@ analysed, compared. A **project** keeps it together
   by engines on this computer: Tesseract, Whisper, the vision and language models Kalamu
   downloads, and a server of the researcher's own at an address on this computer. A company's
   service and a server elsewhere on the network, a university's included, are refused. New job
-  opened from the project, the screening dialog, the dictionary's proposals and the search by
-  meaning offer nothing else; whatever is offered, the engine and the shell refuse, in a
+  opened from the project, the screening dialog, the dictionary's proposals, the search by
+  meaning, a passage or region asked from the review and a sample's next steps offer nothing
+  else (saying so, and saying when no engine on this computer can do the work), and a saved
+  workflow started from the project whose steps leave the computer cannot be started there;
+  whatever is offered, the engine and the shell refuse, in a
   sentence naming the project and the provider, every job created, started, resumed or retried,
   every workflow run started or step approved, every dictionary proposal, passage or region
   asked, every preparation or question of the search by meaning, and every sample's next step
