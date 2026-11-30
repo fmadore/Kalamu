@@ -1848,6 +1848,8 @@ export const en = {
 		models: 'Models',
 		pieces: 'Pieces',
 		cost: 'Spent',
+		/** Under what a job has spent, while it has a ceiling not yet reached (#281). */
+		ceilingAhead: (limit: string) => `Pauses at ${limit}, its ceiling`,
 		interruptedNotice:
 			'This job stopped before it finished, when the app closed or a key stopped working. Finished pieces are saved: resuming continues where it left off, and nothing is sent or paid for twice.',
 		pausedNotice: 'Paused. Resume to continue where it left off.',

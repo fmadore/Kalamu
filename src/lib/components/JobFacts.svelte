@@ -1,13 +1,15 @@
 <script lang="ts">
 	import TermLink from './TermLink.svelte';
 	// A job's facts as one strip, cells divided by hairlines: its task, progress, models, pace,
-	// cost and date, and under them, across the strip, the error rates where pages were reviewed.
+	// cost (with the ceiling it pauses at) and date, and under them, across the strip, the error
+	// rates where pages were reviewed.
 	import { siglum } from '#lib/apparatus.js';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { JobScores } from '#lib/bindings/JobScores.js';
 	import type { JobSummary } from '#lib/bindings/JobSummary.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { describeScore } from '#lib/scores.js';
+	import { ceilingShown } from '#lib/spending.js';
 
 	let {
 		job,
@@ -26,6 +28,8 @@
 
 	/** Each set-up's score over the whole job, in a sentence, where pages were reviewed. */
 	const totals = $derived(scores ? scores.total.map((s) => describeScore(s, job.task, m)) : []);
+	/** The ceiling the job pauses at, while it has one not yet reached (#281). */
+	const ceiling = $derived(ceilingShown(summary));
 </script>
 
 <dl class="facts">
@@ -78,10 +82,13 @@
 			<dd>{m.jobs.paceName.economy}</dd>
 		</div>
 	{/if}
-	{#if spent > 0}
+	{#if spent > 0 || ceiling !== null}
 		<div>
 			<dt>{m.jobs.cost}</dt>
 			<dd class="mono">{formatUsd(spent)}</dd>
+			{#if ceiling !== null}
+				<dd class="note">{m.jobs.ceilingAhead(formatUsd(ceiling))}</dd>
+			{/if}
 		</div>
 	{/if}
 	<div>
@@ -150,6 +157,12 @@
 		gap: var(--space-2);
 	}
 	.scores > .note {
+		font-size: var(--type-xs);
+		font-weight: 400;
+		color: var(--text-muted);
+	}
+	/* The ceiling ahead, quiet under the figure. */
+	dd.note {
 		font-size: var(--type-xs);
 		font-weight: 400;
 		color: var(--text-muted);

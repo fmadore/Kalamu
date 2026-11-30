@@ -155,6 +155,40 @@ fn a_jobs_terms_and_its_kept_hold_are_read_back() -> Result<(), StoreError> {
     Ok(())
 }
 
+/// The job list carries each job's ceiling from its terms, so the job's page can say where it
+/// stops before it is reached (#281).
+#[test]
+fn the_job_list_carries_each_jobs_ceiling() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let capped = job();
+    let free = job();
+    store.create_job(&capped)?;
+    store.create_job(&free)?;
+    let ceiling = |id: JobId| -> Result<Option<f64>, StoreError> {
+        Ok(store
+            .list_jobs()?
+            .into_iter()
+            .find(|j| j.id == id)
+            .and_then(|j| j.ceiling_usd))
+    };
+    // No terms yet: none.
+    assert_eq!(ceiling(capped.id)?, None);
+    store.put_job_limits(&JobLimits {
+        job: capped.id,
+        ceiling_usd: Some(2.0),
+        ..JobLimits::default()
+    })?;
+    store.put_job_limits(&JobLimits {
+        job: free.id,
+        estimate_usd: Some(0.5),
+        estimated: true,
+        ..JobLimits::default()
+    })?;
+    assert_eq!(ceiling(capped.id)?, Some(2.0));
+    assert_eq!(ceiling(free.id)?, None);
+    Ok(())
+}
+
 #[test]
 fn the_search_by_meaning_writes_what_it_adds() -> Result<(), StoreError> {
     let store = SqliteStore::in_memory()?;

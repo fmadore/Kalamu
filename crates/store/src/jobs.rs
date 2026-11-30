@@ -71,7 +71,8 @@ pub(crate) const LIST_JOBS: &str = "SELECT j.data, j.status, j.updated_at,
         (SELECT json_extract(w.data, '$.workflow_name')
          FROM run_steps s JOIN runs w ON w.id = s.run_id
          WHERE s.job_id = j.id LIMIT 1),
-        GROUP_CONCAT(DISTINCT p.source_id)
+        GROUP_CONCAT(DISTINCT p.source_id),
+        (SELECT l.ceiling_usd FROM job_limits l WHERE l.job_id = j.id)
     FROM jobs j LEFT JOIN pieces p ON p.job_id = j.id
     LEFT JOIN results r INDEXED BY results_costs ON r.cache_key = p.cache_key
     GROUP BY j.id
@@ -105,6 +106,7 @@ pub(crate) fn list_jobs(store: &SqliteStore) -> Result<Vec<JobSummary>, StoreErr
                 row.get::<_, Option<f64>>(8)?,
                 row.get::<_, Option<String>>(9)?,
                 row.get::<_, Option<String>>(10)?,
+                row.get::<_, Option<f64>>(11)?,
             ))
         })
         .map_err(db)?;
@@ -122,6 +124,7 @@ pub(crate) fn list_jobs(store: &SqliteStore) -> Result<Vec<JobSummary>, StoreErr
             refused,
             workflow,
             opened,
+            ceiling,
         ) = row.map_err(db)?;
         // What its results cost, and the answers billed but refused.
         let cost = match (kept, refused) {
@@ -159,6 +162,7 @@ pub(crate) fn list_jobs(store: &SqliteStore) -> Result<Vec<JobSummary>, StoreErr
             pieces_failed: failed,
             pieces_truncated: truncated,
             cost_usd: cost,
+            ceiling_usd: ceiling,
             hold: None,
         });
     }

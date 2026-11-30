@@ -22,6 +22,7 @@ function job(id: string, options: Partial<JobSummary> = {}): JobSummary {
 		cost_usd: null,
 		models: ['gemini-3.8-flash'],
 		workflow: null,
+		ceiling_usd: null,
 		...options
 	};
 }

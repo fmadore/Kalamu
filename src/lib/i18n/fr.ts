@@ -2288,6 +2288,7 @@ export const fr: Messages = {
 		models: 'Modèles',
 		pieces: 'Segments',
 		cost: 'Dépensé',
+		ceilingAhead: (limit: string) => `Se met en pause à ${limit}, son plafond`,
 		interruptedNotice:
 			'Ce traitement s’est arrêté avant la fin, à la fermeture de l’application ou parce qu’une clé a cessé de fonctionner. Les segments terminés sont enregistrés : la reprise continue là où il s’était arrêté, et rien n’est envoyé ni payé deux fois.',
 		pausedNotice: 'En pause. Reprenez pour continuer là où il s’était arrêté.',
