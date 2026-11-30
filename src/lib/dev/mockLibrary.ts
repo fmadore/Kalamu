@@ -1,6 +1,8 @@
 // The sample data's library (#286): an address with `collection` in it reads as a work in two
 // volumes, any other https address as a register of six pages, each thumbnail the sample scan.
-// Fetching answers at once with the pages chosen, made one document as the engine would.
+// Fetching answers after a moment with the pages chosen, made one document as the engine would;
+// Stop meanwhile answers at once with the first page only, stopped. An address with `refused`
+// in it is refused as a library refuses, one on `localhost` as Kalamu refuses this computer.
 // No request leaves the browser.
 
 import type { ImageDocument } from '../bindings/ImageDocument.js';
@@ -69,6 +71,9 @@ function read(address: string): LibraryRead {
 	if (!address.trim().startsWith('https://') && !address.trim().startsWith('http://')) {
 		throw { id: 'library.address_scheme' };
 	}
+	// As Rust gives them: the sentence's id, and at most a short technical detail.
+	if (address.includes('localhost')) throw { id: 'library.address_local' };
+	if (address.includes('refused')) throw { id: 'library.refused', detail: 'HTTP 403' };
 	if (address.includes('collection')) {
 		return {
 			kind: 'collection',
@@ -145,6 +150,9 @@ function fetched(address: string, pages: number[], name: string): LibraryFetched
 	return { document, files, failed: [], stopped: false };
 }
 
+/** Stops the fetch under way, answering it with what was fetched so far. */
+let stopping: (() => void) | null = null;
+
 export function libraryCommand(cmd: string, a: Record<string, unknown>): unknown {
 	switch (cmd) {
 		case 'read_library_address':
@@ -159,17 +167,34 @@ export function libraryCommand(cmd: string, a: Record<string, unknown>): unknown
 			);
 		case 'library_thumbnail':
 			return SAMPLE_SCAN;
-		case 'fetch_library_pages':
-			return new Promise((resolve) =>
-				setTimeout(
-					() =>
-						resolve(
-							fetched(String(a.address ?? ''), (a.pages as number[]) ?? [], String(a.name ?? ''))
-						),
-					400
-				)
+		case 'fetch_library_pages': {
+			const all = fetched(
+				String(a.address ?? ''),
+				(a.pages as number[]) ?? [],
+				String(a.name ?? '')
 			);
+			return new Promise((resolve) => {
+				const done = setTimeout(() => {
+					stopping = null;
+					resolve(all);
+				}, 1500);
+				stopping = () => {
+					clearTimeout(done);
+					stopping = null;
+					const document = all.document && {
+						...all.document,
+						source: {
+							...all.document.source,
+							page_count: 1,
+							pages: all.document.source.pages?.slice(0, 1)
+						}
+					};
+					resolve({ ...all, document, files: all.files.slice(0, 1), stopped: true });
+				};
+			});
+		}
 		case 'stop_library_fetch':
+			stopping?.();
 			return null;
 		default:
 			return undefined;

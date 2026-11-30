@@ -1638,6 +1638,7 @@ export const en = {
 		fetch: (n: number) => (n === 1 ? 'Fetch 1 page' : `Fetch ${n} pages`),
 		fetching: (done: number, total: number) => `Fetching pages: ${done} of ${total}`,
 		stop: 'Stop',
+		stopping: 'Stopping: the pages already asked for are finishing.',
 		stopped:
 			'Stopped. The pages already fetched are kept: fetch again to go on from where it stopped.',
 		failed: (n: number) =>

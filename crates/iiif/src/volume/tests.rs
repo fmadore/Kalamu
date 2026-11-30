@@ -210,6 +210,57 @@ async fn a_page_changed_on_disk_is_fetched_again_and_a_stop_asks_nothing_more() 
 }
 
 #[tokio::test]
+async fn a_stop_during_the_fetch_asks_no_page_waiting_its_turn_and_a_second_fetch_goes_on() {
+    // Every page waits for its turn among the few at a time from the start: a stop raised once
+    // the first page is in must keep the others from being asked, not only those not yet
+    // started.
+    const PAGES: u32 = 12;
+    let server = MockServer::start().await;
+    let base = server.uri();
+    for n in 1..=PAGES {
+        Mock::given(path(format!("/iiif/p{n}/full/3000,/0/default.jpg")))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_raw(jpeg(n as u8), "image/jpeg")
+                    .set_delay(std::time::Duration::from_millis(150)),
+            )
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+    let library = Library::for_tests();
+    let dir = tempfile::tempdir().unwrap();
+    let v = volume(&base, PAGES);
+    let folder = folder_for(dir.path(), &v.address);
+    let plan = FetchPlan::of(&v, &[], None);
+    let stop = StopSignal::default();
+    let raise = stop.clone();
+    let first = fetch(&library, &plan, &folder, &stop, move |p| {
+        if p.done >= 1 {
+            raise.stop();
+        }
+    })
+    .await
+    .unwrap();
+    assert!(first.stopped);
+    assert!(first.failed.is_empty());
+    // The first page, and at most the others already sent with it.
+    assert!(!first.pages.is_empty());
+    assert!(
+        first.pages.len() <= crate::fetch::AT_ONCE,
+        "{}",
+        first.pages.len()
+    );
+
+    // Fetched again: what was kept is not asked again (each page is asked once in all).
+    let second = fetch(&library, &plan, &folder, &StopSignal::default(), |_| {})
+        .await
+        .unwrap();
+    assert!(!second.stopped);
+    assert_eq!(second.pages.len(), PAGES as usize);
+}
+
+#[tokio::test]
 async fn a_size_refused_falls_back_to_the_whole_image_and_what_is_no_image_is_refused() {
     let server = MockServer::start().await;
     let base = server.uri();
@@ -250,8 +301,25 @@ async fn a_size_refused_falls_back_to_the_whole_image_and_what_is_no_image_is_re
     assert_eq!(report.failed[0].error, "library.not_an_image");
     assert_eq!(
         report.failed[0].detail.as_deref(),
-        Some("The library answered with something that is not an image (text/html)")
+        Some("text/html"),
+        "only the technical part, the sentence being the interface's"
     );
+}
+
+#[test]
+fn an_errors_detail_is_its_technical_part_only() {
+    assert_eq!(
+        IiifError::Refused(403).detail().as_deref(),
+        Some("HTTP 403")
+    );
+    assert_eq!(
+        IiifError::NotFound(410).detail().as_deref(),
+        Some("HTTP 410")
+    );
+    assert_eq!(IiifError::TooLarge(40).detail().as_deref(), Some("40 MB"));
+    assert_eq!(IiifError::AddressLocal.detail(), None);
+    assert_eq!(IiifError::Busy.detail(), None);
+    assert_eq!(IiifError::NotAnImage(String::new()).detail(), None);
 }
 
 #[test]

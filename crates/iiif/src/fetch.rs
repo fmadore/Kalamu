@@ -10,6 +10,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
+use kalamu_core::StopSignal;
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use reqwest::header::{CONTENT_TYPE, RETRY_AFTER};
 use reqwest::{Client, StatusCode, redirect};
@@ -139,11 +140,28 @@ impl Library {
     /// The body at `url`, at most `limit` bytes, waiting when the server asks and trying again
     /// when it fails for a moment.
     pub async fn get(&self, url: &Url, limit: u64) -> Result<Fetched, IiifError> {
+        self.get_unless_stopped(url, limit, &StopSignal::default())
+            .await
+    }
+
+    /// [`Library::get`], given up once `stop` is raised: while waiting for its turn among the
+    /// few requests at a time, and while waiting as the server asked. A request already sent
+    /// finishes. A volume's pages all wait for their turn at once, so a stop that was looked at
+    /// only before the wait would let every page through (rc1's Stop, which did nothing).
+    pub async fn get_unless_stopped(
+        &self,
+        url: &Url,
+        limit: u64,
+        stop: &StopSignal,
+    ) -> Result<Fetched, IiifError> {
         let mut pause = Duration::from_secs(2);
         let mut last = IiifError::Busy;
         for attempt in 1..=TRIES {
             let wait = {
                 let _turn = self.gate.acquire().await.map_err(|_| IiifError::Stopped)?;
+                if stop.is_stopped() {
+                    return Err(IiifError::Stopped);
+                }
                 match self.once(url, limit).await {
                     Ok(fetched) => return Ok(fetched),
                     Err(Attempt::Final(e)) => return Err(e),
@@ -168,7 +186,14 @@ impl Library {
                 return Err(IiifError::Busy);
             }
             tracing::info!(url = %url, ?wait, "the library asked to wait");
-            tokio::time::sleep(wait).await;
+            let until = tokio::time::Instant::now() + wait;
+            while tokio::time::Instant::now() < until {
+                if stop.is_stopped() {
+                    return Err(IiifError::Stopped);
+                }
+                let left = until - tokio::time::Instant::now();
+                tokio::time::sleep(left.min(Duration::from_millis(200))).await;
+            }
         }
         Err(last)
     }

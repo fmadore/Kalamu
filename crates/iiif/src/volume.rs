@@ -277,7 +277,7 @@ pub async fn fetch(
                 index: page.index,
                 label: page.label.clone(),
                 error: e.code().to_string(),
-                detail: Some(e.to_string()),
+                detail: e.detail(),
             }),
         }
     }
@@ -312,7 +312,7 @@ async fn one_page(
     if stop.is_stopped() {
         return Err(IiifError::Stopped);
     }
-    let (address, fetched) = match ask(library, &page.asked.url).await {
+    let (address, fetched) = match ask(library, &page.asked.url, stop).await {
         Ok(fetched) => (page.asked.url.clone(), fetched),
         // A size the server refused: the whole image, once.
         Err(IiifError::Failed(_) | IiifError::NotFound(_) | IiifError::NotAnImage(_))
@@ -322,7 +322,7 @@ async fn one_page(
                 return Err(IiifError::Stopped);
             }
             let fallback = page.asked.fallback.clone().unwrap_or_default();
-            let fetched = ask(library, &fallback).await?;
+            let fetched = ask(library, &fallback, stop).await?;
             (fallback, fetched)
         }
         Err(e) => return Err(e),
@@ -361,10 +361,14 @@ async fn one_page(
 }
 
 /// An image at `address`, with the extension its bytes call for; refused when it is no image
-/// Kalamu reads.
-async fn ask(library: &Library, address: &str) -> Result<(Vec<u8>, &'static str), IiifError> {
+/// Kalamu reads. Given up once `stop` is raised while it waits for its turn.
+async fn ask(
+    library: &Library,
+    address: &str,
+    stop: &StopSignal,
+) -> Result<(Vec<u8>, &'static str), IiifError> {
     let url = library.address(address)?;
-    let fetched = library.get(&url, PAGE_BYTES).await?;
+    let fetched = library.get_unless_stopped(&url, PAGE_BYTES, stop).await?;
     match extension(&fetched.bytes) {
         Some(ext) => Ok((fetched.bytes, ext)),
         None => Err(IiifError::NotAnImage(

@@ -2075,6 +2075,7 @@ export const fr: Messages = {
 		fetch: (n: number) => (n === 1 ? 'Télécharger 1 page' : `Télécharger ${n} pages`),
 		fetching: (done: number, total: number) => `Téléchargement des pages : ${done} sur ${total}`,
 		stop: 'Arrêter',
+		stopping: 'Arrêt en cours : les pages déjà demandées se terminent.',
 		stopped:
 			'Arrêté. Les pages déjà téléchargées sont gardées : téléchargez à nouveau pour reprendre là où cela s’est arrêté.',
 		failed: (n: number) =>

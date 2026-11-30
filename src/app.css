@@ -602,6 +602,14 @@ textarea:focus-visible {
 	white-space: nowrap;
 }
 
+/* A chip that says what went wrong holds a sentence: it wraps within its place rather than run
+   out of sight and give a dialog a sideways scrollbar (a library's refusal, rc1's H16). */
+.chip[role='alert'] {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	max-width: 100%;
+}
+
 .chip.ok,
 .chip.warn,
 .chip.danger,
