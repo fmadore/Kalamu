@@ -13,8 +13,9 @@ library's IIIF address. For what 1.11.0 changed, see the
   [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-11-28-a-project-kept-on-this-computer.md)).
   **Keep on this computer**, on a project's page, locks it to the engines inside Kalamu and to
   a server of your own at a local address: for interviews promised confidentiality, or anything
-  an ethics board asks you to keep. New job, workflows, the review, a sample, the dictionary's
-  proposals and the search by meaning offer only those engines, and Kalamu refuses any other
+  an ethics board asks you to keep. New job and workflows started from the project, the
+  review's requests, a sample's next steps, the dictionary's proposals and the search by meaning
+  offer only those engines, and Kalamu refuses any other
   wherever work is made, even for a copy of one of the project's files under another name or a
   text taken from its results. The lock is written in `provenance.json` and in a saved project
   file, and **Lift the lock** asks first.
@@ -107,6 +108,8 @@ it.
 Those of [1.11.0](https://github.com/fmadore/Kalamu/blob/main/docs/release-1.11.0.md#known-limitations)
 still hold. What this version adds:
 
+- **A kept project's documents chosen from elsewhere** (a saved pipeline applied in New job, a
+  workflow started outside the project) are still offered every engine, and refused at Start.
 - **A kept project** allows only engines on this computer: a named server of your university's
   cannot yet be allowed for it, and the lock is for a whole project, not a collection or a
   document.
