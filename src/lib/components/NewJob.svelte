@@ -115,6 +115,7 @@
 
 	const ready = $derived(
 		sources.length > 0 &&
+			!choices.offCatalog &&
 			choices.languagesReady &&
 			choices.drafts.length > 0 &&
 			choices.drafts.every((d) => d.model && hasKey(d.provider)) &&
@@ -153,13 +154,15 @@
 	/** Why Start is unavailable, when the form cannot say it where the user is looking. */
 	const blocker = $derived(
 		tooLong ??
-			(needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
-				? m.newJob.needFolder
-				: rule.needs_language &&
-					  sources.length > 0 &&
-					  !(choices.languageMode === 'explicit' && choices.languages.length > 0)
-					? m.error['job.no_language']
-					: null)
+			(choices.offCatalog
+				? m.newJob.keptStart
+				: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
+					? m.newJob.needFolder
+					: rule.needs_language &&
+						  sources.length > 0 &&
+						  !(choices.languageMode === 'explicit' && choices.languages.length > 0)
+						? m.error['job.no_language']
+						: null)
 	);
 
 	async function savePipeline() {
@@ -408,6 +411,7 @@
 
 		<SetupList
 			bind:drafts={choices.drafts}
+			{catalog}
 			{task}
 			presets={choices.presets}
 			input={choices.input}

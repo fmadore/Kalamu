@@ -261,6 +261,32 @@ export function newDraft(
 	};
 }
 
+/**
+ * A set-up moved onto the catalogue it may choose from, when it names a provider the catalogue
+ * does not list (a cloud model carried from a saved pipeline or the form last left, in New job
+ * opened from a project kept on this computer, #282): another model, as `newDraft` picks it,
+ * with the set-up's prompt and name kept; the pages' combining model likewise. `null` when the
+ * set-up already stands within it.
+ */
+export function withinCatalog(
+	catalog: Catalog,
+	rule: TaskRules,
+	d: Draft,
+	hasKey: (provider: string) => boolean,
+	used: string[] = [],
+	input?: Needs
+): Draft | null {
+	// No provider at all is no engine chosen: nothing to move, and nothing to move it to.
+	const listed = (provider: string) =>
+		provider === '' || catalog.providers.some((p) => p.id === provider);
+	if (listed(d.provider) && (!d.mergeModel || listed(d.mergeProvider))) return null;
+	if (listed(d.provider)) {
+		return { ...d, mergeProvider: d.provider, mergeModel: mergeDefault(catalog, rule, d.provider) };
+	}
+	const next = newDraft(catalog, rule, d.presetId, hasKey, used, input);
+	return { ...next, label: d.label, vocabulary: d.vocabulary };
+}
+
 export function toRequest(catalog: Catalog, task: Task, d: Draft): SetupRequest {
 	const model = modelInfo(catalog, d);
 	const vocabulary = takesVocabulary(model, task) ? vocabularyOf(d.vocabulary) : '';

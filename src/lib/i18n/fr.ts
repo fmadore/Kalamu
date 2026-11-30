@@ -2020,6 +2020,8 @@ export const fr: Messages = {
 		linkFolder:
 			'Une vidéo n’a pas de dossier à elle : ses transcriptions et ses fichiers de provenance en demandent un.',
 		needFolder: 'Choisissez un dossier pour les résultats avant de lancer le traitement.',
+		keptStart:
+			'Ce projet est gardé sur cet ordinateur : choisissez un moteur sur cet ordinateur pour lancer le traitement.',
 		libraryFolder:
 			'Les pages téléchargées d’une bibliothèque sont gardées dans le dossier de données de Kalamu : leurs résultats demandent un dossier de votre choix.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */

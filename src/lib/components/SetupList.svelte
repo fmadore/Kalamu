@@ -5,6 +5,7 @@
 	import Icon from './Icon.svelte';
 	import ModelsByToggle from './ModelsByToggle.svelte';
 	import SetupCard from './SetupCard.svelte';
+	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -15,12 +16,16 @@
 
 	let {
 		drafts = $bindable(),
+		catalog,
 		task,
 		presets,
 		input,
 		projectNames
 	}: {
 		drafts: Draft[];
+		/** The catalogue the set-ups choose from: from a project kept on this computer, only the
+		 * engines on it (#282). */
+		catalog: Catalog;
 		task: Task;
 		presets: Preset[];
 		/** What every model must read, such as YouTube links; any input of the task when absent. */
@@ -30,7 +35,6 @@
 	} = $props();
 
 	const m = messages();
-	const catalog = $derived(app.catalog!);
 	/** The engine's rules for the task: which models do it. */
 	const rule = $derived(rulesFor(app.rules, task));
 	const providers = $derived(
@@ -75,6 +79,7 @@
 		{#each drafts as _, i (i)}
 			<SetupCard
 				bind:draft={drafts[i]}
+				{catalog}
 				index={i}
 				compare={drafts.length > 1}
 				{task}

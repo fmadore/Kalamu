@@ -1582,6 +1582,9 @@ export const en = {
 		linkFolder:
 			'A video has no folder of its own, so its transcripts and provenance files need one.',
 		needFolder: 'Choose a folder for the results before starting.',
+		/** Said where Start is, off, when a set-up names an engine off a project kept on this
+		 * computer (#282). */
+		keptStart: 'This project is kept on this computer: choose an engine on this computer to start.',
 		libraryFolder:
 			'Pages fetched from a library are kept in Kalamu’s data folder, so their results need a folder of your choice.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */

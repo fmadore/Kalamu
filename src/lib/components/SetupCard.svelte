@@ -7,6 +7,7 @@
 	import Icon from './Icon.svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import { siglum } from '#lib/apparatus.js';
+	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { Task } from '#lib/bindings/Task.js';
@@ -33,20 +34,13 @@
 		vocabularyOf
 	} from '#lib/newJobModels.js';
 	import { languageLabel } from '#lib/languages.js';
-	import {
-		app,
-		go,
-		hasKey,
-		isInstalled,
-		onGraphics,
-		secondsPerPage,
-		toast
-	} from '#lib/state.svelte.js';
+	import { go, hasKey, isInstalled, onGraphics, secondsPerPage, toast } from '#lib/state.svelte.js';
 	import { Action } from '#lib/action.svelte.js';
 	import type { ModelsBy } from '#lib/tiers.js';
 
 	let {
 		draft: d = $bindable(),
+		catalog,
 		index: i,
 		compare,
 		task,
@@ -59,6 +53,9 @@
 		onremove
 	}: {
 		draft: Draft;
+		/** The catalogue it chooses from: from a project kept on this computer, only the engines
+		 * on it (#282). */
+		catalog: Catalog;
 		/** Its place among the set-ups, which names its siglum. */
 		index: number;
 		/** Whether it is one of several set-ups compared. */
@@ -94,7 +91,6 @@
 	const action = new Action({ report: (message) => toast(message, { kind: 'error' }) });
 
 	const m = messages();
-	const catalog = $derived(app.catalog!);
 	/** What the prompt list is called for this task. */
 	const promptLabel = $derived(
 		task === 'analysis'

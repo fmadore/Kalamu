@@ -36,7 +36,8 @@ import {
 	modelInfo,
 	newDraft,
 	providerDefault,
-	readsInput
+	readsInput,
+	withinCatalog
 } from './newJobModels.js';
 import { SAMPLE_PAGES } from './newJobSample.js';
 import { allRecords, readingRule } from './records.js';
@@ -80,7 +81,16 @@ export class JobChoices {
 	formats = $state<ExportFormat[]>([]);
 	destination = $state<OutputDestination>({ kind: 'beside_sources' });
 	/** Opened from a project kept on this computer, only the engines on it are offered. */
-	readonly catalog = $derived(catalogFor(app.catalog!, isKept(app.projects, this.#projectId)));
+	readonly kept = $derived(isKept(app.projects, this.#projectId));
+	readonly catalog = $derived(catalogFor(app.catalog!, this.kept));
+	/** A set-up names an engine the catalogue offered does not list: from a project kept on this
+	 * computer, one off it, which Start refuses and says why. */
+	readonly offCatalog = $derived(
+		this.kept &&
+			this.drafts.some(
+				(d) => d.provider !== '' && !this.catalog.providers.some((p) => p.id === d.provider)
+			)
+	);
 	readonly models = $derived(this.drafts.map((d) => modelInfo(this.catalog, d)));
 	/** Distinct names of the chosen models matching a test, for the notes under a choice. */
 	readonly namesOf = (test: (model: ModelInfo | undefined) => boolean) => [
@@ -137,6 +147,17 @@ export class JobChoices {
 		this.formats = kept?.formats ?? [];
 		this.destination = kept?.destination ?? { kind: 'beside_sources' };
 
+		// From a project kept on this computer, a set-up carried from the form last left or a
+		// saved pipeline that names an engine off it moves to one on it (#282), so the choices
+		// shown are the ones Start accepts.
+		$effect(() => {
+			if (!this.kept) return;
+			this.drafts.forEach((d, i) => {
+				const used = this.drafts.filter((_, j) => j !== i).map((o) => `${o.provider}/${o.model}`);
+				const moved = withinCatalog(this.catalog, this.rule, d, hasKey, used, this.input);
+				if (moved) this.drafts[i] = moved;
+			});
+		});
 		// A set-up chosen before images were added leaves a model that cannot read them for its
 		// provider's default among those that can, rather than leaving Start refused unsaid.
 		$effect(() => {
