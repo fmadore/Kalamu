@@ -243,6 +243,22 @@ impl Engine {
         Ok(self.kept_among(&kept, None, Some(id), &sources))
     }
 
+    /// The kept project files chosen for new work belong to, by the same bytes as one of its
+    /// documents or, for a text frozen from a result, by what that result was read from: New job
+    /// and a workflow's start, given files from anywhere (a folder, an earlier job's results),
+    /// offer only engines on this computer then. Whatever they offer, the checks refuse any
+    /// other. Nothing is read when no project is kept.
+    pub fn sources_kept_here(
+        &self,
+        sources: &[SourceFile],
+    ) -> Result<Option<KeptProject>, EngineError> {
+        let kept = self.kept_here()?;
+        if kept.is_empty() {
+            return Ok(None);
+        }
+        Ok(self.kept_among(&kept, None, None, sources))
+    }
+
     /// The kept project `project` is, when it is: the search by meaning asks before it sends
     /// the project's text or a question to a model off this computer.
     pub fn kept_project(&self, project: ProjectId) -> Result<Option<KeptProject>, StoreError> {

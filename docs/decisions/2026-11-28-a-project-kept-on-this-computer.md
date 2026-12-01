@@ -190,3 +190,20 @@ A refusal said under a job's **Resume** at the sidebar's foot stayed after the l
 are kept), and goes when either changes (`e2e/resume.spec.ts`).
 
 Untried in the packaged app: both, on Windows and on a Mac (H2, H3 and H5 on rc2).
+
+## Added 1 December: files chosen from anywhere
+
+1.12.0's known limitations kept one case: a kept project's documents chosen outside the project
+(added to New job from their folder, or given to a workflow started elsewhere) were offered
+every engine, and refused only at Start. `Engine::sources_kept_here(sources)` now answers, by
+the same reading as the refusals (the same bytes as a kept project's document, or a text frozen
+from a result followed back to what was read), which kept project files chosen for new work
+belong to. A new command, `sources_kept_here`, gives it to the interface, which asks it each
+time the files change while a project is kept (the answer to the last asking wins): New job
+then offers only engines on this computer and says why, naming the project; *Start a run* of a
+workflow given such files says the run cannot start while a step sends elsewhere. With no
+project kept nothing is asked. The engine's refusals are unchanged.
+
+Tests: `crates/engine/src/tests/kept.rs` (by bytes, by a frozen text, none once lifted) and
+`e2e/kept-choices.spec.ts` (New job given the kept project's file, and the same without the
+lock). The shell's command is first compiled by CI; untried in the packaged app.

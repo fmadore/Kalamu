@@ -442,6 +442,10 @@ export const api = {
 	 *  requests and its sample's next step then offer only engines on this computer. */
 	jobKeptHere: (jobId: string, sourceId: string | null = null) =>
 		invoke<KeptProject | null>('job_kept_here', { jobId, sourceId }),
+	/** The kept project files chosen for new work belong to, wherever they were chosen from:
+	 *  New job and a workflow's start then offer only engines on this computer. */
+	sourcesKeptHere: (sources: SourceFile[]) =>
+		invoke<KeptProject | null>('sources_kept_here', { sources }),
 	deleteProject: (id: string) => invoke<void>('delete_project', { id }),
 	projectView: (id: string) => invoke<ProjectView>('project_view', { id }),
 	createCollection: (project: string, name: string) =>

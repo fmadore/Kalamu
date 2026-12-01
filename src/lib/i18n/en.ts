@@ -1591,6 +1591,11 @@ export const en = {
 		/** Said where Start is, off, when a set-up names an engine off a project kept on this
 		 * computer (#282). */
 		keptStart: 'This project is kept on this computer: choose an engine on this computer to start.',
+		keptStartOf: (name: string) =>
+			`These files are documents of “${name}”, a project kept on this computer: choose an engine on this computer to start.`,
+		/** Files chosen from anywhere that are a kept project's documents, or texts read from them. */
+		keptFiles: (name: string) =>
+			`These files are documents of “${name}”, a project kept on this computer, or texts read from them: only engines on this computer are offered.`,
 		libraryFolder:
 			'Pages fetched from a library are kept in Kalamu’s data folder, so their results need a folder of your choice.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */

@@ -169,6 +169,7 @@
     "allow-archive-project",
     "allow-set-project-kept-here",
     "allow-job-kept-here",
+    "allow-sources-kept-here",
     "allow-delete-project",
     "allow-project-view",
     "allow-create-collection",

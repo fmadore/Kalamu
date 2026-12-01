@@ -703,7 +703,10 @@ workflows) keeps its own order after them.
      asks first. The review's passage and region dialogs and a sample's next steps offer only
      engines on this computer for a kept project's documents, saying when none can do the
      work, and a saved workflow started from a kept project whose steps leave it cannot be
-     started there. Left: a lock per collection or document; one named server allowed. Before pseudonymisation
+     started there. Since 1 December, a kept project's files chosen from anywhere (New job
+     given them from their folder, a workflow started elsewhere) are recognised and offered
+     only engines on this computer too. Left: a lock per collection or document; one named
+     server allowed. Before pseudonymisation
      ([#214](https://github.com/fmadore/Kalamu/issues/214)), which it complements.
    - **A provider's limits and a lost connection, for the whole job**
      ([#284](https://github.com/fmadore/Kalamu/issues/284),

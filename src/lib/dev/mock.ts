@@ -193,6 +193,9 @@ export function installMock(): void {
 				);
 				return keptHolding(String(a.jobId), sources);
 			}
+			// Files chosen for new work, by their bytes alone: no job holds them yet.
+			case 'sources_kept_here':
+				return keptHolding('', (a.sources ?? []) as SourceFile[]);
 			case 'app_info':
 				return {
 					version: '0.1.0',

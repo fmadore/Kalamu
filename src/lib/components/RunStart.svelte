@@ -6,6 +6,7 @@
 	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
+	import type { KeptProject } from '#lib/bindings/KeptProject.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { Workflow } from '#lib/bindings/Workflow.js';
 	import { Action } from '#lib/action.svelte.js';
@@ -44,13 +45,31 @@
 	/** Every set-up of the step reads on this computer: an engine inside Kalamu, or a server here. */
 	const offline = (i: number) =>
 		workflow.steps[i].pipeline.setups.every((s) => staysHere(catalog, s.provider));
-	/** Started from a project kept on this computer (#282), whose documents a step would send
-	 * off it: not offered, as the engine would refuse it. */
-	const keptAway = $derived(
-		project !== undefined &&
-			isKept(app.projects, project.id) &&
-			workflow.steps.some((_, i) => !offline(i))
+	/** The kept project the files chosen belong to, wherever they came from (#282). */
+	let keptBy = $state<KeptProject | null>(null);
+	let keptTicket = 0;
+	$effect(() => {
+		const chosen = $state.snapshot(sources) as SourceFile[];
+		void app.projects.map((p) => p.project.kept_here);
+		const ticket = ++keptTicket;
+		if (chosen.length === 0 || !app.projects.some((p) => p.project.kept_here != null)) {
+			keptBy = null;
+			return;
+		}
+		api
+			.sourcesKeptHere(chosen)
+			.then((found) => {
+				if (ticket === keptTicket) keptBy = found;
+			})
+			.catch(() => undefined);
+	});
+	/** The kept project the run would touch: the one it was started from, or the files'. */
+	const keptProject = $derived(
+		project !== undefined && isKept(app.projects, project.id) ? project : keptBy
 	);
+	/** Started from a project kept on this computer, or given its files (#282), whose documents
+	 * a step would send off it: not offered, as the engine would refuse it. */
+	const keptAway = $derived(keptProject !== null && workflow.steps.some((_, i) => !offline(i)));
 	/** A step on this PC whose text a later step sends to a cloud provider. */
 	const leaves = $derived(
 		workflow.steps.some((s, i) => s.input.kind === 'step' && offline(s.input.step) && !offline(i))
@@ -177,9 +196,9 @@
 				</li>
 			{/each}
 		</ol>
-		{#if keptAway && project}
+		{#if keptAway && keptProject}
 			<p class="notice" role="status">
-				<Icon name="lock" size={14} />{m.projects.keptSteps(project.name)}
+				<Icon name="lock" size={14} />{m.projects.keptSteps(keptProject.name)}
 			</p>
 		{:else if leaves}<p class="notice">{w.cloudAfterOffline}</p>{/if}
 

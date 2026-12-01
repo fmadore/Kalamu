@@ -280,6 +280,7 @@ pub fn run() {
             commands::projects::archive_project,
             commands::projects::set_project_kept_here,
             commands::projects::job_kept_here,
+            commands::projects::sources_kept_here,
             commands::projects::delete_project,
             commands::projects::project_view,
             commands::projects::create_collection,

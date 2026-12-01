@@ -155,7 +155,9 @@
 	const blocker = $derived(
 		tooLong ??
 			(choices.offCatalog
-				? m.newJob.keptStart
+				? choices.keptBy && !from.project
+					? m.newJob.keptStartOf(choices.keptBy.name)
+					: m.newJob.keptStart
 				: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
 					? m.newJob.needFolder
 					: sources.length > 0
@@ -322,6 +324,11 @@
 	{#if isKept(app.projects, from.project.id)}
 		<p class="notice from-project"><Icon name="lock" size={14} />{m.projects.keptChoices}</p>
 	{/if}
+{/if}
+{#if choices.keptBy && !(from.project && isKept(app.projects, from.project.id))}
+	<p class="notice from-project" role="status">
+		<Icon name="lock" size={14} />{m.newJob.keptFiles(choices.keptBy.name)}
+	</p>
 {/if}
 
 <div class="layout">

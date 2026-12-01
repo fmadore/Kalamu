@@ -5,12 +5,14 @@
 
 import { untrack } from 'svelte';
 import type { ExportFormat } from './bindings/ExportFormat.js';
+import type { KeptProject } from './bindings/KeptProject.js';
 import type { LineBreaks } from './bindings/LineBreaks.js';
 import type { ModelInfo } from './bindings/ModelInfo.js';
 import type { OutputDestination } from './bindings/OutputDestination.js';
 import type { Pace } from './bindings/Pace.js';
 import type { Pipeline } from './bindings/Pipeline.js';
 import type { Preset } from './bindings/Preset.js';
+import type { SourceFile } from './bindings/SourceFile.js';
 import { messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
 import { languageBlocker, takesLanguage } from './languages.js';
@@ -80,8 +82,13 @@ export class JobChoices {
 	togetherPages = $state(4);
 	formats = $state<ExportFormat[]>([]);
 	destination = $state<OutputDestination>({ kind: 'beside_sources' });
-	/** Opened from a project kept on this computer, only the engines on it are offered. */
-	readonly kept = $derived(isKept(app.projects, this.#projectId));
+	/** The kept project the files belong to, wherever they were chosen from (#282): by their
+	 * bytes, or the text frozen from them; asked of the engine each time the files change. */
+	keptBy = $state<KeptProject | null>(null);
+	#keptTicket = 0;
+	/** Opened from a project kept on this computer, or given a kept project's files, only the
+	 * engines on it are offered. */
+	readonly kept = $derived(isKept(app.projects, this.#projectId) || this.keptBy !== null);
 	readonly catalog = $derived(catalogFor(app.catalog!, this.kept));
 	/** A set-up names an engine the catalogue offered does not list: from a project kept on this
 	 * computer, one off it, which Start refuses and says why. */
@@ -150,6 +157,23 @@ export class JobChoices {
 		this.formats = kept?.formats ?? [];
 		this.destination = kept?.destination ?? { kind: 'beside_sources' };
 
+		// Which kept project the files are, read again as they change and as projects are kept
+		// or lifted; the answer to the last asking wins.
+		$effect(() => {
+			const sources = $state.snapshot(files.sources) as SourceFile[];
+			void app.projects.map((p) => p.project.kept_here);
+			const ticket = ++this.#keptTicket;
+			if (sources.length === 0 || !app.projects.some((p) => p.project.kept_here != null)) {
+				this.keptBy = null;
+				return;
+			}
+			api
+				.sourcesKeptHere(sources)
+				.then((found) => {
+					if (ticket === this.#keptTicket) this.keptBy = found;
+				})
+				.catch(() => undefined);
+		});
 		// From a project kept on this computer, a set-up carried from the form last left or a
 		// saved pipeline that names an engine off it moves to one on it (#282), so the choices
 		// shown are the ones Start accepts.

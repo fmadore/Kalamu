@@ -88,6 +88,11 @@ université, sont refusés.
   disent au lieu de proposer un modèle. Une chaîne de traitement lancée depuis le projet dont une
   étape envoie ailleurs ne peut pas y être lancée : modifiez ses étapes pour des moteurs sur cet
   ordinateur.
+- Il en va de même des fichiers du projet choisis ailleurs : ajoutés à Nouveau traitement depuis
+  leur dossier, ou un texte lu à partir d’eux, Nouveau traitement indique « Ces fichiers sont des
+  documents de « … », un projet gardé sur cet ordinateur, ou des textes lus à partir d’eux :
+  seuls les moteurs sur cet ordinateur sont proposés. », et une chaîne de traitement à laquelle
+  on les donne ne peut pas être lancée avec des étapes qui envoient ailleurs.
 - Quoi qu’on choisisse, Kalamu refuse ce qui enverrait ailleurs les documents d’un projet gardé,
   et le dit : un traitement lancé, repris ou relancé, une chaîne de traitement, un passage ou une
   zone redemandés dans la relecture, la suite d’un échantillon. Il reconnaît aussi un document

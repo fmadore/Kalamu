@@ -365,6 +365,46 @@ async fn a_job_says_which_kept_project_its_work_would_touch() {
     assert_eq!(named(None), None);
 }
 
+/// What New job and a workflow's start ask of files chosen from anywhere: the kept project
+/// they hold the bytes of, or that a text frozen from them leads back to; none for others, and
+/// none once the lock is lifted.
+#[tokio::test]
+async fn files_chosen_from_anywhere_say_which_kept_project_they_belong_to() {
+    let k = kept();
+    let interview = k.f.pdf("entretien.pdf", 1);
+    let other = k.f.pdf("autre.pdf", 2);
+    let named = |sources: &[SourceFile]| {
+        k.f.engine
+            .sources_kept_here(sources)
+            .unwrap_or_else(|e| panic!("{e}"))
+            .map(|p| p.name)
+    };
+    assert_eq!(named(&[interview.clone()]), None, "nothing kept");
+    k.add(&interview);
+    k.keep(true);
+    // The same file, chosen again from its folder: its bytes say whose it is.
+    assert_eq!(
+        named(&[other.clone(), interview.clone()]).as_deref(),
+        Some("Entretiens")
+    );
+    assert_eq!(named(&[other.clone()]), None);
+    assert_eq!(named(&[]), None);
+
+    // A text frozen from a job that read it leads back to it.
+    k.keep(false);
+    let job = k.f.new_job(vec![interview.clone()], &["fake-model"]);
+    assert_eq!(k.f.run(job.id).await, JobStatus::Completed);
+    let texts =
+        k.f.engine
+            .snapshot_sources(job.id, job.setups[0].id, None)
+            .unwrap_or_else(|e| panic!("{e}"));
+    k.keep(true);
+    assert_eq!(named(&texts).as_deref(), Some("Entretiens"));
+
+    k.keep(false);
+    assert_eq!(named(&[interview]), None, "lifted");
+}
+
 #[tokio::test]
 async fn screening_a_kept_project_s_texts_is_refused() {
     // The screening dialog freezes each document's text from its result and makes a job of
