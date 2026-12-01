@@ -58,6 +58,8 @@ what it cost in its month, and a later price list changes nothing already spent.
 this computer, or a server of your own given no price, is counted apart under **Not priced**,
 never as nothing. A page taken from what Kalamu already read costs nothing and is not counted.
 
+![Settings › Spending: two months, one open on what each provider and each project cost, engines on this computer counted apart as not priced](images/en/spending.png)
+
 **Export as a spreadsheet…** writes every paid call of the year shown as an Excel workbook, with
 a CSV file beside it, for your accounts or a grant's report. The figures are Kalamu's, worked out
 from the prices it knows, in US dollars: the provider's invoice is the reference.

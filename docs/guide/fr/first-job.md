@@ -37,6 +37,8 @@ conditions. Viennent ensuite les pages, avec les numéros que leur donne la bibl
 l’une à l’autre, et appuyez sur **Télécharger** (le bouton dit combien, *Télécharger 12
 pages*). Une œuvre en plusieurs volumes montre d’abord ses volumes : choisissez-en un.
 
+![*Alice's Adventures in Wonderland* de l’Internet Archive lu depuis son manifeste : les droits, la description proposée et les 306 pages à choisir](../images/fr/library.png)
+
 Les pages sont téléchargées quelques-unes à la fois, à environ 3 000 pixels sur leur grand
 côté, et gardées dans le dossier de données de Kalamu. **Arrêter** ne demande plus aucune
 page : celles déjà demandées se terminent, et les pages téléchargées sont gardées. Rien n’est

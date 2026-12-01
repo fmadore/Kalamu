@@ -32,6 +32,8 @@ the pages with the library's own labels (*f. 1r*, *p. 12*) and small thumbnails.
 pages**, or **Pages** from one to another, and press **Fetch** (the button says how many, *Fetch
 12 pages*). A work in several volumes shows its volumes first: choose one.
 
+![The Internet Archive's *Alice's Adventures in Wonderland* read from its manifest: the rights, the description offered, and the 306 pages to choose from](images/en/library.png)
+
 The pages are fetched a few at a time, at about 3,000 pixels on their long side, and kept in
 Kalamu's data folder. **Stop** asks for no more pages: those already asked finish, and the
 pages fetched are kept. Nothing is added until you press **Add the 12 pages fetched** (the
