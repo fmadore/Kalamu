@@ -68,6 +68,8 @@ sur cet ordinateur, ou un serveur à vous sans prix, est compté à part sous **
 comme s’il ne coûtait rien. Une page reprise de ce que Kalamu a déjà lu ne coûte rien et n’est pas
 comptée.
 
+![Paramètres › Dépenses : deux mois, l’un ouvert sur ce qu’ont coûté chaque fournisseur et chaque projet, les moteurs sur cet ordinateur comptés à part, sans prix](../images/fr/spending.png)
+
 **Exporter en tableur…** écrit chaque appel payé de l’année affichée en classeur Excel,
 accompagné d’un fichier CSV, pour vos comptes ou le rapport d’un financement. Les montants sont
 ceux de Kalamu, calculés d’après les prix qu’il connaît, en dollars américains : la facture du
