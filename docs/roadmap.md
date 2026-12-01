@@ -763,7 +763,8 @@ workflows) keeps its own order after them.
      says so, and not into a synced folder); a full disk, told by the error's kind, pauses a
      job instead of failing it, and too little room is said before a job sends anything;
      deleted text overwritten in the databases as it goes (`secure_delete`, measured).
-     Left: free space checked before a preparation, a project file and an export; a button
+     A project file saved or opened is checked first since 1 December (`disk.short`, both
+     sizes said). Left: free space checked before a preparation and an export; a button
      to remove the old folder; what a library's pages take (#286) counted. To try: a move
      to a second disk and to a USB disk then unplugged, in the installer and the Store
      package and on a Mac; a full disk during a job.

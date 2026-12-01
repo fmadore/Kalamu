@@ -6,6 +6,14 @@
 
 import type { Messages, PresetText } from './en.js';
 
+/** Une taille en octets, envoyée en texte par les valeurs d’une erreur, écrite comme dans les Paramètres. */
+function diskSize(bytes: string): string {
+	const n = Number(bytes);
+	return n >= 1e9
+		? `${new Intl.NumberFormat('fr', { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(n / 1e9)} Go`
+		: `${Math.round(n / 1e6)} Mo`;
+}
+
 export const fr: Messages = {
 	locale: { name: 'Français', tag: 'fr' },
 	/** Languages a model lists that the system has no name for. */
@@ -3985,6 +3993,8 @@ export const fr: Messages = {
 		'output.write': 'Les fichiers de résultats n’ont pas pu être écrits.',
 		'disk.full':
 			'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Général › Stockage montre ce que Kalamu garde.',
+		'disk.short': (p: Record<string, string>) =>
+			`Pas assez de place sur le disque : ${diskSize(p.free)} libres, quand il faudrait environ ${diskSize(p.needed)}. Rien n’a été écrit. Libérez de la place ou choisissez un autre disque, puis réessayez.`,
 		'storage.refused':
 			'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
 		'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',

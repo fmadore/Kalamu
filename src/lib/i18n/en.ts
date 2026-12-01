@@ -19,6 +19,12 @@ export interface PresetText {
 	fields?: Record<string, FieldText>;
 }
 
+/** A size in bytes, sent as text by an error's values, as Settings words sizes. */
+function diskSize(bytes: string): string {
+	const n = Number(bytes);
+	return n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`;
+}
+
 export const en = {
 	locale: { name: 'English', tag: 'en' },
 	/** Languages a model lists that the system has no name for. */
@@ -3585,6 +3591,8 @@ export const en = {
 		'output.write': 'The result files could not be written.',
 		'disk.full':
 			'The disk is full. Free some space, then try again: Settings › General › Storage shows what Kalamu keeps.',
+		'disk.short': (p: Record<string, string>) =>
+			`Not enough room on the disk: ${diskSize(p.free)} free, where this needs about ${diskSize(p.needed)}. Nothing was written. Free some space or choose another disk, then try again.`,
 		'storage.refused': 'This folder cannot take Kalamu’s data: choose another.',
 		'storage.busy': 'A move of the data folder is already under way.',
 		'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',

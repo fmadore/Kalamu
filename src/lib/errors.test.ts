@@ -77,6 +77,12 @@ describe('error sentences', () => {
 		expect(french).toContain('Ce serveur demande une clé');
 	});
 
+	it('give both sizes when work is refused for want of room', () => {
+		const short = { id: 'disk.short', params: { free: '412000000', needed: '3268435456' } };
+		expect(describeError(short, en)).toContain('412 MB free, where this needs about 3.3 GB');
+		expect(describeError(short, fr)).toContain('412 Mo libres, quand il faudrait environ 3,3 Go');
+	});
+
 	it('add the detail after the sentence and fall back to it for unknown ids', () => {
 		expect(describeError({ id: 'provider.auth', detail: '401' }, en)).toBe(
 			'The provider rejected the API key. Check it in Settings. (401)'

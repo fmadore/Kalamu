@@ -5,6 +5,7 @@
 
 use std::path::Path;
 
+use kalamu_core::disk::{room_to_take_in, room_to_write};
 use kalamu_core::{
     ArchivePlaces, ProjectFileCheck, ProjectFileOpened, ProjectFilePlan, ProjectFileProgress,
     ProjectFileSaved, ProjectId,
@@ -46,7 +47,8 @@ pub async fn plan_project_file(
     super::off_thread(move || Ok(archive.plan_project_file(project, &places)?)).await
 }
 
-/// Saves the project to `path`, its originals in it when asked.
+/// Saves the project to `path`, its originals in it when asked; refused before anything is
+/// written when the disk there has too little room for what the plan says the file takes.
 #[tauri::command]
 pub async fn save_project_file(
     app: AppHandle,
@@ -59,6 +61,16 @@ pub async fn save_project_file(
     let places = places(&state.paths.data);
     let tell = tell(&app);
     super::off_thread(move || {
+        // A plan that cannot be made leaves the save to say why.
+        if let Ok(plan) = archive.plan_project_file(project, &places) {
+            let originals = if with_originals {
+                plan.originals_bytes
+            } else {
+                0
+            };
+            let bytes = plan.results_bytes.saturating_add(originals);
+            crate::storage::room_at(Path::new(&path), room_to_write(bytes))?;
+        }
         Ok(archive.save_project_file(
             project,
             std::path::Path::new(&path),
@@ -70,7 +82,9 @@ pub async fn save_project_file(
     .await
 }
 
-/// Opens the file at `path` as a new project.
+/// Opens the file at `path` as a new project; refused before anything is written when the
+/// data folder's disk would keep less than the room every job keeps once the file's contents
+/// are in.
 #[tauri::command]
 pub async fn open_project_file(
     app: AppHandle,
@@ -80,8 +94,13 @@ pub async fn open_project_file(
     let archive = state.archive.clone();
     let places = places(&state.paths.data);
     let tell = tell(&app);
+    let data = state.paths.data.clone();
     super::off_thread(move || {
-        Ok(archive.open_project_file(std::path::Path::new(&path), &places, &tell)?)
+        let path = Path::new(&path);
+        if let Ok(meta) = std::fs::metadata(path) {
+            crate::storage::room_at(&data, room_to_take_in(meta.len()))?;
+        }
+        Ok(archive.open_project_file(path, &places, &tell)?)
     })
     .await
 }
