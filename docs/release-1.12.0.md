@@ -63,6 +63,9 @@ library's IIIF address. For what 1.11.0 changed, see the
   and settings into one zip to attach to a report, cut down so that it holds no document text,
   key, user name or server address, and lists what it holds before it is saved. The bug form
   now asks for the system, Windows or macOS, and where Kalamu was installed from.
+- **Smaller changes.** **Remove**, beside a key in **Settings › API keys**, asks before it
+  deletes the key from Windows Credential Manager or the macOS Keychain. A screen opened from the
+  sidebar, or gone back to, starts at its top rather than where the last one was scrolled to.
 
 The [guide](https://kalamu.frederickmadore.com/guide/) explains each in English and French, and
 the [privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 28 November 2026)
