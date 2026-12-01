@@ -586,7 +586,7 @@ A DOI for each release is the maintainer's to set up, once:
    version and always resolves to the latest. Check the record's authors, licence and keywords
    against `CITATION.cff`.
 4. Put the concept DOI (`10.5281/zenodo.<number>`) in three places, in one pull request:
-   - `CITATION.cff`, as `doi: "10.5281/zenodo.<number>"` under `license`;
+   - `CITATION.cff`, as `doi: '10.5281/zenodo.<number>'` under `license`;
    - `crates/core/src/citation.rs`, `KALAMU_DOI = Some("10.5281/zenodo.<number>")`: the
      pipeline's and the workflow's Markdown records then add a line citing it under their
      introduction;
