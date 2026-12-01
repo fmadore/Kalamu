@@ -18,6 +18,7 @@
 	import Sidebar from '#lib/components/Sidebar.svelte';
 	import { tellUnreadable, watchDatabase } from '#lib/databaseCopies.js';
 	import { describeError } from '#lib/errors.js';
+	import { samePlace } from '#lib/history.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { isBack, primary } from '#lib/platform.js';
 	import { api, on, onDragging, zoomInterface } from '#lib/tauri.js';
@@ -121,6 +122,22 @@
 		if (narrow.current) narrowOpen = !to;
 		else collapsed = to;
 	}
+
+	// The work area is the window's one scroll: a screen opened starts at its top, rather than at
+	// the place the screen left was scrolled to (rc2's test pass: a click meant for a tab of
+	// Settings landed on a button lower down). Within one place (a review's page, a project's pane,
+	// a tab of Settings) the screen keeps where it is; New job, drawn afresh at each opening, starts
+	// at its top too. Before the screen is drawn, so one that scrolls to what it opens on (an
+	// entry of the glossary) does so from there.
+	let work = $state<HTMLElement | null>(null);
+	let shownView: View | null = null;
+	$effect.pre(() => {
+		const view = app.view;
+		const before = shownView;
+		shownView = view;
+		if (!before || !work) return;
+		if (!samePlace(before, view) || (view.name === 'new' && view !== before)) work.scrollTop = 0;
+	});
 
 	/** Whether a key is typed into a field, where the arrows and letters are the field's. */
 	const typing = (e: Event) =>
@@ -311,7 +328,7 @@
 	<div class="shell" class:collapsed={folded}>
 		<Sidebar bind:collapsed={() => folded, fold} />
 
-		<main>
+		<main bind:this={work}>
 			<!-- A screen that breaks as it is drawn is replaced by what happened and the way out;
 			     the sidebar beside it keeps working, and opening another screen draws it afresh.
 			     The failure goes to the log from `hooks.client.ts`, where it is still whole. -->
