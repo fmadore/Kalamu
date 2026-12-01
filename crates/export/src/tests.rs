@@ -15,6 +15,7 @@ use super::*;
 
 mod cited;
 mod page_xml;
+mod qdpx;
 mod records;
 mod researcher;
 mod screening;

@@ -37,6 +37,23 @@ a register or directory tick the `.xlsx` for you.
 In a register or directory, the `corrected` column marks only the rows you changed or added;
 `reviewed` marks every row of a page you reviewed.
 
+## For NVivo, MAXQDA or ATLAS.ti
+
+An analysis whose answers quote the text, such as **Analyse this interview**, can go on into
+your qualitative analysis software. On the analysis's job page, under **For NVivo, MAXQDA or
+ATLAS.ti**, **Export as a REFI-QDA project…** saves a `.qdpx` file, the open exchange format
+these programs import. It holds each document's text as the analysis read it, and each
+quotation as a coded passage: the codes sit under one code named after the analysis
+(*Kalamu: Interview analysis*, say), then the field (*Themes*), then the theme. Your
+corrections count: a theme or a quotation you removed is not there, and one you added is marked
+as yours. Every other passage says the model proposed it, and whether you marked that
+document's analysis as checked, so nothing a model proposed passes for your own coding. The
+file is made from what Kalamu holds: nothing is sent and nothing is paid.
+
+Open it with your program's import of a REFI-QDA project; each makes a new project of it. This
+export is new and has not yet been tried in each program: if one shows passages in the wrong
+place or refuses the file, say so with **Report a problem**.
+
 ## Provenance
 
 Every export comes with a `provenance.json`. It records, for each result:

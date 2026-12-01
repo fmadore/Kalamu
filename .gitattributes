@@ -6,3 +6,4 @@
 *.icns binary
 *.woff2 binary
 *.sqlite binary
+*.qdpx binary

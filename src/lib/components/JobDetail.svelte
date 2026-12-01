@@ -5,6 +5,7 @@
 	import JobFacts from './JobFacts.svelte';
 	import JobFiles from './JobFiles.svelte';
 	import JobOutputs from './JobOutputs.svelte';
+	import QdaExport from './QdaExport.svelte';
 	import SampleBanner from './SampleBanner.svelte';
 	import SpendingHold from './SpendingHold.svelte';
 	import StepBanner from './StepBanner.svelte';
@@ -357,6 +358,9 @@
 
 		{#if written.length > 0}
 			<JobOutputs {written} onopen={open} />
+		{/if}
+		{#if summary.pieces_finished > 0}
+			<QdaExport {job} />
 		{/if}
 	</div>
 {/if}

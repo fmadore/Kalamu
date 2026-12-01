@@ -1,0 +1,344 @@
+//! A project for qualitative analysis software (#285), as the REFI-QDA standard exchanges it
+//! (`.qdpx`, which NVivo, MAXQDA and ATLAS.ti import): the documents' texts as read and
+//! corrected, and the passages a model coded in them, each with the code it was coded with.
+//!
+//! What is here is the exchange's content, gathered from stored results; the `export` crate
+//! writes it. Positions are in Unicode code points from the start of the document's text, the
+//! standard's unit (REFI-QDA 1.5, 10.2), the start counted and the end not.
+//!
+//! What a model proposed is never passed off as the researcher's coding: the codes Kalamu
+//! writes sit under one code named for the analysis, and each passage says who proposed it and
+//! whether the researcher checked it.
+
+use crate::analysis::cited::CitedEntry;
+use crate::fingerprint::sha256_hex;
+use crate::{Field, FieldAnswer, FieldKind, FieldValue, Timestamp};
+
+/// The exchange: a name, when it was made and by which Kalamu, and its documents.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QdaProject {
+    pub name: String,
+    pub made_at: Timestamp,
+    /// What made it, written as the project's `origin`: `Kalamu 1.12.0`.
+    pub origin: String,
+    pub documents: Vec<QdaDocument>,
+}
+
+/// One document: its text, a note of where the text and its codes came from, and the passages
+/// coded in it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QdaDocument {
+    /// Its name in the program it is imported into: the document's title, or its file's name.
+    pub name: String,
+    /// The text the passages are counted in, line breaks as `\n`.
+    pub text: String,
+    /// Where it came from: the file read, the model and prompt that read and analysed it, the
+    /// date; the document's description in the program.
+    pub about: String,
+    pub passages: Vec<QdaPassage>,
+}
+
+/// A passage coded with one code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QdaPassage {
+    /// The code's path under the analysis's own code: the field, then the entry
+    /// (`["Themes", "Land and inheritance"]`). Two passages with the same path share the code.
+    pub code: Vec<String>,
+    /// What the code means, when the analysis says (a theme's description); kept from the first
+    /// passage that gives one.
+    pub code_about: Option<String>,
+    /// Where it is in the document's text, in code points: `start` counted, `end` not.
+    pub start: usize,
+    pub end: usize,
+    /// Who proposed it and whether the researcher checked it, as the passage's description.
+    pub about: String,
+}
+
+impl QdaPassage {
+    /// Whether the passage lies inside a text of `length` code points and holds at least one.
+    pub fn fits(&self, length: usize) -> bool {
+        self.start < self.end && self.end <= length
+    }
+}
+
+/// Who proposed the passages of one document's analysis, and whether the researcher checked it.
+#[derive(Debug, Clone, Copy)]
+pub struct Proposed<'a> {
+    /// The analysis's code, under which all its codes sit: `Kalamu: Interview analysis`.
+    pub analysis: &'a str,
+    /// The model that proposed them, by its name.
+    pub model: &'a str,
+    /// The researcher marked the analysis of this document as checked.
+    pub checked: bool,
+}
+
+/// The passages one document's corrected answers quote, for each field that cites the text:
+/// coded `[analysis, field, entry]`, the entry by its first field (a theme's name), or
+/// `[analysis, field]` for an entry that is quotations alone. The code's description is the
+/// entry's other fields. A quotation the researcher added says so; any other says the model
+/// proposed it, and whether the researcher checked the analysis.
+pub fn passages(fields: &[Field], answers: &[FieldAnswer], by: Proposed<'_>) -> Vec<QdaPassage> {
+    let mut out = Vec::new();
+    for answer in answers {
+        let FieldValue::Cited(value) = &answer.value else {
+            continue;
+        };
+        let field = fields.iter().find(|f| f.key == answer.key);
+        let label = field.map_or_else(|| answer.key.clone(), |f| f.label.trim().to_string());
+        let inner: &[Field] = match field.map(|f| &f.kind) {
+            Some(FieldKind::Cited { fields, .. }) => fields,
+            _ => &[],
+        };
+        for entry in &value.entries {
+            let mut code = vec![by.analysis.to_string(), label.clone()];
+            if let Some(name) = entry.answers.first().map(|a| a.value.joined())
+                && !name.trim().is_empty()
+            {
+                code.push(name.trim().to_string());
+            }
+            let code_about = described(entry, inner);
+            for evidence in &entry.evidence {
+                let about = if evidence.added {
+                    "Added by the researcher in Kalamu.".to_string()
+                } else if by.checked {
+                    format!(
+                        "Proposed by {} in Kalamu; checked by the researcher.",
+                        by.model
+                    )
+                } else {
+                    format!(
+                        "Proposed by {} in Kalamu; not checked by the researcher.",
+                        by.model
+                    )
+                };
+                out.push(QdaPassage {
+                    code: code.clone(),
+                    code_about: code_about.clone(),
+                    start: evidence.anchor.start as usize,
+                    end: evidence.anchor.end as usize,
+                    about,
+                });
+            }
+        }
+    }
+    out
+}
+
+/// An entry's fields after its first, each `label: value` on a line of its own; `None` when it
+/// has none with a value.
+fn described(entry: &CitedEntry, fields: &[Field]) -> Option<String> {
+    let lines: Vec<String> = entry
+        .answers
+        .iter()
+        .skip(1)
+        .filter_map(|a| {
+            let value = a.value.joined();
+            if value.trim().is_empty() {
+                return None;
+            }
+            let label = fields
+                .iter()
+                .find(|f| f.key == a.key)
+                .map_or(a.key.as_str(), |f| f.label.trim());
+            Some(format!("{label}: {}", value.trim()))
+        })
+        .collect();
+    (!lines.is_empty()).then(|| lines.join("\n"))
+}
+
+/// A GUID made from `key`, the same each time: the same document, code or passage exported
+/// again keeps its identifier, and a test can compare files. Shaped as the standard's GUIDs
+/// (`8-4-4-4-12` hexadecimal), with the version and variant of a name-based UUID.
+pub fn guid(key: &str) -> String {
+    let hex = sha256_hex(format!("kalamu-qdpx/{key}").as_bytes());
+    let b = hex.as_bytes();
+    let s = |from: usize, to: usize| String::from_utf8_lossy(&b[from..to]).into_owned();
+    // Version 5 in the third group's first digit; the variant's two bits in the fourth's.
+    let variant = match b[16] {
+        b'0'..=b'3' => '8',
+        b'4'..=b'7' => '9',
+        b'8' | b'9' | b'a' | b'b' => 'a',
+        _ => 'b',
+    };
+    format!(
+        "{}-{}-5{}-{}{}-{}",
+        s(0, 8),
+        s(8, 12),
+        s(13, 16),
+        variant,
+        s(17, 20),
+        s(20, 32)
+    )
+    .to_uppercase()
+}
+
+/// The position in code points of byte `byte` of `text`: a position in bytes in the standard's
+/// unit. `None` when `byte` is inside a character or past the end.
+pub fn code_points_at(text: &str, byte: usize) -> Option<usize> {
+    if byte > text.len() || !text.is_char_boundary(byte) {
+        return None;
+    }
+    Some(text[..byte].chars().count())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_guid_is_the_same_for_the_same_key_and_shaped_as_the_standard_asks() {
+        let a = guid("document/1");
+        assert_eq!(a, guid("document/1"));
+        assert_ne!(a, guid("document/2"));
+        let groups: Vec<_> = a.split('-').map(str::len).collect();
+        assert_eq!(groups, vec![8, 4, 4, 4, 12]);
+        assert!(a.chars().all(|c| c == '-' || c.is_ascii_hexdigit()));
+        assert_eq!(&a[14..15], "5");
+        assert!(matches!(&a[19..20], "8" | "9" | "A" | "B"));
+    }
+
+    #[test]
+    fn positions_are_counted_in_code_points() {
+        let text = "Ọ̀rọ̀ àgbà: «la terre»";
+        let byte = text.find('«').unwrap_or_default();
+        assert_eq!(
+            code_points_at(text, byte),
+            Some(text[..byte].chars().count())
+        );
+        assert!(
+            code_points_at(text, byte) < Some(byte),
+            "fewer code points than bytes"
+        );
+        assert_eq!(code_points_at(text, 1), None, "inside a character");
+        assert_eq!(code_points_at(text, text.len() + 1), None);
+        let passage = QdaPassage {
+            code: vec!["Themes".into()],
+            code_about: None,
+            start: 2,
+            end: 5,
+            about: String::new(),
+        };
+        assert!(passage.fits(5));
+        assert!(!passage.fits(4));
+        assert!(!QdaPassage { end: 2, ..passage }.fits(10), "empty");
+    }
+
+    fn evidence(start: u32, end: u32, added: bool) -> crate::analysis::cited::Evidence {
+        crate::analysis::cited::Evidence {
+            anchor: crate::snapshot::Anchor {
+                part: 0,
+                start,
+                end,
+            },
+            quote: String::new(),
+            turn: 1,
+            speaker: Some("Awa".into()),
+            start_ms: None,
+            end_ms: None,
+            page: None,
+            added,
+        }
+    }
+
+    fn text(key: &str, value: &str) -> FieldAnswer {
+        FieldAnswer {
+            key: key.into(),
+            value: FieldValue::Text(value.into()),
+            reason: None,
+        }
+    }
+
+    #[test]
+    fn a_documents_quotations_are_coded_under_the_analysis_field_and_entry() {
+        use crate::analysis::cited::CitedValue;
+        let inner = vec![
+            Field {
+                key: "name".into(),
+                label: "Name".into(),
+                instructions: String::new(),
+                kind: FieldKind::Text,
+                reason: false,
+            },
+            Field {
+                key: "description".into(),
+                label: "Description".into(),
+                instructions: String::new(),
+                kind: FieldKind::Text,
+                reason: false,
+            },
+        ];
+        let fields = vec![
+            Field {
+                key: "themes".into(),
+                label: " Themes ".into(),
+                instructions: String::new(),
+                kind: FieldKind::Cited {
+                    fields: inner,
+                    max: None,
+                },
+                reason: false,
+            },
+            Field {
+                key: "summary".into(),
+                label: "Summary".into(),
+                instructions: String::new(),
+                kind: FieldKind::Text,
+                reason: false,
+            },
+        ];
+        let answers = vec![
+            text("summary", "Not a quotation."),
+            FieldAnswer {
+                key: "themes".into(),
+                value: FieldValue::Cited(CitedValue {
+                    entries: vec![
+                        CitedEntry {
+                            answers: vec![
+                                text("name", "Land"),
+                                text("description", "Who inherits."),
+                            ],
+                            evidence: vec![evidence(3, 9, false), evidence(20, 31, true)],
+                            claims: Vec::new(),
+                        },
+                        CitedEntry {
+                            answers: Vec::new(),
+                            evidence: vec![evidence(40, 44, false)],
+                            claims: Vec::new(),
+                        },
+                    ],
+                    left_out: 0,
+                    dropped: 0,
+                }),
+                reason: None,
+            },
+        ];
+        let by = Proposed {
+            analysis: "Kalamu: Interview analysis",
+            model: "Gemini 3.8 Flash",
+            checked: false,
+        };
+        let found = passages(&fields, &answers, by);
+        assert_eq!(found.len(), 3, "the summary codes nothing");
+        assert_eq!(
+            found[0].code,
+            ["Kalamu: Interview analysis", "Themes", "Land"]
+        );
+        assert_eq!(
+            found[0].code_about.as_deref(),
+            Some("Description: Who inherits.")
+        );
+        assert_eq!((found[0].start, found[0].end), (3, 9));
+        assert!(found[0].about.contains("not checked"));
+        assert_eq!(found[1].about, "Added by the researcher in Kalamu.");
+        assert_eq!(found[2].code, ["Kalamu: Interview analysis", "Themes"]);
+        let checked = passages(
+            &fields,
+            &answers,
+            Proposed {
+                checked: true,
+                ..by
+            },
+        );
+        assert!(checked[0].about.contains("; checked by the researcher"));
+    }
+}

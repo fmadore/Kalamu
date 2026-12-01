@@ -2878,6 +2878,14 @@ export const fr: Messages = {
 		toneValues: ['Positive', 'Neutre', 'Négative', 'Mitigée']
 	},
 	/** Paramètres › Dépenses (#281). */
+	qda: {
+		title: 'Pour NVivo, MAXQDA ou ATLAS.ti',
+		lede: 'Un projet REFI-QDA (.qdpx) que ces logiciels importent : chaque texte, et chaque citation comme un passage codé sous cette analyse, son champ et son thème. Chaque passage indique que le modèle l’a proposé, et si vous l’avez vérifié. Fait à partir de ce que Kalamu garde ; rien n’est envoyé.',
+		export: 'Exporter comme projet REFI-QDA…',
+		exportOf: (label: string) => `Exporter ${label} comme projet REFI-QDA…`,
+		exported:
+			'Projet REFI-QDA enregistré. Dans votre logiciel, ses codes sont rangés sous un code au nom de l’analyse : vérifiez-les avant de vous y fier.'
+	},
 	spending: {
 		title: 'Dépenses',
 		lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont en dollars américains, tels que les fournisseurs les fixent ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',

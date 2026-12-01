@@ -2438,6 +2438,15 @@ export const en = {
 	},
 	/** Settings › Spending (#281): the ledger of what was spent, month by month, the default
 	 * ceiling and the pause past an estimate; and a job's ceiling at Start and when it is held. */
+	/** An analysis that quotes the text, for qualitative analysis software (#285). */
+	qda: {
+		title: 'For NVivo, MAXQDA or ATLAS.ti',
+		lede: 'A REFI-QDA project (.qdpx) these programs import: each text, and each quotation as a passage coded under this analysis, its field and its theme. Each passage says the model proposed it, and whether you checked it. Made from what Kalamu holds; nothing is sent.',
+		export: 'Export as a REFI-QDA project…',
+		exportOf: (label: string) => `Export ${label} as a REFI-QDA project…`,
+		exported:
+			'REFI-QDA project saved. In your program, its codes sit under one code named after the analysis: check them before relying on them.'
+	},
 	spending: {
 		title: 'Spending',
 		lede: 'What your work cost, month by month, from the record Kalamu keeps on this computer of every paid call. Prices are in US dollars, as the providers set them; the figures are what Kalamu worked out from them, not the providers’ invoices.',

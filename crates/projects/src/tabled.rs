@@ -9,8 +9,8 @@ use std::collections::HashSet;
 
 use kalamu_core::analysis::cited;
 use kalamu_core::{
-    CsvCells, Field, FieldAnswer, FieldValue, Job, JobId, ProjectError, ProjectId, SetupId,
-    StoreError, Table, Task,
+    CsvCells, Document, Field, FieldAnswer, FieldValue, Job, JobId, Project, ProjectError,
+    ProjectId, Setup, SetupId, SourceId, StoreError, Table, Task,
 };
 
 use crate::answered::{alike, answers_of};
@@ -31,18 +31,96 @@ impl Projects {
         job_id: JobId,
         setup_id: SetupId,
     ) -> Result<Table, ProjectError> {
-        self.store.project(project).map_err(missing)?;
-        let job = self.jobs.job(job_id).map_err(missing)?;
-        let setup = job
-            .setups
-            .iter()
-            .find(|s| s.id == setup_id)
-            .ok_or(ProjectError::NotFound)?;
+        let Analysed {
+            setup,
+            documents: analysed,
+            ..
+        } = self.analysed_documents(project, job_id, setup_id)?;
         let fields: &[Field] = setup
             .prompt
             .schema
             .as_ref()
             .map_or(&[], |s| s.fields.as_slice());
+
+        let mut headings = vec!["document".to_string(), "file".to_string()];
+        for field in fields {
+            headings.push(field.label.trim().to_string());
+            if field.reason {
+                headings.push(format!("{} (reason)", field.label.trim()));
+            }
+        }
+        // What each row was read under: the analysis that gave its answer, and the prompt
+        // that analysis froze (the same for every row, as runs under another are another table).
+        headings.push("job_id".into());
+        headings.push("prompt_fingerprint".into());
+        headings.push("tags".into());
+
+        let mut rows = Vec::new();
+        for analysed in &analysed {
+            let document = &analysed.document;
+            let mut row = vec![document.title.clone(), document.source.file_name.clone()];
+            for field in fields {
+                let answer = analysed.answers.iter().find(|a| a.key == field.key);
+                row.push(answer.map(cell).unwrap_or_default());
+                if field.reason {
+                    row.push(answer.and_then(|a| a.reason.clone()).unwrap_or_default());
+                }
+            }
+            row.push(analysed.job.to_string());
+            row.push(analysed.prompt.clone());
+            row.push(document.tags.join("; "));
+            rows.push(row);
+        }
+        Ok(Table {
+            headings,
+            rows,
+            cells: CsvCells::Guarded,
+        })
+    }
+}
+
+/// One analysis over a project's documents: the project, the set-up asked, and each document
+/// it read with its answers.
+#[derive(Debug, Clone)]
+pub struct Analysed {
+    pub project: Project,
+    pub setup: Setup,
+    pub documents: Vec<AnalysedDocument>,
+}
+
+/// One document of a project with one analysis's corrected answers over it.
+#[derive(Debug, Clone)]
+pub struct AnalysedDocument {
+    pub document: Document,
+    /// The analysis whose answer stands for the document, its set-up and the prompt it froze.
+    pub job: JobId,
+    pub setup: SetupId,
+    pub source: SourceId,
+    pub prompt: String,
+    pub answers: Vec<FieldAnswer>,
+    /// The researcher marked the document's analysis as checked.
+    pub checked: bool,
+}
+
+impl Projects {
+    /// One analysis's corrected answers over a project's documents, in title order: for each
+    /// document it read, the answer of this analysis or of the newest that asked its question
+    /// alike, as [`Projects::answers_table`] writes them; with the set-up asked. A document none
+    /// could read is left out.
+    pub fn analysed_documents(
+        &self,
+        project: ProjectId,
+        job_id: JobId,
+        setup_id: SetupId,
+    ) -> Result<Analysed, ProjectError> {
+        let found = self.store.project(project).map_err(missing)?;
+        let job = self.jobs.job(job_id).map_err(missing)?;
+        let setup = job
+            .setups
+            .iter()
+            .find(|s| s.id == setup_id)
+            .ok_or(ProjectError::NotFound)?
+            .clone();
         let links = self.store.links(project)?;
         let mut documents = self.store.documents(project)?;
         documents.sort_by_key(|d| (d.title.to_lowercase(), d.title.clone()));
@@ -66,7 +144,7 @@ impl Projects {
         let mut read = Vec::new();
         for other in &jobs {
             for s in &other.setups {
-                if s.id == setup_id || alike(s, setup) {
+                if s.id == setup_id || alike(s, &setup) {
                     read.push((
                         other.id,
                         s.id,
@@ -78,22 +156,8 @@ impl Projects {
             }
         }
 
-        let mut headings = vec!["document".to_string(), "file".to_string()];
-        for field in fields {
-            headings.push(field.label.trim().to_string());
-            if field.reason {
-                headings.push(format!("{} (reason)", field.label.trim()));
-            }
-        }
-        // What each row was read under: the analysis that gave its answer, and the prompt
-        // that analysis froze (the same for every row, as runs under another are another table).
-        headings.push("job_id".into());
-        headings.push("prompt_fingerprint".into());
-        headings.push("tags".into());
-
-        let mut rows = Vec::new();
-        for document in &documents {
-            let mut found = None;
+        let mut out = Vec::new();
+        for document in documents {
             for (job, setup, prompt, pieces, corrections) in &read {
                 let Some(link) = links
                     .iter()
@@ -104,30 +168,26 @@ impl Projects {
                 if let Some(answers) =
                     answers_of(self, pieces, corrections, *setup, link.source_id)?
                 {
-                    found = Some((answers, job, prompt));
+                    let checked = corrections.iter().any(|c| {
+                        c.setup_id == *setup && c.source_id == link.source_id && c.reviewed
+                    });
+                    out.push(AnalysedDocument {
+                        job: *job,
+                        setup: *setup,
+                        source: link.source_id,
+                        prompt: prompt.clone(),
+                        answers,
+                        checked,
+                        document,
+                    });
                     break;
                 }
             }
-            let Some((answers, job, prompt)) = found else {
-                continue;
-            };
-            let mut row = vec![document.title.clone(), document.source.file_name.clone()];
-            for field in fields {
-                let answer = answers.iter().find(|a| a.key == field.key);
-                row.push(answer.map(cell).unwrap_or_default());
-                if field.reason {
-                    row.push(answer.and_then(|a| a.reason.clone()).unwrap_or_default());
-                }
-            }
-            row.push(job.to_string());
-            row.push(prompt.clone());
-            row.push(document.tags.join("; "));
-            rows.push(row);
         }
-        Ok(Table {
-            headings,
-            rows,
-            cells: CsvCells::Guarded,
+        Ok(Analysed {
+            project: found,
+            setup,
+            documents: out,
         })
     }
 }

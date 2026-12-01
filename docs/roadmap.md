@@ -792,7 +792,14 @@ workflows) keeps its own order after them.
      volume read by hand from two libraries is owed. Left: regions with the library's
      coordinates (with #84), a library's ranges, a single page keeping its origin;
    - an export for qualitative analysis software, REFI-QDA ([#285](https://github.com/fmadore/Kalamu/issues/285)), which follows
-     interview analysis ([#38](https://github.com/fmadore/Kalamu/issues/38)).
+     interview analysis ([#38](https://github.com/fmadore/Kalamu/issues/38)), a first
+     increment written on 1 December ([decision](decisions/2026-12-01-refi-qda-export.md)):
+     an analysis job that quotes the text saved as a `.qdpx` from its page, each quotation a
+     coded passage under one code named for the analysis, marked as the model's (checked or
+     not) or the researcher's; checked against the standard's schema. Owed, by hand: the
+     file (`crates/export/golden/interviews.qdpx`) opened in two of NVivo, MAXQDA and
+     ATLAS.ti, before the store listing names it. Left: a project's analyses in one file,
+     speakers as cases, tags as sets, the recording as a source.
 
 **First, 1.10.0 tried and tagged** (tagged on 22 November 2026 and live in the Store; what
 this paragraph leaves is the day on a Mac and the live runs not yet made, and 1.10.1, which

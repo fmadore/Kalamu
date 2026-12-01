@@ -11,6 +11,7 @@ use super::*;
 
 mod added;
 mod fixture;
+mod qda;
 use fixture::*;
 
 #[tokio::test]

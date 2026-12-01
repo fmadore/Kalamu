@@ -34,6 +34,7 @@ mod passage;
 mod piece;
 mod plan;
 mod progress;
+mod qda;
 mod realign;
 mod record;
 mod region_reading;

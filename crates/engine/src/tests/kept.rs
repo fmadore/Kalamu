@@ -379,7 +379,11 @@ async fn files_chosen_from_anywhere_say_which_kept_project_they_belong_to() {
             .unwrap_or_else(|e| panic!("{e}"))
             .map(|p| p.name)
     };
-    assert_eq!(named(&[interview.clone()]), None, "nothing kept");
+    assert_eq!(
+        named(std::slice::from_ref(&interview)),
+        None,
+        "nothing kept"
+    );
     k.add(&interview);
     k.keep(true);
     // The same file, chosen again from its folder: its bytes say whose it is.
@@ -387,7 +391,7 @@ async fn files_chosen_from_anywhere_say_which_kept_project_they_belong_to() {
         named(&[other.clone(), interview.clone()]).as_deref(),
         Some("Entretiens")
     );
-    assert_eq!(named(&[other.clone()]), None);
+    assert_eq!(named(std::slice::from_ref(&other)), None);
     assert_eq!(named(&[]), None);
 
     // A text frozen from a job that read it leads back to it.

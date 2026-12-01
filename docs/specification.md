@@ -248,6 +248,16 @@ and one typed for a job replaces the prompt's
 ([decision](decisions/2026-11-19-interview-analysis-design.md),
 [#38](https://github.com/fmadore/Kalamu/issues/38)).
 
+**For qualitative analysis software.** The job page of an analysis that quotes the text offers
+*Export as a REFI-QDA project…*, under *For NVivo, MAXQDA or ATLAS.ti*: a `.qdpx` file, the
+open exchange those programs import, with each document's text as the analysis read it and
+each quotation of the corrected answers as a passage coded under one code named for the
+analysis, then the field, then the entry. Positions are the anchors', in code points. Each
+passage says whether the model proposed it and the researcher checked it, or the researcher
+added it; each document's description names the model and the prompt. Made from what is
+stored; nothing is sent ([decision](decisions/2026-12-01-refi-qda-export.md),
+[#285](https://github.com/fmadore/Kalamu/issues/285)).
+
 **Documents read against a research question.** A researcher with 400 scanned pages or 150
 articles already read into text asks which of them speak of their question, why, and where.
 In a project, the documents chosen offer *Which of these speak of my question?*: one box, *Your

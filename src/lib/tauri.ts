@@ -446,6 +446,10 @@ export const api = {
 	 *  New job and a workflow's start then offer only engines on this computer. */
 	sourcesKeptHere: (sources: SourceFile[]) =>
 		invoke<KeptProject | null>('sources_kept_here', { sources }),
+	/** An analysis that quotes the text as a REFI-QDA project (`.qdpx`) at `path`, for NVivo,
+	 *  MAXQDA and ATLAS.ti. */
+	exportQda: (jobId: string, setupId: string, path: string) =>
+		invoke<void>('export_qda', { jobId, setupId, path }),
 	deleteProject: (id: string) => invoke<void>('delete_project', { id }),
 	projectView: (id: string) => invoke<ProjectView>('project_view', { id }),
 	createCollection: (project: string, name: string) =>

@@ -14,6 +14,7 @@ mod json;
 mod layout;
 mod markdown;
 mod page_xml;
+mod qdpx;
 mod records;
 mod searchable_pdf;
 mod subtitles;
@@ -24,6 +25,7 @@ pub mod units;
 
 use kalamu_core::{ExportDocument, ExportFormat, Exporter};
 
+pub use qdpx::qdpx;
 pub use table::{table_csv, table_xlsx};
 pub use timeline::{Cue, cues, timeline};
 
