@@ -2945,6 +2945,8 @@ export const fr: Messages = {
 		save: 'Enregistrer',
 		test: 'Tester',
 		remove: 'Retirer',
+		removeKeyAsk: (provider: string, keychain: string) =>
+			`Retirer la clé ${provider} ? La clé enregistrée dans ${keychain} sera supprimée. Pour utiliser de nouveau ${provider}, il faudra coller une clé.`,
 		getKey: 'Obtenir une clé',
 		testOk: (n: number) => `La clé fonctionne : ${n} modèles disponibles`,
 		more: 'Plus de choix',

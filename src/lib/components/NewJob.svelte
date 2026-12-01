@@ -158,10 +158,8 @@
 				? m.newJob.keptStart
 				: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
 					? m.newJob.needFolder
-					: rule.needs_language &&
-						  sources.length > 0 &&
-						  !(choices.languageMode === 'explicit' && choices.languages.length > 0)
-						? m.error['job.no_language']
+					: sources.length > 0
+						? choices.languageBlocker
 						: null)
 	);
 

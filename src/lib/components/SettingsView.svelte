@@ -85,6 +85,20 @@
 		}
 	}
 
+	/** Removes a provider's key from the system's keychain once the researcher has said so: a key
+	 *  removed cannot be brought back, only pasted again (rc2's test pass). */
+	async function removeKey(id: string, name: string) {
+		const agreed = await ask(m.settings.removeKeyAsk(name, osNames().keychain), {
+			ok: m.settings.remove,
+			cancel: m.common.cancel
+		});
+		if (!agreed) return;
+		await withProvider(id, async () => {
+			await api.clearApiKey(id);
+			return m.settings.keyMissing;
+		});
+	}
+
 	/** Saving the settings and refreshing the catalogue, what went wrong said in an error toast. */
 	const change = new Action({ report: (message) => toast(message, { kind: 'error' }) });
 
@@ -278,11 +292,7 @@
 							<button
 								class="btn sm ghost danger"
 								disabled={!hasKey(p.id) || busy === p.id}
-								onclick={() =>
-									withProvider(p.id, async () => {
-										await api.clearApiKey(p.id);
-										return m.settings.keyMissing;
-									})}
+								onclick={() => void removeKey(p.id, p.name)}
 							>
 								{m.settings.remove}
 							</button>

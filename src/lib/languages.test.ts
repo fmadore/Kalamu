@@ -5,6 +5,7 @@ import type { LanguageInfo } from './bindings/LanguageInfo.js';
 import { setLocale } from './i18n/index.js';
 import {
 	findLanguages,
+	languageBlocker,
 	modelsNeedingTwoLetters,
 	modelsTakingOne,
 	modelsWithout,
@@ -62,6 +63,36 @@ describe('languages offered in New job', () => {
 		expect(findLanguages(langs, 'moore', fr).map((l) => l.code)).toEqual(['mos']);
 		expect(findLanguages(langs, 'French', fr).map((l) => l.code)).toEqual(['fr']);
 		expect(findLanguages(langs, 'AR', fr).map((l) => l.code)).toEqual(['ar']);
+		setLocale('en');
+	});
+
+	it('says why Start waits on the languages, naming the model that cannot detect them', () => {
+		setLocale('en');
+		const tesseract = [model('tesseract-5')];
+		const none = { needed: false, chosen: [], missing: [] };
+		// Detected, by a model that can: nothing to say.
+		expect(languageBlocker(catalog, [model('gemini-3.8-flash')], none)).toBeNull();
+		// Tesseract with no language chosen, then with one whose data is not downloaded.
+		expect(languageBlocker(catalog, tesseract, none)).toBe(
+			'Tesseract 5 does not detect the language: choose the languages of the documents.'
+		);
+		expect(
+			languageBlocker(catalog, tesseract, { needed: false, chosen: ['ar'], missing: ['ar'] })
+		).toBe(
+			'Language data not yet on this computer: Arabic. Download it once in Settings, then start.'
+		);
+		expect(
+			languageBlocker(catalog, tesseract, { needed: false, chosen: ['fr'], missing: [] })
+		).toBeNull();
+		// A translation without the language it translates into.
+		expect(languageBlocker(catalog, [model('gemini-3.8-flash')], { ...none, needed: true })).toBe(
+			'Choose the language to translate into.'
+		);
+		// In French, with its no-break space before the colon.
+		setLocale('fr');
+		expect(languageBlocker(catalog, tesseract, none)).toMatch(
+			/^Tesseract 5 ne détecte pas la langue\s: choisissez les langues des documents\.$/
+		);
 		setLocale('en');
 	});
 });

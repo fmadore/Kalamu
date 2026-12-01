@@ -13,7 +13,7 @@ import type { Pipeline } from './bindings/Pipeline.js';
 import type { Preset } from './bindings/Preset.js';
 import { messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
-import { modelsNotDetecting, takesLanguage } from './languages.js';
+import { languageBlocker, takesLanguage } from './languages.js';
 import {
 	draftsOf,
 	formPipeline,
@@ -103,15 +103,18 @@ export class JobChoices {
 	readonly linesApply = $derived(this.rule.line_breaks);
 	/** What the job sends for it; nothing for one page at a time, as before. */
 	readonly pagesPerCall = $derived(pagesPerCallOf(this.rule, this.together, this.togetherPages));
-	/** A model that cannot detect the language needs the languages chosen and downloaded; a
-	 * translation, the language it translates into. */
-	readonly languagesReady = $derived(
-		(modelsNotDetecting(this.models).length === 0 ||
-			(this.languageMode === 'explicit' &&
-				this.languages.length > 0 &&
-				missingLanguageData(this.languages).length === 0)) &&
-			(!this.rule.needs_language || (this.languageMode === 'explicit' && this.languages.length > 0))
+	/** The languages chosen, none while the language is detected. */
+	readonly chosenLanguages = $derived(this.languageMode === 'explicit' ? this.languages : []);
+	/** Why the languages keep Start off: a model that cannot detect the language needs the
+	 * languages chosen and downloaded; a translation, the language it translates into. */
+	readonly languageBlocker = $derived(
+		languageBlocker(this.catalog, this.models, {
+			needed: this.rule.needs_language,
+			chosen: this.chosenLanguages,
+			missing: missingLanguageData(this.chosenLanguages)
+		})
 	);
+	readonly languagesReady = $derived(this.languageBlocker === null);
 
 	/** The prompt Kalamu last chose for the files; a set-up still holding it was not chosen by the
 	 * researcher, and follows the files. Not state: it only remembers what was chosen. */
