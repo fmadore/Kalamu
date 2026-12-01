@@ -397,6 +397,31 @@ test('New job says why Start waits for the language to translate into', async ({
 	await expect(start).toHaveAccessibleDescription('Choose the language to translate into.');
 });
 
+test('New job says why Start waits for a model that cannot detect the language', async ({
+	page
+}) => {
+	// rc2's test pass: Start was off with nothing said under it.
+	await open(page, 'new');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Add files' }).click();
+	await main
+		.getByRole('combobox', { name: 'Provider' })
+		.first()
+		.selectOption({ label: 'Tesseract (on this computer)' });
+	const start = page.getByRole('button', { name: /^Start(?! over)/ });
+	await expect(start).toBeDisabled();
+	await expect(start).toHaveAccessibleDescription(
+		'Tesseract 5 does not detect the language: choose the languages of the documents.'
+	);
+	// A language chosen whose data is not downloaded: said to download it.
+	await main.getByRole('searchbox', { name: 'Type to find a language' }).fill('Arabic');
+	await page.keyboard.press('Enter');
+	await expect(start).toBeDisabled();
+	await expect(start).toHaveAccessibleDescription(
+		'Language data not yet on this computer: Arabic. Download it once in Settings, then start.'
+	);
+});
+
 test('New job names a text too long for the model chosen, and Start stays off', async ({
 	page
 }) => {

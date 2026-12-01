@@ -35,7 +35,9 @@ publiée. Retirez un modèle au même endroit quand vous n’en avez plus besoin
 Une fois téléchargés, les modèles hors ligne apparaissent dans **Nouveau traitement**, à côté des
 modèles en ligne. Si une langue choisie pour Tesseract dans **Nouveau traitement** n’est pas
 encore téléchargée, **Le télécharger dans Paramètres** ouvre cette liste avec la langue déjà
-dedans et son bouton **Télécharger** prêt.
+dedans et son bouton **Télécharger** prêt. Tesseract ne détecte pas la langue : tant que les
+langues des documents ne sont pas choisies et téléchargées, **Lancer** reste inactif et dit
+pourquoi juste en dessous.
 
 ## À quelle vitesse ? {#a-quelle-vitesse}
 

@@ -32,7 +32,9 @@ its published fingerprint before using it. Remove a model there when you no long
 
 Once downloaded, offline models appear in **New job** beside the cloud ones. When a language you
 choose for Tesseract in **New job** is not downloaded yet, **Download in Settings** opens this
-list with that language already in it and its **Download** button ready.
+list with that language already in it and its **Download** button ready. Tesseract does not
+detect the language: until the languages of the documents are chosen and downloaded, **Start**
+stays off and says why under it.
 
 ## How fast?
 

@@ -4,7 +4,7 @@
 import type { Catalog } from './bindings/Catalog.js';
 import type { LanguageInfo } from './bindings/LanguageInfo.js';
 import type { ModelInfo } from './bindings/ModelInfo.js';
-import { languageName, readerOrder } from './i18n/index.js';
+import { languageName, listNames, messages, readerOrder } from './i18n/index.js';
 
 /** Mistral OCR reads any language and takes none; a missing flag means the model takes one. */
 export function takesLanguage(model: ModelInfo | undefined): boolean {
@@ -57,6 +57,30 @@ export function modelsTakingOne(count: number, models: (ModelInfo | undefined)[]
  * chosen for them. */
 export function modelsNotDetecting(models: (ModelInfo | undefined)[]): string[] {
 	return names(models.filter((m) => m && takesLanguage(m) && m.detects_language === false));
+}
+
+/**
+ * Why the languages keep Start off, or null when they do not: a translation without the language
+ * it translates into; a model that cannot detect the language (Tesseract) without the languages
+ * of the documents, or with some whose data is not downloaded (`missing`, as codes). `chosen` is
+ * empty while the language is detected. Said under Start, as the language step says it.
+ */
+export function languageBlocker(
+	catalog: Catalog,
+	models: (ModelInfo | undefined)[],
+	{ needed, chosen, missing }: { needed: boolean; chosen: string[]; missing: string[] }
+): string | null {
+	const m = messages();
+	if (needed && chosen.length === 0) return m.error['job.no_language'];
+	const notDetecting = modelsNotDetecting(models);
+	if (notDetecting.length === 0) return null;
+	if (chosen.length === 0) return m.newJob.languageNotDetected(listNames(notDetecting));
+	if (missing.length > 0) {
+		return m.newJob.languageDataMissing(
+			listNames(missing.map((code) => languageLabel(catalog, code)))
+		);
+	}
+	return null;
 }
 
 /** The chosen models that use a chosen language only without speakers or timestamps. */
