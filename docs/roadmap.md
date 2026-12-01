@@ -4,16 +4,23 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (28 November 2026)
+## Status (1 December 2026)
 
-**Version 1.11.0** ([notes](release-1.11.0.md)) is the latest release. Where each copy stands:
+**Version 1.12.0** ([notes](release-1.12.0.md)) is the latest release. Where each copy stands:
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.11.0](https://github.com/fmadore/Kalamu/releases/tag/v1.11.0) | 27 November 2026 |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted on 25 November; 1.11.0 submitted | 28 November 2026 |
+| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.12.0](https://github.com/fmadore/Kalamu/releases/tag/v1.12.0) | 1 December 2026 |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted on 25 November, 1.11.0 on 28 November; 1.12.0's text ready ([store-listing.md](store-listing.md)), to submit on 2 December | 1 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review, the first version there | 24 November 2026 |
 
+- **1.12.0** ([notes](release-1.12.0.md)) was published on 1 December after its test pass on
+  Windows (`rc1` to `rc3`, [results](windows-test-pass.md#results)): a project kept on this
+  computer, a spending ceiling and record, a provider's limits and a lost connection handled
+  for the whole job, Storage and a data folder that can be moved, text size, a volume from a
+  library's IIIF address and a diagnostics file. Its Mac share is
+  [#329](https://github.com/fmadore/Kalamu/issues/329); Zenodo minted its DOI
+  ([#328](https://github.com/fmadore/Kalamu/pull/328)), which reaches the app in the next release.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
