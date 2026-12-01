@@ -1,0 +1,71 @@
+{
+	"sample_spec": {
+		"input_cost_per_token": 0.0,
+		"output_cost_per_token": 0.0,
+		"litellm_provider": "one of https://docs.litellm.ai/docs/providers",
+		"deprecation_date": "date when the model becomes deprecated in the format YYYY-MM-DD"
+	},
+	"gemini/gemini-a": {
+		"litellm_provider": "gemini",
+		"mode": "chat",
+		"input_cost_per_token": 4e-6,
+		"output_cost_per_token": 2e-5,
+		"cache_read_input_token_cost": 2e-7
+	},
+	"gemini/gemini-b": {
+		"litellm_provider": "gemini",
+		"mode": "chat",
+		"input_cost_per_token": 7.5e-7,
+		"output_cost_per_token": 3.75e-6
+	},
+	"gemini/gemini-embedding-2": {
+		"litellm_provider": "gemini",
+		"mode": "embedding",
+		"input_cost_per_token": 2e-7,
+		"output_cost_per_token": 0
+	},
+	"gpt-x": {
+		"litellm_provider": "openai",
+		"mode": "chat",
+		"input_cost_per_token": 2e-6,
+		"output_cost_per_token": 1e-5,
+		"cache_read_input_token_cost": 1e-7
+	},
+	"claude-x-5-5": {
+		"litellm_provider": "anthropic",
+		"mode": "chat",
+		"input_cost_per_token": 4e-6,
+		"output_cost_per_token": 2e-5,
+		"cache_read_input_token_cost": 2e-7
+	},
+	"claude-old-5-1": {
+		"litellm_provider": "bedrock",
+		"mode": "chat",
+		"input_cost_per_token": 1e-5,
+		"output_cost_per_token": 5e-5
+	},
+	"mistral/mistral-large-4-0": {
+		"litellm_provider": "mistral",
+		"mode": "chat",
+		"input_cost_per_token": 5e-7,
+		"output_cost_per_token": 1.5e-6
+	},
+	"mistral/mistral-medium-3-5": {
+		"litellm_provider": "mistral",
+		"mode": "chat",
+		"input_cost_per_token": 1.5e-6,
+		"output_cost_per_token": 7.5e-6,
+		"deprecation_date": "2027-04-30"
+	},
+	"text-embedding-3-small": {
+		"litellm_provider": "openai",
+		"mode": "embedding",
+		"input_cost_per_token": 2e-8,
+		"output_cost_per_token": 0.0
+	},
+	"mistral/mistral-embed": {
+		"litellm_provider": "mistral",
+		"mode": "embedding",
+		"input_cost_per_token": 1e-7
+	}
+}

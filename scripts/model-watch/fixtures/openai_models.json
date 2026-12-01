@@ -1,0 +1,48 @@
+{
+	"object": "list",
+	"data": [
+		{
+			"id": "gpt-x",
+			"object": "model",
+			"created": 1793000000,
+			"owned_by": "system"
+		},
+		{
+			"id": "gpt-x-2026-11-01",
+			"object": "model",
+			"created": 1793000000,
+			"owned_by": "system"
+		},
+		{
+			"id": "gpt-dying",
+			"object": "model",
+			"created": 1700000000,
+			"owned_by": "system",
+			"shutdown_date": "2026-12-20"
+		},
+		{
+			"id": "text-embedding-3-small",
+			"object": "model",
+			"created": 1705948997,
+			"owned_by": "system"
+		},
+		{
+			"id": "gpt-y",
+			"object": "model",
+			"created": 1794000000,
+			"owned_by": "system"
+		},
+		{
+			"id": "tts-2",
+			"object": "model",
+			"created": 1794000000,
+			"owned_by": "system"
+		},
+		{
+			"id": "ft:gpt-x:example-org::AbC123",
+			"object": "model",
+			"created": 1794000000,
+			"owned_by": "user-redacted"
+		}
+	]
+}

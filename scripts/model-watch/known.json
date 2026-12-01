@@ -1,0 +1,62 @@
+{
+	"_comment": [
+		"Models the providers list that someone has already looked at and chosen not to add to the catalogue, so the model watch reports only what is new since (docs/development.md, The model watch).",
+		"providers.<provider>.ids: an id to the reason it was declined. patterns: a regular expression matched against the whole id, for a family Kalamu has no task for (speech synthesis, images, video, moderation). A pattern never hides a model the catalogue names.",
+		"seeded_on: the day the provider's whole list was first read into ids. Until it is set, the provider's unknown ids are reported as one finding, with the ready-to-paste block in the job summary, rather than one finding each.",
+		"prices: a third-party figure that differs from the catalogue's for a known reason (a blended or tiered price, the list's own mistake). It is not reported again while the list gives the same figure; a new figure is reported.",
+		"Nothing here is a reason to keep a model out of the catalogue for ever: delete an entry to have it reported again."
+	],
+	"providers": {
+		"gemini": {
+			"seeded_on": null,
+			"patterns": [
+				{ "pattern": ".*-tts(-.*)?", "why": "speech synthesis" },
+				{ "pattern": "(imagen|veo|lyria)-.*", "why": "image, video and music generation" },
+				{ "pattern": ".*-image(-.*)?|.*nano-banana.*", "why": "image generation" },
+				{
+					"pattern": "(?!.*transcri)(.*-live(-.*)?|.*native-audio.*)",
+					"why": "live conversation (a transcription model is still reported)"
+				},
+				{
+					"pattern": ".*computer-use.*|.*robotics.*",
+					"why": "agents controlling a computer or a robot"
+				}
+			],
+			"ids": {}
+		},
+		"openai": {
+			"seeded_on": null,
+			"patterns": [
+				{ "pattern": "(gpt-)?tts-.*|.*-tts(-.*)?", "why": "speech synthesis" },
+				{
+					"pattern": "dall-e-.*|(chatgpt|gpt)-image-.*|.*-image(-\\d+)?",
+					"why": "image generation"
+				},
+				{ "pattern": "sora-.*", "why": "video generation" },
+				{ "pattern": "(omni|text)-moderation-.*", "why": "moderation" },
+				{
+					"pattern": "(?!.*transcri)(.*realtime.*|(gpt-)?audio(-.*)?|.*-audio(-.*)?)",
+					"why": "live speech conversation (a transcription model is still reported)"
+				},
+				{ "pattern": ".*-search(-.*)?", "why": "web search" },
+				{ "pattern": ".*codex.*|computer-use-.*", "why": "coding and computer-use agents" },
+				{ "pattern": "babbage-002|davinci-002", "why": "old completion models" }
+			],
+			"ids": {}
+		},
+		"anthropic": {
+			"seeded_on": null,
+			"patterns": [],
+			"ids": {}
+		},
+		"mistral": {
+			"seeded_on": null,
+			"patterns": [
+				{ "pattern": "(codestral|devstral)-.*", "why": "code models" },
+				{ "pattern": "mistral-moderation-.*", "why": "moderation" }
+			],
+			"ids": {}
+		}
+	},
+	"prices": []
+}

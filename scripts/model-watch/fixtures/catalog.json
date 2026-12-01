@@ -1,0 +1,180 @@
+{
+	"_comment": "A small catalogue in crates/catalog/catalog.json's shape, invented for the model watch's tests.",
+	"schema_version": 1,
+	"updated": "2026-11-24",
+	"revision": 7,
+	"providers": [
+		{
+			"id": "gemini"
+		},
+		{
+			"id": "openai"
+		},
+		{
+			"id": "anthropic"
+		},
+		{
+			"id": "mistral"
+		},
+		{
+			"id": "whisper"
+		}
+	],
+	"models": [
+		{
+			"provider": "gemini",
+			"id": "gemini-a",
+			"status": "stable",
+			"pricing": {
+				"input_per_mtok": 2.0,
+				"output_per_mtok": 10.0,
+				"cached_input_per_mtok": 0.1,
+				"batch_discount": 0.5,
+				"note": "Introductory price until 2026-11-30, then $4 / $20."
+			}
+		},
+		{
+			"provider": "gemini",
+			"id": "gemini-b",
+			"status": "stable",
+			"pricing": {
+				"input_per_mtok": 0.75,
+				"output_per_mtok": 3.75,
+				"note": "The price doubles from 1 January 2027."
+			}
+		},
+		{
+			"provider": "gemini",
+			"id": "gemini-gone",
+			"status": "preview",
+			"pricing": {
+				"input_per_mtok": 1.0,
+				"output_per_mtok": 4.0
+			}
+		},
+		{
+			"provider": "gemini",
+			"id": "gemini-old",
+			"status": "stable",
+			"retired": true,
+			"pricing": {
+				"input_per_mtok": 1.0,
+				"output_per_mtok": 4.0
+			}
+		},
+		{
+			"provider": "gemini",
+			"id": "gemini-transcribe",
+			"status": "stable",
+			"pricing": {
+				"per_minute": 0.005
+			}
+		},
+		{
+			"provider": "openai",
+			"id": "gpt-x",
+			"status": "stable",
+			"pricing": {
+				"input_per_mtok": 2.0,
+				"output_per_mtok": 10.0,
+				"cached_input_per_mtok": 0.1
+			}
+		},
+		{
+			"provider": "openai",
+			"id": "gpt-dying",
+			"status": "stable",
+			"pricing": {
+				"input_per_mtok": 2.5,
+				"output_per_mtok": 10.0
+			}
+		},
+		{
+			"provider": "anthropic",
+			"id": "claude-x-5-5",
+			"status": "stable",
+			"pricing": {
+				"input_per_mtok": 4.0,
+				"output_per_mtok": 20.0,
+				"cached_input_per_mtok": 0.2
+			}
+		},
+		{
+			"provider": "anthropic",
+			"id": "claude-old-5-1",
+			"status": "stable",
+			"successor": "claude-x-5-5",
+			"pricing": {
+				"input_per_mtok": 10.0,
+				"output_per_mtok": 50.0
+			}
+		},
+		{
+			"provider": "mistral",
+			"id": "mistral-large-4-0",
+			"status": "stable",
+			"pricing": {
+				"input_per_mtok": 0.7,
+				"output_per_mtok": 2.1
+			}
+		},
+		{
+			"provider": "mistral",
+			"id": "mistral-medium-3-5",
+			"status": "deprecated",
+			"successor": "mistral-large-4-0",
+			"pricing": {
+				"input_per_mtok": 1.5,
+				"output_per_mtok": 7.5
+			}
+		},
+		{
+			"provider": "mistral",
+			"id": "deepseek-new",
+			"status": "preview",
+			"pricing": {
+				"input_per_mtok": 0.3,
+				"output_per_mtok": 1.2
+			}
+		},
+		{
+			"provider": "whisper",
+			"id": "whisper-large",
+			"status": "stable",
+			"pricing": {}
+		}
+	],
+	"embedding_models": [
+		{
+			"id": "gemini-embedding-2",
+			"provider": "gemini",
+			"input_price": 0.2,
+			"local": false
+		},
+		{
+			"id": "text-embedding-3-small",
+			"provider": "openai",
+			"input_price": 0.02,
+			"local": false
+		},
+		{
+			"id": "mistral-embed",
+			"provider": "mistral",
+			"input_price": 0.1,
+			"local": false
+		},
+		{
+			"id": "embeddinggemma-2",
+			"provider": "local-llm",
+			"input_price": null,
+			"local": true
+		}
+	],
+	"aliases": [
+		{
+			"provider": "mistral",
+			"id": "deepseek-old",
+			"model": "deepseek-new"
+		}
+	]
+}

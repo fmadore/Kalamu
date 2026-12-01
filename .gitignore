@@ -35,3 +35,6 @@ docs/design/exploration/
 
 # Store screenshot material, downloaded and zipped for the Mac test day (docs/mac-test-day.md).
 screenshot-material/
+
+# What running the model watch's tests leaves behind (scripts/model-watch/).
+__pycache__/

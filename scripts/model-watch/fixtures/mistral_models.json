@@ -1,0 +1,136 @@
+{
+	"object": "list",
+	"data": [
+		{
+			"id": "mistral-large-2611",
+			"object": "model",
+			"created": 1793000000,
+			"owned_by": "mistralai",
+			"name": "Mistral Large 4",
+			"aliases": ["mistral-large-4-0", "mistral-large-latest"],
+			"deprecation": null,
+			"deprecation_replacement_model": null,
+			"capabilities": {
+				"completion_chat": true,
+				"function_calling": true,
+				"vision": false,
+				"ocr": false,
+				"embedding": false,
+				"audio_transcription": false
+			},
+			"type": "base"
+		},
+		{
+			"id": "mistral-medium-3-5",
+			"object": "model",
+			"created": 1780000000,
+			"owned_by": "mistralai",
+			"name": "Mistral Medium 3.5",
+			"aliases": [],
+			"deprecation": "2027-04-30T12:00:00Z",
+			"deprecation_replacement_model": "mistral-large-latest",
+			"capabilities": {
+				"completion_chat": true,
+				"function_calling": true,
+				"vision": false,
+				"ocr": false,
+				"embedding": false,
+				"audio_transcription": false
+			},
+			"type": "base"
+		},
+		{
+			"id": "deepseek-old",
+			"object": "model",
+			"created": 1780000000,
+			"owned_by": "mistralai",
+			"name": "DeepSeek",
+			"aliases": ["deepseek-new"],
+			"deprecation": null,
+			"capabilities": {
+				"completion_chat": true,
+				"function_calling": true,
+				"vision": false,
+				"ocr": false,
+				"embedding": false,
+				"audio_transcription": false
+			},
+			"type": "base"
+		},
+		{
+			"id": "mistral-embed",
+			"object": "model",
+			"created": 1700000000,
+			"owned_by": "mistralai",
+			"name": "Mistral Embed",
+			"aliases": [],
+			"deprecation": null,
+			"capabilities": {
+				"completion_chat": true,
+				"function_calling": true,
+				"vision": false,
+				"ocr": false,
+				"embedding": true,
+				"audio_transcription": false
+			},
+			"type": "base"
+		},
+		{
+			"id": "magistral-medium-2",
+			"object": "model",
+			"created": 1794000000,
+			"owned_by": "mistralai",
+			"name": "Magistral Medium 2",
+			"aliases": ["magistral-medium-latest"],
+			"deprecation": null,
+			"capabilities": {
+				"completion_chat": true,
+				"function_calling": true,
+				"vision": false,
+				"ocr": false,
+				"embedding": false,
+				"audio_transcription": false
+			},
+			"type": "base"
+		},
+		{
+			"id": "codestral-2611",
+			"object": "model",
+			"created": 1794000000,
+			"owned_by": "mistralai",
+			"name": "Codestral",
+			"aliases": [],
+			"deprecation": null,
+			"capabilities": {
+				"completion_chat": true,
+				"function_calling": true,
+				"vision": false,
+				"ocr": false,
+				"embedding": false,
+				"audio_transcription": false
+			},
+			"type": "base"
+		},
+		{
+			"id": "ft:mistral-small:redacted:abc",
+			"object": "model",
+			"created": 1794000000,
+			"owned_by": "redacted",
+			"name": null,
+			"aliases": [],
+			"deprecation": null,
+			"capabilities": {
+				"completion_chat": true,
+				"function_calling": true,
+				"vision": false,
+				"ocr": false,
+				"embedding": false,
+				"audio_transcription": false
+			},
+			"type": "fine-tuned",
+			"job": "redacted",
+			"root": "mistral-small",
+			"archived": false
+		}
+	]
+}

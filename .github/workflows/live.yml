@@ -8,8 +8,8 @@ name: Live check
 # workflow, from main), the weekly set or the roadmap's "Live runs still to do", with a ceiling
 # typed in. See docs/decisions/2026-11-25-scheduled-live-check.md.
 #
-# Keys: the secrets of the `live` environment, which only this workflow names and which admits
-# only `main` (set in the repository's settings, see docs/development.md). There is no
+# Keys: the secrets of the `live` environment, which only this workflow and model-watch.yml
+# (the providers' free model lists) name and which admits only `main` (set in the repository's settings, see docs/development.md). There is no
 # `pull_request` trigger, and every job also checks that it runs on main, so no pull request and
 # no other branch reaches them.
 #

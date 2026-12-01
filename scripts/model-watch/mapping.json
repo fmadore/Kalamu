@@ -1,0 +1,62 @@
+{
+	"_comment": [
+		"How the model watch finds a catalogue model in the third-party price lists, and the providers' own pages a report links to (docs/development.md, The model watch).",
+		"Without an entry here, a model is looked up as OpenRouter's '<google|openai|anthropic|mistralai>/<id>' and LiteLLM's 'gemini/<id>', '<id>' (OpenAI, Anthropic) or 'mistral/<id>' (LiteLLM's entry must also name the same provider). Only exact ids are looked up; a model not found is listed as unmatched in the job summary, never guessed.",
+		"An entry gives the list's id where it differs ({\"id\": \"...\"}), or {\"id\": null, \"why\": \"...\"} where the list does not carry the model, so it is not looked for. A figure found this way is a signal to confirm on the provider's page, never a price to copy."
+	],
+	"openrouter": {
+		"claude-fable-5-2": {
+			"id": "anthropic/claude-fable-5.2",
+			"why": "OpenRouter writes Claude's versions with a dot"
+		},
+		"claude-fable-5-1": {
+			"id": "anthropic/claude-fable-5.1",
+			"why": "OpenRouter writes Claude's versions with a dot"
+		},
+		"claude-opus-5-5": {
+			"id": "anthropic/claude-opus-5.5",
+			"why": "OpenRouter writes Claude's versions with a dot"
+		},
+		"claude-sonnet-5-5": {
+			"id": "anthropic/claude-sonnet-5.5",
+			"why": "OpenRouter writes Claude's versions with a dot"
+		},
+		"claude-haiku-5-5": {
+			"id": "anthropic/claude-haiku-5.5",
+			"why": "OpenRouter writes Claude's versions with a dot"
+		},
+		"gemini-3.5-transcribe": {
+			"id": null,
+			"why": "a transcription model: OpenRouter's list carries none"
+		},
+		"gpt-4o-transcribe-diarize": {
+			"id": null,
+			"why": "a transcription model: OpenRouter's list carries none"
+		},
+		"zai-glm-5-3": {
+			"id": null,
+			"why": "Z.ai's model as Mistral serves it: OpenRouter's z-ai entries are other hosts' prices"
+		},
+		"zai-glm-5-3-flash": {
+			"id": null,
+			"why": "Z.ai's model as Mistral serves it: OpenRouter's z-ai entries are other hosts' prices"
+		},
+		"deepseek-v4-1-flash-1017": {
+			"id": null,
+			"why": "DeepSeek's model as Mistral serves it: OpenRouter's deepseek entries are other hosts' prices"
+		}
+	},
+	"litellm": {},
+	"pricing_pages": {
+		"gemini": "https://ai.google.dev/gemini-api/docs/pricing",
+		"openai": "https://platform.openai.com/docs/pricing",
+		"anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
+		"mistral": "https://mistral.ai/pricing#api-pricing"
+	},
+	"deprecation_pages": {
+		"gemini": "https://ai.google.dev/gemini-api/docs/deprecations",
+		"openai": "https://platform.openai.com/docs/deprecations",
+		"anthropic": "https://platform.claude.com/docs/en/about-claude/model-deprecations",
+		"mistral": "https://docs.mistral.ai/getting-started/models/"
+	}
+}

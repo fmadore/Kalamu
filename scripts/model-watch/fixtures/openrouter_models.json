@@ -1,0 +1,67 @@
+{
+	"data": [
+		{
+			"id": "google/gemini-a",
+			"name": "Google: Gemini A",
+			"pricing": {
+				"prompt": "0.000004",
+				"completion": "0.00002",
+				"input_cache_read": "0.0000002"
+			},
+			"expiration_date": null
+		},
+		{
+			"id": "google/gemini-b",
+			"name": "Google: Gemini B",
+			"pricing": {
+				"prompt": "0.00000075",
+				"completion": "0.00000375"
+			},
+			"expiration_date": null
+		},
+		{
+			"id": "openai/gpt-x",
+			"name": "OpenAI: GPT X",
+			"pricing": {
+				"prompt": "0.000002",
+				"completion": "0.00001",
+				"input_cache_read": "0.0000001"
+			},
+			"expiration_date": null
+		},
+		{
+			"id": "openai/gpt-dying",
+			"name": "OpenAI: GPT Dying",
+			"pricing": {
+				"prompt": "0.0000025",
+				"completion": "0.00001"
+			},
+			"expiration_date": "2026-12-20"
+		},
+		{
+			"id": "anthropic/claude-x-5.5",
+			"name": "Anthropic: Claude X 5.5",
+			"pricing": {
+				"prompt": "0.000004",
+				"completion": "0.00002",
+				"input_cache_read": "0.0000002"
+			}
+		},
+		{
+			"id": "mistralai/mistral-large-4-0",
+			"name": "Mistral: Large 4",
+			"pricing": {
+				"prompt": "0.0000007",
+				"completion": "0.0000021"
+			}
+		},
+		{
+			"id": "mistralai/mistral-medium-3-5",
+			"name": "Mistral: Medium 3.5",
+			"pricing": {
+				"prompt": "0",
+				"completion": "0"
+			}
+		}
+	]
+}

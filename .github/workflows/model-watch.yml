@@ -1,0 +1,163 @@
+name: Model watch
+
+# The bundled model list (crates/catalog/catalog.json) against the providers and the calendar,
+# every day, so a price or a model that changed is seen before a researcher's estimate is wrong.
+# Every installed copy downloads the list from main: on 1 December 2026 Gemini 4 Carbon's and
+# Argon's prices doubled, as the list's own note said they would, and nobody noticed
+# (docs/decisions/2026-12-01-model-watch.md). What it checks:
+#
+# - the list's dated price notes ("until 2026-11-30"): a warning 14 days before, and due from
+#   the day while the note is still there;
+# - each provider's own model list (free list calls, no generation, nothing spent): catalogued
+#   models it no longer lists, models it lists that nobody has looked at yet
+#   (scripts/model-watch/known.json), retirements it announces;
+# - the list's prices beside OpenRouter's and LiteLLM's public lists, a signal to confirm on the
+#   provider's own page, never a price to copy.
+#
+# Nothing here changes catalog.json or opens a pull request: the maintainer reads the issue and
+# changes the list by hand (docs/development.md, "The model watch").
+#
+# Keys, as in live.yml: the secrets of the `live` environment, which admits only `main`. There
+# is no `pull_request` trigger (the script's own tests run in model-watch-tests.yml, without
+# keys), and every job checks that it runs on main. `lists`, the only job that sees the keys,
+# checks out scripts/model-watch alone and runs the one standard-library Python script there:
+# no install, no build, a read-only token. It writes the models' ids and dates, nothing else.
+# `check` has no key: it reads the public price lists, compares, writes the job summary, and
+# reads the open issue with a read-only token. `report` has no secret and `issues: write`, and
+# runs nothing but `gh` and `jq`.
+#
+# The issue: one, found by its title. Opened by the first run that finds something to look at;
+# while it stays open its description is replaced by each run's findings, and a comment is added
+# only when the findings changed since the last report (the description records them), so a
+# day with the same findings notifies nobody. Closed by the first run that finds nothing.
+
+on:
+  schedule:
+    # Every day at 05:41 UTC: a dated note matters on its day, and list calls cost nothing.
+    - cron: "41 5 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: model-watch
+  cancel-in-progress: false
+
+env:
+  TITLE: "Model list: changes to check"
+
+jobs:
+  lists:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: live
+    permissions:
+      contents: read
+    steps:
+      # Only the script is read.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/model-watch
+      # The keys reach this step only, as variables GitHub masks in the log. The script sends
+      # each in a request's headers, never in an address, and prints a provider's count of
+      # models or a status, never an answer's body.
+      - name: Read the providers' model lists
+        env:
+          KALAMU_GEMINI_API_KEY: ${{ secrets.KALAMU_GEMINI_API_KEY }}
+          KALAMU_OPENAI_API_KEY: ${{ secrets.KALAMU_OPENAI_API_KEY }}
+          KALAMU_ANTHROPIC_API_KEY: ${{ secrets.KALAMU_ANTHROPIC_API_KEY }}
+          KALAMU_MISTRAL_API_KEY: ${{ secrets.KALAMU_MISTRAL_API_KEY }}
+        run: python3 scripts/model-watch/watch.py fetch-lists --out "$RUNNER_TEMP/lists"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: model-lists
+          path: ${{ runner.temp }}/lists/
+          retention-days: 7
+          if-no-files-found: error
+
+  check:
+    needs: lists
+    # Without the lists (a provider down, the environment refused), the dated notes and the
+    # prices are still checked, and the summary says which lists were not read.
+    if: always() && github.ref == 'refs/heads/main' && needs.lists.result != 'cancelled'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/model-watch
+            crates/catalog
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: model-lists
+          path: lists
+      - name: Read OpenRouter's and LiteLLM's price lists
+        run: python3 scripts/model-watch/watch.py fetch-prices --out "$RUNNER_TEMP/prices"
+      - name: Find the open issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh issue list --state open --limit 1000 --json number,title,body \
+            --jq "map(select(.title == \"$TITLE\")) | first // {}" > "$RUNNER_TEMP/previous.json"
+      - name: Compare and report
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 scripts/model-watch/watch.py report \
+            --lists lists --prices "$RUNNER_TEMP/prices" \
+            --previous "$RUNNER_TEMP/previous.json" --run-url "$RUN_URL" \
+            --summary "$GITHUB_STEP_SUMMARY" --out "$RUNNER_TEMP/report"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: model-watch-report
+          path: ${{ runner.temp }}/report/
+          retention-days: 30
+          if-no-files-found: error
+
+  report:
+    needs: check
+    if: always() && github.ref == 'refs/heads/main' && needs.check.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: model-watch-report
+          path: report
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          action="$(jq -r .action report/result.json)"
+          number="$(jq -r '.issue // empty' report/result.json)"
+          echo "action: $action ${number:+(issue #$number)}"
+          case "$action" in
+            create)
+              gh issue create --title "$TITLE" --body-file report/issue.md ;;
+            edit)
+              gh issue edit "$number" --body-file report/issue.md ;;
+            comment)
+              gh issue edit "$number" --body-file report/issue.md
+              gh issue comment "$number" --body-file report/comment.md ;;
+            close)
+              gh issue comment "$number" --body "Nothing left to check: $RUN_URL"
+              gh issue close "$number" ;;
+            none)
+              echo "Nothing to report." ;;
+            *)
+              echo "::error::Unknown action: $action"
+              exit 1 ;;
+          esac
