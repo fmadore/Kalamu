@@ -256,7 +256,8 @@ Once, in the repository's settings on GitHub:
 3. Under *Environment secrets*, **Add environment secret** for each provider to check:
    `KALAMU_GEMINI_API_KEY`, `KALAMU_OPENAI_API_KEY`, `KALAMU_ANTHROPIC_API_KEY`,
    `KALAMU_MISTRAL_API_KEY`. Not repository secrets: those reach every workflow. A provider whose
-   secret is missing is left out of the run.
+   secret is missing is left out of the run. The [model watch](#the-model-watch) reads the
+   providers' model lists with the same secrets; nothing else names the environment.
 4. Use keys made for this check alone, in a project of their own at each provider where it
    offers one, with a monthly spending limit (a dollar or two) set in the provider's console.
 
@@ -340,6 +341,76 @@ them all at once ([decision](decisions/2026-11-25-model-list-checked.md)). When 
   release that knows it, and only once that release is the oldest the job tolerates, or not at
   all. Run it locally with `bash scripts/catalog-compat.sh` (it builds in
   `target/catalog-compat`; delete it afterwards).
+- **A dated note is a promise to come back.** A `pricing.note` that names a date ("until
+  2026-11-30, then $4 / $20") is watched: the [model watch](#the-model-watch) warns 14 days
+  before and reports it due from the day until the note is changed.
+
+## The model watch
+
+`.github/workflows/model-watch.yml` checks the model list every day at 05:41 UTC, and by hand
+from **Actions → Model watch → Run workflow** on `main`
+([decision](decisions/2026-12-01-model-watch.md)). It reports and never edits: the list is
+changed by a pull request as above, after the provider's own page confirms the finding. It
+checks:
+
+- **The list's dated notes.** A date in a model's `pricing.note` warns 14 days before the
+  change (the day after an `until` date) and is *due* from that day while the note is there.
+- **The providers' own model lists**, with the `live` environment's keys (free list calls,
+  nothing spent): a catalogued model the provider no longer lists (*due*: retired, renamed, or
+  not open to the key); a retirement it announces that the catalogue does not mark, and again
+  30 days before the day; a model it lists that neither the catalogue nor
+  `scripts/model-watch/known.json` names (new).
+- **Prices beside OpenRouter's and LiteLLM's public lists**, per million tokens: a difference
+  beyond 1 % is *to confirm on the provider's page*, linked in the report. Never copy a
+  third-party figure into the catalogue: it is a signal that the price may have moved.
+
+**Reading the issue.** Findings open one issue, *Model list: changes to check*. Its
+description is always the latest run's findings; a comment is added only when they change, so
+a quiet issue means nothing new. Act on each, most urgent first:
+
+| Finding | What to do |
+| --- | --- |
+| A note *due* or near | Confirm the new price on the provider's page; change the price and the note (or the note alone if the change was put off), in a pull request that raises `revision`. |
+| No longer listed | Check the provider's deprecations page. A retired model gets `retired`, a renamed one an alias; never remove the entry. |
+| Retirement announced | Mark it `deprecated` with its `successor` when the provider names one; set `retired` once the day has passed. |
+| Price to confirm | Read the provider's page. If the catalogue is wrong, correct it; if the third-party list is (a blended or tiered figure), add the figure to known.json's `prices` with the reason. |
+| New in a list | Add it to the catalogue (with a `successor` on the model it replaces), or decline it in known.json with the reason. |
+| Model list not read | A refused key (401, 403): replace the secret (*Rotating a key* above). |
+
+The issue closes itself on the first run that finds nothing. The job summary has the full
+report every run, with every price compared; *Not checked* there lists the lists not read and
+the catalogue models a third-party list could not be matched to (give their ids in
+`scripts/model-watch/mapping.json`, or `"id": null` with a reason where the list does not carry
+the model).
+
+**The known list** (`scripts/model-watch/known.json`) holds, per provider, the ids already
+looked at and declined (`ids`, each with its reason), patterns for families Kalamu has no task
+for (`patterns`, matched against the whole id; they never hide a model the catalogue names),
+and `seeded_on`. To decline a model, add its id under its provider's `ids` with the reason.
+Each report's *Ready to paste into known.json* block (also `known-additions.json` in the run's
+`model-watch-report` artifact) has every unknown id with a placeholder reason, as JSON shaped
+like `providers`: keep those to decline, write their reasons, and merge them in.
+
+**Seeding it, once per provider.** Until a provider's `seeded_on` is set, its unknown ids are
+one finding (*not yet seeded*) instead of one each, since the first read of a provider's list
+is all of it. After the first run on `main`: download the block
+(`gh run download <run id> -n model-watch-report`), read it through, add anything worth
+offering to the catalogue instead, merge the rest into `ids`, and set each provider's
+`seeded_on` to the day. From the next run, only ids new since are reported.
+
+**Running it locally**, without keys or with your own (never commit what it writes):
+
+```bash
+python3 scripts/model-watch/watch.py fetch-prices --out /tmp/mw/prices
+python3 scripts/model-watch/watch.py report --prices /tmp/mw/prices --out /tmp/mw/report
+# with KALAMU_<PROVIDER>_API_KEY set: fetch-lists --out /tmp/mw/lists, then report --lists /tmp/mw/lists
+python3 -m unittest discover -s scripts/model-watch
+```
+
+The tests run offline against the answer shapes in `scripts/model-watch/fixtures/`, in CI by
+`model-watch-tests.yml` on pull requests that touch the script, the catalogue or the
+workflows. When a provider's list changes shape, record its new shape there (trimmed, with no
+account's ids) and adjust `analysis.py`.
 
 ## Releases
 

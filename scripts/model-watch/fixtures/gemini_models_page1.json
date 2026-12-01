@@ -1,0 +1,28 @@
+{
+	"models": [
+		{
+			"name": "models/gemini-a",
+			"baseModelId": "gemini-a",
+			"version": "001",
+			"displayName": "Gemini A",
+			"inputTokenLimit": 1048576,
+			"outputTokenLimit": 65536,
+			"supportedGenerationMethods": ["generateContent", "countTokens", "batchGenerateContent"]
+		},
+		{
+			"name": "models/gemini-b",
+			"baseModelId": "gemini-b",
+			"version": "001",
+			"displayName": "Gemini B",
+			"supportedGenerationMethods": ["generateContent"]
+		},
+		{
+			"name": "models/gemini-transcribe",
+			"baseModelId": "gemini-transcribe",
+			"version": "001",
+			"displayName": "Gemini Transcribe",
+			"supportedGenerationMethods": ["generateContent"]
+		}
+	],
+	"nextPageToken": "Cg5tb2RlbHMvZ2VtaW5p"
+}

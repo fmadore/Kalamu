@@ -671,6 +671,15 @@ workflows) keeps its own order after them.
      [#270](https://github.com/fmadore/Kalamu/issues/270) waits for. No call to a real
      service has been made with it. Still to do, by the maintainer: the `live` environment and
      its four secrets ([development.md](development.md#live-checks)), then the first run.
+   - **The model list watched** ([decision](decisions/2026-12-01-model-watch.md)), written
+     after Gemini 4 Carbon's and Argon's prices doubled on 1 December unseen: every day, the
+     list's dated price notes against the calendar, each provider's own model list (the
+     `live` keys, free list calls) for models gone, new or retiring, and the prices beside
+     OpenRouter's and LiteLLM's public lists, to confirm on the provider's page; one issue,
+     commented on only when the findings change; the list never edited by it. Tested offline
+     against recorded answer shapes; no provider's list has been read with it yet. Still to
+     do, by the maintainer: the first run on `main`, then `known.json` seeded from its report
+     ([development.md](development.md#the-model-watch)).
 3. **The test passes owed**, as *First* below describes, on the release that carries 1 and
    2: the pass on Windows, the day on a Mac, the live runs.
 4. **What a researcher's institution asks about**, small and each met early. Written on

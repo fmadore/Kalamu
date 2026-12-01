@@ -1,0 +1,32 @@
+{
+	"models": [
+		{
+			"name": "models/gemini-embedding-2",
+			"baseModelId": "gemini-embedding-2",
+			"version": "2",
+			"displayName": "Gemini Embedding 2",
+			"supportedGenerationMethods": ["embedContent"]
+		},
+		{
+			"name": "models/gemini-c",
+			"baseModelId": "gemini-c",
+			"version": "001",
+			"displayName": "Gemini C",
+			"supportedGenerationMethods": ["generateContent"]
+		},
+		{
+			"name": "models/gemini-c-tts",
+			"baseModelId": "gemini-c-tts",
+			"version": "001",
+			"displayName": "Gemini C TTS",
+			"supportedGenerationMethods": ["generateContent"]
+		},
+		{
+			"name": "models/gemini-a-001",
+			"baseModelId": "gemini-a",
+			"version": "001",
+			"displayName": "Gemini A 001",
+			"supportedGenerationMethods": ["generateContent"]
+		}
+	]
+}
