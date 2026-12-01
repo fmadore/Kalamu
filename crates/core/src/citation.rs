@@ -5,10 +5,10 @@
 
 /// Kalamu's concept DOI on Zenodo: the one that stands for every version and resolves to the
 /// latest, since a version's own DOI is minted only once its release is out, after the build.
-/// `None` until the maintainer links the repository to Zenodo and a first release is archived
-/// (docs/development.md#citing-kalamu); nothing is shown in its place until then. Set it here,
-/// in `src/lib/citation.ts` and as `doi:` in `CITATION.cff`, together.
-pub const KALAMU_DOI: Option<&str> = None;
+/// Minted by Zenodo with 1.12.0, the first release archived (docs/development.md#citing-kalamu).
+/// It never changes; were it to, it changes here, in `src/lib/citation.ts` and as `doi:` in
+/// `CITATION.cff`, together.
+pub const KALAMU_DOI: Option<&str> = Some("10.5281/zenodo.24730622");
 
 /// A DOI as the link a reader follows: `10.5281/zenodo.123` becomes
 /// `https://doi.org/10.5281/zenodo.123`.
