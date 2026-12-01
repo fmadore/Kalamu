@@ -36,7 +36,9 @@
 	import { languageLabel } from '#lib/languages.js';
 	import { go, hasKey, isInstalled, onGraphics, secondsPerPage, toast } from '#lib/state.svelte.js';
 	import { Action } from '#lib/action.svelte.js';
+	import { fitFields } from '#lib/fieldWidth.js';
 	import type { ModelsBy } from '#lib/tiers.js';
+	import { onMount, tick } from 'svelte';
 
 	let {
 		draft: d = $bindable(),
@@ -107,6 +109,22 @@
 		provider === d.provider
 			? pickerModels(catalog, rule, d, input)
 			: modelsFor(catalog, rule, provider, input);
+	/** The card, whose fields share its row by what each shows (`fieldWidth.ts`). */
+	let card = $state<HTMLElement>();
+	// Measured again whenever what a field shows changes: the provider, the model, the prompt or
+	// the level of thinking, or the prompts' names.
+	$effect(() => {
+		void [d.provider, d.model, d.presetId, d.reasoning, info, presets];
+		const row = card;
+		if (row) void tick().then(() => fitFields(row));
+	});
+	// And once the interface's font has loaded, which measures the names anew.
+	onMount(() => {
+		void document.fonts?.ready.then(() => {
+			if (card) fitFields(card);
+		});
+	});
+
 	/** What follows a model's name: whether it was replaced, is in preview or is being retired. */
 	function suffix(mod: ModelInfo): string {
 		const old = replacedModel(catalog, rule.models, mod);
@@ -122,7 +140,7 @@
 	}
 </script>
 
-<div class="setup">
+<div class="setup" bind:this={card}>
 	{#if compare}
 		<div class="witness">
 			<i class="siglum">{siglum(i)}</i>
@@ -363,26 +381,24 @@
 		border-radius: var(--radius-card);
 		background: var(--surface-2);
 	}
-	/* Grown from nothing, each at least 10rem: the row is shared by weight, not by what each
-	   name would take, and a field too narrow for 10rem wraps to the next line. */
+	/* Each field starts from the width its value needs (`--want`, set by `fitFields`) and the
+	   row's room left is shared evenly; a field too wide for the row wraps to the next line
+	   rather than cutting the names (rc2's test pass), and none is narrower than 10rem. Before
+	   it is measured, a field grows from nothing, as the row's other items do. */
 	.setup > :global(*) {
-		flex: 1 1 0;
+		flex: 1 1 var(--want, 0);
 		min-width: min(10rem, 100%);
 	}
-	/* Shared by what each holds: a provider's name is a word or two, a model's a few with its
-	   tier's mark, a prompt's a phrase, a thinking level a word and "(suggested)". */
-	.setup > :global(.field:has(> [aria-haspopup='listbox'])) {
-		flex-grow: 1.3;
-	}
-	.setup > .prompt {
-		flex-grow: 1.5;
-	}
+	/* A level of thinking is a word and "(suggested)": on a line of its own it keeps to that. */
 	.setup > .thinking {
-		flex-grow: 1.1;
+		max-width: max(var(--want, 0px), 16rem);
 	}
 	/* In a comparison each column stacks its fields, so every set-up reads top to bottom. */
 	:global(.compare) > .setup > :global(*) {
 		flex-basis: 100%;
+	}
+	:global(.compare) > .setup > .thinking {
+		max-width: none;
 	}
 	.setup select,
 	.setup input {

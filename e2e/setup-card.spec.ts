@@ -1,9 +1,11 @@
 // New job's set-up card (rc1's test pass): its Provider, Model and Prompt share the card's
 // whole width, rather than sitting at the left of a wide card with their names cut off; and a
 // select keeps room for its chevron, drawn as the model menu's, so its text never runs under
-// it. Against the sample data (`?mock`), in both engines, at a usual window's size.
+// it. And (rc2's test pass) each field starts from what its value needs, so in a smaller window
+// the provider's and the model's names show whole, the fields wrapping before they are cut.
+// Against the sample data (`?mock`), in both engines, at a usual window's size and a small one.
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 // A laptop's window at its usual size, with the cost column beside the form.
 test.use({ viewport: { width: 1600, height: 900 } });
@@ -60,4 +62,53 @@ test('the set-up’s fields share the card’s width, and a select leaves room f
 	expect(fits.text).toBeLessThanOrEqual(fits.room);
 	expect(fits.right).toBeGreaterThanOrEqual(24);
 	expect(fits.title).not.toBe('');
+});
+
+/** Whether a select's chosen option, or the model menu's name, shows whole. */
+async function whole(control: Locator): Promise<boolean> {
+	return control.evaluate((el) => {
+		if (!(el instanceof HTMLSelectElement)) {
+			const name = el.querySelector<HTMLElement>('.value');
+			return !!name && name.scrollWidth <= name.clientWidth;
+		}
+		const style = getComputedStyle(el);
+		const canvas = document.createElement('canvas').getContext('2d');
+		if (!canvas) throw new Error('no canvas');
+		canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+		const text = canvas.measureText(el.selectedOptions[0]?.text ?? '').width;
+		const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+		return text <= room;
+	});
+}
+
+test.describe('in a window of 1280 pixels, the sidebar folded', () => {
+	// rc2's test pass: Tesseract's provider read "Tesseract (on this …" beside a prompt it does
+	// not take, and with Gemini's four fields every value was cut.
+	test.use({ viewport: { width: 1280, height: 720 } });
+
+	test('the fields’ values show whole, the fields wrapping before they are cut', async ({
+		page
+	}) => {
+		await page.addInitScript(() => localStorage.setItem('kalamu.sidebar.collapsed', '1'));
+		await page.goto('/?mock&view=new');
+		await page.waitForLoadState('networkidle');
+		const setups = page.getByRole('main').getByRole('region', { name: /^Model and prompt/ });
+		await setups.getByRole('button', { name: 'Provider', exact: true }).click();
+		const provider = setups.getByRole('combobox', { name: 'Provider' });
+		const model = setups.getByRole('combobox', { name: 'Model' }).first();
+		const prompt = setups.getByRole('combobox', { name: 'Prompt' });
+
+		await provider.selectOption({ label: 'Tesseract (on this computer)' });
+		await expect(prompt).toBeDisabled();
+		for (const control of [provider, model, prompt]) {
+			await expect.poll(() => whole(control)).toBe(true);
+		}
+
+		await provider.selectOption({ label: 'Google Gemini' });
+		const thinking = setups.getByRole('combobox', { name: 'Thinking' });
+		await expect(thinking).toBeVisible();
+		for (const control of [provider, model, prompt, thinking]) {
+			await expect.poll(() => whole(control)).toBe(true);
+		}
+	});
 });
