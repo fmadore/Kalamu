@@ -716,7 +716,11 @@ The Microsoft Store set for 1.10.0 is in
 Windows set: 1920 × 1080 window captures of 1.10.0-rc1 on Windows 11 ARM64, light theme, taken
 in a second, empty data folder during the test pass of 21 November 2026, at 1536 × 864 at
 125 % and scaled up. Scene 7 and the French scene 4 were retaken on rc2 at 1280 × 720 at 150 %,
-so their type is about a fifth larger. Scene 4 shows, in English, the run stopped after its
+so their type is about a fifth larger. Scenes 8 and 10 were retaken on 1.12.0-rc3 (1 December
+2026) at the same 1280 × 720 at 150 %, sidebar folded, for New job's set-up cards: scene 8 the
+nine issues with set-up A Gemini 4 Hydrogen on *Newspaper or magazine* and B Mistral OCR 4.1,
+not started, the estimate $1.57; scene 10 Tesseract with French chosen, so *Start* is active.
+Scene 4 shows, in English, the run stopped after its
 first step with *Continue*, and in French the workflow's drawing with French step names; scene
 10 New job with Tesseract on `bulletin-page.jpg`. In scene 1 the readings open are *Hatheway*
 against *Hathawey* in the 5 April cast list, with no page reviewed yet, so its footer shows no

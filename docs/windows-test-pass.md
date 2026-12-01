@@ -660,6 +660,31 @@ candidate") had no pass to sign off; its release notes say so at their top.
 One line per failure, and an issue for each real problem. The first pass's steps are named as
 that pass numbered them, in order within each part; its checklist is in the file's history.
 
+### 30 November to 1 December 2026, 1.12.0-rc1 to rc3 on the Snapdragon (Windows 11 ARM64)
+
+The installer's copy, over the maintainer's 1.11.0 and own job database, driven by Claude with
+computer use. **rc1** (30 November): H1, H6 to H8, H11, H14, H16, H17 and G8's reading passed in
+whole or part; faults fixed in rc2 (#322): New job from a kept project offered cloud models
+(H2), the ceiling's notice behind **Spent** (H6), a Tesseract job priced at $0.000 (H7), the
+library's error not wrapping and **Stop** doing nothing during a fetch (H16, H17), **Show in
+File Explorer** opening the parent folder (H11). **rc2** (1 December): H2, H3, H5, H6, H7, H11,
+H17 and G8's analysis passed; four small faults fixed in rc3 (#326): the scroll carried from
+screen to screen, **Remove** deleting a key at once, Start's missing reason for a model that
+needs a language, the set-up card cutting names. **rc3** (1 December): those four fixes passed,
+in English and French, and Gemini 4 Carbon's estimate follows its December price (#324).
+
+Faults left open: Gallica answers 403 to a manifest (H16, a known limitation); the model list's
+`updated` date stayed 24 November when #324 changed two prices; changing the interface's
+language puts Settings back at its top; each fetched page reads *1 1*, *2 2* (H17). None holds
+the release.
+
+**Not tried**, the maintainer having stopped the pass after rc3's fixes: H9, H10, H12, H13 and
+H15 (the maintainer's system settings and USB stick); H3's renamed copy, the search by meaning
+and the dictionary in a kept project; H4's sample; H5's kept project saved and opened; H11's
+copies for listening; H14 in a 640-pixel window; G1 to G7 and G9 to G15 (G15 needs Kalamu
+started from the maintainer's PowerShell); Parts A to F. So #284, #287, #288 and #289 stay
+open.
+
 ### 22 November 2026, 1.10.0-rc2 on the Snapdragon (Windows 11 ARM64)
 
 The `v1.10.0-rc2` validation build's ARM64 installer, checked against `SHA256SUMS` and
