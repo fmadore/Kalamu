@@ -307,7 +307,7 @@
 				app.catalog ? providerNameOf(app.catalog, summary.hold.provider) : summary.hold.provider
 			)}
 		</p>
-	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate')}
+	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate' || summary.hold?.kind === 'month')}
 		<SpendingHold {jobId} hold={summary.hold} onresume={() => act(() => resumed(api.startJob))} />
 	{:else if stopped && summary.hold?.kind === 'disk_full'}
 		<p class="banner" role="status">

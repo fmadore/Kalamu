@@ -51,6 +51,11 @@ test('the default ceiling is saved and nothing spent says so', async ({ page }) 
 	await ceiling.fill('2,5');
 	await ceiling.blur();
 	await expect(ceiling).toHaveValue('2.5');
+	const month = main.getByRole('textbox', { name: 'Stop all work in a month at (USD)' });
+	await expect(month).toHaveValue('');
+	await month.fill('40');
+	await month.blur();
+	await expect(month).toHaveValue('40');
 	await expect(
 		main.getByRole('checkbox', { name: 'Pause a job whose cost runs well past its estimate' })
 	).toBeChecked();
@@ -76,6 +81,31 @@ test('a job paused at its ceiling resumes with a higher ceiling or none', async 
 	await ceiling.fill('1');
 	await expect(resume).toBeEnabled();
 	await expect(main.getByRole('button', { name: 'Resume without a ceiling' })).toBeVisible();
+});
+
+test('a job paused at the monthly ceiling resumes once it is raised or removed', async ({
+	page
+}) => {
+	await page.goto('/?mock&held=month');
+	await page.waitForLoadState('networkidle');
+	await page
+		.getByRole('button', { name: /^Rapports de cercle, Dori/ })
+		.first()
+		.click();
+	const main = page.getByRole('main');
+	await expect(main).toContainText('your work has cost $20.35 this month');
+	await expect(main).toContainText('monthly ceiling of $20.00');
+	const ceiling = main.getByRole('textbox', { name: 'New monthly ceiling (USD)' });
+	const resume = main.getByRole('button', { name: 'Resume with this monthly ceiling' });
+	await expect(resume).toBeDisabled();
+	await ceiling.fill('20');
+	await expect(main).toContainText('Set a monthly ceiling above $20.35');
+	await expect(resume).toBeDisabled();
+	await ceiling.fill('40');
+	await expect(resume).toBeEnabled();
+	await expect(
+		main.getByRole('button', { name: 'Resume without a monthly ceiling' })
+	).toBeVisible();
 });
 
 test('a job’s page shows its ceiling under what it has spent before it is reached', async ({

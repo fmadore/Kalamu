@@ -402,7 +402,12 @@ once, not in a batch, since a batch's answers are not checked line by line.
   much again, and at least ten cents more, pauses too, and Resume lets it go on without pausing
   for it again (on by default, in Settings › Spending). The ceiling, the estimate and why the job
   waits are kept in the job database, so a job resumed after a restart never runs past either
-  ([decision](decisions/2026-11-28-spending.md)).
+  ([decision](decisions/2026-11-28-spending.md)). *Stop all work in a month at (USD)*, in
+  Settings › Spending, empty for none, is a ceiling for the calendar month in the computer's
+  time zone: once the ledger's priced lines of the month (every job's, the search by meaning's,
+  the review's) reach it, every job pauses before its next paid call, its page saying what the
+  month cost and resuming it with a higher monthly ceiling or none, which changes the setting.
+  The search by meaning and the review's requests count towards it and are not stopped by it.
 - **What was spent, month by month.** Every paid call or batch answer is a line of a ledger in
   the job database: its date, provider, model, job and project, tokens and the price applied,
   kept after the job or project is deleted and never following a later price list. Settings ›

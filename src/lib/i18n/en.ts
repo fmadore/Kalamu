@@ -2440,6 +2440,9 @@ export const en = {
 		defaultCeiling: 'Stop a job at (USD)',
 		defaultCeilingHint:
 			'Offered at Start in New job, and taken by every job started without a ceiling of its own: a workflow’s steps, the rest of a sample. Empty for none.',
+		monthCeiling: 'Stop all work in a month at (USD)',
+		monthCeilingHint:
+			'Once what every job and the search by meaning cost this month reaches this, each job pauses before its next paid call, and says why. Calls already sent are paid. Months follow this computer’s calendar. Empty for none.',
 		pastEstimate: 'Pause a job whose cost runs well past its estimate',
 		pastEstimateHint:
 			'A job that has cost half as much again as its estimate, and at least ten cents more, pauses and says why. Resume lets it go on.',
@@ -2478,7 +2481,15 @@ export const en = {
 		resumeWithout: 'Resume without a ceiling',
 		ceilingAbove: (spent: string) => `Set a ceiling above ${spent}, what the job has cost.`,
 		pastEstimateNotice: (estimate: string, spent: string) =>
-			`Paused by Kalamu: this job has cost ${spent}, well past its estimate of ${estimate}. Look at the cost of the pieces finished before going on. Resume lets it go on, and it is not paused for this again.`
+			`Paused by Kalamu: this job has cost ${spent}, well past its estimate of ${estimate}. Look at the cost of the pieces finished before going on. Resume lets it go on, and it is not paused for this again.`,
+		/** A job Kalamu paused at the month's ceiling, set in Settings › Spending. */
+		monthNotice: (limit: string, spent: string) =>
+			`Paused by Kalamu: your work has cost ${spent} this month, which reached the monthly ceiling of ${limit} set in Settings › Spending. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, raise the monthly ceiling or remove it; it applies to every job.`,
+		newMonthCeiling: 'New monthly ceiling (USD)',
+		resumeWithMonth: 'Resume with this monthly ceiling',
+		resumeWithoutMonth: 'Resume without a monthly ceiling',
+		monthCeilingAbove: (spent: string) =>
+			`Set a monthly ceiling above ${spent}, what this month has cost.`
 	},
 	settings: {
 		title: 'Settings',

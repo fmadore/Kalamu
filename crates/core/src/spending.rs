@@ -208,6 +208,17 @@ pub fn hold_for(limits: &JobLimits, spent: f64, pause_past_estimate: bool) -> Op
     None
 }
 
+/// The hold that pauses every job once what was spent this month, `month_spent` (the ledger's
+/// priced lines since the month began, every job's and the search by meaning's), reaches the
+/// monthly ceiling `limit`; none without a ceiling or below it.
+pub fn month_hold(limit: Option<f64>, month_spent: f64) -> Option<JobHold> {
+    let limit = limit.filter(|l| l.is_finite() && *l > 0.0)?;
+    (month_spent >= limit).then_some(JobHold::Month {
+        limit_usd: limit,
+        spent_usd: month_spent,
+    })
+}
+
 /// The ledger's lines as a table, one row per line, for the `.xlsx` and `.csv` export.
 pub fn spending_table(entries: &[SpendingEntry]) -> Table {
     const COLUMNS: [&str; 16] = [
@@ -278,6 +289,30 @@ mod tests {
             estimated: true,
             ..JobLimits::default()
         }
+    }
+
+    #[test]
+    fn a_monthly_ceiling_holds_once_the_month_reaches_it() {
+        assert_eq!(month_hold(None, 1e9), None);
+        assert_eq!(
+            month_hold(Some(0.0), 1.0),
+            None,
+            "a ceiling of nothing is none"
+        );
+        assert_eq!(month_hold(Some(f64::NAN), 1.0), None);
+        assert_eq!(month_hold(Some(20.0), 19.99), None);
+        assert_eq!(
+            month_hold(Some(20.0), 20.0),
+            Some(JobHold::Month {
+                limit_usd: 20.0,
+                spent_usd: 20.0
+            })
+        );
+        let held = JobHold::Month {
+            limit_usd: 20.0,
+            spent_usd: 21.0,
+        };
+        assert!(held.is_kept() && !held.resumes_itself());
     }
 
     #[test]

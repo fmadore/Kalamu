@@ -257,6 +257,11 @@ pub enum JobHold {
     /// ([`crate::spending::past_estimate`]): it resumes on the researcher's word, and is not
     /// paused for it again.
     PastEstimate { estimate_usd: f64, spent_usd: f64 },
+    /// What every job spent this month, in the computer's own time zone, reached the monthly
+    /// ceiling the researcher set in Settings (#281): it resumes on their word once the ceiling
+    /// is raised or taken away, or in the next month. `spent_usd` is the month's spending, not
+    /// the job's.
+    Month { limit_usd: f64, spent_usd: f64 },
     /// A disk Kalamu writes to is full, or too full to start: the job waits until the
     /// researcher frees space and starts it again ([`crate::disk`]).
     DiskFull {
@@ -276,7 +281,7 @@ impl JobHold {
     pub fn resumes_itself(&self) -> bool {
         match self {
             Self::Unreachable { .. } => true,
-            Self::Ceiling { .. } | Self::PastEstimate { .. } => false,
+            Self::Ceiling { .. } | Self::PastEstimate { .. } | Self::Month { .. } => false,
             // Space is freed by the researcher, who says when by starting the job again.
             Self::DiskFull { .. } => false,
         }
@@ -285,7 +290,10 @@ impl JobHold {
     /// Whether the hold is kept in the job database, so that it outlives the app: one about
     /// spending, whose cause a restart does not change.
     pub fn is_kept(&self) -> bool {
-        matches!(self, Self::Ceiling { .. } | Self::PastEstimate { .. })
+        matches!(
+            self,
+            Self::Ceiling { .. } | Self::PastEstimate { .. } | Self::Month { .. }
+        )
     }
 
     /// A hold about spending saying what the job has cost by now, `spent_usd`, when that is

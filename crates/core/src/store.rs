@@ -190,6 +190,12 @@ pub trait JobStore: Send + Sync {
     fn add_spending(&self, _line: &crate::SpendingLine) -> Result<(), StoreError> {
         Ok(())
     }
+    /// What the ledger holds for this month, in the computer's own time zone, in US dollars:
+    /// every priced line, whatever job or project made it, calls to the providers `apart` (the
+    /// engines inside Kalamu) left out. A store that keeps no ledger has spent nothing.
+    fn spent_this_month(&self, _apart: &[crate::ProviderId]) -> Result<f64, StoreError> {
+        Ok(0.0)
+    }
     /// What a job may spend, once its terms are recorded; none before.
     fn job_limits(&self, _job: JobId) -> Result<Option<crate::JobLimits>, StoreError> {
         Ok(None)

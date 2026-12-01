@@ -1,7 +1,8 @@
 <script lang="ts">
-	// Settings › Spending (#281): the default ceiling and the pause past an estimate, saved with
-	// the settings; and what was spent, month by month, by provider and by project, read from
-	// the ledger in the job database, exported as a workbook with a CSV file beside it.
+	// Settings › Spending (#281): the default ceiling, the monthly ceiling and the pause past an
+	// estimate, saved with the settings; and what was spent, month by month, by provider and by
+	// project, read from the ledger in the job database, exported as a workbook with a CSV file
+	// beside it.
 	import type { SpendingReport } from '#lib/bindings/SpendingReport.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { providerNameOf } from '#lib/catalogText.js';
@@ -42,6 +43,16 @@
 		await onsave();
 	}
 
+	/** The monthly ceiling as typed, likewise. */
+	let typedMonth = $state(app.settings?.month_ceiling_usd?.toString() ?? '');
+	async function setMonthCeiling() {
+		if (!app.settings) return;
+		const ceiling = parseCeiling(typedMonth);
+		app.settings.month_ceiling_usd = ceiling;
+		typedMonth = ceiling?.toString() ?? '';
+		await onsave();
+	}
+
 	const provider = (id: string) => (app.catalog ? providerNameOf(app.catalog, id) : id);
 
 	async function exportLedger() {
@@ -65,6 +76,11 @@
 			<input type="text" inputmode="decimal" bind:value={typed} onchange={setCeiling} />
 		</label>
 		<p class="muted small">{m.spending.defaultCeilingHint}</p>
+		<label class="field narrow">
+			<span>{m.spending.monthCeiling}</span>
+			<input type="text" inputmode="decimal" bind:value={typedMonth} onchange={setMonthCeiling} />
+		</label>
+		<p class="muted small">{m.spending.monthCeilingHint}</p>
 		<label class="inline small">
 			<input
 				type="checkbox"

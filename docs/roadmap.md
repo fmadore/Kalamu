@@ -752,7 +752,10 @@ workflows) keeps its own order after them.
      and outlives a restart; and a pause when a job's cost passes its estimate by half again
      and at least $0.10. A batch already sent is paid when it comes back, even past the
      ceiling. A job's page shows its ceiling under what it has spent until the ceiling is
-     reached. Left: a ceiling per month or per provider. To try: a real priced job paused and resumed, the update of a
+     reached. A ceiling per month in Settings, written on 1 December: once the month's
+     ledger reaches it, every job pauses before its next paid call (`JobHold::Month`). Left: a
+     ceiling per provider, and the search by meaning and the review's requests stopped by the
+     month's. To try: a real priced job paused and resumed, the update of a
      large real database. The job database's layout changes (migration 28, after 27 for a
      kept project): the next release adds its database to the fixtures.
    - **Storage** ([#288](https://github.com/fmadore/Kalamu/issues/288),

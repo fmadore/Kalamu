@@ -2881,6 +2881,9 @@ export const fr: Messages = {
 		defaultCeiling: 'Arrêter un traitement à (USD)',
 		defaultCeilingHint:
 			'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon. Vide : aucun.',
+		monthCeiling: 'Arrêter tout travail dans un mois à (USD)',
+		monthCeilingHint:
+			'Quand ce qu’ont coûté ce mois-ci tous les traitements et la recherche par le sens atteint ce montant, chaque traitement se met en pause avant son prochain appel payant et dit pourquoi. Les appels déjà envoyés sont payés. Les mois suivent le calendrier de cet ordinateur. Vide : aucun.',
 		pastEstimate: 'Mettre en pause un traitement dont le coût dépasse nettement l’estimation',
 		pastEstimateHint:
 			'Un traitement qui a coûté la moitié de plus que son estimation, et au moins dix cents de plus, se met en pause et dit pourquoi. Reprendre le laisse continuer.',
@@ -2918,7 +2921,14 @@ export const fr: Messages = {
 		ceilingAbove: (spent: string) =>
 			`Fixez un plafond supérieur à ${spent}, ce que le traitement a déjà coûté.`,
 		pastEstimateNotice: (estimate: string, spent: string) =>
-			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`
+			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`,
+		monthNotice: (limit: string, spent: string) =>
+			`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, ce qui atteint le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
+		newMonthCeiling: 'Nouveau plafond mensuel (USD)',
+		resumeWithMonth: 'Reprendre avec ce plafond mensuel',
+		resumeWithoutMonth: 'Reprendre sans plafond mensuel',
+		monthCeilingAbove: (spent: string) =>
+			`Fixez un plafond mensuel supérieur à ${spent}, ce que ce mois a déjà coûté.`
 	},
 	settings: {
 		title: 'Paramètres',

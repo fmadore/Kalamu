@@ -45,6 +45,9 @@ pub struct Settings {
     pub default_ceiling_usd: Option<f64>,
     /// Pause a job whose cost passes its estimate by half as much again (and ten cents).
     pub pause_past_estimate: bool,
+    /// What all the work of a month may spend, in US dollars, in the computer's own time zone:
+    /// once reached, every job pauses before its next paid call. `None` for none.
+    pub month_ceiling_usd: Option<f64>,
 }
 
 impl Default for Settings {
@@ -70,6 +73,7 @@ impl Default for Settings {
             requests_per_minute: BTreeMap::new(),
             default_ceiling_usd: None,
             pause_past_estimate: true,
+            month_ceiling_usd: None,
         }
     }
 }
@@ -131,6 +135,7 @@ impl Settings {
                 .default_ceiling_usd
                 .filter(|c| c.is_finite() && *c > 0.0),
             pause_past_estimate: self.pause_past_estimate,
+            month_ceiling_usd: self.month_ceiling_usd.filter(|c| c.is_finite() && *c > 0.0),
         }
     }
 }
@@ -208,19 +213,24 @@ mod tests {
         let old: Settings = serde_json::from_str(r#"{ "concurrency": 3 }"#).unwrap();
         assert!(old.pause_past_estimate);
         assert_eq!(old.spending_rules().default_ceiling_usd, None);
+        assert_eq!(old.spending_rules().month_ceiling_usd, None);
         let set = Settings {
             default_ceiling_usd: Some(0.0),
+            month_ceiling_usd: Some(-1.0),
             ..Settings::default()
         };
         assert_eq!(set.spending_rules().default_ceiling_usd, None);
+        assert_eq!(set.spending_rules().month_ceiling_usd, None);
         let set = Settings {
             default_ceiling_usd: Some(2.5),
             pause_past_estimate: false,
+            month_ceiling_usd: Some(40.0),
             ..Settings::default()
         };
         let rules = set.spending_rules();
         assert_eq!(rules.default_ceiling_usd, Some(2.5));
         assert!(!rules.pause_past_estimate);
+        assert_eq!(rules.month_ceiling_usd, Some(40.0));
     }
 
     /// An unreadable file is moved aside rather than overwritten at the next save, and an

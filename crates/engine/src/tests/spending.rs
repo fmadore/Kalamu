@@ -123,6 +123,7 @@ async fn a_ceiling_outlives_a_restart() {
     f.engine.set_spending_rules(SpendingRules {
         default_ceiling_usd: Some(CALL / 2.0),
         pause_past_estimate: true,
+        month_ceiling_usd: None,
     });
     let job = f.new_job(vec![f.pdf("letters.pdf", 4)], &["priced-model"]);
     assert_eq!(f.run(job.id).await, JobStatus::Paused);
@@ -199,6 +200,7 @@ async fn a_cost_far_past_the_estimate_pauses_until_the_researcher_goes_on() {
     f.engine.set_spending_rules(SpendingRules {
         default_ceiling_usd: None,
         pause_past_estimate: false,
+        month_ceiling_usd: None,
     });
     let other = f.new_job(vec![f.pdf("more.pdf", 3)], &["priced-model"]);
     f.store
@@ -359,4 +361,68 @@ async fn an_engine_inside_kalamu_is_written_without_a_cost() {
         .spending_report(None, &[])
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!((report.rows[0].priced, report.rows[0].unpriced), (0, 2));
+}
+
+/// A monthly ceiling counts what every job spent this month: a second job started once the
+/// first has spent it sends nothing, and pauses with the month's figure; raised, it goes on and
+/// pays nothing twice; and a job started after, nothing at all.
+#[tokio::test]
+async fn a_monthly_ceiling_pauses_every_job_once_the_month_reaches_it() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    let first = f.new_job(vec![f.pdf("letters.pdf", 3)], &["priced-model"]);
+    assert_eq!(f.run(first.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 3);
+
+    // The month has spent three calls; the ceiling allows three and a half.
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+        month_ceiling_usd: Some(3.5 * CALL),
+    });
+    let second = f.new_job(vec![f.pdf("register.pdf", 4)], &["priced-model"]);
+    assert_eq!(f.run(second.id).await, JobStatus::Paused);
+    let calls = f.fake.calls() - 3;
+    assert!((1..4).contains(&calls), "{calls} calls");
+    assert_eq!(done(&f, second.id), calls, "every call sent is kept");
+    match hold(&f, second.id) {
+        Some(JobHold::Month {
+            limit_usd,
+            spent_usd,
+        }) => {
+            assert!((limit_usd - 3.5 * CALL).abs() < 1e-12);
+            assert!(
+                (spent_usd - ledger_total(&f)).abs() < 1e-12,
+                "the month's figure, every job's calls back: {spent_usd}"
+            );
+        }
+        other => panic!("{other:?}"),
+    }
+
+    // Started again under the same ceiling: paused at once, nothing sent.
+    assert_eq!(f.run(second.id).await, JobStatus::Paused);
+    assert_eq!(f.fake.calls(), 3 + calls);
+    assert!(matches!(hold(&f, second.id), Some(JobHold::Month { .. })));
+
+    // Raised: the rest read once, nothing paid twice.
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+        month_ceiling_usd: Some(100.0 * CALL),
+    });
+    assert_eq!(f.run(second.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 7);
+    assert!((ledger_total(&f) - 7.0 * CALL).abs() < 1e-12);
+    assert_eq!(hold(&f, second.id), None);
+
+    // A new job, once the month is spent, sends nothing at all.
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+        month_ceiling_usd: Some(7.0 * CALL),
+    });
+    let third = f.new_job(vec![f.pdf("more.pdf", 2)], &["priced-model"]);
+    assert_eq!(f.run(third.id).await, JobStatus::Paused);
+    assert_eq!(f.fake.calls(), 7, "nothing sent past the month's ceiling");
+    assert!(matches!(hold(&f, third.id), Some(JobHold::Month { .. })));
 }
