@@ -79,6 +79,9 @@ The key is kept in Windows Credential Manager or the macOS Keychain, never in a 
 Kalamu's, and is sent only to its provider. Your files go straight from your computer to that
 provider; they never pass through a server of Kalamu's, because there is none.
 
+**Remove**, beside a saved key, asks first: the key is deleted from Windows Credential Manager or
+the macOS Keychain, and using that provider again means pasting a key again. **Cancel** keeps it.
+
 > **Which provider?** Any of them reads print and handwriting well. If you have no preference,
 > start with the one your institution already has an agreement with, or with Gemini, whose
 > smaller models are cheap enough to try freely. You can add several keys and

@@ -2511,6 +2511,9 @@ export const en = {
 		save: 'Save',
 		test: 'Test',
 		remove: 'Remove',
+		/** Asked before a provider's key is removed, naming where the system keeps it. */
+		removeKeyAsk: (provider: string, keychain: string) =>
+			`Remove the ${provider} key? The key saved in ${keychain} is deleted. To use ${provider} again, you will need to paste a key.`,
 		getKey: 'Get a key',
 		testOk: (n: number) => `Key works: ${n} models available`,
 		more: 'More choices',

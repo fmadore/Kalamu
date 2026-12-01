@@ -88,6 +88,10 @@ macOS, jamais dans un fichier de Kalamu, et elle n’est envoyée qu’à son fo
 vont directement de votre ordinateur à ce fournisseur. Ils ne passent jamais par un serveur de
 Kalamu, car il n’y en a pas.
 
+**Retirer**, à côté d’une clé enregistrée, demande d’abord : la clé est supprimée du Gestionnaire
+d’identification de Windows ou du Trousseau de macOS, et pour utiliser de nouveau ce fournisseur,
+il faudra coller une clé. **Annuler** la garde.
+
 > **Quel fournisseur choisir ?** Tous lisent bien l’imprimé et l’écriture manuscrite. Si vous
 > n’avez pas de préférence, commencez par celui avec lequel votre établissement a déjà un accord,
 > ou par Gemini, dont les petits modèles coûtent assez peu pour faire des essais sans compter.
