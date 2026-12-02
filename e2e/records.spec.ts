@@ -111,11 +111,7 @@ test('New job draws a records analysis page by page, one row per entry', async (
 	await expect(diagram).toContainText('One row of answers per document');
 
 	// The directory reads each page on its own, its columns heading a row per entry.
-	const directory = 'Directory or list, one row per entry';
-	await main
-		.getByRole('combobox')
-		.filter({ has: page.getByRole('option', { name: directory }) })
-		.selectOption({ label: directory });
+	await main.getByRole('radio', { name: /^Directory or list, one row per entry/ }).check();
 	await expect(diagram).toContainText('Split into pages');
 	await expect(diagram).toContainText('One row per entry, with its file, page and place');
 	await expect(diagram).not.toContainText('Read whole');
@@ -131,29 +127,27 @@ test('New job ticks the spreadsheet for a records analysis, a choice made by han
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	const sheet = main.getByRole('checkbox', { name: 'Spreadsheet for Excel (.xlsx)' });
-	const directory = 'Directory or list, one row per entry';
-	const analysis = main
-		.getByRole('combobox')
-		.filter({ has: page.getByRole('option', { name: directory }) });
-	const other = await analysis.locator('option').first().textContent();
+	const analyses = main.getByRole('radiogroup', { name: 'Which analysis should the model make?' });
+	const directory = analyses.getByRole('radio', { name: /^Directory or list, one row per entry/ });
+	const other = analyses.getByRole('radio').first();
 	await expect(sheet).not.toBeChecked();
 
 	// Records are read for their table: choosing them ticks it, leaving them takes the tick back.
-	await analysis.selectOption({ label: directory });
+	await directory.check();
 	await expect(sheet).toBeChecked();
-	await analysis.selectOption({ label: other ?? '' });
+	await other.check();
 	await expect(sheet).not.toBeChecked();
 
 	// Unticked by hand, it stays unticked while the records stay chosen.
-	await analysis.selectOption({ label: directory });
+	await directory.check();
 	await expect(sheet).toBeChecked();
 	await sheet.uncheck();
 	await expect(sheet).not.toBeChecked();
 
 	// Ticked by hand before, it stays ticked on leaving them.
-	await analysis.selectOption({ label: other ?? '' });
+	await other.check();
 	await sheet.check();
-	await analysis.selectOption({ label: directory });
-	await analysis.selectOption({ label: other ?? '' });
+	await directory.check();
+	await other.check();
 	await expect(sheet).toBeChecked();
 });

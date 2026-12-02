@@ -855,6 +855,20 @@ bars, the speakers' tags, the tier marks, and what is current or pressed. Every 
 checked by axe in both themes and in forced colours, and at the largest size from the smallest
 window ([decision](decisions/2026-11-28-text-size.md)).
 
+## New job: the model, then the prompt
+
+New job asks for the model and the prompt in two steps, the model first, since some models take
+no prompt (an OCR engine, a transcription model): the prompt's step then says so in one
+sentence. The model's step holds the provider, the model, the level of thinking and the
+comparison. The prompt's step, titled in the task's own words, shows the task's prompts as
+choices, each with its name and what it does, as a list with the chosen one's description once
+there are more than ten; under it, a link opens Prompts on the chosen prompt, and Prompts
+offers *Back to New job*, which returns to the form as it was left, files included, after
+asking about an unsaved edit. In a comparison the models share one choice, or each has its own
+when the researcher asks; prompts that already differ open apart. A form left at its defaults
+starts the same job as before
+([decision](decisions/2026-12-02-new-job-prompt-as-its-own-step.md)).
+
 ## Comparison mode
 
 Which model reads a given archive best is an empirical question. Comparison mode runs the same

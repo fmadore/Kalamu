@@ -101,21 +101,44 @@ PDF pages cannot be prepared yet; only images and documents made of images.
 ![The New job screen, with files, a model, a prompt and the estimated cost](../store/screenshots/windows/en/08-new-job.png)
 *New job: the files, the model, the prompt and what it should cost, before anything is sent.*
 
-## 2. Choose a model and a prompt
+## 2. Choose the model
 
-- **The model** does the reading. The list shows the models your keys can use and the offline
-  ones you have downloaded, with their prices, and the models of any
-  [server of your own](other-servers.md). A smaller model is the sensible first try; move up
-  only if the result is not good enough. The list opens with a field, *Find by name or
-  provider*: type part of a model's name or of its provider's (capitals and accents do not
-  matter) to narrow it, then choose with the arrow keys and <kbd>Enter</kbd>. <kbd>Esc</kbd>
-  clears what you typed, and a second <kbd>Esc</kbd> closes the list.
-- **The prompt** is the instruction the model follows. Kalamu ships prompts for common
-  material (printed text, handwriting, newspapers in columns and so on). Pick the closest one;
-  you can read it, and later copy and adapt it under **Prompts**.
-- **The languages** of the document, if you know them, help with names and old spellings.
+Under *Which model should do the work?*, **the model** does the reading. The list shows the
+models your keys can use and the offline ones you have downloaded, with their prices, and the
+models of any [server of your own](other-servers.md). A smaller model is the sensible first
+try; move up only if the result is not good enough. The list opens with a field, *Find by name
+or provider*: type part of a model's name or of its provider's (capitals and accents do not
+matter) to narrow it, then choose with the arrow keys and <kbd>Enter</kbd>. <kbd>Esc</kbd>
+clears what you typed, and a second <kbd>Esc</kbd> closes the list. Some models also offer
+*Thinking*: leave it as suggested for a first job.
 
-## 3. Check the estimate and start
+## 3. Choose the prompt
+
+The next step, *Which prompt should the model follow?*, chooses **the prompt**: the
+instructions sent with each page. Kalamu ships prompts for common material (printed text,
+handwriting, newspapers in columns and so on), each shown with a sentence saying what it does.
+One is already chosen; pick the one closest to your documents. For an analysis the step asks
+*Which analysis should the model make?*, and for a table of contents *What kind of document is
+it?*. When there are more than ten to choose from, they are listed in one menu, the chosen
+one's sentence under it.
+
+Under the choice, **Read or change these instructions in Prompts** opens the prompt in
+**Prompts**, where you can read exactly what is sent, adapt it, or copy it. *This form stays as
+you left it, files included*: **Back to New job**, at the top of Prompts, brings you back to it,
+the prompt showing the changes you saved. If you leave Prompts with changes not yet saved,
+Kalamu asks first.
+
+Dedicated OCR and speech models (Tesseract, Mistral OCR, Whisper) take no prompt: the step
+then says so, and there is nothing to choose.
+
+When you compare models (*Compare with another model*), they all follow the same prompt.
+**Choose separately for each model** gives each its own, and **Choose once for every model**
+goes back to one.
+
+**The languages** of the document, in the step after, help with names and old spellings if you
+know them.
+
+## 4. Check the estimate and start
 
 At the bottom, **Estimated cost** is worked out from the number of pages and the provider's
 published prices. It is an estimate; the provider's invoice is what counts, and it is usually
@@ -126,7 +149,7 @@ for no ceiling. Press **Start**.
 The job appears in the sidebar under *Running*, page by page. You can keep working, start
 another job, or close the app: what is done is saved, and the job resumes when you come back.
 
-## 4. Check the text against the scan
+## 5. Check the text against the scan
 
 When the job ends it moves to *For you to check*. Open it: the scan is on the left, the text on
 the right.
@@ -141,7 +164,7 @@ the right.
 [Checking results](review.md) covers the review in detail, including the best way to find
 errors quickly: reading the same pages with two models and looking only at where they differ.
 
-## 5. Export
+## 6. Export
 
 Kalamu writes the text in the formats you ticked under **Results** in New job, beside your
 originals or in a folder you chose, and writes them again after your corrections: plain text,

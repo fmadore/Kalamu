@@ -9,7 +9,15 @@
 	import { pickPresetFile, pickJsonSave } from '#lib/dialogs.js';
 	import { quotesText } from '#lib/research.js';
 	import { api } from '#lib/tauri.js';
-	import { guardDraft, leaveThen, toast } from '#lib/state.svelte.js';
+	import { backShortcut } from '#lib/platform.js';
+	import {
+		back,
+		canGoBack,
+		guardDraft,
+		leaveThen,
+		previousView,
+		toast
+	} from '#lib/state.svelte.js';
 
 	let { presetId }: { presetId?: string } = $props();
 
@@ -106,6 +114,15 @@
 
 <header class="masthead">
 	<div>
+		<!-- Back to the screen Prompts was opened from, New job's form as it was left; an unsaved
+		     prompt is asked about first (`back` goes through `leaveThen`). -->
+		{#if canGoBack()}
+			{@const keys = backShortcut()}
+			{@const label = previousView()?.name === 'new' ? m.prompts.backToNewJob : m.nav.back}
+			<button class="back" title={keys ? `${label} (${keys})` : undefined} onclick={back}>
+				<Icon name="back" size={14} />{label}
+			</button>
+		{/if}
 		<h1 id="prompts-title">{m.prompts.title}</h1>
 		<p class="lede">{m.prompts.hint}</p>
 	</div>
