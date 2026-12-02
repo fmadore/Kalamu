@@ -295,8 +295,8 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
         let conn = store.conn();
         conn.execute_batch(&format!(
             "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-             PRAGMA user_version = {};",
-            migrations::MIGRATIONS.len() - 1
+             DROP TABLE dictionary_replacements; PRAGMA user_version = {};",
+            migrations::MIGRATIONS.len() - 2
         ))
         .map_err(db)?;
     }

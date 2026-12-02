@@ -1,0 +1,170 @@
+//! Pseudonyms (#214): the replacements set in a project's dictionary, and a document's
+//! pseudonymised copy made from them each time it is opened, then exported as plain text.
+//!
+//! The project chooses the text a document is read in, the engine reads it (corrections and
+//! speakers' names applied, nothing frozen), the dictionary replaces; this file only wires them.
+//! Nothing is sent, nothing is stored but the replacements, and the copy's file holds its text
+//! alone: no `provenance.json`, which would name the original file.
+
+use std::path::Path;
+
+use kalamu_core::{DocumentId, ProjectId};
+use kalamu_dictionary::{Item, PseudonymisedCopy};
+use kalamu_projects::TextOf;
+use serde::Serialize;
+use tauri::State;
+use ts_rs::TS;
+
+use super::AppState;
+use crate::errors::{AppError, CmdResult};
+
+/// A document's pseudonymised copy, or why there is none yet.
+#[derive(Debug, Clone, Serialize, TS)]
+#[serde(tag = "state", rename_all = "snake_case")]
+#[ts(export)]
+pub enum PseudonymisedDocument {
+    Ready {
+        copy: PseudonymisedCopy,
+    },
+    /// Read more than once, with no reading preferred: the researcher chooses one first.
+    Undecided,
+    /// Nothing has been read into text from it yet.
+    NoText,
+}
+
+/// The text a document is read in, with its title.
+enum Read {
+    Text { title: String, text: String },
+    Undecided,
+    NoText,
+}
+
+fn read(
+    projects: &kalamu_projects::Projects,
+    engine: &kalamu_engine::Engine,
+    project: ProjectId,
+    document: DocumentId,
+) -> CmdResult<Read> {
+    let Some(chosen) = projects.document_texts(project, &[document])?.pop() else {
+        return Ok(Read::NoText);
+    };
+    let text = match chosen.text {
+        TextOf::Result {
+            job_id,
+            setup_id,
+            source_id,
+        } => engine.corrected_text(job_id, setup_id, source_id)?,
+        TextOf::Own(source) => engine.own_text(&source)?,
+        TextOf::Undecided => return Ok(Read::Undecided),
+        TextOf::Nothing => return Ok(Read::NoText),
+    };
+    if text.trim().is_empty() {
+        return Ok(Read::NoText);
+    }
+    Ok(Read::Text {
+        title: chosen.title,
+        text,
+    })
+}
+
+/// Gives a row of the dictionary a replacement, or takes it away (`None`).
+#[tauri::command]
+pub fn dictionary_set_replacement(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    namespace: String,
+    item: Item,
+    replacement: Option<String>,
+) -> CmdResult<()> {
+    Ok(state
+        .dictionary
+        .set_replacement(project, &namespace, &item, replacement.as_deref())?)
+}
+
+/// A replacement proposed by rule, `kind` and the next free number; the researcher edits it.
+#[tauri::command]
+pub fn dictionary_suggest_replacement(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    kind: String,
+) -> CmdResult<String> {
+    Ok(state.dictionary.suggest_replacement(project, &kind)?)
+}
+
+/// How many of the project's entries have a replacement: a document's page offers its copy only
+/// when there is one.
+#[tauri::command]
+pub fn dictionary_replacement_count(
+    state: State<'_, AppState>,
+    project: ProjectId,
+) -> CmdResult<u32> {
+    Ok(state.dictionary.replacement_count(project)?)
+}
+
+/// The replacement table, on request, as a workbook and its CSV beside it.
+#[tauri::command]
+pub fn export_replacement_table(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    path: String,
+) -> CmdResult<Vec<String>> {
+    super::write_table(
+        Path::new(&path),
+        super::Asked::Workbook,
+        &state.dictionary.replacement_table(project)?,
+        |m| kalamu_core::DictionaryError::Export(m).into(),
+        &state.exports,
+    )
+}
+
+/// A document's pseudonymised copy, `kept` (occurrences numbered from 0) left as written.
+#[tauri::command]
+pub async fn pseudonymised_document(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    document: DocumentId,
+    kept: Vec<u32>,
+) -> CmdResult<PseudonymisedDocument> {
+    let (projects, engine, dictionary) = (
+        state.projects.clone(),
+        state.engine.clone(),
+        state.dictionary.clone(),
+    );
+    super::off_thread(move || {
+        Ok(match read(&projects, &engine, project, document)? {
+            Read::Text { title, text } => PseudonymisedDocument::Ready {
+                copy: dictionary.pseudonymise(project, &title, &text, &kept)?,
+            },
+            Read::Undecided => PseudonymisedDocument::Undecided,
+            Read::NoText => PseudonymisedDocument::NoText,
+        })
+    })
+    .await
+}
+
+/// Writes the copy as it was shown (`sha256`, the fingerprint of the text it was made from) to
+/// `path`, a UTF-8 text file holding the copy's text alone. Refused when the text has changed
+/// since, or when there is no text any more.
+#[tauri::command]
+pub async fn export_pseudonymised(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    document: DocumentId,
+    kept: Vec<u32>,
+    sha256: String,
+    path: String,
+) -> CmdResult<()> {
+    let (projects, engine, dictionary) = (
+        state.projects.clone(),
+        state.engine.clone(),
+        state.dictionary.clone(),
+    );
+    super::off_thread(move || {
+        let Read::Text { text, .. } = read(&projects, &engine, project, document)? else {
+            return Err(AppError::from(kalamu_core::DictionaryError::CopyChanged));
+        };
+        let copy = dictionary.pseudonymised_text(project, &text, &kept, &sha256)?;
+        super::write_whole(Path::new(&path), copy.as_bytes())
+    })
+    .await
+}

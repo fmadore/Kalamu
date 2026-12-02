@@ -67,7 +67,7 @@ depends on one it may not; a new crate goes into both.
 
 | Crate | Responsibility | May depend on |
 | --- | --- | --- |
-| `core` | Domain types (job, source file, piece, result, provenance, task, language), the traits below, errors, and the shared readings of stored results (a document's results, corrected text, speakers' names); where a provider sends its files (`Reach`), which work touches a project kept on this computer (`KeptHere`), the one rule for a server's address (`address`) and how a server is spoken to (`Dialect`); Kalamu's DOI, as `CITATION.cff` names it (`citation`); what is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate). No I/O. | nothing internal |
+| `core` | Domain types (job, source file, piece, result, provenance, task, language), the traits below, errors, and the shared readings of stored results (a document's results, corrected text, speakers' names); where a provider sends its files (`Reach`), which work touches a project kept on this computer (`KeptHere`), a text's names replaced by the dictionary's pseudonyms (`pseudonym`), the one rule for a server's address (`address`) and how a server is spoken to (`Dialect`); Kalamu's DOI, as `CITATION.cff` names it (`citation`); what is spent (`spending`: a ledger's line, a job's limits, the margin past an estimate). No I/O. | nothing internal |
 | `catalog` | Model catalogue: loading, refreshing, capability queries (tasks, inputs, languages, limits, prices), and each model's line: the successor its provider names, retired models, ids once used (aliases); the researcher's own servers and their tried models (`own/`), merged into the catalogue and never refreshed, and what Settings sends and receives while one is added. | `core` |
 | `prompts` | Default and user presets, variables, import/export; saved pipelines, workflow definitions and export profiles. | `core` |
 | `media` | Conversion and splitting: PDF pages cut with lopdf and drawn with hayro, images, FFmpeg, reading text inputs; input checks (spreads, resolution, skew, audio levels) returning warnings with suggested fixes. Never modifies originals. | `core` |
@@ -76,7 +76,7 @@ depends on one it may not; a new crate goes into both.
 | `offline` | Whisper, Tesseract and the OCR vision models (llama.cpp, run as a separate program), behind the same trait as cloud providers. | `core`, `media` |
 | `store` | SQLite job database and result cache, and the project, dictionary and search-by-meaning tables beside them; the word search's index and the vector index, each a file of its own; a project saved as one file and opened again (`project_file/`); the job database kept safe (`protect/`: its copies, its check, the way back from a damaged file); the spending ledger and each job's limits (`spending.rs`), read for Settings › Spending. | `core` |
 | `projects` | Project workspaces: documents, collections, tags, their links to jobs, preferred results, whether a project is kept on this computer. Organises only: never calls a model or changes a result. | `core` |
-| `dictionary` | A project's dictionary: the names its analyses listed, gathered through the corrected answers, and the researcher's entries, merges and pairs kept apart. Never calls a model or changes a result. | `core` |
+| `dictionary` | A project's dictionary: the names its analyses listed, gathered through the corrected answers, and the researcher's entries, merges and pairs kept apart; the replacements of a pseudonymised copy, applied to a text it is given, the copy never stored. Never calls a model or changes a result. | `core` |
 | `search` | Project search: the corrected text of every result, kept in a derived local index and searched with the project's filters, each match placed in the text shown; and by meaning: that text cut into chunks, what a preparation must embed, chunks ranked against a question's vector, documents' vectors, their neighbours and their map. Never calls a model or changes a result. | `core` |
 | `export` | One module per output format, each implementing the exporter trait; and the one CSV writer for the tables other crates make (`table_csv`). | `core` |
 | `diagnostics` | The diagnostics file a researcher saves to attach to a report: what it holds, every log line cut down (paths, keys, text, addresses, the user name), the zip's layout, the size limits of `panic.log`; and reading the system's version from what each system says. No I/O beyond the writer it is handed. | nothing internal |
@@ -104,8 +104,8 @@ Key traits, defined in `core`:
   the engine can be tested with an in-memory store.
 - **`ProjectStore`**: persistence of projects, kept apart from `JobStore` so organising work
   never reaches the code that runs it.
-- **`DictionaryStore`**: the researcher's dictionary decisions (entries, pairs kept apart),
-  apart from both.
+- **`DictionaryStore`**: the researcher's dictionary decisions (entries, pairs kept apart, the
+  replacements of a pseudonymised copy, which never enter a project file), apart from both.
 - **`SearchIndex`**: the project search's index, a file of its own derived from the job store
   and made again from it, so losing it loses nothing.
 - **`Embedder`**: what a provider of embeddings declares and does, cloud or local, as

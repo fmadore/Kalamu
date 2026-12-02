@@ -31,4 +31,8 @@ apart: Array<string>,
  * Rows whose forms read the same with capitals, accents, punctuation or word order set
  * aside: possibly the same, for the researcher to decide.
  */
-similar: Array<string>, };
+similar: Array<string>, 
+/**
+ * What the entry is replaced by in a pseudonymised copy (#214); none when not set.
+ */
+replacement: string | null, };

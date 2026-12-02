@@ -1,7 +1,9 @@
 <script lang="ts">
 	// One dictionary row opened: its label to rename, the forms it gathers (each can be taken
-	// out again) and the results that listed them, each opening its review.
+	// out again) and the results that listed them, each opening its review; with Pseudonyms on,
+	// its replacement (#214).
 	import Icon from './Icon.svelte';
+	import PseudonymField from './PseudonymField.svelte';
 	import type { DictionaryRow } from '#lib/bindings/DictionaryRow.js';
 	import type { Evidence } from '#lib/bindings/Evidence.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -12,12 +14,15 @@
 		projectId,
 		row,
 		evidence,
-		act
+		act,
+		pseudonymKind = null
 	}: {
 		projectId: string;
 		row: DictionaryRow;
 		evidence: Evidence[];
 		act: (action: () => Promise<unknown>) => Promise<unknown>;
+		/** With Pseudonyms on, the kind a suggested replacement starts with; none hides it. */
+		pseudonymKind?: string | null;
 	} = $props();
 	const m = messages();
 
@@ -47,6 +52,9 @@
 			<Icon name="edit" size={14} />{m.dictionary.rename}
 		</button>
 	{/if}
+{/if}
+{#if pseudonymKind !== null}
+	<PseudonymField {projectId} {row} kind={pseudonymKind} {act} />
 {/if}
 <h3>{m.dictionary.forms}</h3>
 <ul>
