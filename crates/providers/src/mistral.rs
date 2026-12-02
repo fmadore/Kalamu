@@ -5,28 +5,27 @@
 //! request carries a single page.
 //!
 //! Economy mode sends OCR and analysis requests as one batch job of an uploaded file
-//! ([`batch`]), at half price.
-//! Recordings go one by one: Mistral's batch service lists the transcriptions endpoint, but not
-//! how a recording travels inside a batch.
+//! ([`batch`]), at half price; recordings too, each uploaded first and named by its id, at the
+//! usual price, since Mistral states its batch discount for tokens and not for audio minutes.
+//! Transcriptions are written in [`transcribe`].
 //!
 //! Texts are embedded for the search by meaning through the embeddings endpoint ([`embed`]).
 
 mod batch;
 mod chat;
 mod embed;
+mod transcribe;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, BatchContext, BatchLimits, BatchProgress, LanguageChoice, LanguageCode, ProcessOutput,
-    ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting, Segment, Task, TextRegion,
-    Tuning, Usage,
+    ApiKey, BatchContext, BatchLimits, BatchProgress, ProcessOutput, ProcessRequest, Provider,
+    ProviderError, ProviderId, RequestSetting, Task, TextRegion, Tuning, Usage,
 };
 use reqwest::Client;
-use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
 use crate::analysis;
-use crate::http::{data_url, ids, join_turns, secs_to_ms, send_json, speaker_label};
+use crate::http::{data_url, ids, send_json};
 
 const BASE_URL: &str = "https://api.mistral.ai/v1";
 const OCR_TABLE_FORMAT: &str = "html";
@@ -105,93 +104,14 @@ impl Mistral {
         key: &ApiKey,
         request: &ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
-        let input = request.input;
-        let file = Part::bytes(input.bytes.clone())
-            .file_name(input.file_name.clone())
-            .mime_str(&input.mime)
-            .map_err(|e| ProviderError::InvalidRequest(e.to_string()))?;
-        let mut form = Form::new()
-            .part("file", file)
-            .text("model", request.model.to_string());
-        // Voxtral takes either a language or timestamps, not both: timestamps win when asked.
-        let single_language = match request.languages {
-            LanguageChoice::Explicit(codes) if codes.len() == 1 => Some(codes[0].clone()),
-            _ => None,
-        };
-        let wants_times = request.options.timestamps || request.options.diarize;
-        match (wants_times, single_language) {
-            (false, Some(code)) => form = form.text("language", code.as_str().to_string()),
-            _ => {
-                form = form.text("timestamp_granularities", "segment");
-                if request.options.diarize {
-                    form = form.text("diarize", "true");
-                }
-            }
-        }
         let response = send_json(
             self.client
                 .post(format!("{}/audio/transcriptions", self.base_url))
                 .bearer_auth(key.expose())
-                .multipart(form),
+                .multipart(transcribe::form(request)?),
         )
         .await?;
-        let segments = join_turns(
-            response
-                .get("segments")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .map(|s| Segment {
-                    start_ms: secs_to_ms(s.get("start")),
-                    end_ms: secs_to_ms(s.get("end")),
-                    speaker: s
-                        .get("speaker_id")
-                        .and_then(|v| {
-                            v.as_str()
-                                .map(str::to_string)
-                                .or_else(|| v.as_u64().map(|n| n.to_string()))
-                        })
-                        .map(|id| speaker_label(&id)),
-                    text: s
-                        .get("text")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .trim()
-                        .to_string(),
-                })
-                .collect(),
-        );
-        Ok(ProcessOutput {
-            text: response
-                .get("text")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string(),
-            segments,
-            detected_language: response
-                .get("language")
-                .and_then(Value::as_str)
-                .map(LanguageCode::new),
-            usage: Usage {
-                audio_seconds: response
-                    .pointer("/usage/prompt_audio_seconds")
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.0),
-                input_tokens: response
-                    .pointer("/usage/prompt_tokens")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0),
-                ..Usage::default()
-            },
-            model_version: response
-                .get("model")
-                .and_then(Value::as_str)
-                .map(str::to_string),
-            fields: Vec::new(),
-            regions: Vec::new(),
-            truncated: false,
-            cut_reason: kalamu_core::CutReason::Limit,
-        })
+        Ok(transcribe::parse(&response))
     }
 }
 
@@ -293,7 +213,16 @@ impl Provider for Mistral {
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
                 chat::request_settings(tuning)
             }
-            Task::AudioTranscription => Vec::new(),
+            Task::AudioTranscription => {
+                vec![RequestSetting::new("timestamp_granularities", "segment")]
+            }
+        }
+    }
+
+    fn sent_settings(&self, request: &ProcessRequest<'_>, _batched: bool) -> Vec<RequestSetting> {
+        match request.task {
+            Task::AudioTranscription => transcribe::settings(request),
+            _ => self.request_settings(request.task, request.model, request.tuning),
         }
     }
 
@@ -338,8 +267,8 @@ impl Provider for Mistral {
         Ok(ids(&response))
     }
 
-    fn batches(&self, task: Task, _model: &str) -> bool {
-        task != Task::AudioTranscription
+    fn batches(&self, _task: Task, _model: &str) -> bool {
+        true
     }
 
     /// A batch file holds up to a million requests and 512 MB; a batch is kept far below, to a

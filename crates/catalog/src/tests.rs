@@ -1,8 +1,8 @@
 use super::*;
 
-/// The flags New job reads must match what the provider modules send: OpenAI's
+/// The flags New job reads must match what the provider modules send: OpenAI's and Mistral's
 /// transcriptions take two-letter codes, and Whisper, Voxtral and the diarizing model one
-/// language.
+/// language (Voxtral 3 with timestamps and speakers too).
 #[test]
 fn transcription_language_hints_match_the_providers() -> Result<(), CatalogError> {
     let catalog = Catalog::from_json(BUNDLED)?;
@@ -12,14 +12,15 @@ fn transcription_language_hints_match_the_providers() -> Result<(), CatalogError
         .filter(|m| m.tasks.contains(&Task::AudioTranscription))
     {
         let expected = match (model.provider.as_str(), model.id.as_str()) {
-            ("whisper", _) | ("openai", "gpt-4o-transcribe-diarize") => LanguageHints::One,
-            ("mistral", _) => LanguageHints::OneWithoutTimestamps,
+            ("whisper", _) | ("openai", "gpt-4o-transcribe-diarize") | ("mistral", _) => {
+                LanguageHints::One
+            }
             _ => LanguageHints::Several,
         };
         assert_eq!(model.language_hints, expected, "{}", model.id);
         assert_eq!(
             model.two_letter_codes,
-            model.provider.as_str() == "openai",
+            matches!(model.provider.as_str(), "openai" | "mistral"),
             "{}",
             model.id
         );

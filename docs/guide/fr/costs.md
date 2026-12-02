@@ -121,7 +121,11 @@ ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dan
   transcription traduite ligne par ligne avec ses horodatages. L’estimation les compte au prix
   habituel, et sous **Rapidité et prix** Nouveau traitement dit pour quels modèles c’est le
   cas ; quand rien dans le traitement ne peut partir par lots, **Moins cher** n’est pas
-  proposé.
+  proposé. Les enregistrements transcrits avec Voxtral, de Mistral, partent eux aussi par
+  lots, mais Mistral n’annonce pas de remise pour l’audio : ils coûtent leur prix habituel, ce
+  que dit **Rapidité et prix**, et seule l’attente change. Chaque enregistrement est déposé
+  dans l’espace de stockage de votre compte Mistral pour le lot, puis supprimé avec les autres
+  fichiers du lot une fois les réponses enregistrées.
 - **Les modèles hors ligne** ne coûtent rien du tout. Voir [Travailler hors ligne](offline.md).
 
 ## Où vont vos fichiers
