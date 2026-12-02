@@ -2,8 +2,10 @@
 	// The files of a new job, with each file's input checks and the fixes they offer.
 	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
+	import PagePrepare from './PagePrepare.svelte';
 	import PhotoNotice from './PhotoNotice.svelte';
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
+	import type { PreparedPage } from '#lib/bindings/PreparedPage.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -11,6 +13,7 @@
 	import { rulesFor } from '#lib/newJob.js';
 	import type { JobPhotos } from '#lib/newJobPhotos.svelte.js';
 	import { baseName } from '#lib/paths.js';
+	import { preparable, preparedPages } from '#lib/prepare.js';
 	import { app, toast } from '#lib/state.svelte.js';
 	import { pickFiles, pickFolder } from '#lib/dialogs.js';
 
@@ -89,6 +92,17 @@
 		);
 	}
 
+	/** The file whose pages are being turned or cropped (#53), by its source's id. */
+	let preparing = $state<string | null>(null);
+	const preparingFile = $derived(files.find((f) => f.source?.id === preparing) ?? null);
+
+	/** Puts the preparations now kept on the file's source, so its row and the estimate say
+	 * them; the job reads them again from the database when it is made. */
+	function setPrepared(sourceId: string, kept: PreparedPage[]) {
+		const source = files.find((f) => f.source?.id === sourceId)?.source;
+		if (source) source.prepared = kept;
+	}
+
 	function setEvenOut(index: number, on: boolean) {
 		const source = files[index].source;
 		if (source) source.even_out_volume = on;
@@ -149,7 +163,23 @@
 									: m.newJob.frozenText}{/if}
 							{#if file.source?.page_count}{m.newJob.pages(file.source.page_count)}{/if}
 							{#if file.source?.duration_ms}{duration(Number(file.source.duration_ms), m)}{/if}
+							{#if preparedPages(file.source)}<span class="prepared">
+									{m.prepare.prepared(preparedPages(file.source))}
+								</span>{/if}
 						</span>
+						{#if file.source && preparable(file.source)}
+							{@const id = file.source.id}
+							<button
+								class="btn sm ghost prepare"
+								title={m.prepare.openHint}
+								aria-label="{m.prepare.open} {fileName}"
+								onclick={() => (preparing = id)}
+							>
+								{m.prepare.open}
+							</button>
+						{:else}
+							<span></span>
+						{/if}
 						<button
 							class="btn sm icon ghost remove"
 							aria-label="{m.newJob.remove} {fileName}"
@@ -206,6 +236,24 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+	{#if preparingFile?.source}
+		{@const source = preparingFile.source}
+		{@const name = source.derived_from ? source.file_name : baseName(preparingFile.path)}
+		<PagePrepare
+			{source}
+			{name}
+			onclose={() => (preparing = null)}
+			onkept={(kept, undo) => {
+				setPrepared(source.id, kept);
+				toast(m.prepare.saved(name), {
+					action: {
+						label: m.common.undo,
+						run: () => void undo().then((back) => setPrepared(source.id, back))
+					}
+				});
+			}}
+		/>
 	{/if}
 	<details class="tips">
 		<summary><Icon name="chevron" size={14} />{m.tips.title}</summary>
@@ -278,7 +326,7 @@
 	}
 	.file {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto;
+		grid-template-columns: minmax(0, 1fr) auto auto auto;
 		gap: var(--space-4);
 		align-items: center;
 	}
@@ -305,6 +353,12 @@
 	.meta {
 		font-size: var(--type-xs);
 		color: var(--text-secondary);
+	}
+	.meta .prepared {
+		margin-left: var(--space-2);
+	}
+	.prepare {
+		white-space: nowrap;
 	}
 	.problem {
 		display: flex;

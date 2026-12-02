@@ -1,0 +1,131 @@
+// A photograph's preparation as New job's *Turn or crop…* edits it (#53): the page turned by
+// quarter turns, the part kept and the fold, in fractions of the page as turned, which is what
+// the researcher sees and points at. The engine keeps it in ten-thousandths
+// (`kalamu_core::prepared`) and decides everything about it; this only turns the draft into
+// that and back, and keeps the crop on the same part of the photograph when the page is turned.
+
+import type { Preparation } from './bindings/Preparation.js';
+import type { SourceFile } from './bindings/SourceFile.js';
+import type { Rotation } from './pdf.js';
+import { turnBox, type Box } from './regions.js';
+
+/** The whole of a side in the engine's units. */
+const WHOLE = 10_000;
+/** The least a crop keeps of the page each way, as the engine checks it. */
+export const MIN_KEPT = 0.1;
+/** The nearest a fold may stand to the kept part's edges. */
+export const FOLD_MARGIN = 0.05;
+
+/** A preparation being edited, in fractions of the page as turned. */
+export interface Draft {
+	/** Quarter turns clockwise, 0 to 3. */
+	turns: number;
+	/** The part kept; `null` keeps the whole page. */
+	crop: Box | null;
+	/** Where the kept part is split, as a share of its width; `null` reads it as one page. */
+	fold: number | null;
+}
+
+const units = (fraction: number) => Math.round(Math.min(Math.max(fraction, 0), 1) * WHOLE);
+
+/** The page as photographed: not turned, not cropped, split in the middle only where the
+ * file's spreads are split and it is one. */
+export function photographed(splitByDefault: boolean): Draft {
+	return { turns: 0, crop: null, fold: splitByDefault ? 0.5 : null };
+}
+
+/** A kept preparation as a draft; without one, the page as photographed. */
+export function toDraft(kept: Preparation | null, splitByDefault: boolean): Draft {
+	if (!kept) return photographed(splitByDefault);
+	const crop = kept.crop
+		? {
+				x: kept.crop[0] / WHOLE,
+				y: kept.crop[1] / WHOLE,
+				width: (kept.crop[2] - kept.crop[0]) / WHOLE,
+				height: (kept.crop[3] - kept.crop[1]) / WHOLE
+			}
+		: null;
+	return { turns: kept.turns % 4, crop, fold: kept.fold === null ? null : kept.fold / WHOLE };
+}
+
+/** What a draft is kept as. The page as photographed is kept as nothing at all, so that the
+ * engine forgets the page's preparation rather than keeping one that does nothing. */
+export function toPreparation(draft: Draft, splitByDefault: boolean): Preparation {
+	if (sameDraft(draft, photographed(splitByDefault))) return { turns: 0, crop: null, fold: null };
+	const crop = draft.crop
+		? ([
+				units(draft.crop.x),
+				units(draft.crop.y),
+				units(draft.crop.x + draft.crop.width),
+				units(draft.crop.y + draft.crop.height)
+			] as [number, number, number, number])
+		: null;
+	return {
+		turns: ((draft.turns % 4) + 4) % 4,
+		crop,
+		fold: draft.fold === null ? null : units(draft.fold)
+	};
+}
+
+/** Whether two drafts would be kept as the same preparation. */
+export function sameDraft(a: Draft, b: Draft): boolean {
+	const near = (x: number, y: number) => units(x) === units(y);
+	const sameCrop =
+		a.crop === null || b.crop === null
+			? a.crop === b.crop
+			: near(a.crop.x, b.crop.x) &&
+				near(a.crop.y, b.crop.y) &&
+				near(a.crop.width, b.crop.width) &&
+				near(a.crop.height, b.crop.height);
+	const sameFold = a.fold === null || b.fold === null ? a.fold === b.fold : near(a.fold, b.fold);
+	return a.turns % 4 === b.turns % 4 && sameCrop && sameFold;
+}
+
+/** The draft turned a quarter clockwise (`1`) or anticlockwise (`-1`): the crop turned with
+ * the page, so it still keeps the same part of the photograph. */
+export function turnDraft(draft: Draft, by: 1 | -1): Draft {
+	const turns = (((draft.turns + by) % 4) + 4) % 4;
+	const crop = draft.crop ? turnBox(draft.crop, (by === 1 ? 90 : 270) as Rotation) : null;
+	return { ...draft, turns, crop };
+}
+
+/** The rotation the page is drawn at for a draft. */
+export function rotationOf(draft: Draft): Rotation {
+	return ((draft.turns % 4) * 90) as Rotation;
+}
+
+/** A crop the engine would keep: at least a tenth of the page each way, on the page. */
+export function keepsEnough(box: Box): boolean {
+	return (
+		box.width >= MIN_KEPT - 1e-9 &&
+		box.height >= MIN_KEPT - 1e-9 &&
+		box.x >= -1e-9 &&
+		box.y >= -1e-9 &&
+		box.x + box.width <= 1 + 1e-9 &&
+		box.y + box.height <= 1 + 1e-9
+	);
+}
+
+/** A fold kept between its margins. */
+export function foldWithin(fold: number): number {
+	return Math.min(Math.max(fold, FOLD_MARGIN), 1 - FOLD_MARGIN);
+}
+
+/** The crop a researcher starts from when they ask for one: a margin of a twentieth all
+ * round, so the box's edges can be seen and taken. */
+export function firstCrop(): Box {
+	return { x: 0.05, y: 0.05, width: 0.9, height: 0.9 };
+}
+
+/** How many pages of a source are prepared, as the engine attached them. */
+export function preparedPages(source: SourceFile | null | undefined): number {
+	return (source?.prepared ?? []).filter(
+		(p) => p.preparation.turns % 4 !== 0 || p.preparation.crop || p.preparation.fold !== null
+	).length;
+}
+
+/** Whether a source's pages can be prepared: an image or a document of images, not text frozen
+ * from an earlier result. */
+export function preparable(source: SourceFile | null | undefined): boolean {
+	return !!source && source.kind === 'image' && !source.derived_from;
+}

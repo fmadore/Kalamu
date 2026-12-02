@@ -198,6 +198,8 @@ pub fn run() {
             commands::jobs::image_document,
             commands::jobs::check_photos,
             commands::jobs::stop_photo_checks,
+            commands::jobs::page_to_prepare,
+            commands::jobs::save_preparation,
             commands::library::read_library_address,
             commands::library::library_thumbnail,
             commands::library::fetch_library_pages,

@@ -87,6 +87,8 @@
     "allow-image-document",
     "allow-check-photos",
     "allow-stop-photo-checks",
+    "allow-page-to-prepare",
+    "allow-save-preparation",
     "allow-read-library-address",
     "allow-library-thumbnail",
     "allow-fetch-library-pages",

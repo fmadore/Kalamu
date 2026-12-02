@@ -32,7 +32,7 @@ import { presetCommand, samplePipelines } from './mockPresets.js';
 import { seedWorkflows, workflowCommand } from './mockWorkflows.js';
 import { unitCommand } from './mockUnits.js';
 import { mockImageDocument, PHOTO_FOLDER, PHOTOS } from './mockPages.js';
-import { photoCommand, READING_ROOM, READING_ROOM_PHOTOS } from './mockPhotos.js';
+import { keptFor, photoCommand, READING_ROOM, READING_ROOM_PHOTOS } from './mockPhotos.js';
 import { libraryCommand } from './mockLibrary.js';
 import { sampleCommand } from './mockSample.js';
 import { installClose, windowCommand } from './mockWindow.js';
@@ -425,9 +425,20 @@ export function installMock(): void {
 							.join('')
 							.slice(-64)
 							.padStart(64, '0');
+						const photo: SourceFile = {
+							...source,
+							id,
+							path,
+							file_name: file_name ?? path,
+							sha256,
+							kind: 'image',
+							page_count: 1
+						};
+						// Prepared before (#53): the engine attaches what was kept.
+						photo.prepared = keptFor(photo);
 						return {
 							path,
-							source: { ...source, id, path, file_name, sha256, kind: 'image', page_count: 1 },
+							source: photo,
 							warnings: [],
 							error: null,
 							pieces: null

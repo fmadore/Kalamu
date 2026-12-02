@@ -315,6 +315,39 @@ pub async fn check_photos(
     }))
 }
 
+/// Page `page` of an image or a document of images as photographed, for New job's *Turn or
+/// crop…* (#53), with the preparation kept for it. Local only.
+#[tauri::command]
+pub async fn page_to_prepare(
+    state: State<'_, AppState>,
+    source: SourceFile,
+    page: u32,
+) -> CmdResult<super::PhotoToPrepare> {
+    use base64::Engine as _;
+    let engine = state.engine.clone();
+    let view = off_thread(move || Ok(engine.page_to_prepare(&source, page)?)).await?;
+    Ok(super::PhotoToPrepare {
+        page: view.page,
+        preview: super::PagePreview {
+            mime: view.mime,
+            data: base64::engine::general_purpose::STANDARD.encode(view.bytes),
+        },
+    })
+}
+
+/// Keeps a page's preparation for the next job, or forgets it when it does nothing; gives back
+/// the source's preparations as now kept. The photograph is never changed, and nothing is sent.
+#[tauri::command]
+pub async fn save_preparation(
+    state: State<'_, AppState>,
+    source: SourceFile,
+    page: u32,
+    preparation: kalamu_core::Preparation,
+) -> CmdResult<Vec<kalamu_core::PreparedPage>> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.save_preparation(&source, page, preparation)?)).await
+}
+
 /// Stops New job's photograph check, when New job is left or its files emptied.
 #[tauri::command]
 pub fn stop_photo_checks(state: State<'_, AppState>) {

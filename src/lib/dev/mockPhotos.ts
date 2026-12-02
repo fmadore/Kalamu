@@ -4,6 +4,9 @@
 
 import type { InputWarning } from '../bindings/InputWarning.js';
 import type { PhotoChecks } from '../bindings/PhotoChecks.js';
+import type { PhotoToPrepare } from '../bindings/PhotoToPrepare.js';
+import type { Preparation } from '../bindings/Preparation.js';
+import type { PreparedPage } from '../bindings/PreparedPage.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import SAMPLE_SCAN from './sample-scan.jpg?inline';
 
@@ -43,8 +46,64 @@ function findings(sources: SourceFile[]): PhotoChecks {
 	};
 }
 
+/** The preparations kept (#53), by page: the file's SHA-256 and frame, as the job database
+ * keeps them. */
+const kept = new Map<string, PreparedPage>();
+
+/** The file and frame page `page` of `source` is read under. */
+function identity(source: SourceFile, page: number): { sha256: string; frame: number } {
+	let first = 1;
+	for (const file of source.pages ?? []) {
+		const frames = Math.max(file.frames, 1);
+		if (page < first + frames) return { sha256: file.sha256, frame: page - first + 1 };
+		first += frames;
+	}
+	return { sha256: source.sha256, frame: page };
+}
+
+/** The preparations kept for the pages of `source`, as the engine attaches them. */
+export function keptFor(source: SourceFile): PreparedPage[] {
+	const pages = Math.max(source.page_count ?? 1, 1);
+	const out: PreparedPage[] = [];
+	for (let page = 1; page <= pages; page++) {
+		const { sha256, frame } = identity(source, page);
+		const found = kept.get(`${sha256}:${frame}`);
+		if (found && !out.includes(found)) out.push(found);
+	}
+	return out;
+}
+
+const asPhotographed = (p: Preparation) => p.turns % 4 === 0 && !p.crop && p.fold === null;
+
 export function photoCommand(cmd: string, a: Record<string, unknown>): unknown {
 	switch (cmd) {
+		case 'page_to_prepare': {
+			const source = a.source as SourceFile;
+			const page = a.page as number;
+			const { sha256, frame } = identity(source, page);
+			const file = source.pages?.find((p) => p.sha256 === sha256);
+			const answer: PhotoToPrepare = {
+				page: {
+					page,
+					pages: Math.max(source.page_count ?? 1, 1),
+					width: 1200,
+					height: 1600,
+					preparation: kept.get(`${sha256}:${frame}`)?.preparation ?? null,
+					split_as_photographed: false,
+					file_name: file?.file_name ?? source.file_name
+				},
+				preview: { mime: 'image/jpeg', data: scan }
+			};
+			return answer;
+		}
+		case 'save_preparation': {
+			const source = a.source as SourceFile;
+			const preparation = a.preparation as Preparation;
+			const { sha256, frame } = identity(source, a.page as number);
+			if (asPhotographed(preparation)) kept.delete(`${sha256}:${frame}`);
+			else kept.set(`${sha256}:${frame}`, { sha256, frame, preparation });
+			return keptFor(source);
+		}
 		case 'check_photos':
 			// A moment, as the engine takes to read the photographs.
 			return new Promise((resolve) =>

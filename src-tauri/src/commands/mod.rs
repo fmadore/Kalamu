@@ -184,6 +184,15 @@ pub struct PhotoView {
     pub detail: String,
 }
 
+/// A page of a photograph to prepare (#53): the photograph upright and made smaller, with
+/// its size and its preparation now.
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct PhotoToPrepare {
+    pub page: kalamu_engine::PageToPrepare,
+    pub preview: PagePreview,
+}
+
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
 pub struct PagePreview {
