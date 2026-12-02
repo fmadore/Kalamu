@@ -16,6 +16,7 @@ function row(label: string, options: Partial<DictionaryRow> = {}): DictionaryRow
 		unseen: false,
 		apart: [],
 		similar: [],
+		replacement: null,
 		...options
 	};
 }

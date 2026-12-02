@@ -1029,6 +1029,55 @@ export const fr: Messages = {
 			takeBack: 'Rétablir'
 		}
 	},
+	pseudonyms: {
+		toggle: 'Pseudonymes',
+		toggleHint:
+			'Donner un remplacement à des noms, pour une copie d’un texte qui ne les montre pas',
+		notice:
+			'Kalamu remplace seulement les noms auxquels vous donnez ici un remplacement, partout où un texte les écrit comme le dictionnaire (majuscules et accents mis à part). Il ne trouve ni un nom écrit autrement, ni un nom absent du dictionnaire, ni les détails qui désignent quelqu’un sans le nommer : un métier, un village, un parent, une date. Une copie pseudonymisée n’est pas anonyme : relisez-la en entier avant de la partager.',
+		column: 'Remplacé par',
+		none: 'Non remplacé',
+		label: 'Remplacement',
+		suggest: 'Proposer',
+		suggestHint: 'Le type de nom et le prochain numéro libre. Rien n’est envoyé.',
+		save: 'Enregistrer',
+		remove: 'Retirer le remplacement',
+		kind: {
+			people: 'Personne',
+			places: 'Lieu',
+			organisations: 'Organisation'
+		} as Record<string, string>,
+		exportTable: 'Enregistrer la table des remplacements…',
+		tableFileName: (project: string) => `${project} table des remplacements`,
+		tableSaved:
+			'Table des remplacements enregistrée. Elle relie chaque pseudonyme au vrai nom : gardez-la à part des copies que vous partagez.',
+		copyTitle: 'Copie pseudonymisée',
+		copyLede:
+			'Une copie du texte de ce document où les noms auxquels vous avez donné un remplacement dans le dictionnaire sont remplacés. Le document, son texte et vos corrections restent tels quels.',
+		show: 'Afficher la copie pseudonymisée',
+		hide: 'Masquer la copie',
+		undecided:
+			'Ce document a été lu plusieurs fois. Choisissez d’abord la lecture sur laquelle vous vous appuyez (Retenir).',
+		noText: 'Rien n’a encore été lu dans ce document.',
+		foundTitle: 'Ce qui a été remplacé',
+		nothingFound:
+			'Aucun des noms auxquels vous avez donné un remplacement n’apparaît dans ce texte.',
+		times: (n: number) => (n === 1 ? 'une fois' : `${n} fois`),
+		left: (n: number) => (n === 1 ? '1 laissé tel quel' : `${n} laissés tels quels`),
+		textTitle: 'La copie',
+		textHint:
+			'Cliquez sur un nom remplacé pour le laisser tel quel à cet endroit ; cliquez de nouveau pour le remplacer.',
+		leaveAsWritten: (written: string, replacement: string) =>
+			`${replacement}, à la place de « ${written} » : le laisser tel quel`,
+		replaceAgain: (written: string, replacement: string) =>
+			`« ${written} », laissé tel quel : le remplacer par ${replacement}`,
+		voice:
+			'Un enregistrement garde les voix : partagé avec cette copie, il permet de reconnaître qui parle.',
+		export: 'Exporter la copie pseudonymisée…',
+		fileName: (title: string) => `${title} (pseudonymisé)`,
+		textFile: 'Texte',
+		exported: 'Copie pseudonymisée enregistrée.'
+	},
 	search: {
 		title: 'Recherche',
 		lede: 'Chaque passage des documents du projet qui contient vos mots, dans le texte tel que vous l’avez corrigé, chacun s’ouvrant là où il se trouve. Les majuscules, les accents et les signes vocaliques de l’arabe sont ignorés. Rien n’est envoyé : la recherche se fait sur cet ordinateur.',
@@ -3912,6 +3961,11 @@ export const fr: Messages = {
 		'dictionary.too_few': 'Choisissez au moins deux lignes.',
 		'dictionary.same_entry': 'Elles forment déjà une seule entrée. Retirez-en d’abord une.',
 		'dictionary.nothing_to_compare': 'Ce champ compte moins de deux lignes à comparer.',
+		'dictionary.no_replacement': 'Saisissez un remplacement.',
+		'dictionary.replacement_is_a_name':
+			'Le remplacement doit être différent des noms qu’il remplace.',
+		'dictionary.copy_changed':
+			'Le texte a changé depuis l’affichage de la copie. Revoyez la copie avant de l’exporter.',
 		'unit.pages_empty': 'Indiquez au moins une page.',
 		'unit.pages_unreadable':
 			'Utilisez des numéros et des étendues de pages, comme 1, 3-5, 8 (gauche).',

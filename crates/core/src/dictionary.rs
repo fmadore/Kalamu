@@ -277,6 +277,15 @@ pub enum DictionaryError {
     NothingToCompare,
     #[error("The dictionary could not be written out: {0}")]
     Export(String),
+    /// A replacement left blank (#214).
+    #[error("Type a replacement")]
+    NoReplacement,
+    /// A replacement that is one of the spellings it replaces, which would hide nothing.
+    #[error("A replacement must differ from the names it replaces")]
+    ReplacementIsAName,
+    /// A pseudonymised copy exported from a text that changed since it was shown.
+    #[error("The text changed since its pseudonymised copy was shown")]
+    CopyChanged,
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -294,6 +303,9 @@ impl DictionaryError {
             Self::SameEntry => "dictionary.same_entry",
             Self::NothingToCompare => "dictionary.nothing_to_compare",
             Self::Export(_) => "file.read",
+            Self::NoReplacement => "dictionary.no_replacement",
+            Self::ReplacementIsAName => "dictionary.replacement_is_a_name",
+            Self::CopyChanged => "dictionary.copy_changed",
             Self::Store(StoreError::Full) => crate::disk::FULL_CODE,
             Self::Store(_) => "job.database",
         }
@@ -329,6 +341,17 @@ pub trait DictionaryStore: Send + Sync {
     ) -> Result<(), StoreError>;
     /// `(namespace, key)` of every proposal turned down.
     fn dismissed(&self, project: ProjectId) -> Result<Vec<(String, String)>, StoreError>;
+    /// The replacement each entry was given for a pseudonymised copy (#214), in the order they
+    /// were first set. Kept in the job database only: never in a project file or an export of
+    /// the dictionary.
+    fn replacements(&self, project: ProjectId) -> Result<Vec<(EntryId, String)>, StoreError>;
+    /// Gives one of the project's entries a replacement, or takes it away with `None`.
+    fn set_replacement(
+        &self,
+        project: ProjectId,
+        entry: EntryId,
+        replacement: Option<&str>,
+    ) -> Result<(), StoreError>;
 }
 
 #[cfg(test)]

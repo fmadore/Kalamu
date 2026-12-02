@@ -228,8 +228,14 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   their notes, the results set aside from the list and when, and the seed and size of each
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
   listed (labels, the forms they gather, review status), the pairs kept apart, each request for
-proposed merges (the job that asked and the forms each of its texts held), and the proposals
-turned down. The texts sent for proposals are kept with the frozen text below. A project only
+proposed merges (the job that asked and the forms each of its texts held), the proposals
+turned down, and the **replacements** the user gives entries for a pseudonymised copy (the text
+typed, such as *Person 1*, and when). A document's **pseudonymised copy** is made on the computer
+from its text and these replacements each time it is shown, and is not kept; nothing of it is
+sent. Exporting it writes only the copy's text, where the user chooses. The replacements are
+never in an export of the dictionary, a `provenance.json` or a project saved to a file;
+*Save the replacement table…* writes them, with the names they replace, where the user chooses,
+and only when asked. The texts sent for proposals are kept with the frozen text below. A project only
   refers to files where they lie on the PC: it never copies, moves or sends them, except the
   original files a project file carried, copied in when it is opened (below). Deleting a project, a collection or a document removes how it was organised; the
   files, the jobs and their results stay, but deleting a project also removes the original
@@ -387,7 +393,8 @@ each page, its canvas and the image address it was fetched from.
 *Save to a file…* writes one `.kalamu` file where the user chooses. It holds the names and
 descriptions of the project's documents, the text the models read from them, the models'
 answers, the user's corrections, review marks, tags, what they kept or set aside, the project
-dictionary and what each request cost. When the user ticks *Include the original files*, it
+dictionary (without the replacements of its pseudonymised copies) and what each request cost.
+When the user ticks *Include the original files*, it
 also holds their scans and recordings. It never holds API keys, settings or anything from the
 user's other projects. Kalamu sends the file nowhere: it leaves the computer only when the
 user moves, copies or sends it. Whoever receives it can read everything in it, so it deserves
@@ -578,6 +585,7 @@ given release is the one dated for it in the repository.
 <summary>Previous versions of this policy</summary>
 
 - **2 December 2026 (a second place for the copies)**: adds a second place for the job database's safety copies, off unless the user turns it on: the newest daily copy written into a folder the user chooses (`Kalamu safety copies` inside it), which a service that syncs that folder sends to its servers, one copy kept there, none while a project is kept on this computer, and `second-place.json`; and a copy opened from another folder, copied into `backups` and checked first (`jobs-brought-in-…`).
+- **2 December 2026**: adds pseudonymised copies of a project's documents: the replacements the user gives the dictionary's entries, kept in the job database and in its safety copies, never in a project file, a `provenance.json` or the dictionary's export; the copy made on the computer each time and sent nowhere; its export as a text file and the replacement table's export, both where the user chooses.
 - **28 November 2026 (a library's address)**: adds reading a volume from a library's IIIF manifest address: what is asked of the library's server and what it learns (the computer's IP address and what is read, nothing of the user's), the addresses the app refuses, the images kept in the data folder (`libraries`) with `volume.json`, and the manifest's address and each page's canvas in `provenance.json`.
 - **28 November 2026 (storage)**: adds Settings › General › *Storage* (what each part of the data folder takes, measured on the computer), moving the data folder (the copy, the old folder left, the file beside the usual folder that points to the new one, `move-at-next-launch.json` and `move-failed.json`), and deleted text overwritten in the job database, the search index and the vectors as it is deleted, while the safety copies keep it until replaced.
 - **28 November 2026 (spending)**: adds the record of spending kept in the job database (each paid call's date, provider, model, job and project names, tokens and price, kept after the job or project is deleted, never in a project file and never sent), each job's ceiling and estimate, and the default ceiling kept in the settings.

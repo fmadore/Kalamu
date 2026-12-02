@@ -83,6 +83,9 @@ Whisper and the cheaper batch mode have had fewer live runs, so try a small job 
 - **Reconcile names in a project dictionary**: gather the people, places, and terms extracted by
   your analyses under canonical labels. A model can suggest merges for spelling variants, which
   you accept, edit, or reject.
+- **Replace names with pseudonyms**: give names in the dictionary a replacement and save a
+  pseudonymised copy of a transcript or text, with every replacement shown first. This is
+  pseudonymisation, not anonymisation: Kalamu replaces only the names you list.
 - **Track what still needs review**: open one project-wide list of pages and answers that failed,
   were truncated, differed between two models, relied on text edited since, or have not yet been
   reviewed. Clicking an item opens the exact page, with nothing sent to a model.

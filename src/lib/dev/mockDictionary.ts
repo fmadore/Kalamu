@@ -17,6 +17,8 @@ interface MockEntry {
 	label: string;
 	forms: string[];
 	reviewed: boolean;
+	/** Its pseudonym (#214), when the researcher gave one. */
+	replacement?: string;
 }
 
 /** Every form the sample analyses listed, with how many documents name it. */
@@ -49,6 +51,18 @@ let entries: MockEntry[] = [
 		reviewed: true
 	}
 ];
+// `?pseudonyms`: Bamako and Moussa Traoré already have a replacement (#214).
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('pseudonyms')) {
+	entries[0].replacement = 'Town 1';
+	entries.push({
+		id: '00000000-0000-0000-0000-0000000000n9',
+		namespace: 'people',
+		label: 'Moussa Traoré',
+		forms: ['Moussa Traoré', 'Traore Moussa'],
+		reviewed: true,
+		replacement: 'Person 1'
+	});
+}
 let apart: [string, string][] = [];
 let next = 2;
 
@@ -168,7 +182,8 @@ function view(): DictionaryView {
 		namespace: string,
 		label: string,
 		forms: string[],
-		reviewed: boolean
+		reviewed: boolean,
+		replacement: string | null = null
 	): DictionaryRow => {
 		const views = forms.map((form) => ({ form, documents: documentsOf(namespace, form) }));
 		const documents = views.reduce((n, f) => n + f.documents, 0);
@@ -186,10 +201,12 @@ function view(): DictionaryView {
 			apart: entry
 				? apart.filter((p) => p.includes(entry)).map(([a, b]) => (a === entry ? b : a))
 				: [],
-			similar: []
+			similar: [],
+			replacement
 		};
 	};
-	for (const e of entries) rows.push(row(e.id, e.id, e.namespace, e.label, e.forms, e.reviewed));
+	for (const e of entries)
+		rows.push(row(e.id, e.id, e.namespace, e.label, e.forms, e.reviewed, e.replacement ?? null));
 	for (const [namespace, form] of found)
 		if (!holder(namespace, form))
 			rows.push(row(`form:${form}`, null, namespace, form, [form], false));
@@ -328,8 +345,163 @@ export function dictionaryCommand(cmd: string, a: Record<string, unknown>): unkn
 			if (a.dismissed) dismissed.add(String(a.key));
 			else dismissed.delete(String(a.key));
 			return null;
+		case 'dictionary_set_replacement':
+		case 'dictionary_suggest_replacement':
+		case 'dictionary_replacement_count':
+		case 'export_replacement_table':
+		case 'pseudonymised_document':
+		case 'export_pseudonymised':
+			return pseudonymCommand(cmd, a, namespace);
 		case 'dictionary_forget_request':
 			asked = new Set([...asked].filter((n) => `${request}-${n}` !== a.request));
+			return null;
+		default:
+			return undefined;
+	}
+}
+
+/** The text of any sample document, for its pseudonymised copy (#214). */
+const LETTER =
+	'Bamako, 12 May 1957\n\nDear Father,\n\nMoussa Traoré came to see me after the meeting. ' +
+	'Traore Moussa, as the register spells him, asked that the school stay open; Imam Diallo ' +
+	'agreed, and the matter was settled in Bamako.\n';
+
+type MockPiece =
+	| { kind: 'text'; text: string }
+	| {
+			kind: 'name';
+			occurrence: number;
+			written: string;
+			replacement: string;
+			entry: string;
+			kept: boolean;
+	  };
+
+interface MockFound {
+	entry: string;
+	namespace: string;
+	replacement: string;
+	written: string[];
+	replaced: number;
+	kept: number;
+}
+
+/** A spelling as the mock compares it: accents and capitals aside. */
+const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** The copy as the core makes it, simplified: each spelling of an entry with a replacement, whole
+ *  words, capitals and accents aside, the longest first. */
+function copyOf(text: string, kept: number[]): { pieces: MockPiece[]; found: MockFound[] } {
+	const rules = entries
+		.filter((e) => e.replacement)
+		.flatMap((e) => [...new Set([...e.forms, e.label])].map((spelling) => ({ entry: e, spelling })))
+		.sort((a, b) => b.spelling.length - a.spelling.length);
+	const lower = plain(text);
+	const pieces: MockPiece[] = [];
+	const found = new Map<string, MockFound>();
+	const word = /[\p{L}\p{N}]/u;
+	let [at, from, occurrence] = [0, 0, 0];
+	while (at < text.length) {
+		const start = at === 0 || !word.test(text[at - 1]);
+		const hit = start
+			? rules.find((r) => {
+					const end = at + r.spelling.length;
+					return (
+						lower.startsWith(plain(r.spelling), at) && (end >= text.length || !word.test(text[end]))
+					);
+				})
+			: undefined;
+		if (!hit) {
+			at++;
+			continue;
+		}
+		if (at > from) pieces.push({ kind: 'text', text: text.slice(from, at) });
+		const written = text.slice(at, at + hit.spelling.length);
+		const left = kept.includes(occurrence);
+		const replacement = hit.entry.replacement ?? '';
+		pieces.push({
+			kind: 'name',
+			occurrence,
+			written,
+			replacement,
+			entry: hit.entry.id,
+			kept: left
+		});
+		const f = found.get(hit.entry.id) ?? {
+			entry: hit.entry.id,
+			namespace: hit.entry.namespace,
+			replacement,
+			written: [],
+			replaced: 0,
+			kept: 0
+		};
+		if (!f.written.includes(written)) f.written.push(written);
+		if (left) f.kept++;
+		else f.replaced++;
+		found.set(hit.entry.id, f);
+		occurrence++;
+		at += hit.spelling.length;
+		from = at;
+	}
+	if (from < text.length) pieces.push({ kind: 'text', text: text.slice(from) });
+	return { pieces, found: [...found.values()] };
+}
+
+/** Pseudonyms in the sample dictionary (#214); what was exported is kept for the tests. */
+function pseudonymCommand(cmd: string, a: Record<string, unknown>, namespace: string): unknown {
+	const record = (key: string) => {
+		const w = window as unknown as { __kalamuPseudonyms?: Record<string, unknown> };
+		w.__kalamuPseudonyms = { ...w.__kalamuPseudonyms, [key]: a };
+	};
+	const count = () => entries.filter((e) => e.replacement).length;
+	switch (cmd) {
+		case 'dictionary_set_replacement': {
+			const item = a.item as Item;
+			if (a.replacement === null) {
+				const held =
+					item.kind === 'entry'
+						? entries.find((e) => e.id === item.id)
+						: holder(namespace, item.form);
+				if (held) delete held.replacement;
+				return null;
+			}
+			const text = String(a.replacement).split(/\s+/).filter(Boolean).join(' ');
+			if (!text) throw { id: 'dictionary.no_replacement' };
+			const named = (s: string) => plain(s).trim() === plain(text);
+			if (item.kind === 'form' && named(item.form))
+				throw { id: 'dictionary.replacement_is_a_name' };
+			const entry = materialise(namespace, item);
+			if ([...entry.forms, entry.label].some(named))
+				throw { id: 'dictionary.replacement_is_a_name' };
+			entry.replacement = text;
+			return null;
+		}
+		case 'dictionary_suggest_replacement': {
+			const kind = String(a.kind).trim();
+			const used = entries
+				.map((e) => e.replacement ?? '')
+				.filter((r) => r.toLowerCase().startsWith(`${kind.toLowerCase()} `))
+				.map((r) => Number(r.slice(kind.length + 1)))
+				.filter((n) => Number.isInteger(n));
+			return `${kind} ${Math.max(0, ...used) + 1}`;
+		}
+		case 'dictionary_replacement_count':
+			return count();
+		case 'export_replacement_table':
+			record('table');
+			return [];
+		case 'pseudonymised_document': {
+			const { pieces, found } = copyOf(LETTER, (a.kept as number[]) ?? []);
+			const title = copyOf('Letter from Bamako', [])
+				.pieces.map((p) => (p.kind === 'text' ? p.text : p.replacement))
+				.join('');
+			return {
+				state: 'ready',
+				copy: { title, pieces, found, sha256: 'letter', replacements: count() }
+			};
+		}
+		case 'export_pseudonymised':
+			record('copy');
 			return null;
 		default:
 			return undefined;

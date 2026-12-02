@@ -1147,9 +1147,20 @@ A second round the same day, gathered the same way and as little tried:
 
 Beside them, new from that review and each to be designed in a decision first:
 
-- **Assisted pseudonymisation** ([#214](https://github.com/fmadore/Kalamu/issues/214)):
-  replacements set in the project dictionary, a pseudonymised copy as a layer of its own,
-  exported or sent to a cloud model that never sees the names.
+- **Assisted pseudonymisation** ([#214](https://github.com/fmadore/Kalamu/issues/214),
+  [decision](decisions/2026-12-02-assisted-pseudonymisation.md)), a first increment written
+  on 2 December: replacements set on the dictionary's entries behind *Pseudonyms*, typed or
+  suggested by rule; a document's pseudonymised copy made from its corrected text each time
+  it is shown, every replacement listed, marked and left as written one by one, exported as
+  plain text; the replacement table kept in the job database only and saved on its own; the
+  screens saying what replacement cannot promise. Tested on Windows and in Chromium, not in
+  the packaged app, and by no one who has never used Kalamu. The job database's layout
+  changes (migration 29): the next release adds its database to the fixtures. Left: the copy
+  as a new job's input, sent to a cloud model that never sees the names, with the kept
+  project's lock following it; the names left as written kept beyond the open copy, and an
+  export refused when the dictionary changed since the copy was shown; the table in a
+  project file on choice; other export formats; replacements proposed by a model; and
+  `DictionaryView.svelte`, past 500 lines, to split.
 - **References from Zotero** ([#217](https://github.com/fmadore/Kalamu/issues/217)): a
   bibliography file fills the source descriptions; a file only, no account.
 

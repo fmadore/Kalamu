@@ -22,10 +22,12 @@ mod decisions;
 mod export;
 mod inventory;
 mod proposals;
+mod pseudonyms;
 mod requests;
 
 pub use inventory::{DictionaryRow, DictionaryView, Evidence, FormView, Namespace};
 pub use proposals::{Proposal, ProposalMember, ProposalsView, RequestView};
+pub use pseudonyms::PseudonymisedCopy;
 pub use requests::{INPUT_TOKENS, Prepared, PreparedGroup};
 
 /// One line of the dictionary as the researcher picks it: an entry, or a form no entry holds.
