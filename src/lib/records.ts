@@ -4,8 +4,10 @@
 // the engine says a task read page by page offers.
 
 import type { AnalysisSchema } from './bindings/AnalysisSchema.js';
+import type { EstimateRow } from './bindings/EstimateRow.js';
 import type { Field } from './bindings/Field.js';
 import type { FieldAnswer } from './bindings/FieldAnswer.js';
+import type { PageContext } from './bindings/PageContext.js';
 import type { TaskRules } from './bindings/TaskRules.js';
 
 /** The repeating group of a records analysis: its only field, when that is a group. */
@@ -56,4 +58,26 @@ export function readingRule(
 ): TaskRules {
 	if (!rule.by_page || !allRecords(schemas)) return rule;
 	return { ...rule, ...rule.by_page };
+}
+
+/** What reading each page with the page before adds to a job (#54), as the engine priced it:
+ * the tokens a page sends and writes more, and their price over every set-up, `null` when a
+ * model has none; nothing when no set-up reads with the page before. */
+export function pageBeforeCost(rows: EstimateRow[]): { tokens: number; usd: number | null } | null {
+	const added = rows.flatMap((r) => (r.page_before ? [r.page_before] : []));
+	if (added.length === 0) return null;
+	const usd = added.every((a) => a.usd !== null)
+		? added.reduce((sum, a) => sum + (a.usd ?? 0), 0)
+		: null;
+	return { tokens: added[0].tokens_per_page, usd };
+}
+
+/** What a page read with the page before gave its reading, and whether its first row
+ * continues the page before's last entry; none for a page read alone. */
+export function pageContextOf(
+	schema: AnalysisSchema | null | undefined,
+	answers: FieldAnswer[]
+): PageContext | null {
+	const group = groupOf(schema);
+	return answers.find((a) => a.key === group?.key)?.context ?? null;
 }

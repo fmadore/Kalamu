@@ -35,6 +35,12 @@ pub(crate) enum Input {
         input: PreparedInput,
         check: Box<dyn AnswerCheck>,
     },
+    /// A piece still to cut from its source, with the check its answer must pass: a records
+    /// page read with the page before ([`crate::page_before`]).
+    OpenChecked {
+        opened: Arc<OpenSource>,
+        check: Box<dyn AnswerCheck>,
+    },
 }
 
 /// How a call ended, after its retries.
@@ -190,13 +196,10 @@ impl Engine {
                 check = Some(own);
                 Ok(input)
             }
-            Input::Open(opened) => {
-                let accepted = self.accepted(job, step)?;
-                let stem = crate::source_stem(&source.file_name, "page");
-                let piece = state.piece.clone();
-                tokio::task::spawn_blocking(move || opened.prepare(&piece, &accepted, &stem))
-                    .await
-                    .map_err(|e| EngineError::Output(e.to_string()))?
+            Input::Open(opened) => self.cut(job, source, step, &state, opened).await?,
+            Input::OpenChecked { opened, check: own } => {
+                check = Some(own);
+                self.cut(job, source, step, &state, opened).await?
             }
         };
         let input = match prepared {
@@ -277,6 +280,24 @@ impl Engine {
                 Ok(Outcome::Failed)
             }
         }
+    }
+
+    /// Cuts a piece from its source in the formats the set-up's model reads, off the async
+    /// threads.
+    async fn cut(
+        &self,
+        job: &Job,
+        source: &SourceFile,
+        step: Step<'_>,
+        state: &PieceState,
+        opened: Arc<OpenSource>,
+    ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
+        let accepted = self.accepted(job, step)?;
+        let stem = crate::source_stem(&source.file_name, "page");
+        let piece = state.piece.clone();
+        tokio::task::spawn_blocking(move || opened.prepare(&piece, &accepted, &stem))
+            .await
+            .map_err(|e| EngineError::Output(e.to_string()))
     }
 
     /// Stores an answer under its key with what it cost, writes what it cost to the spending

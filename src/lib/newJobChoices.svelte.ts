@@ -73,6 +73,14 @@ export class JobChoices {
 	readonly rule = $derived(readingRule(this.taskRule, this.schemas));
 	/** Records chosen in every set-up: one row per entry, read page by page. */
 	readonly records = $derived(this.task === 'analysis' && allRecords(this.schemas));
+	/** Records read with the page before (#54), in every set-up: off until the researcher ticks
+	 * it, and off again for a set-up added since, which the box then shows. */
+	get pageBefore(): boolean {
+		return this.records && this.drafts.length > 0 && this.drafts.every((d) => d.pageBefore);
+	}
+	set pageBefore(on: boolean) {
+		this.drafts = this.drafts.map((d) => ({ ...d, pageBefore: on }));
+	}
 	sample = $state(false);
 	samplePages = $state(3);
 	/** The sample's pages are spread through each document, as *Try on a few pages* asks. */

@@ -125,6 +125,8 @@ pub fn add_items(
                     key: key.to_string(),
                     value: FieldValue::List(list),
                     reason: None,
+                    inferred: None,
+                    context: None,
                 });
             }
         }
@@ -233,11 +235,15 @@ mod tests {
                     "samory touré ".into(),
                 ]),
                 reason: Some("Named in the second paragraph.".into()),
+                inferred: None,
+                context: None,
             },
             FieldAnswer {
                 key: "summary".into(),
                 value: FieldValue::Text("Samory Touré".into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
         ]
     }

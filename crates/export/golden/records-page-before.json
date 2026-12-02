@@ -1,0 +1,210 @@
+{
+  "parts": [
+    {
+      "corrected": false,
+      "label": "1",
+      "piece": {
+        "kind": "page",
+        "number": 1
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": "Date\n2 March 1897\n\nKind of entry: Baptism\n\nName\nPaul Roux\n\nDate\nthe 3rd\n\nKind of entry: Baptism\n\nName\nJeanne, daughter of"
+    },
+    {
+      "corrected": false,
+      "label": "2",
+      "piece": {
+        "kind": "page",
+        "number": 2
+      },
+      "reviewed": false,
+      "segments": [],
+      "text": "Date\n\n\nKind of entry: Baptism\n\nName\nPierre Martin and of Anne\n\nDate\nthe 14th of the said month\n\nKind of entry: Burial\n\nName\n=Marie Dubois"
+    }
+  ],
+  "provenance": {
+    "corrected": [],
+    "cost_usd": 0.002,
+    "created_at": 0,
+    "engine": "cloud",
+    "generator": {
+      "name": "Kalamu",
+      "version": "0.1.0"
+    },
+    "languages": {
+      "mode": "auto"
+    },
+    "model": "gemini-3.8-flash",
+    "options": {
+      "diarize": false,
+      "page_before": true,
+      "speakers": null,
+      "temperature": null,
+      "timestamps": false
+    },
+    "pieces": 2,
+    "prompt": {
+      "preset_id": "text_extraction.printed_diplomatic",
+      "preset_name": "Printed document, diplomatic",
+      "schema": {
+        "fields": [
+          {
+            "instructions": "",
+            "key": "entries",
+            "kind": {
+              "fields": [
+                {
+                  "instructions": "",
+                  "key": "date",
+                  "kind": {
+                    "type": "text"
+                  },
+                  "label": "Date",
+                  "reason": false
+                },
+                {
+                  "instructions": "",
+                  "key": "kind_of_entry",
+                  "kind": {
+                    "type": "choice",
+                    "values": [
+                      "Baptism",
+                      "Burial"
+                    ]
+                  },
+                  "label": "Kind of entry",
+                  "reason": false
+                },
+                {
+                  "instructions": "",
+                  "key": "name",
+                  "kind": {
+                    "type": "text"
+                  },
+                  "label": "Name",
+                  "reason": false
+                }
+              ],
+              "type": "entries"
+            },
+            "label": "Entries",
+            "reason": false
+          }
+        ]
+      },
+      "sha256": "abababababababababababababababababababababababababababababababab",
+      "text": "Transcribe.",
+      "user_prompt": "Transcribe this page."
+    },
+    "provider": "gemini",
+    "request": [
+      {
+        "name": "generationConfig.thinkingConfig.thinkingLevel",
+        "value": "low"
+      },
+      {
+        "name": "generationConfig.maxOutputTokens",
+        "value": "65535"
+      }
+    ],
+    "reviewed": [],
+    "schema_version": 1,
+    "source": {
+      "file_name": "registre-1897.pdf",
+      "sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+      "size_bytes": 1024
+    },
+    "task": "analysis",
+    "usage": {
+      "audio_seconds": 0.0,
+      "batch": false,
+      "cache_write_tokens": 0,
+      "cached_input_tokens": 0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "pages": 0
+    }
+  },
+  "rows": [
+    {
+      "corrected": false,
+      "fields": {
+        "date": "2 March 1897",
+        "kind_of_entry": "Baptism",
+        "name": "Paul Roux"
+      },
+      "file": "registre-1897.pdf",
+      "page": "1",
+      "position": 1,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "date": "the 3rd",
+        "kind_of_entry": "Baptism",
+        "name": "Jeanne, daughter of"
+      },
+      "file": "registre-1897.pdf",
+      "inferred": {
+        "date": {
+          "from": "this_page",
+          "page": "1",
+          "value": "3 March 1897",
+          "words": "March 1897"
+        }
+      },
+      "page": "1",
+      "position": 2,
+      "reviewed": false
+    },
+    {
+      "continues": "1",
+      "corrected": false,
+      "fields": {
+        "date": "",
+        "kind_of_entry": "Baptism",
+        "name": "Pierre Martin and of Anne"
+      },
+      "file": "registre-1897.pdf",
+      "page": "2",
+      "position": 1,
+      "reviewed": false
+    },
+    {
+      "corrected": false,
+      "fields": {
+        "date": "the 14th of the said month",
+        "kind_of_entry": "Burial",
+        "name": "=Marie Dubois"
+      },
+      "file": "registre-1897.pdf",
+      "inferred": {
+        "date": {
+          "from": "page_before",
+          "page": "1",
+          "value": "14 March 1897",
+          "words": "3 March 1897"
+        }
+      },
+      "page": "2",
+      "position": 2,
+      "reviewed": false
+    }
+  ],
+  "schema": "kalamu-result",
+  "schema_version": 1,
+  "setup": {
+    "label": "gemini-flash",
+    "model": "gemini-3.8-flash",
+    "prompt": "Printed document, diplomatic",
+    "provider": "gemini"
+  },
+  "source": {
+    "file_name": "registre-1897.pdf",
+    "sha256": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f",
+    "size_bytes": 1024
+  },
+  "task": "analysis"
+}

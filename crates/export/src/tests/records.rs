@@ -32,6 +32,8 @@ fn row(schema: &AnalysisSchema, cells: &[FieldValue]) -> Vec<FieldAnswer> {
             key: c.key.clone(),
             value: v.clone(),
             reason: None,
+            inferred: None,
+            context: None,
         })
         .collect()
 }
@@ -50,6 +52,8 @@ fn page(
         key: "entries".into(),
         value: FieldValue::Entries(rows),
         reason: None,
+        inferred: None,
+        context: None,
     }];
     ExportPart {
         piece: PieceRef::page(number),
@@ -186,6 +190,138 @@ fn records_are_written_one_row_per_entry_as_golden_files() {
     super::check_workbook(
         "records-register.xlsx.json",
         &run(ExportFormat::Xlsx, &register()),
+    );
+}
+
+/// Two pages of a register read with the page before (#54): an entry cut by the page break,
+/// and dates written "the 3rd" and "the 14th of the said month" completed beside what is
+/// written, one from this page's entry above it, one from the page before.
+fn register_read_with_the_page_before() -> ExportDocument {
+    use kalamu_core::records::context::{Before, Inferred, InferredFrom, PageContext};
+
+    let schema = schema(vec![
+        column("Date", FieldKind::Text),
+        column(
+            "Kind of entry",
+            FieldKind::Choice {
+                values: vec!["Baptism".into(), "Burial".into()],
+            },
+        ),
+        column("Name", FieldKind::Text),
+    ]);
+    let completed = |mut row: Vec<FieldAnswer>, value: &str, from, words: &str| {
+        row[0].inferred = Some(Inferred {
+            value: value.into(),
+            from,
+            words: words.into(),
+        });
+        row
+    };
+    let read_with = |mut part: ExportPart, before, continues| {
+        part.fields[0].context = Some(PageContext {
+            before,
+            continues,
+            left_out: 0,
+        });
+        part
+    };
+    let first = page(
+        &schema,
+        1,
+        vec![
+            row(&schema, &[t("2 March 1897"), t("Baptism"), t("Paul Roux")]),
+            completed(
+                row(
+                    &schema,
+                    &[t("the 3rd"), t("Baptism"), t("Jeanne, daughter of")],
+                ),
+                "3 March 1897",
+                InferredFrom::ThisPage,
+                "March 1897",
+            ),
+        ],
+        false,
+    );
+    let second = page(
+        &schema,
+        2,
+        vec![
+            row(
+                &schema,
+                &[t(""), t("Baptism"), t("Pierre Martin and of Anne")],
+            ),
+            completed(
+                row(
+                    &schema,
+                    &[
+                        t("the 14th of the said month"),
+                        t("Burial"),
+                        t("=Marie Dubois"),
+                    ],
+                ),
+                "14 March 1897",
+                InferredFrom::PageBefore,
+                "3 March 1897",
+            ),
+        ],
+        false,
+    );
+    let mut doc = records_document(
+        "registre-1897.pdf",
+        schema.clone(),
+        vec![
+            read_with(first, Before::First, false),
+            read_with(second, Before::Read, true),
+        ],
+    );
+    doc.setup.options.page_before = true;
+    doc.provenance.options.page_before = true;
+    doc.provenance.failed = vec![];
+    doc.provenance.corrected = vec![];
+    doc.provenance.reviewed = vec![];
+    doc
+}
+
+#[test]
+fn records_read_with_the_page_before_add_what_was_inferred_as_golden_files() {
+    let doc = register_read_with_the_page_before();
+    check("records-page-before.csv", &run(ExportFormat::Csv, &doc));
+    check("records-page-before.json", &run(ExportFormat::Json, &doc));
+    super::check_workbook(
+        "records-page-before.xlsx.json",
+        &run(ExportFormat::Xlsx, &doc),
+    );
+    let csv = String::from_utf8(run(ExportFormat::Csv, &doc)).unwrap_or_default();
+    let lines: Vec<&str> = csv.trim_start_matches('\u{feff}').lines().collect();
+    assert_eq!(
+        lines[0],
+        "file,page,position,Date,Kind of entry,Name,Date (inferred),Name (inferred),\
+         inferred_from,continues,corrected,reviewed,not_read"
+    );
+    // What is written stays in its column; what is inferred sits beside it, with its words.
+    assert!(
+        lines[4].contains("the 14th of the said month,Burial,'=Marie Dubois,14 March 1897,"),
+        "{csv}"
+    );
+    assert!(
+        lines[4].contains("\"Date: page 1, “3 March 1897”\""),
+        "{csv}"
+    );
+    assert!(lines[2].contains("Date: page 1, “March 1897”"), "{csv}");
+    assert!(
+        lines[3].ends_with(",,1,false,false,"),
+        "continues page 1: {csv}"
+    );
+
+    // The same register read alone is written as it always was.
+    let mut alone = doc.clone();
+    alone.setup.options.page_before = false;
+    let plain = String::from_utf8(run(ExportFormat::Csv, &alone)).unwrap_or_default();
+    assert!(
+        plain.trim_start_matches('\u{feff}').starts_with(
+            "file,page,position,Date,Kind of entry,Name,corrected,reviewed,not_read\n"
+        ),
+        "{plain}"
     );
 }
 

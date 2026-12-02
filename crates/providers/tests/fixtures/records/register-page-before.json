@@ -1,0 +1,11 @@
+{
+  "entries": [
+    { "number": "", "date": "", "kind_of_entry": "Birth or baptism", "name": "et d'Anne Traoré sa mère", "people_named": ["Anne Traoré"] },
+    { "number": "116", "date": "le 14 dudit mois", "kind_of_entry": "Birth or baptism", "name": "Marie Dubois", "people_named": [] }
+  ],
+  "continues_page_before": "yes",
+  "inferred_values": [
+    { "entry": "2", "column": "date", "value": "14 mai 1857", "from": "page before", "words": "3 mai 1857" },
+    { "entry": "2", "column": "name", "value": "Marie Dubois l'aînée", "from": "this page", "words": "l'aînée" }
+  ]
+}

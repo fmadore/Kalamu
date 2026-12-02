@@ -5,7 +5,9 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-use kalamu_core::{Job, ProgressEvent, Setup, SetupId, SourceFile, SourceId, StopSignal, Task};
+use kalamu_core::{
+    Job, JobLimits, ProgressEvent, Setup, SetupId, SourceFile, SourceId, StopSignal, Task,
+};
 use kalamu_media::OpenSource;
 
 use super::{stop_for, stop_requested};
@@ -28,6 +30,8 @@ pub(super) struct Shared<'j> {
     pub(super) batched: &'j HashSet<SetupId>,
     pub(super) spent: &'j Arc<Mutex<f64>>,
     pub(super) names: &'j OutputNames,
+    /// What the job may spend, checked between the pages of a chain as before every call.
+    pub(super) limits: &'j JobLimits,
 }
 
 /// What the sources of a run add up to.
@@ -160,7 +164,10 @@ impl Engine {
                 run.batched.contains(&setup.id),
                 job.task,
                 source,
-                crate::cited::cites(setup),
+                crate::batched::Reads {
+                    cites: crate::cited::cites(setup),
+                    page_before: setup.options.page_before,
+                },
             )
         });
         for (setup, state, key) in to_batch {
@@ -215,6 +222,7 @@ impl Engine {
             from.lines.clone(),
             from.quotable.clone(),
         );
+        let limits = run.limits.clone();
         Some(async move {
             match unit {
                 Unit::One((setup, state, key)) => {
@@ -235,6 +243,20 @@ impl Engine {
                 Unit::Group(setup, items) => {
                     engine
                         .process_group(&job, &source, &setup, items, opened, spent, &stop)
+                        .await
+                }
+                Unit::Chain(setup, pages) => {
+                    engine
+                        .process_chain(
+                            &job,
+                            &source,
+                            &setup,
+                            pages,
+                            opened,
+                            spent,
+                            &stop,
+                            Some(limits),
+                        )
                         .await
                 }
             }

@@ -4,7 +4,9 @@
 	// of its own: a change is saved when it is left (or on Enter), a row is added after another or
 	// at the end and removed by its own button, each change made by the engine in the page's
 	// corrected answers, the model's rows kept apart. A page not read says so, and holds no rows to
-	// take for complete. Ctrl Enter marks the page reviewed, as in every review.
+	// take for complete. Ctrl Enter marks the page reviewed, as in every review. A page read with the
+	// page before (#54) says what that page gave, marks a first row that continues its last entry,
+	// and shows a value inferred under its cell with the words it comes from, never in its place.
 	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import PageStrip from './PageStrip.svelte';
@@ -13,7 +15,7 @@
 	import type { RowEdit } from '#lib/bindings/RowEdit.js';
 	import { choiceLabel, messages } from '#lib/i18n/index.js';
 	import { pieceCost, pieceLabel, pieceNumber } from '#lib/pieces.js';
-	import { cellText, columnsOf, rowsOf } from '#lib/records.js';
+	import { cellText, columnsOf, pageContextOf, rowsOf } from '#lib/records.js';
 	import { ownRegions, placeOf } from '#lib/regions.svelte.js';
 	import type { Review } from '#lib/review.svelte.js';
 
@@ -48,7 +50,14 @@
 	});
 	const shown = $derived(pageViews[page]);
 	const done = $derived(shown?.status === 'done' || shown?.status === 'cached');
-	const rows = $derived(rowsOf(schema, shown?.corrected_fields ?? shown?.ai_fields ?? []));
+	const answers = $derived(shown?.corrected_fields ?? shown?.ai_fields ?? []);
+	const rows = $derived(rowsOf(schema, answers));
+	/** What the page before gave this page, when it was read with it (#54). */
+	const context = $derived(pageContextOf(schema, answers));
+	/** The page before's number, as the strip shows it. */
+	const before = $derived(
+		page > 0 && pageViews[page - 1] ? pieceNumber(pageViews[page - 1].piece, page - 1, m) : ''
+	);
 	const isText = $derived(review.source?.kind === 'text');
 
 	$effect(() => review.showPage(page));
@@ -196,6 +205,12 @@
 		<p class="muted">{m.review.rowsNotRead}</p>
 	{:else}
 		{#if shown.truncated}<p class="notice">{m.review.truncated}</p>{/if}
+		{#if context}
+			<p class="muted small context">
+				{m.pageBefore.readWith[context.before]}
+				{#if context.left_out}{m.pageBefore.leftOut(context.left_out)}{/if}
+			</p>
+		{/if}
 		<div class="rows" bind:this={table}>
 			{#if rows.length === 0}
 				<p class="muted">{m.review.noRows}</p>
@@ -212,10 +227,26 @@
 					</thead>
 					<tbody>
 						{#each rows as row, r (r)}
+							{#if r === 0 && context?.continues}
+								<tr class="continues">
+									<td></td>
+									<td colspan={columns.length}>
+										<span class="small">{m.pageBefore.continues(before)}</span>
+										<button
+											class="btn sm ghost"
+											onclick={() => void edit({ kind: 'continues', value: false })}
+										>
+											{m.pageBefore.notContinued}
+										</button>
+									</td>
+									<td></td>
+								</tr>
+							{/if}
 							<tr data-row={r}>
 								<td class="n mono">{r + 1}</td>
 								{#each columns as column (column.key)}
 									{@const value = cellText(row, column.key)}
+									{@const inferred = row.find((a) => a.key === column.key)?.inferred}
 									<td>
 										{#if column.kind.type === 'choice'}
 											<select
@@ -238,6 +269,26 @@
 												{value}
 												onchange={(e) => commit(r, column, e.currentTarget.value)}
 											/>
+										{/if}
+										{#if inferred}
+											<p class="inferred small">
+												<span>
+													<strong>{m.pageBefore.inferred}{m.common.colon}</strong>
+													<span dir="auto">{inferred.value}</span>,
+													{inferred.from === 'page_before'
+														? m.pageBefore.fromBefore(before, inferred.words)
+														: m.pageBefore.fromHere(inferred.words)}
+												</span>
+												<button
+													class="btn sm icon ghost"
+													aria-label={m.pageBefore.dropInferred(column.label, r + 1)}
+													title={m.pageBefore.dropInferred(column.label, r + 1)}
+													onclick={() =>
+														void edit({ kind: 'drop_inferred', row: r, key: column.key })}
+												>
+													<Icon name="close" size={12} />
+												</button>
+											</p>
 										{/if}
 									</td>
 								{/each}
@@ -263,6 +314,11 @@
 						{/each}
 					</tbody>
 				</table>
+			{/if}
+			{#if context && context.before === 'read' && !context.continues && rows.length > 0}
+				<button class="btn sm ghost" onclick={() => void edit({ kind: 'continues', value: true })}>
+					{m.pageBefore.markContinued}
+				</button>
 			{/if}
 			<button class="btn add" onclick={() => addRow(rows.length)}>
 				<Icon name="plus" size={14} />{m.review.addRow}
@@ -326,5 +382,18 @@
 	}
 	.small {
 		font-size: var(--type-xs);
+	}
+	.continues td {
+		color: var(--text-muted);
+	}
+	.continues button {
+		margin-left: var(--space-2);
+	}
+	.inferred {
+		display: flex;
+		gap: var(--space-1);
+		align-items: center;
+		margin: var(--space-1) 0 0;
+		color: var(--text-muted);
 	}
 </style>

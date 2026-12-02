@@ -122,6 +122,31 @@ async fn new_job_on_a_kept_project_s_documents_is_refused_with_a_cloud_set_up() 
     );
 }
 
+/// Records read with the page before (#54) send each page with an entry of the page before:
+/// no new way out, refused with the job, made or resumed, as every job is.
+#[tokio::test]
+async fn records_read_with_the_page_before_are_refused_for_a_kept_project() {
+    let k = kept();
+    let register = k.f.pdf("registre.pdf", 2);
+    let records = |sources: Vec<SourceFile>| {
+        let mut new = cloud_job(Task::Analysis, sources);
+        new.setups[0].preset_id = Some("analysis.register".into());
+        new.setups[0].options.page_before = true;
+        new
+    };
+    let job =
+        k.f.engine
+            .create_job(records(vec![register.clone()]))
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert!(job.setups[0].options.page_before);
+    k.add(&register);
+    k.link(job.id);
+    k.keep(true);
+    refused(k.f.engine.create_job(records(vec![register])));
+    refused(k.f.engine.start(job.id));
+    assert_eq!(k.f.fake.calls(), 0, "nothing sent");
+}
+
 #[tokio::test]
 async fn new_job_opened_from_a_kept_project_is_refused_before_its_files_are_documents() {
     let k = kept();

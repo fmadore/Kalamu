@@ -1384,6 +1384,21 @@ workbook by default. The same table gives the same workbook, byte for byte
   above marks none below it; `reviewed` stays the page's. Two ready-made examples,
   a directory and a register, keep what is written (ditto marks included) and carry nothing
   down from a heading ([decision](decisions/2026-11-15-records-regions-batch-files.md)).
+  *Read each page with the page before*, in New job, is offered for records only and is off
+  until asked for. Each page after a document's first is then sent with the last entry the
+  model read on the page before, as text and as context, never as instructions; the box says
+  what it adds (about 360 tokens a page, and its price for the job). An entry cut by the page
+  break is marked as continuing, and a value such as "the 14th of the said month" is
+  completed beside what is written, never in its place, with the words it rests on, which
+  Kalamu must find in the entry sent or in the page's other rows, or the value is left out
+  and counted. A document's pages are read in order; each page's cache key holds the entry
+  it was sent with, so a page whose page before did not change is not read again, and a
+  stopped job resumes without sending a page twice. Such set-ups are never batched: economy
+  mode sends them at once at the usual price, and says so. The review shows what each page
+  was read with, each continuation and each inferred value, which the researcher removes or
+  marks; the tables gain a column for each inferred value, `inferred_from` and `continues`,
+  only when the option is on. A job without it sends the same requests as before
+  ([decision](decisions/2026-12-02-neighbouring-pages-context.md)).
 - **Share** prompts and analyses by exporting and importing them as small JSON files.
 - **Recorded in provenance.** Each output's `provenance.json` stores the full prompt text and
   the analysis's fields, so results stay reproducible after a preset is edited.

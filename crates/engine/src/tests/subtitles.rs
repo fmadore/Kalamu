@@ -43,6 +43,8 @@ fn answer(key: &str, value: FieldValue) -> FieldAnswer {
         key: key.into(),
         value,
         reason: None,
+        inferred: None,
+        context: None,
     }
 }
 

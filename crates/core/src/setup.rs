@@ -71,6 +71,13 @@ pub struct SetupOptions {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub themes: Option<String>,
+    /// Read each page with the page before (#54), for a records analysis: every page after the
+    /// first is sent with the last entry read on the page before, and the document's pages are
+    /// read one after another ([`crate::records::context`]). Kept by the engine only for
+    /// records; left out when off, so cache keys made before it existed stay valid.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub page_before: bool,
 }
 
 /// Introduces the researcher's question in the request.

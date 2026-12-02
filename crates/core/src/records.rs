@@ -13,6 +13,8 @@ use ts_rs::TS;
 
 use crate::{AnalysisSchema, Field, FieldAnswer, FieldKind, FieldValue};
 
+pub mod context;
+
 /// The repeating group of a records analysis: its only field, when that is a group. `None`
 /// for an analysis answered once per document.
 pub fn group(schema: &AnalysisSchema) -> Option<&Field> {
@@ -68,6 +70,16 @@ pub enum RowEdit {
     Remove {
         row: u32,
     },
+    /// The value completed beside a cell removed (#54); the cell as written stays.
+    DropInferred {
+        row: u32,
+        key: String,
+    },
+    /// The page's first row marked as the rest of the page before's last entry, or not, on a
+    /// page read with the page before (#54).
+    Continues {
+        value: bool,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -80,6 +92,8 @@ pub enum RowError {
     NoColumn(String),
     #[error("\"{value}\" is not one of the choices for \"{label}\"")]
     NotAChoice { value: String, label: String },
+    #[error("This page was not read with the page before")]
+    NoPageBefore,
 }
 
 impl RowError {
@@ -90,6 +104,7 @@ impl RowError {
             Self::NoRow(_) => "records.no_row",
             Self::NoColumn(_) => "records.no_column",
             Self::NotAChoice { .. } => "records.not_a_choice",
+            Self::NoPageBefore => "records.no_page_before",
         }
     }
 }
@@ -109,6 +124,16 @@ pub fn edit(
         .iter()
         .map(|row| complete(columns, row))
         .collect();
+    // What the page was read with stays; a first row added or removed is no longer the one
+    // that continued the page before.
+    let mut context = answers
+        .iter()
+        .find(|a| a.key == group.key)
+        .and_then(|a| a.context.clone());
+    let first_changed = matches!(change, RowEdit::Add { at: 0 } | RowEdit::Remove { row: 0 });
+    if let (Some(context), true) = (context.as_mut(), first_changed) {
+        context.continues = false;
+    }
     match change {
         RowEdit::Cell { row, key, value } => {
             let column = columns
@@ -131,6 +156,21 @@ pub fn edit(
             }
             rows.remove(*row as usize);
         }
+        RowEdit::DropInferred { row, key } => {
+            let cells = rows.get_mut(*row as usize).ok_or(RowError::NoRow(*row))?;
+            let cell = cells
+                .iter_mut()
+                .find(|a| &a.key == key)
+                .ok_or_else(|| RowError::NoColumn(key.clone()))?;
+            cell.inferred = None;
+        }
+        RowEdit::Continues { value } => {
+            let context = context.as_mut().ok_or(RowError::NoPageBefore)?;
+            if rows.is_empty() {
+                return Err(RowError::NoRow(0));
+            }
+            context.continues = *value;
+        }
     }
     let reason = answers
         .iter()
@@ -140,6 +180,8 @@ pub fn edit(
         key: group.key.clone(),
         value: FieldValue::Entries(rows),
         reason,
+        inferred: None,
+        context,
     }])
 }
 
@@ -206,6 +248,8 @@ fn complete(columns: &[Field], row: &[FieldAnswer]) -> Vec<FieldAnswer> {
                     key: column.key.clone(),
                     value: empty(column),
                     reason: None,
+                    inferred: None,
+                    context: None,
                 })
         })
         .collect()

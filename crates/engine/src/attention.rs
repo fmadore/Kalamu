@@ -410,6 +410,8 @@ mod tests {
             key: key.into(),
             value,
             reason: None,
+            inferred: None,
+            context: None,
         }
     }
 

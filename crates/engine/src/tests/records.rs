@@ -73,6 +73,8 @@ impl Provider for Rows {
                         _ => FieldValue::Text(format!("{} p{number} r{n}", c.label)),
                     },
                     reason: None,
+                    inferred: None,
+                    context: None,
                 })
                 .collect()
         };
@@ -86,6 +88,8 @@ impl Provider for Rows {
             key: group.key.clone(),
             value: FieldValue::Entries(found),
             reason: None,
+            inferred: None,
+            context: None,
         }];
         Ok(ProcessOutput {
             text: schema.render(&fields),

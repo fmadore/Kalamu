@@ -4033,6 +4033,40 @@ export const fr: Messages = {
 		runningOne: (percent: string) => `1 traitement en cours · ${percent} %`,
 		runningMany: (jobs: string, percent: string) => `${jobs} traitements en cours · ${percent} %`
 	},
+	/** Registres lus avec la page précédente (#54) : le choix dans Nouveau traitement, et ce que
+	 * la vérification en montre. */
+	pageBefore: {
+		title: 'Entrées sur deux pages',
+		label: 'Lire chaque page avec la page précédente',
+		hint: 'Pour un registre ou une liste dont les entrées passent d’une page à la suivante. Chaque page est envoyée avec la dernière entrée lue sur la page précédente : une entrée coupée par le changement de page est signalée comme une suite, et une date comme « le 14 dudit mois » est complétée à côté de ce qui est écrit, avec les mots d’où elle vient. Les pages d’un document sont alors lues l’une après l’autre, ce qui prend plus de temps.',
+		cost: (tokens: string, price: string | null) =>
+			price
+				? `Chaque page envoie et écrit environ ${tokens} jetons de plus : environ ${price} de plus pour ce traitement.`
+				: `Chaque page envoie et écrit environ ${tokens} jetons de plus.`,
+		pace: (names: string) =>
+			`Avec ${names}, les pages lues avec la page précédente sont envoyées tout de suite, au prix habituel, car chaque page attend la réponse de celle d’avant.`,
+		readWith: {
+			first: 'Première page du document : il n’y a pas de page précédente.',
+			read: 'Lue avec la dernière entrée de la page précédente.',
+			no_entries: 'La page précédente n’a aucune entrée : cette page a été lue seule.',
+			not_in_job:
+				'La page précédente ne fait pas partie de ce traitement : cette page a été lue seule.',
+			not_read: 'La page précédente n’a pas pu être lue : cette page a été lue seule.',
+			cut_off: 'La lecture de la page précédente a été coupée : cette page a été lue seule.'
+		},
+		leftOut: (n: number) =>
+			n === 1
+				? '1 valeur déduite a été écartée : ses mots sont introuvables.'
+				: `${n} valeurs déduites ont été écartées : leurs mots sont introuvables.`,
+		continues: (page: string) => `Suite de la dernière entrée de la page ${page}`,
+		notContinued: 'Pas une suite',
+		markContinued: 'Marquer comme la suite de la page précédente',
+		inferred: 'Déduit',
+		fromBefore: (page: string, words: string) => `d’après la page ${page} : « ${words} »`,
+		fromHere: (words: string) => `d’après cette page : « ${words} »`,
+		dropInferred: (column: string, row: number) =>
+			`Retirer la valeur déduite pour ${column}, ligne ${row}`
+	},
 	common: {
 		cancel: 'Annuler',
 		undo: 'Annuler',
@@ -4247,6 +4281,7 @@ export const fr: Messages = {
 		'records.no_row': 'Cette ligne n’est plus sur la page. Les lignes ont été relues.',
 		'records.no_column': 'Cette colonne ne fait pas partie de l’analyse.',
 		'records.not_a_choice': 'Choisissez l’une des valeurs de la colonne, ou laissez la case vide.',
+		'records.no_page_before': 'Cette page n’a pas été lue avec la page précédente.',
 		'prompt.unnamed_pipeline': 'Une configuration demande un nom et au moins un modèle.',
 		'workflow.incomplete':
 			'Une chaîne de traitement demande un nom et au moins une étape, chacune avec un modèle.',

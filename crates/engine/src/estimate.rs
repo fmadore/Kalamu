@@ -4,11 +4,12 @@
 //! and, for an analysis, a text too long for its model.
 
 use kalamu_catalog::CostEstimate;
+use kalamu_core::records::context;
 use kalamu_core::{InputKind, MergeModel, ProviderId, SourceFile, Task};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::batched::{AtOnce, at_once, in_batch};
+use crate::batched::{AtOnce, Reads, at_once, in_batch};
 use crate::{Engine, SetupRequest, TextTooLong};
 
 /// Characters in a page of text to correct, for a text file without pages.
@@ -55,6 +56,22 @@ pub struct EstimateRow {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub at_once: Option<AtOnce>,
+    /// For records read with the page before (#54), what that adds to this row: the tokens each
+    /// page sends and writes more, and their price over the job at the usual pace. Absent
+    /// otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub page_before: Option<PageBeforeCost>,
+}
+
+/// What reading each page with the page before adds to a records job's price.
+#[derive(Debug, Clone, Serialize, TS)]
+#[ts(export)]
+pub struct PageBeforeCost {
+    /// Tokens each page sends and writes more, about.
+    pub tokens_per_page: u32,
+    /// Their price over the job's pages, at the usual pace; `None` when the model has none.
+    pub usd: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -218,6 +235,20 @@ impl Engine {
             // An analysis's texts its model cannot read (a cited one's even in parts) are left
             // out of the price, as a job that leaves them out would cost.
             let cites = self.request_cites(request.task, setup).unwrap_or(false);
+            let preset = setup
+                .preset_id
+                .as_ref()
+                .and_then(|id| self.with_prompts(|p| p.get(id)).ok());
+            // A records analysis (one row per entry) reads page by page, as the job will run it:
+            // known by the preset's fields, as `reads_by_page` knows it.
+            let records = request.task == Task::Analysis
+                && preset
+                    .as_ref()
+                    .and_then(|p| p.schema.as_ref())
+                    .is_some_and(kalamu_core::records::is_records);
+            // Each page with the page before, which the engine keeps for records alone.
+            let page_before = records && setup.options.page_before;
+            let reads = Reads { cites, page_before };
             let unreadable =
                 self.unreadable_texts(&catalog, request.task, setup, cites, &request.sources);
             let sources: Vec<SourceFile> = request
@@ -231,10 +262,6 @@ impl Engine {
             let read = read_of(request.task, &sources, request.sample_pages);
             let all_pages = read.pages;
             let pages = all_pages.saturating_sub(cached);
-            let preset = setup
-                .preset_id
-                .as_ref()
-                .and_then(|id| self.with_prompts(|p| p.get(id)).ok());
             let prompt_chars = preset
                 .as_ref()
                 .map_or(PROMPT_CHARS, |p| p.instructions.len());
@@ -258,13 +285,6 @@ impl Engine {
                     reasoning,
                 }
             };
-            // A records analysis (one row per entry) reads page by page, as the job will run it:
-            // known by the preset's fields, as `reads_by_page` knows it.
-            let records = request.task == Task::Analysis
-                && preset
-                    .as_ref()
-                    .and_then(|p| p.schema.as_ref())
-                    .is_some_and(kalamu_core::records::is_records);
             // Economy mode only where Kalamu sends this model's work as a batch, source by
             // source as the run decides it: the sources whose work is sent at once anyway.
             let batches = self
@@ -273,21 +293,48 @@ impl Engine {
             let (in_batches, sent_at_once): (Vec<SourceFile>, Vec<SourceFile>) = sources
                 .iter()
                 .cloned()
-                .partition(|s| in_batch(batches, request.task, s, cites));
+                .partition(|s| in_batch(batches, request.task, s, reads));
             let why_at_once = sent_at_once
                 .iter()
-                .find_map(|s| at_once(request.task, s, cites))
+                .find_map(|s| at_once(request.task, s, reads))
                 .filter(|_| batches && in_batches.is_empty());
+            // What the page before adds to each page, sent and written.
+            let more = if page_before {
+                (
+                    context::PAGE_BEFORE_INPUT_TOKENS,
+                    context::PAGE_BEFORE_OUTPUT_TOKENS,
+                )
+            } else {
+                (0, 0)
+            };
+            let mut before_cost = None;
             let estimate = match catalog.model(&setup.provider, &setup.model) {
                 Some(model) if !unknown_length => {
                     let price = |read: Read, cached: u32| {
                         if records {
                             let pages = read.pages.saturating_sub(cached);
-                            catalog.estimate_records(model, pages, prompt_chars, reasoning)
+                            catalog.estimate_records_with(
+                                model,
+                                pages,
+                                prompt_chars,
+                                reasoning,
+                                more,
+                            )
                         } else {
                             catalog.estimate(model, request.task, &work(read, cached))
                         }
                     };
+                    if page_before {
+                        let pages = read.pages.saturating_sub(cached);
+                        let alone = catalog.estimate_records(model, pages, prompt_chars, reasoning);
+                        before_cost = Some(PageBeforeCost {
+                            tokens_per_page: more.0 + more.1,
+                            usd: price(read, cached)
+                                .usd
+                                .zip(alone.usd)
+                                .map(|(with, without)| with - without),
+                        });
+                    }
                     let mut estimate = price(read, cached);
                     if in_batches.is_empty() {
                         estimate.economy_usd = None;
@@ -357,6 +404,7 @@ impl Engine {
                 too_long,
                 parts,
                 at_once: why_at_once,
+                page_before: before_cost,
             });
             if let Some(estimate) = together {
                 rows.push(EstimateRow {
@@ -368,6 +416,7 @@ impl Engine {
                     too_long: Vec::new(),
                     parts: None,
                     at_once: None,
+                    page_before: None,
                 });
             }
             // A table of contents' second step, on its own model and never in a batch.
@@ -393,6 +442,7 @@ impl Engine {
                     too_long: Vec::new(),
                     parts: None,
                     at_once: None,
+                    page_before: None,
                 });
             }
         }
