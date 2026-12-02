@@ -1232,6 +1232,17 @@ The rest, as it stood:
   transcript corrected in the review, which a segment-based reading loses.
 - **Project search, the rest**: the one-time preparation after updating tried on a large real
   project; German's ODER when the interface has German.
+- **Ask a project a question** ([#323](https://github.com/fmadore/Kalamu/issues/323),
+  [decision](decisions/2026-12-02-ask-a-project-a-question.md)), a first increment written on
+  2 December: under a search by meaning's results, *Write an answer from these passages*
+  sends the question and the 12 closest passages to a model that analyses text; each
+  sentence cites its passages, each quotation is checked word for word, an unchecked sentence
+  is shown apart, and "the passages do not answer" is an answer; consented to, cached, in the
+  spending ledger, refused for a kept project. Tested against recorded answers of the four
+  providers, in Chromium only; no real model has answered, and the issue's evaluation set is
+  owed before the store listing names it. Left: answers kept with the project, listed,
+  exported and marked out of date after a correction; passages from the search by words; the
+  researcher's correction of an answer; a choice of the passages sent.
 - **Archival metadata**: [#55](https://github.com/fmadore/Kalamu/issues/55) is closed;
   normalised and inferred values beside the literal ones moved to
   [#54](https://github.com/fmadore/Kalamu/issues/54), item-level rows to #50.

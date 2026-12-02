@@ -1252,7 +1252,24 @@ document and opened where it stands
 Beside the search by words, which stays the default, a project can be searched by what a
 passage means and its documents laid out on a map, from numbers a model works out from the
 text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-added-items.md),
-[#86](https://github.com/fmadore/Kalamu/issues/86)). No answer, summary or chat.
+[#86](https://github.com/fmadore/Kalamu/issues/86)). No chat, and no answer without its passages.
+
+- **An answer from the passages found**, when asked. Under a search by meaning's results,
+  *Write an answer from these passages* sends the question and the 12 closest passages, 16,000
+  characters at most, numbered, with no title, file name or project name, to a model that
+  analyses text, chosen from the catalogue, after that provider's own consent; the panel says
+  to whom, how much and at what cost before *Write the answer*. The answer is a few sentences,
+  each citing passages by number with their words. Kalamu places every quotation in its
+  passage, word for word: a sentence with no quotation found is shown apart as unchecked,
+  never as part of the answer, and "The passages found do not answer this question." is an
+  answer in its own right. It rests on those passages only, which the panel says: not on the
+  project's other documents, nor on what the model knows. The answer is kept in the result
+  cache, so the same question over the same passages with the same model costs nothing; it
+  has an `answer` line in the spending ledger, is stopped by the month's ceiling, and is
+  refused for a project kept on this computer unless the model runs here. It is not yet kept
+  with the project, listed or exported
+  ([decision](decisions/2026-12-02-ask-a-project-a-question.md),
+  [#323](https://github.com/fmadore/Kalamu/issues/323)).
 
 - **A model the researcher chooses**, from the catalogue's embedding models: Gemini
   Embedding 2, OpenAI's two, Mistral Embed, or EmbeddingGemma 2 run on this computer after a
