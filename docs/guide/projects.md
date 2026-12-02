@@ -216,8 +216,38 @@ one another are drawn a little apart, in a small ring; zoom in to see them at th
 ![The map of a project grouped by collection, one document chosen with its nearest documents](images/en/map.png)
 *The map: a document chosen, and the documents nearest to it.*
 
-> There are no answers and no chat. The search by meaning shows you where to read; the reading
-> stays yours.
+### An answer from the passages found
+
+Under the results of a search by meaning, **Write an answer from these passages** asks a model
+for a few sentences that draw the passages together. Nothing is sent until you press it and then
+**Write the answer**; a search by meaning you never ask for an answer sends nothing more than
+before.
+
+- **What is sent, and to whom.** Your question and the passages closest to it (twelve at most,
+  about 14,000 characters), numbered, to the model you choose among those that analyse text. No
+  document title, file name or project name is sent. The panel names the provider and says how
+  many passages, from how many documents, and how many characters go. The provider may not be
+  the one that prepared the search by meaning: the first time you send anything to it, Kalamu
+  asks for your agreement as it does for a job. A model on this computer sends nothing.
+- **What it costs.** The panel shows the estimate before you send (*About $…*); a model on this
+  computer costs nothing. What the answer cost is shown with it and recorded in
+  **Settings › Spending**, with the project. Once this month's spending reaches the ceiling set
+  there, nothing is sent. The same question over the same passages with the same model is shown
+  again at no cost (*Asked before: the answer kept is shown again, at no cost.*).
+- **How to read it.** Each sentence is followed by its quotations, each opening the review on
+  its words; the **Passages sent** are listed beneath, each opening the review where it begins.
+  Kalamu checks that every quotation stands word for word in its passage. A sentence none of
+  whose quotations could be found is never shown as part of the answer: it is listed apart,
+  under **Sentences that could not be checked**, and should not be relied on.
+- **When the passages do not answer**, the answer says *The passages found do not answer this
+  question.* It does not mean the documents never speak of it: try other words, a search by
+  words, or **Which of these speak of my question?** to have every document read.
+- **Copy the answer** copies its sentences with the numbers of their passages, and the passages
+  with their document, page or time and the words quoted.
+
+> The answer is written only from the passages listed, not from every document, nor from what
+> the model knows. It is not kept with the project yet: copy it if you need it. There is no
+> chat: a new question is a new search.
 
 ## The dictionary
 

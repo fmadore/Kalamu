@@ -192,6 +192,26 @@ passages are verified locally against the document text, and any unmatched passa
 discarded. Your question, the model's answers, and the verified passages are saved in the job
 database; the *Kept* and *Set aside* tags stay on your computer with the project.
 
+### Asking a project a question
+
+When you choose *Write an answer from these passages* under the results of a search by meaning
+and then *Write the answer*, Kalamu sends your question and the passages closest to it (up to
+twelve, at most 16,000 characters in all), numbered, with Kalamu's instructions, to the model
+you choose. This is new work for that provider, which need not be the one that prepared the
+search by meaning: it is sent only after the same provider confirmation used for jobs, and the
+consent given for the search by meaning is not taken for it. No document title, file name,
+project name or page is sent. With a model on your computer, nothing is sent. A project kept on
+this computer is refused any model that would send its passages elsewhere. Nothing is sent by
+searching alone.
+
+The quotations in the answer are verified locally against the passages. The answer, with its
+verified quotations, is stored in the job database among the stored answers, under a fingerprint
+of the question, the passages and the model, so the same question asked again shows it at no
+cost; it is not tied to the project, stays when the project is deleted, and is removed by
+*Clear unused results*. Your question and the passages are not stored apart from that
+fingerprint. What the answer cost is written to the record of spending with the project's name,
+as any paid call is.
+
 ## What the app keeps on the computer
 
 In the app's local data folder, which Settings shows: on Windows `%LOCALAPPDATA%\Kalamu Data`
@@ -558,6 +578,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **2 December 2026 (asking a project a question)**: adds an answer written from the passages a search by meaning found: the question and up to twelve numbered passages (16,000 characters at most) sent to the model the user chooses, after the provider's confirmation, and nothing with a model on the computer or for a project kept on it; the answer and its verified quotations kept among the stored answers until *Clear unused results*; its cost in the record of spending.
 - **2 December 2026**: adds pseudonymised copies of a project's documents: the replacements the user gives the dictionary's entries, kept in the job database and in its safety copies, never in a project file, a `provenance.json` or the dictionary's export; the copy made on the computer each time and sent nowhere; its export as a text file and the replacement table's export, both where the user chooses.
 - **28 November 2026 (a library's address)**: adds reading a volume from a library's IIIF manifest address: what is asked of the library's server and what it learns (the computer's IP address and what is read, nothing of the user's), the addresses the app refuses, the images kept in the data folder (`libraries`) with `volume.json`, and the manifest's address and each page's canvas in `provenance.json`.
 - **28 November 2026 (storage)**: adds Settings › General › *Storage* (what each part of the data folder takes, measured on the computer), moving the data folder (the copy, the old folder left, the file beside the usual folder that points to the new one, `move-at-next-launch.json` and `move-failed.json`), and deleted text overwritten in the job database, the search index and the vectors as it is deleted, while the safety copies keep it until replaced.
