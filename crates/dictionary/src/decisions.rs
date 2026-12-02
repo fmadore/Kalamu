@@ -49,7 +49,7 @@ impl Dictionary {
 
     /// The entry an item stands for, made from the form alone (unreviewed) when no entry holds
     /// it, so a decision about a form has an id to keep.
-    fn materialise(
+    pub(crate) fn materialise(
         &self,
         project: ProjectId,
         namespace: &str,
@@ -165,6 +165,18 @@ impl Dictionary {
         kept.reviewed = true;
         kept.updated_at = now;
         self.store.put_entry(&kept)?;
+        // The kept entry's pseudonym stays; without one, it takes the first the others had,
+        // which would otherwise go with them.
+        let replacements = self.store.replacements(project)?;
+        if !replacements.iter().any(|(e, _)| *e == kept.id)
+            && let Some((_, replacement)) = chosen
+                .iter()
+                .skip(1)
+                .find_map(|gone| replacements.iter().find(|(e, _)| *e == gone.id))
+        {
+            self.store
+                .set_replacement(project, kept.id, Some(replacement))?;
+        }
         for gone in chosen.iter().skip(1) {
             for pair in apart.iter().filter(|p| p.holds(gone.id)) {
                 let other = if pair.a == gone.id { pair.b } else { pair.a };

@@ -4,6 +4,7 @@
 	// look alike are only pointed out, and a model's proposed merges wait for the researcher.
 	import DictionaryDetails from './DictionaryDetails.svelte';
 	import DictionaryProposals from './DictionaryProposals.svelte';
+	import DictionaryPseudonyms from './DictionaryPseudonyms.svelte';
 	import Icon from './Icon.svelte';
 	import MoreRows from './MoreRows.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
@@ -17,6 +18,7 @@
 		shownRows,
 		type RowFilter
 	} from '#lib/dictionary.js';
+	import { anyReplacement, suggestionKind } from '#lib/pseudonyms.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { fieldLabel, messages } from '#lib/i18n/index.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
@@ -51,6 +53,10 @@
 	let merging = $state<string | null>(null);
 	let open = $state<string | null>(null);
 	let evidence = $state<Evidence[]>([]);
+	/** Pseudonyms (#214): off until asked for, or shown at once when a row has a replacement. */
+	let pseudonymsAsked = $state<boolean | null>(null);
+	const replacements = $derived(view ? anyReplacement(view.rows) : false);
+	const pseudonyms = $derived(pseudonymsAsked ?? replacements);
 
 	const namespace = $derived(
 		view?.namespaces.some((n) => n.key === field) ? field : (view?.namespaces[0]?.key ?? '')
@@ -102,12 +108,13 @@
 
 	async function showEvidence(key: string) {
 		const ticket = ++evidenceTicket;
-		const row = byKey.get(key);
+		// A form given a replacement became an entry: its details stay open under the entry.
+		const row = byKey.get(key) ?? view?.rows.find((r) => `form:${r.forms[0]?.form}` === key);
 		if (!row) {
 			open = null;
 			return;
 		}
-		open = key;
+		open = row.key;
 		const found = await api.dictionaryEvidence(
 			projectId,
 			row.namespace,
@@ -159,12 +166,23 @@
 	<div class="head">
 		<h2>{m.dictionary.title}</h2>
 		{#if view && view.rows.length > 0}
-			<button class="btn sm" onclick={exportAll}>
-				<Icon name="download" size={14} />{m.dictionary.export}
-			</button>
+			<div class="actions">
+				<button
+					class="btn sm"
+					aria-pressed={pseudonyms}
+					title={m.pseudonyms.toggleHint}
+					onclick={() => (pseudonymsAsked = !pseudonyms)}
+				>
+					{m.pseudonyms.toggle}
+				</button>
+				<button class="btn sm" onclick={exportAll}>
+					<Icon name="download" size={14} />{m.dictionary.export}
+				</button>
+			</div>
 		{/if}
 	</div>
 	<p class="muted lede">{m.dictionary.lede}</p>
+	{#if pseudonyms}<DictionaryPseudonyms {projectId} {projectName} {replacements} />{/if}
 	{#if action.error}<p class="chip danger banner" role="alert">{action.error}</p>{/if}
 
 	{#if view}
@@ -326,6 +344,7 @@
 							<th class="num">{m.dictionary.columnDocuments}</th>
 							<th title={m.dictionary.agreementHint}>{m.dictionary.columnAgreement}</th>
 							<th>{m.dictionary.columnStatus}</th>
+							{#if pseudonyms}<th>{m.pseudonyms.column}</th>{/if}
 						</tr>
 					</thead>
 					<tbody>
@@ -401,16 +420,26 @@
 										<span class="muted">{m.dictionary.toReview}</span>
 									{/if}
 								</td>
+								{#if pseudonyms}
+									<td dir="auto">
+										{#if row.replacement !== null}{row.replacement}{:else}<span class="muted">
+												{m.pseudonyms.none}
+											</span>{/if}
+									</td>
+								{/if}
 							</tr>
 							{#if open === row.key}
 								<tr class="details" aria-rowindex={placeOf(i) + 1}>
 									<td></td>
-									<td colspan="4">
+									<td colspan={pseudonyms ? 5 : 4}>
 										<DictionaryDetails
 											{projectId}
 											{row}
 											{evidence}
 											act={(work) => action.run(work)}
+											pseudonymKind={pseudonyms
+												? suggestionKind(namespace, shownNamespace(namespace), m.pseudonyms.kind)
+												: null}
 										/>
 									</td>
 								</tr>
@@ -439,6 +468,11 @@
 	}
 	h2 {
 		margin: 0;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 	.lede,
 	.coverage {

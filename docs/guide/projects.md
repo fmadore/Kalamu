@@ -262,6 +262,45 @@ you choose.
 - Exports can give analysis answers as the model wrote them or under your dictionary's labels.
 - A new analysis can be given the names already in the dictionary, so it spells them your way.
 
+### Pseudonyms
+
+An ethics board, a data repository or a publisher may ask for interview transcripts with the
+names replaced. The dictionary can do the search and replace for you, name by name, and show you
+every place it did so.
+
+1. In the dictionary, click **Pseudonyms**. A column **Replace with** appears. Click **Pseudonyms**
+   again to hide it; nothing you set is lost.
+2. Click a name to open its details, type its **Replacement** (*Person 1*, *Town 2*) and click
+   **Save**. **Suggest** fills in the kind of name and the next free number; nothing is sent
+   anywhere. Every spelling gathered in the entry is replaced, and its label too. **Remove the
+   replacement** takes it away.
+3. On the page of a document of the project, the card **Pseudonymised copy** appears once the
+   dictionary has a replacement. Click **Show the pseudonymised copy**: the copy is made from the
+   text the project reads the document in (the reading you made preferred, your corrections and
+   the speakers' names included), and every name it replaced is marked where it stands and listed
+   under *What was replaced*. Click a marked name to leave it as written at that place (a person
+   called Rose, and a rose in the garden); click it again to replace it.
+4. Click **Export the pseudonymised copy…** to save it as a text file. The file holds the copy's
+   text and nothing else.
+
+The document, its text and your corrections are never changed: the copy is made again each time
+you open it, from the text and the dictionary as they are.
+
+> **A pseudonymised copy is not anonymous.** Kalamu replaces only the names you gave a
+> replacement, and only where the text writes them as the dictionary does (capitals, accents,
+> apostrophes and line breaks aside). It does not find a name written another way, a name the
+> dictionary does not hold, or the details that point to someone without naming them: a job, a
+> village, a relative, a date. Read the whole copy before you share it. A recording still carries
+> the voices: shared beside its transcript, it tells who is speaking.
+
+The replacements are kept on this computer, in Kalamu's job database. They are not in the
+dictionary's export, nor in a project saved to a file. **Save the replacement table…**, shown
+with the pseudonyms, writes them out on request (a workbook and a CSV beside it): that file links
+every pseudonym to the real name, so keep it apart from the copies you share.
+
+Sending the pseudonymised copy to a model is not offered yet. A project kept on this computer
+stays kept: its copy can be made and exported, and nothing is sent.
+
 ## What to check
 
 **What to check** is one list, across the whole project, of the pages and answers that need

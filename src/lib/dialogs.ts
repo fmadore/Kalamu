@@ -62,6 +62,16 @@ export async function pickTableSave(name: string): Promise<string | null> {
 	return save({ defaultPath: `${name}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
 }
 
+/** Where to write a plain text file named `name`: a document's pseudonymised copy (#214). */
+export async function pickTextSave(name: string): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { save } = await import('@tauri-apps/plugin-dialog');
+	return save({
+		defaultPath: `${name}.txt`,
+		filters: [{ name: messages().pseudonyms.textFile, extensions: ['txt'] }]
+	});
+}
+
 /** Where to write a REFI-QDA project named `name`, for NVivo, MAXQDA and ATLAS.ti (#285). */
 export async function pickQdaSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;

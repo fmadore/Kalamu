@@ -63,6 +63,8 @@ pub struct DictionaryRow {
     /// Rows whose forms read the same with capitals, accents, punctuation or word order set
     /// aside: possibly the same, for the researcher to decide.
     pub similar: Vec<String>,
+    /// What the entry is replaced by in a pseudonymised copy (#214); none when not set.
+    pub replacement: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -234,6 +236,8 @@ impl Dictionary {
         let gathered = self.gather(project, scope)?;
         let entries = self.store.entries(project)?;
         let apart = self.store.apart(project)?;
+        let replacements: HashMap<EntryId, String> =
+            self.store.replacements(project)?.into_iter().collect();
 
         // Per namespace and form: the documents naming it, and per document the results that
         // listed it; per namespace and document, the results that read the field.
@@ -304,6 +308,7 @@ impl Dictionary {
                 unseen: documents == 0,
                 apart: kept_from(&apart, entry.id),
                 similar: Vec::new(),
+                replacement: replacements.get(&entry.id).cloned(),
             });
         }
         for (namespace, form) in named.keys() {
@@ -324,6 +329,7 @@ impl Dictionary {
                 unseen: false,
                 apart: Vec::new(),
                 similar: Vec::new(),
+                replacement: None,
             });
         }
         mark_similar(&mut rows);

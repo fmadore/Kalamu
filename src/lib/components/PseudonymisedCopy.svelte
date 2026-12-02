@@ -1,0 +1,200 @@
+<script lang="ts">
+	// A document's pseudonymised copy (#214), on its page once the project's dictionary has a
+	// replacement: made each time from the text the project reads the document in, every name
+	// replaced shown where it stands and listed, each one left as written with a click, then
+	// exported as a text file. The document, its text and the corrections are never changed, and
+	// what replacement cannot promise is said before the copy is shown and beside its export.
+	import Icon from './Icon.svelte';
+	import { onMount } from 'svelte';
+	import type { PseudonymisedDocument } from '#lib/bindings/PseudonymisedDocument.js';
+	import { Action } from '#lib/action.svelte.js';
+	import { askForFolders, pickTextSave } from '#lib/dialogs.js';
+	import { messages } from '#lib/i18n/index.js';
+	import { toggled } from '#lib/pseudonyms.js';
+	import { toast } from '#lib/state.svelte.js';
+	import { api } from '#lib/tauri.js';
+
+	let { projectId, documentId }: { projectId: string; documentId: string } = $props();
+	const m = messages();
+	const action = new Action();
+
+	/** Entries of the project with a replacement: none, and the card is not drawn. */
+	let replacements = $state(0);
+	let shown = $state<PseudonymisedDocument | null>(null);
+	/** The names left as written, by their place in the text, from 0. */
+	let kept = $state<number[]>([]);
+	const copy = $derived(shown?.state === 'ready' ? shown.copy : null);
+
+	async function load() {
+		const read = await api.pseudonymisedDocument(projectId, documentId, kept);
+		shown = read;
+	}
+
+	function show() {
+		kept = [];
+		void action.run(load, null);
+	}
+
+	function hide() {
+		shown = null;
+		kept = [];
+	}
+
+	function flip(occurrence: number) {
+		kept = toggled(kept, occurrence);
+		void action.run(load, null);
+	}
+
+	async function exportCopy() {
+		if (!copy) return;
+		const path = await pickTextSave(m.pseudonyms.fileName(copy.title));
+		if (!path) return;
+		const sha256 = copy.sha256;
+		await action.run(async () => {
+			if (!(await askForFolders([path]))) return;
+			await api.exportPseudonymised(projectId, documentId, kept, sha256, path);
+			toast(m.pseudonyms.exported);
+		}, null);
+	}
+
+	onMount(async () => {
+		try {
+			replacements = await api.dictionaryReplacementCount(projectId);
+		} catch {
+			// The document's page stands without its copy.
+			replacements = 0;
+		}
+	});
+</script>
+
+{#if replacements > 0}
+	<section class="card block" aria-labelledby="pseudonymised-title">
+		<h2 id="pseudonymised-title">{m.pseudonyms.copyTitle}</h2>
+		<p class="muted lede">{m.pseudonyms.copyLede}</p>
+		<p class="notice" role="note">{m.pseudonyms.notice}</p>
+		{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
+		<div class="row">
+			{#if shown === null}
+				<button class="btn sm" disabled={action.busy} onclick={show}>{m.pseudonyms.show}</button>
+			{:else}
+				<button class="btn ghost sm" onclick={hide}>{m.pseudonyms.hide}</button>
+			{/if}
+		</div>
+
+		{#if shown?.state === 'undecided'}
+			<p class="muted">{m.pseudonyms.undecided}</p>
+		{:else if shown?.state === 'no_text'}
+			<p class="muted">{m.pseudonyms.noText}</p>
+		{:else if copy}
+			<h3>{m.pseudonyms.foundTitle}</h3>
+			{#if copy.found.length === 0}
+				<p class="muted">{m.pseudonyms.nothingFound}</p>
+			{:else}
+				<ul class="found">
+					{#each copy.found as f (f.entry)}
+						<li>
+							<span dir="auto">{f.written.map((w) => `“${w}”`).join(', ')}</span>
+							<span aria-hidden="true">→</span>
+							<strong dir="auto">{f.replacement}</strong>
+							<span class="muted num">{m.pseudonyms.times(f.replaced)}</span>
+							{#if f.kept > 0}<span class="chip warn num">{m.pseudonyms.left(f.kept)}</span>{/if}
+						</li>
+					{/each}
+				</ul>
+			{/if}
+
+			<h3>{m.pseudonyms.textTitle}</h3>
+			{#if copy.found.length > 0}<p class="muted small">{m.pseudonyms.textHint}</p>{/if}
+			<!-- The text's own spaces and line breaks are shown as they are (pre-wrap): nothing of
+			     the template may stand between its pieces, so Prettier leaves these lines alone. -->
+			<!-- prettier-ignore -->
+			<div class="copy" dir="auto" aria-busy={action.busy}>{#each copy.pieces as piece, i (i)}{#if piece.kind === 'text'}{piece.text}{:else}<button class="name" class:kept={piece.kept} aria-pressed={piece.kept} aria-label={piece.kept ? m.pseudonyms.replaceAgain(piece.written, piece.replacement) : m.pseudonyms.leaveAsWritten(piece.written, piece.replacement)} title={piece.kept ? piece.replacement : piece.written} disabled={action.busy} onclick={() => flip(piece.occurrence)}>{piece.kept ? piece.written : piece.replacement}</button>{/if}{/each}</div>
+			<p class="muted small">{m.pseudonyms.voice}</p>
+			<div class="row">
+				<button class="btn primary sm" disabled={action.busy} onclick={exportCopy}>
+					<Icon name="download" size={14} />{m.pseudonyms.export}
+				</button>
+			</div>
+		{/if}
+	</section>
+{/if}
+
+<style>
+	.block {
+		display: grid;
+		gap: var(--space-2);
+		padding-top: var(--space-4);
+	}
+	.lede {
+		max-width: 44rem;
+		font-size: var(--type-sm);
+	}
+	.notice {
+		max-width: 48rem;
+		margin: 0;
+		padding: var(--space-2) var(--space-3);
+		border: 1px solid var(--warn-border);
+		border-radius: var(--radius-control);
+		background: var(--warn-wash);
+		color: var(--warn-text);
+		font-size: var(--type-sm);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+	h3 {
+		margin: var(--space-2) 0 0;
+		font-size: var(--type-sm);
+		color: var(--text-secondary);
+	}
+	.found {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-1);
+		font-size: var(--type-sm);
+	}
+	.found li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.copy {
+		max-height: 28rem;
+		overflow: auto;
+		padding: var(--space-3);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-control);
+		background: var(--surface-2);
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
+		line-height: 1.6;
+	}
+	/* A replaced name: marked where it stands, a button to leave it as written. */
+	.name {
+		padding: 0 2px;
+		border: 0;
+		border-radius: 3px;
+		background: var(--hand-wash);
+		color: var(--hand);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.name.kept {
+		background: var(--warn-wash);
+		color: var(--warn-text);
+		font-weight: inherit;
+		text-decoration: underline dotted;
+	}
+	.name:disabled {
+		cursor: progress;
+	}
+	.small {
+		font-size: var(--type-xs);
+	}
+</style>

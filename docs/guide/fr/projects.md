@@ -295,6 +295,49 @@ réunir ces graphies en une seule entrée, sous le libellé de votre choix.
 - Vous pouvez donner à une nouvelle analyse les noms déjà présents dans le dictionnaire, pour
   qu’elle les écrive comme vous.
 
+### Pseudonymes
+
+Un comité d’éthique, un entrepôt de données ou un éditeur peut demander des transcriptions
+d’entretiens où les noms sont remplacés. Le dictionnaire peut faire ce rechercher-remplacer pour
+vous, nom par nom, en vous montrant chaque endroit où il l’a fait.
+
+1. Dans le dictionnaire, cliquez sur **Pseudonymes**. Une colonne **Remplacé par** apparaît.
+   Cliquez de nouveau sur **Pseudonymes** pour la masquer ; rien de ce que vous avez saisi n’est
+   perdu.
+2. Cliquez sur un nom pour en afficher le détail, saisissez son **Remplacement** (*Personne 1*,
+   *Lieu 2*) et cliquez sur **Enregistrer**. **Proposer** remplit le type de nom et le prochain
+   numéro libre ; rien n’est envoyé. Toutes les graphies réunies dans l’entrée sont remplacées,
+   ainsi que son libellé. **Retirer le remplacement** l’enlève.
+3. Sur la page d’un document du projet, la carte **Copie pseudonymisée** apparaît dès que le
+   dictionnaire compte un remplacement. Cliquez sur **Afficher la copie pseudonymisée** : la copie
+   est faite à partir du texte dans lequel le projet lit le document (la lecture que vous avez
+   retenue, avec vos corrections et les noms des personnes qui parlent), et chaque nom remplacé est
+   marqué à sa place et listé sous *Ce qui a été remplacé*. Cliquez sur un nom marqué pour le
+   laisser tel quel à cet endroit (une personne appelée Rose, et une rose du jardin) ; cliquez de
+   nouveau pour le remplacer.
+4. Cliquez sur **Exporter la copie pseudonymisée…** pour l’enregistrer en fichier texte. Le fichier
+   ne contient que le texte de la copie.
+
+Le document, son texte et vos corrections ne sont jamais modifiés : la copie est refaite chaque
+fois que vous l’ouvrez, à partir du texte et du dictionnaire tels qu’ils sont.
+
+> **Une copie pseudonymisée n’est pas anonyme.** Kalamu remplace seulement les noms auxquels vous
+> avez donné un remplacement, et seulement là où le texte les écrit comme le dictionnaire
+> (majuscules, accents, apostrophes et retours à la ligne mis à part). Il ne trouve ni un nom écrit
+> autrement, ni un nom absent du dictionnaire, ni les détails qui désignent quelqu’un sans le
+> nommer : un métier, un village, un parent, une date. Relisez la copie en entier avant de la
+> partager. Un enregistrement garde les voix : partagé avec sa transcription, il permet de
+> reconnaître qui parle.
+
+Les remplacements sont gardés sur cet ordinateur, dans la base de données de Kalamu. Ils ne
+figurent ni dans l’export du dictionnaire, ni dans un projet enregistré dans un fichier.
+**Enregistrer la table des remplacements…**, affiché avec les pseudonymes, les écrit à la demande
+(un classeur, et un CSV à côté) : ce fichier relie chaque pseudonyme au vrai nom, gardez-le donc à
+part des copies que vous partagez.
+
+L’envoi de la copie pseudonymisée à un modèle n’est pas encore proposé. Un projet gardé sur cet
+ordinateur le reste : sa copie peut être faite et exportée, et rien n’est envoyé.
+
 ## Ce qu’il faut vérifier {#ce-quil-faut-verifier}
 
 **À vérifier** rassemble en une seule liste, pour tout le projet, les pages et les réponses qui

@@ -47,6 +47,19 @@ CREATE TABLE dictionary_dismissed (
 );
 "#;
 
+/// The replacements of a pseudonymised copy (#214), one per entry at most, gone with the entry.
+/// A table of its own so that a project saved to a file, which carries the dictionary's tables by
+/// name, leaves it out, and no export of the dictionary reads it.
+pub(crate) const REPLACEMENTS: &str = r#"
+CREATE TABLE dictionary_replacements (
+    entry_id TEXT PRIMARY KEY REFERENCES dictionary_entries(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    replacement TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+CREATE INDEX dictionary_replacements_by_project ON dictionary_replacements(project_id);
+"#;
+
 fn parse<T: std::str::FromStr>(s: &str) -> Result<T, StoreError>
 where
     T::Err: std::fmt::Display,
@@ -257,5 +270,54 @@ impl DictionaryStore for SqliteStore {
             })
             .map_err(db)?;
         rows.map(|r| r.map_err(db)).collect()
+    }
+
+    fn replacements(&self, project: ProjectId) -> Result<Vec<(EntryId, String)>, StoreError> {
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare(
+                "SELECT entry_id, replacement FROM dictionary_replacements WHERE project_id = ?1
+                 ORDER BY rowid",
+            )
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([project.to_string()], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })
+            .map_err(db)?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (entry, replacement) = row.map_err(db)?;
+            out.push((parse(&entry)?, replacement));
+        }
+        Ok(out)
+    }
+
+    fn set_replacement(
+        &self,
+        project: ProjectId,
+        entry: EntryId,
+        replacement: Option<&str>,
+    ) -> Result<(), StoreError> {
+        let conn = self.conn();
+        match replacement {
+            Some(text) => conn.execute(
+                "INSERT INTO dictionary_replacements (entry_id, project_id, replacement, updated_at)
+                 VALUES (?1, ?2, ?3, ?4)
+                 ON CONFLICT(entry_id) DO UPDATE SET replacement = ?3, updated_at = ?4",
+                params![
+                    entry.to_string(),
+                    project.to_string(),
+                    text,
+                    Timestamp::now().0
+                ],
+            ),
+            None => conn.execute(
+                "DELETE FROM dictionary_replacements WHERE entry_id = ?1 AND project_id = ?2",
+                params![entry.to_string(), project.to_string()],
+            ),
+        }
+        .map_err(db)?;
+        Ok(())
     }
 }

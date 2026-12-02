@@ -29,6 +29,7 @@ import type { RegionAsk } from './bindings/RegionAsk.js';
 import type { RegionReading } from './bindings/RegionReading.js';
 import type { ProposalPlan } from './bindings/ProposalPlan.js';
 import type { ProposalsView } from './bindings/ProposalsView.js';
+import type { PseudonymisedDocument } from './bindings/PseudonymisedDocument.js';
 import type { QueueItemKey } from './bindings/QueueItemKey.js';
 import type { QueueSelection } from './bindings/QueueSelection.js';
 import type { QueueView } from './bindings/QueueView.js';
@@ -578,6 +579,29 @@ export const api = {
 		invoke<void>('dictionary_dismiss', { project, namespace, key, dismissed }),
 	dictionaryForgetRequest: (project: string, request: string) =>
 		invoke<void>('dictionary_forget_request', { project, request }),
+	/** Pseudonyms (#214): a row's replacement set, or taken away with `null`. */
+	dictionarySetReplacement: (
+		project: string,
+		namespace: string,
+		item: Item,
+		replacement: string | null
+	) => invoke<void>('dictionary_set_replacement', { project, namespace, item, replacement }),
+	dictionarySuggestReplacement: (project: string, kind: string) =>
+		invoke<string>('dictionary_suggest_replacement', { project, kind }),
+	dictionaryReplacementCount: (project: string) =>
+		invoke<number>('dictionary_replacement_count', { project }),
+	exportReplacementTable: (project: string, path: string) =>
+		invoke<string[]>('export_replacement_table', { project, path }),
+	/** A document's pseudonymised copy, made each time; `kept` are the names left as written. */
+	pseudonymisedDocument: (project: string, document: string, kept: number[]) =>
+		invoke<PseudonymisedDocument>('pseudonymised_document', { project, document, kept }),
+	exportPseudonymised: (
+		project: string,
+		document: string,
+		kept: number[],
+		sha256: string,
+		path: string
+	) => invoke<void>('export_pseudonymised', { project, document, kept, sha256, path }),
 	mergeDocuments: (project: string, from: string, into: string) =>
 		invoke<void>('merge_documents', { project, from, into }),
 	documentDetail: (project: string, id: string) =>
