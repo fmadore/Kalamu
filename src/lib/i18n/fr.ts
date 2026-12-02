@@ -1867,12 +1867,32 @@ export const fr: Messages = {
 			`${models} reconnaît la langue de lui-même : il n’y a rien à choisir.`,
 		languageIgnoredSome: (models: string) =>
 			`${models} reconnaît la langue de lui-même ; votre choix s’applique aux autres modèles.`,
-		setupsTitle: 'Modèle et prompt',
+		setupsTitle: 'Quel modèle doit faire le travail ?',
 		setupsHint: 'Ajoutez un second modèle pour comparer leurs résultats côte à côte.',
 		provider: 'Fournisseur',
 		model: 'Modèle',
 		prompt: 'Prompt',
-		noPrompt: 'Ce modèle ne prend pas de prompt',
+		promptStep: {
+			title: {
+				prompt: 'Quel prompt le modèle doit-il suivre ?',
+				analysis: 'Quelle analyse le modèle doit-il faire ?',
+				contents: 'De quel type de document s’agit-il ?'
+			},
+			none: (models: string, n: number) =>
+				n === 1
+					? `${models} ne prend pas de prompt : il travaille à sa façon, il n’y a donc rien à choisir ici.`
+					: `${models} ne prennent pas de prompt : ils travaillent à leur façon, il n’y a donc rien à choisir ici.`,
+			some: (models: string, n: number) =>
+				n === 1
+					? `${models} ne prend pas de prompt : ce choix vaut pour les autres modèles.`
+					: `${models} ne prennent pas de prompt : ce choix vaut pour les autres modèles.`,
+			shared: 'Tous les modèles comparés reçoivent les mêmes consignes.',
+			separate: 'Choisir pour chaque modèle séparément',
+			together: 'Choisir une seule fois pour tous les modèles',
+			forSetup: (siglum: string, model: string) => `${siglum} · ${model}`,
+			open: 'Lire ou modifier ces consignes dans Prompts',
+			kept: 'Ce formulaire reste tel que vous l’avez laissé, fichiers compris.'
+		},
 		tiers: {
 			listBy: 'Classer les modèles par',
 			by: { provider: 'Fournisseur', tier: 'Puissance' },
@@ -1900,15 +1920,12 @@ export const fr: Messages = {
 		},
 		label: 'Libellé',
 		compareAdd: 'Comparer avec un autre modèle',
-		analysis: 'Analyse',
-		kindOfDocument: 'Type de document',
 		finds: 'Remplit',
 		entryHas: 'Chaque entrée comporte',
 		mergeTitle: 'Regrouper les pages avec',
 		mergeHint:
 			'Lire chaque page est le plus difficile. Regrouper les pages en entrées est plus simple : un modèle plus petit et moins cher, de n’importe quel fournisseur, s’en acquitte généralement bien.',
 		mergeRow: (model: string) => `${model}, pour regrouper les pages`,
-		editFields: 'Modifier les champs dans Prompts',
 		pipelinesTitle: 'Partir d’une configuration',
 		pipelineSave: 'Enregistrer comme configuration',
 		pipelineName: 'Nom de la configuration',
@@ -2816,6 +2833,7 @@ export const fr: Messages = {
 	},
 	prompts: {
 		title: 'Prompts',
+		backToNewJob: 'Retour au nouveau traitement',
 		hint: 'Chaque tâche est livrée avec des prompts éprouvés. Modifiez-en un pour l’adapter ; votre version le remplace jusqu’à ce que vous le réinitialisiez. Variables : {languages}, {speakers}.',
 		builtin: 'Par défaut',
 		modified: 'Modifié',

@@ -1,6 +1,6 @@
 <script lang="ts">
-	// The model set-ups of a new job: one for a normal job, several to compare, each named by the
-	// siglum it will carry in the review.
+	// New job's model step: the model set-ups, one for a normal job, several to compare, each
+	// named by the siglum it will carry in the review. Their prompt is the next step's.
 	import TermLink from './TermLink.svelte';
 	import Icon from './Icon.svelte';
 	import ModelsByToggle from './ModelsByToggle.svelte';
@@ -83,7 +83,6 @@
 				index={i}
 				compare={drafts.length > 1}
 				{task}
-				{presets}
 				{input}
 				{projectNames}
 				{rule}

@@ -1420,12 +1420,43 @@ export const en = {
 			`${models} recognises the language on its own, so there is nothing to choose.`,
 		languageIgnoredSome: (models: string) =>
 			`${models} recognises the language on its own; your choice applies to the other models.`,
-		setupsTitle: 'Model and prompt',
+		/** The step that chooses the model, before the prompt's. */
+		setupsTitle: 'Which model should do the work?',
 		setupsHint: 'Add a second model to compare their results side by side.',
 		provider: 'Provider',
 		model: 'Model',
+		/** A prompt list's name where a model and a prompt are chosen together (the review's
+		 * passage and region dialogs). */
 		prompt: 'Prompt',
-		noPrompt: 'This model takes no prompt',
+		/** The step that chooses the prompt, after the model's. */
+		promptStep: {
+			/** Its title, in the task's word for what the prompt makes. */
+			title: {
+				prompt: 'Which prompt should the model follow?',
+				analysis: 'Which analysis should the model make?',
+				contents: 'What kind of document is it?'
+			},
+			/** In place of the choice, when no model chosen takes a prompt. */
+			none: (models: string, n: number) =>
+				n === 1
+					? `${models} takes no prompt: it works its own way, so there is nothing to choose here.`
+					: `${models} take no prompt: they work their own way, so there is nothing to choose here.`,
+			/** In a comparison, models that take none beside others that do. */
+			some: (models: string, n: number) =>
+				n === 1
+					? `${models} takes no prompt: this choice is for the other models.`
+					: `${models} take no prompt: this choice is for the other models.`,
+			/** In a comparison whose models share the prompt. */
+			shared: 'Every model compared gets the same instructions.',
+			separate: 'Choose separately for each model',
+			together: 'Choose once for every model',
+			/** A set-up's own prompt list, in a comparison: its letter and its model. */
+			forSetup: (siglum: string, model: string) => `${siglum} · ${model}`,
+			/** Opens Prompts on the prompt chosen. */
+			open: 'Read or change these instructions in Prompts',
+			/** After `open`: what happens to the form meanwhile. */
+			kept: 'This form stays as you left it, files included.'
+		},
 		/** How the model fields list models, and the tiers they are grouped under. */
 		tiers: {
 			listBy: 'List models by',
@@ -1459,15 +1490,12 @@ export const en = {
 		},
 		label: 'Label',
 		compareAdd: 'Compare with another model',
-		analysis: 'Analysis',
-		kindOfDocument: 'Kind of document',
 		finds: 'Fills in',
 		entryHas: 'Each entry has',
 		mergeTitle: 'Combine the pages with',
 		mergeHint:
 			'Reading each page is the hard part. Combining the pages into entries is easier, so a smaller, cheaper model, from any provider, usually does it well.',
 		mergeRow: (model: string) => `${model}, combining the pages`,
-		editFields: 'Change the fields in Prompts',
 		pipelinesTitle: 'Start from a pipeline',
 		pipelineSave: 'Save as a pipeline',
 		pipelineName: 'Name of the pipeline',
@@ -2380,6 +2408,8 @@ export const en = {
 	},
 	prompts: {
 		title: 'Prompts',
+		/** In the masthead, when Prompts was opened from New job: back to the form as it was left. */
+		backToNewJob: 'Back to New job',
 		hint: 'Each task comes with tested prompts. Edit one to adapt it; your version replaces it until you reset it. Variables: {languages}, {speakers}.',
 		builtin: 'Default',
 		modified: 'Edited',
