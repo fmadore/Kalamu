@@ -69,7 +69,7 @@ word "anonymised" (or "anonymisé"). The guide says the same.
   every minor name is a common practice); the copy then cannot tell them apart, which is the
   researcher's choice.
 - **Kept in the job database only**, in a table of its own, `dictionary_replacements` (entry,
-  project, replacement, when; migration 30), which
+  project, replacement, when; migration 29), which
   follows its entry: an entry deleted takes its replacement with it, and a merge keeps the kept
   entry's replacement, or else the first one the merged entries had. Never in `provenance.json`,
   a result file, the dictionary's JSON or CSV export, nor a saved project file: the table is not
