@@ -1087,7 +1087,18 @@ put four of them first, for what they give a historian, a sociologist or an anth
    analysis of a document made of photographs
    ([#52](https://github.com/fmadore/Kalamu/issues/52)), and duplicate or blurred
    photographs flagged before a job is sent
-   ([#216](https://github.com/fmadore/Kalamu/issues/216)).
+   ([#216](https://github.com/fmadore/Kalamu/issues/216)). Of #53, a first increment written
+   on 2 December ([decision](decisions/2026-12-02-image-preparation-kept.md)): *Turn or
+   crop…* on an image's row in New job turns a page by quarter turns, cuts its edges and
+   moves where two pages meet; the preparation is kept for the photograph, which is never
+   changed, and frozen in each job; only the pages changed are read again; the exports put
+   regions back on the photograph. Tested on Windows and in Chromium and WebKit, on no real
+   photograph from a reading room and with no real model. The job database's layout changes
+   (migration 30). Left: a PDF's pages; one preparation for a range or a whole document; a
+   fold moved from the review; straightening by hand, then automatic crop and deskew; the
+   preparations in a project file; the input checks made on the page as prepared; and
+   `Dialog.svelte` giving the focus back to the button clicked in WebKit, which this fixes
+   for its own dialog only.
 4. **Entries that run over a page and the neighbouring pages' context**
    ([#171](https://github.com/fmadore/Kalamu/issues/171),
    [#54](https://github.com/fmadore/Kalamu/issues/54)): "the 14th of the said month" read

@@ -368,6 +368,7 @@ impl Engine {
             passages: self.passages_accepted(job, setup_id, source_id, &states)?,
             regions: self.regions_recorded(job, source_id, &states)?,
             region_readings: self.readings_accepted(job, setup_id, source_id, &states)?,
+            prepared: prepared_pages(&source, &states),
             usage,
             cost_usd: cost,
             refused: self.refused(job, setup_id, source_id)?,
@@ -430,6 +431,43 @@ impl Engine {
     }
 }
 
+/// The pages of a source read after the researcher's preparation (#53), once each, in order.
+fn prepared_pages(
+    source: &SourceFile,
+    states: &[PieceState],
+) -> Vec<kalamu_core::provenance::ProvenancePrepared> {
+    let mut pages: Vec<u32> = states
+        .iter()
+        .filter_map(|s| match s.piece {
+            PieceRef::Page { number, .. } => Some(number),
+            PieceRef::Whole if source.kind == InputKind::Image => Some(1),
+            _ => None,
+        })
+        .collect();
+    pages.sort_unstable();
+    pages.dedup();
+    pages
+        .into_iter()
+        .filter_map(|page| {
+            let preparation = *source.preparation(page)?;
+            let (sha256, at) = source.cache_identity(&PieceRef::page(page));
+            let PieceRef::Page { number: frame, .. } = at else {
+                return None;
+            };
+            let file_name = source
+                .page_file(page)
+                .map_or_else(|| source.file_name.clone(), |(p, _)| p.file_name.clone());
+            Some(kalamu_core::provenance::ProvenancePrepared {
+                page,
+                file_name,
+                sha256: sha256.to_string(),
+                frame,
+                preparation,
+            })
+        })
+        .collect()
+}
+
 /// The fixes provenance lists: of those the source's settings ask for (which its cache key
 /// carries all the same), only what was done to it. A spread is split only where one was
 /// found, the volume evened out only in a recording, and a sample taken only of a document cut
@@ -445,6 +483,9 @@ fn done_to(job: &Job, source: &SourceFile, states: &[PieceState]) -> Vec<String>
             _ => true,
         })
         .collect();
+    if !prepared_pages(source, states).is_empty() {
+        done.push("prepared_pages".to_string());
+    }
     let cut = states
         .iter()
         .any(|s| matches!(s.piece, PieceRef::Page { .. } | PieceRef::Passage { .. }));

@@ -215,8 +215,10 @@ are replaced, the daily ones after three days on which the app is opened. The fo
 - **The job database** (`jobs.sqlite`): each job's name, the paths, sizes, modification times
   and fingerprints of its files, its settings and progress, the text and answers returned for each piece, the user's
   corrections and review marks, the names given to speakers, the regions the user draws over
-  a scan or whose box they change (with the text they give them, never sent), and what each
-  call cost.
+  a scan or whose box they change (with the text they give them, never sent), for each
+  photograph whose pages the user turned or cropped, its fingerprint (SHA-256), the page of the
+  file and that preparation (the photograph itself is never changed, and nothing more is sent
+  than the page as prepared), and what each call cost.
   Results are kept by a fingerprint of the file and settings, so the same work is never paid
   for twice; deleting a job removes the job, its progress and corrections, while the stored
   results stay until the user clears those no job uses (Settings › General, *Clear unused
@@ -586,6 +588,7 @@ given release is the one dated for it in the repository.
 
 - **2 December 2026 (a second place for the copies)**: adds a second place for the job database's safety copies, off unless the user turns it on: the newest daily copy written into a folder the user chooses (`Kalamu safety copies` inside it), which a service that syncs that folder sends to its servers, one copy kept there, none while a project is kept on this computer, and `second-place.json`; and a copy opened from another folder, copied into `backups` and checked first (`jobs-brought-in-…`).
 - **2 December 2026**: adds pseudonymised copies of a project's documents: the replacements the user gives the dictionary's entries, kept in the job database and in its safety copies, never in a project file, a `provenance.json` or the dictionary's export; the copy made on the computer each time and sent nowhere; its export as a text file and the replacement table's export, both where the user chooses.
+- **2 December 2026 (photographs turned or cropped)**: adds the preparation of a photograph's pages (turned, cropped, split where two pages meet), kept in the job database for each photograph prepared by its SHA-256 and the page of the file, with the preparation; the photograph itself is never changed, and nothing new is sent: the page is sent as prepared instead of as photographed.
 - **28 November 2026 (a library's address)**: adds reading a volume from a library's IIIF manifest address: what is asked of the library's server and what it learns (the computer's IP address and what is read, nothing of the user's), the addresses the app refuses, the images kept in the data folder (`libraries`) with `volume.json`, and the manifest's address and each page's canvas in `provenance.json`.
 - **28 November 2026 (storage)**: adds Settings › General › *Storage* (what each part of the data folder takes, measured on the computer), moving the data folder (the copy, the old folder left, the file beside the usual folder that points to the new one, `move-at-next-launch.json` and `move-failed.json`), and deleted text overwritten in the job database, the search index and the vectors as it is deleted, while the safety copies keep it until replaced.
 - **28 November 2026 (spending)**: adds the record of spending kept in the job database (each paid call's date, provider, model, job and project names, tokens and price, kept after the job or project is deleted, never in a project file and never sent), each job's ceiling and estimate, and the default ceiling kept in the settings.

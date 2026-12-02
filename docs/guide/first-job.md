@@ -65,6 +65,39 @@ disk. If you exclude a photo by mistake, click **Undo** in the confirmation bann
 ![Two photographs that look like the same page, side by side, with the choice of which to keep](images/en/photos-twice.png)
 *The same page photographed twice: Kalamu shows both and lets you keep one, or both.*
 
+### Turning or cropping a photo
+
+A photo taken in a reading room often needs a little preparation: a page shot sideways, the
+table or a hand around it, or a book photographed open whose two pages do not meet in the
+middle. Each image (and each document made of images) has a **Turn or crop…** button on its
+row. It opens the photo as you took it, with what will be read drawn on it:
+
+- **Turn left** and **Turn right** turn the page a quarter at a time.
+- **Crop the edges** puts a box over the page: the part kept. Drag the box or its corners; or
+  select it and use the arrow keys to move it, and <kbd>Shift</kbd> with the arrow keys
+  (<kbd>⇧</kbd> on a Mac) to change its size. What is cut off stays visible, greyed out, so you
+  never remove anything without seeing it.
+- **Two pages side by side** reads the page as two, split at the dashed line. Move it with
+  **Where the two pages meet**, by dragging the slider or with the arrow keys. A page you prepare
+  is split exactly when this box is ticked, whatever **Split double pages** says for the rest of
+  the file.
+- **As photographed** puts the page back as it was. For a document of several images,
+  **Previous page** and **Next page** go through its pages, each prepared on its own.
+
+**Keep** saves the changes; **Cancel** or <kbd>Esc</kbd> leaves without saving anything. The row
+then says how many pages are prepared (*1 page turned or cropped*), and the message that confirms
+it offers **Undo**.
+
+Kalamu keeps the preparation with the photo, not with the job: the same photo added to a later
+job, alone or in another document, is read the same way without asking again. Only the pages
+whose preparation changed are read (and paid for) again; the others come from what was already
+read. Your photo itself is never changed: Kalamu sends a turned or cropped copy made at the
+moment of reading, and `provenance.json` lists each prepared page with its file and what was
+done to it. The review shows each page as it was read, and ALTO and PAGE XML exports place the
+text back on the photo as you took it. Preparing a page sends nothing and costs nothing.
+
+PDF pages cannot be prepared yet; only images and documents made of images.
+
 ![The New job screen, with files, a model, a prompt and the estimated cost](../store/screenshots/windows/en/08-new-job.png)
 *New job: the files, the model, the prompt and what it should cost, before anything is sent.*
 

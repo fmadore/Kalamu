@@ -7,6 +7,7 @@ import type { ProvenanceDocument } from "./ProvenanceDocument";
 import type { ProvenanceListed } from "./ProvenanceListed";
 import type { ProvenanceMerge } from "./ProvenanceMerge";
 import type { ProvenancePassage } from "./ProvenancePassage";
+import type { ProvenancePrepared } from "./ProvenancePrepared";
 import type { ProvenancePrompt } from "./ProvenancePrompt";
 import type { ProvenanceRefused } from "./ProvenanceRefused";
 import type { ProvenanceRegion } from "./ProvenanceRegion";
@@ -95,6 +96,12 @@ lines_changed?: Array<number>,
  * Fixes applied to working copies before processing (`split_spread`, `rotate`…).
  */
 preprocessing?: Array<string>, 
+/**
+ * The pages read after the researcher's preparation (#53): turned, cropped or split at a
+ * fold of their own, each with the file it was read from. The files themselves are never
+ * changed.
+ */
+prepared?: Array<ProvenancePrepared>, 
 /**
  * The model's speaker labels (`Speaker 2`) the researcher gave names, which replace them
  * in every file. The names themselves are in the files, not here, so that this record can

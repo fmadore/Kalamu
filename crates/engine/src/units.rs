@@ -375,6 +375,7 @@ impl Engine {
                     timed: false,
                 }),
                 pages: Vec::new(),
+                prepared: Vec::new(),
             });
         }
         if out.is_empty() {

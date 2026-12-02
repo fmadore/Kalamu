@@ -147,6 +147,7 @@ impl SourceFile {
             title: None,
             derived_from: None,
             pages,
+            prepared: Vec::new(),
         };
         source.settle_pages();
         source

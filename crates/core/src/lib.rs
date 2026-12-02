@@ -31,6 +31,7 @@ pub mod ordered;
 pub mod page_sample;
 pub mod pages;
 pub mod passage_correction;
+pub mod prepared;
 pub mod profile;
 pub mod progress;
 pub mod project;
@@ -104,6 +105,7 @@ pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
 pub use page_sample::PageSample;
 pub use pages::PagesPerCall;
 pub use passage_correction::{PassageAsk, PassageError, PassageProposal, ProposalNote};
+pub use prepared::{Preparation, PreparationError, PreparedPage};
 pub use profile::{ExportProfile, ProfileColumn, ProfileError, ProfileStarter, ProfileValue};
 pub use progress::{ERRORS_LISTED, FileProgress, JobProgress};
 pub use project::{

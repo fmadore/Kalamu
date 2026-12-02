@@ -37,6 +37,7 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         title: None,
         derived_from: None,
         pages: Vec::new(),
+        prepared: Vec::new(),
     }
 }
 
@@ -117,6 +118,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         passages: vec![],
         regions: vec![],
         region_readings: vec![],
+        prepared: vec![],
         usage: Usage::default(),
         cost_usd: Some(0.002),
         refused: None,
@@ -585,6 +587,40 @@ fn photographed_letter() -> ExportDocument {
     };
     doc.source = source;
     doc
+}
+
+/// A page read turned and split at a fold of its own (#53) is written back on the photograph:
+/// a box in the read half's top-left corner lands where that corner was photographed.
+#[test]
+fn a_prepared_page_s_regions_are_put_back_on_the_photograph() {
+    let mut doc = photographed_letter();
+    doc.source.prepared = vec![kalamu_core::PreparedPage {
+        sha256: "b2".repeat(32),
+        frame: 1,
+        preparation: kalamu_core::Preparation {
+            turns: 1,
+            crop: None,
+            fold: Some(4_000),
+        },
+    }];
+    let corner = kalamu_core::TextRegion::block(0.0, 0.0, 0.5, 0.25, "Bamako");
+    doc.parts[1].piece = kalamu_core::PieceRef::Page {
+        number: 2,
+        half: Some(kalamu_core::PageHalf::Left),
+    };
+    doc.parts[1].regions = vec![corner.clone()];
+    doc.parts[0].regions = vec![corner.clone()];
+    let pages = crate::geometry::by_page(&doc);
+    // Page 1 has no preparation: as read.
+    assert_eq!(pages[&1].regions[0], corner);
+    // Page 2: the left half is 0.4 of the turned page; turned a quarter clockwise, its
+    // top-left corner was the photograph's bottom-left.
+    let r = &pages[&2].regions[0];
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-5;
+    assert!(
+        near(r.x, 0.0) && near(r.y, 0.8) && near(r.width, 0.25) && near(r.height, 0.2),
+        "{r:?}"
+    );
 }
 
 #[test]

@@ -70,6 +70,7 @@ impl Fixture {
             title: None,
             derived_from: None,
             pages: Vec::new(),
+            prepared: Vec::new(),
         }
     }
 
@@ -535,6 +536,7 @@ fn a_project_and_its_organisation_survive_a_restart() {
         title: None,
         derived_from: None,
         pages: Vec::new(),
+        prepared: Vec::new(),
     };
     let (project, collection) = {
         let store = Arc::new(SqliteStore::open(&path).unwrap());

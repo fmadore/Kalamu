@@ -135,6 +135,7 @@ pub fn inspect(path: &Path, ffmpeg: Option<&Ffmpeg>) -> Result<SourceFile, Media
         title: None,
         derived_from: None,
         pages: Vec::new(),
+        prepared: Vec::new(),
     })
 }
 
@@ -216,13 +217,19 @@ impl OpenSource {
         ffmpeg: Option<&Ffmpeg>,
         stop: &StopSignal,
     ) -> Result<Self, MediaError> {
+        // A document of images, or an image, is read with its pages' preparations (#53); a
+        // PDF has none yet.
         if source.is_page_set() {
-            return Ok(Self::Pages(PageSet::new(source.pages.clone())));
+            return Ok(Self::Pages(
+                PageSet::new(source.pages.clone()).prepared_by(source.prepared.clone()),
+            ));
         }
         let path = Path::new(&source.path);
         match source.kind {
             InputKind::Pdf => Ok(Self::Pdf(Box::new(PdfSource::open(path)?))),
-            InputKind::Image => Ok(Self::Image(ImageSource::open(path)?)),
+            InputKind::Image => Ok(Self::Image(
+                ImageSource::open(path)?.prepared_by(&source.prepared, &source.sha256),
+            )),
             InputKind::Audio | InputKind::Video => Ok(Self::Audio(AudioSource::open_with_stop(
                 source, ffmpeg, stop,
             )?)),
@@ -232,7 +239,8 @@ impl OpenSource {
     }
 
     /// The pieces to process, in reading order: every page, each spread as two pages when the
-    /// user asked for it, and only the pages of `sample` when trying a sample; recordings in
+    /// user asked for it (a prepared page as two pages exactly when its preparation has a
+    /// fold), and only the pages of `sample` when trying a sample; recordings in
     /// pieces of at most about `piece_ms`, cut at pauses (which decodes the whole file).
     /// Empty for a recording whose pass was stopped; see [`Self::try_pieces`].
     pub fn pieces(&self, split_spreads: bool, sample: PageSample, piece_ms: u64) -> Vec<PieceRef> {
@@ -260,13 +268,12 @@ impl OpenSource {
             Self::Text(_) | Self::YouTube(_) => return Ok(vec![PieceRef::Whole]),
         };
         for number in sample.pages(pages) {
-            let spread = split_spreads
-                && match self {
-                    Self::Pdf(pdf) => pdf.is_spread(number),
-                    Self::Image(img) => img.is_spread(number),
-                    Self::Pages(set) => set.is_spread(number),
-                    Self::Audio(_) | Self::Text(_) | Self::YouTube(_) => false,
-                };
+            let spread = match self {
+                Self::Pdf(pdf) => split_spreads && pdf.is_spread(number),
+                Self::Image(img) => img.splits(number, split_spreads),
+                Self::Pages(set) => set.splits(number, split_spreads),
+                Self::Audio(_) | Self::Text(_) | Self::YouTube(_) => false,
+            };
             if spread {
                 for half in [kalamu_core::PageHalf::Left, kalamu_core::PageHalf::Right] {
                     pieces.push(PieceRef::Page {
@@ -508,6 +515,50 @@ impl OpenSource {
         })
     }
 
+    /// Page `number` of an image or a document of images as photographed, turned upright by
+    /// its EXIF orientation and with no preparation, made at most `longest` pixels on its
+    /// longest side: what the researcher prepares it from (#53). Its width and height are the
+    /// photograph's own, before it was made smaller.
+    pub fn photographed(&self, number: u32, longest: u32) -> Result<Photographed, MediaError> {
+        let img = match self {
+            Self::Image(img) => {
+                if !img.is_decodable() {
+                    return Err(MediaError::NeedsConversion(
+                        "This photograph cannot be shown: convert it to JPEG or PNG first.".into(),
+                    ));
+                }
+                img.photographed(number)?
+            }
+            Self::Pages(set) => set.photographed(number)?,
+            _ => return Err(MediaError::UnsupportedKind),
+        };
+        let (width, height) = (img.width(), img.height());
+        let shown = if width.max(height) > longest {
+            img.resize(longest, longest, image::imageops::FilterType::Triangle)
+        } else {
+            img
+        };
+        let (mime, bytes) = image_source::encode(&shown, &["image/jpeg"])?;
+        Ok(Photographed {
+            mime,
+            bytes,
+            width,
+            height,
+        })
+    }
+
+    /// Whether page `number` would be read as two pages without a preparation: the file's
+    /// spreads split and the page one of them.
+    pub fn splits_as_photographed(&self, number: u32, split_spreads: bool) -> bool {
+        split_spreads
+            && match self {
+                Self::Pdf(pdf) => pdf.is_spread(number),
+                Self::Image(img) => img.is_spread(number),
+                Self::Pages(set) => set.is_spread(number),
+                Self::Audio(_) | Self::Text(_) | Self::YouTube(_) => false,
+            }
+    }
+
     /// The kind of source it was opened from; a video's sound track counts as a recording.
     pub fn kind(&self) -> InputKind {
         match self {
@@ -584,6 +635,16 @@ impl OpenSource {
             bytes,
         })
     }
+}
+
+/// A page as photographed, made smaller to be shown: [`OpenSource::photographed`].
+#[derive(Debug, Clone)]
+pub struct Photographed {
+    pub mime: String,
+    pub bytes: Vec<u8>,
+    /// The photograph's own width and height in pixels, turned upright.
+    pub width: u32,
+    pub height: u32,
 }
 
 /// Checks on a recording or video before a job: FFmpeg missing, no sound track, quiet, long.

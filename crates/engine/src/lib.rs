@@ -33,6 +33,7 @@ mod output;
 mod passage;
 mod piece;
 mod plan;
+mod prepared;
 mod progress;
 mod qda;
 mod realign;
@@ -82,6 +83,7 @@ pub use kalamu_core::{FileProgress, JobProgress};
 pub use library::LibraryPage;
 pub use listen::{LISTENING_CACHE_BYTES, PieceAudio};
 pub use meaning::{Meaning, MeaningError, MeaningProgress, MeaningStatus, Ready};
+pub use prepared::{PageToPrepare, PreparedView};
 pub use rest::RestEstimate;
 pub use review::{ListedAdded, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
@@ -370,7 +372,10 @@ impl Engine {
         paths
             .iter()
             .map(|p| {
-                let source = kalamu_media::inspect(p.as_ref(), ffmpeg)?;
+                let mut source = kalamu_media::inspect(p.as_ref(), ffmpeg)?;
+                // A photograph prepared before (#53) shows it in New job. The job reads the
+                // database again when it is made, so a failure here only hides it.
+                let _ = self.attach_preparations(&mut source);
                 let warnings = match source.kind {
                     InputKind::Audio | InputKind::Video => {
                         kalamu_media::recording_warnings(&source, ffmpeg)
@@ -429,7 +434,8 @@ impl Engine {
         } else {
             name
         };
-        let source = SourceFile::image_document(name, pages);
+        let mut source = SourceFile::image_document(name, pages);
+        self.attach_preparations(&mut source)?;
         let warnings = OpenSource::open(&source, None)
             .map(|open| open.warnings(source.id))
             .unwrap_or_default();

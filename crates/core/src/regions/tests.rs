@@ -431,15 +431,15 @@ fn a_split_spread_keeps_its_half_s_fractions_and_exports_put_them_on_the_page() 
     assert_eq!(page.blocks[0].x, 0.2);
     assert_eq!(page.words[0].x, 0.2);
     // On the whole page: the right half begins at the middle and is half as wide.
-    let whole = region.onto_whole_page(Some(PageHalf::Right));
+    let whole = region.onto_photograph(Some(PageHalf::Right), None);
     assert!((whole.x - 0.6).abs() < 1e-6);
     assert!((whole.width - 0.2).abs() < 1e-6);
     assert!((whole.lines[0].words[0].x - 0.6).abs() < 1e-6);
     assert!((whole.lines[0].words[0].width - 0.025).abs() < 1e-6);
     assert_eq!(whole.y, region.y, "heights are the page's own");
-    let left = region.onto_whole_page(Some(PageHalf::Left));
+    let left = region.onto_photograph(Some(PageHalf::Left), None);
     assert!((left.x - 0.1).abs() < 1e-6);
-    assert_eq!(region.onto_whole_page(None), region);
+    assert_eq!(region.onto_photograph(None, None), region);
 }
 
 #[test]

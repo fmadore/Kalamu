@@ -31,6 +31,7 @@ fn document(title: &str, file_name: &str) -> Document {
             title: None,
             derived_from: None,
             pages: Vec::new(),
+            prepared: Vec::new(),
         },
         created_at: Timestamp(0),
         tags: Vec::new(),
