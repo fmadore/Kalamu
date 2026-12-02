@@ -148,11 +148,11 @@ pub(crate) async fn send_streamed(request: RequestBuilder) -> Result<Response, P
     if status.is_success() {
         return Ok(response);
     }
-    let retry_after = header_retry_after(&response);
+    let heard = Heard::from(&response);
     let who = answered_by(response.url());
     let proxied = proxy_headers(&response);
     let body = response.text().await.map_err(network)?;
-    Err(failed(status, retry_after, &body, who, proxied))
+    Err(failed(status, &heard, &body, who, proxied))
 }
 
 /// The next bytes of a streamed answer, or `None` at its end; a connection lost on the way is
