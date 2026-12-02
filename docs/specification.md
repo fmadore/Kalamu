@@ -530,7 +530,9 @@ paying twice.
   a Gemini batch above the 20 MB Google takes in one request is uploaded first as a JSON
   Lines file, recorded before the batch is made from it, and that file and the one Google
   writes its answers to are deleted the same way, the upload alone when the batch was never
-  made ([decision](decisions/2026-11-18-gemini-file-batches-set-aside-far-apart-names-resume.md)); the ids are recorded first, so a crash in between, or a job deleted
+  made ([decision](decisions/2026-11-18-gemini-file-batches-set-aside-far-apart-names-resume.md)),
+  and then the Gemini batch itself, inline or not, which holds an inline batch's answers
+  ([decision](decisions/2026-12-02-gemini-after-the-audit.md)); the ids are recorded first, so a crash in between, or a job deleted
   meanwhile, is finished at the next launch. A deleting that fails never touches the job: it
   is tried again at later launches, five times, then left and recorded as left
   ([decision](decisions/2026-11-15-records-regions-batch-files.md)).

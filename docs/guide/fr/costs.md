@@ -134,6 +134,12 @@ plus strictes que celles de son application de discussion grand public, et de l�
 personnes vivantes, archives à accès restreint), lisez ces conditions, renseignez-vous auprès de
 votre établissement, et pensez à travailler hors ligne.
 
+Google peut garder un journal de chaque requête dans votre projet Google Cloud, requêtes et
+réponses, jusqu’à 55 jours, et le fait par défaut dans les projets créés depuis le 26 octobre
+2026. Kalamu lui demande de ne pas le faire, dans chaque requête qu’il envoie à Gemini, ce qui
+l’emporte sur le réglage du projet. Une fois qu’un lot envoyé en mode moins cher a été récupéré,
+annulé ou a échoué, Kalamu le supprime aussi chez Google, avec les fichiers qu’il y a laissés.
+
 La [politique de confidentialité](../../privacy.md) (en anglais) dit en détail ce que Kalamu
 envoie, à qui, et ce qu’il garde.
 
