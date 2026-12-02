@@ -6,6 +6,13 @@
 //! looks for, `title: none | text: …` for a passage kept in the index). A shorter length is
 //! asked with `outputDimensionality`, from 128 to 3,072; Google brings shortened vectors to
 //! length 1, and Kalamu does so again whatever comes back.
+//!
+//! A passage goes with `title: none`, though Google's format takes the document's title there:
+//! the title would leave the computer, which the privacy policy says the search by meaning never
+//! sends, and a vector would then depend on a title a rename changes while the chunk's key (its
+//! text and how it is cut) does not, so vectors made with and without titles would mix in one
+//! index (decision 2026-12-02, Gemini after the audit). An embedding request takes no `store`
+//! field, and Google does not log embedding calls.
 
 use async_trait::async_trait;
 use kalamu_core::{

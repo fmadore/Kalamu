@@ -37,7 +37,8 @@
 				"thoughtsTokenCount",
 				"cachedContentTokenCount",
 				"inlinedResponses",
-				"responsesFile"
+				"responsesFile",
+				"store"
 			],
 			"words": [
 				"Batch API",

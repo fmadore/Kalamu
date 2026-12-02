@@ -303,6 +303,8 @@ async fn gemini_sends_each_request_of_a_batch_under_its_id() {
     for (i, item) in items.iter().enumerate() {
         assert_eq!(item["metadata"]["key"], format!("p{i}"));
         assert!(item["request"]["contents"].is_array(), "{item}");
+        // Each request asks Google not to log it.
+        assert_eq!(item["request"]["store"], false, "{item}");
     }
 }
 
@@ -731,10 +733,11 @@ async fn claude_names_an_ended_batch_and_deletes_it() {
     );
 }
 
-/// An inline Gemini batch leaves no file: once it has ended it names nothing, nor does one
-/// Google no longer knows. A batch small enough to go inline uploads nothing.
+/// An inline Gemini batch leaves no file: once it has ended it names only itself, which holds
+/// its answers, and is deleted; one Google no longer knows names nothing. A batch small enough
+/// to go inline uploads nothing.
 #[tokio::test]
-async fn an_inline_gemini_batch_uploads_and_names_nothing() {
+async fn an_inline_gemini_batch_uploads_nothing_and_is_deleted_once_ended() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/batches/1"))
@@ -763,7 +766,7 @@ async fn an_inline_gemini_batch_uploads_and_names_nothing() {
     );
     assert_eq!(
         gemini.batch_files(&key, "batches/1").await,
-        Ok(Some(Vec::new()))
+        Ok(Some(vec!["batches/1".to_string()]))
     );
     // Not mounted: Google no longer knows the batch.
     assert_eq!(
@@ -775,6 +778,46 @@ async fn an_inline_gemini_batch_uploads_and_names_nothing() {
         received.iter().all(|r| r.method.as_str() == "GET"),
         "{received:?}"
     );
+
+    Mock::given(method("DELETE"))
+        .and(path("/batches/1"))
+        .and(header("x-goog-api-key", "k"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    assert_eq!(gemini.delete_batch_file(&key, "batches/1").await, Ok(()));
+    // One already gone counts as deleted; a refusal is an error the engine retries later,
+    // never the job's.
+    assert_eq!(gemini.delete_batch_file(&key, "batches/gone").await, Ok(()));
+    Mock::given(method("DELETE"))
+        .and(path("/batches/refused"))
+        .respond_with(ResponseTemplate::new(500).set_body_json(serde_json::json!({
+            "error": { "code": 500, "message": "Internal error.", "status": "INTERNAL" } })))
+        .mount(&server)
+        .await;
+    assert!(
+        gemini
+            .delete_batch_file(&key, "batches/refused")
+            .await
+            .is_err()
+    );
+    // Nothing but a file or a batch is ever deleted, and never by an address that would reach
+    // another method.
+    for name in [
+        "models/gemini-3.8-flash",
+        "batches/1:cancel",
+        "batches/",
+        "cachedContents/1",
+    ] {
+        assert!(
+            matches!(
+                gemini.delete_batch_file(&key, name).await,
+                Err(ProviderError::InvalidRequest(_))
+            ),
+            "{name}"
+        );
+    }
 }
 
 /// A page large enough that two of them pass the 20 MB a batch may carry inline.
@@ -932,6 +975,7 @@ async fn gemini_uploads_a_large_batch_as_a_file_and_reads_the_answers_file() {
             line["request"]["generationConfig"]["mediaResolution"],
             "MEDIA_RESOLUTION_HIGH"
         );
+        assert_eq!(line["request"]["store"], false);
     }
     // The bytes are sent and the upload finished in one request (wiremock's matcher would split
     // the value at its comma), and the key goes to the API's own address, never to the upload
@@ -973,7 +1017,8 @@ async fn gemini_uploads_a_large_batch_as_a_file_and_reads_the_answers_file() {
         gemini.batch_files(&key, "batches/big").await,
         Ok(Some(vec![
             "files/kalamu-in".into(),
-            "files/batch-out".into()
+            "files/batch-out".into(),
+            "batches/big".into()
         ]))
     );
     assert_eq!(gemini.batch_files(&key, "batches/busy").await, Ok(None));
@@ -986,9 +1031,15 @@ async fn gemini_uploads_a_large_batch_as_a_file_and_reads_the_answers_file() {
         Ok(()),
         "already gone"
     );
-    // Nothing but a file is deleted, and nothing was listed.
-    assert!(gemini.delete_batch_file(&key, "batches/big").await.is_err());
+    // The batch goes last; nothing was listed.
+    assert_eq!(gemini.delete_batch_file(&key, "batches/big").await, Ok(()));
     let received = server.received_requests().await.unwrap_or_default();
+    assert!(
+        received
+            .iter()
+            .any(|r| r.method.as_str() == "DELETE" && r.url.path() == "/batches/big"),
+        "{received:?}"
+    );
     assert!(
         received
             .iter()

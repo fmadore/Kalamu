@@ -9,8 +9,15 @@
 //! carries one piece.
 //!
 //! A YouTube video is sent as its link (`fileData.fileUri`), which Google fetches itself, at
-//! low media resolution: the words are in the sound track, and low resolution reads about
-//! 100 tokens a second of video instead of 300. YouTube links are in preview.
+//! low media resolution: the words are in the sound track. On Gemini 3 and 4, low (as medium,
+//! and as the default) reads 70 tokens a frame, one frame a second, against 280 at high, beside
+//! the 25 tokens a second of its sound at every resolution: about 95 tokens a second of video
+//! instead of 305. YouTube links are in preview.
+//!
+//! Every `generateContent` request, one by one or in a batch, carries `store: false`: Google
+//! logs these calls in the account's project, for up to 55 days, by default for projects made
+//! from 26 October 2026, and the request's own `store` takes precedence over the project's
+//! setting. Embedding requests take no such field, and Google does not log them.
 //!
 //! Prompt caching is implicit: the system instruction comes first, and the response reports
 //! the part of the prompt read from Google's cache. Economy mode sends pages and documents
@@ -42,8 +49,12 @@ use crate::http::{base64, send_json};
 
 const BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 
-/// Pages above this go through the Files API in the Python pipelines; one page rarely does.
-const INLINE_LIMIT: usize = 18 * 1024 * 1024;
+/// The most one piece sent inline may weigh. Google takes a request of up to 100 MB, files,
+/// prompt and instructions together, and a PDF of up to 50 MB whether inline or uploaded
+/// (its Files and document pages, December 2026); read as decimal megabytes, the smaller. A
+/// file goes as base64, a third larger, so 72 MB leaves room for the prompt under 100 MB.
+const INLINE_LIMIT: usize = 72_000_000;
+const PDF_LIMIT: usize = 50_000_000;
 
 /// For a model the catalogue lacks: Gemini's documented output limit, and the lowest thinking
 /// level every current model accepts. A model in the catalogue gets its own.
@@ -52,12 +63,21 @@ const THINKING_LEVEL: &str = "low";
 const MEDIA_RESOLUTION: &str = "MEDIA_RESOLUTION_HIGH";
 const VIDEO_RESOLUTION: &str = "MEDIA_RESOLUTION_LOW";
 
+/// Every filter Google lets a `generateContent` request adjust on its Gemini models, turned
+/// off: historical documents about violence, religion or politics trip them otherwise. `OFF`
+/// turns a filter off, where `BLOCK_NONE` lets everything through while it still rates.
+/// `HARM_CATEGORY_CIVIC_INTEGRITY` is not sent: the API marks it deprecated (for
+/// `enableEnhancedCivicAnswers`, which concerns answers about elections, not filtering), and the
+/// safety page no longer names it. What Google always blocks (child safety, its terms) no
+/// setting reaches; [`refusal`] says so.
 const SAFETY_CATEGORIES: &[&str] = &[
     "HARM_CATEGORY_HARASSMENT",
     "HARM_CATEGORY_HATE_SPEECH",
     "HARM_CATEGORY_SEXUALLY_EXPLICIT",
     "HARM_CATEGORY_DANGEROUS_CONTENT",
+    "HARM_CATEGORY_JAILBREAK",
 ];
+const SAFETY_THRESHOLD: &str = "OFF";
 
 pub struct Gemini {
     client: Client,
@@ -120,8 +140,9 @@ impl Gemini {
             "generationConfig": generation,
             "safetySettings": SAFETY_CATEGORIES
                 .iter()
-                .map(|c| json!({ "category": c, "threshold": "BLOCK_NONE" }))
+                .map(|c| json!({ "category": c, "threshold": SAFETY_THRESHOLD }))
                 .collect::<Vec<_>>(),
+            "store": false,
         })
     }
 
@@ -278,10 +299,17 @@ impl Provider for Gemini {
         key: &ApiKey,
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
-        if request.input.bytes.len() > INLINE_LIMIT {
+        let limit = inline_limit(&request.input.mime);
+        if request.input.bytes.len() > limit {
+            let what = if request.input.mime == "application/pdf" {
+                "a PDF"
+            } else {
+                "a file"
+            };
             return Err(ProviderError::InvalidRequest(format!(
-                "this piece is {} MB; Gemini accepts up to 18 MB per request",
-                request.input.bytes.len() / (1024 * 1024)
+                "this piece is {} MB; Gemini accepts {what} of up to {} MB in one request",
+                request.input.bytes.len().div_ceil(1_000_000),
+                limit / 1_000_000,
             )));
         }
         let url = format!("{}/models/{}:generateContent", self.base_url, request.model);
@@ -441,6 +469,15 @@ fn refusal(reason: &str) -> String {
     format!("{what}. Try another model, such as Claude or Mistral")
 }
 
+/// The most a piece of this type may weigh, sent inline.
+fn inline_limit(mime: &str) -> usize {
+    if mime == "application/pdf" {
+        PDF_LIMIT
+    } else {
+        INLINE_LIMIT
+    }
+}
+
 /// The resolution an input is read at: high for pages and pictures (ULTRA_HIGH is refused for
 /// PDFs), low for a YouTube video, whose words are in its sound; none for a recording or a text.
 fn media_resolution(mime: &str) -> Option<&'static str> {
@@ -468,7 +505,8 @@ fn settings(mime: &str, tuning: &Tuning) -> Vec<RequestSetting> {
     let mut settings = vec![
         RequestSetting::new("generationConfig.thinkingConfig.thinkingLevel", level),
         RequestSetting::new("generationConfig.maxOutputTokens", max),
-        RequestSetting::new("safetySettings.*.threshold", "BLOCK_NONE"),
+        RequestSetting::new("safetySettings.*.threshold", SAFETY_THRESHOLD),
+        RequestSetting::new("store", false),
     ];
     if let Some(resolution) = media_resolution(mime) {
         settings.push(RequestSetting::new(

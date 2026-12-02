@@ -458,8 +458,8 @@ pub trait Provider: Send + Sync {
     /// the answers, the errors), by the ids the provider gives for them, for
     /// [`Provider::delete_batch_file`]. Read from the batch itself, by its id: never a listing
     /// of the account's storage, so only what that batch made is named. Where the provider keeps
-    /// the batch itself, with its requests and answers, until it is deleted (Claude's), the
-    /// batch is what is named, by its own id. `None` while the batch can still change (running,
+    /// the batch itself, with its requests and answers, until it is deleted (Claude's, and
+    /// Gemini's beside its files), the batch is what is named, by its own id. `None` while the batch can still change (running,
     /// being cancelled), to ask again later; none for a batch the provider no longer knows.
     /// Providers whose batches leave nothing to delete keep the default, which names none.
     async fn batch_files(
