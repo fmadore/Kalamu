@@ -10,6 +10,9 @@
 import type { EmbeddingModel } from '../bindings/EmbeddingModel.js';
 import type { EmbeddingRun } from '../bindings/EmbeddingRun.js';
 import type { EmbeddingSpace } from '../bindings/EmbeddingSpace.js';
+import type { AnswerAsk } from '../bindings/AnswerAsk.js';
+import type { AnswerEstimate } from '../bindings/AnswerEstimate.js';
+import type { AnswerPassage } from '../bindings/AnswerPassage.js';
 import type { Job } from '../bindings/Job.js';
 import type { MapView } from '../bindings/MapView.js';
 import type { MeaningPassage } from '../bindings/MeaningPassage.js';
@@ -18,6 +21,7 @@ import type { MeaningStatus } from '../bindings/MeaningStatus.js';
 import type { MeaningView } from '../bindings/MeaningView.js';
 import type { Neighbour } from '../bindings/Neighbour.js';
 import type { PieceView } from '../bindings/PieceView.js';
+import type { ProjectAnswer } from '../bindings/ProjectAnswer.js';
 import type { SpaceChoice } from '../bindings/SpaceChoice.js';
 import { folded } from '../search.js';
 import { audioJob, audioPieces, job, pieces } from './mockJobs.js';
@@ -288,6 +292,7 @@ function search(request: MeaningRequest): MeaningView {
 			};
 		})
 		.sort((a, b) => b.similarity - a.similarity);
+	remember(request.query, documents, scored);
 	const read = readDocuments().filter((d) => inScope.has(d.id));
 	return {
 		space: choice.space,
@@ -306,6 +311,92 @@ function search(request: MeaningRequest): MeaningView {
 			pieces_unread: 0,
 			without_preference: 0
 		}
+	};
+}
+
+/** The last search's passages, closest first, as an answer would send them (#323). */
+let searched: { query: string; passages: AnswerPassage[] } | null = null;
+/** Answers given, by question and model: asked again, they cost nothing. */
+const answered = new Set<string>();
+
+function remember(
+	query: string,
+	documents: MeaningView['documents'],
+	scored: { p: Piece; score: number }[]
+) {
+	const texts = new Map(scored.map((x) => [`${x.p.view.source_id}/${x.p.view.index}`, x.p.text]));
+	const listed = documents
+		.flatMap((d) => d.passages.map((passage) => ({ d, passage })))
+		.sort((a, b) => b.passage.similarity - a.passage.similarity)
+		.slice(0, 12);
+	searched = {
+		query: query.trim(),
+		passages: listed.map(({ d, passage }, i) => ({
+			number: i + 1,
+			document_id: d.document_id,
+			title: d.title,
+			passage,
+			text: (texts.get(`${passage.source_id}/${passage.hit.index}`) ?? '').slice(0, 1200)
+		}))
+	};
+}
+
+function asked(a: Record<string, unknown>): { ask: AnswerAsk; passages: AnswerPassage[] } {
+	const ask = a.ask as AnswerAsk;
+	if (!searched || searched.query !== ask.query.trim() || searched.passages.length === 0)
+		throw { id: 'meaning.search_first' };
+	return { ask, passages: searched.passages };
+}
+
+function answerEstimate(a: Record<string, unknown>): AnswerEstimate {
+	const { ask, passages } = asked(a);
+	const chars = passages.reduce((n, p) => n + p.text.length, 0);
+	const cached = answered.has(`${ask.query.trim()}/${ask.provider}/${ask.model}`);
+	return {
+		passages: passages.length,
+		documents: new Set(passages.map((p) => p.document_id)).size,
+		chars,
+		usd: cached ? null : (chars / 4) * 3e-6 + 800 * 1.2e-5,
+		offline: false,
+		cached
+	};
+}
+
+/** An answer from the passages: one sentence resting on the first passage's opening words,
+ * one the model wrote without a quotation that stands; a question about the moon is not
+ * answered by the sample. */
+function answer(a: Record<string, unknown>): ProjectAnswer {
+	const { ask, passages } = asked(a);
+	const key = `${ask.query.trim()}/${ask.provider}/${ask.model}`;
+	const cached = answered.has(key);
+	answered.add(key);
+	const not = /moon|lune/i.test(ask.query);
+	const first = passages[0];
+	const quote = first.text.split(/\s+/).slice(0, 8).join(' ');
+	return {
+		query: ask.query.trim(),
+		provider: ask.provider,
+		model: ask.model,
+		passages,
+		answered: !not,
+		sentences: not
+			? []
+			: [
+					{
+						text: `The first passage speaks of it: ${quote.toLowerCase()}.`,
+						quotes: [
+							{
+								passage: 1,
+								quote,
+								hit: { ...first.passage.hit, term: quote.split(' ').slice(0, 6).join(' ') }
+							}
+						]
+					}
+				],
+		unchecked: not ? [] : ['The writer was paid by the governor.'],
+		left_out: not ? 0 : 1,
+		cost_usd: cached ? null : 0.0031,
+		cached
 	};
 }
 
@@ -432,6 +523,12 @@ export function meaningCommand(
 			return mapView(collectionsOf);
 		case 'meaning_neighbours':
 			return neighbours(collectionsOf, String(a.document));
+		case 'meaning_answer_estimate':
+			return answerEstimate(a);
+		case 'meaning_answer':
+			return answer(a);
+		case 'cancel_meaning_answer':
+			return null;
 	}
 	return undefined;
 }

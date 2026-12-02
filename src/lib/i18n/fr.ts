@@ -1150,11 +1150,63 @@ export const fr: Messages = {
 		moved:
 			'Les mots ne sont plus là où la recherche les a trouvés : le texte a été corrigé depuis. La recherche de la relecture montre où ils se trouvent maintenant.'
 	},
+	/** An answer written from the passages a search by meaning found (#323): one named control
+	 * under the results, the model and what is sent, then the answer with its passages. */
+	meaningAnswer: {
+		open: 'Écrire une réponse à partir de ces passages',
+		openHint:
+			'Un modèle écrit quelques phrases à partir des passages trouvés, chacune reliée aux passages sur lesquels elle s’appuie. Rien n’est envoyé avant que vous appuyiez sur « Écrire la réponse ».',
+		title: 'Une réponse à partir des passages trouvés',
+		sentCloud: (provider: string, passages: number, documents: number, chars: string) =>
+			`Envoyé à ${provider} : votre question et ${passages === 1 ? 'le passage le plus proche' : `les ${passages} passages les plus proches`}, pris dans ${documents === 1 ? '1 document' : `${documents} documents`}, numérotés (${chars} caractères). Aucun titre ni nom de fichier n’est envoyé.`,
+		sentServer: (server: string, host: string, passages: number, chars: string) =>
+			`Envoyé au serveur « ${server} » à l’adresse ${host} : votre question et ${passages === 1 ? 'le passage le plus proche' : `les ${passages} passages les plus proches`}, numérotés (${chars} caractères). Aucun titre ni nom de fichier n’est envoyé.`,
+		sentOffline: (model: string) => `Écrite sur cet ordinateur par ${model} ; rien n’est envoyé.`,
+		costAbout: (usd: string) => `Environ ${usd}`,
+		costStored: 'Déjà demandé : la réponse gardée est montrée de nouveau, sans frais.',
+		costOffline: 'Sur cet ordinateur, sans frais.',
+		costUnknown: 'Ce modèle n’a pas de prix publié.',
+		noKey: (provider: string) => `Ajoutez d’abord une clé pour ${provider} dans Paramètres.`,
+		notInstalled: (model: string) => `Téléchargez d’abord ${model} dans Paramètres.`,
+		write: 'Écrire la réponse',
+		waiting: (model: string) => `En attente de ${model}…`,
+		stop: 'Ne plus attendre',
+		stopped:
+			'Vous n’attendez plus. Si la réponse arrive quand même, elle est gardée, et redemander ne coûtera rien.',
+		ready: 'La réponse est prête.',
+		close: 'Fermer',
+		heading: 'Réponse',
+		note: (passages: number) =>
+			`Écrite seulement à partir ${passages === 1 ? 'du passage' : `des ${passages} passages`} ci-dessous, pas de tous les documents du projet, ni de ce que le modèle sait par ailleurs. Kalamu a vérifié que chaque citation se trouve mot pour mot dans son passage.`,
+		notAnswered: 'Les passages trouvés ne répondent pas à cette question.',
+		notAnsweredHint:
+			'Cela ne veut pas dire que les documents n’en parlent jamais : essayez d’autres mots, une recherche par mots, ou « Lesquels parlent de ma question ? » dans les documents du projet pour faire lire chaque document.',
+		noneChecked: 'Aucune phrase de la réponse n’a pu être vérifiée dans les passages.',
+		unchecked: 'Phrases qui n’ont pas pu être vérifiées',
+		uncheckedNote:
+			'Le modèle les a écrites sans mots que l’on retrouve dans les passages. Elles ne font pas partie de la réponse : ne vous y fiez pas.',
+		leftOut: (n: number) =>
+			n === 1
+				? '1 citation est introuvable dans les passages et a été écartée.'
+				: `${n} citations sont introuvables dans les passages et ont été écartées.`,
+		passages: 'Passages envoyés',
+		passage: (n: number) => `Passage ${n}`,
+		openPassage: (n: number, place: string) => `Ouvrir le passage ${n}, ${place}, en relecture`,
+		openQuote: (n: number) => `Ouvrir ces mots du passage ${n} en relecture`,
+		cost: (usd: string) => `Coût : ${usd}`,
+		cached: 'Déjà demandé : montré de nouveau sans frais.',
+		copy: 'Copier la réponse',
+		copied: 'La réponse et ses passages sont copiés.',
+		copyQuestion: (question: string) => `Question : ${question}`,
+		copyPassages: 'Passages',
+		copyNote:
+			'Écrite par un modèle à partir de ces seuls passages ; Kalamu a vérifié que chaque citation se trouve dans son passage.'
+	},
 	meaning: {
 		/** The choice above the project's search between its two kinds. */
 		kind: 'Chercher par',
 		kinds: { words: 'Mots', meaning: 'Sens' },
-		lede: 'Les passages proches par le sens d’une question ou d’une description, même écrits avec d’autres mots ou dans une autre langue, dans le texte lu dans les documents tel que vous l’avez corrigé. Un modèle transforme chaque passage en nombres une fois, quand vous préparez le projet, et chaque question que vous tapez avec lui. Vous obtenez des passages à lire : ni réponse ni résumé.',
+		lede: 'Les passages proches par le sens d’une question ou d’une description, même écrits avec d’autres mots ou dans une autre langue, dans le texte lu dans les documents tel que vous l’avez corrigé. Un modèle transforme chaque passage en nombres une fois, quand vous préparez le projet, et chaque question que vous tapez avec lui. Vous obtenez des passages à lire ; une réponse n’en est écrite que si vous la demandez.',
 		query: 'Question ou description',
 		placeholder: 'Querelles sur qui dirige la prière du vendredi…',
 		go: 'Chercher',
@@ -3876,6 +3928,11 @@ export const fr: Messages = {
 			'Acceptez d’abord d’envoyer le texte de ce projet au fournisseur du modèle : rien n’a été envoyé.',
 		'meaning.running': 'Le texte du projet est déjà en cours de préparation.',
 		'meaning.empty_query': 'Tapez une question ou une description.',
+		'meaning.search_first': 'Relancez la recherche de cette question, puis demandez une réponse.',
+		'meaning.cannot_answer':
+			'Ce modèle ne peut pas écrire de réponse à partir d’un texte. Choisissez-en un autre.',
+		'spending.month_ceiling':
+			'Les dépenses de ce mois ont atteint le plafond fixé dans Paramètres › Dépenses. Rien n’a été envoyé.',
 		'search.too_short': 'Tapez un mot d’au moins deux lettres.',
 		'search.stopped': 'La recherche a été remplacée par une plus récente.',
 		'search.index':

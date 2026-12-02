@@ -712,11 +712,63 @@ export const en = {
 		moved:
 			'The words are no longer where the search found them: the text was corrected since. The search in the review shows where they are now.'
 	},
+	/** An answer written from the passages a search by meaning found (#323): one named control
+	 * under the results, the model and what is sent, then the answer with its passages. */
+	meaningAnswer: {
+		open: 'Write an answer from these passages',
+		openHint:
+			'A model writes a few sentences from the passages found, each one tied to the passages it rests on. Nothing is sent until you press “Write the answer”.',
+		title: 'An answer from the passages found',
+		sentCloud: (provider: string, passages: number, documents: number, chars: string) =>
+			`Sent to ${provider}: your question and the ${passages === 1 ? 'passage' : `${passages} passages`} closest to it, from ${documents === 1 ? '1 document' : `${documents} documents`}, numbered (${chars} characters). No title or file name is sent.`,
+		sentServer: (server: string, host: string, passages: number, chars: string) =>
+			`Sent to the server “${server}” at ${host}: your question and the ${passages === 1 ? 'passage' : `${passages} passages`} closest to it, numbered (${chars} characters). No title or file name is sent.`,
+		sentOffline: (model: string) => `Written on this computer by ${model}; nothing is sent.`,
+		costAbout: (usd: string) => `About ${usd}`,
+		costStored: 'Asked before: the answer kept is shown again, at no cost.',
+		costOffline: 'On this computer, at no cost.',
+		costUnknown: 'This model has no published price.',
+		noKey: (provider: string) => `Add a key for ${provider} in Settings first.`,
+		notInstalled: (model: string) => `Download ${model} in Settings first.`,
+		write: 'Write the answer',
+		waiting: (model: string) => `Waiting for ${model}…`,
+		stop: 'Stop waiting',
+		stopped:
+			'Stopped waiting. If the answer still comes, it is kept, and asking again costs nothing.',
+		ready: 'Answer ready.',
+		close: 'Close',
+		heading: 'Answer',
+		note: (passages: number) =>
+			`Written only from the ${passages === 1 ? 'passage' : `${passages} passages`} below, not from every document of the project, nor from what the model knows. Kalamu checked that each quotation stands word for word in its passage.`,
+		notAnswered: 'The passages found do not answer this question.',
+		notAnsweredHint:
+			'This does not mean the documents never speak of it: try other words, a search by words, or “Which of these speak of my question?” in the project’s documents to have every document read.',
+		noneChecked: 'No sentence of the answer could be checked against the passages.',
+		unchecked: 'Sentences that could not be checked',
+		uncheckedNote:
+			'The model wrote these without words that could be found in the passages. They are not part of the answer: do not rely on them.',
+		leftOut: (n: number) =>
+			n === 1
+				? '1 quotation could not be found in the passages and was left out.'
+				: `${n} quotations could not be found in the passages and were left out.`,
+		passages: 'Passages sent',
+		passage: (n: number) => `Passage ${n}`,
+		openPassage: (n: number, place: string) => `Open passage ${n}, ${place}, in the review`,
+		openQuote: (n: number) => `Open these words of passage ${n} in the review`,
+		cost: (usd: string) => `Cost: ${usd}`,
+		cached: 'Asked before: shown again at no cost.',
+		copy: 'Copy the answer',
+		copied: 'The answer and its passages are copied.',
+		copyQuestion: (question: string) => `Question: ${question}`,
+		copyPassages: 'Passages',
+		copyNote:
+			'Written by a model only from these passages, each quotation checked by Kalamu to stand in its passage.'
+	},
 	meaning: {
 		/** The choice above the project's search between its two kinds. */
 		kind: 'Search by',
 		kinds: { words: 'Words', meaning: 'Meaning' },
-		lede: 'Passages close in meaning to a question or a description, even when they use other words or another language, in the text read from the documents as you corrected it. A model turns each passage into numbers once, when you prepare the project, and each question you type with it. You get passages to read: no answer, no summary.',
+		lede: 'Passages close in meaning to a question or a description, even when they use other words or another language, in the text read from the documents as you corrected it. A model turns each passage into numbers once, when you prepare the project, and each question you type with it. You get passages to read; an answer is written from them only when you ask for one.',
 		query: 'Question or description',
 		placeholder: 'Quarrels over who leads the Friday prayer…',
 		go: 'Search',
@@ -3487,6 +3539,10 @@ export const en = {
 			'Agree first to send this project’s text to the model’s provider: nothing has been sent.',
 		'meaning.running': 'The project’s text is already being prepared.',
 		'meaning.empty_query': 'Type a question or a description.',
+		'meaning.search_first': 'Search for this question again, then ask for an answer.',
+		'meaning.cannot_answer': 'This model cannot write an answer from text. Choose another model.',
+		'spending.month_ceiling':
+			'This month’s spending has reached the ceiling set in Settings › Spending. Nothing has been sent.',
 		'search.too_short': 'Type a word of two letters at least.',
 		'search.stopped': 'The search was replaced by a newer one.',
 		'search.index':

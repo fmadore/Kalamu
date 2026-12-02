@@ -1,11 +1,12 @@
 <script lang="ts">
 	// A project's search by meaning: a question or a description, the documents closest to it
 	// listed by their best passage, each passage opening the review where it begins. The same
-	// filters as the search by words; what was compared said with every search. No answer, no
-	// summary. The set-up (model, consent, estimate, preparation) sits above it, folded away once
+	// filters as the search by words; what was compared said with every search. An answer from
+	// the passages listed only when asked for, under them (`MeaningAnswer`, #323). The set-up (model, consent, estimate, preparation) sits above it, folded away once
 	// the text is prepared. The question is embedded and compared in Rust.
 	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
+	import MeaningAnswer from './MeaningAnswer.svelte';
 	import MeaningSetup from './MeaningSetup.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { MeaningDocument } from '#lib/bindings/MeaningDocument.js';
@@ -41,6 +42,8 @@
 	let status = $state<MeaningStatus | null>(null);
 	let request = $state<MeaningRequest>(blankMeaningRequest());
 	let view = $state<MeaningView | null>(null);
+	/** The question the results listed were found for. */
+	let searched = $state('');
 	let error = $state<string | null>(null);
 	let busy = $state(false);
 	let showSetup = $state<boolean | null>(null);
@@ -72,6 +75,7 @@
 			const found = await api.meaningSearch(projectId, asked);
 			if (mine !== ticket) return;
 			view = found;
+			searched = asked.query;
 			alike = {};
 		} catch (e) {
 			if (mine === ticket) error = describeError(e, m);
@@ -239,6 +243,10 @@
 				<p class="hint muted">{m.meaning.similarityHint}</p>
 			{/if}
 		</div>
+
+		{#if view.documents.length > 0}
+			{#key view}<MeaningAnswer {projectId} query={searched} />{/key}
+		{/if}
 
 		<ol class="documents">
 			{#each view.documents as d (d.document_id)}
