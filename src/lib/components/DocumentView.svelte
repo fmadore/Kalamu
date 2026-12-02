@@ -4,6 +4,7 @@
 	// preferred; a newer run never takes its place.
 	import DescriptionFields from './DescriptionFields.svelte';
 	import Missing from './Missing.svelte';
+	import PseudonymisedCopy from './PseudonymisedCopy.svelte';
 	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
 	import TagInput from './TagInput.svelte';
@@ -360,6 +361,8 @@
 				</div>
 			{/each}
 		</section>
+
+		<PseudonymisedCopy {projectId} {documentId} />
 	</div>
 {/if}
 

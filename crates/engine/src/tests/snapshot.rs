@@ -201,7 +201,8 @@ async fn a_corrected_text_is_read_without_being_frozen() {
         "nothing frozen"
     );
     assert!(matches!(
-        f.engine.corrected_text(extraction.id, setup, SourceId::new()),
+        f.engine
+            .corrected_text(extraction.id, setup, SourceId::new()),
         Err(EngineError::Store(kalamu_core::StoreError::NotFound))
     ));
     // A scan has no words of its own to read.
