@@ -115,6 +115,8 @@ impl AnswerCheck for Passage {
                     key: kalamu_core::correction::TEXT.into(),
                     value: FieldValue::Text(text.clone()),
                     reason: None,
+                    inferred: None,
+                    context: None,
                 }];
                 output.text = text;
                 output.segments = lines;

@@ -167,16 +167,22 @@ fn answers(tone: &str, places: &[&str], summary: &str) -> Vec<FieldAnswer> {
             key: "summary".into(),
             value: FieldValue::Text(summary.into()),
             reason: None,
+            inferred: None,
+            context: None,
         },
         FieldAnswer {
             key: "tone".into(),
             value: FieldValue::Text(tone.into()),
             reason: Some("Because.".into()),
+            inferred: None,
+            context: None,
         },
         FieldAnswer {
             key: "places".into(),
             value: FieldValue::List(names(places)),
             reason: None,
+            inferred: None,
+            context: None,
         },
     ]
 }

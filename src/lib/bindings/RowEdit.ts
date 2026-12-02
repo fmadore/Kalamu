@@ -4,4 +4,4 @@
  * One change to a page's rows, as the review makes it: the page's answers as the researcher
  * left them, with this change, become its corrected answers.
  */
-export type RowEdit = { "kind": "cell", row: number, key: string, value: string, } | { "kind": "add", at: number, } | { "kind": "remove", row: number, };
+export type RowEdit = { "kind": "cell", row: number, key: string, value: string, } | { "kind": "add", at: number, } | { "kind": "remove", row: number, } | { "kind": "drop_inferred", row: number, key: string, } | { "kind": "continues", value: boolean, };

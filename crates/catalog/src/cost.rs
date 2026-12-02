@@ -245,12 +245,26 @@ impl Catalog {
         prompt_chars: usize,
         reasoning: Option<&str>,
     ) -> CostEstimate {
+        self.estimate_records_with(model, pages, prompt_chars, reasoning, (0, 0))
+    }
+
+    /// [`Catalog::estimate_records`] with `more` tokens sent and written for each page, in that
+    /// order: what reading each page with the page before adds (the entry sent and its framing,
+    /// the values completed).
+    pub fn estimate_records_with(
+        &self,
+        model: &ModelInfo,
+        pages: u32,
+        prompt_chars: usize,
+        reasoning: Option<&str>,
+        more: (u32, u32),
+    ) -> CostEstimate {
         let thinks = model.thinking_for(Task::Analysis, reasoning);
         let usd = page_by_page(
             model,
             pages,
-            prompt_chars,
-            RECORDS_OUTPUT_TOKENS_PER_PAGE + THINKING_TOKENS_PER_PAGE * thinks,
+            prompt_chars + more.0 as usize * CHARS_PER_TOKEN as usize,
+            RECORDS_OUTPUT_TOKENS_PER_PAGE + THINKING_TOKENS_PER_PAGE * thinks + f64::from(more.1),
         );
         with_economy(model, usd)
     }

@@ -502,6 +502,8 @@ fn corrections_are_kept_per_piece() -> Result<(), StoreError> {
         key: "places".into(),
         value: FieldValue::List(vec!["Bamako".into()]),
         reason: None,
+        inferred: None,
+        context: None,
     }]);
     store.put_correction(&correction)?;
     assert_eq!(store.corrections(job.id)?, vec![correction]);

@@ -261,6 +261,16 @@ and its files hold one row per entry, from the corrected rows.
   same value, a missing cell counting as empty and reasons not counting. So a row removed above
   marks none below it, a cell typed back as the model wrote it leaves its row the model's, and
   a removed row leaves no row to mark. The workbook has the same columns as the CSV.
+- **Read with the page before** (#54, the set-up's option `page_before`). The CSV and the
+  workbook add, before `corrected`, one `<column> (inferred)` column for each text column (the
+  value inferred beside the cell, which keeps what is written), `inferred_from` (for each value
+  inferred, `<column>: page <page>, “<words>”`, separated by semicolons) and `continues` (on a
+  page's first row, the page whose last entry it continues; empty otherwise). The JSON rows add
+  `inferred` (by column key: `value`, `from` as `page_before` or `this_page`, `page` and
+  `words`) and `continues` (the page), only where there are any. A stored page's group answer
+  keeps `context` (`before`: `first`, `read`, `no_entries`, `not_in_job`, `not_read` or
+  `cut_off`; `continues`; `left_out`, the values inferred whose words were found nowhere), and
+  each cell its `inferred`. A set-up read without it is written as before.
 - **Text formats** (`.txt`, `.md`, `.docx`) are not yet made for rows: each page shows only
   its rows' first column, joined with semicolons. Use the CSV or the JSON.
 

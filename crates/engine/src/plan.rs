@@ -140,6 +140,33 @@ impl Engine {
                     parts
                 });
             let in_parts = parts.is_some();
+            // Read with the page before: every page goes to the chain, in order, its key made
+            // when it is sent from what its page before gave ([`crate::page_before`]). Pages
+            // already recorded are left as they are until the chain reaches them.
+            if crate::page_before::chained(setup, source) {
+                for (index, piece) in pieces.iter().enumerate() {
+                    let index = index as u32;
+                    let state = match existing.get(&(setup.id, source.id, index)) {
+                        Some(s) => s.clone(),
+                        None => {
+                            let new = pending(job, setup, source, index, piece, None);
+                            rows.push(new.clone());
+                            new
+                        }
+                    };
+                    let (content, at) = source.cache_identity(piece);
+                    let key = CacheKey::compute(
+                        job.task,
+                        content,
+                        &at,
+                        setup,
+                        &job.settings.languages,
+                        &fixes,
+                    );
+                    work.push((setup.clone(), state, key));
+                }
+                continue;
+            }
             for (index, piece) in parts.as_deref().unwrap_or(pieces).iter().enumerate() {
                 let index = index as u32;
                 // The combining step's key depends on the pages' results: it is worked out

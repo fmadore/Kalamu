@@ -4,4 +4,4 @@
  * Why economy mode sends a set-up's work at once, at the usual price, although its provider has
  * a batch service.
  */
-export type AtOnce = "quotes" | "timed_lines";
+export type AtOnce = "quotes" | "timed_lines" | "page_before";

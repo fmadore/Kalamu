@@ -284,16 +284,22 @@ fn analysis() -> ExportDocument {
             key: "summary".into(),
             value: FieldValue::Text("Réunion de deux cents fidèles à la mosquée de Bamako.".into()),
             reason: None,
+            inferred: None,
+            context: None,
         },
         FieldAnswer {
             key: "places".into(),
             value: FieldValue::List(vec!["Bamako".into(), "Ségou".into()]),
             reason: None,
+            inferred: None,
+            context: None,
         },
         FieldAnswer {
             key: "tone".into(),
             value: FieldValue::Text("Neutral".into()),
             reason: Some("A factual report of the meeting.".into()),
+            inferred: None,
+            context: None,
         },
     ];
     let mut doc = document(
@@ -349,21 +355,29 @@ fn contents() -> ExportDocument {
                 key: "title".into(),
                 value: FieldValue::Text(title.into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
             FieldAnswer {
                 key: "pages".into(),
                 value: FieldValue::Text(pages.into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
             FieldAnswer {
                 key: "authors".into(),
                 value: FieldValue::List(authors.iter().map(|a| (*a).to_string()).collect()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
             FieldAnswer {
                 key: "summary".into(),
                 value: FieldValue::Text(summary.into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
         ]
     };
@@ -1189,6 +1203,8 @@ fn a_table_of_contents_items_are_listed_as_golden_files() {
         key: "authors".into(),
         value: FieldValue::List(vec!["La Rédaction".into(), "A. Diallo".into()]),
         reason: None,
+        inferred: None,
+        context: None,
     }];
     let fields = vec![
         Field {

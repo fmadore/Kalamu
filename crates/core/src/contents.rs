@@ -157,6 +157,8 @@ pub fn answers(entries: Vec<Vec<FieldAnswer>>) -> Vec<FieldAnswer> {
         key: ENTRIES.to_string(),
         value: FieldValue::Entries(entries),
         reason: None,
+        inferred: None,
+        context: None,
     }]
 }
 

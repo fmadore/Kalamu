@@ -11,6 +11,7 @@ use thiserror::Error;
 use ts_rs::TS;
 
 pub mod cited;
+pub use crate::records::context::{Inferred, PageContext};
 pub use cited::{CitedEntry, CitedValue, Claim, Evidence};
 
 /// The fields an analysis fills in for each document, in the order they are shown.
@@ -154,6 +155,30 @@ pub struct FieldAnswer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub reason: Option<String>,
+    /// A records cell's value completed from the page before or from another entry of the
+    /// page, with the words it was completed from ([`crate::records::context`]): kept beside
+    /// what is written, never in its place. Left out when there is none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub inferred: Option<Inferred>,
+    /// On a records page's rows read with the page before: what that page gave the reading,
+    /// and whether the first row continues its last entry. Left out otherwise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub context: Option<PageContext>,
+}
+
+impl FieldAnswer {
+    /// An answer with nothing beside it: no reason, no inferred value, no page context.
+    pub fn new(key: impl Into<String>, value: FieldValue) -> Self {
+        Self {
+            key: key.into(),
+            value,
+            reason: None,
+            inferred: None,
+            context: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -359,6 +384,8 @@ fn read_fields(fields: &[Field], answer: &Value) -> Result<Vec<FieldAnswer>, Str
             key: field.key.clone(),
             value,
             reason,
+            inferred: None,
+            context: None,
         });
     }
     Ok(out)

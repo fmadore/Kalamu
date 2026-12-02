@@ -266,6 +266,8 @@ fn result_columns_read_the_preferred_or_only_result_as_corrected() {
         key: key.into(),
         value,
         reason: None,
+        inferred: None,
+        context: None,
     };
     correct(
         &f,

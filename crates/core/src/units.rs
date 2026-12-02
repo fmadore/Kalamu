@@ -511,6 +511,8 @@ mod tests {
             key: key.into(),
             value: FieldValue::Text(value.into()),
             reason: None,
+            inferred: None,
+            context: None,
         };
         vec![
             text(TITLE, title),
