@@ -195,11 +195,7 @@ test('New job offers to read each page with the page before for records only', a
 	await main.getByRole('button', { name: /^Analyse texts/ }).click();
 	const box = main.getByRole('checkbox', { name: 'Read each page with the page before' });
 	await expect(box).toHaveCount(0);
-	const directory = 'Directory or list, one row per entry';
-	await main
-		.getByRole('combobox')
-		.filter({ has: page.getByRole('option', { name: directory }) })
-		.selectOption({ label: directory });
+	await main.getByRole('radio', { name: /^Directory or list, one row per entry/ }).check();
 	await expect(box).not.toBeChecked();
 	await expect(main.getByRole('heading', { name: 'Entries that run over a page' })).toBeVisible();
 	await box.check();
