@@ -114,6 +114,17 @@ describe('the models that get no discount in economy mode', () => {
 		expect(notBatchedOf(rows, catalog, fr)[0]).toContain('attend la réponse de celle d’avant');
 	});
 
+	it('says a model batched at its usual price gets no discount', () => {
+		const rows = [
+			priced('mistral', 'voxtral-mini-transcribe-3-0', 0.2),
+			priced('mistral', 'voxtral-mini-transcribe-3-0', 0.2)
+		];
+		expect(notBatchedOf(rows, catalog, en)).toEqual([
+			'Voxtral Mini Transcribe 3 goes to the provider’s batch service at its usual price: the provider states no discount for it. Results can still take up to a day.'
+		]);
+		expect(notBatchedOf(rows, catalog, fr)[0]).toContain('pas de remise');
+	});
+
 	it('does not name a model for the step after the others, nor twice', () => {
 		const rows = [
 			priced('gemini', 'gemini-4-hydrogen', 0.1),

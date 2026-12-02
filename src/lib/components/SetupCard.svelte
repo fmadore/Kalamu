@@ -206,7 +206,11 @@
 					bind:value={d.vocabulary}
 					placeholder={m.newJob.vocabulary.placeholder}
 					spellcheck="false"></textarea>
-				<span class="hint">{m.newJob.vocabulary.hint}</span>
+				<span class="hint">
+					{info?.provider === 'whisper'
+						? m.newJob.vocabulary.hint
+						: m.newJob.vocabulary.hintSent(providerNameOf(catalog, d.provider))}
+				</span>
 			</label>
 			{#if projectNames}
 				<div class="wide">

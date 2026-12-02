@@ -55,8 +55,22 @@ export function notBatchedOf(
 	];
 	const list = (names: string[]) =>
 		new Intl.ListFormat(m.locale.tag, { type: 'conjunction' }).format(names);
+	// Batched, but at the usual price: the catalogue's discount of 0 (Voxtral's recordings).
+	const undiscounted = [
+		...new Set(
+			rows
+				.filter((r) => !r.merge && r.estimate.economy_usd !== null)
+				.filter(
+					(r) =>
+						catalog.models.find((m) => m.provider === r.provider && m.id === r.model)?.pricing
+							.batch_discount === 0
+				)
+				.map((r) => modelNameOf(catalog, r.provider, r.model))
+		)
+	];
 	const sentences: [string[], (names: string) => string][] = [
 		[named(null), m.newJob.paceNotBatched],
+		[undiscounted, m.newJob.paceNoDiscount],
 		[named('quotes'), m.newJob.paceQuotes],
 		[named('timed_lines'), m.newJob.paceTimedLines],
 		[named('page_before'), m.pageBefore.pace]

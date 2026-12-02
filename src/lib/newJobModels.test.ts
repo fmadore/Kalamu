@@ -174,15 +174,28 @@ describe('new job form', () => {
 		const turbo = toRequest(catalog, 'audio_transcription', whisper('whisper-large-v3-turbo'));
 		expect(turbo.options.translate).toBeUndefined();
 		expect(turbo.options.vocabulary).toBe('Samory Touré\nOuagadougou');
-		// A cloud model is sent neither, so its answer and its key stay as they were.
+		// A model that takes neither is sent neither, so its answer and its key stay as they were.
 		const cloud = toRequest(catalog, 'audio_transcription', {
 			...whisper('x'),
 			...base,
+			provider: 'gemini',
+			model: 'gemini-3.5-transcribe',
 			vocabulary: 'Samory',
 			translate: true
 		});
 		expect(cloud.options).not.toHaveProperty('vocabulary');
 		expect(cloud.options).not.toHaveProperty('translate');
+		// Voxtral takes the names (as `context_bias`), but writes no English translation.
+		const voxtral = toRequest(catalog, 'audio_transcription', {
+			...whisper('x'),
+			...base,
+			provider: 'mistral',
+			model: 'voxtral-small-transcribe-3-0',
+			vocabulary: 'Samory',
+			translate: true
+		});
+		expect(voxtral.options.vocabulary).toBe('Samory');
+		expect(voxtral.options).not.toHaveProperty('translate');
 	});
 
 	it('offers a project dictionary’s most found names to spell', () => {

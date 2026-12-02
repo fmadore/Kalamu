@@ -1643,6 +1643,9 @@ export const en = {
 			title: 'Names and words to spell',
 			placeholder: 'Samory Touré\nBobo-Dioulasso\nmadrasa',
 			hint: 'People, places and terms as you write them, one a line. Whisper reads them before each part of the recording and spells them so when it hears them. The first sixty or so are used.',
+			/** For a cloud model (Voxtral): the names travel with the recording. */
+			hintSent: (provider: string) =>
+				`People, places and terms as you write them, one a line. They are sent to ${provider} with each part of the recording, and the model spells them so when it hears them. They share the room the recording leaves, so keep to the names that matter: the first 6,000 characters or so are used.`,
 			fromProject: 'Add the names in this project’s dictionary',
 			noProjectNames: 'This project’s dictionary has no names yet: they come from its analyses.'
 		},
@@ -1689,6 +1692,9 @@ export const en = {
 		},
 		paceNotBatched: (names: string) =>
 			`${names} has no batch service in Kalamu and still runs page by page, at its usual price.`,
+		/** A model whose provider batches its work but states no discount for it (Voxtral). */
+		paceNoDiscount: (names: string) =>
+			`${names} goes to the provider’s batch service at its usual price: the provider states no discount for it. Results can still take up to a day.`,
 		paceQuotes: (names: string) =>
 			`With ${names}, an analysis that quotes the text is sent at once, at the usual price, so that Kalamu can check each quotation against the text.`,
 		paceTimedLines: (names: string) =>

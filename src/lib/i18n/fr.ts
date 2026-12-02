@@ -2073,6 +2073,8 @@ export const fr: Messages = {
 			title: 'Noms et mots à orthographier',
 			placeholder: 'Samory Touré\nBobo-Dioulasso\nmadrasa',
 			hint: 'Personnes, lieux et termes tels que vous les écrivez, un par ligne. Whisper les lit avant chaque partie de l’enregistrement et les écrit ainsi quand il les entend. Les soixante premiers environ sont pris en compte.',
+			hintSent: (provider: string) =>
+				`Personnes, lieux et termes tels que vous les écrivez, un par ligne. Ils sont envoyés à ${provider} avec chaque partie de l’enregistrement, et le modèle les écrit ainsi quand il les entend. Ils partagent la place que laisse l’enregistrement : gardez les noms qui comptent ; les 6 000 premiers caractères environ sont pris en compte.`,
 			fromProject: 'Ajouter les noms du dictionnaire de ce projet',
 			noProjectNames:
 				'Le dictionnaire de ce projet n’a pas encore de noms : ils viennent de ses analyses.'
@@ -2118,6 +2120,8 @@ export const fr: Messages = {
 		},
 		paceNotBatched: (names: string) =>
 			`${names} n’a pas de service de traitement par lots dans Kalamu et s’exécute toujours page par page, à son prix habituel.`,
+		paceNoDiscount: (names: string) =>
+			`${names} passe par le service de traitement par lots du fournisseur à son prix habituel : le fournisseur n’annonce pas de remise pour lui. Les résultats peuvent tout de même prendre jusqu’à une journée.`,
 		paceQuotes: (names: string) =>
 			`Avec ${names}, une analyse qui cite le texte est envoyée tout de suite, au prix habituel, pour que Kalamu puisse retrouver chaque citation dans le texte.`,
 		paceTimedLines: (names: string) =>
