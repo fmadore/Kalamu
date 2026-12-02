@@ -29,6 +29,13 @@ returns the text with speakers and timestamps. In the cloud, or offline with Whi
 skips silence and music. In the review, the player follows the text: choose a line to hear it.
 Speakers can be given their real names once, for the whole recording.
 
+With Whisper and with Mistral's Voxtral, New job takes the people, places and terms to spell
+your way under **Names and words to spell**, one a line; **Add the names in this project’s
+dictionary** fills it from a project. Whisper reads them on your computer. Voxtral receives
+them at Mistral with each part of the recording (the first 6,000 characters or so), priced as
+before by the minute of recording. Left to detect the language, Voxtral now says which one it
+heard.
+
 **Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.
 Nothing is downloaded to your computer.
 

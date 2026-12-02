@@ -32,6 +32,13 @@ transcription se fait en ligne, ou hors ligne avec Whisper, qui saute les silenc
 musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter.
 Vous pouvez donner leur vrai nom aux locuteurs, une seule fois pour tout l’enregistrement.
 
+Avec Whisper et avec Voxtral, de Mistral, Nouveau traitement prend les personnes, lieux et
+termes à écrire à votre façon sous **Noms et mots à orthographier**, un par ligne ; **Ajouter
+les noms du dictionnaire de ce projet** le remplit depuis un projet. Whisper les lit sur votre
+ordinateur. Voxtral les reçoit chez Mistral avec chaque partie de l’enregistrement (les 6 000
+premiers caractères environ), facturé comme avant à la minute d’enregistrement. Quand il
+détecte la langue lui-même, Voxtral dit désormais laquelle il a entendue.
+
 **Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
 Gemini. Rien n’est téléchargé sur votre ordinateur.
 

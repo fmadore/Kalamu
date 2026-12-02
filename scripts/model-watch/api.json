@@ -154,7 +154,11 @@
 				"diarize",
 				"output_dimension",
 				"input_files",
-				"timeout_hours"
+				"timeout_hours",
+				"return_language",
+				"context_bias",
+				"prompt_cache_key",
+				"file_id"
 			],
 			"words": [
 				"OCR",

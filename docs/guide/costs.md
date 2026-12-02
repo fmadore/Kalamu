@@ -91,7 +91,11 @@ The record stays on your computer: it is never sent, nor written into a project 
   screening against a research question, or an interview analysis) and a transcript translated
   line by line with its times. The estimate counts them at the usual price, and under **Speed
   and price** New job says which models this applies to; when nothing in the job can go in a
-  batch, **Cheaper** is not offered.
+  batch, **Cheaper** is not offered. Recordings transcribed with Mistral's Voxtral go in a
+  batch too, but Mistral states no discount for audio: they cost their usual price, which
+  **Speed and price** says, and only the wait changes. Each recording is uploaded to your
+  Mistral account's storage for the batch, and deleted with the batch's other files once the
+  answers are saved.
 - **Offline models** cost nothing at all. See [Working offline](offline.md).
 
 ## Where your files go
