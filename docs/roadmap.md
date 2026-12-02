@@ -632,6 +632,18 @@ workflows) keeps its own order after them.
      unreadable job costing one job; a frozen text cut short written again from the store.
      To try in the packaged app: the question asked before the window opens, and the restart
      that opens a copy.
+   - **A copy in a second place** ([#304](https://github.com/fmadore/Kalamu/issues/304),
+     [decision](decisions/2026-12-02-safety-copies-second-place.md)), written on 2 December:
+     the newest daily copy also kept in a folder the researcher chooses, often one a cloud
+     service syncs, off until asked for and asked about first; one copy kept there, written
+     whole before it is named; none sent while a project is kept on this computer; a copy
+     opened from another folder, checked first, and never offered by itself after damage.
+     Tested on Windows and in Chromium; no real service has synced a copy. To try: OneDrive
+     in the installer and the Store package, iCloud Drive in the Mac App Store build after a
+     restart, a USB drive unplugged, a copy kept online only brought in, a conflict copy.
+     Left: the copy encrypted, a choice of what goes (a project file, the originals), more
+     than one copy there, a button to send one now, and a word at the moment a project is
+     first kept on this computer that a copy is already in the second place.
    - **A release gate** ([#276](https://github.com/fmadore/Kalamu/issues/276),
      [decision](decisions/2026-11-25-release-gate.md)), written: a final tag is refused
      without a `vX.Y.Z-rcN` candidate of its commit, or of an ancestor with only
