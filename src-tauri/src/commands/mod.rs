@@ -17,6 +17,7 @@ pub mod profiles;
 pub mod project_file;
 pub mod projects;
 pub mod pseudonyms;
+pub mod references;
 pub mod region_reading;
 pub mod review;
 pub mod sample;

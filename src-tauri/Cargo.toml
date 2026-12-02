@@ -38,6 +38,7 @@ kalamu-search.workspace = true
 # The diagnostics file: what it holds and its lines cut down (`commands/diagnostics.rs`).
 kalamu-diagnostics.workspace = true
 kalamu-providers.workspace = true
+kalamu-references.workspace = true
 # The data folder measured and moved (`storage.rs`, `commands/storage.rs`).
 kalamu-storage.workspace = true
 kalamu-store.workspace = true

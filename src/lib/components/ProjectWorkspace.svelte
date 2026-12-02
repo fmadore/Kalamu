@@ -16,6 +16,7 @@
 	import ProjectMap from './ProjectMap.svelte';
 	import ProjectSections from './ProjectSections.svelte';
 	import ProjectStart from './ProjectStart.svelte';
+	import ReferencesDialog from './ReferencesDialog.svelte';
 	import ReviewQueue from './ReviewQueue.svelte';
 	import SaveProjectDialog from './SaveProjectDialog.svelte';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
@@ -82,6 +83,8 @@
 	/** Add from a digital library (IIIF) is open. */
 	let fromLibrary = $state(false);
 	let exporting = $state(false);
+	/** Fill descriptions from Zotero (#217) is open. */
+	let referencing = $state(false);
 	let saving = $state(false);
 	let adding = $state(false);
 
@@ -268,6 +271,13 @@
 			<button class="btn ghost sm" onclick={() => (exporting = true)}>
 				<Icon name="download" size={14} />{m.projects.describe.export}
 			</button>
+			<button
+				class="btn ghost sm"
+				title={m.references.openHint}
+				onclick={() => (referencing = true)}
+			>
+				<Icon name="glossary" size={14} />{m.references.open}
+			</button>
 			<button class="btn ghost sm" onclick={() => (saving = true)}>
 				<Icon name="download" size={14} />{m.projectFile.save}
 			</button>
@@ -430,6 +440,10 @@
 		name={collection?.collection.name ?? project?.name ?? ''}
 		onclose={() => (exporting = false)}
 	/>
+{/if}
+
+{#if referencing}
+	<ReferencesDialog {projectId} onclose={() => (referencing = false)} onchange={load} />
 {/if}
 
 {#if saving}
