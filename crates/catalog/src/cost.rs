@@ -156,9 +156,12 @@ impl Catalog {
         let usd = match task {
             Task::TextExtraction => {
                 let pages = f64::from(work.pages);
+                // The largest call, a page of small print with the instructions, decides
+                // whether a model priced higher for long prompts charges more.
+                let largest = DENSE_INPUT_TOKENS_PER_PAGE + prompt_tokens;
                 if let Some(per_page) = p.per_page {
                     Some(pages * per_page)
-                } else if let (Some(input), Some(output)) = (p.input_per_mtok, p.output_per_mtok) {
+                } else if let Some((input, output)) = p.io(largest) {
                     // Pages of small print, as the prompt or their text layer says; the others
                     // ordinary, or a share of one for a region.
                     let dense = if work.dense {
@@ -191,32 +194,34 @@ impl Catalog {
             ),
             // Each page's text sent and written back corrected or translated, as JSON; a
             // translation runs a little longer than its source in most pairs of languages.
-            Task::TextCorrection | Task::Translation => match (p.input_per_mtok, p.output_per_mtok)
-            {
-                (Some(input), Some(output)) => {
-                    let pages = f64::from(work.pages.max(1));
-                    let tokens_in = pages * (TEXT_TOKENS_PER_PAGE + prompt_tokens);
-                    let longer = if task == Task::Translation { 1.25 } else { 1.1 };
-                    let tokens_out =
-                        pages * (TEXT_TOKENS_PER_PAGE * longer + THINKING_TOKENS_PER_PAGE * thinks);
-                    Some((tokens_in * input + tokens_out * output) / 1_000_000.0)
+            Task::TextCorrection | Task::Translation => {
+                match p.io(TEXT_TOKENS_PER_PAGE + prompt_tokens) {
+                    Some((input, output)) => {
+                        let pages = f64::from(work.pages.max(1));
+                        let tokens_in = pages * (TEXT_TOKENS_PER_PAGE + prompt_tokens);
+                        let longer = if task == Task::Translation { 1.25 } else { 1.1 };
+                        let tokens_out = pages
+                            * (TEXT_TOKENS_PER_PAGE * longer + THINKING_TOKENS_PER_PAGE * thinks);
+                        Some((tokens_in * input + tokens_out * output) / 1_000_000.0)
+                    }
+                    None => None,
                 }
-                _ => None,
-            },
+            }
             // An analysis reads each document once, its pages as pictures and its text as
             // text, with the instructions, and writes a short answer for each; a records
             // analysis, which reads page by page, is priced by `estimate_records`.
-            Task::Analysis => match (p.input_per_mtok, p.output_per_mtok) {
-                (Some(input), Some(output)) => {
-                    let documents = f64::from(work.documents.max(1));
-                    let tokens_in = f64::from(work.pages) * INPUT_TOKENS_PER_PAGE
-                        + work.text_chars as f64 / CHARS_PER_TOKEN as f64
-                        + documents * prompt_tokens;
+            // A document of average length decides whether a model priced higher for long
+            // prompts charges more.
+            Task::Analysis => {
+                let documents = f64::from(work.documents.max(1));
+                let tokens_in = f64::from(work.pages) * INPUT_TOKENS_PER_PAGE
+                    + work.text_chars as f64 / CHARS_PER_TOKEN as f64
+                    + documents * prompt_tokens;
+                p.io(tokens_in / documents).map(|(input, output)| {
                     let tokens_out = documents * analysis_output(work.cited_entries, thinks);
-                    Some((tokens_in * input + tokens_out * output) / 1_000_000.0)
-                }
-                _ => None,
-            },
+                    (tokens_in * input + tokens_out * output) / 1_000_000.0
+                })
+            }
             Task::AudioTranscription => {
                 let minutes = work.audio_minutes;
                 if let Some(per_minute) = p.per_minute {
@@ -278,18 +283,15 @@ impl Catalog {
         prompt_chars: usize,
     ) -> CostEstimate {
         let p = &model.pricing;
-        let usd = match (p.input_per_mtok, p.output_per_mtok) {
-            (Some(input), Some(output)) => {
-                let pages = f64::from(pages.max(1));
-                let tokens_in = pages * CONTENTS_OUTPUT_TOKENS_PER_PAGE
-                    + prompt_chars as f64 / CHARS_PER_TOKEN as f64;
-                // The model's thinking, once, at the level suggested for a table of contents.
-                let tokens_out = pages * MERGE_OUTPUT_TOKENS_PER_PAGE
-                    + ANALYSIS_THINKING_TOKENS * model.thinking_for(Task::Contents, None);
-                Some((tokens_in * input + tokens_out * output) / 1_000_000.0)
-            }
-            _ => None,
-        };
+        let pages = f64::from(pages.max(1));
+        let tokens_in =
+            pages * CONTENTS_OUTPUT_TOKENS_PER_PAGE + prompt_chars as f64 / CHARS_PER_TOKEN as f64;
+        let usd = p.io(tokens_in).map(|(input, output)| {
+            // The model's thinking, once, at the level suggested for a table of contents.
+            let tokens_out = pages * MERGE_OUTPUT_TOKENS_PER_PAGE
+                + ANALYSIS_THINKING_TOKENS * model.thinking_for(Task::Contents, None);
+            (tokens_in * input + tokens_out * output) / 1_000_000.0
+        });
         CostEstimate {
             usd,
             economy_usd: None,
@@ -311,17 +313,14 @@ impl Catalog {
         cited_entries: u32,
     ) -> CostEstimate {
         let p = &model.pricing;
-        let usd = match (p.input_per_mtok, p.output_per_mtok) {
-            (Some(input), Some(output)) => {
-                let parts = f64::from(parts.max(1));
-                let tokens_in =
-                    (chars as f64 + parts * prompt_chars as f64) / CHARS_PER_TOKEN as f64;
-                let tokens_out = parts
-                    * analysis_output(cited_entries, model.thinking_for(Task::Analysis, reasoning));
-                Some((tokens_in * input + tokens_out * output) / 1_000_000.0)
-            }
-            _ => None,
-        };
+        let parts = f64::from(parts.max(1));
+        let tokens_in = (chars as f64 + parts * prompt_chars as f64) / CHARS_PER_TOKEN as f64;
+        // Each part a request of its own, priced as one of average length.
+        let usd = p.io(tokens_in / parts).map(|(input, output)| {
+            let tokens_out = parts
+                * analysis_output(cited_entries, model.thinking_for(Task::Analysis, reasoning));
+            (tokens_in * input + tokens_out * output) / 1_000_000.0
+        });
         CostEstimate {
             usd,
             economy_usd: None,
@@ -340,25 +339,38 @@ impl Catalog {
         cited_entries: u32,
     ) -> CostEstimate {
         let p = &model.pricing;
-        let usd = match (p.input_per_mtok, p.output_per_mtok) {
-            (Some(input), Some(output)) => {
-                let tokens_in = f64::from(parts.max(1)) * analysis_output(cited_entries, 0.0)
-                    + prompt_chars as f64 / CHARS_PER_TOKEN as f64;
-                let tokens_out =
-                    analysis_output(cited_entries, model.thinking_for(Task::Analysis, reasoning));
-                Some((tokens_in * input + tokens_out * output) / 1_000_000.0)
-            }
-            _ => None,
-        };
+        let tokens_in = f64::from(parts.max(1)) * analysis_output(cited_entries, 0.0)
+            + prompt_chars as f64 / CHARS_PER_TOKEN as f64;
+        let usd = p.io(tokens_in).map(|(input, output)| {
+            let tokens_out =
+                analysis_output(cited_entries, model.thinking_for(Task::Analysis, reasoning));
+            (tokens_in * input + tokens_out * output) / 1_000_000.0
+        });
         CostEstimate {
             usd,
             economy_usd: None,
         }
     }
 
-    /// Cost of a finished call from its reported usage: cached input at its own price, and the
-    /// batch discount on everything when the call went through a batch, as providers bill it.
+    /// Cost of a finished call from its reported usage: cached input at its own price, a long
+    /// prompt at the long prompt's prices where the model has them, and the batch discount on
+    /// everything when the call went through a batch, as providers bill it. A call the
+    /// provider ran on several models ([`kalamu_core::Usage::attempts`]) costs each attempt at
+    /// the prices of the model that ran it, or at `model`'s when the catalogue lacks that one.
     pub fn actual_cost(&self, model: &ModelInfo, usage: &kalamu_core::Usage) -> Option<f64> {
+        if !usage.attempts.is_empty() {
+            let mut usd = 0.0;
+            for attempt in &usage.attempts {
+                let ran = self.model(&model.provider, &attempt.model).unwrap_or(model);
+                let one = kalamu_core::Usage {
+                    batch: usage.batch,
+                    attempts: Vec::new(),
+                    ..attempt.usage.clone()
+                };
+                usd += self.actual_cost(ran, &one)?;
+            }
+            return Some(usd);
+        }
         let p = &model.pricing;
         let factor = p.batch_factor(usage.batch);
         if let Some(per_minute) = p.per_minute
@@ -371,14 +383,16 @@ impl Catalog {
         {
             return Some(f64::from(usage.pages) * per_page * factor);
         }
-        let (input, output) = (p.input_per_mtok?, p.output_per_mtok?);
+        let r = p.rates(usage.input_tokens as f64)?;
         let cached = usage.cached_input_tokens.min(usage.input_tokens);
         let written = usage.cache_write_tokens.min(usage.input_tokens - cached);
+        let hour = usage.cache_write_hour_tokens.min(written);
         let plain = usage.input_tokens - cached - written;
-        let tokens = plain as f64 * input
-            + cached as f64 * p.cached_input_per_mtok.unwrap_or(input)
-            + written as f64 * p.cache_write_per_mtok.unwrap_or(input)
-            + usage.output_tokens as f64 * output;
+        let tokens = plain as f64 * r.input
+            + cached as f64 * r.cached
+            + (written - hour) as f64 * r.cache_write
+            + hour as f64 * r.cache_write_hour
+            + usage.output_tokens as f64 * r.output;
         Some(tokens / 1_000_000.0 * factor)
     }
 }
@@ -402,10 +416,9 @@ fn page_by_page(
     prompt_chars: usize,
     output_per_page: f64,
 ) -> Option<f64> {
-    let p = &model.pricing;
-    let (input, output) = (p.input_per_mtok?, p.output_per_mtok?);
-    let pages = f64::from(pages.max(1));
     let prompt_tokens = prompt_chars as f64 / CHARS_PER_TOKEN as f64;
+    let (input, output) = model.pricing.io(INPUT_TOKENS_PER_PAGE + prompt_tokens)?;
+    let pages = f64::from(pages.max(1));
     let tokens_in = pages * (INPUT_TOKENS_PER_PAGE + prompt_tokens);
     let tokens_out = pages * output_per_page;
     Some((tokens_in * input + tokens_out * output) / 1_000_000.0)

@@ -189,9 +189,84 @@ pub struct Pricing {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub batch_discount: Option<f64>,
+    /// Input written to the prompt cache to be kept an hour rather than five minutes, as
+    /// Claude's batches write it; `cache_write_per_mtok` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cache_write_hour_per_mtok: Option<f64>,
+    /// Higher prices for a request whose prompt is longer than a threshold, where the provider
+    /// charges more for one (Claude Haiku 5.5 above 100,000 tokens): the whole request, its
+    /// answer included, is then priced at these.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub long_prompt: Option<LongPrompt>,
+}
+
+/// A model's prices for a request whose prompt is longer than `above_input_tokens`
+/// ([`Pricing::long_prompt`]). A cache price absent is the normal input price's equivalent: the
+/// long input price.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LongPrompt {
+    /// The prompt's tokens (cached ones included) past which these prices apply.
+    #[ts(type = "number")]
+    pub above_input_tokens: u64,
+    pub input_per_mtok: f64,
+    pub output_per_mtok: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cached_input_per_mtok: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cache_write_per_mtok: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cache_write_hour_per_mtok: Option<f64>,
+}
+
+/// The prices one request is billed at, the long prompt's where it applies.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Rates {
+    pub input: f64,
+    pub output: f64,
+    pub cached: f64,
+    pub cache_write: f64,
+    pub cache_write_hour: f64,
 }
 
 impl Pricing {
+    /// The prices of a request whose prompt is `input_tokens` long, cached tokens included:
+    /// the long prompt's past its threshold. `None` for a model not priced by the token.
+    pub(crate) fn rates(&self, input_tokens: f64) -> Option<Rates> {
+        if let Some(long) = &self.long_prompt
+            && input_tokens > long.above_input_tokens as f64
+        {
+            let write = long.cache_write_per_mtok.unwrap_or(long.input_per_mtok);
+            return Some(Rates {
+                input: long.input_per_mtok,
+                output: long.output_per_mtok,
+                cached: long.cached_input_per_mtok.unwrap_or(long.input_per_mtok),
+                cache_write: write,
+                cache_write_hour: long.cache_write_hour_per_mtok.unwrap_or(write),
+            });
+        }
+        let (input, output) = (self.input_per_mtok?, self.output_per_mtok?);
+        let write = self.cache_write_per_mtok.unwrap_or(input);
+        Some(Rates {
+            input,
+            output,
+            cached: self.cached_input_per_mtok.unwrap_or(input),
+            cache_write: write,
+            cache_write_hour: self.cache_write_hour_per_mtok.unwrap_or(write),
+        })
+    }
+
+    /// The input and output prices of a request reading `input_tokens` tokens, as an estimate
+    /// prices one.
+    pub(crate) fn io(&self, input_tokens: f64) -> Option<(f64, f64)> {
+        self.rates(input_tokens).map(|r| (r.input, r.output))
+    }
+
     /// What is left to pay after the batch discount, in economy mode.
     fn batch_factor(&self, batch: bool) -> f64 {
         match self.batch_discount {
