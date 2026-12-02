@@ -28,6 +28,7 @@ mod parts;
 mod plan;
 pub mod pointer;
 mod report;
+pub mod second_place;
 mod walk;
 
 #[cfg(test)]
