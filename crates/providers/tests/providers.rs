@@ -647,6 +647,80 @@ async fn voxtral_returns_segments_with_speakers_and_language() {
         Some("fr")
     );
     assert!((out.usage.audio_seconds - 61.5).abs() < 1e-9);
+
+    // Without a language chosen, Voxtral is asked to say the one it detected (its `language`
+    // is otherwise null), with segments and speakers.
+    let received = server.received_requests().await.unwrap_or_default();
+    let form = String::from_utf8_lossy(&received[0].body).to_string();
+    for (name, value) in [
+        ("return_language", "true"),
+        ("timestamp_granularities", "segment"),
+        ("diarize", "true"),
+    ] {
+        assert!(
+            form.contains(&format!("name=\"{name}\"\r\n\r\n{value}\r\n")),
+            "{name}"
+        );
+    }
+    assert!(!form.contains("name=\"language\""));
+    assert!(!form.contains("name=\"context_bias\""));
+}
+
+/// Voxtral 3 takes a language with timestamps and speakers, and the names and words to spell as
+/// one `context_bias` field each; a language without a two-letter code is left to detection.
+#[tokio::test]
+async fn voxtral_is_told_the_language_and_the_names_with_timestamps() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("voxtral.json")))
+        .mount(&server)
+        .await;
+    let mistral = Mistral::with_base_url(client(), &server.uri());
+    let opts = SetupOptions {
+        diarize: true,
+        timestamps: true,
+        vocabulary: Some("Samory Touré\nBobo-Dioulasso, madrasa".into()),
+        ..SetupOptions::default()
+    };
+    let input = audio();
+    for code in ["fr", "mos"] {
+        let langs = LanguageChoice::Explicit(vec![LanguageCode::new(code)]);
+        let request = request(
+            Task::AudioTranscription,
+            "voxtral-mini-transcribe-3-0",
+            &input,
+            &langs,
+            &opts,
+        );
+        let settings: Vec<String> = mistral
+            .sent_settings(&request, false)
+            .iter()
+            .map(|s| s.name.clone())
+            .collect();
+        assert_eq!(
+            settings.contains(&"return_language".to_string()),
+            code == "mos",
+            "{settings:?}"
+        );
+        assert!(mistral.process(&ApiKey::new("k"), request).await.is_ok());
+    }
+    let received = server.received_requests().await.unwrap_or_default();
+    let forms: Vec<String> = received
+        .iter()
+        .map(|r| String::from_utf8_lossy(&r.body).to_string())
+        .collect();
+    let field = |name: &str, value: &str| format!("name=\"{name}\"\r\n\r\n{value}\r\n");
+    assert!(forms[0].contains(&field("language", "fr")));
+    assert!(forms[0].contains(&field("timestamp_granularities", "segment")));
+    assert!(forms[0].contains(&field("diarize", "true")));
+    assert!(!forms[0].contains("name=\"return_language\""));
+    for term in ["Samory Touré", "Bobo-Dioulasso", "madrasa"] {
+        assert!(forms[0].contains(&field("context_bias", term)), "{term}");
+    }
+    // Mooré has no two-letter code, which Voxtral refuses: it is detected, and said.
+    assert!(!forms[1].contains("name=\"language\""));
+    assert!(forms[1].contains(&field("return_language", "true")));
 }
 
 #[tokio::test]
@@ -819,6 +893,12 @@ async fn hosted_models_through_mistral_run_at_low_effort_and_read_the_text_chunk
             FieldValue::List(vec!["Bamako".into(), "mosquée".into()])
         );
         assert_eq!(out.model_version.as_deref(), Some(model));
+        // A stable cache key for the shared system prompt, which says nothing of it.
+        let received = server.received_requests().await.unwrap_or_default();
+        let sent: serde_json::Value = serde_json::from_slice(&received[0].body).unwrap_or_default();
+        let key = sent["prompt_cache_key"].as_str().unwrap_or_default();
+        assert!(key.starts_with("kalamu-") && key.len() == 39, "{key}");
+        assert!(!key.contains("Transcribe"));
     }
 }
 

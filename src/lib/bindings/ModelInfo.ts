@@ -64,7 +64,8 @@ two_letter_codes: boolean,
  */
 layout: boolean, 
 /**
- * Takes a list of names and words to spell as written (Whisper's initial prompt).
+ * Takes a list of names and words to spell as written (Whisper's initial prompt, Voxtral's
+ * `context_bias`).
  */
 vocabulary: boolean, 
 /**

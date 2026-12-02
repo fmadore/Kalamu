@@ -1342,7 +1342,8 @@
         "audio/webm"
       ],
       "languages": "any",
-      "language_hints": "one_without_timestamps",
+      "language_hints": "one",
+      "two_letter_codes": true,
       "status": "preview",
       "tier": "balanced",
       "recommended_for": [
@@ -1352,11 +1353,13 @@
         "audio_transcription"
       ],
       "accepts_prompt": false,
+      "vocabulary": true,
       "pricing": {
-        "per_minute": 0.004
+        "per_minute": 0.004,
+        "batch_discount": 0.0
       },
       "limits": {
-        "max_audio_minutes": 180
+        "max_audio_minutes": 20
       },
       "translations": {
         "fr": {
@@ -1383,17 +1386,20 @@
         "audio/webm"
       ],
       "languages": "any",
-      "language_hints": "one_without_timestamps",
+      "language_hints": "one",
+      "two_letter_codes": true,
       "status": "preview",
       "tier": "light",
       "recommended_for": [],
       "provider_default_for": [],
       "accepts_prompt": false,
+      "vocabulary": true,
       "pricing": {
-        "per_minute": 0.0035
+        "per_minute": 0.0035,
+        "batch_discount": 0.0
       },
       "limits": {
-        "max_audio_minutes": 180
+        "max_audio_minutes": 20
       },
       "translations": {
         "fr": {
@@ -1561,6 +1567,7 @@
       "pricing": {
         "input_per_mtok": 1.4,
         "output_per_mtok": 4.4,
+        "cached_input_per_mtok": 0.14,
         "batch_discount": 0.5
       },
       "limits": {

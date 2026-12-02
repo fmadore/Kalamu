@@ -7,7 +7,7 @@ use kalamu_core::{
     Provider, ProviderError, SetupOptions, StopSignal, Task, Tuning,
 };
 use kalamu_providers::{Anthropic, Gemini, Mistral, OpenAi, client};
-use wiremock::matchers::{body_partial_json, header, method, path};
+use wiremock::matchers::{body_partial_json, body_string_contains, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 fn fixture(name: &str) -> serde_json::Value {
@@ -993,6 +993,230 @@ async fn gemini_uploads_a_large_batch_as_a_file_and_reads_the_answers_file() {
         received
             .iter()
             .all(|r| r.url.path() != "/files" && r.url.path() != "/batches"),
+        "{received:?}"
+    );
+}
+
+/// A piece of an interview, as the engine cuts a recording.
+fn recording(index: u32) -> PreparedInput {
+    PreparedInput {
+        piece: PieceRef::Segment {
+            index,
+            start_ms: u64::from(index) * 60_000,
+            end_ms: u64::from(index + 1) * 60_000,
+        },
+        mime: "audio/mpeg".into(),
+        bytes: vec![index as u8; 64],
+        file_name: format!("entretien-{index}.mp3"),
+    }
+}
+
+fn transcriptions<'a>(
+    pieces: &'a [PreparedInput],
+    languages: &'a LanguageChoice,
+    options: &'a SetupOptions,
+) -> Vec<(String, ProcessRequest<'a>)> {
+    pieces
+        .iter()
+        .enumerate()
+        .map(|(i, input)| {
+            (
+                format!("p{i}"),
+                ProcessRequest {
+                    task: Task::AudioTranscription,
+                    model: "voxtral-mini-transcribe-3-0",
+                    prompt: "",
+                    user_prompt: "",
+                    input,
+                    languages,
+                    options,
+                    tuning: &TUNING,
+                    analysis: None,
+                    stop: &STOP,
+                },
+            )
+        })
+        .collect()
+}
+
+/// Mounts `/files` answering an upload for `purpose` with each of `ids` in turn.
+async fn uploads(server: &MockServer, purpose: &str, ids: &[&str]) {
+    for (i, id) in ids.iter().enumerate() {
+        Mock::given(method("POST"))
+            .and(path("/files"))
+            .and(body_string_contains(format!(
+                "name=\"purpose\"\r\n\r\n{purpose}\r\n"
+            )))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "id": id, "object": "file", "bytes": 64, "purpose": purpose })))
+            .up_to_n_times(1)
+            .with_priority(i as u8 + 1)
+            .mount(server)
+            .await;
+    }
+}
+
+/// Recordings go in a Mistral batch too: each uploaded for transcription first, its request
+/// naming it by `file_id` with the fields a request sent at once carries, the job on the
+/// transcriptions endpoint; its answers are read as transcriptions, and once it has settled the
+/// recordings are named for deleting with the job's own files.
+#[tokio::test]
+async fn mistral_batches_recordings_uploaded_one_by_one() {
+    let server = MockServer::start().await;
+    uploads(&server, "audio", &["rec-0", "rec-1"]).await;
+    uploads(&server, "batch", &["file-in"]).await;
+    Mock::given(method("POST"))
+        .and(path("/batch/jobs"))
+        .and(body_partial_json(serde_json::json!({
+            "input_files": ["file-in"], "endpoint": "/v1/audio/transcriptions",
+            "model": "voxtral-mini-transcribe-3-0", "timeout_hours": 24 })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "job_audio", "status": "QUEUED", "input_files": ["file-in"],
+            "endpoint": "/v1/audio/transcriptions", "total_requests": 2 })))
+        .mount(&server)
+        .await;
+    let key = ApiKey::new("k");
+    let pieces = [recording(0), recording(1)];
+    let langs = LanguageChoice::Explicit(vec![kalamu_core::LanguageCode::new("fr")]);
+    let opts = SetupOptions {
+        diarize: true,
+        vocabulary: Some("Samory Touré".into()),
+        ..SetupOptions::default()
+    };
+    let mistral = Mistral::with_base_url(client(), &server.uri());
+    assert!(mistral.batches(Task::AudioTranscription, "voxtral-mini-transcribe-3-0"));
+    let sent = mistral
+        .submit_batch(&key, &transcriptions(&pieces, &langs, &opts))
+        .await;
+    assert_eq!(sent.as_deref(), Ok("job_audio"));
+
+    let received = server.received_requests().await.unwrap_or_default();
+    assert_eq!(received.len(), 4, "{received:?}");
+    let recording_sent = String::from_utf8_lossy(&received[0].body).to_string();
+    assert!(recording_sent.contains("filename=\"entretien-0.mp3\""));
+    assert!(recording_sent.contains("Content-Type: audio/mpeg"));
+    let lines = uploaded_lines(&received[2].body);
+    assert_eq!(lines.len(), 2);
+    for (i, line) in lines.iter().enumerate() {
+        assert_eq!(line["custom_id"], format!("p{i}"));
+        assert_eq!(
+            line["body"],
+            serde_json::json!({
+                "model": "voxtral-mini-transcribe-3-0",
+                "file_id": format!("rec-{i}"),
+                "language": "fr",
+                "timestamp_granularities": ["segment"],
+                "diarize": true,
+                "context_bias": ["Samory Touré"],
+            })
+        );
+    }
+
+    // The answers, read as transcriptions.
+    Mock::given(method("GET"))
+        .and(path("/batch/jobs/job_audio"))
+        .and(wiremock::matchers::query_param("inline", "true"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "job_audio", "status": "SUCCESS", "endpoint": "/v1/audio/transcriptions",
+            "outputs": [
+                { "custom_id": "p1", "response": { "status_code": 200, "body": {
+                    "model": "voxtral-mini-transcribe-3-0", "text": " Merci.", "language": null,
+                    "segments": [{ "start": 0.4, "end": 1.0, "text": " Merci.",
+                        "speaker_id": "speaker_2" }],
+                    "usage": { "prompt_audio_seconds": 60 } } } },
+                { "custom_id": "p0", "response": { "status_code": 422, "body": {
+                    "message": "Invalid language alpha2 code" } } },
+            ] })))
+        .mount(&server)
+        .await;
+    let ids = ["p0".to_string(), "p1".to_string()];
+    let ctx = BatchContext {
+        task: Task::AudioTranscription,
+        model: "voxtral-mini-transcribe-3-0",
+        analysis: None,
+    };
+    let Ok(BatchProgress::Ended(mut answers)) =
+        mistral.poll_batch(&key, "job_audio", ctx, &ids).await
+    else {
+        panic!("the batch did not end");
+    };
+    answers.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(
+        answers[0].1,
+        Err(ProviderError::InvalidRequest(
+            "Invalid language alpha2 code".into()
+        ))
+    );
+    let out = answers[1].1.as_ref().ok();
+    assert_eq!(out.map(|o| o.segments.len()), Some(1));
+    assert_eq!(
+        out.and_then(|o| o.segments[0].speaker.as_deref()),
+        Some("Speaker 2")
+    );
+    assert_eq!(out.map(|o| o.usage.audio_seconds), Some(60.0));
+
+    // Settled: its files, and the recordings its requests' file names.
+    Mock::given(method("GET"))
+        .and(path("/batch/jobs/job_audio"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "job_audio", "status": "SUCCESS", "endpoint": "/v1/audio/transcriptions",
+            "input_files": ["file-in"], "output_file": "file-out", "error_file": null })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/files/file-in/content"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(jsonl(&lines)))
+        .mount(&server)
+        .await;
+    assert_eq!(
+        mistral.batch_files(&key, "job_audio").await,
+        Ok(Some(vec![
+            "file-in".into(),
+            "file-out".into(),
+            "rec-0".into(),
+            "rec-1".into()
+        ]))
+    );
+}
+
+/// A recording uploaded for a batch that is never made is deleted at once, like the requests'
+/// file: no job will name it.
+#[tokio::test]
+async fn mistral_deletes_the_recordings_when_the_job_is_not_made() {
+    let server = MockServer::start().await;
+    uploads(&server, "audio", &["rec-0"]).await;
+    // The second recording is refused.
+    Mock::given(method("POST"))
+        .and(path("/files"))
+        .respond_with(ResponseTemplate::new(413).set_body_json(serde_json::json!({
+            "message": "File too large" })))
+        .with_priority(10)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path("/files/rec-0"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "rec-0", "object": "file", "deleted": true })))
+        .mount(&server)
+        .await;
+    let pieces = [recording(0), recording(1)];
+    let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
+    let sent = Mistral::with_base_url(client(), &server.uri())
+        .submit_batch(&ApiKey::new("k"), &transcriptions(&pieces, &langs, &opts))
+        .await;
+    assert!(
+        matches!(sent, Err(ProviderError::InvalidRequest(_))),
+        "{sent:?}"
+    );
+    let received = server.received_requests().await.unwrap_or_default();
+    assert!(
+        received
+            .iter()
+            .any(|r| r.method.as_str() == "DELETE" && r.url.path() == "/files/rec-0"),
+        "{received:?}"
+    );
+    assert!(
+        received.iter().all(|r| r.url.path() != "/batch/jobs"),
         "{received:?}"
     );
 }

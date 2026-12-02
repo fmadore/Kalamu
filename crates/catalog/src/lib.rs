@@ -164,7 +164,8 @@ pub enum LanguageHints {
     Several,
     /// A single language (Whisper, OpenAI's diarizing model).
     One,
-    /// A single language, and none when speakers or timestamps are asked for (Voxtral).
+    /// A single language, and none when speakers or timestamps are asked for (Voxtral 2; no
+    /// model of the bundled catalogue since Voxtral 3, which takes both).
     OneWithoutTimestamps,
 }
 
@@ -343,7 +344,8 @@ pub struct ModelInfo {
     /// Reports where text sits on the page, which a searchable PDF and ALTO need.
     #[serde(default)]
     pub layout: bool,
-    /// Takes a list of names and words to spell as written (Whisper's initial prompt).
+    /// Takes a list of names and words to spell as written (Whisper's initial prompt, Voxtral's
+    /// `context_bias`).
     #[serde(default)]
     pub vocabulary: bool,
     /// Can write the speech in English instead of the language spoken (Whisper, except Turbo,
