@@ -6,15 +6,19 @@ steps that never share a job:
     # With the keys (KALAMU_<PROVIDER>_API_KEY) and nothing else: the providers' free list calls.
     python3 scripts/model-watch/watch.py fetch-lists --out lists
 
-    # Without a key: OpenRouter's and LiteLLM's public price lists.
+    # Without a key: OpenRouter's and LiteLLM's public price lists, and the providers' release
+    # notes (notes.py, api.json).
     python3 scripts/model-watch/watch.py fetch-prices --out prices
+    python3 scripts/model-watch/watch.py fetch-notes --out notes
 
     # Without a key or the network: the comparison and the report.
-    python3 scripts/model-watch/watch.py report --lists lists --prices prices --out report
+    python3 scripts/model-watch/watch.py report --lists lists --prices prices --notes notes \
+        --out report
 
 Python 3 standard library only. A key goes into a request's headers, never its address, and
 never into anything printed or written: errors are reduced to a status or a reason, with every
-key the program holds taken out. The program never changes the catalogue.
+key the program holds taken out. The program never changes the catalogue, and the release
+notes' requests carry no key.
 
 Tests: python3 -m unittest discover -s scripts/model-watch
 """
@@ -34,6 +38,7 @@ import urllib.request
 from pathlib import Path
 
 import analysis
+import notes
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -78,7 +83,7 @@ def redact(text: str, secrets: list[str]) -> str:
     return text
 
 
-def http_get_json(url: str, headers: dict[str, str]) -> dict:
+def http_get_bytes(url: str, headers: dict[str, str]) -> bytes:
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **headers})
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT) as answer:
@@ -90,6 +95,11 @@ def http_get_json(url: str, headers: dict[str, str]) -> dict:
         raise FetchError(f"network: {type(reason).__name__}") from None
     if len(body) > MAX_BYTES:
         raise FetchError("answer larger than 32 MB")
+    return body
+
+
+def http_get_json(url: str, headers: dict[str, str]) -> dict:
+    body = http_get_bytes(url, headers)
     try:
         return json.loads(body)
     except ValueError:
@@ -199,6 +209,33 @@ def cmd_fetch_prices(args) -> int:
     return 0
 
 
+def http_get_text(url: str, headers: dict[str, str]) -> str:
+    try:
+        return http_get_bytes(url, headers).decode("utf-8")
+    except UnicodeDecodeError:
+        raise FetchError("answer is not UTF-8 text") from None
+
+
+def fetch_notes(config: dict, get_text=http_get_text) -> dict:
+    """A provider's release notes page, as `report` reads it, with no key."""
+    try:
+        text = with_retry(get_text, config["url"], {"Accept": "text/markdown, text/html"})
+    except FetchError as error:
+        return {"status": "error", "error": str(error)}
+    return {"status": "ok", "text": text}
+
+
+def cmd_fetch_notes(args) -> int:
+    out = Path(args.out)
+    api = read_json(Path(args.api)) or {}
+    for provider, config in api.get("providers", {}).items():
+        result = fetch_notes(config)
+        write_json(out / f"{provider}.json", result)
+        said = f"{len(result['text'])} characters" if result["status"] == "ok" else result["error"]
+        print(f"{provider} notes: {said}")
+    return 0
+
+
 def cmd_report(args) -> int:
     catalog = read_json(Path(args.catalog))
     if catalog is None:
@@ -222,6 +259,14 @@ def cmd_report(args) -> int:
     list_findings, additions = analysis.check_lists(catalog, lists, known, today)
     findings += list_findings
     findings += analysis.check_prices(catalog, sources, mapping, known, today)
+    if args.notes:
+        api = read_json(Path(args.api)) or {}
+        pages = {}
+        for provider in analysis.CLOUD:
+            page = read_json(Path(args.notes) / f"{provider}.json")
+            if page is not None:
+                pages[provider] = page
+        findings += notes.check_notes_pages(pages, api, catalog, today)
 
     previous = None
     if args.previous:
@@ -274,12 +319,19 @@ def main(argv: list[str] | None = None) -> int:
     prices.add_argument("--out", required=True)
     prices.set_defaults(run=cmd_fetch_prices)
 
+    release = commands.add_parser("fetch-notes", help="the providers' release notes (no key)")
+    release.add_argument("--api", default=str(HERE / "api.json"))
+    release.add_argument("--out", required=True)
+    release.set_defaults(run=cmd_fetch_notes)
+
     report = commands.add_parser("report", help="compare, and write the report (no network)")
     report.add_argument("--catalog", default=str(ROOT / "crates" / "catalog" / "catalog.json"))
     report.add_argument("--known", default=str(HERE / "known.json"))
     report.add_argument("--mapping", default=str(HERE / "mapping.json"))
     report.add_argument("--lists", help="the folder fetch-lists wrote")
     report.add_argument("--prices", help="the folder fetch-prices wrote")
+    report.add_argument("--notes", help="the folder fetch-notes wrote")
+    report.add_argument("--api", default=str(HERE / "api.json"))
     report.add_argument("--previous", help="the open issue as JSON: number, body")
     report.add_argument("--today", help="YYYY-MM-DD, default today in UTC")
     report.add_argument("--run-url", default="")

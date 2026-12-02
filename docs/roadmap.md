@@ -698,7 +698,10 @@ workflows) keeps its own order after them.
      commented on only when the findings change; the list never edited by it. Tested offline
      against recorded answer shapes; no provider's list has been read with it yet. Still to
      do, by the maintainer: the first run on `main`, then `known.json` seeded from its report
-     ([development.md](development.md#the-model-watch)).
+     ([development.md](development.md#the-model-watch)). On 2 December it also reads the
+     providers' release notes, without a key, for entries that touch the calls Kalamu makes
+     ([decision](decisions/2026-12-02-api-release-notes-watched.md)), read through 1 December
+     after an audit of the four providers' modules against their current documentation.
 3. **The test passes owed**, as *First* below describes, on the release that carries 1 and
    2: the pass on Windows, the day on a Mac, the live runs.
 4. **What a researcher's institution asks about**, small and each met early. Written on

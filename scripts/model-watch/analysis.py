@@ -783,6 +783,8 @@ SECTIONS = (
     ("new", "New in the providers' lists"),
     ("baseline", "Lists of models already looked at, not yet seeded"),
     ("list-unread", "Model lists not read"),
+    ("api-note", "Release notes that touch the calls Kalamu makes"),
+    ("notes-unread", "Release notes not read"),
 )
 
 
@@ -854,6 +856,15 @@ def render(
                     f"{_money(row.get('OpenRouter'))} | {_money(row.get('LiteLLM'))} |"
                 )
         else:
+            if kind == "api-note":
+                out.append(
+                    "Entries newer than `read_through` in `scripts/model-watch/api.json` that "
+                    "name something Kalamu sends or one of its models, or speak of a "
+                    "deprecation or a breaking change. Read each against "
+                    "`crates/providers/`; then set the provider's `read_through` to the newest "
+                    "entry's day, which closes them."
+                )
+                out.append("")
             for f in items:
                 level = "**due** " if f.level == DUE else ""
                 out.append(f"- {level}{_cell(f.title)}. {_cell(f.detail)}".rstrip())
