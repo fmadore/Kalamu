@@ -28,6 +28,8 @@ pub enum SpendingKind {
     Meaning,
     /// A question to the search by meaning.
     Question,
+    /// An answer written from a project's passages (#323).
+    Answer,
     /// Counted at the update that brought the ledger, from what the job database held of the
     /// jobs and projects still there; each line at the date its answer was stored.
     Earlier,
@@ -42,6 +44,7 @@ impl SpendingKind {
             Self::Review => "review",
             Self::Meaning => "meaning",
             Self::Question => "question",
+            Self::Answer => "answer",
             Self::Earlier => "earlier",
         }
     }
@@ -54,6 +57,7 @@ impl SpendingKind {
             "review" => Self::Review,
             "meaning" => Self::Meaning,
             "question" => Self::Question,
+            "answer" => Self::Answer,
             "earlier" => Self::Earlier,
             _ => return None,
         })
@@ -373,6 +377,7 @@ mod tests {
             SpendingKind::Review,
             SpendingKind::Meaning,
             SpendingKind::Question,
+            SpendingKind::Answer,
             SpendingKind::Earlier,
         ] {
             assert_eq!(SpendingKind::parse(kind.as_str()), Some(kind));

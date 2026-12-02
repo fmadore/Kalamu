@@ -13,7 +13,7 @@
 use std::sync::Mutex;
 
 use kalamu_core::{
-    CollectionId, DocumentId, EmbeddingSpace, JobId, PassageKey, SetupId, SourceId, Task,
+    CollectionId, DocumentId, EmbeddingSpace, JobId, Passage, PassageKey, SetupId, SourceId, Task,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -96,6 +96,70 @@ pub struct MeaningPassage {
     /// Where it stands, as a word search's match: `words` holds the chunk's opening words, and
     /// `term` and `nth` what the review searches for to open at its start.
     pub hit: Hit,
+}
+
+/// A search by meaning with the passages it listed, closest first, each with its whole text:
+/// what an answer written from them is sent (#323). Never sent to the interface, which reads
+/// the view.
+#[derive(Debug, Clone)]
+pub struct MeaningFound {
+    pub view: MeaningView,
+    pub passages: Vec<FoundPassage>,
+}
+
+/// A passage the search listed, with its whole text and the piece's text it was cut from, so a
+/// quotation found in it opens the review where it stands.
+#[derive(Debug, Clone)]
+pub struct FoundPassage {
+    pub document_id: DocumentId,
+    pub title: String,
+    /// As the search lists it.
+    pub passage: MeaningPassage,
+    /// The stretch's words, as the review shows them.
+    pub text: String,
+    piece: Passage,
+    /// Where the stretch begins in the piece's text, in characters.
+    start: usize,
+}
+
+impl FoundPassage {
+    pub(crate) fn new(
+        document_id: DocumentId,
+        title: &str,
+        passage: MeaningPassage,
+        piece: &Passage,
+        start: usize,
+        end: usize,
+    ) -> Self {
+        let text = piece
+            .parts
+            .first()
+            .map(|p| {
+                p.text
+                    .chars()
+                    .skip(start)
+                    .take(end.saturating_sub(start))
+                    .collect()
+            })
+            .unwrap_or_default();
+        Self {
+            document_id,
+            title: title.to_string(),
+            passage,
+            text,
+            piece: piece.clone(),
+            start,
+        }
+    }
+
+    /// Characters `start..end` of the stretch as a match, opening the review on those words.
+    pub fn hit_at(&self, start: u32, end: u32) -> Hit {
+        anchor::hit(
+            &self.piece,
+            self.start + start as usize,
+            self.start + end as usize,
+        )
+    }
 }
 
 /// What a search by meaning or the map covered, so that finding nothing is not read as absence.

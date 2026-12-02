@@ -1,0 +1,134 @@
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+use serde_json::json;
+
+use super::*;
+
+fn passages() -> Passages {
+    Passages::new(&[
+        "L’association des étudiants a demandé au recteur une salle de prière.\nLe recteur a \
+         promis de répondre avant la rentrée."
+            .to_string(),
+        "طلبت الجمعية قاعة للصلاة في الحرم الجامعي.".to_string(),
+        "Le recteur a promis de répondre avant la rentrée, dit le bulletin du mois suivant."
+            .to_string(),
+    ])
+}
+
+fn checked(answer: serde_json::Value) -> CheckedAnswer {
+    let p = passages();
+    let mut fields = schema().read_answer(&answer).unwrap();
+    place_all(&mut fields, &p);
+    read(&fields, &p)
+}
+
+#[test]
+fn the_passages_are_numbered_one_to_a_line() {
+    let numbered = passages().numbered();
+    let lines: Vec<&str> = numbered.lines().collect();
+    assert_eq!(lines.len(), 3);
+    assert!(lines[0].starts_with("[1] L’association"));
+    assert!(
+        lines[0].contains("salle de prière. Le recteur"),
+        "{}",
+        lines[0]
+    );
+    assert!(lines[1].starts_with("[2] طلبت"));
+    assert!(request("  Pourquoi ?  ").ends_with("The researcher's question: Pourquoi ?"));
+}
+
+#[test]
+fn each_quotation_is_found_in_its_passage_in_french_and_arabic() {
+    let answer = checked(json!({
+        "answered": "yes",
+        "sentences": [
+            {"sentence": "L’association a demandé une salle de prière.",
+             "quotes": [{"turn": 1, "words": "a demandé au recteur une salle de prière"},
+                        {"turn": 2, "words": "طلبت الجمعية قاعة للصلاة"}]},
+        ],
+    }));
+    assert!(answer.answered);
+    assert_eq!(answer.left_out, 0);
+    let quotes = &answer.sentences[0].quotes;
+    assert_eq!(quotes.len(), 2);
+    assert_eq!(quotes[0].passage, 1);
+    assert_eq!(quotes[0].quote, "a demandé au recteur une salle de prière");
+    assert_eq!(quotes[0].start, 28);
+    assert_eq!(quotes[1].passage, 2);
+    assert_eq!(quotes[1].start, 0);
+    assert_eq!(quotes[1].quote, "طلبت الجمعية قاعة للصلاة");
+}
+
+#[test]
+fn words_in_two_passages_stand_where_the_model_said_and_a_wrong_number_is_set_right() {
+    // The same words are in passages 1 and 3: each stays where it was named.
+    let named = checked(json!({
+        "answered": "yes",
+        "sentences": [
+            {"sentence": "Il a promis de répondre.",
+             "quotes": [{"turn": 3, "words": "a promis de répondre avant la rentrée"}]},
+        ],
+    }));
+    assert_eq!(named.sentences[0].quotes[0].passage, 3);
+    // Words of passage 2 given under passage 1 are shown under 2, where they stand.
+    let moved = checked(json!({
+        "answered": "yes",
+        "sentences": [
+            {"sentence": "Une salle fut demandée.",
+             "quotes": [{"turn": 1, "words": "قاعة للصلاة"}]},
+        ],
+    }));
+    assert_eq!(moved.sentences[0].quotes[0].passage, 2);
+}
+
+#[test]
+fn a_sentence_with_no_quotation_found_is_kept_apart_and_never_shown_as_checked() {
+    let answer = checked(json!({
+        "answered": "yes",
+        "sentences": [
+            {"sentence": "Le recteur a promis de répondre.",
+             "quotes": [{"turn": 1, "words": "promis de répondre avant la rentrée"},
+                        {"turn": 1, "words": "le recteur a refusé"}]},
+            {"sentence": "Le recteur a refusé la demande.",
+             "quotes": [{"turn": 3, "words": "le recteur a refusé la salle"}]},
+            {"sentence": "Sans citation.", "quotes": []},
+        ],
+    }));
+    assert_eq!(answer.sentences.len(), 1);
+    assert_eq!(answer.sentences[0].quotes.len(), 1);
+    assert_eq!(
+        answer.unchecked,
+        ["Le recteur a refusé la demande.", "Sans citation."]
+    );
+    assert_eq!(answer.left_out, 2);
+}
+
+#[test]
+fn passages_that_do_not_answer_are_said_not_to() {
+    let answer = checked(json!({"answered": "no", "sentences": []}));
+    assert!(!answer.answered);
+    assert!(answer.sentences.is_empty() && answer.unchecked.is_empty());
+    // A choice outside yes and no is refused, as any analysis's is.
+    assert!(
+        schema()
+            .read_answer(&json!({"answered": "maybe", "sentences": []}))
+            .is_err()
+    );
+}
+
+#[test]
+fn a_kept_answer_reads_the_same_once_stored() {
+    let p = passages();
+    let mut fields = schema()
+        .read_answer(&json!({
+            "answered": "yes",
+            "sentences": [{"sentence": "Une salle.",
+                "quotes": [{"turn": 1, "words": "une salle de prière"}]}],
+        }))
+        .unwrap();
+    place_all(&mut fields, &p);
+    let stored: Vec<FieldAnswer> =
+        serde_json::from_str(&serde_json::to_string(&fields).unwrap()).unwrap();
+    assert_eq!(read(&stored, &p), read(&fields, &p));
+    assert_eq!(read(&stored, &p).sentences[0].quotes[0].passage, 1);
+}
