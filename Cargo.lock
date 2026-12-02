@@ -3067,6 +3067,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "kalamu-references"
+version = "1.12.0"
+dependencies = [
+ "kalamu-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ts-rs",
+ "unicode-normalization",
+]
+
+[[package]]
 name = "kalamu-search"
 version = "1.12.0"
 dependencies = [
