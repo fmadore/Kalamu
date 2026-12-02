@@ -5,7 +5,7 @@
 //! [`MEANING_PROGRESS_EVENT`](crate::MEANING_PROGRESS_EVENT).
 
 use kalamu_core::{DocumentId, EmbeddingSpace, ProjectId, ProviderId, SpaceChoice};
-use kalamu_engine::MeaningStatus;
+use kalamu_engine::{AnswerAsk, AnswerEstimate, MeaningStatus, ProjectAnswer};
 use kalamu_search::{MapView, MeaningRequest, MeaningView, Neighbour};
 use tauri::State;
 
@@ -115,4 +115,37 @@ pub async fn meaning_neighbours(
 ) -> CmdResult<Vec<Neighbour>> {
     let meaning = state.meaning.clone();
     blocking(move || meaning.neighbours(project, document)).await
+}
+
+/// What an answer written from the passages the project's last search by meaning found would
+/// send and cost (#323); refused as asking would be. Nothing is sent.
+#[tauri::command]
+pub async fn meaning_answer_estimate(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    ask: AnswerAsk,
+) -> CmdResult<AnswerEstimate> {
+    let meaning = state.meaning.clone();
+    blocking(move || meaning.answer_estimate(project, &ask)).await
+}
+
+/// Writes an answer from the passages the project's last search of this question found, with
+/// the model chosen, through the engine. Refused without the researcher's consent to send to the
+/// model's provider, and, in the engine, for a project kept on this computer when the model is
+/// not on it.
+#[tauri::command]
+pub async fn meaning_answer(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    ask: AnswerAsk,
+) -> CmdResult<ProjectAnswer> {
+    super::consented(&state, &ask.provider)?;
+    let meaning = state.meaning.clone();
+    Ok(meaning.answer(project, ask).await?)
+}
+
+/// Stops waiting for an answer; one that still comes is kept, so asking again costs nothing.
+#[tauri::command]
+pub fn cancel_meaning_answer(state: State<'_, AppState>, id: String) {
+    state.meaning.cancel_answer(&id);
 }

@@ -273,8 +273,43 @@ dessinés un peu écartés, en petit cercle ; zoomez pour les voir à leur plac
 ![La carte d’un projet regroupée par collection, un document choisi avec ses plus proches voisins](../images/fr/map.png)
 *La carte : un document choisi, et les documents les plus proches de lui.*
 
-> Il n’y a ni réponses toutes faites ni conversation. La recherche par le sens vous montre où
-> lire ; la lecture reste la vôtre.
+### Une réponse à partir des passages trouvés
+
+Sous les résultats d’une recherche par le sens, **Écrire une réponse à partir de ces passages**
+demande à un modèle quelques phrases qui rassemblent ce que disent les passages. Rien n’est
+envoyé avant que vous appuyiez dessus, puis sur **Écrire la réponse** ; une recherche par le sens
+sans demande de réponse n’envoie rien de plus qu’avant.
+
+- **Ce qui est envoyé, et à qui.** Votre question et les passages les plus proches (douze au
+  plus, environ 14 000 caractères), numérotés, au modèle que vous choisissez parmi ceux qui
+  analysent un texte. Aucun titre de document, nom de fichier ou nom de projet n’est envoyé. Le
+  panneau nomme le fournisseur et dit combien de passages, de combien de documents, et combien
+  de caractères partent. Ce fournisseur n’est pas forcément celui qui a préparé la recherche par
+  le sens : la première fois que vous lui envoyez quelque chose, Kalamu vous demande votre accord,
+  comme pour un traitement. Un modèle sur cet ordinateur n’envoie rien.
+- **Ce que cela coûte.** Le panneau montre l’estimation avant l’envoi (*Environ…*) ; un modèle
+  sur cet ordinateur ne coûte rien. Le coût de la réponse est affiché avec elle et enregistré
+  dans **Paramètres › Dépenses**, avec le projet. Quand les dépenses du mois atteignent le
+  plafond fixé là, rien n’est envoyé. La même question sur les mêmes passages avec le même modèle
+  est montrée de nouveau sans frais (*Déjà demandé : la réponse gardée est montrée de nouveau,
+  sans frais.*).
+- **Comment la lire.** Chaque phrase est suivie de ses citations, chacune ouvrant la relecture
+  sur ses mots ; les **Passages envoyés** sont listés dessous, chacun ouvrant la relecture là où
+  il commence. Kalamu vérifie que chaque citation se trouve mot pour mot dans son passage. Une
+  phrase dont aucune citation n’a été retrouvée n’est jamais montrée comme faisant partie de la
+  réponse : elle est mise à part, sous **Phrases qui n’ont pas pu être vérifiées**, et il ne faut
+  pas s’y fier.
+- **Quand les passages ne répondent pas**, la réponse le dit : *Les passages trouvés ne
+  répondent pas à cette question.* Cela ne veut pas dire que les documents n’en parlent jamais :
+  essayez d’autres mots, une recherche par mots, ou **Lesquels parlent de ma question ?** pour
+  faire lire chaque document.
+- **Copier la réponse** copie ses phrases avec les numéros de leurs passages, et les passages
+  avec leur document, leur page ou leur moment et les mots cités.
+
+> La réponse est écrite seulement à partir des passages listés, pas de tous les documents, ni de
+> ce que le modèle sait par ailleurs. Elle n’est pas encore gardée avec le projet : copiez-la si
+> vous en avez besoin. Ce n’est pas une conversation : une nouvelle question est une nouvelle
+> recherche.
 
 ## Le dictionnaire
 

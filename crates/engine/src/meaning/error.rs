@@ -42,6 +42,16 @@ pub enum MeaningError {
          model on this computer, or lift the lock in the project"
     )]
     KeptHere { project: String, provider: String },
+    /// An answer asked for a question that is not the project's last search by meaning, or
+    /// one that listed no passage (#323).
+    #[error("Search for this question again, then ask for an answer")]
+    SearchFirst,
+    /// A model that does not analyse text, is retired or is not offered.
+    #[error("This model cannot write an answer from text: {0}")]
+    CannotAnswer(String),
+    /// This month's spending reached the ceiling set in Settings › Spending.
+    #[error("This month's spending has reached the ceiling set in Settings › Spending")]
+    MonthCeiling,
 }
 
 impl MeaningError {
@@ -60,6 +70,9 @@ impl MeaningError {
             Self::EmptyQuery => "meaning.empty_query",
             Self::BadAnswer => "provider.other",
             Self::KeptHere { .. } => "project.kept_here",
+            Self::SearchFirst => "meaning.search_first",
+            Self::CannotAnswer(_) => "meaning.cannot_answer",
+            Self::MonthCeiling => "spending.month_ceiling",
         }
     }
 }

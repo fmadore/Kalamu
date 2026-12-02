@@ -99,6 +99,9 @@ import type { MeaningProgress } from './bindings/MeaningProgress.js';
 import type { MeaningRequest } from './bindings/MeaningRequest.js';
 import type { MeaningStatus } from './bindings/MeaningStatus.js';
 import type { MeaningView } from './bindings/MeaningView.js';
+import type { AnswerAsk } from './bindings/AnswerAsk.js';
+import type { AnswerEstimate } from './bindings/AnswerEstimate.js';
+import type { ProjectAnswer } from './bindings/ProjectAnswer.js';
 import type { Neighbour } from './bindings/Neighbour.js';
 import type { SpaceChoice } from './bindings/SpaceChoice.js';
 import type { ProjectSummary } from './bindings/ProjectSummary.js';
@@ -564,6 +567,13 @@ export const api = {
 	meaningMap: (project: string) => invoke<MapView>('meaning_map', { project }),
 	meaningNeighbours: (project: string, document: string) =>
 		invoke<Neighbour[]>('meaning_neighbours', { project, document }),
+	/** What an answer from the passages the last search found would send and cost; sends nothing. */
+	meaningAnswerEstimate: (project: string, ask: AnswerAsk) =>
+		invoke<AnswerEstimate>('meaning_answer_estimate', { project, ask }),
+	/** Sends the question and the passages the last search found to the model chosen (#323). */
+	meaningAnswer: (project: string, ask: AnswerAsk) =>
+		invoke<ProjectAnswer>('meaning_answer', { project, ask }),
+	cancelMeaningAnswer: (id: string) => invoke<void>('cancel_meaning_answer', { id }),
 	dictionaryView: (project: string, collection: string | null) =>
 		invoke<DictionaryView>('dictionary_view', { project, collection }),
 	dictionaryEvidence: (project: string, namespace: string, forms: string[]) =>

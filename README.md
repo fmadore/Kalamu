@@ -83,7 +83,9 @@ Whisper and the cheaper batch mode have had fewer live runs, so try a small job 
 - **Search by meaning and map a project**: find passages that discuss a topic in different words
   using Gemini, OpenAI, Mistral, or local EmbeddingGemma 2 (which sends nothing off your
   computer), and view your project's documents as a 2D map where similar texts cluster together.
-  Nothing is indexed until you start it, and the estimated cost is shown upfront.
+  Nothing is indexed until you start it, and the estimated cost is shown upfront. When you ask,
+  a model writes a short answer from the passages found, each sentence citing passages whose
+  quotations Kalamu checks word for word.
 - **Reconcile names in a project dictionary**: gather the people, places, and terms extracted by
   your analyses under canonical labels. A model can suggest merges for spelling variants, which
   you accept, edit, or reject.

@@ -12,8 +12,8 @@ use super::anchor;
 use super::cache::{Cache, dot};
 use super::scope::{Pick, Piece, Scope, States, Status, size};
 use super::{
-    MAX_DOCUMENTS, MAX_NEIGHBOURS, MAX_PASSAGES, MeaningCoverage, MeaningDocument, MeaningPassage,
-    MeaningRequest, MeaningView, Neighbour,
+    FoundPassage, MAX_DOCUMENTS, MAX_NEIGHBOURS, MAX_PASSAGES, MeaningCoverage, MeaningDocument,
+    MeaningFound, MeaningPassage, MeaningRequest, MeaningView, Neighbour,
 };
 use crate::{ReviewFilter, Search, SearchError};
 
@@ -133,6 +133,21 @@ impl Search {
         query: &[f32],
         stop: &dyn Fn() -> bool,
     ) -> Result<MeaningView, SearchError> {
+        self.meaning_found(project, request, space, max_chars, query, stop)
+            .map(|found| found.view)
+    }
+
+    /// [`Search::meaning_search`], with every passage listed and its whole text, closest first,
+    /// for an answer written from them (#323).
+    pub fn meaning_found(
+        &self,
+        project: ProjectId,
+        request: &MeaningRequest,
+        space: &EmbeddingSpace,
+        max_chars: usize,
+        query: &[f32],
+        stop: &dyn Fn() -> bool,
+    ) -> Result<MeaningFound, SearchError> {
         if query.len() != space.dimensions as usize {
             return Err(SearchError::WrongLength);
         }
@@ -210,6 +225,7 @@ impl Search {
         states.texts.extend(read);
 
         let mut documents = Vec::with_capacity(picked.len());
+        let mut found = Vec::new();
         for (document_id, similarity, kept) in picked {
             let mut passages = Vec::new();
             for (score, i, r) in kept {
@@ -219,7 +235,7 @@ impl Search {
                 };
                 let job = scope.tied.job(r.job_id);
                 let setup = job.and_then(|j| j.setups.iter().find(|s| s.id == r.setup_id));
-                passages.push(MeaningPassage {
+                let listed = MeaningPassage {
                     job_id: r.job_id,
                     job_name: job.map(|j| j.name.clone()).unwrap_or_default(),
                     setup_id: r.setup_id,
@@ -229,7 +245,16 @@ impl Search {
                     preferred: r.preferred,
                     similarity: score,
                     hit: anchor::hit(passage, row.start as usize, row.end as usize),
-                });
+                };
+                found.push(FoundPassage::new(
+                    document_id,
+                    scope.title(document_id),
+                    listed.clone(),
+                    passage,
+                    row.start as usize,
+                    row.end as usize,
+                ));
+                passages.push(listed);
             }
             documents.push(MeaningDocument {
                 document_id,
@@ -239,11 +264,15 @@ impl Search {
             });
         }
         let coverage = coverage(&scope, &states, &compared);
-        Ok(MeaningView {
-            space: space.clone(),
-            documents,
-            compared: compared.len() as u32,
-            coverage,
+        found.sort_by(|a, b| by_score(a.passage.similarity, b.passage.similarity));
+        Ok(MeaningFound {
+            view: MeaningView {
+                space: space.clone(),
+                documents,
+                compared: compared.len() as u32,
+                coverage,
+            },
+            passages: found,
         })
     }
 

@@ -30,8 +30,9 @@ export function readSetup(v: unknown): Setup | null {
 		: null;
 }
 
-/** The tasks a review asks a model to do over a part of what it shows. */
-export type AskTask = 'text_correction' | 'text_extraction';
+/** The tasks a model is asked for over a part of what is shown: a passage corrected or a region
+ * read in the review, an answer written from a search's passages. */
+export type AskTask = 'text_correction' | 'text_extraction' | 'analysis';
 
 /** The provider, model and prompt preset a request goes to, and whether it can go. */
 export class ModelChoice {

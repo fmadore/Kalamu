@@ -394,3 +394,33 @@ fn a_recordings_passage_opens_at_its_line() {
     assert_eq!(hit.term, "Hello.");
     assert_eq!(hit.at_ms, Some(start_ms));
 }
+
+#[test]
+fn the_passages_an_answer_reads_come_closest_first_with_their_words_and_open_on_a_quotation() {
+    let f = Fixture::new();
+    let letter = f.document("Letter on the mosque", InputKind::Pdf);
+    let other = f.document("Cotton prices", InputKind::Pdf);
+    f.extraction(&letter, &[MOSQUE]);
+    f.extraction(
+        &other,
+        &["Cotton was sold at the market of Koudougou for a low price."],
+    );
+    f.prepare();
+    let request = ask("the mosque of Bobo-Dioulasso and its traders");
+    let query = fake_vector(&request.query, DIMENSIONS as usize);
+    let found = f
+        .search
+        .meaning_found(f.project, &request, &space(), MAX_CHARS, &query, &never)
+        .unwrap();
+    // The same view as the search's, with every passage listed beside it.
+    assert_eq!(found.view, f.by_meaning(&request));
+    assert_eq!(found.passages.len(), 2);
+    assert_eq!(found.passages[0].title, "Letter on the mosque");
+    assert!(found.passages[0].passage.similarity >= found.passages[1].passage.similarity);
+    assert_eq!(found.passages[0].text, MOSQUE);
+    // A quotation from the middle of the stretch opens the review on its own words.
+    let at = MOSQUE.find("gathered").unwrap() as u32;
+    let hit = found.passages[0].hit_at(at, at + 21);
+    assert_eq!(hit.term, "gathered every Friday");
+    assert_eq!(hit.nth, 0);
+}

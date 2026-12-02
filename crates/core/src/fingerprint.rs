@@ -131,6 +131,24 @@ impl CacheKey {
         Self(sha256_hex(material.to_string().as_bytes()))
     }
 
+    /// The key of an answer written from a project's passages (#323): the numbered passages and
+    /// the question sent (`input`, the request) stand for the sources, so the same question over
+    /// the same passages with the same model and instructions is answered once.
+    pub fn project_answer(setup: &Setup, input: &str) -> Self {
+        let material = serde_json::json!({
+            "pipeline": PIPELINE_VERSION,
+            "task": "project_answer",
+            "text": sha256_hex(input.as_bytes()),
+            "provider": setup.provider.as_str(),
+            "model": setup.model,
+            "prompt": setup.prompt.text,
+            "user_prompt": setup.prompt.user_prompt,
+            "options": setup.options,
+            "schema": setup.prompt.schema,
+        });
+        Self(sha256_hex(material.to_string().as_bytes()))
+    }
+
     pub fn as_str(&self) -> &str {
         &self.0
     }

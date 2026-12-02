@@ -26,8 +26,9 @@ mod terms;
 
 pub use fold::{MIN_QUERY, folded, searchable};
 pub use meaning::{
-    MapPoint, MapView, MeaningCoverage, MeaningDocument, MeaningPassage, MeaningRequest,
-    MeaningView, Neighbour, PendingChunk, Preparation, PreparationCounts,
+    FoundPassage, MapPoint, MapView, MeaningCoverage, MeaningDocument, MeaningFound,
+    MeaningPassage, MeaningRequest, MeaningView, Neighbour, PendingChunk, Preparation,
+    PreparationCounts,
 };
 
 /// The most matches listed; all are counted.

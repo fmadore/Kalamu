@@ -1,0 +1,284 @@
+//! A question asked of a project (#323): a short answer written only from the passages a
+//! search by meaning found, each sentence resting on quotations Kalamu finds word for word in
+//! those passages.
+//!
+//! The passages are sent numbered, one to a line ([`Passages::numbered`]), with the question,
+//! and the model answers in two fields every provider fills by structured output ([`schema`]):
+//! whether the passages answer the question, and the sentences, a cited field whose quotations
+//! name a passage and give its words. Each quotation is then looked for as any cited field's is
+//! ([`cited::place`]): in the passage it names, else in the nearest that holds it, and kept with
+//! where it truly stands, copied from the text and never from the model ([`place_all`]). Unlike
+//! an analysis, a sentence left with no quotation is not dropped: it is kept apart, to be shown
+//! as one that could not be checked ([`read`]). Nothing here does I/O or calls a model.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::analysis::cited::{self, CitedText, CitedValue};
+use crate::snapshot::slice;
+use crate::{
+    AnalysisSchema, Field, FieldAnswer, FieldKind, FieldValue, PieceRef, SnapshotPart, Turn,
+};
+
+/// The most passages sent: the closest the search listed, closest first.
+pub const MOST_PASSAGES: usize = 12;
+/// The most characters of passages sent, all together.
+pub const MOST_CHARS: usize = 16_000;
+/// The most sentences an answer has.
+pub const MOST_SENTENCES: u32 = 8;
+
+/// The field that says whether the passages answer the question.
+pub const ANSWERED: &str = "answered";
+/// The cited field of the answer's sentences.
+pub const SENTENCES: &str = "sentences";
+/// A sentence's own field.
+pub const SENTENCE: &str = "sentence";
+/// The passages answer the question, even in part.
+pub const YES: &str = "yes";
+/// They do not.
+pub const NO: &str = "no";
+
+/// The instructions sent with every question, as the system prompt.
+pub const INSTRUCTIONS: &str = "You answer a researcher's question about their own documents, \
+using only the numbered passages you are given, which a search found in those documents. Never \
+use what you know from elsewhere, never guess, and never add anything the passages do not say. \
+Write a short answer of a few sentences (at most eight), in the language the question is asked \
+in. Each sentence says one thing and gives, as its quotations, one to three short stretches of \
+words copied exactly from the passages that support it, each with its passage's number. Do not \
+write a sentence you cannot support with words from the passages. If the passages do not answer \
+the question, answer \"no\" to whether they answer it and write no sentence: saying that the \
+passages do not answer is a good answer, better than one invented. When the passages disagree, \
+say so, each side with its own quotations.";
+
+fn field(key: &str, label: &str, instructions: &str, kind: FieldKind) -> Field {
+    Field {
+        key: key.into(),
+        label: label.into(),
+        instructions: instructions.into(),
+        kind,
+        reason: false,
+    }
+}
+
+/// The answer's fields: whether the passages answer, and the sentences with their quotations.
+pub fn schema() -> AnalysisSchema {
+    AnalysisSchema {
+        fields: vec![
+            field(
+                ANSWERED,
+                "Answered",
+                "\"yes\" if the passages answer the question, even in part; \"no\" if they do not.",
+                FieldKind::Choice {
+                    values: vec![YES.into(), NO.into()],
+                },
+            ),
+            field(
+                SENTENCES,
+                "Sentences",
+                "The answer, one sentence per entry, in order; none when the passages do not \
+                 answer the question.",
+                FieldKind::Cited {
+                    fields: vec![field(
+                        SENTENCE,
+                        "Sentence",
+                        "One sentence of the answer, in the language of the question.",
+                        FieldKind::Text,
+                    )],
+                    max: Some(MOST_SENTENCES),
+                },
+            ),
+        ],
+    }
+}
+
+/// The request sent with the numbered passages: how they are numbered and quoted, then the
+/// question.
+pub fn request(question: &str) -> String {
+    format!(
+        "{}\n\nThe researcher's question: {}",
+        cited::REQUEST_PASSAGES,
+        question.trim()
+    )
+}
+
+/// The passages sent, as one text in which quotations are found: each passage one part and one
+/// turn, a blank line between two.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Passages {
+    text: String,
+    parts: Vec<SnapshotPart>,
+    turns: Vec<Turn>,
+}
+
+impl Passages {
+    pub fn new(texts: &[String]) -> Self {
+        let mut text = String::new();
+        let mut parts = Vec::new();
+        let mut turns = Vec::new();
+        let mut at = 0u32;
+        for (i, passage) in texts.iter().enumerate() {
+            if i > 0 {
+                text.push_str("\n\n");
+                at += 2;
+            }
+            let start = at;
+            text.push_str(passage);
+            at += passage.chars().count() as u32;
+            parts.push(SnapshotPart {
+                piece: PieceRef::Passage {
+                    number: i as u32 + 1,
+                },
+                start,
+                end: at,
+                reviewed: false,
+                corrected: false,
+            });
+            turns.push(Turn {
+                start,
+                end: at,
+                speaker: None,
+                start_ms: None,
+                end_ms: None,
+            });
+        }
+        Self { text, parts, turns }
+    }
+
+    /// How many passages there are.
+    pub fn len(&self) -> usize {
+        self.turns.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.turns.is_empty()
+    }
+
+    /// The passages as the model reads them: `[n]` and the passage's words on one line each.
+    pub fn numbered(&self) -> String {
+        cited::numbered(&self.text, &self.turns)
+    }
+
+    fn doc(&self) -> CitedText<'_> {
+        CitedText {
+            text: &self.text,
+            parts: &self.parts,
+            turns: &self.turns,
+        }
+    }
+}
+
+/// A quotation found in a passage.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CheckedQuote {
+    /// The passage it stands in, numbered from 1 as sent.
+    pub passage: u32,
+    /// The passage's own words there.
+    pub quote: String,
+    /// Where they stand in the passage, in characters.
+    pub start: u32,
+    pub end: u32,
+}
+
+/// A sentence of the answer with the quotations found for it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CheckedSentence {
+    pub text: String,
+    pub quotes: Vec<CheckedQuote>,
+}
+
+/// The model's answer once every quotation was looked for in the passages.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CheckedAnswer {
+    /// The model said the passages answer the question, even in part.
+    pub answered: bool,
+    /// The sentences with one quotation found at least, in the model's order.
+    pub sentences: Vec<CheckedSentence>,
+    /// The sentences none of whose quotations could be found, or that gave none: never shown
+    /// as part of the answer.
+    pub unchecked: Vec<String>,
+    /// Quotations found in no passage, left out.
+    pub left_out: u32,
+}
+
+/// Looks for every quotation of the sentences in the passages, before the answer is kept: each
+/// found is kept with where it stands, the others left out and counted. A sentence left with
+/// none is kept, with no quotation, to be listed apart. The claims are used up.
+pub fn place_all(fields: &mut [FieldAnswer], passages: &Passages) {
+    let Some(FieldValue::Cited(value)) = fields
+        .iter_mut()
+        .find(|a| a.key == SENTENCES)
+        .map(|a| &mut a.value)
+    else {
+        return;
+    };
+    for entry in &mut value.entries {
+        for claim in std::mem::take(&mut entry.claims) {
+            match cited::place(passages.doc(), &claim) {
+                Some(evidence) => {
+                    if !entry.evidence.contains(&evidence) {
+                        entry.evidence.push(evidence);
+                    }
+                }
+                None => value.left_out += 1,
+            }
+        }
+    }
+}
+
+/// The answer as kept (its quotations placed by [`place_all`]), read for the researcher.
+pub fn read(fields: &[FieldAnswer], passages: &Passages) -> CheckedAnswer {
+    let answered = fields
+        .iter()
+        .find(|a| a.key == ANSWERED)
+        .is_some_and(|a| a.value.joined().trim().eq_ignore_ascii_case(YES));
+    let empty = CitedValue::default();
+    let value = fields
+        .iter()
+        .find(|a| a.key == SENTENCES)
+        .and_then(|a| a.value.cited())
+        .unwrap_or(&empty);
+    let mut out = CheckedAnswer {
+        answered,
+        left_out: value.left_out,
+        ..CheckedAnswer::default()
+    };
+    for entry in &value.entries {
+        let text = entry
+            .answers
+            .iter()
+            .find(|a| a.key == SENTENCE)
+            .map(|a| a.value.joined().trim().to_string())
+            .unwrap_or_default();
+        let quotes: Vec<CheckedQuote> = entry
+            .evidence
+            .iter()
+            .filter_map(|e| {
+                let turn = passages.turns.get(e.turn.checked_sub(1)? as usize)?;
+                let start = e.anchor.start.checked_sub(turn.start)?;
+                let end = e.anchor.end.checked_sub(turn.start)?;
+                slice(&passages.text, e.anchor.start, e.anchor.end)?;
+                Some(CheckedQuote {
+                    passage: e.turn,
+                    quote: e.quote.clone(),
+                    start,
+                    end,
+                })
+            })
+            .collect();
+        if text.is_empty() && quotes.is_empty() {
+            continue;
+        }
+        if quotes.is_empty() {
+            out.unchecked.push(text);
+        } else {
+            out.sentences.push(CheckedSentence { text, quotes });
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests;

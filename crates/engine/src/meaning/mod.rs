@@ -7,9 +7,13 @@
 //! The embedders and the models offered are given as values by the app, so the engine never
 //! matches on a provider's or a model's name.
 
+pub(crate) mod answer;
 mod error;
 mod run;
 
+pub use answer::{
+    AnswerAsk, AnswerEstimate, AnswerPassage, AnswerQuote, AnswerSentence, ProjectAnswer,
+};
 pub use run::Ready;
 
 use std::collections::HashMap;
@@ -84,6 +88,10 @@ pub struct Meaning {
     pub(crate) models: Vec<EmbeddingModel>,
     running: Mutex<HashMap<ProjectId, Running>>,
     events: broadcast::Sender<MeaningProgress>,
+    /// Each project's last search by meaning, with the passages an answer would send (#323).
+    searched: Mutex<HashMap<ProjectId, answer::Searched>>,
+    /// Answers asked for and still waited for, by id, to stop waiting for.
+    answers: Mutex<HashMap<String, StopSignal>>,
 }
 
 /// Dollars for `tokens` at `price` per million.
@@ -110,6 +118,8 @@ impl Meaning {
             models,
             running: Mutex::new(HashMap::new()),
             events,
+            searched: Mutex::new(HashMap::new()),
+            answers: Mutex::new(HashMap::new()),
         })
     }
 
@@ -315,7 +325,8 @@ impl Meaning {
     }
 
     /// Searches the project by meaning: the question embedded once by the project's model,
-    /// consented to for a cloud model, its cost recorded; then compared with every chunk.
+    /// consented to for a cloud model, its cost recorded; then compared with every chunk. The
+    /// passages it lists are kept, for an answer written from them ([`Meaning::answer`]).
     pub async fn search(
         self: &Arc<Self>,
         project: ProjectId,
@@ -335,14 +346,21 @@ impl Meaning {
         let vector = self.embed_query(&choice, &model, text).await?;
         let search = self.search.clone();
         let space = choice.space.clone();
-        tokio::task::spawn_blocking(move || {
-            search.meaning_search(project, &request, &space, max_chars, &vector, &|| false)
+        let found = tokio::task::spawn_blocking(move || {
+            search.meaning_found(project, &request, &space, max_chars, &vector, &|| false)
         })
         .await
-        .map_err(|e| MeaningError::Provider(kalamu_core::ProviderError::Other(e.to_string())))?
-        .map_err(MeaningError::from)
+        .map_err(|e| MeaningError::Provider(kalamu_core::ProviderError::Other(e.to_string())))??;
+        lock(&self.searched).insert(
+            project,
+            answer::Searched {
+                query,
+                passages: answer::chosen(found.passages),
+            },
+        );
+        Ok(found.view)
     }
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
