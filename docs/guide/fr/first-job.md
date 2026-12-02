@@ -75,6 +75,42 @@ proposent **Annuler** font de même.
 ![Deux photographies qui semblent montrer la même page, côte à côte, avec le choix de celle à garder](../images/fr/photos-twice.png)
 *La même page photographiée deux fois : Kalamu montre les deux et vous laisse en garder une, ou les deux.*
 
+### Tourner ou recadrer une photo
+
+Une photo prise en salle de lecture demande souvent un peu de préparation : une page prise de
+travers, la table ou une main autour, un livre photographié ouvert dont les deux pages ne se
+rejoignent pas au milieu. Chaque image (et chaque document fait d’images) a un bouton
+**Tourner ou recadrer…** sur sa ligne. Il ouvre la photo telle que vous l’avez prise, avec ce
+qui sera lu dessiné dessus :
+
+- **Tourner à gauche** et **Tourner à droite** tournent la page d’un quart de tour.
+- **Couper les bords** pose un cadre sur la page : la partie gardée. Faites glisser le cadre ou
+  ses coins ; ou choisissez-le, déplacez-le avec les flèches et changez sa taille avec
+  <kbd>Maj</kbd> et les flèches (<kbd>⇧</kbd> sur un Mac). Ce qui est coupé reste visible, en
+  grisé : rien n’est retiré sans que vous le voyiez.
+- **Deux pages côte à côte** lit la page comme deux pages, séparées au trait en pointillé.
+  Déplacez-le avec **Où les deux pages se rejoignent**, en faisant glisser le curseur ou avec les
+  flèches. Une page préparée est séparée en deux seulement si cette case est cochée, quoi que dise
+  **Scinder les doubles pages** pour le reste du fichier.
+- **Comme sur la photo** remet la page comme elle était. Pour un document de plusieurs images,
+  **Page précédente** et **Page suivante** passent d’une page à l’autre, chacune préparée à part.
+
+**Garder** enregistre les modifications ; **Annuler** ou <kbd>Échap</kbd> ferme sans rien
+enregistrer. La ligne dit ensuite combien de pages sont préparées (*1 page tournée ou
+recadrée*), et le message qui le confirme propose **Annuler**.
+
+Kalamu garde la préparation avec la photo, pas avec le traitement : la même photo ajoutée à un
+traitement suivant, seule ou dans un autre document, est lue de la même façon sans rien vous
+redemander. Seules les pages dont la préparation a changé sont relues (et payées) à nouveau ; les
+autres reprennent ce qui avait déjà été lu. Votre photo elle-même n’est jamais modifiée : Kalamu
+envoie une copie tournée ou recadrée, faite au moment de la lecture, et `provenance.json` indique
+chaque page préparée, son fichier et ce qui lui a été fait. La relecture montre chaque page telle
+qu’elle a été lue, et les exports ALTO et PAGE XML replacent le texte sur la photo telle que vous
+l’avez prise. Préparer une page n’envoie rien et ne coûte rien.
+
+Les pages d’un PDF ne peuvent pas encore être préparées : seulement les images et les documents
+faits d’images.
+
 ![L’écran Nouveau traitement, avec les fichiers, un modèle, un prompt et le coût estimé](../../store/screenshots/windows/fr/08-new-job.png)
 *Nouveau traitement : les fichiers, le modèle, le prompt et ce que cela devrait coûter, avant tout envoi.*
 

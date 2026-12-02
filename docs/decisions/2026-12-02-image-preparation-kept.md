@@ -140,9 +140,11 @@ back exactly as before.
 
 - A photograph prepared once is read the same way in every later job, without being asked
   again, and a changed preparation reads only the pages it changed.
-- The job database gains one small table and one migration; a database written by this
-  version and opened by an older one ignores the table, and an older job keeps reading as it
-  did.
+- The job database gains one small table and one migration (`CREATE TABLE IF NOT EXISTS`); a
+  database written by this version and opened by an older one ignores the table, and an older
+  job keeps reading as it did. The store's tests that wind a database back to an earlier schema
+  now name the migration they wind back to (`migrations::before`) rather than counting from the
+  last, so a migration added after theirs does not break them.
 - `SourceFile` and `Provenance` gain one optional field each; both are left out when empty, so
   every job, golden file and `provenance.json` without a preparation is byte for byte as
   before.
