@@ -3,4 +3,4 @@
 /**
  * What a ledger line paid for.
  */
-export type SpendingKind = "piece" | "batch" | "refused" | "review" | "meaning" | "question" | "earlier";
+export type SpendingKind = "piece" | "batch" | "refused" | "review" | "meaning" | "question" | "answer" | "earlier";
