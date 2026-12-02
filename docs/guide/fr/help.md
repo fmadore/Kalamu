@@ -185,6 +185,44 @@ copie attend qu’aucun traitement ne soit en cours.
 Une copie n’est pas faite s’il devait rester moins de 1 Go libre sur le disque ; les Paramètres
 le disent alors. Libérez de la place, et la copie du lendemain sera faite.
 
+### Une copie à un second endroit
+
+Ces copies sont sur votre ordinateur : s’il est perdu, volé ou en panne, elles disparaissent
+avec lui. Sous la liste, **Garder aussi une copie dans un autre dossier…** vous demande un
+dossier : celui que OneDrive, Google Drive, iCloud Drive, Dropbox ou Proton Drive synchronise,
+ou une clé USB. Avant d’y écrire quoi que ce soit, Kalamu indique quel service synchronise ce
+dossier, quand le nom du dossier le dit, et rappelle que la copie contient tout : le texte de
+vos sources, vos transcriptions et vos corrections, vos projets et votre dictionnaire. Dans un
+dossier synchronisé, la copie est envoyée sur les serveurs du service, comme tout fichier que
+vous y mettez ; Kalamu lui-même n’envoie rien et ne demande aucun compte. Cliquez sur
+**Garder une copie là** pour accepter.
+
+Ensuite, chaque jour où vous ouvrez Kalamu, la copie du jour la plus récente va dans un
+dossier nommé `Kalamu safety copies`, à l’intérieur du dossier choisi, et la copie que Kalamu
+y avait mise avant est supprimée une fois la nouvelle complète. Une seule copie y est gardée,
+pour ménager l’espace de votre service ; Kalamu ne touche jamais aux autres fichiers de ce
+dossier. Les Paramètres montrent le dossier, avec **Afficher dans l’Explorateur de fichiers**
+(**Afficher dans le Finder** sur un Mac), ainsi que la date et la taille de la copie présente.
+Si le dossier est inaccessible (un disque débranché, un service déconnecté), les Paramètres le
+disent, et Kalamu réessaie à sa prochaine ouverture. **Ne plus garder de copie là** arrête
+tout ; la copie déjà présente reste jusqu’à ce que vous la supprimiez.
+
+Un projet gardé sur cet ordinateur l’empêche : une copie contient tous les projets. Kalamu
+refuse donc un second endroit tant qu’un projet est gardé sur cet ordinateur, et n’y envoie
+aucune copie tant qu’il l’est, en disant lequel.
+
+### Ouvrir une copie venue d’un autre dossier
+
+Sur un nouvel ordinateur, après une perte, installez Kalamu et laissez votre service ramener
+son dossier. Puis, dans Paramètres › Général › Copies de sécurité, cliquez sur **Ouvrir une
+copie venue d’un autre dossier…** et choisissez la copie (un fichier nommé comme
+`jobs-daily-2026-11-25-091204.sqlite`). Kalamu la copie à côté de ses propres copies et la
+vérifie d’abord : un fichier qui n’est pas une copie de la base de données de Kalamu, une copie
+faite par une version plus récente, ou une copie pas encore entièrement téléchargée est
+refusé, et rien ne change. Une fois vérifiée, la copie apparaît comme *Venue d’un autre
+dossier*, et Kalamu vous demande s’il faut l’ouvrir, comme le fait **Ouvrir cette copie…** :
+Kalamu redémarre, et la base qu’elle remplace est gardée.
+
 ## Kalamu dit que sa base de données ne peut pas être lue
 
 Si le fichier a été abîmé (une coupure de courant, un disque qui lâche), Kalamu le dit au

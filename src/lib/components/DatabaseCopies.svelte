@@ -7,6 +7,7 @@
 	import { forSystem } from '#lib/platform.js';
 	import { app } from '#lib/state.svelte.js';
 	import { api, listenWhileMounted, on, revealInFolder } from '#lib/tauri.js';
+	import SecondPlace from './SecondPlace.svelte';
 
 	const m = messages();
 	let view = $state<DatabaseCopies | null>(null);
@@ -78,6 +79,7 @@
 			{#if jobsRunning}<p class="muted small">{m.database.openBusy}</p>{/if}
 			{#if hasSetAside}<p class="muted small">{m.database.setAsideHint}</p>{/if}
 		{/if}
+		<SecondPlace {view} onchange={(next) => (view = next)} />
 	{/if}
 </section>
 
