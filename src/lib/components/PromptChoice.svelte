@@ -42,7 +42,8 @@
 </script>
 
 <div class="prompt-choice">
-	{#if cards}
+	<!-- Nothing drawn while the task's prompts are read. -->
+	{#if cards && presets.length > 0}
 		<div class="cards" role="radiogroup" aria-labelledby={labelledby} aria-label={label}>
 			{#each presets as p (p.id)}
 				<label class="card" class:selected={p.id === value}>
@@ -60,7 +61,7 @@
 				</label>
 			{/each}
 		</div>
-	{:else}
+	{:else if !cards}
 		<select
 			class="list"
 			aria-labelledby={labelledby}
@@ -118,7 +119,7 @@
 		transition: background-color 120ms ease-out;
 	}
 	.card:nth-child(even) {
-		border-left: 1px solid var(--line);
+		border-inline-start: 1px solid var(--line);
 	}
 	.card:nth-child(-n + 2) {
 		border-top: 0;
@@ -199,7 +200,7 @@
 			grid-template-columns: 1fr;
 		}
 		.card:nth-child(n) {
-			border-left: 0;
+			border-inline-start: 0;
 			border-top: 1px solid var(--line);
 		}
 		.card:first-child {

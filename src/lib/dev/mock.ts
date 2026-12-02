@@ -6,6 +6,7 @@ import { mockIPC, mockWindows } from '@tauri-apps/api/mocks';
 import type { Catalog } from '../bindings/Catalog.js';
 import type { EstimateRequest } from '../bindings/EstimateRequest.js';
 import type { Job } from '../bindings/Job.js';
+import type { NewJob } from '../bindings/NewJob.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import type { TaskRules } from '../bindings/TaskRules.js';
 import { layout } from '../review.svelte.js';
@@ -53,6 +54,13 @@ const catalog = catalogJson as unknown as Catalog;
 const taskRules = taskRulesJson as TaskRules[];
 
 export { mockBroken, mockDragging, mockView } from './mockViews.js';
+
+declare global {
+	interface Window {
+		/** The last job New job asked for, whichever part of the sample data answers it. */
+		__kalamuJobAsked?: NewJob;
+	}
+}
 
 export function installMock(): void {
 	const params = new URLSearchParams(location.search);
@@ -127,6 +135,8 @@ export function installMock(): void {
 	};
 	const answer = (cmd: string, args?: unknown): unknown => {
 		const a = (args ?? {}) as Record<string, unknown>;
+		// Every job New job asks for, for the end-to-end tests to compare what is sent.
+		if (cmd === 'create_job') window.__kalamuJobAsked = structuredClone(a.job) as NewJob;
 		const windowed = windowCommand(cmd, a);
 		if (windowed !== undefined) return windowed;
 		const diagnosed = diagnosticsCommand(cmd, a);
