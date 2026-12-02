@@ -69,7 +69,7 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"overrides": {
-		"minimatch": "^11.0.5",
+		"minimatch": "^11.0.10",
 		"@choochmeque/tauri-windows-bundle": {
 			"glob": "^14.0.6"
 		}
