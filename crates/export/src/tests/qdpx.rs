@@ -101,9 +101,10 @@ fn a_project_matches_its_golden_file_and_counts_in_code_points() {
     assert_eq!(names.len(), 3, "{names:?}");
     let qde = &files[0].1;
     check("interviews.qde", qde.as_bytes());
-    // The whole file too: no date in the archive, so the same bytes each time; and a file to
-    // import by hand into NVivo, MAXQDA and ATLAS.ti.
-    check_bytes("interviews.qdpx", &bytes);
+    // The whole file too, as a file to import by hand into NVivo, MAXQDA and ATLAS.ti: the
+    // same entries holding the same text. Not the same bytes: the compressor may choose
+    // others on another processor (Windows ARM64 did), all reading back the same.
+    check_archive("interviews.qdpx", &bytes);
 
     // Each source names its text file, which holds the document's text whole.
     for (document, (name, text)) in project.documents.iter().zip(&files[1..]) {
@@ -143,8 +144,8 @@ fn a_project_with_nothing_coded_has_no_codebook() {
     assert!(files[0].1.contains("<Sources>"));
 }
 
-/// [`check`] for a binary file: compared byte for byte.
-fn check_bytes(name: &str, actual: &[u8]) {
+/// [`check`] for a zip: its entries and what each holds, compared with the golden file's.
+fn check_archive(name: &str, actual: &[u8]) {
     let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("golden")
         .join(name);
@@ -153,8 +154,9 @@ fn check_bytes(name: &str, actual: &[u8]) {
         return;
     }
     let expected = std::fs::read(&path).unwrap_or_default();
-    assert!(
-        actual == expected.as_slice(),
+    assert_eq!(
+        entries(actual),
+        entries(&expected),
         "{name} differs from its golden file; rerun with UPDATE_GOLDEN=1 if intended"
     );
 }

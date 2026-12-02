@@ -54,8 +54,9 @@ character at the end of each passage, is among what the trial by hand must check
   it, and whether it was checked, as the `TextSource`'s description. The project's `origin` is
   `Kalamu <version>`.
 - **Identifiers made from what they name** (`core::qda::guid`: SHA-256 of a key, shaped as a
-  version-5 UUID), so the same analysis exported twice gives the same file, and a test can hold
-  it byte for byte. No date in the zip.
+  version-5 UUID), so the same analysis exported twice gives the same entries, and a test can
+  hold them: the golden `.qdpx` is compared entry by entry, not byte for byte, since the
+  compressor chose other bytes on Windows ARM64 for the same text.
 - **Where the code lives.** `core::qda` holds the exchange's model and the rule from a document's
   answers to coded passages (`passages`); `export::qdpx` writes the zip and the XML;
   `Engine::qda_project` gathers a job's documents, answers and texts; the shell's `export_qda`
