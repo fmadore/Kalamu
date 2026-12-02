@@ -34,7 +34,8 @@ Whisper and the cheaper batch mode have had fewer live runs, so try a small job 
   hallucinate text that is not on the page. Keep original line breaks or join lines into running
   text, process pages individually or in small batches while still reviewing page by page, or read
   a folder of photographed pages as a single document in natural filename order (page 2 before
-  page 10) or your own order. You can also control reasoning effort and let answers use a model's
+  page 10) or your own order, and turn or crop a photographed page, which Kalamu remembers for
+  that photograph. You can also control reasoning effort and let answers use a model's
   full output limit.
 - **Transcribe audio and video** with speaker labels and timestamps, in the cloud or offline with
   Whisper (GPU-accelerated via Metal on macOS and Vulkan on Windows), automatically skipping
