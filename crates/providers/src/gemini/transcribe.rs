@@ -1,6 +1,11 @@
 //! Google's speech-to-text models (`gemini-3.5-transcribe`): the recording and
 //! `audioTranscriptionConfig` only, no prompt, system instruction or thinking. Speakers and word
 //! timings come back beside the text, one part per utterance, and become timed segments.
+//!
+//! Google's transcription page now shows only the Interactions API; `generateContent` still
+//! takes `generationConfig.audioTranscriptionConfig`, with `diarization`, `wordTimestamp` and
+//! `languageCodes` none of them deprecated, in the API's description of 2 December 2026
+//! (`languageHints`, `languageAuto` and `adaptationPhrases` are, and are not sent).
 
 use kalamu_core::{
     LanguageChoice, ProcessOutput, ProcessRequest, ProviderError, RequestSetting, Segment,
@@ -126,6 +131,8 @@ pub(super) fn body(request: &ProcessRequest<'_>) -> Value {
         "generationConfig": {
             "audioTranscriptionConfig": config,
         },
+        // Not logged in the account's project, as every other request (see the module above).
+        "store": false,
     })
 }
 
@@ -217,6 +224,7 @@ pub(super) fn settings(options: &SetupOptions) -> Vec<RequestSetting> {
                 config[name].as_bool().unwrap_or(false),
             )
         })
+        .chain([RequestSetting::new("store", false)])
         .collect()
 }
 

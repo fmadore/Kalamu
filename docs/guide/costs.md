@@ -114,6 +114,12 @@ than for its consumer chat app, and by any agreement your institution has. If yo
 sensitive (interviews with living people, restricted archives), read those terms, ask your
 institution, and consider working offline.
 
+Google can keep a log of each request in your Google Cloud project, requests and answers, for
+up to 55 days, and does so by default in projects created from 26 October 2026. Kalamu asks it
+not to, in every request it sends to Gemini, which takes precedence over the project's setting.
+Once a batch sent in the cheaper mode has been collected, cancelled or has failed, Kalamu also
+deletes it at Google, with the files it left there.
+
 The [privacy policy](../privacy.md) says in full what Kalamu sends, to whom, and what it keeps.
 
 ## Before you send sources you do not own

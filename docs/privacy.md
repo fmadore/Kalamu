@@ -110,12 +110,27 @@ Batches created by earlier versions are not cleaned up automatically. A Claude b
 separate files, though Anthropic retains the batch itself (requests and answers) for up to 29
 days; Kalamu deletes finished, cancelled, or failed Claude batches in the same way, retrying on
 later launches if needed (batches from earlier versions are not deleted). A Gemini batch under
-20 MB is sent in a single request and leaves no file, governed by Google's batch retention rules.
-Larger Gemini batches are uploaded as a request file to your Gemini API file storage, and Google
-writes the answers to a second file there. Google deletes uploaded files after 48 hours and does
-not publish a retention period for answer files; Kalamu deletes both once the answers are saved
-locally or the batch is cancelled, fails, or expires (and deletes any orphaned upload
-immediately or at next launch).
+20 MB is sent in a single request and leaves no file; Google keeps the batch, with its answers,
+in your account. Larger Gemini batches are uploaded as a request file to your Gemini API file
+storage, and Google writes the answers to a second file there. Google deletes uploaded files
+after 48 hours and does not publish a retention period for answer files or for batches; Kalamu
+deletes both files, then the batch itself, once the answers are saved locally or the batch is
+cancelled, fails, or expires (and deletes any orphaned upload immediately or at next launch),
+retrying on later launches if needed; batches collected by earlier versions of Kalamu are
+not deleted.
+
+**Google's logs.** Google can keep a log of Gemini API calls (the request with its files, the
+answer and their details) in the user's Google Cloud project, for 55 days by default (7, 14 or
+28 days if the project's owner chooses, longer for logs saved into a dataset), separate from
+what it keeps for abuse monitoring. For text and page requests (`generateContent`, one by one
+or in a batch), this logging is on by default in projects created from 26 October 2026, and off
+in older ones unless turned on in Google AI Studio. Every such request Kalamu sends, including
+each request of a batch and every transcription, sets `store` to `false`, which Google says
+takes precedence over the project's setting, so that it is not logged; Google says it does not
+log calls to its embedding models (the search by meaning), which take no such setting. Logs
+Google kept from requests sent by earlier versions of Kalamu stay until their retention period
+ends or the project's owner deletes them in AI Studio. See Google's
+[logs policy](https://aistudio.google.com/docs/logs-policy).
 
 **Offline**, Whisper converts and transcribes recordings locally; Tesseract and local OCR models
 render and read PDF pages and images locally; and local language models read and analyse texts
@@ -148,11 +163,12 @@ computed from the text. Nothing is computed until you choose a model and start p
   folder (which you can clear model by model), and in the job database the chosen model, when
   you gave consent, query counts and costs, and preparation counts and costs (deleted when the
   project is deleted). Your search queries themselves are not stored.
-- **Provider retention (as published on 18 November 2026)**: OpenAI states that it retains API
+- **Provider retention (as published on 2 December 2026)**: OpenAI states that it retains API
   inputs for up to 30 days for abuse detection and does not train on them unless the account opts
-  in; Google states that paid Gemini API content is not used to improve its products and is
-  logged for a limited period, whereas free-tier content may be used and reviewed by humans; for
-  Mistral, see its privacy policy below. Provider terms can change, so verify them directly.
+  in; Google states that paid Gemini API content is not used to improve its products, whereas
+  free-tier content may be used and reviewed by humans, and that it does not log calls to its
+  embedding models in the project's logs (see *Google's logs* below); for Mistral, see its
+  privacy policy below. Provider terms can change, so verify them directly.
 
 ### Correcting a selected passage with a model
 
@@ -580,8 +596,9 @@ as you wrote it there.
 
 Content sent to a provider is processed under the user's relationship with that provider:
 
-- [Google Privacy Policy](https://policies.google.com/privacy) and the
-  [Gemini API terms](https://ai.google.dev/gemini-api/terms)
+- [Google Privacy Policy](https://policies.google.com/privacy), the
+  [Gemini API terms](https://aistudio.google.com/docs/terms) and Google's
+  [logs policy](https://aistudio.google.com/docs/logs-policy)
 - [OpenAI Privacy Policy](https://openai.com/policies/privacy-policy/)
 - [Anthropic Privacy Policy](https://www.anthropic.com/legal/privacy)
 - [Mistral AI Privacy Policy](https://mistral.ai/terms/#privacy-policy)
@@ -613,6 +630,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **2 December 2026 (Gemini's logs and batches)**: every Gemini text, page and transcription request, one by one or in a batch, now asks Google not to log it in the user's Google Cloud project (`store: false`), where logging is on by default for projects created from 26 October 2026 and kept up to 55 days; says that Google does not log embedding calls; and a Gemini batch, inline or not, is now deleted at Google once its answers are saved or it ends otherwise, after its files.
 - **2 December 2026 (provider errors)**: the logs, and so the diagnostics file, keep the identifier a provider gives a request it failed, as the error's message ends; it names the request to the provider's support and holds nothing of the document.
 - **2 December 2026 (asking a project a question)**: adds an answer written from the passages a search by meaning found: the question and up to twelve numbered passages (16,000 characters at most) sent to the model the user chooses, after the provider's confirmation, and nothing with a model on the computer or for a project kept on it; the answer and its verified quotations kept among the stored answers until *Clear unused results*; its cost in the record of spending.
 - **2 December 2026 (the page before)**: adds records read with the page before: each page sent with, as text, the last entry the model read on the page before in the same document, and what the result, the export and `provenance.json` keep of it.

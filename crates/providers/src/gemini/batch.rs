@@ -11,9 +11,12 @@
 //!
 //! Google deletes an uploaded file after 48 hours. Once the batch has ended,
 //! [`Gemini::files_of`] names the file it was made from and the file of its answers, from the
-//! batch, and each is deleted with `DELETE /v1beta/files/{id}`. Google states neither how long it
-//! keeps the file it writes nor that this deletes it: a refusal is retried, then left, as any
-//! failed deletion is.
+//! batch, and each is deleted with `DELETE /v1beta/files/{id}`; then the batch itself, which
+//! holds an inline batch's answers, with `DELETE /v1beta/batches/{id}` (the API's "no longer
+//! interested in the operation result"). Google states neither how long it keeps the file it
+//! writes or the batch nor that this deletes them: a refusal is retried, then left, as any
+//! failed deletion is, and never touches the job. The engine asks only once the answers are
+//! stored, or the batch was cancelled, failed or expired.
 
 use kalamu_core::{ApiKey, BatchContext, BatchProgress, ProcessRequest, ProviderError};
 use serde_json::{Value, json};
@@ -184,8 +187,9 @@ impl Gemini {
         Ok(progress(&status, context, ids))
     }
 
-    /// The files an ended batch left: the one it was made from and the one of its answers.
-    /// An inline batch names none. `None` while it may still change (pending, running).
+    /// What an ended batch left: the file it was made from and the one of its answers, then
+    /// the batch itself, named last so that it goes after them. `None` while it may still
+    /// change (pending, running); nothing for a batch Google no longer knows.
     pub(super) async fn files_of(
         &self,
         key: &ApiKey,
@@ -215,13 +219,16 @@ impl Gemini {
                 files.push(file.to_string());
             }
         }
+        if is_batch(batch_id) {
+            files.push(batch_id.to_string());
+        }
         Ok(Some(files))
     }
 
-    /// Deletes one of a batch's files (`files/…`); one already gone (404) counts as deleted.
-    /// Nothing but a file is ever deleted here.
+    /// Deletes one of a batch's files (`files/…`) or the ended batch itself (`batches/…`); one
+    /// already gone (404) counts as deleted. Nothing else is ever deleted here.
     pub(super) async fn delete_file(&self, key: &ApiKey, file: &str) -> Result<(), ProviderError> {
-        if !is_file(file) {
+        if !is_file(file) && !is_batch(file) {
             return Err(ProviderError::InvalidRequest(format!(
                 "{file} is not a file of Gemini's"
             )));
@@ -275,8 +282,18 @@ fn ended(state: &str) -> bool {
 }
 
 fn is_file(name: &str) -> bool {
-    name.strip_prefix("files/")
-        .is_some_and(|id| !id.is_empty() && !id.contains('/'))
+    is_named(name, "files/")
+}
+
+fn is_batch(name: &str) -> bool {
+    is_named(name, "batches/")
+}
+
+/// `{prefix}{id}`, the id one segment of an address.
+fn is_named(name: &str, prefix: &str) -> bool {
+    name.strip_prefix(prefix).is_some_and(|id| {
+        !id.is_empty() && !id.contains(['/', '?', '#', ':']) && id != "." && id != ".."
+    })
 }
 
 /// A file the batch names at one of `pointers`, if it is one.
@@ -406,6 +423,8 @@ mod tests {
         assert!(!is_file("batches/123"));
         assert!(!is_file("files/"));
         assert!(!is_file("files/a/../../batches/1"));
+        assert!(is_batch("batches/123") && !is_batch("batches/1:cancel"));
+        assert!(!is_batch("batches/") && !is_batch("batches/..") && !is_batch("files/1"));
         let status = json!({ "metadata": { "state": "BATCH_STATE_SUCCEEDED",
             "inputConfig": { "fileName": "files/in" } },
             "response": { "responsesFile": "batches/1" } });

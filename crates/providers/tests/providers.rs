@@ -174,6 +174,89 @@ async fn gemini_sends_pages_at_high_resolution_and_reads_the_text() {
     assert_eq!(out.usage.input_tokens, 1290);
     assert_eq!(out.usage.output_tokens, 48 + 120);
     assert_eq!(out.model_version.as_deref(), Some("gemini-3.8-flash-001"));
+
+    // Not logged in the account's project, whatever the project's setting; every filter Google
+    // lets a request adjust turned off, and none it no longer takes (civic integrity).
+    let sent: serde_json::Value = server
+        .received_requests()
+        .await
+        .unwrap_or_default()
+        .last()
+        .and_then(|r| serde_json::from_slice(&r.body).ok())
+        .unwrap_or_default();
+    assert_eq!(sent["store"], false, "{sent}");
+    assert_eq!(
+        sent["safetySettings"],
+        serde_json::json!([
+            { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "OFF" },
+            { "category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "OFF" },
+            { "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "OFF" },
+            { "category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "OFF" },
+            { "category": "HARM_CATEGORY_JAILBREAK", "threshold": "OFF" },
+        ])
+    );
+    let settings = format!(
+        "{:?}",
+        gemini.request_settings(Task::TextExtraction, "gemini-3.8-flash", &Tuning::default())
+    );
+    assert!(settings.contains("store"), "{settings}");
+}
+
+/// A piece Gemini cannot take inline is refused before anything is sent, at its own limit: a
+/// PDF above 50 MB, another file above 72 MB.
+#[tokio::test]
+async fn gemini_refuses_a_piece_above_its_inline_limit_before_sending() {
+    let server = MockServer::start().await;
+    let gemini = Gemini::with_base_url(client(), &server.uri());
+    let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
+    let pdf = PreparedInput {
+        bytes: vec![b'%'; 50_000_001],
+        ..page()
+    };
+    let refused = gemini
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::TextExtraction,
+                "gemini-3.8-flash",
+                &pdf,
+                &langs,
+                &opts,
+            ),
+        )
+        .await;
+    let Err(ProviderError::InvalidRequest(message)) = refused else {
+        panic!("not refused: {refused:?}");
+    };
+    assert!(message.contains("a PDF of up to 50 MB"), "{message}");
+    let picture = PreparedInput {
+        bytes: vec![0; 72_000_001],
+        mime: "image/png".into(),
+        ..page()
+    };
+    let refused = gemini
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::TextExtraction,
+                "gemini-3.8-flash",
+                &picture,
+                &langs,
+                &opts,
+            ),
+        )
+        .await;
+    assert!(
+        matches!(&refused, Err(ProviderError::InvalidRequest(m)) if m.contains("72 MB")),
+        "{refused:?}"
+    );
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap_or_default()
+            .is_empty()
+    );
 }
 
 /// The registry reaches a provider at the address it is handed, the others where they always
@@ -892,6 +975,8 @@ async fn gemini_transcribe_sends_no_prompt_and_reads_speakers_and_timings() {
         Some(1)
     );
     assert!(sent.pointer("/generationConfig/thinkingConfig").is_none());
+    // Not logged in the account's project either.
+    assert_eq!(sent["store"], false, "{sent}");
     // A pipeline's record states the set-up's options apart, so it claims none of the
     // settings they decide; the result's provenance gives the ones sent.
     let catalogued = tuning(Task::AudioTranscription, "gemini-3.5-transcribe");
