@@ -1,0 +1,287 @@
+//! Bibliography files read as Zotero writes them (`fixtures/`, written by hand after Zotero's
+//! export translators): accents in UTF-8 and in LaTeX, a corporate author, several
+//! attachments, Windows and macOS paths, a reference with no attachment, and a malformed entry
+//! that costs that entry alone.
+
+#![allow(clippy::unwrap_used)]
+
+use kalamu_core::DescriptionField as F;
+use kalamu_references::{
+    BibliographyFormat, Name, ReferenceError, SetAsideReason, citation, description, read,
+};
+
+const BIBTEX: &[u8] = include_bytes!("../fixtures/zotero.bib");
+const BIBLATEX: &[u8] = include_bytes!("../fixtures/zotero-biblatex.bib");
+const CSL: &[u8] = include_bytes!("../fixtures/zotero.json");
+
+#[test]
+fn zotero_s_bibtex_is_read_entry_by_entry() {
+    let read = read(BIBTEX).unwrap();
+    assert_eq!(read.format, BibliographyFormat::Bibtex);
+    let keys: Vec<_> = read.references.iter().map(|r| r.key.as_deref()).collect();
+    assert_eq!(
+        keys,
+        [
+            Some("traore_islam_2019"),
+            Some("comite_rapport_2021"),
+            Some("ndiaye_memoires_1998")
+        ]
+    );
+
+    let article = &read.references[0];
+    assert_eq!(article.place, 1);
+    assert_eq!(article.kind, "article");
+    // Braces that protect capitals are taken out.
+    assert_eq!(
+        article.title.as_deref(),
+        Some("Islam and the State in colonial Mali")
+    );
+    assert_eq!(
+        article.authors,
+        [
+            Name::person("Traoré", "Aminata"),
+            Name::person("Diallo", "Ousmane")
+        ]
+    );
+    // A bare month macro read as its number.
+    assert_eq!(article.date.as_deref(), Some("2019-03"));
+    assert_eq!(article.pages.as_deref(), Some("45\u{2013}67"));
+    assert_eq!(article.doi.as_deref(), Some("10.5555/jwah.2019.003"));
+    assert_eq!(
+        article.container.as_deref(),
+        Some("Journal of Sahelian History")
+    );
+    // Two attachments, from a Windows path with Zotero's escapes; only their names are kept.
+    assert_eq!(
+        article.files,
+        [
+            "Traoré et Diallo - 2019 - Islam and the State in colonial Mali.pdf",
+            "islam-state.html"
+        ]
+    );
+
+    // A corporate author, written whole in braces; a macOS path.
+    let report = &read.references[1];
+    assert_eq!(report.authors, [Name::whole("Comité régional d’hygiène")]);
+    assert_eq!(report.files, ["rapport-hygiene-2021.pdf"]);
+    assert_eq!(report.publisher_place.as_deref(), Some("Bamako"));
+
+    // Accents in LaTeX, as another tool writes them; no attachment.
+    let memoirs = &read.references[2];
+    assert_eq!(
+        memoirs.title.as_deref(),
+        Some("Mémoires d'un instituteur de brousse")
+    );
+    assert_eq!(
+        memoirs.authors,
+        [
+            Name::person("N'Diaye", "François"),
+            Name::person("Ba", "Hampâté")
+        ]
+    );
+    assert_eq!(memoirs.publisher.as_deref(), Some("Éditions du Fleuve"));
+    assert!(memoirs.files.is_empty());
+    // Places count the entries that are references, read or not.
+    assert_eq!(memoirs.place, 4);
+}
+
+#[test]
+fn a_malformed_bibtex_entry_costs_that_entry_alone() {
+    let read = read(BIBTEX).unwrap();
+    let aside: Vec<_> = read
+        .set_aside
+        .iter()
+        .map(|s| (s.place, s.line, s.key.as_deref(), s.reason.clone()))
+        .collect();
+    assert_eq!(
+        aside,
+        [
+            (
+                3,
+                Some(28),
+                Some("kone_broken_2015"),
+                SetAsideReason::Unclosed
+            ),
+            (5, Some(41), Some("empty_2000"), SetAsideReason::Empty),
+        ]
+    );
+}
+
+#[test]
+fn windows_line_endings_read_alike() {
+    let crlf = String::from_utf8(BIBTEX.to_vec())
+        .unwrap()
+        .replace('\n', "\r\n");
+    let a = read(BIBTEX).unwrap();
+    let b = read(crlf.as_bytes()).unwrap();
+    assert_eq!(a.references, b.references);
+}
+
+#[test]
+fn biblatex_s_fields_are_read_by_the_same_parser() {
+    let read = read(BIBLATEX).unwrap();
+    let article = &read.references[0];
+    assert_eq!(article.date.as_deref(), Some("2020-06-15"));
+    assert_eq!(
+        article.container.as_deref(),
+        Some("Revue des études sahéliennes")
+    );
+    assert_eq!(article.doi.as_deref(), Some("10.5555/res.2020.7"));
+    assert_eq!(
+        article.authors,
+        [
+            Name::person("Sow", "Abdoulaye"),
+            Name::person("de la Fontaine", "Jean")
+        ]
+    );
+    assert_eq!(
+        article.files,
+        [
+            "Sow et de la Fontaine - 2020 - Les écoles coraniques de la vallée.pdf",
+            "Annexe.pdf"
+        ]
+    );
+    let chapter = &read.references[1];
+    assert!(chapter.authors.is_empty());
+    assert_eq!(chapter.editors, [Name::person("Camara", "Fatou")]);
+    assert_eq!(chapter.publisher_place.as_deref(), Some("Abidjan"));
+}
+
+#[test]
+fn zotero_s_csl_json_is_read_item_by_item() {
+    let read = read(CSL).unwrap();
+    assert_eq!(read.format, BibliographyFormat::CslJson);
+    assert_eq!(read.references.len(), 3);
+
+    let article = &read.references[0];
+    assert_eq!(article.key.as_deref(), Some("traore_islam_2019"));
+    assert_eq!(article.date.as_deref(), Some("2019-03"));
+    assert_eq!(article.authors[0], Name::person("Traoré", "Aminata"));
+    // CSL JSON from Zotero carries no attachment.
+    assert!(article.files.is_empty());
+
+    // A corporate author as a literal; a date given as text; the archive and its place.
+    let letter = &read.references[1];
+    assert_eq!(letter.key, None, "Zotero's address of an item is not a key");
+    assert_eq!(letter.authors, [Name::whole("Cercle de Ségou")]);
+    assert_eq!(letter.date.as_deref(), Some("printemps 1956"));
+    assert_eq!(
+        letter.archive.as_deref(),
+        Some("Archives régionales de Ségou")
+    );
+
+    // An `id` that is not an address is the key; particles join the family name.
+    let chapter = &read.references[2];
+    assert_eq!(chapter.key.as_deref(), Some("fontaine_melanges_1998"));
+    assert_eq!(chapter.place, 5);
+    assert_eq!(chapter.editors, [Name::person("de la Fontaine", "Jean")]);
+    assert_eq!(chapter.date.as_deref(), Some("1998"));
+}
+
+#[test]
+fn a_malformed_csl_item_costs_that_item_alone() {
+    let read = read(CSL).unwrap();
+    let aside: Vec<_> = read
+        .set_aside
+        .iter()
+        .map(|s| (s.place, s.reason.clone()))
+        .collect();
+    assert_eq!(
+        aside,
+        [
+            (
+                3,
+                SetAsideReason::Field {
+                    field: "author".into()
+                }
+            ),
+            (4, SetAsideReason::NotAnItem),
+            (6, SetAsideReason::Empty),
+        ]
+    );
+}
+
+#[test]
+fn a_file_that_is_neither_is_refused_with_its_reason() {
+    assert_eq!(read(b"").unwrap_err(), ReferenceError::Empty);
+    assert_eq!(read(b"  \n").unwrap_err(), ReferenceError::Empty);
+    assert_eq!(
+        read(b"TY  - JOUR\nTI  - A RIS file\nER  - \n").unwrap_err(),
+        ReferenceError::UnknownFormat
+    );
+    assert!(matches!(
+        read(b"[{\"title\": \"cut").unwrap_err(),
+        ReferenceError::NotJson(_)
+    ));
+    assert_eq!(
+        read(b"{\"items\": []}").unwrap_err(),
+        ReferenceError::NotCsl
+    );
+    assert_eq!(read(b"[1, 2]").unwrap_err(), ReferenceError::NoReference);
+    // A byte-order mark is passed over.
+    let bom = [b"\xef\xbb\xbf".as_slice(), CSL].concat();
+    assert_eq!(read(&bom).unwrap().references.len(), 3);
+    // One item alone, not in a list.
+    let one = read(br#"{"type": "book", "title": "Alone"}"#).unwrap();
+    assert_eq!(one.references[0].title.as_deref(), Some("Alone"));
+}
+
+#[test]
+fn a_reference_offers_its_parts_of_the_description() {
+    let read = read(BIBTEX).unwrap();
+    let parts = description(&read.references[0]);
+    assert_eq!(
+        parts.get(&F::Creator).map(String::as_str),
+        Some("Traoré, Aminata; Diallo, Ousmane")
+    );
+    assert_eq!(parts.get(&F::Date).map(String::as_str), Some("2019-03"));
+    // The DOI's address before the URL.
+    assert_eq!(
+        parts.get(&F::Url).map(String::as_str),
+        Some("https://doi.org/10.5555/jwah.2019.003")
+    );
+    assert_eq!(
+        parts.get(&F::Citation).map(String::as_str),
+        Some(
+            "Traoré, Aminata; Diallo, Ousmane. 2019. Islam and the State in colonial Mali. \
+             Journal of Sahelian History 12 (3): 45\u{2013}67. https://doi.org/10.5555/jwah.2019.003"
+        )
+    );
+    assert!(!parts.contains_key(&F::Repository));
+
+    let book = description(&read.references[2]);
+    assert_eq!(
+        book.get(&F::Citation).map(String::as_str),
+        Some(
+            "N'Diaye, François; Ba, Hampâté. 1998. Mémoires d'un instituteur de brousse. \
+             Dakar: Éditions du Fleuve."
+        )
+    );
+    assert!(!book.contains_key(&F::Url));
+
+    let csl = read_csl();
+    let letter = description(&csl[1]);
+    assert_eq!(
+        letter.get(&F::Repository).map(String::as_str),
+        Some("Archives régionales de Ségou")
+    );
+    assert_eq!(
+        letter.get(&F::Shelfmark).map(String::as_str),
+        Some("Carton 14, dossier 3")
+    );
+    // Editors stand for the creator when there is no author.
+    let chapter = description(&csl[2]);
+    assert_eq!(
+        chapter.get(&F::Creator).map(String::as_str),
+        Some("de la Fontaine, Jean")
+    );
+    assert_eq!(
+        citation(&csl[2]),
+        "de la Fontaine, Jean. 1998. Un chapitre d’un ouvrage collectif. Mélanges offerts. \
+         Abidjan: Presses du Golfe."
+    );
+}
+
+fn read_csl() -> Vec<kalamu_references::Reference> {
+    read(CSL).unwrap().references
+}

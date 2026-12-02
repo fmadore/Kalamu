@@ -69,7 +69,8 @@ Whisper and the cheaper batch mode have had fewer live runs, so try a small job 
   keep every extraction, transcription, and analysis tied to its source, whichever job produced
   it. Add files before running anything, attach earlier jobs without paying again, launch a job on
   a selection, and mark the preferred result for each document. Record archival metadata
-  (repository, fonds, shelfmark, citation), enter shared fields once for the whole project, and
+  (repository, fonds, shelfmark, citation), fill it from a Zotero export (BibTeX or CSL JSON,
+  nothing sent), enter shared fields once for the whole project, and
   export everything as an Excel workbook, CSV, or JSON using Kalamu's columns or a custom layout
   saved for future projects, alongside corrected text, review status, and analysis fields (raw or
   normalised through your dictionary).

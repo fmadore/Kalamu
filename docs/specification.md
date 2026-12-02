@@ -976,6 +976,16 @@ analysed, compared. A **project** keeps it together
   each value beside where it came from (`document` or `project`), with the documents' ids,
   titles, files, collections and tags
   ([decision](decisions/2026-11-03-source-descriptions.md), [#55](https://github.com/fmadore/Kalamu/issues/55)).
+  *Fill descriptions from Zotero* reads a BibTeX or CSL JSON file exported from Zotero, on
+  this computer, matches each reference to a document by its attachment's file name (BibTeX)
+  or by title, on equal names only, and shows each match with what it fills before anything
+  is written: creator, date, web address, citation, an archival item's repository and
+  shelfmark, and the title of a document still named after its file. A part the researcher
+  wrote is kept; the ticked matches are filled, and *Undo* takes back what is still as written
+  while the dialog is open. An entry that cannot be read costs that entry, not the file.
+  Nothing is sent, no account is asked for, and the file's paths are not kept
+  ([decision](decisions/2026-12-02-references-from-a-bibliography-file.md),
+  [#217](https://github.com/fmadore/Kalamu/issues/217)).
   Each result's `provenance.json`, and the `.json` export that holds it, names the project
   documents its source is, with their titles and descriptions as they stand. When a title, a
   description, the project's defaults or name, or a tie between a job and a document changes,
