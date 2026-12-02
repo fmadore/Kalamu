@@ -114,7 +114,10 @@ mod tests {
             (root.path().join("OneDrive - University"), "OneDrive"),
             (root.path().join("Dropbox").join("Research"), "Dropbox"),
             (root.path().join("Proton Drive").join("me"), "Proton Drive"),
-            (root.path().join("Google Drive").join("My Drive"), "Google Drive"),
+            (
+                root.path().join("Google Drive").join("My Drive"),
+                "Google Drive",
+            ),
         ];
         folders.push((business.join("Thesis"), "OneDrive"));
         for (folder, _) in &folders {

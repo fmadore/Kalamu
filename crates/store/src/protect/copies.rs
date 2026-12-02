@@ -164,7 +164,7 @@ pub(super) fn parse(name: &str) -> Option<(CopyKind, Timestamp)> {
         CopyKind::BroughtIn,
     ]
     .into_iter()
-        .find_map(|kind| Some((kind, rest.strip_prefix(kind.word())?.strip_prefix('-')?)))?;
+    .find_map(|kind| Some((kind, rest.strip_prefix(kind.word())?.strip_prefix('-')?)))?;
     let stamp = rest.get(..17)?;
     let after = &rest[17..];
     if !(after.is_empty() || after.strip_prefix('-')?.parse::<u32>().is_ok()) {

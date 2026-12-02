@@ -53,9 +53,7 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
         Ok(assembled) => assembled,
         Err(e) => fail(app, &e, Some(logs.as_path())),
     };
-    // Checked whole, and copied for the day, once the window is up (#275).
     app.manage(database);
-    crate::database::check_after_launch(app.handle());
     forward_progress(app, &state.engine, &store);
     forward_meaning(app, &state.meaning);
     keep_awake(&state.engine);
@@ -71,6 +69,9 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
         .refresh_catalog
         && !cfg!(feature = "test-overrides");
     app.manage(state);
+    // Checked whole, and copied for the day, once the window is up (#275); the copy then sent
+    // to the second place, which asks the projects first (#304).
+    crate::database::check_after_launch(app.handle());
     find_graphics_processor(app.handle());
     app.manage(tray::TrayMenu::default());
     // Without a tray the window can still be used; closing it just pauses jobs.

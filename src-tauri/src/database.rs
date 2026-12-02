@@ -2,13 +2,15 @@
 //! [`kalamu_store::protect`], which copies it before an update and offers the newest copy when
 //! it cannot be read (the question asked in a native message, the interface not existing yet);
 //! checked after launch off the window's thread, with the day's copy made; and the copies
-//! listed for Settings. Everything decided lives in the store; this only asks and tells.
+//! listed for Settings; and the newest copy sent to the second place the researcher chose
+//! (#304), unless a project is kept on this computer. Everything decided lives in the store;
+//! this only asks and tells.
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use kalamu_store::SqliteStore;
-use kalamu_store::protect::{Checked, Daily, Note, Protection};
+use kalamu_store::protect::{Checked, Daily, Note, Protection, Sending};
 use tauri::{Emitter, Manager};
 
 use crate::start_failure::{self, StartError};
@@ -33,6 +35,16 @@ pub struct Database {
 pub struct Launch {
     pub notes: Vec<Note>,
     pub checked: Option<Checked>,
+    /// What became of the newest copy, sent to the second place last.
+    pub second: Option<Second>,
+}
+
+/// What became of the newest copy, sent to the second place: what the store did, or the
+/// projects kept on this computer that held it back.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Second {
+    Sending(Sending),
+    KeptHere(Vec<String>),
 }
 
 /// Opens the job database at launch: what the store's protection does, the researcher asked
@@ -57,6 +69,7 @@ pub fn open(data: &Path, logs: &Path) -> Result<(SqliteStore, Database), StartEr
         launch: Mutex::new(Launch {
             notes: opened.notes,
             checked: None,
+            second: None,
         }),
     };
     Ok((opened.store, database))
@@ -68,12 +81,15 @@ pub fn protection_folder(data: &Path) -> PathBuf {
 }
 
 /// SQLite's check of the whole file and the day's copy, off the window's thread: a large
-/// database takes seconds. The interface is told when it is done.
+/// database takes seconds. The interface is told when it is done, and again once the newest
+/// copy has gone to the second place, when there is one. Started once the app's state is
+/// managed: sending asks the projects.
 pub fn check_after_launch(app: &tauri::AppHandle) {
     let handle = app.clone();
     std::thread::spawn(move || {
         let database = handle.state::<Database>();
         let checked = database.protection.check();
+        let sound = matches!(checked, Checked::Sound(_));
         match &checked {
             Checked::Damaged(reason) => {
                 tracing::error!(%reason, "the job database's check found damage");
@@ -97,7 +113,64 @@ pub fn check_after_launch(app: &tauri::AppHandle) {
             .unwrap_or_else(|p| p.into_inner())
             .checked = Some(checked);
         let _ = handle.emit(DATABASE_CHECKED_EVENT, ());
+        // Never a copy of a database the check found damaged.
+        if sound && database.protection.second_place().is_some() {
+            send_second(&handle);
+            let _ = handle.emit(DATABASE_CHECKED_EVENT, ());
+        }
     });
+}
+
+/// The names of the projects kept on this computer (#282), which hold back a copy from the
+/// second place: a copy holds every project. An error when they cannot be read, so that
+/// nothing is sent.
+pub fn kept_projects(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
+    let state = app
+        .try_state::<crate::commands::AppState>()
+        .ok_or("the projects are not open yet")?;
+    kalamu_core::SourceDocuments::kept_here(&state.projects)
+        .map(|kept| kept.projects().iter().map(|p| p.name.clone()).collect())
+        .map_err(|e| e.to_string())
+}
+
+/// Sends the newest daily copy to the second place, unless a project is kept on this
+/// computer; what became of it is kept for Settings and logged. Takes as long as the copy.
+pub fn send_second(app: &tauri::AppHandle) -> Option<Second> {
+    let database = app.state::<Database>();
+    database.protection.second_place()?;
+    let second = match kept_projects(app) {
+        Ok(kept) if kept.is_empty() => Second::Sending(database.protection.send_to_second_place()?),
+        Ok(kept) => Second::KeptHere(kept),
+        // Unread, a project may be kept: nothing is sent.
+        Err(reason) => Second::Sending(Sending::Failed(reason)),
+    };
+    match &second {
+        Second::Sending(Sending::Sent(sent)) => {
+            tracing::info!(copy = %sent.name, bytes = sent.bytes, "job database copied to the second place");
+        }
+        Second::Sending(Sending::AlreadyThere | Sending::NoCopy) => {}
+        Second::Sending(Sending::Skipped { needed, free }) => tracing::warn!(
+            needed,
+            free,
+            "no copy sent to the second place: its disk would be too full"
+        ),
+        Second::Sending(Sending::Unreachable(reason)) => {
+            tracing::warn!(%reason, "the second place for copies cannot be reached");
+        }
+        Second::Sending(Sending::Failed(reason)) => {
+            tracing::warn!(%reason, "no copy sent to the second place");
+        }
+        Second::KeptHere(projects) => tracing::info!(
+            projects = projects.len(),
+            "no copy sent to the second place: a project is kept on this computer"
+        ),
+    }
+    database
+        .launch
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .second = Some(second.clone());
+    Some(second)
 }
 
 fn log(note: &Note) {

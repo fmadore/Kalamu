@@ -104,7 +104,7 @@ fn the_newest_daily_copy_goes_there_and_one_is_kept() -> Result<(), StoreError> 
         panic!("not sent");
     };
     assert!(first.name.starts_with("jobs-daily-"));
-    assert_eq!(files(&place.there()), [first.name.clone()]);
+    assert_eq!(files(&place.there()), std::slice::from_ref(&first.name));
     // Byte for byte the copy on this computer, and a database that reads.
     assert_eq!(
         std::fs::read(place.there().join(&first.name)).map_err(io_err)?,
@@ -124,7 +124,10 @@ fn the_newest_daily_copy_goes_there_and_one_is_kept() -> Result<(), StoreError> 
         panic!("not sent");
     };
     assert_ne!(second.name, first.name);
-    assert_eq!(files(&place.there()), [second.name.clone(), "notes.txt".into()]);
+    assert_eq!(
+        files(&place.there()),
+        [second.name.clone(), "notes.txt".into()]
+    );
     Ok(())
 }
 
@@ -148,7 +151,10 @@ fn another_computers_copy_there_is_left_alone() -> Result<(), StoreError> {
     assert!(matches!(here.send_at(day(1)), Some(Sending::Sent(_))));
     let left = files(&place.there());
     assert_eq!(left.len(), 2, "{left:?}");
-    assert!(left.iter().any(|n| n.contains("2026-11-25-120001")), "{left:?}");
+    assert!(
+        left.iter().any(|n| n.contains("2026-11-25-120001")),
+        "{left:?}"
+    );
     Ok(())
 }
 
@@ -166,10 +172,7 @@ fn a_folder_gone_is_said_and_nothing_is_written() -> Result<(), StoreError> {
     assert!(!gone.exists(), "the folder chosen is never made");
     // Back again: sent.
     std::fs::create_dir_all(&gone).map_err(io_err)?;
-    assert!(matches!(
-        protection.send_at(day(0)),
-        Some(Sending::Sent(_))
-    ));
+    assert!(matches!(protection.send_at(day(0)), Some(Sending::Sent(_))));
     Ok(())
 }
 
@@ -234,7 +237,11 @@ fn choosing_again_and_forgetting() -> Result<(), StoreError> {
     protection.forget_second_place()?;
     assert_eq!(protection.second_place(), None);
     assert_eq!(files(&elsewhere.join(SECOND_FOLDER)).len(), 1);
-    assert_eq!(files(&place.there()).len(), 1, "the first folder's copy stays");
+    assert_eq!(
+        files(&place.there()).len(),
+        1,
+        "the first folder's copy stays"
+    );
     // A folder named as Kalamu's own is used as it is.
     let own = place.dir.path().join(SECOND_FOLDER);
     assert_eq!(protection.set_second_place(&own)?.folder, own);
@@ -265,9 +272,10 @@ fn a_copy_brought_in_is_checked_then_opened() -> Result<(), StoreError> {
     assert_eq!(fresh.copies().len(), 1);
     assert!(!fresh.copies()[0].kind.offered());
     fresh.open_at_next_launch(&copy.name)?;
-    let opened = fresh.open_at(day(3), |d: &crate::protect::Damage| -> crate::protect::Choice {
-        panic!("asked about {d:?}")
-    })?;
+    let opened = fresh.open_at(
+        day(3),
+        |d: &crate::protect::Damage| -> crate::protect::Choice { panic!("asked about {d:?}") },
+    )?;
     assert_eq!(
         opened
             .store

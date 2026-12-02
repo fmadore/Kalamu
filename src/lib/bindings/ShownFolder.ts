@@ -3,4 +3,4 @@
 /**
  * A folder of Kalamu's that Settings opens in File Explorer or the Finder.
  */
-export type ShownFolder = "data" | "backups";
+export type ShownFolder = "data" | "backups" | "second_place";

@@ -145,7 +145,11 @@ impl Protection {
         if !record.folder.is_dir() {
             return Sending::Unreachable(format!("{} is not there", record.folder.display()));
         }
-        let Some(copy) = self.copies().into_iter().find(|c| c.kind == CopyKind::Daily) else {
+        let Some(copy) = self
+            .copies()
+            .into_iter()
+            .find(|c| c.kind == CopyKind::Daily)
+        else {
             return Sending::NoCopy;
         };
         // Told by the record, never by the file, which may be online only.
