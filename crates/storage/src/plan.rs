@@ -196,7 +196,7 @@ pub(crate) fn real(path: &Path) -> PathBuf {
 
 /// The cloud service that syncs `path`: one of the folders the system names, or a folder
 /// whose name is a service's own.
-fn synced_by(path: &Path, known: &[PathBuf]) -> Option<Option<String>> {
+pub(crate) fn synced_by(path: &Path, known: &[PathBuf]) -> Option<Option<String>> {
     if known.iter().any(|k| path.starts_with(real(k))) {
         return Some(Some("OneDrive".into()));
     }

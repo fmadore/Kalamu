@@ -1610,6 +1610,19 @@ file's free pages; it stays in the safety copies until they are replaced, three 
 launches for the daily ones. Deleting a job deletes its corrections; the answers it was given
 stay in the store for later jobs until *Clear unused results* removes them.
 
+**A copy in a second place.** The safety copies are on the computer and are lost with it. Under
+Settings › General › *Safety copies*, *Also keep a copy in another folder…* has Kalamu put the
+newest daily copy in a folder the researcher chooses too, often one a cloud service keeps in
+sync, or a USB drive. It is off until asked for, and asks first, saying where the copy goes,
+which service syncs the folder when its path says so, and that a copy holds everything. Only a
+finished copy goes there, never the database in use; one is kept there, the one before removed
+once the new one is whole, and Kalamu removes there only the file it put there itself. Kalamu
+sends nothing itself and needs no account: the service does the syncing. No copy is sent while
+a project is kept on this computer, since a copy holds every project. *Open a copy from another
+folder…* brings a copy in on a new computer or after a loss, checked before it is offered: a
+file that is not a job database, one a newer Kalamu made, or one damaged or half synced changes
+nothing ([decision](decisions/2026-12-02-safety-copies-second-place.md)).
+
 **Moving the data folder.** *Move…*, under *Storage*, copies the data folder to another folder
 (a larger disk, an encrypted one), reads each file back and compares its size and SHA-256
 fingerprint, and leaves a request for the next launch. At the next launch, before anything

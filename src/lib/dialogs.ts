@@ -110,6 +110,18 @@ export async function pickReferencesFile(): Promise<string | null> {
 	return typeof picked === 'string' ? picked : null;
 }
 
+/** A copy of the job database kept in another folder (#304). Any file may be picked: a copy
+ *  a service renamed is still checked by the shell, and refused if it is not one. */
+export async function pickDatabaseCopy(): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { open } = await import('@tauri-apps/plugin-dialog');
+	const picked = await open({
+		multiple: false,
+		filters: [{ name: 'SQLite', extensions: ['sqlite'] }]
+	});
+	return typeof picked === 'string' ? picked : null;
+}
+
 /** Where results go beside these sources: each file's folder, or, for text frozen from an
  *  earlier result, its original's. YouTube videos have none. */
 export function besidePlaces(sources: SourceFile[]): string[] {
