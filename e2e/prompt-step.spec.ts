@@ -229,7 +229,9 @@ test('a comparison chooses the prompt once, or for each model', async ({ page })
 
 	// For each model: a list each, named by its letter and model, starting from the shared one.
 	const split = step.getByRole('button', { name: 'Choose separately for each model' });
-	await split.click();
+	// From the keyboard, as WebKit, like Safari, gives a clicked button no focus.
+	await split.focus();
+	await page.keyboard.press('Enter');
 	const join = step.getByRole('button', { name: 'Choose once for every model' });
 	await expect(join).toBeFocused();
 	const a = step.getByRole('combobox', { name: 'A · Gemini 4 Hydrogen' });
