@@ -48,6 +48,8 @@ describe('languages offered in New job', () => {
 		expect(modelsWithoutTimes(chosen)).toEqual([model('voxtral-mini-transcribe-3-0')?.name]);
 		expect(modelsNeedingTwoLetters('fr', chosen)).toEqual([]);
 		expect(modelsNeedingTwoLetters('mos', chosen)).toEqual([model('gpt-transcribe')?.name]);
+		// A longer code the catalogue lists is passed on.
+		expect(modelsNeedingTwoLetters('yue', chosen)).toEqual([]);
 		expect(modelsTakingOne(3, [model('gemini-3.5-transcribe')])).toEqual([]);
 	});
 

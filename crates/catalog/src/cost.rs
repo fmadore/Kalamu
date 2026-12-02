@@ -100,6 +100,10 @@ pub struct Workload<'a> {
     /// Of `pages`, those known to be small print from their text layer
     /// (`SourceFile::dense_pages`), priced as dense whatever the prompt.
     pub dense_pages: u32,
+    /// Of `pages`, those sent as pictures of their own (photographs, scans given as image
+    /// files), not a PDF's pages: priced at the model's [`ModelInfo::image_page_tokens`] where
+    /// the catalogue has it.
+    pub image_pages: u32,
     /// For a region of a page read again, the share of the page it covers, from 0 to 1: its
     /// picture, text and thinking priced as that share of a page (at least
     /// [`MIN_REGION_SHARE`]); `None` for whole pages. A model priced by the page bills a whole
@@ -131,6 +135,18 @@ impl ModelInfo {
     fn page_thinking_tokens(&self) -> f64 {
         self.page_thinking
             .map_or(THINKING_TOKENS_PER_PAGE, f64::from)
+    }
+
+    /// What a page sent as a picture of its own adds to the input, over a PDF's page, ordinary
+    /// and of small print: nothing for a model whose pictures are not counted in the catalogue.
+    fn image_page_extra(&self) -> (f64, f64) {
+        self.image_page_tokens.map_or((0.0, 0.0), |tokens| {
+            let tokens = f64::from(tokens);
+            (
+                (tokens - INPUT_TOKENS_PER_PAGE).max(0.0),
+                (tokens - DENSE_INPUT_TOKENS_PER_PAGE).max(0.0),
+            )
+        })
     }
 }
 
@@ -170,8 +186,19 @@ impl Catalog {
                     let share = work.region.map_or(1.0, |s| s.clamp(MIN_REGION_SHARE, 1.0));
                     let page_thinking = model.page_thinking_tokens();
                     // The instructions are sent with every page.
+                    // Pictures of their own are counted as the model's provider counts them
+                    // (OpenAI's at `original` detail keep their size); the dense pages a text
+                    // layer shows are a PDF's, so pictures are dense only as the prompt says.
+                    let images = f64::from(work.image_pages.min(work.pages));
+                    let (more, more_dense) = model.image_page_extra();
+                    let image_extra = if work.dense {
+                        images * more_dense
+                    } else {
+                        images.min(ordinary) * more * share
+                    };
                     let tokens_in = ordinary * (INPUT_TOKENS_PER_PAGE * share + prompt_tokens)
-                        + dense * (DENSE_INPUT_TOKENS_PER_PAGE + prompt_tokens);
+                        + dense * (DENSE_INPUT_TOKENS_PER_PAGE + prompt_tokens)
+                        + image_extra;
                     let tokens_out =
                         ordinary * (TEXT_TOKENS_PER_PAGE + page_thinking * thinks) * share
                             + dense

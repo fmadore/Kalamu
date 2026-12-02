@@ -2072,7 +2072,7 @@ export const fr: Messages = {
 		vocabulary: {
 			title: 'Noms et mots à orthographier',
 			placeholder: 'Samory Touré\nBobo-Dioulasso\nmadrasa',
-			hint: 'Personnes, lieux et termes tels que vous les écrivez, un par ligne. Whisper les lit avant chaque partie de l’enregistrement et les écrit ainsi quand il les entend. Les soixante premiers environ sont pris en compte.',
+			hint: 'Personnes, lieux et termes tels que vous les écrivez, un par ligne. Le modèle les reçoit avec chaque partie de l’enregistrement et les écrit ainsi quand il les entend. Whisper, sur cet ordinateur, en prend les soixante premiers environ ; GPT Transcribe les reçoit avec l’enregistrement, sur les serveurs d’OpenAI.',
 			fromProject: 'Ajouter les noms du dictionnaire de ce projet',
 			noProjectNames:
 				'Le dictionnaire de ce projet n’a pas encore de noms : ils viennent de ses analyses.'

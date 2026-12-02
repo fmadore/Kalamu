@@ -26,6 +26,10 @@ used, Settings says so under the list's date, and Kalamu keeps the list it has.
 A [server of your own](other-servers.md) costs nothing unless its owner charges: its jobs read
 *not priced* unless you gave its models a price in Settings.
 
+A photograph or a scan given as an image costs more on some models than a PDF's page: GPT-6
+Astra reads pictures at their full size, as OpenAI advises for reading text, which costs about
+four times what OpenAI's other models charge for the same picture.
+
 A rule of thumb: try the smallest model first on a few typical pages. Many collections of
 clean print do not need more.
 

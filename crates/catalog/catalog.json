@@ -674,6 +674,7 @@
         "default": "medium"
       },
       "page_thinking": 100,
+      "image_page_tokens": 3000,
       "translations": {
         "fr": {
           "description": "Le modèle principal d’OpenAI (novembre 2026), qui remplace GPT-6.1 Sol au même prix ; lit les PDF et les images. Pas encore essayé sur des documents anciens.",
@@ -726,6 +727,7 @@
         ],
         "default": "medium"
       },
+      "image_page_tokens": 3000,
       "translations": {
         "fr": {
           "description": "Le précédent Sol : GPT-6.2 Sol le remplace au même prix. OpenAI le sert toujours.",
@@ -778,6 +780,7 @@
         ],
         "default": "medium"
       },
+      "image_page_tokens": 3000,
       "translations": {
         "fr": {
           "description": "Le modèle intermédiaire d’OpenAI (octobre 2026), à la moitié du prix de GPT-6.2 Sol ; lit les PDF et les images. Pas encore essayé sur des documents anciens.",
@@ -830,6 +833,7 @@
         ]
       },
       "page_thinking": 100,
+      "image_page_tokens": 3000,
       "translations": {
         "fr": {
           "description": "Le modèle le plus puissant et le plus cher d’OpenAI (novembre 2026), pour les documents les plus difficiles ; il remplace GPT-6 Astra pour moins cher.",
@@ -882,6 +886,8 @@
           "max"
         ]
       },
+      "image_detail": "original",
+      "image_page_tokens": 12000,
       "translations": {
         "fr": {
           "description": "Le précédent Astra : GPT-6.2 Astra le remplace pour moins cher. OpenAI le sert toujours.",
@@ -933,6 +939,7 @@
           "max"
         ]
       },
+      "image_page_tokens": 3000,
       "translations": {
         "fr": {
           "description": "Petit et peu coûteux ; pour le texte imprimé net.",
@@ -944,7 +951,7 @@
       "provider": "openai",
       "id": "gpt-transcribe",
       "name": "GPT Transcribe",
-      "description": "OpenAI's current speech-to-text: accurate on mixed languages, but plain text without speakers or timestamps. Takes no prompt. OpenAI documents the form of its language codes, not a list of languages.",
+      "description": "OpenAI's current speech-to-text: accurate on mixed languages, but plain text without speakers or timestamps. Takes no instructions: the names and words to spell go with each part of the recording as keywords. OpenAI documents the form of its language codes, not a list of languages.",
       "summary": "Speech-to-text, good on mixed languages; no speakers or timings.",
       "tasks": [
         "audio_transcription"
@@ -957,6 +964,15 @@
       ],
       "languages": "any",
       "two_letter_codes": true,
+      "language_codes": [
+        "eng",
+        "spa",
+        "yue",
+        "cmn",
+        "zh-cn",
+        "zh-tw",
+        "zh-hk"
+      ],
       "status": "stable",
       "tier": "balanced",
       "recommended_for": [],
@@ -964,6 +980,7 @@
         "audio_transcription"
       ],
       "accepts_prompt": false,
+      "vocabulary": true,
       "pricing": {
         "per_minute": 0.0045
       },
@@ -973,7 +990,7 @@
       "speakers": false,
       "translations": {
         "fr": {
-          "description": "La reconnaissance vocale actuelle d’OpenAI : précise quand les langues se mêlent, mais en texte brut, sans locuteurs ni minutage. Ne prend pas de prompt. OpenAI documente la forme de ses codes de langue, pas une liste de langues.",
+          "description": "La reconnaissance vocale actuelle d’OpenAI : précise quand les langues se mêlent, mais en texte brut, sans locuteurs ni minutage. Ne prend pas d’instructions : les noms et mots à orthographier sont envoyés avec chaque partie de l’enregistrement comme mots-clés. OpenAI documente la forme de ses codes de langue, pas une liste de langues.",
           "summary": "Reconnaissance vocale, bonne quand les langues se mêlent ; sans locuteurs ni minutage."
         }
       }

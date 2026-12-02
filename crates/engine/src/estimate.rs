@@ -106,6 +106,8 @@ struct Read {
     /// Of the pages read as pictures, those of small print as their text layer says
     /// ([`SourceFile::dense_pages`]).
     dense_pages: u32,
+    /// Of the pages read as pictures, those of image files, sent as pictures of their own.
+    image_pages: u32,
     text_chars: u64,
     documents: u32,
 }
@@ -138,6 +140,9 @@ fn read_of(task: Task, sources: &[SourceFile], sample_pages: Option<u32>) -> Rea
         } else {
             read.picture_pages += n;
             read.dense_pages += s.dense_of(n);
+            if s.kind == InputKind::Image {
+                read.image_pages += n;
+            }
         }
     }
     read
@@ -280,6 +285,7 @@ impl Engine {
                     // as the prompt says or their text layer shows.
                     dense: preset.as_ref().is_some_and(|p| p.is_dense()),
                     dense_pages: read.dense_pages.min(pages),
+                    image_pages: read.image_pages.min(pages),
                     region: None,
                     cited_entries,
                     reasoning,

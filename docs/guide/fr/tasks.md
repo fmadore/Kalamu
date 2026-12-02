@@ -32,6 +32,14 @@ transcription se fait en ligne, ou hors ligne avec Whisper, qui saute les silenc
 musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter.
 Vous pouvez donner leur vrai nom aux locuteurs, une seule fois pour tout l’enregistrement.
 
+Avec Whisper ou GPT Transcribe d’OpenAI, Nouveau traitement propose **Noms et mots à
+orthographier** : personnes, lieux et termes tels que vous les écrivez, un par ligne, ou
+**Ajouter les noms du dictionnaire de ce projet**. Whisper les lit sur votre ordinateur ;
+GPT Transcribe les reçoit avec chaque partie de l’enregistrement, sur les serveurs d’OpenAI,
+comme mots à guetter. Ce sont des indications : le modèle n’écrit un nom que s’il l’entend.
+GPT Transcribe ne reçoit pas de prompt (un texte brut n’en demande pas) et se paie à la minute
+d’enregistrement.
+
 **Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
 Gemini. Rien n’est téléchargé sur votre ordinateur.
 

@@ -1007,3 +1007,61 @@ fn embedding_costs_scale_with_tokens_and_nothing_is_paid_on_this_computer() {
     };
     assert_eq!(embedding_cost(&unpriced, 1_000), None);
 }
+
+/// A picture of its own is priced as its model's provider counts pictures, where the catalogue
+/// has the figure: OpenAI's at `original` detail (GPT-6 Astra) far above those at `high`, a
+/// PDF's page as before, and a picture of small print as the prompt says at least as a dense
+/// page.
+#[test]
+fn pictures_are_priced_at_the_detail_their_model_is_sent() {
+    let catalog = Catalog::bundled();
+    let openai = ProviderId::new("openai");
+    let mut model = catalog
+        .model(&openai, "gpt-6-astra")
+        .cloned()
+        .unwrap_or_else(|| panic!("no GPT-6 Astra"));
+    assert_eq!(model.image_detail.as_deref(), Some("original"));
+    assert_eq!(
+        model.tuning(Task::TextExtraction, None).image_detail,
+        model.image_detail
+    );
+    model.pricing = Pricing {
+        input_per_mtok: Some(1.0),
+        output_per_mtok: Some(0.0),
+        ..Pricing::default()
+    };
+    let input = |model: &ModelInfo, work: Workload<'_>| {
+        catalog
+            .estimate(model, Task::TextExtraction, &work)
+            .usd
+            .unwrap_or_default()
+            * 1_000_000.0
+    };
+    let picture = Workload {
+        image_pages: 1,
+        ..pages(1)
+    };
+    // A PDF's page: the allowance of 1,100; a picture: the model's 12,000.
+    assert!((input(&model, pages(1)) - 1_100.0).abs() < 1e-6);
+    assert!((input(&model, picture.clone()) - 12_000.0).abs() < 1e-6);
+    // A region a tenth of the page: a fifth of the picture.
+    let region = Workload {
+        region: Some(0.1),
+        ..picture.clone()
+    };
+    assert!((input(&model, region) - 2_400.0).abs() < 1e-6);
+    // Small print as the prompt says: the larger of the picture and a dense page.
+    let dense = Workload {
+        dense: true,
+        ..picture.clone()
+    };
+    assert!((input(&model, dense) - 12_000.0).abs() < 1e-6);
+    // At `high`, OpenAI's pictures are cut to 2,500 patches, billed 3,000 tokens.
+    let mut sol = catalog
+        .model(&openai, "gpt-6.2-sol")
+        .cloned()
+        .unwrap_or_else(|| panic!("no GPT-6.2 Sol"));
+    assert_eq!(sol.image_detail, None);
+    sol.pricing = model.pricing.clone();
+    assert!((input(&sol, picture) - 3_000.0).abs() < 1e-6);
+}
