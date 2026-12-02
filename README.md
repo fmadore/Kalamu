@@ -183,15 +183,16 @@ If you use Kalamu in your research, cite the version you used (Settings › Abou
 **Cite this repository** button, on the right of the repository's page, gives the same reference
 in APA and BibTeX from [CITATION.cff](CITATION.cff):
 
-> Madore, F. (2026). *Kalamu* (Version 1.11.0) [Computer software].
-> https://github.com/fmadore/Kalamu
+> Madore, F. (2026). *Kalamu* (Version 1.12.0) [Computer software].
+> https://doi.org/10.5281/zenodo.24730622
 
 ```bibtex
 @software{madore_kalamu,
   author  = {Madore, Frédérick},
   title   = {Kalamu},
-  version = {1.11.0},
+  version = {1.12.0},
   year    = {2026},
+  doi     = {10.5281/zenodo.24730622},
   url     = {https://github.com/fmadore/Kalamu}
 }
 ```
@@ -200,8 +201,10 @@ Replace the version and year with those of the release you used. A pipeline or w
 from Kalamu also writes a Markdown record of the models, settings and prompts for a methods
 section.
 
-<!-- The DOI badge goes here once the repository is linked to Zenodo, and the DOI in the
-     citation and the BibTeX entry above (docs/development.md#citing-kalamu). -->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24730622.svg)](https://doi.org/10.5281/zenodo.24730622)
+
+The DOI above stands for every version and leads to the latest; the Zenodo page lists each
+version's own DOI (1.12.0's is [10.5281/zenodo.24730623](https://doi.org/10.5281/zenodo.24730623)).
 
 ## Support development
 
