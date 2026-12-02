@@ -99,6 +99,17 @@ export async function pickPresetFile(): Promise<string | null> {
 	return typeof picked === 'string' ? picked : null;
 }
 
+/** A bibliography file exported from Zotero, BibTeX or CSL JSON (#217). */
+export async function pickReferencesFile(): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { open } = await import('@tauri-apps/plugin-dialog');
+	const picked = await open({
+		multiple: false,
+		filters: [{ name: messages().references.fileType, extensions: ['bib', 'json'] }]
+	});
+	return typeof picked === 'string' ? picked : null;
+}
+
 /** A copy of the job database kept in another folder (#304). Any file may be picked: a copy
  *  a service renamed is still checked by the shell, and refused if it is not one. */
 export async function pickDatabaseCopy(): Promise<string | null> {

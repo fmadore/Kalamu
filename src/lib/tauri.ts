@@ -108,6 +108,9 @@ import type { ProjectFilePlan } from './bindings/ProjectFilePlan.js';
 import type { ProjectFileProgress } from './bindings/ProjectFileProgress.js';
 import type { ProjectFileSaved } from './bindings/ProjectFileSaved.js';
 import type { ProjectView } from './bindings/ProjectView.js';
+import type { Fill } from './bindings/Fill.js';
+import type { Filled } from './bindings/Filled.js';
+import type { ReferencesRead } from './bindings/ReferencesRead.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { SourceMatch } from './bindings/SourceMatch.js';
 import type { ProgressEvent } from './bindings/ProgressEvent.js';
@@ -499,6 +502,17 @@ export const api = {
 		profile: string | null,
 		path: string
 	) => invoke<string[]>('export_descriptions', { project, collection, profile, path }),
+	/** A bibliography file exported from Zotero (BibTeX or CSL JSON) read and matched to the
+	 *  project's documents (#217), each match with what it would fill; nothing is written. */
+	readReferences: (project: string, path: string) =>
+		invoke<ReferencesRead>('read_references', { project, path }),
+	/** The ticked matches' descriptions filled, a part a document already has kept; returns what
+	 *  was written, for `unfillReferences`. */
+	fillReferences: (project: string, fills: Fill[]) =>
+		invoke<Filled[]>('fill_references', { project, fills }),
+	/** What `fillReferences` wrote taken back where it is still as written; how many changed. */
+	unfillReferences: (project: string, filled: Filled[]) =>
+		invoke<number>('unfill_references', { project, filled }),
 	/** One analysis's answers over the project's documents, with their tags, as a workbook at
 	 *  `path` and as CSV beside it. */
 	exportAnswers: (project: string, job: string, setup: string, path: string) =>

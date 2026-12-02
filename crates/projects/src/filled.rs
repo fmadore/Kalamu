@@ -1,0 +1,231 @@
+//! Descriptions filled from outside Kalamu, many documents at once (#217's references from a
+//! bibliography file): what a fill would change, planned for the researcher to see first; the
+//! fill written by the same rule; and taken back where it is still as written. A part the
+//! document already has is never overwritten, and its title only while it is still the name
+//! Kalamu gave it. Knows nothing of where the values came from.
+
+use kalamu_core::{
+    DescriptionField, Document, DocumentId, ProjectError, ProjectId, SourceDescription, StoreError,
+    cleaned,
+};
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::Projects;
+use crate::documents::default_title;
+
+/// What to fill in one document: description parts, and a title for it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Fill {
+    pub document: DocumentId,
+    pub description: SourceDescription,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub title: Option<String>,
+}
+
+/// One part of a fill as it would land.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlannedPart {
+    pub field: DescriptionField,
+    pub value: String,
+    /// The document's own value for the part: kept, the fill's not written.
+    pub held: Option<String>,
+    /// The project's value the document took until now, which the fill's takes over for it.
+    pub shared: Option<String>,
+}
+
+impl PlannedPart {
+    /// Whether the fill writes this part.
+    pub fn writes(&self) -> bool {
+        self.held.is_none()
+    }
+}
+
+/// A document's title changed by a fill, and what it was.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TitleChange {
+    pub before: String,
+    pub after: String,
+}
+
+/// What a fill would change in one document.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Planned {
+    pub document: DocumentId,
+    /// Each part of the fill, in the description's order, kept ones included.
+    pub parts: Vec<PlannedPart>,
+    /// The title, when the document still carries the name Kalamu gave it.
+    pub title: Option<TitleChange>,
+    /// How many things the fill changes: the parts it writes, and the title.
+    pub changes: u32,
+}
+
+/// What a fill wrote in one document, to take back.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Filled {
+    pub document: DocumentId,
+    pub parts: SourceDescription,
+    pub title: Option<TitleChange>,
+}
+
+/// The plan of `fill` against a document as it stands and its project's shared parts.
+fn plan(document: &Document, defaults: &SourceDescription, fill: &Fill) -> Planned {
+    let offered = cleaned(fill.description.clone());
+    let parts: Vec<PlannedPart> = DescriptionField::ALL
+        .iter()
+        .filter_map(|field| {
+            let value = offered.get(field)?;
+            let held = document.source_description.get(field).cloned();
+            Some(PlannedPart {
+                field: *field,
+                value: value.clone(),
+                shared: held
+                    .is_none()
+                    .then(|| defaults.get(field).cloned())
+                    .flatten(),
+                held,
+            })
+        })
+        .collect();
+    let title = fill
+        .title
+        .as_deref()
+        .map(|t| t.split_whitespace().collect::<Vec<_>>().join(" "))
+        .filter(|after| {
+            !after.is_empty()
+                && *after != document.title
+                && document.title == default_title(&document.source)
+        })
+        .map(|after| TitleChange {
+            before: document.title.clone(),
+            after,
+        });
+    let writes = parts.iter().filter(|p| p.writes()).count();
+    let changes = u32::try_from(writes).unwrap_or(u32::MAX) + u32::from(title.is_some());
+    Planned {
+        document: document.id,
+        parts,
+        title,
+        changes,
+    }
+}
+
+impl Projects {
+    /// A project's documents, in the order they were added.
+    pub fn project_documents(&self, project: ProjectId) -> Result<Vec<Document>, ProjectError> {
+        self.store.project(project).map_err(crate::missing)?;
+        Ok(self.store.documents(project)?)
+    }
+
+    /// What these fills would change, each in the order given, nothing written.
+    pub fn fill_plan(
+        &self,
+        project: ProjectId,
+        fills: &[Fill],
+    ) -> Result<Vec<Planned>, ProjectError> {
+        let defaults = self
+            .store
+            .project(project)
+            .map_err(crate::missing)?
+            .source_defaults;
+        fills
+            .iter()
+            .map(|fill| {
+                Ok(plan(
+                    &self.document_in(project, fill.document)?,
+                    &defaults,
+                    fill,
+                ))
+            })
+            .collect()
+    }
+
+    /// Writes these fills by the plan's rule, read again from the documents as they stand now;
+    /// returns what was written, for the documents changed.
+    pub fn fill_descriptions(
+        &self,
+        project: ProjectId,
+        fills: &[Fill],
+    ) -> Result<Vec<Filled>, ProjectError> {
+        let defaults = self
+            .store
+            .project(project)
+            .map_err(crate::missing)?
+            .source_defaults;
+        let mut out = Vec::new();
+        for fill in fills {
+            let mut document = self.document_in(project, fill.document)?;
+            let planned = plan(&document, &defaults, fill);
+            if planned.changes == 0 {
+                continue;
+            }
+            let mut parts = SourceDescription::new();
+            for part in planned.parts.into_iter().filter(PlannedPart::writes) {
+                document
+                    .source_description
+                    .insert(part.field, part.value.clone());
+                parts.insert(part.field, part.value);
+            }
+            if let Some(title) = &planned.title {
+                document.title = title.after.clone();
+            }
+            self.store.put_document(&document)?;
+            out.push(Filled {
+                document: document.id,
+                parts,
+                title: planned.title,
+            });
+        }
+        if !out.is_empty() {
+            self.touch(project)?;
+        }
+        Ok(out)
+    }
+
+    /// Takes back what fills wrote, part by part and the title, only where each is still what
+    /// was written, so a change made since is kept. A document removed since is passed over.
+    /// Returns how many documents changed.
+    pub fn unfill_descriptions(
+        &self,
+        project: ProjectId,
+        filled: &[Filled],
+    ) -> Result<u32, ProjectError> {
+        let mut changed = 0;
+        for fill in filled {
+            let mut document = match self.document_in(project, fill.document) {
+                Ok(document) => document,
+                Err(ProjectError::NotFound) | Err(ProjectError::Store(StoreError::NotFound)) => {
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
+            let mut touched = false;
+            for (field, value) in &fill.parts {
+                if document.source_description.get(field) == Some(value) {
+                    document.source_description.remove(field);
+                    touched = true;
+                }
+            }
+            if let Some(title) = &fill.title
+                && document.title == title.after
+            {
+                document.title = title.before.clone();
+                touched = true;
+            }
+            if touched {
+                self.store.put_document(&document)?;
+                changed += 1;
+            }
+        }
+        if changed > 0 {
+            self.touch(project)?;
+        }
+        Ok(changed)
+    }
+}
