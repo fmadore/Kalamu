@@ -20,6 +20,7 @@ use super::*;
 mod alike;
 mod export;
 mod proposals;
+mod pseudonyms;
 
 struct Fixture {
     dictionary: Dictionary,

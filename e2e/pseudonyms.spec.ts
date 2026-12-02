@@ -1,0 +1,126 @@
+// Pseudonyms (#214): off until asked for in a project's dictionary, a replacement suggested and
+// saved on a row, and a document's pseudonymised copy checked, one name left as written, and
+// exported. What is replaced, and where, is Rust's, tested in `crates/core` and
+// `crates/dictionary`; the mock follows it, simplified.
+
+import { expect, test, type Page } from '@playwright/test';
+
+async function open(page: Page, view: string): Promise<void> {
+	await page.goto(`/?mock&view=${view}`);
+	await page.waitForLoadState('networkidle');
+}
+
+async function dictionary(page: Page): Promise<void> {
+	await page
+		.getByRole('main')
+		.getByRole('navigation', { name: 'Collections' })
+		.getByRole('button', { name: 'Dictionary' })
+		.click();
+	// WebKit may take a while to draw a screen while other workers start.
+	await expect(page.getByRole('main').getByRole('textbox', { name: 'Find a name' })).toBeVisible({
+		timeout: 15_000
+	});
+}
+
+test('the dictionary shows no pseudonyms until asked, then a replacement is suggested and saved', async ({
+	page
+}) => {
+	await open(page, 'project');
+	await dictionary(page);
+	const main = page.getByRole('main');
+	const toggle = main.getByRole('button', { name: 'Pseudonyms' });
+	await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+	await expect(main.getByRole('columnheader', { name: 'Replace with' })).toHaveCount(0);
+	const notice = main.getByRole('note').filter({ hasText: 'not anonymous' });
+	await expect(notice).toHaveCount(0);
+
+	await toggle.click();
+	await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+	await expect(notice).toContainText('A pseudonymised copy is not anonymous');
+	await expect(main.getByRole('columnheader', { name: 'Replace with' })).toBeVisible();
+
+	await main.getByRole('button', { name: 'Details of Moussa Traoré' }).click();
+	const details = main.locator('tr.details');
+	await details.getByRole('button', { name: 'Suggest' }).click();
+	const field = details.getByRole('textbox', { name: 'Replacement' });
+	await expect(field).toHaveValue('Person 1');
+	await details.getByRole('button', { name: 'Save', exact: true }).click();
+	const row = main.getByRole('row').filter({ hasText: 'Moussa Traoré' }).first();
+	await expect(row).toContainText('Person 1');
+	await expect(main.getByRole('button', { name: 'Save the replacement table…' })).toBeVisible();
+
+	// A replacement that is one of the names it replaces hides nothing: refused.
+	await field.fill('moussa traore');
+	await details.getByRole('button', { name: 'Save', exact: true }).click();
+	await expect(main.getByRole('alert')).toContainText(
+		'A replacement must differ from the names it replaces.'
+	);
+
+	// Hidden again, nothing lost.
+	await toggle.click();
+	await expect(main.getByRole('columnheader', { name: 'Replace with' })).toHaveCount(0);
+	await toggle.click();
+	await expect(row).toContainText('Person 1');
+});
+
+test('a document of a project with no replacement shows no copy', async ({ page }) => {
+	await open(page, 'document');
+	const main = page.getByRole('main');
+	await expect(main.getByRole('heading', { name: 'Results' })).toBeVisible();
+	await expect(main.getByRole('heading', { name: 'Pseudonymised copy' })).toHaveCount(0);
+});
+
+test('a document’s pseudonymised copy is checked, one name left as written, and exported', async ({
+	page
+}) => {
+	await open(page, 'document&pseudonyms');
+	const main = page.getByRole('main');
+	await expect(main.getByRole('heading', { name: 'Pseudonymised copy' })).toBeVisible();
+	await expect(
+		main.getByRole('note').filter({ hasText: 'It does not find a name written another way' })
+	).toBeVisible();
+	await main.getByRole('button', { name: 'Show the pseudonymised copy' }).click();
+
+	const copy = main.locator('.copy');
+	await expect(copy).toContainText('Town 1, 12 May 1957');
+	await expect(copy).toContainText('Person 1 came to see me');
+	await expect(copy).not.toContainText('Moussa Traoré');
+	// A name no entry gave a replacement stays, as the notice says.
+	await expect(copy).toContainText('Imam Diallo');
+	await expect(main.getByRole('heading', { name: 'What was replaced' })).toBeVisible();
+
+	await main
+		.getByRole('button', { name: 'Person 1, replacing “Traore Moussa”: leave it as written' })
+		.click();
+	const left = main.getByRole('button', {
+		name: '“Traore Moussa”, left as written: replace it with Person 1'
+	});
+	await expect(left).toHaveAttribute('aria-pressed', 'true');
+	await expect(copy).toContainText('Traore Moussa, as the register spells him');
+	await expect(main.getByText('1 left as written')).toBeVisible();
+
+	await main.getByRole('button', { name: 'Export the pseudonymised copy…' }).click();
+	await expect(page.getByText('Pseudonymised copy saved.')).toBeVisible();
+	const asked = await page.evaluate(
+		() =>
+			(window as unknown as { __kalamuPseudonyms?: { copy?: Record<string, unknown> } })
+				.__kalamuPseudonyms?.copy
+	);
+	expect(asked?.path).toMatch(/\(pseudonymised\)\.txt$/);
+	expect(asked?.kept).toEqual([2]);
+	expect(asked?.sha256).toBe('letter');
+});
+
+test.describe('in French', () => {
+	test.use({ locale: 'fr-FR' });
+
+	test('the dictionary’s control and the copy are named in French', async ({ page }) => {
+		await open(page, 'document&pseudonyms');
+		const main = page.getByRole('main');
+		await expect(main.getByRole('heading', { name: 'Copie pseudonymisée' })).toBeVisible();
+		await expect(main.getByRole('note').filter({ hasText: 'n’est pas anonyme' })).toBeVisible();
+		await expect(
+			main.getByRole('button', { name: 'Afficher la copie pseudonymisée' })
+		).toBeVisible();
+	});
+});

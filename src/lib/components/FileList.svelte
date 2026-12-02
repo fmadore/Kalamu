@@ -96,6 +96,15 @@
 	let preparing = $state<string | null>(null);
 	const preparingFile = $derived(files.find((f) => f.source?.id === preparing) ?? null);
 
+	/** Closes *Turn or crop…* and gives the focus back to the button that opened it. Done here,
+	 * not left to the dialog: WebKit, as Safari on a Mac, does not focus a button that is
+	 * clicked, so the dialog would have nothing to give the focus back to. */
+	async function closePrepare(sourceId: string) {
+		preparing = null;
+		await tick();
+		list?.querySelector<HTMLButtonElement>(`li[data-source="${sourceId}"] .prepare`)?.focus();
+	}
+
 	/** Puts the preparations now kept on the file's source, so its row and the estimate say
 	 * them; the job reads them again from the database when it is made. */
 	function setPrepared(sourceId: string, kept: PreparedPage[]) {
@@ -243,7 +252,7 @@
 		<PagePrepare
 			{source}
 			{name}
-			onclose={() => (preparing = null)}
+			onclose={() => closePrepare(source.id)}
 			onkept={(kept, undo) => {
 				setPrepared(source.id, kept);
 				toast(m.prepare.saved(name), {

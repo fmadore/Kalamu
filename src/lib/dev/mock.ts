@@ -484,11 +484,17 @@ export function installMock(): void {
 				});
 			// A question before deleting (the dialog plugin's `ask`, a message with Yes and No):
 			// the browser's own, so the answer is the one clicked.
-			// Where a REFI-QDA project goes; any other save keeps the browser's answer, none.
-			case 'plugin:dialog|save':
-				return JSON.stringify(a).includes('.qdpx')
-					? 'C:\\Users\\me\\Documents\\entretien.qdpx'
-					: undefined;
+			// Where a REFI-QDA project, a pseudonymised copy and a replacement table go (#214); any
+			// other save keeps the browser's answer, none.
+			case 'plugin:dialog|save': {
+				const asked = JSON.stringify(a);
+				if (asked.includes('.qdpx')) return 'C:\\Users\\me\\Documents\\entretien.qdpx';
+				if (asked.includes('(pseudonymised).txt'))
+					return 'C:\\Users\\me\\Documents\\copy (pseudonymised).txt';
+				if (asked.includes('replacement table.xlsx'))
+					return 'C:\\Users\\me\\Documents\\replacement table.xlsx';
+				return undefined;
+			}
 			case 'plugin:dialog|message': {
 				if (!a.buttons) return null;
 				// With its buttons named, the answer is the name of the one clicked.

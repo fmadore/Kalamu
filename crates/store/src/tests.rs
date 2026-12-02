@@ -761,10 +761,7 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
     let path = dir.path().join("jobs.sqlite");
     let job = job();
     // The migrations before the one that added the table; those after it are undone too.
-    let previous = migrations::MIGRATIONS
-        .iter()
-        .position(|m| *m == batches::LEFTOVERS)
-        .ok_or(StoreError::NotFound)? as i64;
+    let previous = migrations::before(batches::LEFTOVERS) as i64;
     let batch = ended_batch(&job, "b1", None);
     {
         let store = SqliteStore::open(&path)?;
@@ -775,7 +772,7 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
              DROP TABLE review_set_aside; DROP TABLE passages; DROP TABLE meaning_runs;
              DROP TABLE meaning_spaces; DROP TABLE drawn_regions; DROP TABLE region_readings;
              ALTER TABLE projects DROP COLUMN kept_here; DROP TABLE spending;
-             DROP TABLE spending_began; DROP TABLE job_limits;",
+             DROP TABLE spending_began; DROP TABLE job_limits; DROP TABLE dictionary_replacements;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)

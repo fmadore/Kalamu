@@ -470,14 +470,14 @@ fn damage_a_migration_meets_offers_the_copy_too() -> Result<(), StoreError> {
             gone.push(job.id);
         }
         store.delete_jobs(&gone)?;
-        // Behind from the region readings on: the region readings' table is made again at the next open, from
-        // a page taken off the list of free pages, before a kept project's column and the
-        // spending ledger are added.
+        // Behind from the region readings on: the region readings' table is made again at the
+        // next open, from a page taken off the list of free pages, before a kept project's
+        // column, the spending ledger and the dictionary's replacements are added.
         let conn = store.conn();
         conn.execute_batch(&format!(
             "DROP TABLE region_readings; ALTER TABLE projects DROP COLUMN kept_here;
              DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-             PRAGMA user_version = {};",
+             DROP TABLE dictionary_replacements; PRAGMA user_version = {};",
             migrations::before(crate::region_readings::MIGRATION)
         ))
         .map_err(db)?;

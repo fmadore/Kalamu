@@ -210,6 +210,32 @@ impl Engine {
         Ok(out)
     }
 
+    /// The corrected view of one source under a set-up as one text, as *Use this text* would
+    /// freeze it, without freezing it or writing anything: a copy made each time it is asked
+    /// for reads it (a pseudonymised copy, #214).
+    pub fn corrected_text(
+        &self,
+        job_id: JobId,
+        setup_id: SetupId,
+        source_id: SourceId,
+    ) -> Result<String, EngineError> {
+        let job = self.store.job(job_id)?;
+        if !job.setups.iter().any(|s| s.id == setup_id)
+            || !job.sources.iter().any(|s| s.id == source_id)
+        {
+            return Err(EngineError::Store(kalamu_core::StoreError::NotFound));
+        }
+        Ok(self.frozen_text(&job, setup_id, source_id)?.text)
+    }
+
+    /// A text file's own words, as a job reading it would read them.
+    pub fn own_text(&self, source: &SourceFile) -> Result<String, EngineError> {
+        if source.kind != InputKind::Text {
+            return Err(EngineError::NotText);
+        }
+        Ok(kalamu_media::TextSource::open(std::path::Path::new(&source.path))?.text()?)
+    }
+
     /// Texts Kalamu wrote itself (a dictionary's rows, for a model to compare), kept by their
     /// content beside the snapshots, as sources a job reads. `texts` are file names with their
     /// text; the same text twice is one file, never rewritten.

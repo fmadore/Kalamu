@@ -1172,6 +1172,21 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   which the extra groups do not bring together; and telling apart
   two people who share a spelling, which needs mentions anchored in the text (#47).
 
+**Pseudonyms.** *Pseudonyms*, in a project's dictionary, is off until asked for and shows, when
+on, a *Replace with* column and a replacement per entry, typed or suggested by rule (the kind
+of name and the next free number, *Person 3*), never by a model. A document's page then offers
+a *Pseudonymised copy*: the text the project reads the document in, corrected, with every
+spelling an entry holds replaced, whole words only, capitals, accents and apostrophes set
+aside. The copy is made each time it is shown and never stored; every replacement is listed
+and marked, and each can be left as written; it is exported as plain text alone, with no
+`provenance.json`, which would name the original. The original and the corrections never
+change. The screens say what replacement cannot promise (a name spelt another way, one the
+dictionary does not hold, details that point to someone, a voice in a recording) and never call
+the copy anonymous. The replacements are kept in the job database only: never in a project
+file, the dictionary's export or `provenance.json`, and saved on their own on request. Sending
+the copy to a model is not built yet, and a project kept on this computer stays kept,
+pseudonymised or not ([decision](decisions/2026-12-02-assisted-pseudonymisation.md)).
+
 ### Project search
 
 Every passage of a project's documents that holds some words, found without opening each

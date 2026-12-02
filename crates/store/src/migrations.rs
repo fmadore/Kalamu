@@ -140,8 +140,9 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     projects::KEPT_HERE,
     // The spending ledger, what was spent before it, and what each job may spend (#281).
     spending::MIGRATION,
+    // The replacements of a pseudonymised copy, by dictionary entry (#214).
+    dictionary::REPLACEMENTS,
     // Photographs' preparations, kept by each page's file and frame for the next job (#53).
-    // The 29th here; the 31st once the two migrations reserved before it are merged.
     preparations::MIGRATION,
 ];
 

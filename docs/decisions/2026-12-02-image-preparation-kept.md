@@ -59,8 +59,7 @@ photographed with a wide margin of table, which the crop removes) can be split.
   same one a document of pages (#52) already reads a page under (`SourceFile::cache_identity`).
   The same photograph added again, alone or in a document, moved, renamed or copied, finds its
   preparation; an edited photograph is another file and has none. Saving *As photographed*
-  deletes the row. Migration 29 on this branch (31 once the two migrations reserved before it
-  are merged).
+  deletes the row. Migration 30, after the dictionary's replacements (#214).
 - **The job freezes what is saved.** `Engine::create_job` reads the saved preparations of every
   image source's pages and writes them into the job's own `SourceFile::prepared`
   (`Vec<PreparedPage>`, each with its page's SHA-256 and frame), whatever the interface sent:

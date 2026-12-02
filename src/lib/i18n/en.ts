@@ -592,6 +592,55 @@ export const en = {
 			takeBack: 'Take back'
 		}
 	},
+	/** Pseudonyms (#214): replacements set in a project's dictionary, and a document's
+	 *  pseudonymised copy. Never "anonymised": replacement cannot promise it. */
+	pseudonyms: {
+		toggle: 'Pseudonyms',
+		toggleHint: 'Give names a replacement, for a copy of a text without them',
+		notice:
+			'Kalamu replaces only the names you give a replacement here, wherever a text writes them as the dictionary does (capitals and accents aside). It does not find a name written another way, a name the dictionary does not hold, or details that point to someone without naming them: a job, a village, a relative, a date. A pseudonymised copy is not anonymous: read it whole before you share it.',
+		column: 'Replace with',
+		none: 'Not replaced',
+		label: 'Replacement',
+		suggest: 'Suggest',
+		suggestHint: 'The kind of name and the next free number. Nothing is sent.',
+		save: 'Save',
+		remove: 'Remove the replacement',
+		/** The kind a suggestion starts with, by field; another field gives its own name. */
+		kind: {
+			people: 'Person',
+			places: 'Place',
+			organisations: 'Organisation'
+		} as Record<string, string>,
+		exportTable: 'Save the replacement table…',
+		tableFileName: (project: string) => `${project} replacement table`,
+		tableSaved:
+			'Replacement table saved. It links every pseudonym to the real name: keep it apart from the copies you share.',
+		copyTitle: 'Pseudonymised copy',
+		copyLede:
+			'A copy of this document’s text in which the names you gave a replacement in the dictionary are replaced. The document, its text and your corrections stay as they are.',
+		show: 'Show the pseudonymised copy',
+		hide: 'Hide the copy',
+		undecided:
+			'This document was read more than once. Choose the reading you rely on first (Make preferred).',
+		noText: 'Nothing has been read into text from this document yet.',
+		foundTitle: 'What was replaced',
+		nothingFound: 'None of the names you gave a replacement appears in this text.',
+		times: (n: number) => (n === 1 ? 'once' : `${n} times`),
+		left: (n: number) => (n === 1 ? '1 left as written' : `${n} left as written`),
+		textTitle: 'The copy',
+		textHint: 'Click a replaced name to leave it as written here; click it again to replace it.',
+		leaveAsWritten: (written: string, replacement: string) =>
+			`${replacement}, replacing “${written}”: leave it as written`,
+		replaceAgain: (written: string, replacement: string) =>
+			`“${written}”, left as written: replace it with ${replacement}`,
+		voice:
+			'A recording still carries the voices: shared beside this copy, it tells who is speaking.',
+		export: 'Export the pseudonymised copy…',
+		fileName: (title: string) => `${title} (pseudonymised)`,
+		textFile: 'Text',
+		exported: 'Pseudonymised copy saved.'
+	},
 	search: {
 		title: 'Search',
 		lede: 'Every passage of the project’s documents that holds your words, in the text as you corrected it, each opening where it stands. Capitals, accents and Arabic vowel marks are ignored. Nothing is sent: the search runs on this computer.',
@@ -3489,6 +3538,10 @@ export const en = {
 		'dictionary.too_few': 'Choose at least two rows.',
 		'dictionary.same_entry': 'These are already in one entry. Take one out of it first.',
 		'dictionary.nothing_to_compare': 'This field has fewer than two rows to compare.',
+		'dictionary.no_replacement': 'Type a replacement.',
+		'dictionary.replacement_is_a_name': 'A replacement must differ from the names it replaces.',
+		'dictionary.copy_changed':
+			'The text changed since its copy was shown. Look at the copy again before exporting it.',
 		'unit.pages_empty': 'Name at least one page.',
 		'unit.pages_unreadable': 'Use page numbers and ranges, such as 1, 3-5, 8 (left).',
 		'unit.no_such_page': 'This document has no such page.',
