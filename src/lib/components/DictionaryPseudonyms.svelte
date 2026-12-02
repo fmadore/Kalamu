@@ -51,7 +51,7 @@
 		margin: 0;
 		padding: var(--space-2) var(--space-3);
 		border: 1px solid var(--warn-border);
-		border-left: 3px solid var(--warn);
+		border-radius: var(--radius-control);
 		background: var(--warn-wash);
 		color: var(--warn-text);
 		font-size: var(--type-sm);
