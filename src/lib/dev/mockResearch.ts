@@ -47,6 +47,23 @@ let own: Preset[] = twoKept
 			)
 		]
 	: [];
+// `?many-prompts`: nine prompts of the researcher's own for reading pages, which with the two
+// ready-made ones are more than New job shows as cards.
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('many-prompts')) {
+	own = [
+		...own,
+		...Array.from({ length: 9 }, (_, i): Preset => ({
+			id: `user-page-${i + 1}`,
+			task: 'text_extraction',
+			name: `Parish register ${1880 + i * 5}`,
+			description: `Baptisms and burials of the register begun in ${1880 + i * 5}, names kept as written.`,
+			instructions: '# Parish register\n\nYou transcribe a parish register…',
+			user_prompt: 'Transcribe this page completely, following the instructions given.',
+			builtin: false,
+			modified: false
+		}))
+	];
+}
 let edited: Preset | null = null;
 let next = 1;
 

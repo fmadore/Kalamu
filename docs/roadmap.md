@@ -858,6 +858,19 @@ packaged app, in WebKit on a Mac, and by one or two colleagues who have never us
 Left of #210: a choice searched in the review by its French word, and exports' headings,
 which stay as stored. Left of #212: *To check*'s boxes at zero in an empty project.
 
+**The model, then the prompt, as two steps of New job**
+([decision](decisions/2026-12-02-new-job-prompt-as-its-own-step.md)), written on 2 December
+after a colleague's first sessions: he had missed the prompt several times, one of four lists
+of the same size in one card, and could not find his way back to the form after changing it.
+New job now asks for the model first, since some take no prompt, then for the prompt in a
+step of its own: the task's prompts as visible choices with what each does (a list past ten),
+a link that opens Prompts on the chosen one, and *Back to New job* there, the form as it was
+left, files included. A comparison chooses once for every model, or for each. What a form
+left at its defaults sends is unchanged, held by a test. Tested in Chromium and WebKit, not
+in the packaged app, and not yet seen by the colleague. Left: a prompt written or duplicated
+in Prompts chosen by itself on coming back; Back in the other screens reached from a form.
+The guide's and the stores' screenshots of New job are to retake.
+
 Items 1 and 2 are done in code: what they leave is to be tried by hand, gathered here, and
 none of it waits on the others.
 

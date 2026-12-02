@@ -1,6 +1,6 @@
 <script lang="ts">
-	// One model set-up of a new job: its model, prompt and settings, and in a comparison the
-	// siglum it will carry in the review.
+	// One model set-up of a new job: its model and settings, and in a comparison the siglum it
+	// will carry in the review. The prompt is chosen in the step after (`PromptStep.svelte`).
 	import { modelDescription, ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { serverSummary } from '#lib/servers.js';
 	import TermLink from './TermLink.svelte';
@@ -9,12 +9,10 @@
 	import { siglum } from '#lib/apparatus.js';
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
-	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import type { TaskRules } from '#lib/bindings/TaskRules.js';
-	import { localiseFields, messages, readerOrder } from '#lib/i18n/index.js';
+	import { messages, readerOrder } from '#lib/i18n/index.js';
 	import {
-		acceptsPrompt,
 		type Draft,
 		labelsSpeakers,
 		mergeDefault,
@@ -46,7 +44,6 @@
 		index: i,
 		compare,
 		task,
-		presets,
 		input,
 		projectNames,
 		rule,
@@ -63,7 +60,6 @@
 		/** Whether it is one of several set-ups compared. */
 		compare: boolean;
 		task: Task;
-		presets: Preset[];
 		/** What every model must read, such as YouTube links; any input of the task when absent. */
 		input?: Needs;
 		/** The names of the project the job is started from, for a model that spells them. */
@@ -93,14 +89,6 @@
 	const action = new Action({ report: (message) => toast(message, { kind: 'error' }) });
 
 	const m = messages();
-	/** What the prompt list is called for this task. */
-	const promptLabel = $derived(
-		task === 'analysis'
-			? m.newJob.analysis
-			: task === 'contents'
-				? m.newJob.kindOfDocument
-				: m.newJob.prompt
-	);
 	const info = $derived(modelInfo(catalog, d));
 	const replaced = $derived(replacedModel(catalog, rule.models, info));
 
@@ -111,10 +99,10 @@
 			: modelsFor(catalog, rule, provider, input);
 	/** The card, whose fields share its row by what each shows (`fieldWidth.ts`). */
 	let card = $state<HTMLElement>();
-	// Measured again whenever what a field shows changes: the provider, the model, the prompt or
-	// the level of thinking, or the prompts' names.
+	// Measured again whenever what a field shows changes: the provider, the model or the level of
+	// thinking.
 	$effect(() => {
-		void [d.provider, d.model, d.presetId, d.reasoning, info, presets];
+		void [d.provider, d.model, d.reasoning, info];
 		const row = card;
 		if (row) void tick().then(() => fitFields(row));
 	});
@@ -158,24 +146,6 @@
 		bind:model={d.model}
 		{suffix}
 	/>
-	<!-- The label holds the glossary's button, which keeps it from naming the list: each list
-	     is named by its own aria-label. -->
-	<label class="field prompt">
-		<span>{promptLabel}<TermLink term="prompt" /></span>
-		{#if !acceptsPrompt(info)}
-			<select disabled aria-label={promptLabel}><option>{m.newJob.noPrompt}</option></select>
-		{:else}
-			<select
-				bind:value={d.presetId}
-				aria-label={promptLabel}
-				title={presets.find((p) => p.id === d.presetId)?.name}
-			>
-				{#each presets as p (p.id)}
-					<option value={p.id}>{p.name}</option>
-				{/each}
-			</select>
-		{/if}
-	</label>
 	{#if info?.reasoning}
 		{@const suggested = suggestedReasoning(rule, d)}
 		<label class="field thinking">
@@ -303,20 +273,6 @@
 				<p class="warning small">{m.newJob.costly}</p>
 			{/if}
 		</div>
-	{/if}
-	{#if task === 'analysis' || task === 'contents'}
-		{@const preset = presets.find((p) => p.id === d.presetId)}
-		{@const fields = localiseFields(preset?.id, preset?.schema)?.fields ?? []}
-		{#if fields.length > 0}
-			<p class="small desc finds">
-				<span class="label">{task === 'contents' ? m.newJob.entryHas : m.newJob.finds}</span>
-				{(task === 'contents'
-					? [m.review.entryTitle, m.review.entryPages, ...fields.map((f) => f.label)]
-					: fields.map((f) => f.label)
-				).join(' · ')}
-				<button class="link" onclick={() => go({ name: 'prompts' })}>{m.newJob.editFields}</button>
-			</p>
-		{/if}
 	{/if}
 	{#if replaced}
 		<p class="warning small">
@@ -454,22 +410,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-2) var(--space-4);
 		min-height: var(--control-md);
-	}
-	.finds {
-		display: flex;
-		flex-wrap: wrap;
-		gap: var(--space-2);
-		align-items: baseline;
-	}
-	.link {
-		border: 0;
-		background: none;
-		padding: 0;
-		color: var(--text-bright);
-		text-decoration: underline;
-		text-underline-offset: 0.18em;
-		cursor: pointer;
-		font-size: var(--type-xs);
 	}
 	/* The second step, under the first: its own provider and model, side by side. */
 	.merge {

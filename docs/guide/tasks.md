@@ -50,6 +50,9 @@ Ready-made analyses cover common needs, among them:
 - **Image description and keywords**, for photographs, posters, maps and other images with
   little or no text: what is visibly there, the kind of image, and keywords.
 
+In New job, the step *Which analysis should the model make?* shows each of them with a
+sentence saying what it does, and under the one chosen, what it fills in.
+
 Under **Prompts**, the field editor lets you write your own: name each field, say what kind of
 answer it takes (a text, a list, a choice from your own list), and describe what you want.
 

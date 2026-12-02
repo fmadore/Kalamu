@@ -143,7 +143,7 @@ test('New job from a kept project offers only engines on this computer, by provi
 	page
 }) => {
 	const main = await newJobFromProject(page);
-	const setups = main.getByRole('region', { name: /^Model and prompt/ });
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
 	const providers = await options(page, setups.getByRole('combobox', { name: 'Provider' }));
 	expect(providers.length).toBeGreaterThan(0);
@@ -167,7 +167,7 @@ test('a saved pipeline naming a cloud model, applied from a kept project, moves 
 }) => {
 	const main = await newJobFromProject(page);
 	await main.getByRole('button', { name: /^Printed bulletins/ }).click();
-	const setups = main.getByRole('region', { name: /^Model and prompt/ });
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
 	const provider = setups.getByRole('combobox', { name: 'Provider' });
 	await expect(provider).not.toHaveValue('gemini');

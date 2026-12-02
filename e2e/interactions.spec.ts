@@ -249,7 +249,7 @@ test('a Tesseract language not downloaded is offered at once in Settings', async
 test('New job lists models by tier across providers, and remembers it', async ({ page }) => {
 	await open(page, 'new');
 	const main = page.getByRole('main');
-	const setups = main.getByRole('region', { name: /^Model and prompt/ });
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	const model = setups.getByRole('combobox', { name: 'Model' }).first();
 	// By provider: a provider field, and the provider's models under their tiers, each with its
 	// summary, shown whole, before it is chosen.
@@ -848,7 +848,7 @@ test('typing in the model list narrows it, and the keys choose among what is lef
 }) => {
 	await open(page, 'new');
 	const main = page.getByRole('main');
-	const setups = main.getByRole('region', { name: /^Model and prompt/ });
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	await setups.getByRole('button', { name: 'Tier', exact: true }).click();
 	const model = setups.getByRole('combobox', { name: 'Model' }).first();
 	await model.click();

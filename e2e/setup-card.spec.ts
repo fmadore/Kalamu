@@ -1,7 +1,7 @@
-// New job's set-up card (rc1's test pass): its Provider, Model and Prompt share the card's
+// New job's set-up card (rc1's test pass): its Provider, Model and Thinking share the card's
 // whole width, rather than sitting at the left of a wide card with their names cut off; and a
 // select keeps room for its chevron, drawn as the model menu's, so its text never runs under
-// it. And (rc2's test pass) each field starts from what its value needs, so in a smaller window
+// it. (The prompt left the card for a step of its own: e2e/prompt-step.spec.ts.) And (rc2's test pass) each field starts from what its value needs, so in a smaller window
 // the provider's and the model's names show whole, the fields wrapping before they are cut.
 // Against the sample data (`?mock`), in both engines, at a usual window's size and a small one.
 
@@ -15,19 +15,20 @@ test('the set-up’s fields share the card’s width, and a select leaves room f
 }) => {
 	await page.goto('/?mock&view=new');
 	await page.waitForLoadState('networkidle');
-	const setups = page.getByRole('main').getByRole('region', { name: /^Model and prompt/ });
+	const setups = page
+		.getByRole('main')
+		.getByRole('region', { name: /^Which model should do the work\?/ });
 	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
 	const provider = setups.getByRole('combobox', { name: 'Provider' });
 	const model = setups.getByRole('combobox', { name: 'Model' }).first();
-	const prompt = setups.getByRole('combobox', { name: 'Prompt' });
-	await expect(prompt).toBeVisible();
+	await expect(model).toBeVisible();
 
 	const card = await provider.evaluate((el) => {
 		const setup = el.closest('.setup');
 		if (!setup) throw new Error('no set-up card');
 		const box = setup.getBoundingClientRect();
 		const style = getComputedStyle(setup);
-		// The fields of its first row (the thinking's, after the prompt, when the model thinks).
+		// The fields of its first row (the thinking's too, when the model thinks and it fits).
 		const top = setup.firstElementChild?.getBoundingClientRect().top ?? 0;
 		const row = [...setup.children]
 			.map((c) => c.getBoundingClientRect())
@@ -38,7 +39,7 @@ test('the set-up’s fields share the card’s width, and a select leaves room f
 			rowRight: Math.max(...row.map((r) => r.right))
 		};
 	});
-	const boxes = await Promise.all([provider, model, prompt].map((c) => c.boundingBox()));
+	const boxes = await Promise.all([provider, model].map((c) => c.boundingBox()));
 	const [first] = boxes;
 	expect(first).toBeTruthy();
 	// From the card's left edge to its right, each field a fair share of it.
@@ -47,8 +48,8 @@ test('the set-up’s fields share the card’s width, and a select leaves room f
 	const share = (card.right - card.left) / 6;
 	for (const box of boxes) expect(box?.width ?? 0).toBeGreaterThan(share);
 
-	// The prompt's name is whole: the select is wider than its text and its chevron's room.
-	const fits = await prompt.evaluate((el) => {
+	// The provider's name is whole: the select is wider than its text and its chevron's room.
+	const fits = await provider.evaluate((el) => {
 		const select = el as HTMLSelectElement;
 		const style = getComputedStyle(select);
 		const canvas = document.createElement('canvas').getContext('2d');
@@ -57,11 +58,10 @@ test('the set-up’s fields share the card’s width, and a select leaves room f
 		const text = canvas.measureText(select.selectedOptions[0]?.text ?? '').width;
 		const room =
 			select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-		return { text, room, right: parseFloat(style.paddingRight), title: select.title };
+		return { text, room, right: parseFloat(style.paddingRight) };
 	});
 	expect(fits.text).toBeLessThanOrEqual(fits.room);
 	expect(fits.right).toBeGreaterThanOrEqual(24);
-	expect(fits.title).not.toBe('');
 });
 
 /** Whether a select's chosen option, or the model menu's name, shows whole. */
@@ -83,7 +83,8 @@ async function whole(control: Locator): Promise<boolean> {
 
 test.describe('in a window of 1280 pixels, the sidebar folded', () => {
 	// rc2's test pass: Tesseract's provider read "Tesseract (on this …" beside a prompt it does
-	// not take, and with Gemini's four fields every value was cut.
+	// not take, and with Gemini's four fields every value was cut. The prompt has since left the
+	// card; its other fields still show whole.
 	test.use({ viewport: { width: 1280, height: 720 } });
 
 	test('the fields’ values show whole, the fields wrapping before they are cut', async ({
@@ -92,22 +93,23 @@ test.describe('in a window of 1280 pixels, the sidebar folded', () => {
 		await page.addInitScript(() => localStorage.setItem('kalamu.sidebar.collapsed', '1'));
 		await page.goto('/?mock&view=new');
 		await page.waitForLoadState('networkidle');
-		const setups = page.getByRole('main').getByRole('region', { name: /^Model and prompt/ });
+		const setups = page
+			.getByRole('main')
+			.getByRole('region', { name: /^Which model should do the work\?/ });
 		await setups.getByRole('button', { name: 'Provider', exact: true }).click();
 		const provider = setups.getByRole('combobox', { name: 'Provider' });
 		const model = setups.getByRole('combobox', { name: 'Model' }).first();
-		const prompt = setups.getByRole('combobox', { name: 'Prompt' });
 
 		await provider.selectOption({ label: 'Tesseract (on this computer)' });
-		await expect(prompt).toBeDisabled();
-		for (const control of [provider, model, prompt]) {
+		await expect(model).toHaveText(/Tesseract/);
+		for (const control of [provider, model]) {
 			await expect.poll(() => whole(control)).toBe(true);
 		}
 
 		await provider.selectOption({ label: 'Google Gemini' });
 		const thinking = setups.getByRole('combobox', { name: 'Thinking' });
 		await expect(thinking).toBeVisible();
-		for (const control of [provider, model, prompt, thinking]) {
+		for (const control of [provider, model, thinking]) {
 			await expect.poll(() => whole(control)).toBe(true);
 		}
 	});
