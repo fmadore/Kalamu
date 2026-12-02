@@ -375,7 +375,8 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   without asking. A folder out of reach at launch (a disk not connected) is kept for the next.
   The other builds keep nothing of the kind.
 - **Logs**, for troubleshooting: what the app did and the errors it met, with job identifiers,
-  the identifier a provider gave a request it failed (which its support asks for), and the paths of the files and folders concerned, and, when an offline engine fails, the last
+  the identifier a provider gave a request it failed (which its support asks for), and the
+  paths of the files and folders concerned, and, when an offline engine fails, the last
   lines of its diagnostics, only those that read as a program's own messages; and failures
   in the interface itself, as the error's name, its message with anything it quotes removed,
   and where in Kalamu's code it happened; when a server the user added fails, its name and host.
