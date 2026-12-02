@@ -259,7 +259,9 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
 - **Copies of the job database** (`backups`): a copy of `jobs.sqlite` made each day the app is
   opened, once its check has found the file whole (the three newest kept), and one made before
   an update changes its tables (kept until three later daily copies exist, two at most). They
-  hold everything the job database holds and never leave the computer. A copy is skipped,
+  hold everything the job database holds and never leave the computer, unless the user chooses
+  a second place for them (see [A copy in a second place](#a-copy-in-a-second-place)). A copy
+  is skipped,
   and Settings says so, when it would leave less than 1 GB free on the disk. A job database
   that cannot be read, or that a copy replaced when the user chose one in Settings › General ›
   *Safety copies*, is moved into the same folder (`jobs-set-aside-…`) and never deleted by the
@@ -427,6 +429,30 @@ to a moved folder, but not the moved folder itself. On macOS, moving the app
 to the Bin leaves its data folder, and the Mac App Store app's container, until the user
 deletes them. Exported files stay where they were written.
 
+### A copy in a second place
+
+Off unless the user turns it on: *Also keep a copy in another folder…*, in Settings › General ›
+*Safety copies*, asks for a folder (often one that OneDrive, Google Drive, iCloud Drive, Dropbox
+or Proton Drive keeps in sync, or a USB drive), says what a copy holds and, when the folder's
+path names one, which service syncs it, and asks before anything is written. From then on, the
+newest daily copy of the job database is also written into a folder named
+`Kalamu safety copies` inside the chosen folder, each day the app is opened, and the copy it put
+there before is removed; one copy is kept there. A copy holds everything the job database holds:
+the text of the sources, transcripts, corrections, projects, the dictionary and the record of
+spending. **The app sends nothing to any service itself**: it writes a file into a folder, and a
+service that syncs that folder sends it to its own servers under the user's account and that
+service's own terms, as it does any file put there. The app removes there only the file it put
+there itself, and never reads the copies there. While a project is kept on this computer, the
+app refuses a second place and writes no copy there. `second-place.json`, in `backups`, holds
+the chosen folder and the name, date and size of the copy last written there; in the Mac App
+Store app the folder is also kept as a bookmark in `grants.json`. Turning it off forgets the
+folder; the copy already there stays until the user deletes it.
+
+*Open a copy from another folder…* copies a file the user picks into `backups`
+(`jobs-brought-in-…`), checks it, and offers to open it in place of the job database; a file
+that is not a copy of the job database, or cannot be read whole, is removed from `backups` and
+nothing else changes. The newest such copy is kept; the file picked stays where it was.
+
 ## API keys
 
 No key is needed for offline transcription, text extraction or analysis. Provider keys are stored in the system's keychain
@@ -565,6 +591,7 @@ given release is the one dated for it in the repository.
 <summary>Previous versions of this policy</summary>
 
 - **2 December 2026 (the page before)**: adds records read with the page before: each page sent with, as text, the last entry the model read on the page before in the same document, and what the result, the export and `provenance.json` keep of it.
+- **2 December 2026 (a second place for the copies)**: adds a second place for the job database's safety copies, off unless the user turns it on: the newest daily copy written into a folder the user chooses (`Kalamu safety copies` inside it), which a service that syncs that folder sends to its servers, one copy kept there, none while a project is kept on this computer, and `second-place.json`; and a copy opened from another folder, copied into `backups` and checked first (`jobs-brought-in-…`).
 - **2 December 2026**: adds pseudonymised copies of a project's documents: the replacements the user gives the dictionary's entries, kept in the job database and in its safety copies, never in a project file, a `provenance.json` or the dictionary's export; the copy made on the computer each time and sent nowhere; its export as a text file and the replacement table's export, both where the user chooses.
 - **28 November 2026 (a library's address)**: adds reading a volume from a library's IIIF manifest address: what is asked of the library's server and what it learns (the computer's IP address and what is read, nothing of the user's), the addresses the app refuses, the images kept in the data folder (`libraries`) with `volume.json`, and the manifest's address and each page's canvas in `provenance.json`.
 - **28 November 2026 (storage)**: adds Settings › General › *Storage* (what each part of the data folder takes, measured on the computer), moving the data folder (the copy, the old folder left, the file beside the usual folder that points to the new one, `move-at-next-launch.json` and `move-failed.json`), and deleted text overwritten in the job database, the search index and the vectors as it is deleted, while the safety copies keep it until replaced.

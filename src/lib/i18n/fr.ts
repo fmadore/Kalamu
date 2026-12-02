@@ -3176,7 +3176,8 @@ export const fr: Messages = {
 		kinds: {
 			daily: 'Copie du jour',
 			before_update: 'Avant une mise à jour',
-			set_aside: 'Mise de côté'
+			set_aside: 'Mise de côté',
+			brought_in: 'Venue d’un autre dossier'
 		},
 		line: (date: string, kind: string, size: string) => `${date} · ${kind} · ${size}`,
 		setAsideHint:
@@ -3205,6 +3206,68 @@ export const fr: Messages = {
 			count === 1
 				? `Un traitement n’a pas pu être lu par cette version de Kalamu ; il n’apparaît donc pas dans la liste : ${names}. Il est gardé tel quel ; une version plus récente de Kalamu pourra peut-être le lire.`
 				: `${count} traitements n’ont pas pu être lus par cette version de Kalamu ; ils n’apparaissent donc pas dans la liste : ${names}. Ils sont gardés tels quels ; une version plus récente de Kalamu pourra peut-être les lire.`
+	},
+	secondPlace: {
+		title: 'Une copie à un second endroit',
+		hint: 'Ces copies sont sur cet ordinateur : s’il est perdu, volé ou en panne, elles disparaissent avec lui. Kalamu peut aussi mettre la copie la plus récente dans un dossier de votre choix : un dossier que OneDrive, Google Drive, iCloud Drive, Dropbox ou Proton Drive synchronise, ou une clé USB.',
+		choose: 'Garder aussi une copie dans un autre dossier…',
+		refused: {
+			not_absolute: 'Choisissez un dossier.',
+			missing: 'Ce dossier est introuvable. Choisissez-en un autre.',
+			inside_data:
+				'Ce dossier se trouve dans le dossier de données de Kalamu : il serait perdu lui aussi avec cet ordinateur. Choisissez-en un autre.',
+			redirected:
+				'Ce dossier fait partie de l’espace que cet ordinateur réserve à Kalamu, qu’aucun service ne synchronise. Choisissez-en un autre.'
+		},
+		keptHere: (names: string, count: number) =>
+			count === 1
+				? `Le projet ${names} est gardé sur cet ordinateur : aucune copie de votre base de données ne doit donc en sortir, car une copie contient tous les projets.`
+				: `Les projets ${names} sont gardés sur cet ordinateur : aucune copie de votre base de données ne doit donc en sortir, car une copie contient tous les projets.`,
+		askWhere: (folder: string) =>
+			`Chaque jour où vous ouvrez Kalamu, il mettra la copie la plus récente de votre base de données dans ce dossier, et supprimera celle qu’il y avait mise avant :\n\n${folder}`,
+		askService: (service: string) =>
+			`${service} synchronise ce dossier : la copie sera donc aussi conservée sur les serveurs de ${service}.`,
+		askUnnamed:
+			'Un service en ligne synchronise ce dossier : la copie sera donc aussi conservée sur ses serveurs.',
+		askMaybe: (service: string) =>
+			`${service} synchronise peut-être ce dossier, si vous l’avez activé. La copie sera alors aussi conservée sur ses serveurs.`,
+		askUnknown:
+			'Kalamu ne peut pas savoir si un service synchronise ce dossier. S’il se trouve sur le disque de cet ordinateur et que rien ne le synchronise, la copie sera perdue avec l’ordinateur.',
+		askWhat:
+			'La copie contient tout : le texte de vos sources, vos transcriptions et vos corrections, vos projets et votre dictionnaire.',
+		ok: 'Garder une copie là',
+		sending: 'Kalamu y met la copie la plus récente…',
+		done: 'Une copie est désormais gardée là aussi.',
+		on: 'La copie la plus récente est aussi gardée dans ce dossier :',
+		there: (date: string, size: string) => `Copie présente : ${date} · ${size}`,
+		noneYet: 'Pas encore de copie : la prochaine y sera mise peu après l’ouverture de Kalamu.',
+		unreachable:
+			'Ce dossier est inaccessible pour le moment (un disque débranché, ou un service déconnecté) : aucune copie n’y a été mise. Kalamu réessaiera à sa prochaine ouverture.',
+		skipped: (free: string) =>
+			`Aucune copie n’y a été mise : son disque n’aurait plus eu assez de place libre (${free} libres).`,
+		failed:
+			'Aucune copie n’a pu y être mise. Le journal de Kalamu en donne la raison ; il réessaiera à sa prochaine ouverture.',
+		heldBack: (names: string, count: number) =>
+			count === 1
+				? `Aucune copie n’y est mise tant que le projet ${names} est gardé sur cet ordinateur. La copie déjà présente reste : supprimez-la vous-même si elle ne doit pas être gardée là.`
+				: `Aucune copie n’y est mise tant que les projets ${names} sont gardés sur cet ordinateur. La copie déjà présente reste : supprimez-la vous-même si elle ne doit pas être gardée là.`,
+		stop: 'Ne plus garder de copie là',
+		stopAsk: (folder: string) =>
+			`Ne plus mettre de copies dans ${folder} ? La copie déjà présente reste : supprimez-la vous-même si vous ne voulez plus qu’elle y soit.`,
+		stopOk: 'Arrêter',
+		bringIn: 'Ouvrir une copie venue d’un autre dossier…',
+		bringInHint:
+			'Sur un nouvel ordinateur, ou après une perte : ouvrez la copie que vous avez gardée dans un autre dossier. Kalamu la vérifie avant de proposer de l’ouvrir.',
+		bringing: 'Vérification de la copie…',
+		bringRefused: {
+			not_kalamu: 'Ce fichier n’est pas une copie de la base de données de Kalamu.',
+			newer:
+				'Cette copie a été faite par une version plus récente de Kalamu. Mettez Kalamu à jour, puis ouvrez-la de nouveau.',
+			damaged:
+				'Cette copie ne peut pas être lue en entier : elle n’est peut-être pas encore complètement téléchargée, ou elle est abîmée. Réessayez quand votre service aura fini de la synchroniser, ou choisissez une autre copie.',
+			too_little_room: (needed: string, free: string) =>
+				`Il n’y a pas assez de place libre pour faire venir cette copie : elle occupe ${needed}, et 1 Go doit rester libre en plus (${free} libres).`
+		}
 	},
 	storage: {
 		title: 'Stockage',

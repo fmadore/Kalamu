@@ -78,6 +78,9 @@ pub enum ShownFolder {
     Data,
     /// The job database's safety copies.
     Backups,
+    /// The folder of Kalamu's own in the second place for the copies (#304), or the folder
+    /// chosen while Kalamu has not made it yet.
+    SecondPlace,
 }
 
 /// Opens `which` itself in File Explorer or the Finder, as the system's file manager shows it
@@ -94,6 +97,17 @@ pub async fn show_folder(
     let folder = match which {
         ShownFolder::Data => state.paths.data.clone(),
         ShownFolder::Backups => database.protection.folder().to_path_buf(),
+        ShownFolder::SecondPlace => {
+            let place = database
+                .protection
+                .second_place()
+                .ok_or_else(|| AppError::new(id::FILE_MISSING, "no second place"))?;
+            if place.folder.is_dir() {
+                place.folder
+            } else {
+                place.chosen
+            }
+        }
     };
     if !folder.is_dir() {
         return Err(AppError::new(id::FILE_MISSING, folder.display()));
@@ -121,6 +135,14 @@ pub async fn clear_listening_copies(state: State<'_, AppState>) -> CmdResult<u64
     .await
 }
 
+/// OneDrive's folders, as Windows names them; on a Mac none of these is set.
+pub(crate) fn synced_folders() -> Vec<PathBuf> {
+    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
+        .iter()
+        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
+        .collect()
+}
+
 /// A move of the data folder `data` into `chosen`, checked with the places this system and
 /// copy know.
 fn checked(data: &Path, chosen: &Path) -> Result<Plan, Refusal> {
@@ -129,11 +151,7 @@ fn checked(data: &Path, chosen: &Path) -> Result<Plan, Refusal> {
         .or_else(|| data.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Kalamu Data".into());
-    // OneDrive's folders, as Windows names them; on a Mac none of these is set.
-    let synced: Vec<PathBuf> = ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
-        .iter()
-        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
-        .collect();
+    let synced = synced_folders();
     let maybe: Vec<(PathBuf, String)> = platform::maybe_synced();
     let refused: Vec<PathBuf> = platform::redirected();
     let left: Vec<String> = platform::WEBVIEW_DATA

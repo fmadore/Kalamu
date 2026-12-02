@@ -23,9 +23,13 @@ use rusqlite::{Connection, ErrorCode, OpenFlags};
 
 use crate::{SqliteStore, migrations};
 
+mod bring_in;
 mod copies;
+mod second;
 
+pub use bring_in::Brought;
 pub use copies::{Copy, CopyKind};
+pub use second::{SECOND_FOLDER, SecondPlace, Sending, Sent, copies_folder};
 
 /// The free space a copy leaves on the disk at least, beyond the copy itself: a database that
 /// cannot grow, or a system without room, would cost more than the copy is worth.
@@ -44,6 +48,9 @@ pub struct Protection {
     database: PathBuf,
     folder: PathBuf,
     free_space: fn(&Path) -> std::io::Result<u64>,
+    /// Held while a copy goes to the second place, so the check after launch and the
+    /// researcher's choice never write there at once.
+    sending: std::sync::Mutex<()>,
 }
 
 /// What a launch found wrong with the database: it could not be read, and why; and the newest
@@ -132,6 +139,7 @@ impl Protection {
             database,
             folder,
             free_space: |path| fs4::available_space(path),
+            sending: std::sync::Mutex::new(()),
         }
     }
 
@@ -232,7 +240,7 @@ impl Protection {
         reason: String,
         ask: impl FnOnce(&Damage) -> Choice,
     ) -> Result<Note, StoreError> {
-        let latest = self.copies().into_iter().find(|c| c.kind.restorable());
+        let latest = self.copies().into_iter().find(|c| c.kind.offered());
         let damage = Damage { reason, latest };
         match (ask(&damage), damage.latest) {
             (Choice::UseCopy, Some(copy)) => {
@@ -278,7 +286,7 @@ impl Protection {
                 Err(e) => Daily::Failed(e.to_string()),
             }
         };
-        copies::prune(&self.folder);
+        copies::prune(&self.folder, self.waiting().as_deref());
         Checked::Sound(daily)
     }
 
