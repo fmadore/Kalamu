@@ -189,6 +189,38 @@ dans le dossier, Kalamu n’y touche pas : il écrit le tableau sous `nom (2).x
 n’avez pas modifiés depuis, sont simplement remplacés. **Exporter tout le tableau**,
 **Exporter la liste** et l’export du dictionnaire protègent vos fichiers de la même façon.
 
+### Remplir les descriptions depuis Zotero
+
+Si vos sources sont des articles, des chapitres ou des livres déjà rangés dans Zotero, Kalamu
+peut reprendre leurs références dans un fichier que vous exportez, au lieu que vous les
+retapiez. Rien n’est envoyé, et aucun compte Zotero n’est nécessaire : Kalamu lit le fichier
+sur votre ordinateur.
+
+1. Dans Zotero, faites un clic droit sur la collection (sur Mac, un Contrôle-clic) et
+   choisissez **Exporter la collection…**. Choisissez le format **BibTeX**, cliquez sur **OK**,
+   puis enregistrez le fichier. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque
+   référence, et Kalamu retrouve le document par son nom de fichier. Le format **CSL JSON** est
+   lu aussi, mais Zotero n’y met pas le nom des PDF : Kalamu ne peut alors relier une référence
+   qu’à un document qui porte le même titre (ou à un PDF que Zotero a renommé
+   *Auteur - Année - Titre*).
+2. Sur la page du projet, cliquez sur **Remplir les descriptions depuis Zotero**, puis sur
+   **Choisir le fichier…**.
+3. Kalamu montre chaque document qu’il a relié à une référence, comment (**Même nom de
+   fichier** ou **Même titre**), et ce qu’il remplirait : **Auteur ou producteur** (les
+   auteurs), **Date**, **Adresse web** (l’adresse du DOI, ou l’URL), **Référence à citer**, et
+   pour les pièces d’archives **Dépôt** et **Cote**. Un document qui porte encore le nom de son
+   fichier prend aussi le titre de la référence. Ce que vous avez déjà écrit est gardé, et
+   marqué *Gardé, c’est le vôtre*. Décochez ce que vous ne voulez pas.
+4. Cliquez sur **Remplir N descriptions**. Tant que la fenêtre est ouverte, **Revenir en
+   arrière** retire ce qui vient d’être rempli, sauf ce que vous avez modifié depuis. Ensuite,
+   une description se modifie comme d’habitude, sur la page de son document.
+
+Sous les correspondances, Kalamu indique ce qu’il a laissé de côté, sans rien deviner : les
+documents qui correspondent à plusieurs références (décrivez-les vous-même), les documents
+sans référence, les références sans document, et les entrées du fichier qu’il n’a pas pu lire.
+Une entrée fautive ne fait perdre qu’elle-même. La clé de citation de la référence est
+affichée, mais pas encore gardée ni exportée.
+
 ## Chercher dans un projet
 
 La **Recherche** trouve tous les passages des documents du projet qui contiennent vos mots, dans

@@ -148,8 +148,9 @@ renamed it.
 
 On a project's page, beside **Export descriptions**: **Fill descriptions from Zotero**. It
 opens a dialog that says, in plain words, to export the collection from Zotero as *BibTeX* or
-*CSL JSON*, that the file is read on this computer and sent nowhere, then **Choose the file**.
-The preview, **Fill N descriptions**, then **Undo** or **Close**. Nothing else in the project
+*CSL JSON*, that the file is read on this computer and sent nowhere, then **Choose the
+file…**. The preview, **Fill N descriptions**, then **Undo** or **Close** (French: **Remplir
+les descriptions depuis Zotero**, **Choisir le fichier…**, **Revenir en arrière**). Nothing else in the project
 changes; someone who never uses Zotero never sees more than one more button.
 
 The privacy policy is unchanged: nothing is sent, and what is kept (the description's parts
