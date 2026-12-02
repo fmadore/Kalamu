@@ -50,7 +50,9 @@ Whisper and the cheaper batch mode have had fewer live runs, so try a small job 
 - **Turn directories, registers, and lists into tables**: an analysis with *One row per entry*
   extracts each page into structured rows using your own columns (such as surname, trade, and
   address, or date, name, and place), ready to verify beside the scan and export as a single
-  spreadsheet.
+  spreadsheet. If you ask, each page is read with the page before, so an entry cut by the page
+  break is marked and a date like "the 14th of the said month" is completed beside what is
+  written.
 - **Build tables of contents** for long documents such as newspaper issues, multi-item archival
   files, books, or reports. One model reads each page and a second, cheaper model (from any
   provider) merges them into one entry per article or item with page numbers, authors, dates, and
