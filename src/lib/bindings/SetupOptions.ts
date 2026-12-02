@@ -52,4 +52,11 @@ question?: string,
  * request after the question, so other themes are another analysis. Left out when empty,
  * so cache keys made before it existed stay valid.
  */
-themes?: string, };
+themes?: string, 
+/**
+ * Read each page with the page before (#54), for a records analysis: every page after the
+ * first is sent with the last entry read on the page before, and the document's pages are
+ * read one after another ([`crate::records::context`]). Kept by the engine only for
+ * records; left out when off, so cache keys made before it existed stay valid.
+ */
+page_before?: boolean, };

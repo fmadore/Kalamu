@@ -39,6 +39,7 @@ mod names;
 mod ordered;
 mod own;
 mod pace;
+mod page_before;
 mod pages;
 mod passages;
 mod prepared;
@@ -171,6 +172,8 @@ impl Provider for Fake {
                         _ => FieldValue::Text(format!("{} answer", request.model)),
                     },
                     reason: None,
+                    inferred: None,
+                    context: None,
                 })
                 .collect();
             return Ok(ProcessOutput {

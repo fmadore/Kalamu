@@ -85,6 +85,8 @@ impl Provider for Corrector {
             key: kalamu_core::correction::TEXT.into(),
             value: FieldValue::Text(answer),
             reason: None,
+            inferred: None,
+            context: None,
         }];
         Ok(ProcessOutput {
             text: String::new(),

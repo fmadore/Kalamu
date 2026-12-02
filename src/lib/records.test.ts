@@ -1,8 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import type { AnalysisSchema } from './bindings/AnalysisSchema.js';
 import type { Field } from './bindings/Field.js';
+import type { EstimateRow } from './bindings/EstimateRow.js';
 import type { TaskRules } from './bindings/TaskRules.js';
-import { allRecords, cellText, columnsOf, groupOf, readingRule, rowsOf } from './records.js';
+import {
+	allRecords,
+	cellText,
+	columnsOf,
+	groupOf,
+	pageBeforeCost,
+	pageContextOf,
+	readingRule,
+	rowsOf
+} from './records.js';
 
 const text = (key: string): Field => ({
 	key,
@@ -76,5 +86,44 @@ describe('records', () => {
 		expect(readingRule(rule, [register, summary]).page_documents).toBe(false);
 		expect(readingRule(rule, []).page_documents).toBe(false);
 		expect(readingRule({ ...rule, by_page: undefined }, [register]).page_documents).toBe(false);
+	});
+
+	// #54: a page read with the page before keeps what that page gave beside its rows.
+	it('find what a page read with the page before was given, and nothing for a page read alone', () => {
+		const answers = [
+			{
+				key: 'entries',
+				value: [[{ key: 'name', value: 'and of Anne' }]],
+				context: { before: 'read' as const, continues: true }
+			}
+		];
+		expect(pageContextOf(register, answers)).toEqual({ before: 'read', continues: true });
+		expect(pageContextOf(register, [{ key: 'entries', value: [] }])).toBeNull();
+		expect(pageContextOf(summary, answers)).toBeNull();
+	});
+
+	it('add up what the page before costs over the set-ups that read with it', () => {
+		const row = (page_before?: EstimateRow['page_before']): EstimateRow => ({
+			provider: 'gemini',
+			model: 'gemini-4-hydrogen',
+			pages: 4,
+			estimate: { usd: 0.2, economy_usd: null },
+			merge: false,
+			...(page_before ? { page_before } : {})
+		});
+		expect(pageBeforeCost([row()])).toBeNull();
+		const both = pageBeforeCost([
+			row({ tokens_per_page: 360, usd: 0.01 }),
+			row({ tokens_per_page: 360, usd: 0.02 }),
+			row()
+		]);
+		expect(both?.tokens).toBe(360);
+		expect(both?.usd).toBeCloseTo(0.03);
+		expect(
+			pageBeforeCost([
+				row({ tokens_per_page: 360, usd: 0.01 }),
+				row({ tokens_per_page: 360, usd: null })
+			])
+		).toEqual({ tokens: 360, usd: null });
 	});
 });

@@ -39,6 +39,8 @@ fn answer(key: &str, value: &str) -> FieldAnswer {
         key: key.into(),
         value: FieldValue::Text(value.into()),
         reason: None,
+        inferred: None,
+        context: None,
     }
 }
 
@@ -328,6 +330,8 @@ fn each_answer_carries_its_passages_with_their_pages() {
                         dropped: 0,
                     }),
                     reason: None,
+                    inferred: None,
+                    context: None,
                 },
             ]),
             reviewed: false,

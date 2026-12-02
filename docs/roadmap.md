@@ -1115,7 +1115,19 @@ put four of them first, for what they give a historian, a sociologist or an anth
 4. **Entries that run over a page and the neighbouring pages' context**
    ([#171](https://github.com/fmadore/Kalamu/issues/171),
    [#54](https://github.com/fmadore/Kalamu/issues/54)): "the 14th of the said month" read
-   with the page before it, what is written told apart from what is inferred.
+   with the page before it, what is written told apart from what is inferred. A first
+   increment written on 2 December
+   ([decision](decisions/2026-12-02-neighbouring-pages-context.md)): *Read each page with
+   the page before*, for records, off until asked for. Each page is sent with the last entry
+   read on the page before; a continued entry is marked, and a value inferred is kept beside
+   what is written with the words it rests on, found in the entry sent or the page's other
+   rows. A document's pages are read in order, each keyed by what it was sent with, and
+   never batched. Tested against recorded answers of the four providers; no real model has
+   read a register this way, so what it gains and what errors it carries from page to page
+   are not measured. Left: a continued entry joined into one row in the exports; the page
+   after and the page's image as context; the researcher's corrected rows as context;
+   headings; normalised values and ranges; economy mode; other tasks; and a sample spread
+   through a document, whose pages a full run reads again.
 
 Of these, written on 20 November by agents in worktrees gathered on one branch, and none yet
 tried with a real model, on a real Mac or on real photographs:

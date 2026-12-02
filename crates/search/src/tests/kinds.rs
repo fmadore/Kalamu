@@ -29,6 +29,8 @@ fn analyses_are_searched_only_on_request_with_their_field() {
                     key: "people".into(),
                     value: FieldValue::List(vec!["Moussa Traoré".into(), "Oumar Tall".into()]),
                     reason: Some("Traoré signs the letter.".into()),
+                    inferred: None,
+                    context: None,
                 }],
                 ..Read::default()
             }],
@@ -61,6 +63,8 @@ fn analyses_are_searched_only_on_request_with_their_field() {
                 key: "people".into(),
                 value: FieldValue::List(vec!["Moussa Diallo".into()]),
                 reason: None,
+                inferred: None,
+                context: None,
             }]),
             reviewed: true,
             updated_at: Timestamp::now(),
@@ -91,6 +95,8 @@ fn a_name_added_by_hand_is_found_once_its_passage_is_made_again() {
         key: "places".into(),
         value: FieldValue::List(vec!["Kankan".into()]),
         reason: None,
+        inferred: None,
+        context: None,
     }];
     let analysis = f.job(
         Task::Analysis,
@@ -199,11 +205,15 @@ fn failed_pieces_count_as_unread_and_tables_of_contents_search_their_entries() {
                 key: "title".into(),
                 value: FieldValue::Text(title.into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
             FieldAnswer {
                 key: "summary".into(),
                 value: FieldValue::Text(summary.into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
         ]
     };

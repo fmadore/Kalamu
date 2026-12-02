@@ -35,7 +35,10 @@ date written in the source's own way or a page number stays as it is. A table of
 a register or directory tick the `.xlsx` for you.
 
 In a register or directory, the `corrected` column marks only the rows you changed or added;
-`reviewed` marks every row of a page you reviewed.
+`reviewed` marks every row of a page you reviewed. A register read with **Read each page with
+the page before** also has a `(inferred)` column beside each text column, `inferred_from` and
+`continues` ([Entries that run over a page](tasks.md#entries-that-run-over-a-page)): what is
+written stays in its own column.
 
 ## For NVivo, MAXQDA or ATLAS.ti
 

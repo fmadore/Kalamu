@@ -185,6 +185,9 @@ impl Engine {
             if options.theme_lines().is_empty() {
                 options.themes = None;
             }
+            // The page before is for records alone, whose pages it reads one after another:
+            // dropped for any other set-up, so its requests and keys stay as they were.
+            options.page_before &= crate::page_before::reads_with_page_before(task, &prompt);
             let merge = if task == Task::Contents {
                 Some(self.merge_step(catalog, settings, request, preset.clone())?)
             } else {

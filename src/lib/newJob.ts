@@ -359,6 +359,7 @@ export function draftsOf(p: Pipeline, catalog?: Catalog): Draft[] {
 		timestamps: s.options.timestamps,
 		vocabulary: s.options.vocabulary ?? '',
 		translate: s.options.translate ?? false,
+		...(s.options.page_before ? { pageBefore: true } : {}),
 		mergeProvider: s.merge?.provider ?? s.provider,
 		mergeModel: id(s.merge?.provider ?? s.provider, s.merge?.model ?? s.model)
 	}));

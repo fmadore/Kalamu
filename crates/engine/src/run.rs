@@ -103,6 +103,7 @@ impl Engine {
             batched: &batched,
             spent: &spent,
             names: &names,
+            limits: &limits,
         };
         let mut tally = Tally::default();
 

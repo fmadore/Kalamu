@@ -1,18 +1,22 @@
 <script lang="ts">
 	// New job's reading options, where the engine says they apply: whether the text keeps the
-	// page's line breaks, and how many pages of a PDF go in one call.
+	// page's line breaks, how many pages of a PDF go in one call, and for records whether each
+	// page is read with the page before (#54), with what that adds to the price.
 	import ChoiceStrip from './ChoiceStrip.svelte';
 	import type { LineBreaks } from '#lib/bindings/LineBreaks.js';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import type { Pace } from '#lib/bindings/Pace.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
-	import { listNames, messages } from '#lib/i18n/index.js';
+	import { formatUsd, listNames, messages } from '#lib/i18n/index.js';
 	import type { Together } from '#lib/newJob.js';
 
 	let {
 		lineBreaks = $bindable(),
 		together = $bindable(),
 		togetherPages = $bindable(),
+		pageBefore = $bindable(false),
+		records = false,
+		pageBeforeCost = null,
 		linesApply,
 		pagesTogether,
 		models,
@@ -36,6 +40,12 @@
 		pace: Pace;
 		/** The sources as the job reads them. */
 		sources: SourceFile[];
+		/** Records read with the page before, in every set-up. */
+		pageBefore?: boolean;
+		/** Every set-up's analysis is records, which alone reads with the page before. */
+		records?: boolean;
+		/** What the page before adds, as the estimate prices it; none until it is ticked. */
+		pageBeforeCost?: { tokens: number; usd: number | null } | null;
 	} = $props();
 	const m = messages();
 
@@ -86,6 +96,25 @@
 			{#if noPrompt.length > 0}
 				<p class="hint">{m.newJob.together.noPrompt(listNames(noPrompt))}</p>
 			{/if}
+		{/if}
+	</section>
+{/if}
+
+{#if records}
+	<section class="step block" aria-labelledby="page-before-title">
+		<h2 id="page-before-title">{m.pageBefore.title}</h2>
+		<label class="inline">
+			<input type="checkbox" bind:checked={pageBefore} />
+			{m.pageBefore.label}
+		</label>
+		<p class="hint">{m.pageBefore.hint}</p>
+		{#if pageBefore && pageBeforeCost}
+			<p class="hint" role="status">
+				{m.pageBefore.cost(
+					String(pageBeforeCost.tokens),
+					pageBeforeCost.usd !== null ? formatUsd(pageBeforeCost.usd) : null
+				)}
+			</p>
 		{/if}
 	</section>
 {/if}

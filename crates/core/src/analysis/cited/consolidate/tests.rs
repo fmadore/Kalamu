@@ -30,11 +30,15 @@ fn theme(name: &str, quotes: Vec<Evidence>) -> CitedEntry {
                 key: "name".into(),
                 value: FieldValue::Text(name.into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
             FieldAnswer {
                 key: "description".into(),
                 value: FieldValue::Text(format!("About {name}.")),
                 reason: None,
+                inferred: None,
+                context: None,
             },
         ],
         evidence: quotes,
@@ -48,6 +52,8 @@ fn part_answers(themes: Vec<CitedEntry>, left_out: u32) -> Vec<FieldAnswer> {
             key: "summary".into(),
             value: FieldValue::Text("A part.".into()),
             reason: None,
+            inferred: None,
+            context: None,
         },
         FieldAnswer {
             key: "themes".into(),
@@ -57,16 +63,22 @@ fn part_answers(themes: Vec<CitedEntry>, left_out: u32) -> Vec<FieldAnswer> {
                 dropped: 0,
             }),
             reason: None,
+            inferred: None,
+            context: None,
         },
         FieldAnswer {
             key: "keywords".into(),
             value: FieldValue::List(vec!["port".into()]),
             reason: None,
+            inferred: None,
+            context: None,
         },
         FieldAnswer {
             key: "quotations".into(),
             value: FieldValue::Cited(CitedValue::default()),
             reason: None,
+            inferred: None,
+            context: None,
         },
     ]
 }

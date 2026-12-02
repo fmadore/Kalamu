@@ -37,7 +37,7 @@ export function tooLongOf(
 /**
  * What the economy choice says of the models that get no discount in it, one sentence per
  * reason the engine gives (`at_once`): a model without a batch service, an analysis that quotes
- * the text, a transcript translated line by line. A step after the others (`merge`) never goes
+ * the text, a transcript translated line by line, records read with the page before. A step after the others (`merge`) never goes
  * in a batch and is not named.
  */
 export function notBatchedOf(
@@ -58,7 +58,8 @@ export function notBatchedOf(
 	const sentences: [string[], (names: string) => string][] = [
 		[named(null), m.newJob.paceNotBatched],
 		[named('quotes'), m.newJob.paceQuotes],
-		[named('timed_lines'), m.newJob.paceTimedLines]
+		[named('timed_lines'), m.newJob.paceTimedLines],
+		[named('page_before'), m.pageBefore.pace]
 	];
 	return sentences.filter(([names]) => names.length > 0).map(([names, say]) => say(list(names)));
 }

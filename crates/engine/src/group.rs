@@ -42,6 +42,9 @@ type Gathering = (Setup, Vec<(PieceState, CacheKey)>);
 pub(crate) enum Unit {
     One(Work),
     Group(Setup, Vec<(PieceState, CacheKey)>),
+    /// Every page of a document for a set-up that reads each with the page before, in order,
+    /// sent one after another ([`crate::page_before`]).
+    Chain(Setup, Vec<PieceState>),
 }
 
 /// The most pages `setup`'s model reads in one call: as many as its answer has room for, within
@@ -116,7 +119,15 @@ impl Engine {
                 }
             }
         };
+        let mut chains: Vec<(Setup, Vec<PieceState>)> = Vec::new();
         for (setup, state, key) in work {
+            if crate::page_before::chained(&setup, source) {
+                match chains.iter_mut().find(|(s, _)| s.id == setup.id) {
+                    Some((_, pages)) => pages.push(state),
+                    None => chains.push((setup, vec![state])),
+                }
+                continue;
+            }
             let size = self.pages_per_call(job, source, &setup);
             let page = whole_page(&state.piece);
             let (Some(page), true) = (page, size > 1) else {
@@ -141,7 +152,16 @@ impl Engine {
             }
         }
         close(&mut open, &mut units);
-        units
+        // A chain sends one page at a time: started first, so the pages sent alone fill the
+        // other calls beside it.
+        chains
+            .into_iter()
+            .map(|(setup, mut pages)| {
+                pages.sort_by_key(|p| p.index);
+                Unit::Chain(setup, pages)
+            })
+            .chain(units)
+            .collect()
     }
 
     /// Reads a group of consecutive pages in one call, and each page the answer does not give

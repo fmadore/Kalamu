@@ -54,6 +54,8 @@ fn fill(fields: &[Field], text: &str) -> Vec<FieldAnswer> {
                 _ => FieldValue::Text(text.into()),
             },
             reason: None,
+            inferred: None,
+            context: None,
         })
         .collect()
 }
@@ -63,6 +65,8 @@ fn text_answer(key: &str, value: &str) -> FieldAnswer {
         key: key.into(),
         value: FieldValue::Text(value.into()),
         reason: None,
+        inferred: None,
+        context: None,
     }
 }
 
@@ -139,6 +143,8 @@ impl Provider for Structured {
                         key: "entries".into(),
                         value: FieldValue::Entries(vec![entry]),
                         reason: None,
+                        inferred: None,
+                        context: None,
                     },
                     text_answer("page_note", ""),
                 ]

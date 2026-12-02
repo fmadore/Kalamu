@@ -67,7 +67,13 @@ text correction or translation, Kalamu sends only the extracted text (from a PDF
 text file) rather than the original file. For a detailed table of contents, each page goes to
 the page-reading provider, and the resulting page entries go as text to the merging provider
 (which may be a different provider). For a YouTube link, Gemini fetches the public video
-directly from YouTube; Kalamu does not download it. When you ask a model to **propose merges**
+directly from YouTube; Kalamu does not download it. When a register or a list is read with
+**Read each page with the page before**, each page after the first also carries, as text, the
+last entry the model read on the page before in the same document (its cells as read, and any
+value an earlier page's reading inferred, marked as such); your corrections are never sent, and
+nothing crosses from one document to another. What the page was read with, the values inferred
+and the words they rest on are kept with the page's result and written into its exports and
+`provenance.json`. When you ask a model to **propose merges**
 in a project dictionary, Kalamu sends only the extracted names and terms for the chosen field,
 the titles of up to three documents mentioning each name, and any pairs you marked to keep
 apart, never the documents themselves. This runs as its own job with a cost estimate upfront,
@@ -586,6 +592,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **2 December 2026 (the page before)**: adds records read with the page before: each page sent with, as text, the last entry the model read on the page before in the same document, and what the result, the export and `provenance.json` keep of it.
 - **2 December 2026 (a second place for the copies)**: adds a second place for the job database's safety copies, off unless the user turns it on: the newest daily copy written into a folder the user chooses (`Kalamu safety copies` inside it), which a service that syncs that folder sends to its servers, one copy kept there, none while a project is kept on this computer, and `second-place.json`; and a copy opened from another folder, copied into `backups` and checked first (`jobs-brought-in-…`).
 - **2 December 2026**: adds pseudonymised copies of a project's documents: the replacements the user gives the dictionary's entries, kept in the job database and in its safety copies, never in a project file, a `provenance.json` or the dictionary's export; the copy made on the computer each time and sent nowhere; its export as a text file and the replacement table's export, both where the user chooses.
 - **2 December 2026 (photographs turned or cropped)**: adds the preparation of a photograph's pages (turned, cropped, split where two pages meet), kept in the job database for each photograph prepared by its SHA-256 and the page of the file, with the preparation; the photograph itself is never changed, and nothing new is sent: the page is sent as prepared instead of as photographed.

@@ -245,6 +245,8 @@ mod tests {
             key: key.into(),
             value: FieldValue::Text(value.into()),
             reason: None,
+            inferred: None,
+            context: None,
         }
     }
 
@@ -310,6 +312,8 @@ mod tests {
                     dropped: 0,
                 }),
                 reason: None,
+                inferred: None,
+                context: None,
             },
         ];
         let by = Proposed {

@@ -129,6 +129,8 @@ pub fn edit_in(
                     key: key.clone(),
                     value: written,
                     reason: None,
+                    inferred: None,
+                    context: None,
                 }),
             }
         }

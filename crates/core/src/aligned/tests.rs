@@ -43,11 +43,15 @@ fn answer(entries: &[(&str, &str)]) -> Vec<FieldAnswer> {
                 key: ID.into(),
                 value: FieldValue::Text(id.into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
             FieldAnswer {
                 key: TEXT.into(),
                 value: FieldValue::Text(text.into()),
                 reason: None,
+                inferred: None,
+                context: None,
             },
         ]
     };
@@ -55,6 +59,8 @@ fn answer(entries: &[(&str, &str)]) -> Vec<FieldAnswer> {
         key: LINES.into(),
         value: FieldValue::Entries(entries.iter().map(|(i, t)| entry(i, t)).collect()),
         reason: None,
+        inferred: None,
+        context: None,
     }]
 }
 

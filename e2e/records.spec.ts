@@ -151,3 +151,53 @@ test('New job ticks the spreadsheet for a records analysis, a choice made by han
 	await other.check();
 	await expect(sheet).toBeChecked();
 });
+
+// #54: a register read with the page before.
+test('a page read with the page before shows the entry it continues and what was inferred', async ({
+	page
+}) => {
+	await open(page, 'review-records');
+	const main = page.getByRole('main');
+	const rows = main.getByRole('region', { name: 'Rows on this page' });
+	await expect(rows).toContainText('First page of the document: there is no page before.');
+	const next = main.getByRole('button', { name: 'Next', exact: true });
+	await next.click();
+	await next.click();
+	await expect(rows).toContainText('The page before could not be read: this page was read alone.');
+	await next.click();
+
+	// The fourth page continues the third's last entry; a ditto mark keeps its place, the
+	// address it stands for beside it with the words it comes from.
+	await expect(rows).toContainText('Read with the last entry of the page before.');
+	await expect(rows).toContainText('1 inferred value was left out');
+	await expect(rows).toContainText('Continues the last entry of page 3');
+	const table = rows.getByRole('table');
+	await expect(table.getByRole('textbox', { name: 'Address, row 2' })).toHaveValue('do.');
+	await expect(table).toContainText('Inferred: 8, rue Blanchot, from page 3: “8, rue Blanchot”');
+
+	// Not a continuation, said by the researcher and kept apart from the model's answer.
+	await rows.getByRole('button', { name: 'Not a continuation' }).click();
+	await expect(rows).not.toContainText('Continues the last entry of page 3');
+	await expect(main.getByRole('button', { name: 'Back to model output' })).toBeVisible();
+	await expect(
+		rows.getByRole('button', { name: 'Mark as continuing the page before' })
+	).toBeVisible();
+
+	// A value inferred is removed; the cell as written stays.
+	await table.getByRole('button', { name: 'Remove the value inferred for Address, row 2' }).click();
+	await expect(table).not.toContainText('Inferred');
+	await expect(table.getByRole('textbox', { name: 'Address, row 2' })).toHaveValue('do.');
+});
+
+test('New job offers to read each page with the page before for records only', async ({ page }) => {
+	await open(page, 'new');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: /^Analyse texts/ }).click();
+	const box = main.getByRole('checkbox', { name: 'Read each page with the page before' });
+	await expect(box).toHaveCount(0);
+	await main.getByRole('radio', { name: /^Directory or list, one row per entry/ }).check();
+	await expect(box).not.toBeChecked();
+	await expect(main.getByRole('heading', { name: 'Entries that run over a page' })).toBeVisible();
+	await box.check();
+	await expect(box).toBeChecked();
+});

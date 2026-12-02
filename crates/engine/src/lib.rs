@@ -30,6 +30,7 @@ mod library;
 mod listen;
 mod meaning;
 mod output;
+mod page_before;
 mod passage;
 mod piece;
 mod plan;
@@ -76,7 +77,7 @@ pub use compare::{
 };
 pub(crate) use control::Control;
 pub use error::EngineError;
-pub use estimate::{Estimate, EstimateRequest, EstimateRow};
+pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};
 pub use kalamu_core::SetupRequest;
 pub use kalamu_core::{AgreementMeasure, FieldAgreement, JobAgreement, PairAgreement};
 pub use kalamu_core::{FileProgress, JobProgress};

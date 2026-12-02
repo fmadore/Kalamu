@@ -41,6 +41,9 @@ export interface Draft {
 	/** For a table of contents, the model that combines the pages: any provider's. */
 	mergeProvider: string;
 	mergeModel: string;
+	/** For records, each page read with the last entry of the page before (#54); the engine
+	 * keeps it for records alone. */
+	pageBefore?: boolean;
 }
 
 /** The engine's entry for a model in a task's rules. */
@@ -302,7 +305,8 @@ export function toRequest(catalog: Catalog, task: Task, d: Draft): SetupRequest 
 			speakers: null,
 			reasoning: d.reasoning ?? undefined,
 			...(vocabulary ? { vocabulary } : {}),
-			...(translates(model, task) && d.translate ? { translate: true } : {})
+			...(translates(model, task) && d.translate ? { translate: true } : {}),
+			...(task === 'analysis' && d.pageBefore ? { page_before: true } : {})
 		},
 		merge:
 			task === 'contents' && d.mergeModel

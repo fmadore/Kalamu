@@ -3597,6 +3597,38 @@ export const en = {
 		runningOne: (percent: string) => `1 job running · ${percent}%`,
 		runningMany: (jobs: string, percent: string) => `${jobs} jobs running · ${percent}%`
 	},
+	/** Records read with the page before (#54): New job's choice, what the review shows of it. */
+	pageBefore: {
+		title: 'Entries that run over a page',
+		label: 'Read each page with the page before',
+		hint: 'For a register or a list whose entries run from one page to the next. Each page is sent with the last entry read on the page before: an entry cut by the page break is marked as continued, and a date such as “the 14th of the said month” is completed beside what is written, with the words it comes from. The pages of a document are then read one after another, which takes longer.',
+		cost: (tokens: string, price: string | null) =>
+			price
+				? `Each page sends and writes about ${tokens} more tokens: about ${price} more for this job.`
+				: `Each page sends and writes about ${tokens} more tokens.`,
+		pace: (names: string) =>
+			`With ${names}, pages read with the page before are sent at once, at the usual price, since each page needs the answer to the one before it.`,
+		readWith: {
+			first: 'First page of the document: there is no page before.',
+			read: 'Read with the last entry of the page before.',
+			no_entries: 'The page before has no entry: this page was read alone.',
+			not_in_job: 'The page before is not in this job: this page was read alone.',
+			not_read: 'The page before could not be read: this page was read alone.',
+			cut_off: 'The page before was cut off: this page was read alone.'
+		},
+		leftOut: (n: number) =>
+			n === 1
+				? '1 inferred value was left out: its words could not be found.'
+				: `${n} inferred values were left out: their words could not be found.`,
+		continues: (page: string) => `Continues the last entry of page ${page}`,
+		notContinued: 'Not a continuation',
+		markContinued: 'Mark as continuing the page before',
+		inferred: 'Inferred',
+		fromBefore: (page: string, words: string) => `from page ${page}: “${words}”`,
+		fromHere: (words: string) => `from this page: “${words}”`,
+		dropInferred: (column: string, row: number) =>
+			`Remove the value inferred for ${column}, row ${row}`
+	},
 	common: {
 		cancel: 'Cancel',
 		/** In the toast, after a removal it can take back. */
@@ -3809,6 +3841,7 @@ export const en = {
 		'records.no_row': 'This row is no longer on the page. The rows were read again.',
 		'records.no_column': 'This column is not in the analysis.',
 		'records.not_a_choice': 'Choose one of the column’s values, or leave the cell empty.',
+		'records.no_page_before': 'This page was not read with the page before.',
 		'prompt.unnamed_pipeline': 'A pipeline needs a name and at least one model.',
 		'workflow.incomplete': 'A workflow needs a name and at least one step, each with a model.',
 		'workflow.no_steps': 'A workflow needs at least one step.',
