@@ -33,6 +33,14 @@ les Paramètres.
 Un conseil simple : essayez d’abord le plus petit modèle sur quelques pages représentatives.
 Pour beaucoup de collections d’imprimés nets, il n’en faut pas plus.
 
+Avec Claude, deux choses peuvent faire qu’une page ne coûte pas le prix de son modèle. Quand
+Claude Fable, Opus ou Sonnet refuse une page, Anthropic la fait relire par un autre modèle
+Claude dans la même requête : le résultat nomme le modèle qui a répondu, et la part de chaque
+modèle est comptée à son propre prix (un refus avant toute réponse est gratuit dans la plupart
+des cas ; Haiku n’a pas cette seconde lecture). Et Claude Haiku 5.5 coûte cinq fois plus cher
+pour une requête de plus de 100 000 jetons, comme l’analyse d’un long texte : l’estimation et
+le coût en tiennent compte.
+
 ## Tenir un budget {#tenir-un-budget}
 
 - **Un plafond par traitement.** **Arrêter à (USD)**, au-dessus de **Lancer** dans Nouveau

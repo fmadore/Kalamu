@@ -31,7 +31,8 @@ catalogue said of it; a researcher's own newspaper prompt was sized like a lette
   for what the model does, not for a provider:
   - `refusal_fallback`, a new optional field of a catalogue model: when its safety classifier
     refuses, the provider can answer again with another of its models. Set for Claude Opus and
-    Sonnet 5.5, as before; Haiku and Fable stay without, as before.
+    Sonnet 5.5, as before; Haiku and Fable stay without, as before. Fable 5.2 and 5.1 gained it
+    on 2 December 2026, once Anthropic listed them ([decision](2026-12-02-anthropic-after-the-audit.md)).
   - `speakers`, the catalogue's existing field (whether a model labels who speaks), decides
     OpenAI's diarized request, and with it one language rather than several.
   - `no_prompt`, the catalogue's existing `accepts_prompt` turned round so that a model the

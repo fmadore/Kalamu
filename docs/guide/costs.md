@@ -29,6 +29,13 @@ A [server of your own](other-servers.md) costs nothing unless its owner charges:
 A rule of thumb: try the smallest model first on a few typical pages. Many collections of
 clean print do not need more.
 
+With Claude, two things can make a page cost other than its model's price. When Claude Fable,
+Opus or Sonnet declines a page, Anthropic reads it again with another Claude model in the same
+request: the result names the model that answered, and each model's part is counted at its own
+price (a refusal before any output is free in most cases; Haiku has no such second reading).
+And Claude Haiku 5.5 costs five times as much for a request longer than 100,000 tokens, such as
+the analysis of a long text: the estimate and the cost count it.
+
 ## Keeping to a budget
 
 - **A ceiling for a job.** **Stop at (USD)**, above **Start** in New job, is the most the job may
