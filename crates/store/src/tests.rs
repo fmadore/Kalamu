@@ -23,6 +23,7 @@ mod regions;
 mod runs;
 mod scoped;
 mod search;
+mod second_place;
 mod spending;
 mod unreadable;
 

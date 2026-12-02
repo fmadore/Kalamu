@@ -504,6 +504,9 @@ export function installMock(): void {
 				return yes ? 'Yes' : 'No';
 			}
 			case 'plugin:dialog|open':
+				// A copy of the job database kept in a synced folder (#304).
+				if (JSON.stringify(a).includes('sqlite'))
+					return 'C:\\Users\\you\\OneDrive\\Kalamu safety copies\\jobs-daily-2026-11-16-174502.sqlite';
 				// A folder of photographs when the picker asks for a folder.
 				if (JSON.stringify(a).includes('"directory":true'))
 					return params.has('photos') ? READING_ROOM : PHOTO_FOLDER;

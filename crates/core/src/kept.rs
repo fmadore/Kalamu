@@ -68,6 +68,11 @@ impl KeptHere {
         self.projects.is_empty()
     }
 
+    /// Every project kept, in the order they were added.
+    pub fn projects(&self) -> &[KeptProject] {
+        &self.projects
+    }
+
     /// The project `id`, when it is kept.
     pub fn project(&self, id: ProjectId) -> Option<&KeptProject> {
         self.projects.iter().find(|p| p.id == id)

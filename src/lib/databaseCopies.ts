@@ -13,9 +13,10 @@ import { leaveThen, toast } from './state.svelte.js';
 import { api, on, type Unlisten } from './tauri.js';
 
 /** The newest copy that can stand in for the database: a daily copy or one made before an
- *  update, never a file set aside. */
+ *  update, never a file set aside, nor a copy brought in from another folder, whose date is
+ *  not this database's. */
 export function newestCopy(view: DatabaseCopies): DatabaseCopy | null {
-	return view.copies.find((c) => c.kind !== 'set_aside') ?? null;
+	return view.copies.find((c) => c.kind === 'daily' || c.kind === 'before_update') ?? null;
 }
 
 /** Asks before opening `copy` in place of the job database, then opens it: Kalamu restarts.

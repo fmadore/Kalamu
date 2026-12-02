@@ -115,6 +115,8 @@ import type { PrunedResults } from './bindings/PrunedResults.js';
 import type { UnusedResults } from './bindings/UnusedResults.js';
 import type { Release } from './bindings/Release.js';
 import type { DatabaseCopies } from './bindings/DatabaseCopies.js';
+import type { BringIn } from './bindings/BringIn.js';
+import type { SecondPlaceCheck } from './bindings/SecondPlaceCheck.js';
 import type { MoveCheck } from './bindings/MoveCheck.js';
 import type { MoveProgress } from './bindings/MoveProgress.js';
 import type { ShownFolder } from './bindings/ShownFolder.js';
@@ -182,6 +184,12 @@ export const api = {
 	databaseCopies: () => invoke<DatabaseCopies>('database_copies'),
 	/** Opens a copy in place of the job database: Kalamu restarts, the database set aside. */
 	openDatabaseCopy: (name: string) => invoke<void>('open_database_copy', { name }),
+	/** `folder` checked as a second place for the copies: who syncs it, or why it is refused. */
+	checkSecondPlace: (folder: string) => invoke<SecondPlaceCheck>('check_second_place', { folder }),
+	/** Keeps a copy in `folder` from now, the newest sent at once; `null` for no longer. */
+	setSecondPlace: (folder: string | null) => invoke<DatabaseCopies>('set_second_place', { folder }),
+	/** Brings a copy from another folder into the copies folder, checked before it is listed. */
+	bringInDatabaseCopy: (path: string) => invoke<BringIn>('bring_in_database_copy', { path }),
 	/** The data folder, what each part takes, and where a move stands (measured off the window's
 	 * thread). */
 	storageReport: () => invoke<StorageReport>('storage_report'),
