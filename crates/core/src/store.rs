@@ -345,6 +345,24 @@ pub trait JobStore: Send + Sync {
         Ok(Vec::new())
     }
 
+    /// The preparations kept for these pages of photographs (#53), each page named by its
+    /// file's SHA-256 and its frame; a page with none is left out. A store that keeps none
+    /// has none.
+    fn page_preparations(
+        &self,
+        _pages: &[(String, u32)],
+    ) -> Result<Vec<crate::PreparedPage>, StoreError> {
+        Ok(Vec::new())
+    }
+    /// Keeps a page's preparation for the next job, in place of the one it had; one that does
+    /// nothing ([`crate::Preparation::is_as_photographed`]) forgets it. A store that keeps no
+    /// preparations refuses.
+    fn put_page_preparation(&self, _page: &crate::PreparedPage) -> Result<(), StoreError> {
+        Err(StoreError::Database(
+            "this store keeps no preparations".into(),
+        ))
+    }
+
     /// Inserts or replaces a batch, by its own id.
     fn put_batch(&self, batch: &BatchRecord) -> Result<(), StoreError>;
     fn batches(&self, job: JobId) -> Result<Vec<BatchRecord>, StoreError>;

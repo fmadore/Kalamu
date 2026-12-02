@@ -96,10 +96,16 @@ pub(crate) fn by_page(doc: &ExportDocument) -> BTreeMap<u32, PageGeometry> {
         if part.regions.is_empty() && researcher.drawn.is_empty() {
             continue;
         }
+        // A page prepared before it was read (#53) is put back on the photograph through its
+        // preparation, as the job kept it.
+        let prepared = doc.source.preparation(number);
         let page = pages.entry(number).or_default();
         let base = page.regions.len();
-        page.regions
-            .extend(part.regions.iter().map(|r| r.onto_whole_page(half)));
+        page.regions.extend(
+            part.regions
+                .iter()
+                .map(|r| r.onto_photograph(half, prepared)),
+        );
         page.marks
             .resize_with(page.regions.len(), BlockMarks::default);
         for &b in &researcher.estimated {
@@ -130,7 +136,7 @@ pub(crate) fn by_page(doc: &ExportDocument) -> BTreeMap<u32, PageGeometry> {
         for drawn in &researcher.drawn {
             page.drawn.push(Drawn {
                 id: drawn.id.clone(),
-                region: drawn.region.onto_whole_page(drawn.half),
+                region: drawn.region.onto_photograph(drawn.half, prepared),
             });
             page.changed = page.changed.max(Some(drawn.updated_at));
         }

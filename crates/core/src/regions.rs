@@ -12,7 +12,7 @@
 //! stored, unchanged: they do not depend on the resolution a PDF page was drawn at for Tesseract
 //! (`page_resolution`), which only ALTO's pixels need, nor on the review's zoom. The reader's
 //! quarter turns are laid over them as the scan is drawn turned. Exports put a spread's halves
-//! back on the whole page ([`TextRegion::onto_whole_page`]) and measure pixels at the recorded
+//! back on the whole page ([`TextRegion::onto_photograph`]) and measure pixels at the recorded
 //! resolution; the review needs neither.
 //!
 //! # Granularity
@@ -409,26 +409,31 @@ impl TextRegion {
             .collect()
     }
 
-    /// The region placed on the whole page it was read from: a half of a split spread is
-    /// stored in fractions of that half (the left half from 0 to 0.5 of the page's width, the
-    /// right from 0.5 to 1); a whole page's region is unchanged. What the searchable PDF and ALTO
-    /// write; the review shows the half alone and needs none of it.
-    pub fn onto_whole_page(&self, half: Option<PageHalf>) -> TextRegion {
+    /// The region placed on the whole page it was read from, as photographed: a half of a split
+    /// spread is stored in fractions of that half (without a preparation, the left half from 0
+    /// to 0.5 of the page's width, the right from 0.5 to 1), and a page prepared (#53) in
+    /// fractions of what was read once turned, cropped and split; each box is taken back
+    /// through them ([`crate::prepared::onto_photograph`]). A whole page read as photographed
+    /// is unchanged. What the searchable PDF, ALTO and PAGE XML write; the review shows the
+    /// piece as read and needs none of it.
+    pub fn onto_photograph(
+        &self,
+        half: Option<PageHalf>,
+        prep: Option<&crate::Preparation>,
+    ) -> TextRegion {
         let mut r = self.clone();
-        let start = match half {
-            Some(PageHalf::Left) => 0.0,
-            Some(PageHalf::Right) => 0.5,
-            None => return r,
+        if half.is_none() && prep.is_none() {
+            return r;
+        }
+        let place = |x: &mut f32, y: &mut f32, width: &mut f32, height: &mut f32| {
+            [*x, *y, *width, *height] =
+                crate::prepared::onto_photograph(prep, half, [*x, *y, *width, *height]);
         };
-        let halve = |x: &mut f32, width: &mut f32| {
-            *x = start + *x * 0.5;
-            *width *= 0.5;
-        };
-        halve(&mut r.x, &mut r.width);
+        place(&mut r.x, &mut r.y, &mut r.width, &mut r.height);
         for line in &mut r.lines {
-            halve(&mut line.x, &mut line.width);
+            place(&mut line.x, &mut line.y, &mut line.width, &mut line.height);
             for word in &mut line.words {
-                halve(&mut word.x, &mut word.width);
+                place(&mut word.x, &mut word.y, &mut word.width, &mut word.height);
             }
         }
         r

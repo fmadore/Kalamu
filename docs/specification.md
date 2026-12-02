@@ -596,7 +596,7 @@ with short tips where they are relevant, and checks each file before a job start
 | --- | --- | --- |
 | **Two pages on one PDF page or image** (a spread) | Models read straight across both pages, and page numbers no longer match | Split each spread into two pages |
 | **Low resolution** (below about 200 dpi) | Small letters, diacritics and handwriting become guesswork | Rescan; or continue anyway |
-| **Rotated or skewed pages** | Lines are read in the wrong order or skipped | Rotate or straighten automatically |
+| **Rotated or skewed pages** | Lines are read in the wrong order or skipped | *Turn or crop…* on the image's row: quarter turns, the edges cut, the place where two pages meet moved, kept for the photograph ([decision](decisions/2026-12-02-image-preparation-kept.md)); straightening is still to come |
 | **Blurry, dark or low-contrast photos** | Characters are misread | Retake the photo |
 | **The same page photographed twice** (a retake in a reading room) | The page is paid for and reviewed twice, and the blurred take may be the one read | Keep the sharper one, or keep both |
 | **A blurred photograph**, beside the others of the batch or on its own | Characters are misread | Leave it out and retake it, or keep it |

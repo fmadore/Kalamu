@@ -96,6 +96,7 @@ pub(crate) fn as_text(source: &SourceFile) -> SourceFile {
             timed: false,
         }),
         pages: Vec::new(),
+        prepared: Vec::new(),
     }
 }
 

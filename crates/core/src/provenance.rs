@@ -81,6 +81,12 @@ pub struct Provenance {
     /// Fixes applied to working copies before processing (`split_spread`, `rotate`…).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub preprocessing: Vec<String>,
+    /// The pages read after the researcher's preparation (#53): turned, cropped or split at a
+    /// fold of their own, each with the file it was read from. The files themselves are never
+    /// changed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<ProvenancePrepared>>")]
+    pub prepared: Vec<ProvenancePrepared>,
     /// The model's speaker labels (`Speaker 2`) the researcher gave names, which replace them
     /// in every file. The names themselves are in the files, not here, so that this record can
     /// be shared as a methods note without the names of the people recorded.
@@ -129,6 +135,21 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub workflow: Option<ProvenanceWorkflow>,
+}
+
+/// A page read after the researcher's preparation (#53).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvenancePrepared {
+    /// The page's number in the source, as the export numbers it.
+    pub page: u32,
+    /// The name and SHA-256 of the file it was read from, and which of its pages it is.
+    pub file_name: String,
+    pub sha256: String,
+    pub frame: u32,
+    /// Quarter turns clockwise, then the part kept and the fold, in ten-thousandths: see
+    /// `kalamu_core::prepared` for the order and the coordinates.
+    pub preparation: crate::Preparation,
 }
 
 /// Items one list answer holds that the researcher wrote, not the model.

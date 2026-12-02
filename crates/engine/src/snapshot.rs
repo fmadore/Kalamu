@@ -201,6 +201,7 @@ impl Engine {
                     timed,
                 }),
                 pages: Vec::new(),
+                prepared: Vec::new(),
             });
         }
         if out.is_empty() {
@@ -262,6 +263,7 @@ impl Engine {
                 title: None,
                 derived_from: None,
                 pages: Vec::new(),
+                prepared: Vec::new(),
             });
         }
         Ok(out)

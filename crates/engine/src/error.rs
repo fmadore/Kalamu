@@ -83,6 +83,9 @@ pub enum EngineError {
     /// A region drawn over a scan that cannot be saved, or is not there.
     #[error(transparent)]
     Region(kalamu_core::RegionError),
+    /// A photograph's preparation that a page cannot have (#53).
+    #[error(transparent)]
+    Preparation(#[from] kalamu_core::PreparationError),
     /// A region to read again whose reading cannot be asked for, accepted or undone.
     #[error(transparent)]
     RegionReading(kalamu_core::RegionReadingError),
@@ -186,6 +189,7 @@ impl EngineError {
             Self::Rows(e) => e.code(),
             Self::Passage(e) => e.code(),
             Self::Region(e) => e.code(),
+            Self::Preparation(e) => e.code(),
             Self::RegionReading(e) => e.code(),
             Self::CitedNeedsText(_) => "job.cited_needs_text",
             Self::TextTooLong { .. } => "job.text_too_long",
