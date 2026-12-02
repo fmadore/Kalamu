@@ -173,6 +173,45 @@ async fn only_text_results_can_be_frozen_and_failed_pages_are_listed() {
 }
 
 #[tokio::test]
+async fn a_corrected_text_is_read_without_being_frozen() {
+    let f = fixture();
+    let scan = f.pdf("lettre.pdf", 2);
+    let extraction = f.new_job(vec![scan.clone()], &["fake-model"]);
+    assert_eq!(f.run(extraction.id).await, JobStatus::Completed);
+    correct(&f, &extraction, 0, "Cher Moussa,");
+    let setup = extraction.setups[0].id;
+    let text = f
+        .engine
+        .corrected_text(extraction.id, setup, scan.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(text.contains("Cher Moussa,"), "{text}");
+    assert!(text.contains("fake-model page 2"), "{text}");
+    assert!(
+        f.engine
+            .derived_states(extraction.id)
+            .unwrap_or_default()
+            .is_empty()
+    );
+    assert!(
+        !f.dir.path().join("snapshots").exists()
+            || std::fs::read_dir(f.dir.path().join("snapshots"))
+                .map(|d| d.count())
+                .unwrap_or(0)
+                == 0,
+        "nothing frozen"
+    );
+    assert!(matches!(
+        f.engine.corrected_text(extraction.id, setup, SourceId::new()),
+        Err(EngineError::Store(kalamu_core::StoreError::NotFound))
+    ));
+    // A scan has no words of its own to read.
+    assert!(matches!(
+        f.engine.own_text(&scan),
+        Err(EngineError::NotText)
+    ));
+}
+
+#[tokio::test]
 async fn one_document_of_a_job_is_frozen_alone() {
     let f = fixture();
     let first = f.pdf("lettre-1.pdf", 1);
