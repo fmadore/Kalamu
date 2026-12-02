@@ -42,8 +42,9 @@ export default defineConfig(
 					],
 					defaultProject: 'tsconfig.json',
 					// The files above, outside tsconfig.json, are linted with a default project:
-					// a handful of small scripts, above the parser's default of eight.
-					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 48
+					// the scripts and the Playwright specs, above the parser's default of eight. Raise it
+					// when a new spec passes it (49 on 2 December 2026).
+					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 64
 				},
 				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: ['.svelte']
