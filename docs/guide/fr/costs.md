@@ -49,6 +49,18 @@ Pour beaucoup de collections d’imprimés nets, il n’en faut pas plus.
   (USD)** remplit ce champ dans Nouveau traitement, et sert de plafond à tout traitement lancé
   sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon, une lecture
   suivie d’une analyse.
+- **Un plafond pour le mois.** Dans **Paramètres** › **Dépenses**, **Arrêter tout travail dans un
+  mois à (USD)** est le plus que tout votre travail peut coûter dans un mois du calendrier, tel que
+  le compte votre ordinateur : tous les traitements, et ce qu’a coûté la recherche par le sens,
+  comme les additionne **Ce qui a été dépensé**. Quand les dépenses du mois l’atteignent, chaque
+  traitement se met en pause avant son prochain appel payant ; ce qui était déjà envoyé est
+  enregistré et payé. La page du traitement indique *Mis en pause par Kalamu* avec ce qu’a coûté
+  le mois ; tapez un montant plus élevé sous **Nouveau plafond mensuel (USD)** et appuyez sur
+  **Reprendre avec ce plafond mensuel**, ou appuyez sur **Reprendre sans plafond mensuel** : l’un
+  et l’autre changent le réglage pour tous les traitements. Un traitement ainsi mis en pause peut
+  aussi reprendre le mois suivant. La préparation de la recherche par le sens et les questions
+  qui lui sont posées, et les passages ou régions relus depuis une relecture, comptent dans le
+  mois sans être arrêtés par lui.
 - **Un traitement qui coûte bien plus que son estimation se met en pause.** Quand un traitement a
   coûté la moitié de plus que son estimation, et au moins dix cents de plus, Kalamu le met en
   pause et le dit : regardez ce qu’ont coûté les pages terminées avant de continuer.

@@ -1,7 +1,7 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings: the Microsoft Store (Partner Center) first,
-where 1.10.0 is live, 1.10.1 was submitted on 25 November and 1.11.0's *What's new* is ready, its certification notes
+where 1.10.0 is live, 1.10.1 was submitted on 25 November, 1.11.0 on 28 November and 1.12.0's *What's new* is ready, its certification notes
 below (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france), then the
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect), where 1.10.1, the first
@@ -50,14 +50,32 @@ Export to plain text, Markdown, Word, JSON, CSV, Excel workbooks, subtitles (SRT
 
 Organise entire research projects in one place: group documents with collections and tags, keep every result produced from a source across all jobs, and mark your preferred version. Search corrected text across your whole project by keywords or by meaning (using a cloud embedding model or a local one on your PC) and explore similar documents on a 2D map. A project dictionary collects the people, places, and terms extracted by your analyses so you can merge spelling variants under canonical labels, separate distinct names, and review merges proposed by a model. Screen documents against your research question: a model flags relevant items, explains why, and cites verbatim passages with page numbers, while you decide what to keep or set aside. Save an entire project as a single file (with or without its originals) to move between computers or share with a colleague.
 
-Before your first job with any cloud provider, Kalamu explains what will be sent and asks for your confirmation. Files travel directly from your PC to the provider you choose; in offline mode, nothing leaves your machine. API keys stay in Windows Credential Manager. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions, credits, or API access. Every result is AI-generated and can sound fluent while being wrong, so always check a sample against the original source; use Report a problem in the review screen or Settings to report inappropriate output. An optional Buy Me a Coffee link supports development and does not unlock additional features.
+Before your first job with any cloud provider, Kalamu explains what will be sent and asks for your confirmation. Files travel directly from your PC to the provider you choose; in offline mode, nothing leaves your machine. Mark a sensitive project Keep on this computer and Kalamu refuses every cloud provider for it. Set a spending ceiling for any job, and see what your work cost each month by provider and project. API keys stay in Windows Credential Manager. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions, credits, or API access. Every result is AI-generated and can sound fluent while being wrong, so always check a sample against the original source; use Report a problem in the review screen or Settings to report inappropriate output. An optional Buy Me a Coffee link supports development and does not unlock additional features.
 
 Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM64 packages). The interface and user guide are available in English and French; documents and recordings can be in any language your chosen model reads. Free and open source under the MIT licence.
 
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Kalamu is an independent project, not affiliated with or endorsed by any of them.
 ```
 
-### What's new in this version — 1.11.0
+### What's new in this version — 1.12.0
+
+```text
+A project that never leaves your PC, a ceiling on what a job may spend, and jobs that wait out a provider's limits or a lost connection.
+
+Keep on this computer, on a project's page, locks a project to the engines inside Kalamu and to a server of your own on this PC: nothing of it is sent to a company's service.
+
+Stop at (USD), at Start in New job, pauses a job once its cost reaches your ceiling. Settings › Spending shows what your work cost by month, provider and project, and exports it for a grant's accounts.
+
+When a provider asks Kalamu to slow down, every job to it slows down together; a lost connection pauses the job, which resumes by itself. The PC stays awake while a job runs.
+
+Add from a digital library (IIIF) reads a library's manifest address and fetches the volume's pages as one document.
+
+Settings › General › Storage shows what Kalamu keeps on the disk and can move the data folder to another drive. Ctrl + and Ctrl − size the interface, and the text being read has a size of its own.
+
+Save a diagnostics file…, in Settings › About, gathers the logs into one zip to attach to a report, without your documents' text or keys.
+```
+
+The 1.11.0 text, submitted on 28 November:
 
 ```text
 A server of your own, safety copies of your work, and the fixes of a review of the whole app.
@@ -335,14 +353,32 @@ Exportez en texte brut, Markdown, Word, JSON, CSV, classeurs Excel, sous-titres 
 
 Rassemblez tout un projet de recherche au même endroit : organisez vos documents par collections et par étiquettes, conservez tous les résultats produits pour chaque source quel que soit le traitement, et marquez votre version de référence. Interrogez le texte corrigé de tout un projet par mots-clés ou par le sens (avec un modèle en ligne ou un modèle local sur votre PC) et explorez les documents proches sur une carte. Un dictionnaire de projet rassemble les personnes, lieux et termes relevés par vos analyses : fusionnez les variantes orthographiques sous votre libellé de référence, séparez les homonymes et validez les fusions proposées par un modèle. Triez vos documents selon votre question de recherche : un modèle indique lesquels sont pertinents, explique pourquoi et cite les passages exacts avec leur page, tandis que vous décidez de garder ou d’écarter chaque document. Enregistrez un projet entier dans un seul fichier (avec ou sans les originaux) pour changer d’ordinateur ou le partager avec un collègue.
 
-Avant votre premier traitement chez un fournisseur en ligne, Kalamu indique ce qui sera envoyé et vous demande confirmation. Vos fichiers vont directement de votre PC au fournisseur choisi ; hors ligne, rien ne quitte votre ordinateur. Les clés d’API restent dans le Gestionnaire d’identification de Windows. Le développeur ne reçoit aucun fichier, résultat, clé ni donnée de télémétrie, et l’application ne vend aucun abonnement, crédit ou accès API. Chaque résultat est généré par le modèle d’IA choisi et peut sembler fluide tout en étant erroné : vérifiez toujours un échantillon face à l’original, et utilisez Signaler un problème (dans la relecture ou dans les Paramètres) pour signaler un résultat inapproprié. Un lien facultatif, Offrez-moi un café, soutient le développement sans débloquer aucune fonctionnalité supplémentaire.
+Avant votre premier traitement chez un fournisseur en ligne, Kalamu indique ce qui sera envoyé et vous demande confirmation. Vos fichiers vont directement de votre PC au fournisseur choisi ; hors ligne, rien ne quitte votre ordinateur. Marquez un projet sensible Garder sur cet ordinateur et Kalamu y refuse tout fournisseur en ligne. Fixez un plafond de dépense à un traitement et voyez ce qu’a coûté votre travail chaque mois, par fournisseur et par projet. Les clés d’API restent dans le Gestionnaire d’identification de Windows. Le développeur ne reçoit aucun fichier, résultat, clé ni donnée de télémétrie, et l’application ne vend aucun abonnement, crédit ou accès API. Chaque résultat est généré par le modèle d’IA choisi et peut sembler fluide tout en étant erroné : vérifiez toujours un échantillon face à l’original, et utilisez Signaler un problème (dans la relecture ou dans les Paramètres) pour signaler un résultat inapproprié. Un lien facultatif, Offrez-moi un café, soutient le développement sans débloquer aucune fonctionnalité supplémentaire.
 
 Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64 et ARM64). L’interface et le guide sont disponibles en français et en anglais ; les documents et enregistrements peuvent être dans toutes les langues que lit le modèle choisi. Gratuit et open source sous licence MIT.
 
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
-### Nouveautés de cette version — 1.11.0
+### Nouveautés de cette version — 1.12.0
+
+```text
+Un projet qui ne quitte jamais votre PC, un plafond à ce qu’un traitement peut dépenser, et des traitements qui attendent la fin des limites d’un fournisseur ou d’une connexion perdue.
+
+Garder sur cet ordinateur, sur la page d’un projet, réserve ce projet aux moteurs de Kalamu et à un serveur à vous sur ce PC : rien n’en est envoyé au service d’une entreprise.
+
+Arrêter à (USD), à Lancer dans Nouveau traitement, met un traitement en pause quand son coût atteint votre plafond. Paramètres › Dépenses montre ce qu’a coûté votre travail par mois, fournisseur et projet, et l’exporte pour les comptes d’un financement.
+
+Quand un fournisseur demande à Kalamu de ralentir, tous ses traitements ralentissent ensemble ; une connexion perdue met le traitement en pause, et il reprend de lui-même. Le PC reste éveillé pendant un traitement.
+
+Ajouter depuis une bibliothèque numérique (IIIF) lit l’adresse du manifeste d’une bibliothèque et en récupère les pages comme un seul document.
+
+Paramètres › Général › Stockage montre ce que Kalamu garde sur le disque et peut déplacer le dossier des données vers un autre disque. Ctrl + et Ctrl − règlent la taille de l’interface, et le texte lu a sa propre taille.
+
+Enregistrer un fichier de diagnostic…, dans Paramètres › À propos, rassemble les journaux en un zip à joindre à un signalement, sans le texte de vos documents ni vos clés.
+```
+
+Le texte de 1.11.0, soumis le 28 novembre :
 
 ```text
 Un serveur à vous, des copies de sécurité de votre travail et les corrections d’une revue de toute l’application.
@@ -545,9 +581,9 @@ Fill in the bracketed parts at submission. These notes are seen only by the cert
 team; a test key may be given here, never in the listing.
 
 ```text
-Product: Kalamu. Version: 1.11.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), and two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address; no such server is needed to review the app.
+Product: Kalamu. Version: 1.12.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), and two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address; no such server is needed to review the app. New in 1.12.0, none needing a key: Keep on this computer, on a project's page, refuses every cloud provider for that project; Settings › Spending lists what paid jobs cost by month; Settings › General › Storage shows what Kalamu keeps on the disk and can move its data folder, only when the user chooses a destination; Settings › About › Save a diagnostics file… writes a zip of the app's logs, with document text, keys and user names removed, where the user chooses, and sends it nowhere.
 
-Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.11.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
+Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.12.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
 
 Offline route, with no account or key:
 1. On a first launch, with no key and nothing installed, Kalamu opens on Settings with a welcome; choose Use a model on this computer, or the Offline tab, and under Transcription with Whisper download Whisper Base (about 60 MB; internet needed once). The download can be cancelled.
@@ -566,7 +602,7 @@ Generative AI (Store Policy 11.16): every result is text generated by the AI mod
 
 Voluntary support link (Store Policy 10.8.2): Buy me a coffee, at the foot of the sidebar and in Settings › About, under Support development, opens https://buymeacoffee.com/fmadore in the default browser. Buy Me a Coffee, a third-party service, takes any payment on its own site. The app has no in-app purchase, collects no payment information, and a donation unlocks, removes or changes nothing. The Product declaration "This product allows users to make purchases, but does not use the Microsoft Store commerce system" is ticked for this link.
 
-The full-trust desktop process reads the files the user selects, converts audio with bundled FFmpeg executables (LGPL; source published with each release, licence terms in the listing), runs Whisper and Tesseract on the CPU, or Whisper on the graphics processor through a bundled helper executable (whisper-vulkan.exe, built from this app's source, started and stopped only by it) when the PC has one the app can use, runs the OCR and language models in a bundled llama.cpp executable (MIT) started once per page or text, or in its second build that uses the graphics processor through Vulkan when the PC has one the app can use, stores API keys in Windows Credential Manager and writes results where the user chooses. It connects only to the provider the user selects, to Hugging Face for the Whisper, OCR and language model downloads the user requests, to GitHub for the public model catalogue and Tesseract's language data the user requests, to YouTube as described above, and to a digital library's server when the user pastes the address of a IIIF manifest (the manifest, thumbnails and the page images the user chooses, over https only; nothing of the user's is sent). There is no developer server, telemetry, driver, service or auto-start task.
+The full-trust desktop process reads the files the user selects, converts audio with bundled FFmpeg executables (LGPL; source published with each release, licence terms in the listing), runs Whisper and Tesseract on the CPU, or Whisper on the graphics processor through a bundled helper executable (whisper-vulkan.exe, built from this app's source, started and stopped only by it) when the PC has one the app can use, keeps the PC from sleeping through a Windows power request only while a job runs, runs the OCR and language models in a bundled llama.cpp executable (MIT) started once per page or text, or in its second build that uses the graphics processor through Vulkan when the PC has one the app can use, stores API keys in Windows Credential Manager and writes results where the user chooses. It connects only to the provider the user selects, to Hugging Face for the Whisper, OCR and language model downloads the user requests, to GitHub for the public model catalogue and Tesseract's language data the user requests, to YouTube as described above, and to a digital library's server when the user pastes the address of a IIIF manifest (the manifest, thumbnails and the page images the user chooses, over https only; nothing of the user's is sent). There is no developer server, telemetry, driver, service or auto-start task.
 ```
 
 ## Hero image

@@ -451,3 +451,41 @@ fn a_long_document_read_in_parts_is_answered_by_what_brought_them_together() {
         .unwrap();
     assert_eq!(table.rows[0][2], "Relevant");
 }
+
+/// One analysis's documents for a REFI-QDA file (#285): each with its answers, the analysis
+/// that gave them, and whether the researcher marked its analysis as checked.
+#[test]
+fn analysed_documents_say_which_the_researcher_checked() {
+    let f = fixture();
+    let p = f.projects.create("Market", "").unwrap();
+    let files = vec![f.file("a.txt", "a"), f.file("b.txt", "b")];
+    f.projects.add_documents(p.id, files.clone(), None).unwrap();
+    let job = f.screening(files, &["Relevant", "Not relevant"]);
+    f.projects.link_jobs(p.id, &[job.id], None).unwrap();
+    f.store
+        .put_correction(&kalamu_core::Correction {
+            job_id: job.id,
+            setup_id: job.setups[0].id,
+            source_id: job.sources[1].id,
+            index: 0,
+            text: None,
+            fields: None,
+            reviewed: true,
+            updated_at: Timestamp::now(),
+        })
+        .unwrap();
+    let analysed = f
+        .projects
+        .analysed_documents(p.id, job.id, job.setups[0].id)
+        .unwrap();
+    assert_eq!(analysed.project.name, "Market");
+    assert_eq!(analysed.setup.id, job.setups[0].id);
+    let read: Vec<(&str, bool)> = analysed
+        .documents
+        .iter()
+        .map(|d| (d.document.source.file_name.as_str(), d.checked))
+        .collect();
+    assert_eq!(read, vec![("a.txt", false), ("b.txt", true)]);
+    assert!(analysed.documents.iter().all(|d| d.job == job.id));
+    assert!(!analysed.documents[0].answers.is_empty());
+}

@@ -280,6 +280,10 @@ impl JobStore for SqliteStore {
         spending::add(self, line)
     }
 
+    fn spent_this_month(&self, apart: &[kalamu_core::ProviderId]) -> Result<f64, StoreError> {
+        spending::spent_this_month(self, apart)
+    }
+
     fn job_limits(&self, job: JobId) -> Result<Option<kalamu_core::JobLimits>, StoreError> {
         spending::limits(self, job)
     }

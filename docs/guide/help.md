@@ -144,8 +144,11 @@ the disk the results are written to at least 256 MB. If not, or if the disk fill
 job runs, Kalamu pauses the job and says so: *Paused by Kalamu*, with the disk that is full.
 The pages already read are kept. Free some space (Settings › General › Storage shows what
 Kalamu keeps), then press **Resume**. A page whose answer arrived just as the disk filled is
-asked for again, and paid for again. Elsewhere (an export, a project saved to a file) a full
-disk gets the same message: free some space and try again.
+asked for again, and paid for again. A project saved to a file is checked first too: the disk
+you save it to must have room for the file and 256 MB more, and opening a project file needs
+room for it on the disk of Kalamu's data with 1 GB left after. Short of that, Kalamu writes
+nothing and says how much is free and how much is needed. Elsewhere (an export, a table) a full
+disk gets the same message as a job: free some space and try again.
 
 ## Safety copies of your work
 

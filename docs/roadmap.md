@@ -4,16 +4,23 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (28 November 2026)
+## Status (1 December 2026)
 
-**Version 1.11.0** ([notes](release-1.11.0.md)) is the latest release. Where each copy stands:
+**Version 1.12.0** ([notes](release-1.12.0.md)) is the latest release. Where each copy stands:
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.11.0](https://github.com/fmadore/Kalamu/releases/tag/v1.11.0) | 27 November 2026 |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted on 25 November; 1.11.0 submitted | 28 November 2026 |
+| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.12.0](https://github.com/fmadore/Kalamu/releases/tag/v1.12.0) | 1 December 2026 |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted on 25 November, 1.11.0 on 28 November; 1.12.0's text ready ([store-listing.md](store-listing.md)), to submit on 2 December | 1 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review, the first version there | 24 November 2026 |
 
+- **1.12.0** ([notes](release-1.12.0.md)) was published on 1 December after its test pass on
+  Windows (`rc1` to `rc3`, [results](windows-test-pass.md#results)): a project kept on this
+  computer, a spending ceiling and record, a provider's limits and a lost connection handled
+  for the whole job, Storage and a data folder that can be moved, text size, a volume from a
+  library's IIIF address and a diagnostics file. Its Mac share is
+  [#329](https://github.com/fmadore/Kalamu/issues/329); Zenodo minted its DOI
+  ([#328](https://github.com/fmadore/Kalamu/pull/328)), which reaches the app in the next release.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
@@ -696,7 +703,10 @@ workflows) keeps its own order after them.
      asks first. The review's passage and region dialogs and a sample's next steps offer only
      engines on this computer for a kept project's documents, saying when none can do the
      work, and a saved workflow started from a kept project whose steps leave it cannot be
-     started there. Left: a lock per collection or document; one named server allowed. Before pseudonymisation
+     started there. Since 1 December, a kept project's files chosen from anywhere (New job
+     given them from their folder, a workflow started elsewhere) are recognised and offered
+     only engines on this computer too. Left: a lock per collection or document; one named
+     server allowed. Before pseudonymisation
      ([#214](https://github.com/fmadore/Kalamu/issues/214)), which it complements.
    - **A provider's limits and a lost connection, for the whole job**
      ([#284](https://github.com/fmadore/Kalamu/issues/284),
@@ -745,7 +755,10 @@ workflows) keeps its own order after them.
      and outlives a restart; and a pause when a job's cost passes its estimate by half again
      and at least $0.10. A batch already sent is paid when it comes back, even past the
      ceiling. A job's page shows its ceiling under what it has spent until the ceiling is
-     reached. Left: a ceiling per month or per provider. To try: a real priced job paused and resumed, the update of a
+     reached. A ceiling per month in Settings, written on 1 December: once the month's
+     ledger reaches it, every job pauses before its next paid call (`JobHold::Month`). Left: a
+     ceiling per provider, and the search by meaning and the review's requests stopped by the
+     month's. To try: a real priced job paused and resumed, the update of a
      large real database. The job database's layout changes (migration 28, after 27 for a
      kept project): the next release adds its database to the fixtures.
    - **Storage** ([#288](https://github.com/fmadore/Kalamu/issues/288),
@@ -756,7 +769,8 @@ workflows) keeps its own order after them.
      says so, and not into a synced folder); a full disk, told by the error's kind, pauses a
      job instead of failing it, and too little room is said before a job sends anything;
      deleted text overwritten in the databases as it goes (`secure_delete`, measured).
-     Left: free space checked before a preparation, a project file and an export; a button
+     A project file saved or opened is checked first since 1 December (`disk.short`, both
+     sizes said). Left: free space checked before a preparation and an export; a button
      to remove the old folder; what a library's pages take (#286) counted. To try: a move
      to a second disk and to a USB disk then unplugged, in the installer and the Store
      package and on a Mac; a full disk during a job.
@@ -778,7 +792,14 @@ workflows) keeps its own order after them.
      volume read by hand from two libraries is owed. Left: regions with the library's
      coordinates (with #84), a library's ranges, a single page keeping its origin;
    - an export for qualitative analysis software, REFI-QDA ([#285](https://github.com/fmadore/Kalamu/issues/285)), which follows
-     interview analysis ([#38](https://github.com/fmadore/Kalamu/issues/38)).
+     interview analysis ([#38](https://github.com/fmadore/Kalamu/issues/38)), a first
+     increment written on 1 December ([decision](decisions/2026-12-01-refi-qda-export.md)):
+     an analysis job that quotes the text saved as a `.qdpx` from its page, each quotation a
+     coded passage under one code named for the analysis, marked as the model's (checked or
+     not) or the researcher's; checked against the standard's schema. Owed, by hand: the
+     file (`crates/export/golden/interviews.qdpx`) opened in two of NVivo, MAXQDA and
+     ATLAS.ti, before the store listing names it. Left: a project's analyses in one file,
+     speakers as cases, tags as sets, the recording as a source.
 
 **First, 1.10.0 tried and tagged** (tagged on 22 November 2026 and live in the Store; what
 this paragraph leaves is the day on a Mac and the live runs not yet made, and 1.10.1, which

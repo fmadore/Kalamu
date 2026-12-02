@@ -368,3 +368,26 @@ fn an_engine_inside_kalamu_written_at_nothing_reads_as_not_priced() -> Result<()
     );
     Ok(())
 }
+
+/// This month's spending is the lines since the month began, a deleted job's included; a
+/// month past, an engine inside Kalamu set apart and a call not priced count nothing.
+#[test]
+fn this_month_counts_only_this_months_priced_lines() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let job = job();
+    store.create_job(&job)?;
+    assert_eq!(store.spent_this_month(&[])?, 0.0);
+    store.add_spending(&line(&job, MARCH, Some(9.0)))?;
+    store.add_spending(&line(&job, Timestamp::now(), Some(0.25)))?;
+    store.add_spending(&line(&job, Timestamp::now(), None))?;
+    // A call the first candidate of 1.12.0 wrote at nothing, to an engine inside Kalamu.
+    store.add_spending(&SpendingLine {
+        provider: ProviderId::new("tesseract"),
+        model: "tesseract".into(),
+        ..line(&job, Timestamp::now(), Some(0.0))
+    })?;
+    store.delete_job(job.id)?;
+    let month = store.spent_this_month(&[ProviderId::new("tesseract")])?;
+    assert!((month - 0.25).abs() < 1e-12, "{month}");
+    Ok(())
+}

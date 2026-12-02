@@ -38,6 +38,7 @@ pub mod project_file;
 pub mod proposal;
 pub mod provenance;
 pub mod provider;
+pub mod qda;
 pub mod records;
 pub mod region_reading;
 pub mod regions;

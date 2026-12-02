@@ -141,6 +141,20 @@ impl From<kalamu_catalog::DraftError> for AppError {
     }
 }
 
+/// Work refused before it wrote anything, for want of room: the sentence gives both sizes, in
+/// the interface's own units.
+impl From<kalamu_core::disk::TooLittleRoom> for AppError {
+    fn from(e: kalamu_core::disk::TooLittleRoom) -> Self {
+        Self::with(
+            kalamu_core::disk::SHORT_CODE,
+            [
+                ("free", e.free.to_string()),
+                ("needed", e.needed.to_string()),
+            ],
+        )
+    }
+}
+
 impl From<ProviderError> for AppError {
     fn from(e: ProviderError) -> Self {
         Self::new(e.code(), e)

@@ -174,3 +174,32 @@ test('a saved pipeline naming a cloud model, applied from a kept project, moves 
 	for (const name of await options(page, provider)) expect(name).not.toMatch(CLOUD);
 	await expect(setups.getByRole('combobox', { name: 'Model' }).first()).not.toHaveText(CLOUD);
 });
+
+test('a kept project’s file added in New job from its folder is offered only engines on this computer', async ({
+	page
+}) => {
+	await page.goto('/?mock&view=new&kept');
+	await page.waitForLoadState('networkidle');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Add files' }).click();
+	// The bulletin, a document of the kept mission archives by its bytes.
+	await expect(main).toContainText('bulletin-1957-06.pdf');
+	await expect(main).toContainText(
+		'These files are documents of “Missions in French West Africa”, a project kept on this computer, or texts read from them: only engines on this computer are offered.'
+	);
+	const providers = await options(page, main.getByRole('combobox', { name: 'Provider' }).first());
+	expect(providers.length).toBeGreaterThan(0);
+	for (const name of providers) expect(name).not.toMatch(/Gemini|Anthropic|OpenAI|Mistral/);
+});
+
+test('without the lock, the same file in New job is offered every engine', async ({ page }) => {
+	await page.goto('/?mock&view=new');
+	await page.waitForLoadState('networkidle');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Add files' }).click();
+	await expect(main).toContainText('bulletin-1957-06.pdf');
+	await expect(main).not.toContainText('a project kept on this computer');
+	expect(await options(page, main.getByRole('combobox', { name: 'Provider' }).first())).toContain(
+		'Anthropic Claude'
+	);
+});

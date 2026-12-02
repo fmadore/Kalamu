@@ -5,6 +5,7 @@
 	import JobFacts from './JobFacts.svelte';
 	import JobFiles from './JobFiles.svelte';
 	import JobOutputs from './JobOutputs.svelte';
+	import QdaExport from './QdaExport.svelte';
 	import SampleBanner from './SampleBanner.svelte';
 	import SpendingHold from './SpendingHold.svelte';
 	import StepBanner from './StepBanner.svelte';
@@ -307,7 +308,7 @@
 				app.catalog ? providerNameOf(app.catalog, summary.hold.provider) : summary.hold.provider
 			)}
 		</p>
-	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate')}
+	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate' || summary.hold?.kind === 'month')}
 		<SpendingHold {jobId} hold={summary.hold} onresume={() => act(() => resumed(api.startJob))} />
 	{:else if stopped && summary.hold?.kind === 'disk_full'}
 		<p class="banner" role="status">
@@ -357,6 +358,9 @@
 
 		{#if written.length > 0}
 			<JobOutputs {written} onopen={open} />
+		{/if}
+		{#if summary.pieces_finished > 0}
+			<QdaExport {job} />
 		{/if}
 	</div>
 {/if}

@@ -1,0 +1,162 @@
+//! The REFI-QDA exchange file (#285): `project.qde` against its golden file, each document's
+//! text in `sources/` under the name the project gives it, and every passage counted in code
+//! points, so that what each selection covers is the words quoted.
+
+use std::io::{Cursor, Read};
+
+use kalamu_core::qda::{QdaDocument, QdaPassage, QdaProject};
+
+use super::*;
+
+/// Two interviews: one in Yoruba with marks above and below its letters, where code points and
+/// bytes part ways, and one in French; a theme shared by both, and a passage that does not fit.
+fn project() -> QdaProject {
+    let yoruba = "Bàbá Àdìó: Ilẹ̀ yìí jẹ́ ti ìdílé wa.\nỌmọ: A ò ní tà á & a ò ní fi sílẹ̀.";
+    let french = "Mme Diallo : la terre revient aux fils.\nM. Cissé : <non>, aux filles aussi.";
+    let at = |text: &str, words: &str| {
+        let byte = text.find(words).unwrap_or_else(|| panic!("{words}"));
+        let start = text[..byte].chars().count();
+        (start, start + words.chars().count())
+    };
+    let passage = |text: &str, words: &str, code: &[&str], checked: bool| {
+        let (start, end) = at(text, words);
+        QdaPassage {
+            code: code.iter().map(|c| c.to_string()).collect(),
+            code_about: Some("Who the land goes to, and why.".into()),
+            start,
+            end,
+            about: if checked {
+                "Proposed by Gemini 3.8 Flash; checked by the researcher.".into()
+            } else {
+                "Proposed by Gemini 3.8 Flash; not checked.".into()
+            },
+        }
+    };
+    let theme = [
+        "Kalamu: Interview analysis",
+        "Themes",
+        "Land and inheritance",
+    ];
+    QdaProject {
+        name: "Entretiens & récits".into(),
+        made_at: Timestamp(1_796_126_400_000),
+        origin: "Kalamu 1.12.0".into(),
+        documents: vec![
+            QdaDocument {
+                name: "Bàbá Àdìó, 2024".into(),
+                text: yoruba.into(),
+                about: "Transcribed by Gemini 3.5 Transcribe; analysed by Gemini 3.8 Flash with Interview analysis on 1 December 2026.".into(),
+                passages: vec![
+                    passage(yoruba, "Ilẹ̀ yìí jẹ́ ti ìdílé wa.", &theme, true),
+                    passage(
+                        yoruba,
+                        "A ò ní tà á & a ò ní fi sílẹ̀.",
+                        &["Kalamu: Interview analysis", "Passages worth quoting"],
+                        false,
+                    ),
+                    // Past the end of the text: left out, not written wrong.
+                    QdaPassage {
+                        start: 10,
+                        end: 10_000,
+                        ..passage(yoruba, "Ọmọ", &theme, false)
+                    },
+                ],
+            },
+            QdaDocument {
+                name: "Diallo et Cissé".into(),
+                text: french.into(),
+                about: String::new(),
+                passages: vec![passage(
+                    french,
+                    "la terre revient aux fils.",
+                    &theme,
+                    false,
+                )],
+            },
+        ],
+    }
+}
+
+fn entries(bytes: &[u8]) -> Vec<(String, String)> {
+    let mut zip = zip::ZipArchive::new(Cursor::new(bytes)).unwrap_or_else(|e| panic!("{e}"));
+    (0..zip.len())
+        .map(|i| {
+            let mut file = zip.by_index(i).unwrap_or_else(|e| panic!("{e}"));
+            let name = file.name().unwrap_or_else(|e| panic!("{e}")).into_owned();
+            let mut text = String::new();
+            file.read_to_string(&mut text)
+                .unwrap_or_else(|e| panic!("{e}"));
+            (name, text)
+        })
+        .collect()
+}
+
+#[test]
+fn a_project_matches_its_golden_file_and_counts_in_code_points() {
+    let project = project();
+    let bytes = crate::qdpx(&project).unwrap_or_else(|e| panic!("{e}"));
+    let files = entries(&bytes);
+    let names: Vec<&str> = files.iter().map(|(n, _)| n.as_str()).collect();
+    assert_eq!(names[0], "project.qde");
+    assert_eq!(names.len(), 3, "{names:?}");
+    let qde = &files[0].1;
+    check("interviews.qde", qde.as_bytes());
+    // The whole file too, as a file to import by hand into NVivo, MAXQDA and ATLAS.ti: the
+    // same entries holding the same text. Not the same bytes: the compressor may choose
+    // others on another processor (Windows ARM64 did), all reading back the same.
+    check_archive("interviews.qdpx", &bytes);
+
+    // Each source names its text file, which holds the document's text whole.
+    for (document, (name, text)) in project.documents.iter().zip(&files[1..]) {
+        let file = name.trim_start_matches("sources/");
+        assert!(file.ends_with(".txt"));
+        assert!(qde.contains(&format!("plainTextPath=\"internal://{file}\"")));
+        assert_eq!(text, &document.text);
+    }
+    // Three passages fit, one shared theme: one code for it, three selections.
+    assert_eq!(qde.matches("<PlainTextSelection ").count(), 3);
+    assert_eq!(qde.matches("name=\"Land and inheritance\"").count(), 1);
+    assert!(!qde.contains("endPosition=\"10000\""));
+    // What each selection covers is the words quoted.
+    let yoruba: Vec<char> = project.documents[0].text.chars().collect();
+    let first = &project.documents[0].passages[0];
+    let covered: String = yoruba[first.start..first.end].iter().collect();
+    assert_eq!(covered, "Ilẹ̀ yìí jẹ́ ti ìdílé wa.");
+    assert!(qde.contains(&format!(
+        "startPosition=\"{}\" endPosition=\"{}\"",
+        first.start, first.end
+    )));
+    // The same project gives the same file.
+    assert_eq!(
+        entries(&crate::qdpx(&project).unwrap_or_else(|e| panic!("{e}"))),
+        files
+    );
+}
+
+#[test]
+fn a_project_with_nothing_coded_has_no_codebook() {
+    let mut project = project();
+    for document in &mut project.documents {
+        document.passages.clear();
+    }
+    let files = entries(&crate::qdpx(&project).unwrap_or_else(|e| panic!("{e}")));
+    assert!(!files[0].1.contains("<CodeBook>"));
+    assert!(files[0].1.contains("<Sources>"));
+}
+
+/// [`check`] for a zip: its entries and what each holds, compared with the golden file's.
+fn check_archive(name: &str, actual: &[u8]) {
+    let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("golden")
+        .join(name);
+    if std::env::var_os("UPDATE_GOLDEN").is_some() {
+        let _ = std::fs::write(&path, actual);
+        return;
+    }
+    let expected = std::fs::read(&path).unwrap_or_default();
+    assert_eq!(
+        entries(actual),
+        entries(&expected),
+        "{name} differs from its golden file; rerun with UPDATE_GOLDEN=1 if intended"
+    );
+}

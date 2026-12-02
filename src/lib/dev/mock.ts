@@ -193,6 +193,13 @@ export function installMock(): void {
 				);
 				return keptHolding(String(a.jobId), sources);
 			}
+			// A REFI-QDA project (#285): where it went, for the tests.
+			case 'export_qda':
+				(window as unknown as { __kalamuQda?: unknown }).__kalamuQda = a;
+				return null;
+			// Files chosen for new work, by their bytes alone: no job holds them yet.
+			case 'sources_kept_here':
+				return keptHolding('', (a.sources ?? []) as SourceFile[]);
 			case 'app_info':
 				return {
 					version: '0.1.0',
@@ -466,6 +473,11 @@ export function installMock(): void {
 				});
 			// A question before deleting (the dialog plugin's `ask`, a message with Yes and No):
 			// the browser's own, so the answer is the one clicked.
+			// Where a REFI-QDA project goes; any other save keeps the browser's answer, none.
+			case 'plugin:dialog|save':
+				return JSON.stringify(a).includes('.qdpx')
+					? 'C:\\Users\\me\\Documents\\entretien.qdpx'
+					: undefined;
 			case 'plugin:dialog|message': {
 				if (!a.buttons) return null;
 				// With its buttons named, the answer is the name of the one clicked.

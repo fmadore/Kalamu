@@ -1,9 +1,12 @@
 <script lang="ts">
 	// A job Kalamu paused about spending (#281): at its ceiling, resumed with a higher ceiling or
-	// none; or past its estimate, resumed by Resume, the researcher's word to go on.
+	// none; at the month's ceiling, resumed once Settings' monthly ceiling is raised or taken
+	// away, saved from here; or past its estimate, resumed by Resume, the researcher's word to
+	// go on.
 	import type { JobHold } from '#lib/bindings/JobHold.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
 	import { parseCeiling } from '#lib/spending.js';
+	import { app } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 
 	let {
@@ -12,7 +15,7 @@
 		onresume
 	}: {
 		jobId: string;
-		hold: Extract<JobHold, { kind: 'ceiling' } | { kind: 'past_estimate' }>;
+		hold: Extract<JobHold, { kind: 'ceiling' } | { kind: 'past_estimate' } | { kind: 'month' }>;
 		/** Resumes the job as Resume does, consent asked first. */
 		onresume: () => void;
 	} = $props();
@@ -26,6 +29,14 @@
 
 	async function resume(next: number | null) {
 		await api.setJobCeiling(jobId, next);
+		onresume();
+	}
+
+	/** The month's ceiling raised, or taken away, for every job: saved with the settings. */
+	async function resumeMonth(next: number | null) {
+		if (!app.settings) return;
+		app.settings.month_ceiling_usd = next;
+		await api.saveSettings($state.snapshot(app.settings));
 		onresume();
 	}
 </script>
@@ -52,6 +63,29 @@
 			</button>
 		</form>
 		{#if tooLow}<p class="small">{m.spending.ceilingAbove(formatUsd(spent))}</p>{/if}
+	</div>
+{:else if hold.kind === 'month'}
+	<div class="banner hold" role="status">
+		<p>{m.spending.monthNotice(formatUsd(hold.limit_usd), formatUsd(spent))}</p>
+		<form
+			class="again"
+			onsubmit={(e) => {
+				e.preventDefault();
+				if (ceiling !== null && !tooLow) void resumeMonth(ceiling);
+			}}
+		>
+			<label class="field">
+				<span>{m.spending.newMonthCeiling}</span>
+				<input type="text" inputmode="decimal" bind:value={typed} />
+			</label>
+			<button class="btn sm primary" type="submit" disabled={ceiling === null || tooLow}>
+				{m.spending.resumeWithMonth}
+			</button>
+			<button class="btn sm" type="button" onclick={() => void resumeMonth(null)}>
+				{m.spending.resumeWithoutMonth}
+			</button>
+		</form>
+		{#if tooLow}<p class="small">{m.spending.monthCeilingAbove(formatUsd(spent))}</p>{/if}
 	</div>
 {:else}
 	<p class="banner" role="status">

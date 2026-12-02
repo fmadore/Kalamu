@@ -107,6 +107,18 @@ pub async fn job_kept_here(
     super::off_thread(move || Ok(engine.job_kept_here(job_id, source_id)?)).await
 }
 
+/// The kept project, if any, that files chosen for new work belong to (#282), wherever they
+/// were chosen from: New job and a workflow's start then offer only engines on this computer.
+/// The engine refuses any other whatever is offered.
+#[tauri::command]
+pub async fn sources_kept_here(
+    state: State<'_, AppState>,
+    sources: Vec<SourceFile>,
+) -> CmdResult<Option<KeptProject>> {
+    let engine = state.engine.clone();
+    super::off_thread(move || Ok(engine.sources_kept_here(&sources)?)).await
+}
+
 /// Deletes the project's rows, then, away from the command, the original files Kalamu copied
 /// into its data folder when it was opened from a file (#274): only its own folder there, never
 /// a file kept elsewhere. A file that cannot be removed is logged and tried again at the next

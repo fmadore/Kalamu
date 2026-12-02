@@ -62,6 +62,16 @@ export async function pickTableSave(name: string): Promise<string | null> {
 	return save({ defaultPath: `${name}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
 }
 
+/** Where to write a REFI-QDA project named `name`, for NVivo, MAXQDA and ATLAS.ti (#285). */
+export async function pickQdaSave(name: string): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { save } = await import('@tauri-apps/plugin-dialog');
+	return save({
+		defaultPath: `${name}.qdpx`,
+		filters: [{ name: 'REFI-QDA', extensions: ['qdpx'] }]
+	});
+}
+
 /** What to say once a table export is written: `message`, and the files beside the chosen one
  *  written under another name (`renamed`, as the export returns them), since a file of the
  *  researcher's had theirs. */

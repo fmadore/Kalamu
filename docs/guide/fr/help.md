@@ -162,8 +162,12 @@ remplit pendant le traitement, Kalamu met le traitement en pause et le dit : *Mi
 Kalamu*, avec le disque plein. Les pages déjà lues sont gardées. Libérez de la place
 (Paramètres › Général › Stockage montre ce que Kalamu garde), puis appuyez sur **Reprendre**.
 Une page dont la réponse est arrivée au moment où le disque s’est rempli est redemandée, et de
-nouveau payée. Ailleurs (un export, un projet enregistré dans un fichier), un disque plein
-donne le même message : libérez de la place et réessayez.
+nouveau payée. Un projet enregistré dans un fichier est vérifié d’abord lui aussi : le disque
+où vous l’enregistrez doit avoir la place du fichier et 256 Mo de plus, et ouvrir un fichier de
+projet demande sa place sur le disque des données de Kalamu, avec 1 Go libre après. Sinon,
+Kalamu n’écrit rien et dit combien de place est libre et combien il en faudrait. Ailleurs (un
+export, un tableau), un disque plein donne le même message qu’un traitement : libérez de la
+place et réessayez.
 
 ## Les copies de sécurité de votre travail
 

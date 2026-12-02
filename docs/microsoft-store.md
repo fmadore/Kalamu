@@ -10,7 +10,15 @@ This follows what [Live Translation](https://github.com/fmadore/Live-translation
 the same Partner Center account (its `docs/microsoft-store.md`, `partner-center-walkthrough.md`,
 `store-updates.md` and `packaging-msix.md`); where Kalamu differs, the reason is given here.
 
-## Status (24 November 2026)
+## Status (1 December 2026)
+
+**1.12.0 is ready to submit** ([notes](release-1.12.0.md)): its `Kalamu_1.12.0.msixbundle` is on
+the [v1.12.0 release](https://github.com/fmadore/Kalamu/releases/tag/v1.12.0), tried by hand on
+Windows as `v1.12.0-rc1` to `rc3`, and its What's new (English and French), the listing's new
+lines and the certification notes are in [store-listing.md](store-listing.md). **1.11.0 was
+submitted on 28 November** ([notes](release-1.11.0.md)). If 1.11.0 is still in certification,
+wait for it, or cancel it in Partner Center, before submitting 1.12.0: a product has one
+submission in progress at a time.
 
 **Version 1.10.0 is in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
 (product ID `9MXT5555BZ1H`, package version 1.10.0.0), seen live there on 24 November 2026, as

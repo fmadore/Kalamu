@@ -160,6 +160,8 @@ pub const COMMANDS: &[&str] = &[
     "archive_project",
     "set_project_kept_here",
     "job_kept_here",
+    "sources_kept_here",
+    "export_qda",
     "delete_project",
     "project_view",
     "create_collection",

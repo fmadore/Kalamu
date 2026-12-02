@@ -356,6 +356,31 @@ pub async fn export_source(
     off_thread(move || Ok(engine.export(job_id, setup_id, source_id)?)).await
 }
 
+/// An analysis that quotes the text as a REFI-QDA project (`.qdpx`) for NVivo, MAXQDA and
+/// ATLAS.ti (#285), written at `path`: each document's text as the analysis read it, and each
+/// quotation of the corrected answers as a passage coded under the analysis, the field and the
+/// entry, saying who proposed it and whether it was checked. From what is stored; nothing is
+/// sent. Refused before anything is written when the disk has too little room.
+#[tauri::command]
+pub async fn export_qda(
+    state: State<'_, AppState>,
+    job_id: JobId,
+    setup_id: SetupId,
+    path: String,
+) -> CmdResult<()> {
+    let engine = state.engine.clone();
+    off_thread(move || {
+        let origin = format!("Kalamu {}", env!("CARGO_PKG_VERSION"));
+        let project = engine.qda_project(job_id, setup_id, &origin)?;
+        let bytes = kalamu_export::qdpx(&project)
+            .map_err(|e| crate::errors::AppError::new(crate::errors::id::FILE, e))?;
+        let path = std::path::Path::new(&path);
+        crate::storage::room_at(path, kalamu_core::disk::room_to_write(bytes.len() as u64))?;
+        super::write_whole(path, &bytes)
+    })
+    .await
+}
+
 #[tauri::command]
 pub async fn compare_source(
     state: State<'_, AppState>,

@@ -19,6 +19,12 @@ export interface PresetText {
 	fields?: Record<string, FieldText>;
 }
 
+/** A size in bytes, sent as text by an error's values, as Settings words sizes. */
+function diskSize(bytes: string): string {
+	const n = Number(bytes);
+	return n >= 1e9 ? `${(n / 1e9).toFixed(1)} GB` : `${Math.round(n / 1e6)} MB`;
+}
+
 export const en = {
 	locale: { name: 'English', tag: 'en' },
 	/** Languages a model lists that the system has no name for. */
@@ -1585,6 +1591,11 @@ export const en = {
 		/** Said where Start is, off, when a set-up names an engine off a project kept on this
 		 * computer (#282). */
 		keptStart: 'This project is kept on this computer: choose an engine on this computer to start.',
+		keptStartOf: (name: string) =>
+			`These files are documents of “${name}”, a project kept on this computer: choose an engine on this computer to start.`,
+		/** Files chosen from anywhere that are a kept project's documents, or texts read from them. */
+		keptFiles: (name: string) =>
+			`These files are documents of “${name}”, a project kept on this computer, or texts read from them: only engines on this computer are offered.`,
 		libraryFolder:
 			'Pages fetched from a library are kept in Kalamu’s data folder, so their results need a folder of your choice.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */
@@ -2427,6 +2438,15 @@ export const en = {
 	},
 	/** Settings › Spending (#281): the ledger of what was spent, month by month, the default
 	 * ceiling and the pause past an estimate; and a job's ceiling at Start and when it is held. */
+	/** An analysis that quotes the text, for qualitative analysis software (#285). */
+	qda: {
+		title: 'For NVivo, MAXQDA or ATLAS.ti',
+		lede: 'A REFI-QDA project (.qdpx) these programs import: each text, and each quotation as a passage coded under this analysis, its field and its theme. Each passage says the model proposed it, and whether you checked it. Made from what Kalamu holds; nothing is sent.',
+		export: 'Export as a REFI-QDA project…',
+		exportOf: (label: string) => `Export ${label} as a REFI-QDA project…`,
+		exported:
+			'REFI-QDA project saved. In your program, its codes sit under one code named after the analysis: check them before relying on them.'
+	},
 	spending: {
 		title: 'Spending',
 		lede: 'What your work cost, month by month, from the record Kalamu keeps on this computer of every paid call. Prices are in US dollars, as the providers set them; the figures are what Kalamu worked out from them, not the providers’ invoices.',
@@ -2434,6 +2454,9 @@ export const en = {
 		defaultCeiling: 'Stop a job at (USD)',
 		defaultCeilingHint:
 			'Offered at Start in New job, and taken by every job started without a ceiling of its own: a workflow’s steps, the rest of a sample. Empty for none.',
+		monthCeiling: 'Stop all work in a month at (USD)',
+		monthCeilingHint:
+			'Once what every job and the search by meaning cost this month reaches this, each job pauses before its next paid call, and says why. Calls already sent are paid. Months follow this computer’s calendar. Empty for none.',
 		pastEstimate: 'Pause a job whose cost runs well past its estimate',
 		pastEstimateHint:
 			'A job that has cost half as much again as its estimate, and at least ten cents more, pauses and says why. Resume lets it go on.',
@@ -2472,7 +2495,15 @@ export const en = {
 		resumeWithout: 'Resume without a ceiling',
 		ceilingAbove: (spent: string) => `Set a ceiling above ${spent}, what the job has cost.`,
 		pastEstimateNotice: (estimate: string, spent: string) =>
-			`Paused by Kalamu: this job has cost ${spent}, well past its estimate of ${estimate}. Look at the cost of the pieces finished before going on. Resume lets it go on, and it is not paused for this again.`
+			`Paused by Kalamu: this job has cost ${spent}, well past its estimate of ${estimate}. Look at the cost of the pieces finished before going on. Resume lets it go on, and it is not paused for this again.`,
+		/** A job Kalamu paused at the month's ceiling, set in Settings › Spending. */
+		monthNotice: (limit: string, spent: string) =>
+			`Paused by Kalamu: your work has cost ${spent} this month, which reached the monthly ceiling of ${limit} set in Settings › Spending. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, raise the monthly ceiling or remove it; it applies to every job.`,
+		newMonthCeiling: 'New monthly ceiling (USD)',
+		resumeWithMonth: 'Resume with this monthly ceiling',
+		resumeWithoutMonth: 'Resume without a monthly ceiling',
+		monthCeilingAbove: (spent: string) =>
+			`Set a monthly ceiling above ${spent}, what this month has cost.`
 	},
 	settings: {
 		title: 'Settings',
@@ -3585,6 +3616,8 @@ export const en = {
 		'output.write': 'The result files could not be written.',
 		'disk.full':
 			'The disk is full. Free some space, then try again: Settings › General › Storage shows what Kalamu keeps.',
+		'disk.short': (p: Record<string, string>) =>
+			`Not enough room on the disk: ${diskSize(p.free)} free, where this needs about ${diskSize(p.needed)}. Nothing was written. Free some space or choose another disk, then try again.`,
 		'storage.refused': 'This folder cannot take Kalamu’s data: choose another.',
 		'storage.busy': 'A move of the data folder is already under way.',
 		'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',

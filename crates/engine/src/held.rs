@@ -56,10 +56,20 @@ impl Engine {
     pub(crate) fn keep_held(self: &Arc<Self>, id: JobId, hold: JobHold) {
         // The run has ended: calls sent before the pause are back and paid, so a hold about
         // spending says what the job cost by then, not when it was paused.
-        let hold = if hold.is_kept() {
-            hold.spent_by_now(self.store.spent(id).ok())
-        } else {
-            hold
+        let hold = match hold {
+            // The month's figure, likewise, with every job's calls back.
+            JobHold::Month {
+                limit_usd,
+                spent_usd,
+            } => JobHold::Month {
+                limit_usd,
+                spent_usd: self
+                    .store
+                    .spent_this_month(&self.engines_inside())
+                    .map_or(spent_usd, |now| spent_usd.max(now)),
+            },
+            hold if hold.is_kept() => hold.spent_by_now(self.store.spent(id).ok()),
+            hold => hold,
         };
         let watch = StopSignal::default();
         match &hold {
@@ -67,7 +77,7 @@ impl Engine {
                 self.watch_connection(id, provider.clone(), watch.clone());
             }
             // Kept in the job database too, as a restart does not lift it (#281).
-            JobHold::Ceiling { .. } | JobHold::PastEstimate { .. } => {
+            JobHold::Ceiling { .. } | JobHold::PastEstimate { .. } | JobHold::Month { .. } => {
                 if let Err(e) = self.keep_hold(id, &hold) {
                     tracing::warn!(job = %id, error = %e, "the hold could not be kept");
                 }

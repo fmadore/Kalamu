@@ -40,6 +40,24 @@ Dans un registre ou un répertoire, la colonne `corrected` ne marque que les lig
 avez modifiées ou ajoutées ; `reviewed` marque toutes les lignes d’une page que vous avez
 relue.
 
+## Pour NVivo, MAXQDA ou ATLAS.ti
+
+Une analyse dont les réponses citent le texte, comme **Analyser cet entretien**, peut passer
+dans votre logiciel d’analyse qualitative. Sur la page du traitement de l’analyse, sous **Pour
+NVivo, MAXQDA ou ATLAS.ti**, **Exporter comme projet REFI-QDA…** enregistre un fichier `.qdpx`,
+le format d’échange ouvert que ces logiciels importent. Il contient le texte de chaque document
+tel que l’analyse l’a lu, et chaque citation comme un passage codé : les codes sont rangés sous
+un code au nom de l’analyse (*Kalamu: Interview analysis*, par exemple), puis le champ
+(*Thèmes*), puis le thème. Vos corrections comptent : un thème ou une citation que vous avez
+retirés n’y sont pas, et une citation ajoutée est marquée comme la vôtre. Chaque autre passage
+indique que le modèle l’a proposé, et si vous avez marqué l’analyse de ce document comme
+vérifiée : rien de ce qu’un modèle a proposé ne passe pour votre propre codage. Le fichier est
+fait à partir de ce que Kalamu garde : rien n’est envoyé ni payé.
+
+Ouvrez-le avec l’import de projet REFI-QDA de votre logiciel ; chacun en fait un nouveau projet.
+Cet export est nouveau et n’a pas encore été essayé dans chaque logiciel : si l’un place mal les
+passages ou refuse le fichier, dites-le avec **Signaler un problème**.
+
 ## Provenance
 
 Chaque export s’accompagne d’un fichier `provenance.json`. Il indique, pour chaque résultat :

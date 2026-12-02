@@ -6,6 +6,14 @@
 
 import type { Messages, PresetText } from './en.js';
 
+/** Une taille en octets, envoyée en texte par les valeurs d’une erreur, écrite comme dans les Paramètres. */
+function diskSize(bytes: string): string {
+	const n = Number(bytes);
+	return n >= 1e9
+		? `${new Intl.NumberFormat('fr', { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(n / 1e9)} Go`
+		: `${Math.round(n / 1e6)} Mo`;
+}
+
 export const fr: Messages = {
 	locale: { name: 'Français', tag: 'fr' },
 	/** Languages a model lists that the system has no name for. */
@@ -2022,6 +2030,10 @@ export const fr: Messages = {
 		needFolder: 'Choisissez un dossier pour les résultats avant de lancer le traitement.',
 		keptStart:
 			'Ce projet est gardé sur cet ordinateur : choisissez un moteur sur cet ordinateur pour lancer le traitement.',
+		keptStartOf: (name: string) =>
+			`Ces fichiers sont des documents de « ${name} », un projet gardé sur cet ordinateur : choisissez un moteur sur cet ordinateur pour lancer le traitement.`,
+		keptFiles: (name: string) =>
+			`Ces fichiers sont des documents de « ${name} », un projet gardé sur cet ordinateur, ou des textes lus à partir d’eux : seuls les moteurs sur cet ordinateur sont proposés.`,
 		libraryFolder:
 			'Les pages téléchargées d’une bibliothèque sont gardées dans le dossier de données de Kalamu : leurs résultats demandent un dossier de votre choix.',
 		/** Said where Start is, which is off, when a text is too long for a model chosen. */
@@ -2866,6 +2878,14 @@ export const fr: Messages = {
 		toneValues: ['Positive', 'Neutre', 'Négative', 'Mitigée']
 	},
 	/** Paramètres › Dépenses (#281). */
+	qda: {
+		title: 'Pour NVivo, MAXQDA ou ATLAS.ti',
+		lede: 'Un projet REFI-QDA (.qdpx) que ces logiciels importent : chaque texte, et chaque citation comme un passage codé sous cette analyse, son champ et son thème. Chaque passage indique que le modèle l’a proposé, et si vous l’avez vérifié. Fait à partir de ce que Kalamu garde ; rien n’est envoyé.',
+		export: 'Exporter comme projet REFI-QDA…',
+		exportOf: (label: string) => `Exporter ${label} comme projet REFI-QDA…`,
+		exported:
+			'Projet REFI-QDA enregistré. Dans votre logiciel, ses codes sont rangés sous un code au nom de l’analyse : vérifiez-les avant de vous y fier.'
+	},
 	spending: {
 		title: 'Dépenses',
 		lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont en dollars américains, tels que les fournisseurs les fixent ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
@@ -2873,6 +2893,9 @@ export const fr: Messages = {
 		defaultCeiling: 'Arrêter un traitement à (USD)',
 		defaultCeilingHint:
 			'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon. Vide : aucun.',
+		monthCeiling: 'Arrêter tout travail dans un mois à (USD)',
+		monthCeilingHint:
+			'Quand ce qu’ont coûté ce mois-ci tous les traitements et la recherche par le sens atteint ce montant, chaque traitement se met en pause avant son prochain appel payant et dit pourquoi. Les appels déjà envoyés sont payés. Les mois suivent le calendrier de cet ordinateur. Vide : aucun.',
 		pastEstimate: 'Mettre en pause un traitement dont le coût dépasse nettement l’estimation',
 		pastEstimateHint:
 			'Un traitement qui a coûté la moitié de plus que son estimation, et au moins dix cents de plus, se met en pause et dit pourquoi. Reprendre le laisse continuer.',
@@ -2910,7 +2933,14 @@ export const fr: Messages = {
 		ceilingAbove: (spent: string) =>
 			`Fixez un plafond supérieur à ${spent}, ce que le traitement a déjà coûté.`,
 		pastEstimateNotice: (estimate: string, spent: string) =>
-			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`
+			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`,
+		monthNotice: (limit: string, spent: string) =>
+			`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, ce qui atteint le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
+		newMonthCeiling: 'Nouveau plafond mensuel (USD)',
+		resumeWithMonth: 'Reprendre avec ce plafond mensuel',
+		resumeWithoutMonth: 'Reprendre sans plafond mensuel',
+		monthCeilingAbove: (spent: string) =>
+			`Fixez un plafond mensuel supérieur à ${spent}, ce que ce mois a déjà coûté.`
 	},
 	settings: {
 		title: 'Paramètres',
@@ -3985,6 +4015,8 @@ export const fr: Messages = {
 		'output.write': 'Les fichiers de résultats n’ont pas pu être écrits.',
 		'disk.full':
 			'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Général › Stockage montre ce que Kalamu garde.',
+		'disk.short': (p: Record<string, string>) =>
+			`Pas assez de place sur le disque : ${diskSize(p.free)} libres, quand il faudrait environ ${diskSize(p.needed)}. Rien n’a été écrit. Libérez de la place ou choisissez un autre disque, puis réessayez.`,
 		'storage.refused':
 			'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
 		'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',

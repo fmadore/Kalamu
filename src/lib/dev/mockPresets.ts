@@ -26,7 +26,8 @@ const settings: Settings = {
 	requests_per_minute: {},
 	// `?ceiling`: a default ceiling, offered at Start.
 	default_ceiling_usd: new URLSearchParams(location.search).has('ceiling') ? 5 : null,
-	pause_past_estimate: true
+	pause_past_estimate: true,
+	month_ceiling_usd: null
 };
 
 /** The prompt a dictionary sends for proposed merges, as Prompts lists it. */

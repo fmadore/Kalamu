@@ -11,7 +11,7 @@
 
 use std::sync::{Mutex, RwLock};
 
-use kalamu_core::spending::hold_for;
+use kalamu_core::spending::{hold_for, month_hold};
 use kalamu_core::{
     Job, JobHold, JobId, JobLimits, Pace, ProviderId, SourceId, SpendingKind, SpendingLine,
     StopSignal, StoreError, Timestamp, Usage,
@@ -28,6 +28,10 @@ pub struct SpendingRules {
     pub default_ceiling_usd: Option<f64>,
     /// Whether a job whose cost passes its estimate by the margin pauses.
     pub pause_past_estimate: bool,
+    /// What all the work of a month may spend, in the computer's own time zone: once the
+    /// ledger's lines of the month reach it, every job pauses before its next paid call.
+    /// `None` for none.
+    pub month_ceiling_usd: Option<f64>,
 }
 
 impl Default for SpendingRules {
@@ -35,6 +39,7 @@ impl Default for SpendingRules {
         Self {
             default_ceiling_usd: None,
             pause_past_estimate: true,
+            month_ceiling_usd: None,
         }
     }
 }
@@ -159,7 +164,8 @@ impl Engine {
     }
 
     /// Pauses the running job `id` when what it has spent reaches its ceiling or passes its
-    /// estimate; true when it is paused. `stop` is its run's own signal.
+    /// estimate, or what every job spent this month reaches the monthly ceiling; true when it is
+    /// paused. `stop` is its run's own signal.
     pub(crate) fn hold_if_over(
         &self,
         id: JobId,
@@ -168,9 +174,26 @@ impl Engine {
         stop: &StopSignal,
     ) -> bool {
         let spent = *lock(spent);
-        match hold_for(limits, spent, self.spending_rules().pause_past_estimate) {
+        let rules = self.spending_rules();
+        let hold = hold_for(limits, spent, rules.pause_past_estimate)
+            .or_else(|| self.month_hold(rules.month_ceiling_usd));
+        match hold {
             Some(hold) => self.hold_job(id, hold, stop),
             None => false,
+        }
+    }
+
+    /// The monthly ceiling's hold, once the ledger's lines of this month reach it. The ledger
+    /// is read at each check, so that every job running, and what the search by meaning paid,
+    /// count at once; a ledger that cannot be read holds nothing back, and is said in the log.
+    fn month_hold(&self, ceiling_usd: Option<f64>) -> Option<JobHold> {
+        ceiling_usd?;
+        match self.store.spent_this_month(&self.engines_inside()) {
+            Ok(month) => month_hold(ceiling_usd, month),
+            Err(e) => {
+                tracing::warn!(error = %e, "this month's spending could not be read");
+                None
+            }
         }
     }
 

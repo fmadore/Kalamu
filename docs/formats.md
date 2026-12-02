@@ -216,6 +216,28 @@ quotations found word for word are written; the researcher's removals are applie
   turns counted from 1); `pieces` counts the parts and that step. A text read whole has no
   `merge`.
 
+### A REFI-QDA project (`.qdpx`)
+
+From the job page of an analysis that quotes its text, *Export as a REFI-QDA project…* writes
+one file for qualitative analysis software, as the REFI-QDA standard defines it (project schema
+1.0, `urn:QDA-XML:project:1.0`): a zip holding `project.qde` and `sources/<GUID>.txt`, each
+document's text as the analysis read it, in UTF-8 with `\n` line breaks.
+
+- `Project`: `name` (the job's), `origin` (`Kalamu <version>`), `creationDateTime`.
+- `CodeBook`: one code named `Kalamu: <prompt's name>`, holding a code per field that quotes
+  (its label), holding a code per entry (its first field); a code's `Description` is its
+  entry's other fields, `label: value` a line. An entry that is quotations alone is coded with
+  its field.
+- `Sources`: a `TextSource` per document with an answer (`name`, the source's title or its
+  file's name without the extension; `plainTextPath="internal://<GUID>.txt"`; a `Description`
+  naming the file, the model and the prompt, and whether the researcher checked it), holding a
+  `PlainTextSelection` per quotation of the corrected answers: `startPosition` and
+  `endPosition` in Unicode code points from 0, the end not counted; `name`, the quotation's
+  first sixty characters or so; a `Description`, *Proposed by <model> in Kalamu; checked by the
+  researcher* (or *not checked*) or *Added by the researcher in Kalamu*; one `Coding` naming
+  its code.
+- GUIDs are made from what they name, so the same analysis gives the same file.
+
 ### Records
 
 An analysis whose fields are one repeating group (*One row per entry*) is read page by page,

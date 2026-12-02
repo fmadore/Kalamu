@@ -56,4 +56,9 @@ default_ceiling_usd: number | null,
 /**
  * Pause a job whose cost passes its estimate by half as much again (and ten cents).
  */
-pause_past_estimate: boolean, };
+pause_past_estimate: boolean, 
+/**
+ * What all the work of a month may spend, in US dollars, in the computer's own time zone:
+ * once reached, every job pauses before its next paid call. `None` for none.
+ */
+month_ceiling_usd: number | null, };

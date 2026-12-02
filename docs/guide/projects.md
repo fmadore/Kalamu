@@ -77,6 +77,10 @@ network, a university's included, are refused.
   computer: only engines on this computer are offered.*, and when none of them can do it, they say
   so instead of offering a model. A workflow started from the project whose steps send elsewhere
   cannot be started there: change its steps to engines on this computer.
+- The same holds for the project's files chosen from anywhere else: added to New job from their
+  folder, or a text read from them, New job says *These files are documents of “…”, a project
+  kept on this computer, or texts read from them: only engines on this computer are offered.*,
+  and a workflow given them cannot be started with steps that send elsewhere.
 - Whatever is chosen, Kalamu refuses work that would send a kept project's documents elsewhere,
   and says so: a job started, resumed or retried, a workflow, a passage or a region asked again
   in the review, the rest of a sample. It recognises a document by its file's content too, so

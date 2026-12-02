@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Project xmlns="urn:QDA-XML:project:1.0" name="Entretiens &amp; récits" origin="Kalamu 1.12.0" creationDateTime="2026-12-01T12:00:00Z">
+  <CodeBook>
+    <Codes>
+      <Code guid="C548869E-5F3A-5019-B761-86F05503A1A4" name="Kalamu: Interview analysis" isCodable="true">
+        <Code guid="F3E29567-DCBC-540C-A356-875B2D3FDD7B" name="Themes" isCodable="true">
+          <Code guid="9DFAC844-C6ED-5B9E-934A-B77938FFCD10" name="Land and inheritance" isCodable="true">
+            <Description>Who the land goes to, and why.</Description>
+          </Code>
+        </Code>
+        <Code guid="B81E3D0C-2A49-553C-9AE6-47001302FA3E" name="Passages worth quoting" isCodable="true">
+          <Description>Who the land goes to, and why.</Description>
+        </Code>
+      </Code>
+    </Codes>
+  </CodeBook>
+  <Sources>
+    <TextSource guid="67BACEE5-14F3-5283-AEE3-CAA8DFA025B0" name="Bàbá Àdìó, 2024" plainTextPath="internal://67BACEE5-14F3-5283-AEE3-CAA8DFA025B0.txt" creationDateTime="2026-12-01T12:00:00Z">
+      <Description>Transcribed by Gemini 3.5 Transcribe; analysed by Gemini 3.8 Flash with Interview analysis on 1 December 2026.</Description>
+      <PlainTextSelection guid="0DFD8260-9AF9-5A6C-B734-EA85001D5E9E" name="Ilẹ̀ yìí jẹ́ ti ìdílé wa." startPosition="11" endPosition="36" creationDateTime="2026-12-01T12:00:00Z">
+        <Description>Proposed by Gemini 3.8 Flash; checked by the researcher.</Description>
+        <Coding guid="70CA1835-A1A3-5CB7-A7F6-39353D56216B" creationDateTime="2026-12-01T12:00:00Z">
+          <CodeRef targetGUID="9DFAC844-C6ED-5B9E-934A-B77938FFCD10"/>
+        </Coding>
+      </PlainTextSelection>
+      <PlainTextSelection guid="79579532-9C97-5EC1-BD2A-46DDE7BB72C7" name="A ò ní tà á &amp; a ò ní fi sílẹ̀." startPosition="42" endPosition="72" creationDateTime="2026-12-01T12:00:00Z">
+        <Description>Proposed by Gemini 3.8 Flash; not checked.</Description>
+        <Coding guid="004DC8C7-5FAE-59C2-A9A4-B4041BD14ED2" creationDateTime="2026-12-01T12:00:00Z">
+          <CodeRef targetGUID="B81E3D0C-2A49-553C-9AE6-47001302FA3E"/>
+        </Coding>
+      </PlainTextSelection>
+    </TextSource>
+    <TextSource guid="8EE4926A-D396-533D-85EB-7838BE961C7B" name="Diallo et Cissé" plainTextPath="internal://8EE4926A-D396-533D-85EB-7838BE961C7B.txt" creationDateTime="2026-12-01T12:00:00Z">
+      <PlainTextSelection guid="2F2747AF-32E0-5D56-B194-A81F04F1AC87" name="la terre revient aux fils." startPosition="13" endPosition="39" creationDateTime="2026-12-01T12:00:00Z">
+        <Description>Proposed by Gemini 3.8 Flash; not checked.</Description>
+        <Coding guid="D5FFBFC7-7370-5D56-B9BC-E58EDAE009CC" creationDateTime="2026-12-01T12:00:00Z">
+          <CodeRef targetGUID="9DFAC844-C6ED-5B9E-934A-B77938FFCD10"/>
+        </Coding>
+      </PlainTextSelection>
+    </TextSource>
+  </Sources>
+</Project>

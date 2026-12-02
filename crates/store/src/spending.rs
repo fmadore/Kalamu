@@ -413,6 +413,25 @@ pub(crate) fn put_limits(store: &SqliteStore, limits: &JobLimits) -> Result<(), 
     Ok(())
 }
 
+/// The ledger's priced lines since this month began in the computer's own time zone, added up:
+/// the lines are stored in milliseconds since 1970, compared with the month's first instant.
+pub(crate) fn spent_this_month(
+    store: &SqliteStore,
+    apart: &[ProviderId],
+) -> Result<f64, StoreError> {
+    let conn = store.conn();
+    conn.query_row(
+        &format!(
+            "SELECT COALESCE(SUM({COST}), 0) FROM spending
+             WHERE at >= unixepoch('now', 'localtime', 'start of month', 'utc') * 1000"
+        ),
+        // `?1` is not used: [`COST`] reads the providers set apart as `?2`.
+        params![Option::<String>::None, apart_json(apart)],
+        |r| r.get::<_, f64>(0),
+    )
+    .map_err(db)
+}
+
 pub(crate) fn kept_holds(store: &SqliteStore) -> Result<Vec<(JobId, JobHold)>, StoreError> {
     let conn = store.conn();
     let mut stmt = conn

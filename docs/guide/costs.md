@@ -42,6 +42,16 @@ clean print do not need more.
 - **A default ceiling.** In **Settings**, under **Spending**, **Stop a job at (USD)** fills that
   field in New job, and is the ceiling of every job started without one of its own: the steps of
   a workflow, the rest of a sample, a reading with an analysis after it.
+- **A ceiling for a month.** In **Settings** › **Spending**, **Stop all work in a month at (USD)**
+  is the most all your work may cost in a calendar month, as your computer counts it: every job,
+  and what the search by meaning cost, as **What was spent** adds them up. Once the month's
+  spending reaches it, each job pauses before its next paid call, with what was already sent
+  saved and paid for. The job's page says *Paused by Kalamu* with what the month has cost; type a
+  higher amount under **New monthly ceiling (USD)** and press **Resume with this monthly
+  ceiling**, or press **Resume without a monthly ceiling**: either changes the setting for every
+  job. A job paused this way can also be resumed in the next month. The search by meaning's
+  preparation and questions, and passages or regions read again from a review, count towards the
+  month but are not stopped by it.
 - **A job that costs far more than its estimate pauses.** When a job has cost half as much again
   as its estimate, and at least ten cents more, Kalamu pauses it and says so: look at what the
   finished pages cost before going on. **Resume** lets it go on, and it is not paused for this
