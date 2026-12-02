@@ -280,6 +280,11 @@ export function canGoBack(): boolean {
 	return past.length > 0;
 }
 
+/** The screen Back returns to, if any: for a Back button that names it. */
+export function previousView(): View | undefined {
+	return past[past.length - 1];
+}
+
 /** Goes back to the screen left last, as it was left. */
 export function back(): void {
 	if (past.length === 0) return;

@@ -8,6 +8,7 @@
 	import PaceStep from './PaceStep.svelte';
 	import PageOrder from './PageOrder.svelte';
 	import PipelineList from './PipelineList.svelte';
+	import PromptStep from './PromptStep.svelte';
 	import ReadingOptions from './ReadingOptions.svelte';
 	import SampleOffer from './SampleOffer.svelte';
 	import SetAsideNotice from './SetAsideNotice.svelte';
@@ -420,6 +421,8 @@
 						api.dictionaryView(from.project!.id, null).then((view) => dictionaryNames(view.rows))
 				: undefined}
 		/>
+
+		<PromptStep bind:drafts={choices.drafts} {catalog} {task} presets={choices.presets} />
 
 		<LanguageStep
 			bind:mode={choices.languageMode}

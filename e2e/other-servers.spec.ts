@@ -84,7 +84,7 @@ test('a server is added in three steps, and New job offers each model for what i
 		.getByRole('navigation')
 		.getByRole('button', { name: /^New job/ })
 		.click();
-	const setups = main.getByRole('region', { name: /^Model and prompt/ });
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	await setups.getByRole('button', { name: 'Tier', exact: true }).click();
 	await setups.getByRole('combobox', { name: 'Model' }).first().click();
 	const list = page.getByRole('listbox', { name: 'Model' });
@@ -177,7 +177,7 @@ async function startOnServer(page: Page, main: Locator, name: string, host: stri
 		.getByRole('button', { name: /^New job/ })
 		.click();
 	await main.getByRole('button', { name: 'Add files' }).click();
-	const setups = main.getByRole('region', { name: /^Model and prompt/ });
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
 	await setups.getByRole('button', { name: 'Tier', exact: true }).click();
 	await setups.getByRole('combobox', { name: 'Model' }).first().click();
 	await page

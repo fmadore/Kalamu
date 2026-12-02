@@ -54,6 +54,9 @@ Des analyses toutes prêtes répondent aux besoins courants, par exemple :
 - **Description d’image et mots-clés**, pour les photographies, affiches, cartes et autres images
   avec peu ou pas de texte : ce qu’on y voit, le type d’image, et des mots-clés.
 
+Dans Nouveau traitement, l’étape *Quelle analyse le modèle doit-il faire ?* montre chacune
+avec une phrase qui dit ce qu’elle fait et, sous celle qui est choisie, ce qu’elle remplit.
+
 Dans **Prompts**, l’éditeur de champs vous permet d’écrire les vôtres : nommez chaque champ,
 indiquez le type de réponse attendu (un texte, une liste, un choix dans votre propre liste) et
 décrivez ce que vous voulez.
