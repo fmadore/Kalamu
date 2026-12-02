@@ -1173,8 +1173,18 @@ Beside them, new from that review and each to be designed in a decision first:
   export refused when the dictionary changed since the copy was shown; the table in a
   project file on choice; other export formats; replacements proposed by a model; and
   `DictionaryView.svelte`, past 500 lines, to split.
-- **References from Zotero** ([#217](https://github.com/fmadore/Kalamu/issues/217)): a
-  bibliography file fills the source descriptions; a file only, no account.
+- **References from Zotero** ([#217](https://github.com/fmadore/Kalamu/issues/217),
+  [decision](decisions/2026-12-02-references-from-a-bibliography-file.md)), a first increment
+  written on 2 December: *Fill descriptions from Zotero*, on a project's page, reads a BibTeX
+  or CSL JSON file, matches each reference to a document by its attachment's file name or by
+  title, and shows every match and what it fills before anything is written; a part the
+  researcher wrote is kept, and the fill is undone while the dialog is open. A file only, no
+  account, nothing sent. The fixtures are written by hand from Zotero's export translators:
+  no file exported by a real Zotero has been read, and that is owed before the store listing
+  names it. Tested on Windows and in Chromium. Left: the reference kept whole with its
+  citation key in the exports, so an analysis table joins back to Zotero (a column and a
+  migration); RIS; replacing a part the researcher wrote, part by part; choosing among
+  several references for one document; the project's shared parts filled.
 
 The rest, as it stood:
 
@@ -1385,7 +1395,7 @@ first workflow increment.
 | Pseudonymisation | Replacements in the project dictionary and a pseudonymised copy of a text, a layer of its own (replacement table kept out of shares by default, audio/voice warning); builds on #48 and #47; later contextual identifiers, Quotation/Deposit levels, audio muting and corpus-level checks | [#214](https://github.com/fmadore/Kalamu/issues/214) |
 | A sample first | Three pages tried, two models compared, the rest run from the sample's page | [#215](https://github.com/fmadore/Kalamu/issues/215) |
 | Duplicate and blurred photographs | Flagged in the file list before anything is sent; with #53's checks | [#216](https://github.com/fmadore/Kalamu/issues/216) |
-| References from Zotero | A CSL-JSON file matched to a project's documents, filling their descriptions | [#217](https://github.com/fmadore/Kalamu/issues/217) |
+| References from Zotero | A BibTeX or CSL JSON file matched to a project's documents, filling their descriptions (first increment written) | [#217](https://github.com/fmadore/Kalamu/issues/217) |
 | Corrected OCR with ALTO | Tesseract, then a correction that sees the page, line for line, laid back onto the extraction's words so ALTO, PAGE XML and the searchable PDF are kept; for an OCR already readable ([decision](decisions/2026-11-24-correction-keeps-alto.md)) | [#262](https://github.com/fmadore/Kalamu/issues/262) |
 | An offline-only project | A project's documents offered only to the engines on the computer (or one named institutional server, #283), enforced where consent is; kept out of cloud-synced backups (#304) | [#282](https://github.com/fmadore/Kalamu/issues/282) |
 | Spending | A ledger that outlives the job, a ceiling per job, a stop past the estimate, a record by month | [#281](https://github.com/fmadore/Kalamu/issues/281) |

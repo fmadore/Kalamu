@@ -30,6 +30,7 @@ kalamu-search = { path = "crates/search" }
 kalamu-diagnostics = { path = "crates/diagnostics" }
 kalamu-storage = { path = "crates/storage" }
 kalamu-iiif = { path = "crates/iiif" }
+kalamu-references = { path = "crates/references" }
 
 anyhow = "1.0.104"
 async-trait = "0.1.92"

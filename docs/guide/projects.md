@@ -168,6 +168,33 @@ name in the folder, Kalamu leaves it as it is, writes the table as `name (2).xls
 changed since are simply replaced. **Export the whole table**, **Export the list** and the
 dictionary's export keep your files in the same way.
 
+### Fill descriptions from Zotero
+
+If your sources are articles, chapters or books already in Zotero, Kalamu can take their
+references from a file you export, instead of your typing them again. Nothing is sent anywhere,
+and no Zotero account is needed: Kalamu reads the file on your computer.
+
+1. In Zotero, right-click the collection (on a Mac, Control-click it) and choose **Export
+   Collection…**. Choose the format **BibTeX** and press **OK**, then save the file. BibTeX is
+   best: it gives the name of each reference's PDF, so Kalamu finds the document by its file
+   name. **CSL JSON** is read too, but Zotero does not put the PDFs' names in it, so Kalamu can
+   only match a reference to a document with the same title (or to a PDF Zotero renamed
+   *Author - Year - Title*).
+2. On the project's page, press **Fill descriptions from Zotero**, then **Choose the file…**.
+3. Kalamu shows each document it matched, how (**Same file name** or **Same title**), and what
+   it would fill: the **Creator** (the authors), the **Date**, the **Web address** (the DOI's
+   address, or the URL), a **Citation**, and for archival items the **Repository** and the
+   **Shelfmark**. A document still named after its file also takes the reference's title. A part
+   you already wrote is kept, and shown as *Kept: yours*. Untick what you do not want.
+4. Press **Fill N descriptions**. Until you close the window, **Undo** takes out what was just
+   filled, except what you have changed since. Afterwards, change a description on its
+   document's page as usual.
+
+Below the matches, Kalamu lists what it left alone, so nothing is guessed: documents that fit
+more than one reference (describe them by hand), documents with no reference, references with
+no document, and entries of the file it could not read. A wrong entry costs that entry only.
+The reference's citation key is shown, but not yet kept or exported.
+
 ## Search a project
 
 **Search** finds every passage across the project's documents that matches your words in the

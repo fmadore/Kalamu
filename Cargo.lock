@@ -2837,6 +2837,7 @@ dependencies = [
  "kalamu-projects",
  "kalamu-prompts",
  "kalamu-providers",
+ "kalamu-references",
  "kalamu-search",
  "kalamu-storage",
  "kalamu-store",
@@ -3064,6 +3065,18 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "wiremock",
+]
+
+[[package]]
+name = "kalamu-references"
+version = "1.12.0"
+dependencies = [
+ "kalamu-core",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "ts-rs",
+ "unicode-normalization",
 ]
 
 [[package]]
