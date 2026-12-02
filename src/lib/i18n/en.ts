@@ -1642,7 +1642,7 @@ export const en = {
 		vocabulary: {
 			title: 'Names and words to spell',
 			placeholder: 'Samory Touré\nBobo-Dioulasso\nmadrasa',
-			hint: 'People, places and terms as you write them, one a line. Whisper reads them before each part of the recording and spells them so when it hears them. The first sixty or so are used.',
+			hint: 'People, places and terms as you write them, one a line. The model is given them with each part of the recording and spells them so when it hears them. Whisper, on this computer, uses the first sixty or so; GPT Transcribe receives them with the recording, on OpenAI’s servers.',
 			fromProject: 'Add the names in this project’s dictionary',
 			noProjectNames: 'This project’s dictionary has no names yet: they come from its analyses.'
 		},

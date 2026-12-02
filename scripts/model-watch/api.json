@@ -77,6 +77,10 @@
 				"completion_window",
 				"chunking_strategy",
 				"diarized_json",
+				"keywords",
+				"detail",
+				"expires_after",
+				"output_expires_after",
 				"insufficient_quota"
 			],
 			"words": [

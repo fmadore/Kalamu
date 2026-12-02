@@ -1,0 +1,11 @@
+{
+  "text": "Bonjour, je suis arrivé à Kankan en 1962. I studied there with El Hadj Kaba.",
+  "languages": [{ "code": "fr" }, { "code": "en" }],
+  "usage": {
+    "type": "tokens",
+    "input_tokens": 410,
+    "output_tokens": 24,
+    "total_tokens": 434,
+    "input_token_details": { "audio_tokens": 380, "text_tokens": 30 }
+  }
+}

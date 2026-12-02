@@ -279,6 +279,8 @@ impl Engine {
             let chars = prompt.text.len() + prompt.user_prompt.len();
             let work = kalamu_catalog::Workload {
                 pages: 1,
+                // A region is always sent as a picture of its own.
+                image_pages: 1,
                 documents: 1,
                 prompt_chars: chars,
                 region: Some(f64::from(ask.width * ask.height)),

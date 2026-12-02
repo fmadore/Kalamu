@@ -26,6 +26,11 @@ plus récente sur son dépôt (**Vérifier au démarrage** dans **Paramètres**,
 vérifie avant de s’en servir : si elle contient des erreurs, elle n’est pas utilisée, **Paramètres**
 l’indique sous la date de la liste, et Kalamu garde celle qu’il a.
 
+Une photographie ou un scan donné en image coûte plus cher sur certains modèles qu’une page de
+PDF : GPT-6 Astra lit les images à leur pleine taille, comme OpenAI le conseille pour lire du
+texte, ce qui coûte environ quatre fois ce que les autres modèles d’OpenAI facturent pour la même
+image.
+
 Un [serveur à vous](other-servers.md) ne coûte rien, sauf si la personne qui le gère facture :
 ses traitements se lisent « sans prix », à moins que vous n’ayez donné un prix à ses modèles dans
 les Paramètres.

@@ -112,6 +112,33 @@ pub struct Tuning {
     /// turned round, so that a model the catalogue lacks is sent the ordinary request.
     #[serde(default)]
     pub no_prompt: bool,
+    /// How finely a page sent as a picture is read, in the provider's words (OpenAI's
+    /// `original`): the catalogue's `image_detail`. `None`: the provider's own setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub image_detail: Option<String>,
+    /// Its API is told only languages with a two-letter ISO 639-1 code, and those of
+    /// [`Self::language_codes`]: the catalogue's `two_letter_codes`.
+    #[serde(default)]
+    pub two_letter_codes: bool,
+    /// The longer codes such a model's API is documented to take as well (`yue`, `zh-tw`): the
+    /// catalogue's `language_codes`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub language_codes: Vec<String>,
+}
+
+impl Tuning {
+    /// Whether the model's API may be told the language `code`: any code, unless it takes only
+    /// two-letter codes and those the catalogue lists.
+    pub fn takes_language(&self, code: &str) -> bool {
+        !self.two_letter_codes
+            || code.len() == 2
+            || self
+                .language_codes
+                .iter()
+                .any(|c| c.eq_ignore_ascii_case(code))
+    }
 }
 
 /// Everything a provider needs for one call.

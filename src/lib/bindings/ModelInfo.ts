@@ -60,6 +60,11 @@ language_hints: LanguageHints,
  */
 two_letter_codes: boolean, 
 /**
+ * For a model with `two_letter_codes`, the longer codes its API is documented to take as
+ * well (GPT Transcribe's `yue`, `zh-tw`). Older builds ignore the field.
+ */
+language_codes?: Array<string>, 
+/**
  * Reports where text sits on the page, which a searchable PDF and ALTO need.
  */
 layout: boolean, 
@@ -108,6 +113,19 @@ reasoning?: Reasoning,
  * builds ignore the field.
  */
 page_thinking?: number, 
+/**
+ * How finely a page sent as a picture is read, in its provider's words, where it is not
+ * the provider's usual setting: OpenAI's `original`, documented for OCR, which keeps the
+ * picture's own size. Older builds ignore the field.
+ */
+image_detail?: string, 
+/**
+ * What a page sent as a picture (a photograph, a scan given as an image) is billed as, in
+ * input tokens, at the detail the model is sent, where its provider documents how pictures
+ * are counted: an estimate counts it in place of the allowance (1,100). Older builds
+ * ignore the field.
+ */
+image_page_tokens?: number, 
 /**
  * Its name and description in other interface languages, by language (`fr`).
  */

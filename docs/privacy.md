@@ -67,7 +67,10 @@ text correction or translation, Kalamu sends only the extracted text (from a PDF
 text file) rather than the original file. For a detailed table of contents, each page goes to
 the page-reading provider, and the resulting page entries go as text to the merging provider
 (which may be a different provider). For a YouTube link, Gemini fetches the public video
-directly from YouTube; Kalamu does not download it. When a register or a list is read with
+directly from YouTube; Kalamu does not download it. The **Names and words to spell** you write
+for a transcription (or add from a project's dictionary) go to the model with each segment when
+it takes them: to Whisper on your computer, and with GPT Transcribe to OpenAI, as keywords sent
+with the recording; they are not sent to a model that does not use them. When a register or a list is read with
 **Read each page with the page before**, each page after the first also carries, as text, the
 last entry the model read on the page before in the same document (its cells as read, and any
 value an earlier page's reading inferred, marked as such); your corrections are never sent, and
@@ -105,7 +108,10 @@ account storage (requests, answers, and errors). Once the answers are saved on y
 the batch is cancelled or fails, Kalamu deletes only the files belonging to that batch; it never
 lists or modifies anything else in your account. If the provider cannot be reached, Kalamu
 retries on subsequent launches a few times, after which the files remain until removed by the
-provider's retention policy (30 days at OpenAI; Mistral states no expiry) or deleted manually.
+provider's retention policy or deleted manually. At OpenAI, Kalamu sets each file to expire in
+any case: the uploaded requests seven days after they are uploaded, the answers and errors 30
+days after OpenAI writes them (OpenAI keeps batch files 30 days by default); Mistral states no
+expiry.
 Batches created by earlier versions are not cleaned up automatically. A Claude batch creates no
 separate files, though Anthropic retains the batch itself (requests and answers) for up to 29
 days; Kalamu deletes finished, cancelled, or failed Claude batches in the same way, retrying on
@@ -612,6 +618,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **2 December 2026 (OpenAI)**: adds the names and words to spell sent to OpenAI as keywords with a recording transcribed by GPT Transcribe, and the expiry Kalamu sets on OpenAI batch files (requests after seven days, answers and errors after 30), should they not be deleted.
 - **2 December 2026 (asking a project a question)**: adds an answer written from the passages a search by meaning found: the question and up to twelve numbered passages (16,000 characters at most) sent to the model the user chooses, after the provider's confirmation, and nothing with a model on the computer or for a project kept on it; the answer and its verified quotations kept among the stored answers until *Clear unused results*; its cost in the record of spending.
 - **2 December 2026 (the page before)**: adds records read with the page before: each page sent with, as text, the last entry the model read on the page before in the same document, and what the result, the export and `provenance.json` keep of it.
 - **2 December 2026 (a second place for the copies)**: adds a second place for the job database's safety copies, off unless the user turns it on: the newest daily copy written into a folder the user chooses (`Kalamu safety copies` inside it), which a service that syncs that folder sends to its servers, one copy kept there, none while a project is kept on this computer, and `second-place.json`; and a copy opened from another folder, copied into `backups` and checked first (`jobs-brought-in-…`).
