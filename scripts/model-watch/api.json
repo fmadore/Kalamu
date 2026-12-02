@@ -117,7 +117,15 @@
 				"cache_creation_input_tokens",
 				"cache_read_input_tokens",
 				"processing_status",
-				"results_url"
+				"results_url",
+				"ttl",
+				"stream",
+				"stop_details",
+				"iterations",
+				"fallback_message",
+				"ephemeral_1h_input_tokens",
+				"message_delta",
+				"content_block_delta"
 			],
 			"words": [
 				"Message Batches",
