@@ -1037,6 +1037,7 @@
       "recommended_for": [],
       "provider_default_for": [],
       "costly": true,
+      "refusal_fallback": true,
       "pricing": {
         "input_per_mtok": 8.0,
         "output_per_mtok": 40.0,
@@ -1091,6 +1092,7 @@
       "recommended_for": [],
       "provider_default_for": [],
       "costly": true,
+      "refusal_fallback": true,
       "pricing": {
         "input_per_mtok": 10.0,
         "output_per_mtok": 50.0,

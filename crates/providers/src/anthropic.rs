@@ -49,7 +49,7 @@ fn tuned(tuning: &Tuning) -> (&str, u32) {
 }
 
 /// A batch refuses `fallbacks`, so only a request sent on its own asks for them, of a model that
-/// has them (Haiku has none).
+/// has them (Fable, Opus and Sonnet; Haiku has none).
 fn sends_fallbacks(tuning: &Tuning, batched: bool) -> bool {
     !batched && tuning.refusal_fallback
 }

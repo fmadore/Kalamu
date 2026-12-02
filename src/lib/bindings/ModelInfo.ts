@@ -79,8 +79,8 @@ translates: boolean,
 costly: boolean, 
 /**
  * When its safety classifier refuses a request, the provider can answer it again with
- * another of its models, on its own side (Claude's server-side fallback, which Opus and
- * Sonnet have and Haiku has not). Absent, as in catalogues written before it, means no:
+ * another of its models, on its own side (Claude's server-side fallback, which Fable,
+ * Opus and Sonnet have and Haiku has not). Absent, as in catalogues written before it, means no:
  * this build never reads a catalogue older than the one it ships with ([`Catalog::newest`]).
  */
 refusal_fallback?: boolean, 

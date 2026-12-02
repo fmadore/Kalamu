@@ -794,7 +794,8 @@ fn reasoning_suggests_the_lowest_for_reading_and_keeps_to_the_levels_a_model_has
 }
 
 /// The abilities providers read from the catalogue (#147) are, for today's models, exactly what
-/// they decided by name before: Claude's fallback for Opus and Sonnet 5.5, OpenAI's speakers
+/// they decided by name before: Claude's fallback for Opus and Sonnet 5.5, and since
+/// 2 December 2026 for Fable 5.1 and 5.2 (Haiku has none), OpenAI's speakers
 /// for the diarizing model, Gemini's speech request for its transcribe model, and the lowest
 /// thinking level Mistral's hosted GLM and DeepSeek accept.
 #[test]
@@ -806,7 +807,13 @@ fn abilities_are_what_providers_once_read_from_names() -> Result<(), CatalogErro
         match model.provider.as_str() {
             "anthropic" => assert_eq!(
                 tuning.refusal_fallback,
-                ["claude-opus-5-5", "claude-sonnet-5-5"].contains(&id),
+                [
+                    "claude-fable-5-2",
+                    "claude-fable-5-1",
+                    "claude-opus-5-5",
+                    "claude-sonnet-5-5"
+                ]
+                .contains(&id),
                 "{id}"
             ),
             "openai" if model.does(Task::AudioTranscription) => {
