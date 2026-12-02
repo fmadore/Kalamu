@@ -2694,7 +2694,8 @@ export const en = {
 		kinds: {
 			daily: 'Daily copy',
 			before_update: 'Before an update',
-			set_aside: 'Set aside'
+			set_aside: 'Set aside',
+			brought_in: 'From another folder'
 		},
 		/** A copy's line: its date, what it is, its size. */
 		line: (date: string, kind: string, size: string) => `${date} · ${kind} · ${size}`,
@@ -2725,6 +2726,71 @@ export const en = {
 			count === 1
 				? `One job could not be read by this version of Kalamu, so it is not listed: ${names}. Its record is kept as it is; a newer version of Kalamu may read it.`
 				: `${count} jobs could not be read by this version of Kalamu, so they are not listed: ${names}. Their records are kept as they are; a newer version of Kalamu may read them.`
+	},
+	/** Settings › General › Safety copies: the newest copy kept in a second place, a folder the
+	 * researcher chooses, and a copy opened from another folder (#304). */
+	secondPlace: {
+		title: 'A copy in a second place',
+		hint: 'These copies are on this computer, so a lost, stolen or broken computer takes them with it. Kalamu can also put the newest copy in a folder you choose: one that OneDrive, Google Drive, iCloud Drive, Dropbox or Proton Drive keeps in sync, or a USB drive.',
+		choose: 'Also keep a copy in another folder…',
+		refused: {
+			not_absolute: 'Choose a folder.',
+			missing: 'This folder cannot be found. Choose another one.',
+			inside_data:
+				'This folder is inside Kalamu’s data folder, so it would be lost with this computer too. Choose another one.',
+			redirected:
+				'This folder is part of the place this computer keeps for Kalamu itself, which no service syncs. Choose another one.'
+		},
+		/** A second place refused while projects are kept on this computer (#282). */
+		keptHere: (names: string, count: number) =>
+			count === 1
+				? `The project ${names} is kept on this computer, so no copy of your job database may leave it: a copy holds every project.`
+				: `The projects ${names} are kept on this computer, so no copy of your job database may leave it: a copy holds every project.`,
+		/** The question before a folder is used, in parts: where, who syncs it, what a copy holds. */
+		askWhere: (folder: string) =>
+			`Each day you open Kalamu, it will put the newest copy of your job database in this folder, and remove the copy it put there before:\n\n${folder}`,
+		askService: (service: string) =>
+			`${service} syncs this folder, so the copy will also be kept on ${service}’s servers.`,
+		askUnnamed: 'A cloud service syncs this folder, so the copy will also be kept on its servers.',
+		askMaybe: (service: string) =>
+			`${service} may sync this folder, if you turned that on. The copy will then also be kept on its servers.`,
+		askUnknown:
+			'Kalamu cannot tell whether a service syncs this folder. If it is on this computer’s own disk and nothing syncs it, the copy will be lost with the computer.',
+		askWhat:
+			'The copy holds everything: the text of your sources, your transcripts and corrections, your projects and your dictionary.',
+		ok: 'Keep a copy there',
+		sending: 'Putting the newest copy there…',
+		done: 'A copy is now kept there too.',
+		on: 'The newest copy is also kept in this folder:',
+		/** The copy there: the date of the database it holds, its size. */
+		there: (date: string, size: string) => `Copy there: ${date} · ${size}`,
+		noneYet: 'No copy there yet: the next one is put there a moment after Kalamu opens.',
+		unreachable:
+			'This folder cannot be reached just now (a drive not plugged in, or a service signed out), so no copy was put there. Kalamu tries again the next time it opens.',
+		skipped: (free: string) =>
+			`No copy was put there: its disk would have been left with too little free space (${free} free).`,
+		failed:
+			'No copy could be put there. Kalamu’s logs say why; it tries again the next time it opens.',
+		heldBack: (names: string, count: number) =>
+			count === 1
+				? `No copy is put there while the project ${names} is kept on this computer. The copy already there stays: delete it yourself if it must not be kept there.`
+				: `No copy is put there while the projects ${names} are kept on this computer. The copy already there stays: delete it yourself if it must not be kept there.`,
+		stop: 'Stop keeping a copy there',
+		stopAsk: (folder: string) =>
+			`Stop putting copies in ${folder}? The copy already there stays: delete it yourself if you no longer want it there.`,
+		stopOk: 'Stop',
+		bringIn: 'Open a copy from another folder…',
+		bringInHint:
+			'On a new computer, or after a loss: open the copy you kept in another folder. Kalamu checks it before offering to open it.',
+		bringing: 'Checking the copy…',
+		bringRefused: {
+			not_kalamu: 'This file is not a copy of Kalamu’s job database.',
+			newer: 'This copy was made by a newer version of Kalamu. Update Kalamu, then open it again.',
+			damaged:
+				'This copy cannot be read whole: it may not be fully downloaded yet, or it was damaged. Try again once your service has finished syncing it, or choose another copy.',
+			too_little_room: (needed: string, free: string) =>
+				`There is not enough free space to bring this copy in: it takes ${needed}, and 1 GB must stay free beyond it (${free} free).`
+		}
 	},
 	/** Settings › General › Storage: the data folder, what each part takes, and moving it (#288). */
 	storage: {

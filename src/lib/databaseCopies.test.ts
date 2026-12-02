@@ -18,7 +18,8 @@ function view(copies: DatabaseCopy[]): DatabaseCopies {
 		skipped: null,
 		restored: null,
 		restore_failed: null,
-		started_empty: false
+		started_empty: false,
+		second_place: null
 	};
 }
 
@@ -30,6 +31,13 @@ describe('newestCopy', () => {
 		expect(newestCopy(view([aside, daily, update]))).toBe(daily);
 		expect(newestCopy(view([aside, update]))).toBe(update);
 		expect(newestCopy(view([aside]))).toBeNull();
+	});
+
+	it('never offers by itself a copy brought in from another folder', () => {
+		const brought = copy('jobs-brought-in-2026-11-26-120000.sqlite', 'brought_in', 4);
+		const daily = copy('jobs-daily-2026-11-24-120000.sqlite', 'daily', 2);
+		expect(newestCopy(view([brought, daily]))).toBe(daily);
+		expect(newestCopy(view([brought]))).toBeNull();
 	});
 });
 
