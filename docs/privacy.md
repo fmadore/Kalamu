@@ -374,8 +374,8 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   with the bookmark macOS gives for it, so the app can reach the folder again at the next launch
   without asking. A folder out of reach at launch (a disk not connected) is kept for the next.
   The other builds keep nothing of the kind.
-- **Logs**, for troubleshooting: what the app did and the errors it met, with job identifiers
-  and the paths of the files and folders concerned, and, when an offline engine fails, the last
+- **Logs**, for troubleshooting: what the app did and the errors it met, with job identifiers,
+  the identifier a provider gave a request it failed (which its support asks for), and the paths of the files and folders concerned, and, when an offline engine fails, the last
   lines of its diagnostics, only those that read as a program's own messages; and failures
   in the interface itself, as the error's name, its message with anything it quotes removed,
   and where in Kalamu's code it happened; when a server the user added fails, its name and host.
@@ -612,6 +612,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **2 December 2026 (provider errors)**: the logs, and so the diagnostics file, keep the identifier a provider gives a request it failed, as the error's message ends; it names the request to the provider's support and holds nothing of the document.
 - **2 December 2026 (asking a project a question)**: adds an answer written from the passages a search by meaning found: the question and up to twelve numbered passages (16,000 characters at most) sent to the model the user chooses, after the provider's confirmation, and nothing with a model on the computer or for a project kept on it; the answer and its verified quotations kept among the stored answers until *Clear unused results*; its cost in the record of spending.
 - **2 December 2026 (the page before)**: adds records read with the page before: each page sent with, as text, the last entry the model read on the page before in the same document, and what the result, the export and `provenance.json` keep of it.
 - **2 December 2026 (a second place for the copies)**: adds a second place for the job database's safety copies, off unless the user turns it on: the newest daily copy written into a folder the user chooses (`Kalamu safety copies` inside it), which a service that syncs that folder sends to its servers, one copy kept there, none while a project is kept on this computer, and `second-place.json`; and a copy opened from another folder, copied into `backups` and checked first (`jobs-brought-in-…`).

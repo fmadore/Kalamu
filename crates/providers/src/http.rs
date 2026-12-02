@@ -80,14 +80,14 @@ pub(crate) async fn send_json(request: RequestBuilder) -> Result<Value, Provider
 pub(crate) async fn send_text(request: RequestBuilder) -> Result<String, ProviderError> {
     let response = request.send().await.map_err(network)?;
     let status = response.status();
-    let retry_after = header_retry_after(&response);
+    let heard = Heard::from(&response);
     let who = answered_by(response.url());
     let proxied = proxy_headers(&response);
     let body = response.text().await.map_err(network)?;
     if status.is_success() {
         return Ok(body);
     }
-    Err(failed(status, retry_after, &body, who, proxied))
+    Err(failed(status, &heard, &body, who, proxied))
 }
 
 /// Sends a request and returns the header `name` of a successful response, for an upload
@@ -98,7 +98,7 @@ pub(crate) async fn send_for_header(
 ) -> Result<Option<String>, ProviderError> {
     let response = request.send().await.map_err(network)?;
     let status = response.status();
-    let retry_after = header_retry_after(&response);
+    let heard = Heard::from(&response);
     let who = answered_by(response.url());
     let proxied = proxy_headers(&response);
     let value = response
@@ -110,7 +110,7 @@ pub(crate) async fn send_for_header(
     if status.is_success() {
         return Ok(value);
     }
-    Err(failed(status, retry_after, &body, who, proxied))
+    Err(failed(status, &heard, &body, who, proxied))
 }
 
 /// Sends a request and returns the JSON body of a successful response, or `None` when the
@@ -121,7 +121,7 @@ pub(crate) async fn send_json_if_found(
 ) -> Result<Option<Value>, ProviderError> {
     let response = request.send().await.map_err(network)?;
     let status = response.status();
-    let retry_after = header_retry_after(&response);
+    let heard = Heard::from(&response);
     let who = answered_by(response.url());
     let proxied = proxy_headers(&response);
     let body = response.text().await.map_err(network)?;
@@ -129,7 +129,7 @@ pub(crate) async fn send_json_if_found(
         return Ok(None);
     }
     if !status.is_success() {
-        return Err(failed(status, retry_after, &body, who, proxied));
+        return Err(failed(status, &heard, &body, who, proxied));
     }
     if body.trim().is_empty() {
         return Ok(Some(Value::Null));
@@ -144,8 +144,8 @@ pub(crate) async fn send_json_if_found(
 /// handing the rest to [`status_error`].
 pub(crate) struct Exchange {
     pub status: StatusCode,
-    /// A `Retry-After` header's seconds, as asked.
-    pub retry_after: Option<f64>,
+    /// What the answer's headers say about a failure.
+    pub heard: Heard,
     pub body: String,
 }
 
@@ -154,11 +154,11 @@ pub(crate) struct Exchange {
 pub(crate) async fn exchange(request: RequestBuilder) -> Result<Exchange, reqwest::Error> {
     let response = request.send().await?;
     let status = response.status();
-    let retry_after = header_retry_after(&response);
+    let heard = Heard::from(&response);
     let body = response.text().await?;
     Ok(Exchange {
         status,
-        retry_after,
+        heard,
         body,
     })
 }
@@ -237,17 +237,124 @@ fn proxy_headers(response: &Response) -> bool {
         || headers.contains_key("x-squid-error")
 }
 
+/// What a failed answer's headers say, besides its status: how long to wait, the id the
+/// provider gave the request, and whether the provider says to try it again.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct Heard {
+    /// A `Retry-After` header's seconds, as asked: [`status_error`] bounds them.
+    pub retry_after: Option<f64>,
+    /// The provider's id for the request, from its headers ([`REQUEST_ID_HEADERS`]).
+    pub request_id: Option<String>,
+    /// `x-should-retry`, which Anthropic and OpenAI send: `false` when trying again cannot
+    /// help, `true` when it can.
+    pub should_retry: Option<bool>,
+}
+
+impl From<&Response> for Heard {
+    fn from(response: &Response) -> Self {
+        let headers = response.headers();
+        let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+        Heard {
+            retry_after: text(reqwest::header::RETRY_AFTER.as_str()).and_then(retry_after_secs),
+            request_id: REQUEST_ID_HEADERS
+                .iter()
+                .find_map(|name| text(name).and_then(request_id)),
+            should_retry: text("x-should-retry").and_then(should_retry),
+        }
+    }
+}
+
+/// An `x-should-retry` header's value; `None` for anything but `true` or `false`.
+fn should_retry(value: &str) -> Option<bool> {
+    match value.trim().to_ascii_lowercase().as_str() {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
+/// The headers a provider names a request by: Anthropic's `request-id`, OpenAI's
+/// `x-request-id`, and `mistral-correlation-id`, which Mistral's answers carry though its
+/// documentation does not list it. Google documents none.
+const REQUEST_ID_HEADERS: [&str; 3] = ["request-id", "x-request-id", "mistral-correlation-id"];
+
+/// The longest request id kept, in characters; a longer value is no id.
+const MAX_REQUEST_ID_CHARS: usize = 100;
+
+/// A request id as given, when it looks like one: letters, digits, `-`, `_` and `.` only, so
+/// that a header cannot put words or markup into a message.
+fn request_id(value: &str) -> Option<String> {
+    let value = value.trim();
+    (!value.is_empty()
+        && value.len() <= MAX_REQUEST_ID_CHARS
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')))
+    .then(|| value.to_string())
+}
+
 /// A failed answer as the engine handles it: a proxy's ([`proxy_answer`]) told apart from the
-/// provider's ([`status_error`]).
+/// provider's ([`status_error`]). The provider's own word on trying again (`x-should-retry`)
+/// then settles a failure that is neither the account's nor the key's, and its id for the
+/// request (a header's, or the `request_id` of Anthropic's body) closes the message, for a
+/// report to the provider.
 pub(crate) fn failed(
     status: StatusCode,
-    retry_after: Option<f64>,
+    heard: &Heard,
     body: &str,
     who: &str,
     proxied: bool,
 ) -> ProviderError {
-    proxy_answer(status, body, who, proxied)
-        .unwrap_or_else(|| status_error(status, retry_after, body, who))
+    if let Some(proxy) = proxy_answer(status, body, who, proxied) {
+        return proxy;
+    }
+    let err = retried_as_told(status_error(status, heard.retry_after, body, who), heard);
+    let id = heard.request_id.clone().or_else(|| {
+        serde_json::from_str::<Value>(body)
+            .ok()?
+            .get("request_id")?
+            .as_str()
+            .and_then(request_id)
+    });
+    match id {
+        Some(id) => with_request_id(err, &id),
+        None => err,
+    }
+}
+
+/// A failure as the provider says to treat it (`x-should-retry`): `false` makes a limit or a
+/// passing problem final for the piece, `true` makes a refused request worth another try. A
+/// refused key and an exhausted account stay what they are: they stop the job, whatever the
+/// header says.
+fn retried_as_told(err: ProviderError, heard: &Heard) -> ProviderError {
+    match (heard.should_retry, err) {
+        (Some(false), ProviderError::RateLimited { message, .. })
+        | (Some(false), ProviderError::Transient(message)) => ProviderError::InvalidRequest(
+            format!("{message} (the provider says trying again will not help)"),
+        ),
+        (Some(true), ProviderError::InvalidRequest(message)) => ProviderError::Transient(message),
+        (_, err) => err,
+    }
+}
+
+/// A failure's message closed by the provider's id for the request: "… (request id req_…)".
+fn with_request_id(err: ProviderError, id: &str) -> ProviderError {
+    let noted = |message: String| format!("{message} (request id {id})");
+    match err {
+        ProviderError::Auth(m) => ProviderError::Auth(noted(m)),
+        ProviderError::QuotaExhausted(m) => ProviderError::QuotaExhausted(noted(m)),
+        ProviderError::RateLimited {
+            retry_after,
+            message,
+        } => ProviderError::RateLimited {
+            retry_after,
+            message: noted(message),
+        },
+        ProviderError::Transient(m) => ProviderError::Transient(noted(m)),
+        ProviderError::InvalidRequest(m) => ProviderError::InvalidRequest(noted(m)),
+        ProviderError::Other(m) => ProviderError::Other(noted(m)),
+        other => other,
+    }
 }
 
 /// A proxy's or a firewall's answer in the provider's place, worded as theirs so that it is not
@@ -275,17 +382,6 @@ pub(crate) fn proxy_answer(
         )));
     }
     None
-}
-
-/// A `Retry-After` header's seconds, as asked: [`status_error`] bounds them.
-fn header_retry_after(response: &Response) -> Option<f64> {
-    retry_after_secs(
-        response
-            .headers()
-            .get(reqwest::header::RETRY_AFTER)?
-            .to_str()
-            .ok()?,
-    )
 }
 
 /// The longest wait a provider may ask for before a retry. A longer one would hold a slot of
@@ -450,10 +546,31 @@ fn retry_info_secs(body: &Value) -> Option<f64> {
         .find_map(duration_secs)
 }
 
+/// The codes with which a provider says the account itself is spent, which no wait cures:
+/// OpenAI's `insufficient_quota`, `credit_balance_exhausted` and
+/// `organization_usage_limit_exceeded` (its guide to error codes), and Anthropic's
+/// `enforced_spend_limit_reached`, a 429 with no `retry-after` sent once the spend limit set
+/// for the organisation or its workspace is reached.
+const SPENT_CODES: [&str; 4] = [
+    "insufficient_quota",
+    "credit_balance_exhausted",
+    "organization_usage_limit_exceeded",
+    "enforced_spend_limit_reached",
+];
+
+/// Whether an error body carries one of [`SPENT_CODES`]: as OpenAI's `error.code` or
+/// `error.type`, or Anthropic's `error.details.error_code`.
+fn account_spent(body: &Value) -> bool {
+    ["/error/code", "/error/type", "/error/details/error_code"]
+        .iter()
+        .filter_map(|at| body.pointer(at)?.as_str())
+        .any(|code| SPENT_CODES.contains(&code))
+}
+
 /// An HTTP failure as the engine handles it. A 429 that states a wait (a `Retry-After` header,
 /// Gemini's `RetryInfo`, or words in the message) is a limit to wait out, whatever else the
 /// message says: Google words its per-minute limits as an exceeded quota (#270). An exhausted
-/// account still stops the job: a 402, OpenAI's `insufficient_quota`, a low credit balance, a
+/// account still stops the job: a 402, a code in [`SPENT_CODES`], a low credit balance, a
 /// quota per day, a wait longer than [`MAX_RETRY_WAIT_SECS`], or quota words with no wait.
 pub(crate) fn status_error(
     status: StatusCode,
@@ -467,14 +584,18 @@ pub(crate) fn status_error(
     let whole = parsed.as_ref().and_then(json_message).unwrap_or(body);
     let lower = whole.to_lowercase();
     let raw = body.to_lowercase();
-    let quota = lower.contains("credit balance")
+    // A code that says the account is spent, wherever the provider puts it.
+    let spent = parsed.as_ref().is_some_and(account_spent);
+    let quota = spent
+        || lower.contains("credit balance")
         || raw.contains("insufficient_quota")
         || lower.contains("exceeded your current quota")
         || lower.contains("billing")
         || (lower.contains("quota") && lower.contains("per day"));
     // What no wait cures, wherever the body says it: Gemini names a daily quota in its
     // `QuotaFailure` detail ("GenerateRequestsPerDayPerProjectPerModel").
-    let exhausted = raw.contains("insufficient_quota")
+    let exhausted = spent
+        || raw.contains("insufficient_quota")
         || lower.contains("credit balance")
         || raw.contains("per day")
         || raw.contains("perday")
@@ -922,7 +1043,13 @@ mod tests {
     #[test]
     fn a_proxys_answer_is_told_apart_from_the_providers() {
         let page = "<html><body><h1>Access denied</h1>Policy: AI services</body></html>";
-        let said = failed(StatusCode::FORBIDDEN, None, page, "Mistral", false);
+        let said = failed(
+            StatusCode::FORBIDDEN,
+            &Heard::default(),
+            page,
+            "Mistral",
+            false,
+        );
         assert!(
             matches!(&said, ProviderError::Proxy(m)
                 if m.starts_with("Mistral was not reached") && m.contains("403 Forbidden")
@@ -933,7 +1060,7 @@ mod tests {
         assert!(matches!(
             failed(
                 StatusCode::UNAUTHORIZED,
-                None,
+                &Heard::default(),
                 r#"{"message":"Unauthorized"}"#,
                 "Mistral",
                 false
@@ -941,18 +1068,36 @@ mod tests {
             ProviderError::Auth(_)
         ));
         assert!(matches!(
-            failed(StatusCode::PROXY_AUTHENTICATION_REQUIRED, None, "", "OpenAI", false),
+            failed(
+                StatusCode::PROXY_AUTHENTICATION_REQUIRED,
+                &Heard::default(),
+                "",
+                "OpenAI",
+                false
+            ),
             ProviderError::Proxy(m) if m.contains("name and password")
         ));
         // Headers that name a proxy, whatever the status and the body.
         assert!(matches!(
-            failed(StatusCode::BAD_GATEWAY, None, "", "Google", true),
+            failed(
+                StatusCode::BAD_GATEWAY,
+                &Heard::default(),
+                "",
+                "Google",
+                true
+            ),
             ProviderError::Proxy(_)
         ));
         // A page from an address Kalamu does not know (a server of the researcher's own) is
         // not called a proxy's.
         assert!(matches!(
-            failed(StatusCode::FORBIDDEN, None, page, "The provider", false),
+            failed(
+                StatusCode::FORBIDDEN,
+                &Heard::default(),
+                page,
+                "The provider",
+                false
+            ),
             ProviderError::Auth(_)
         ));
     }

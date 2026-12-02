@@ -265,7 +265,7 @@ impl OwnServer {
                 "{name} has not the memory to run {model}: {message}"
             ));
         }
-        crate::http::failed(answer.status, answer.retry_after, &answer.body, name, false)
+        crate::http::failed(answer.status, &answer.heard, &answer.body, name, false)
     }
 
     async fn ask(
