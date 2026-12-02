@@ -13,6 +13,7 @@ import catalogJson from '../../../crates/catalog/catalog.json';
 import taskRulesJson from './taskRules.json';
 import { keptHolding, projectCommand, seedProjects } from './mockProjects.js';
 import { projectFileCommand } from './mockProjectFile.js';
+import { referencesCommand } from './mockReferences.js';
 import { NO_RESULT } from './noResult.js';
 import { enlarge, largeRows } from './mockLarge.js';
 import { profileCommand } from './mockProfiles.js';
@@ -146,6 +147,8 @@ export function installMock(): void {
 		if (sampled !== undefined) return sampled;
 		const profile = profileCommand(cmd, a);
 		if (profile !== undefined) return profile;
+		const referenced = referencesCommand(cmd, a);
+		if (referenced !== undefined) return referenced;
 		const project = projectCommand(cmd, a);
 		if (project !== undefined) return project;
 		const workflow = workflowCommand(cmd, a);
@@ -487,6 +490,8 @@ export function installMock(): void {
 				return yes ? 'Yes' : 'No';
 			}
 			case 'plugin:dialog|open':
+				// A bibliography exported from Zotero when the picker asks for one (#217).
+				if (JSON.stringify(a).includes('"bib"')) return 'C:\\Users\\you\\Documents\\Missions.bib';
 				// A folder of photographs when the picker asks for a folder.
 				if (JSON.stringify(a).includes('"directory":true'))
 					return params.has('photos') ? READING_ROOM : PHOTO_FOLDER;

@@ -89,6 +89,17 @@ export async function pickPresetFile(): Promise<string | null> {
 	return typeof picked === 'string' ? picked : null;
 }
 
+/** A bibliography file exported from Zotero, BibTeX or CSL JSON (#217). */
+export async function pickReferencesFile(): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { open } = await import('@tauri-apps/plugin-dialog');
+	const picked = await open({
+		multiple: false,
+		filters: [{ name: messages().references.fileType, extensions: ['bib', 'json'] }]
+	});
+	return typeof picked === 'string' ? picked : null;
+}
+
 /** Where results go beside these sources: each file's folder, or, for text frozen from an
  *  earlier result, its original's. YouTube videos have none. */
 export function besidePlaces(sources: SourceFile[]): string[] {

@@ -2837,6 +2837,7 @@ dependencies = [
  "kalamu-projects",
  "kalamu-prompts",
  "kalamu-providers",
+ "kalamu-references",
  "kalamu-search",
  "kalamu-storage",
  "kalamu-store",

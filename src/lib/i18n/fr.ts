@@ -2104,6 +2104,72 @@ export const fr: Messages = {
 				? '1 page ajoutée depuis la bibliothèque'
 				: `${n} pages ajoutées depuis la bibliothèque`
 	},
+	/** Références tirées d’un fichier exporté de Zotero (#217), qui remplissent les descriptions. */
+	references: {
+		open: 'Remplir les descriptions depuis Zotero',
+		openHint:
+			'Lit un fichier de références exporté de Zotero et remplit la description des documents qui y correspondent. Rien n’est envoyé.',
+		title: 'Remplir les descriptions depuis Zotero',
+		lede: {
+			windows:
+				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.',
+			macos:
+				'Dans Zotero, faites un Contrôle-clic sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.'
+		},
+		privacy:
+			'Kalamu lit le fichier sur cet ordinateur. Rien n’est envoyé, et rien n’est enregistré avant que vous confirmiez.',
+		fileType: 'Références (BibTeX, CSL JSON)',
+		choose: 'Choisir le fichier…',
+		chooseAnother: 'Choisir un autre fichier…',
+		reading: 'Lecture du fichier…',
+		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON' },
+		summary: (matched: number, references: number, format: string) =>
+			`Fichier ${format} : ${references === 1 ? '1 référence' : `${references} références`}, dont ${matched === 1 ? '1 correspond à un document' : `${matched} correspondent à un document`}.`,
+		none: 'Aucune référence du fichier ne correspond à un document de ce projet. Voyez plus bas ce qui reste.',
+		matchesTitle: 'Correspondances',
+		matchesLede:
+			'Décochez ce que vous ne voulez pas. Ce que vous avez déjà écrit est gardé ; rien d’autre ne change dans le projet.',
+		byFileName: 'Même nom de fichier',
+		byTitle: 'Même titre',
+		untitled: 'Référence sans titre',
+		reference: (title: string, creator: string | null, year: string | null) =>
+			[title, [creator, year].filter(Boolean).join(', ')].filter(Boolean).join(' — '),
+		key: (key: string) => `Clé de citation : ${key}`,
+		kept: (value: string) => `Gardé, c’est le vôtre (« ${value} »)`,
+		replacesShared: 'Remplace la valeur du projet pour ce document',
+		titleLabel: 'Titre',
+		nothingNew: 'Rien à remplir : tout est déjà écrit.',
+		severalTitle: (n: number) =>
+			n === 1
+				? '1 document correspond à plusieurs références'
+				: `${n} documents correspondent à plusieurs références`,
+		severalLede: 'Kalamu ne choisit pas : décrivez-les sur la page de chaque document.',
+		documentsAloneTitle: (n: number) =>
+			n === 1 ? '1 document sans référence' : `${n} documents sans référence`,
+		referencesAloneTitle: (n: number) =>
+			n === 1 ? '1 référence sans document' : `${n} références sans document`,
+		setAsideTitle: (n: number) =>
+			n === 1 ? '1 entrée n’a pas pu être lue' : `${n} entrées n’ont pas pu être lues`,
+		entry: (place: number, line: number | null, key: string | null, reason: string) =>
+			`Entrée ${place}${line != null ? `, ligne ${line}` : ''}${key ? ` (${key})` : ''} : ${reason}`,
+		reasons: {
+			not_an_item: 'ce n’est pas une référence',
+			empty: 'ni titre ni nom',
+			field: (field: string) => `le champ « ${field} » est illisible`,
+			unclosed: 'une accolade ou un guillemet n’est jamais fermé',
+			unreadable: 'la suite est illisible'
+		},
+		fill: (n: number) => (n === 1 ? 'Remplir 1 description' : `Remplir ${n} descriptions`),
+		filled: (n: number) => (n === 1 ? '1 description remplie.' : `${n} descriptions remplies.`),
+		filledNone: 'Il ne restait rien à remplir.',
+		undoLede:
+			'« Revenir en arrière » retire ce qui vient d’être rempli, sauf ce que vous avez modifié depuis. Une fois cette fenêtre fermée, modifiez une description sur la page de son document.',
+		undo: 'Revenir en arrière',
+		undone: (n: number) =>
+			n === 1 ? '1 description remise comme avant.' : `${n} descriptions remises comme avant.`,
+		cancel: 'Annuler',
+		close: 'Fermer'
+	},
 	warning: {
 		double_page_spread: (pages: string) =>
 			`Deux pages côte à côte (page ${pages}) : les modèles risquent de lire d’une page à l’autre. Scindez-les avant de lancer le traitement.`,
@@ -3819,6 +3885,17 @@ export const fr: Messages = {
 		'library.write_failed': 'La page n’a pas pu être gardée dans le dossier de données de Kalamu.',
 		'library.confirm_many': (p: Record<string, string>) =>
 			`Confirmez que Kalamu doit télécharger les ${p.count} pages.`,
+		'references.empty': 'Le fichier est vide.',
+		'references.too_large': 'Le fichier dépasse ce que Kalamu lit (50 Mo).',
+		'references.too_many':
+			'Le fichier contient plus de 20 000 références. Exportez de Zotero une collection plus petite.',
+		'references.unknown_format':
+			'Kalamu lit les formats BibTeX et CSL JSON. Dans Zotero, exportez de nouveau la collection dans l’un de ces deux formats.',
+		'references.not_json':
+			'Le fichier ressemble à du CSL JSON mais il est incomplet. Exportez-le de nouveau depuis Zotero.',
+		'references.not_csl':
+			'Ce fichier JSON n’est pas une liste de références. Dans Zotero, exportez la collection au format CSL JSON.',
+		'references.none': 'Aucune référence du fichier n’a pu être lue.',
 		'meaning.unavailable':
 			'La recherche par le sens n’est pas disponible dans cette copie de Kalamu.',
 		'meaning.no_model': 'Choisissez d’abord un modèle pour la recherche par le sens.',
