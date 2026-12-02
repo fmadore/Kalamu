@@ -25,6 +25,10 @@ mod statuses;
 /// reach the file.
 const SECRET: &str = "sk-proj-SECRET-0123456789";
 
+/// The pseudonym of an entry (#214): the replacement table stays in the job database, so a
+/// shared project holds no key from its names to their pseudonyms.
+const PSEUDONYM: &str = "Witness-Pseudonym-42";
+
 pub(super) struct Fixture {
     pub dir: tempfile::TempDir,
     pub store: SqliteStore,
@@ -285,6 +289,7 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
     store.put_entry(&eric)?;
     store.put_entry(&ouedraogo)?;
     store.put_apart(p.id, &KeptApart::new(eric.id, ouedraogo.id))?;
+    store.set_replacement(p.id, ouedraogo.id, Some(PSEUDONYM))?;
     store.put_dismissed(p.id, "people", "eric|moussa")?;
     store.put_entry(&entry(other.id, SECRET))?;
     store.set_review_sample(
@@ -505,6 +510,29 @@ fn nothing_of_another_project_or_of_the_keychain_is_in_the_file() -> Result<(), 
         );
         assert!(!f.dir.path().join("Mission letters.kalamu.part").exists());
     }
+    Ok(())
+}
+
+#[test]
+fn the_replacements_of_a_pseudonymised_copy_stay_in_the_job_database()
+-> Result<(), ProjectFileError> {
+    let f = fixture()?;
+    assert_eq!(f.store.replacements(f.project)?.len(), 1);
+    let path = f.saved(true)?;
+    let bytes = std::fs::read(&path).map_err(corrupt)?;
+    assert!(
+        !bytes
+            .windows(PSEUDONYM.len())
+            .any(|w| w == PSEUDONYM.as_bytes()),
+        "a pseudonym is in the file"
+    );
+    let there = SqliteStore::in_memory()?;
+    let p = opened(&f, &there, &path, "there")?.project_id;
+    assert_eq!(there.entries(p)?.len(), 2, "the entries come back");
+    assert!(
+        there.replacements(p)?.is_empty(),
+        "their replacements do not"
+    );
     Ok(())
 }
 

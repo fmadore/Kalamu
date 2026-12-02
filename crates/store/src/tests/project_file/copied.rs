@@ -159,15 +159,15 @@ fn launch_sweeps_what_a_crash_or_an_earlier_version_left() -> Result<(), Project
 fn an_older_file_is_brought_up_to_date_in_the_working_folder() -> Result<(), ProjectFileError> {
     let f = fixture()?;
     let path = f.saved(true)?;
-    // Made as a Kalamu one migration older would have made it.
+    // Made as a Kalamu two migrations older would have made it.
     let file = rusqlite::Connection::open(&path).map_err(db)?;
     let schema: i64 = file
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(db)?;
     file.execute_batch(&format!(
         "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-         PRAGMA user_version = {};",
-        schema - 1
+         DROP TABLE dictionary_replacements; PRAGMA user_version = {};",
+        schema - 2
     ))
     .map_err(db)?;
     drop(file);
