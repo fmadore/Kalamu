@@ -106,6 +106,14 @@ describe('the models that get no discount in economy mode', () => {
 		expect(notBatchedOf(rows, catalog, fr)[0]).toContain('qu’aucune ligne ne manque');
 	});
 
+	it('says records read with the page before are sent at once', () => {
+		const rows = [priced('gemini', 'gemini-4-hydrogen', null, { at_once: 'page_before' })];
+		expect(notBatchedOf(rows, catalog, en)).toEqual([
+			'With Gemini 4 Hydrogen, pages read with the page before are sent at once, at the usual price, since each page needs the answer to the one before it.'
+		]);
+		expect(notBatchedOf(rows, catalog, fr)[0]).toContain('attend la réponse de celle d’avant');
+	});
+
 	it('does not name a model for the step after the others, nor twice', () => {
 		const rows = [
 			priced('gemini', 'gemini-4-hydrogen', 0.1),

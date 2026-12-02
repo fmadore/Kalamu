@@ -110,6 +110,43 @@ d’une liste et en fait une ligne par entrée, dans les colonnes que vous défi
 adresse ; ou date, nom, lieu). Vous vérifiez et corrigez chaque ligne à côté de sa page, et vous
 exportez un seul tableau.
 
+#### Entrées sur deux pages
+
+Chaque page est lue seule, sauf si vous demandez autre chose. Quand une entrée commence au bas
+d’une page et finit en haut de la suivante, ou qu’un greffier écrit « le 14 dudit mois » parce
+que le mois figure sur la page d’avant, cochez **Lire chaque page avec la page précédente**,
+sous **Entrées sur deux pages** dans Nouveau traitement. Ce choix n’est proposé que pour une
+analyse réglée sur *Une ligne par entrée*.
+
+- **Ce qu’il fait.** Chaque page après la première est envoyée avec la dernière entrée lue sur
+  la page précédente. Une première ligne qui est la fin de cette entrée est signalée comme sa
+  suite. Une valeur que la page laisse incomplète reste dans sa colonne telle qu’elle est écrite ;
+  la valeur complète va à côté, marquée *Déduit*, avec les mots d’où elle vient, et seulement si
+  ces mots se trouvent dans l’entrée de la page précédente ou dans une autre entrée de la même
+  page. Une déduction dont les mots sont introuvables est écartée, et la vérification dit
+  combien l’ont été.
+- **Ce qu’il envoie.** Chaque page part chez votre modèle comme d’habitude, avec cette seule
+  entrée sous forme de texte : la lecture de la page précédente par le modèle, jamais vos
+  corrections. Rien d’un autre document n’est envoyé : chaque fichier repart de zéro.
+- **Ce qu’il coûte.** Environ 360 jetons de plus par page, envoyés et écrits ; Nouveau
+  traitement indique ce que cela ajoute au prix avant le lancement. Les pages d’un même document
+  sont lues l’une après l’autre : un long registre prend donc plus de temps, mais plusieurs
+  documents restent lus en même temps. En mode **Moins cher**, ces pages sont envoyées tout de
+  suite, au prix habituel, car chaque page attend la réponse de celle d’avant.
+- **Ce qui est relu.** Une page déjà lue avec la même entrée avant elle vient du cache et ne
+  coûte rien. Si une page est relue (parce qu’elle avait échoué, par exemple), la page suivante
+  n’est relue que si la dernière entrée de cette page se lit maintenant autrement ; au pire,
+  toutes les pages qui suivent.
+- **Dans la vérification**, une ligne au-dessus du tableau dit avec quoi la page a été lue (la
+  première page, la page précédente, ou pourquoi elle a été lue seule). Une entrée continuée
+  indique *Suite de la dernière entrée de la page 3* ; **Pas une suite** retire cette marque,
+  **Marquer comme la suite de la page précédente** la remet. Sous une case, *Déduit* montre la
+  valeur complète et ses mots ; la croix à côté la retire. Vos changements sont gardés à part de
+  la réponse du modèle, comme toute correction.
+- **Dans le tableau**, chaque colonne de texte reçoit une colonne `(inferred)` à côté des
+  autres, puis `inferred_from` (la colonne, la page et les mots) et `continues` (la page dont la
+  ligne continue la dernière entrée). Un registre lu sans ce choix s’exporte comme avant.
+
 ## Table des matières détaillée
 
 Pour un long document numérisé d’un seul tenant : un numéro de journal ou de magazine, un

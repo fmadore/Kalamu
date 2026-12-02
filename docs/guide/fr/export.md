@@ -38,7 +38,10 @@ répertoire, le `.xlsx` est coché d’avance.
 
 Dans un registre ou un répertoire, la colonne `corrected` ne marque que les lignes que vous
 avez modifiées ou ajoutées ; `reviewed` marque toutes les lignes d’une page que vous avez
-relue.
+relue. Un registre lu avec **Lire chaque page avec la page précédente** a en plus une colonne
+`(inferred)` à côté de chaque colonne de texte, puis `inferred_from` et `continues`
+([Entrées sur deux pages](tasks.md#entrees-sur-deux-pages)) : ce qui est écrit reste
+dans sa propre colonne.
 
 ## Pour NVivo, MAXQDA ou ATLAS.ti
 

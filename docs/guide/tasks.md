@@ -99,6 +99,41 @@ An analysis set to *One row per entry* reads each page of a directory, a registe
 into one row per entry, in the columns you define (surname, trade, address; date, name,
 place). You check and correct each row beside its page and export one spreadsheet.
 
+#### Entries that run over a page
+
+Each page is read on its own unless you ask otherwise. When an entry begins at the foot of one
+page and ends at the head of the next, or a clerk writes "the 14th of the said month" because
+the month stands on the page before, tick **Read each page with the page before**, under
+**Entries that run over a page** in New job. It is offered only for an analysis set to *One row
+per entry*.
+
+- **What it does.** Each page after the first is sent with the last entry read on the page
+  before. A first row that is the rest of that entry is marked as continuing it. A value the page
+  leaves incomplete stays in its column exactly as written; the full value goes beside it as
+  *Inferred*, with the words it comes from, and only when those words are found in the page
+  before's entry or in another entry of the same page. An inference whose words cannot be found
+  is left out, and the review says how many were.
+- **What it sends.** Each page goes to your model as usual, with that one entry as text: the
+  model's own reading of the page before, never your corrections. Nothing of another document is
+  sent: each file starts afresh.
+- **What it costs.** About 360 more tokens a page, sent and written; New job shows what that
+  adds to the job's price before you start. The pages of one document are read one after
+  another, so a long register takes longer, though several documents are still read side by
+  side. In **Cheaper** mode such pages are sent at once, at the usual price, since each page
+  needs the answer to the one before it.
+- **What is read again.** A page already read with the same entry before it comes from the
+  cache and costs nothing. If a page is read again (it failed the first time, say), the page
+  after it is read again only when that page's last entry now reads differently; at worst, every
+  page after it.
+- **In the review**, a line above the rows says what the page was read with (the first page, the
+  page before, or why it was read alone). A continued entry says *Continues the last entry of
+  page 3*; **Not a continuation** takes the mark away, **Mark as continuing the page before**
+  puts it back. Under a cell, *Inferred* shows the full value and its words; the cross beside it
+  removes it. Your changes are kept apart from the model's answer, like every correction.
+- **In the table**, each text column gets a `(inferred)` column beside the others, then
+  `inferred_from` (the column, the page and the words) and `continues` (the page whose last
+  entry the row continues). A register read without the choice is exported as before.
+
 ## Make a detailed table of contents
 
 For a long document scanned in one piece: a newspaper or magazine issue, an archival file, a

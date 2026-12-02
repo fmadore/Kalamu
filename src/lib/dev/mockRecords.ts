@@ -1,10 +1,12 @@
 // Sample records (#171) for the pretend back end (`mock.ts`, `?mock&view=review-records`): a city
 // directory read page by page, one row per entry, its second page cut off at the model's limit,
-// and the ready-made directory in Prompts. `edit_rows` changes a page's corrected rows as the
+// each page read with the page before (#54), the fourth continuing the third's last entry with an
+// address inferred beside its ditto mark; and the ready-made directory in Prompts. `edit_rows` changes a page's corrected rows as the
 // engine does (`core::records::edit`). Development builds only.
 
 import type { AnalysisSchema } from '../bindings/AnalysisSchema.js';
 import type { FieldAnswer } from '../bindings/FieldAnswer.js';
+import type { PageContext } from '../bindings/PageContext.js';
 import type { Job } from '../bindings/Job.js';
 import type { PieceView } from '../bindings/PieceView.js';
 import type { Preset } from '../bindings/Preset.js';
@@ -59,7 +61,7 @@ const directory = {
 	sha256: 'ef'.repeat(32),
 	size_bytes: 12_400_000,
 	kind: 'pdf' as const,
-	page_count: 3,
+	page_count: 4,
 	duration_ms: null,
 	split_spreads: false,
 	even_out_volume: false
@@ -85,6 +87,7 @@ export const recordsJob: Job = {
 				user_prompt: '',
 				schema: directorySchema
 			},
+			options: { ...contentsJob.setups[0].options, page_before: true },
 			merge: undefined
 		}
 	],
@@ -97,7 +100,7 @@ const row = (name: string, occupation: string, address: string): FieldAnswer[] =
 	{ key: 'address', value: address }
 ];
 
-const pageRows = [
+const pageRows: FieldAnswer[][][] = [
 	[
 		row('Abadie (J.)', 'boulanger', '12, rue Carnot'),
 		row('Achard (Vve)', 'modiste', '3, place du Marché'),
@@ -106,7 +109,27 @@ const pageRows = [
 		row('Bouvier frères', 'négociants', 'do.')
 	],
 	[],
-	[row('Diop (Amadou)', 'traitant', 'Médina'), row('Durand (E.)', 'pharmacien', '8, rue Blanchot')]
+	[row('Diop (Amadou)', 'traitant', 'Médina'), row('Durand (E.)', 'pharmacien', '8, rue Blanchot')],
+	[
+		row('et fils', 'pharmaciens', ''),
+		[
+			{ key: 'name', value: 'Faye (Ibrahima)' },
+			{ key: 'occupation', value: 'commerçant' },
+			{
+				key: 'address',
+				value: 'do.',
+				inferred: { value: '8, rue Blanchot', from: 'page_before', words: '8, rue Blanchot' }
+			}
+		]
+	]
+];
+
+/** What each page was read with: the page before, as the engine records it. */
+const contexts: PageContext[] = [
+	{ before: 'first' },
+	{ before: 'read' },
+	{ before: 'not_read' },
+	{ before: 'read', continues: true, left_out: 1 }
 ];
 
 export const recordsPieces: PieceView[] = pageRows.map((rows, i) => ({
@@ -122,7 +145,7 @@ export const recordsPieces: PieceView[] = pageRows.map((rows, i) => ({
 	model_version: 'gemini-3.8-flash-001',
 	cost_usd: i === 1 ? null : 0.003,
 	segments: [],
-	ai_fields: i === 1 ? [] : [{ key: 'entries', value: rows }],
+	ai_fields: i === 1 ? [] : [{ key: 'entries', value: rows, context: contexts[i] }],
 	corrected_fields: null,
 	speakers: [],
 	speaker_names: {},
@@ -139,7 +162,9 @@ export function editRows(a: Record<string, unknown>): null {
 	);
 	if (!piece || piece.status === 'failed') throw { id: 'job.nothing_read' };
 	const answers = piece.corrected_fields ?? piece.ai_fields;
-	const value = answers.find((f) => f.key === 'entries')?.value;
+	const group = answers.find((f) => f.key === 'entries');
+	const value = group?.value;
+	const context = group?.context ? { ...group.context } : undefined;
 	const rows = (
 		Array.isArray(value) && Array.isArray(value[0]) ? (value as FieldAnswer[][]) : []
 	).map((r) => r.map((cell) => ({ ...cell })));
@@ -150,10 +175,19 @@ export function editRows(a: Record<string, unknown>): null {
 		cell.value = change.value.trim();
 	} else if (change.kind === 'add') {
 		rows.splice(Math.min(change.at, rows.length), 0, row('', '', ''));
-	} else {
+		if (change.at === 0 && context) context.continues = false;
+	} else if (change.kind === 'remove') {
 		if (change.row >= rows.length) throw { id: 'records.no_row' };
 		rows.splice(change.row, 1);
+		if (change.row === 0 && context) context.continues = false;
+	} else if (change.kind === 'drop_inferred') {
+		const cell = rows[change.row]?.find((c) => c.key === change.key);
+		if (!cell) throw { id: 'records.no_row' };
+		delete cell.inferred;
+	} else {
+		if (!context) throw { id: 'records.no_page_before' };
+		context.continues = change.value;
 	}
-	piece.corrected_fields = [{ key: 'entries', value: rows }];
+	piece.corrected_fields = [{ key: 'entries', value: rows, ...(context ? { context } : {}) }];
 	return null;
 }

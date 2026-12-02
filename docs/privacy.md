@@ -67,7 +67,13 @@ text correction or translation, Kalamu sends only the extracted text (from a PDF
 text file) rather than the original file. For a detailed table of contents, each page goes to
 the page-reading provider, and the resulting page entries go as text to the merging provider
 (which may be a different provider). For a YouTube link, Gemini fetches the public video
-directly from YouTube; Kalamu does not download it. When you ask a model to **propose merges**
+directly from YouTube; Kalamu does not download it. When a register or a list is read with
+**Read each page with the page before**, each page after the first also carries, as text, the
+last entry the model read on the page before in the same document (its cells as read, and any
+value an earlier page's reading inferred, marked as such); your corrections are never sent, and
+nothing crosses from one document to another. What the page was read with, the values inferred
+and the words they rest on are kept with the page's result and written into its exports and
+`provenance.json`. When you ask a model to **propose merges**
 in a project dictionary, Kalamu sends only the extracted names and terms for the chosen field,
 the titles of up to three documents mentioning each name, and any pairs you marked to keep
 apart, never the documents themselves. This runs as its own job with a cost estimate upfront,
@@ -558,6 +564,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **2 December 2026 (the page before)**: adds records read with the page before: each page sent with, as text, the last entry the model read on the page before in the same document, and what the result, the export and `provenance.json` keep of it.
 - **2 December 2026**: adds pseudonymised copies of a project's documents: the replacements the user gives the dictionary's entries, kept in the job database and in its safety copies, never in a project file, a `provenance.json` or the dictionary's export; the copy made on the computer each time and sent nowhere; its export as a text file and the replacement table's export, both where the user chooses.
 - **28 November 2026 (a library's address)**: adds reading a volume from a library's IIIF manifest address: what is asked of the library's server and what it learns (the computer's IP address and what is read, nothing of the user's), the addresses the app refuses, the images kept in the data folder (`libraries`) with `volume.json`, and the manifest's address and each page's canvas in `provenance.json`.
 - **28 November 2026 (storage)**: adds Settings › General › *Storage* (what each part of the data folder takes, measured on the computer), moving the data folder (the copy, the old folder left, the file beside the usual folder that points to the new one, `move-at-next-launch.json` and `move-failed.json`), and deleted text overwritten in the job database, the search index and the vectors as it is deleted, while the safety copies keep it until replaced.

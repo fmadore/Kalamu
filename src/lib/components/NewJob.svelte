@@ -34,6 +34,7 @@
 	import { dictionaryNames, modelInfo, readsInput, toRequest } from '#lib/newJobModels.js';
 	import { longest, offersSample, SAMPLE_PAGES } from '#lib/newJobSample.js';
 	import { startJob } from '#lib/newJobStart.svelte.js';
+	import { pageBeforeCost } from '#lib/records.js';
 	import { parseCeiling } from '#lib/spending.js';
 	import { FollowingAnalysis } from '#lib/newJobThen.svelte.js';
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
@@ -432,6 +433,9 @@
 			bind:lineBreaks={choices.lineBreaks}
 			bind:together={choices.together}
 			bind:togetherPages={choices.togetherPages}
+			bind:pageBefore={choices.pageBefore}
+			records={choices.records}
+			pageBeforeCost={pageBeforeCost(estimates)}
 			linesApply={choices.linesApply}
 			pagesTogether={rule.pages_per_call}
 			models={choices.models}
