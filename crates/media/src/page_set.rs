@@ -6,7 +6,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use kalamu_core::{PageFile, PageHalf, WarningKind};
+use kalamu_core::{PageFile, PageHalf, PreparedPage, WarningKind};
 use sha2::{Digest, Sha256};
 
 use crate::{ImageSource, MediaError, checks, modified_ms};
@@ -14,6 +14,9 @@ use crate::{ImageSource, MediaError, checks, modified_ms};
 /// The files of a document of pages, in its order.
 pub struct PageSet {
     pages: Vec<PageFile>,
+    /// The researcher's preparations of the pages that have one (#53), each by its file's
+    /// content and frame.
+    prepared: Vec<PreparedPage>,
     /// The file last opened, kept for the next page, which is most often in the same file (a
     /// multi-page TIFF, or the two halves of a spread).
     last: Mutex<Option<(usize, Arc<ImageSource>)>>,
@@ -23,8 +26,15 @@ impl PageSet {
     pub fn new(pages: Vec<PageFile>) -> Self {
         Self {
             pages,
+            prepared: Vec::new(),
             last: Mutex::new(None),
         }
+    }
+
+    /// The document with its pages' preparations, each page then read as its own says.
+    pub fn prepared_by(mut self, prepared: Vec<PreparedPage>) -> Self {
+        self.prepared = prepared;
+        self
     }
 
     /// Every page of every file, in order.
@@ -58,15 +68,35 @@ impl PageSet {
             .pages
             .get(index)
             .ok_or_else(|| MediaError::NoSuchPage(index.to_string()))?;
-        let img = Arc::new(read_page(page)?);
+        let img = Arc::new(read_page(page)?.prepared_by(&self.prepared, &page.sha256));
         *last = Some((index, img.clone()));
         Ok(img)
     }
 
     pub fn is_spread(&self, number: u32) -> bool {
-        self.locate(number)
-            .and_then(|(i, frame)| Some((self.open(i).ok()?, frame)))
+        self.page(number)
             .is_some_and(|(img, frame)| img.is_spread(frame))
+    }
+
+    /// Whether page `number` is read as two pages ([`ImageSource::splits`]).
+    pub fn splits(&self, number: u32, split_spreads: bool) -> bool {
+        self.page(number)
+            .is_some_and(|(img, frame)| img.splits(frame, split_spreads))
+    }
+
+    /// The file holding page `number`, opened, and which of its pages it is; `None` when it
+    /// cannot be read, which fails the page when it is.
+    fn page(&self, number: u32) -> Option<(Arc<ImageSource>, u32)> {
+        let (index, frame) = self.locate(number)?;
+        Some((self.open(index).ok()?, frame))
+    }
+
+    /// Page `number` as photographed ([`ImageSource::photographed`]).
+    pub fn photographed(&self, number: u32) -> Result<image::DynamicImage, MediaError> {
+        let (index, frame) = self
+            .locate(number)
+            .ok_or_else(|| MediaError::NoSuchPage(number.to_string()))?;
+        self.open(index)?.photographed(frame)
     }
 
     /// Page `number` of the document in an accepted format.

@@ -13,6 +13,7 @@ mod forgotten;
 mod full;
 mod meaning;
 mod passages;
+mod preparations;
 mod progress;
 mod project_file;
 mod projects;
@@ -47,6 +48,7 @@ fn job() -> Job {
             title: None,
             derived_from: None,
             pages: Vec::new(),
+            prepared: Vec::new(),
         }],
         setups: vec![Setup {
             id: SetupId::new(),

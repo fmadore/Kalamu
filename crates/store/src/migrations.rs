@@ -1,8 +1,8 @@
 //! The database's schema: one migration per release that changed it, applied in order.
 
 use super::{
-    batches, checks, dictionary, meaning, outdated, passages, progress, projects, region_readings,
-    regions, runs, snapshots, spending, units,
+    batches, checks, dictionary, meaning, outdated, passages, preparations, progress, projects,
+    region_readings, regions, runs, snapshots, spending, units,
 };
 
 /// Schema migrations, applied in order; `PRAGMA user_version` records how many have run.
@@ -140,4 +140,17 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     projects::KEPT_HERE,
     // The spending ledger, what was spent before it, and what each job may spend (#281).
     spending::MIGRATION,
+    // Photographs' preparations, kept by each page's file and frame for the next job (#53).
+    // The 29th here; the 31st once the two migrations reserved before it are merged.
+    preparations::MIGRATION,
 ];
+
+/// The schema's version just before `migration` runs: what a test winds a database back to,
+/// whatever migrations came after it.
+#[cfg(test)]
+pub(crate) fn before(migration: &str) -> usize {
+    MIGRATIONS
+        .iter()
+        .position(|m| *m == migration)
+        .unwrap_or_else(|| panic!("not a migration"))
+}

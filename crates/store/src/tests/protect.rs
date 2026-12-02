@@ -470,7 +470,7 @@ fn damage_a_migration_meets_offers_the_copy_too() -> Result<(), StoreError> {
             gone.push(job.id);
         }
         store.delete_jobs(&gone)?;
-        // Three steps behind: the region readings' table is made again at the next open, from
+        // Behind from the region readings on: the region readings' table is made again at the next open, from
         // a page taken off the list of free pages, before a kept project's column and the
         // spending ledger are added.
         let conn = store.conn();
@@ -478,7 +478,7 @@ fn damage_a_migration_meets_offers_the_copy_too() -> Result<(), StoreError> {
             "DROP TABLE region_readings; ALTER TABLE projects DROP COLUMN kept_here;
              DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
              PRAGMA user_version = {};",
-            migrations::MIGRATIONS.len() - 3
+            migrations::before(crate::region_readings::MIGRATION)
         ))
         .map_err(db)?;
     }

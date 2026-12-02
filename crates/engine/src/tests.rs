@@ -41,6 +41,7 @@ mod own;
 mod pace;
 mod pages;
 mod passages;
+mod prepared;
 mod reading;
 mod records;
 mod region_readings;

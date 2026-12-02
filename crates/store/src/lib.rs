@@ -408,6 +408,17 @@ impl JobStore for SqliteStore {
         region_readings::of_source(self, job, source)
     }
 
+    fn page_preparations(
+        &self,
+        pages: &[(String, u32)],
+    ) -> Result<Vec<kalamu_core::PreparedPage>, StoreError> {
+        preparations::of_pages(self, pages)
+    }
+
+    fn put_page_preparation(&self, page: &kalamu_core::PreparedPage) -> Result<(), StoreError> {
+        preparations::put(self, page)
+    }
+
     fn put_region(&self, region: &kalamu_core::DrawnRegion) -> Result<(), StoreError> {
         regions::put(self, region)
     }
@@ -534,6 +545,7 @@ use jobs::insert_job;
 mod migrations;
 mod outdated;
 mod passages;
+mod preparations;
 mod progress;
 mod project_file;
 mod projects;

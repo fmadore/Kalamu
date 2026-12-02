@@ -139,6 +139,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
         title: None,
         derived_from: None,
         pages: Vec::new(),
+        prepared: Vec::new(),
     };
     let document = Document {
         id: DocumentId::new(),

@@ -1,8 +1,9 @@
+use std::collections::HashMap;
 use std::io::Cursor;
 use std::path::Path;
 
 use image::{DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader};
-use kalamu_core::PageHalf;
+use kalamu_core::{PageHalf, Preparation, PreparedPage};
 
 use crate::MediaError;
 use crate::region::{MIN_REGION_PIXELS, RegionRefusal, pixel_box};
@@ -22,6 +23,8 @@ pub struct ImageSource {
     /// such a file is sent upright, decoded and turned, since not every reader honours it
     /// (Tesseract does not).
     oriented: bool,
+    /// The researcher's preparation of each page that has one (#53), by page of the file.
+    prepared: HashMap<u32, Preparation>,
 }
 
 impl ImageSource {
@@ -77,7 +80,33 @@ impl ImageSource {
             sizes,
             quarter_turn,
             oriented,
+            prepared: HashMap::new(),
         })
+    }
+
+    /// The image with the preparations among `prepared` that belong to this file, found by its
+    /// content (`sha256`): each page of it then read as its preparation says.
+    pub fn prepared_by(mut self, prepared: &[PreparedPage], sha256: &str) -> Self {
+        self.prepared = prepared
+            .iter()
+            .filter(|p| p.sha256 == sha256 && !p.preparation.is_as_photographed())
+            .map(|p| (p.frame, p.preparation))
+            .collect();
+        self
+    }
+
+    /// The preparation of page `number`, if it has one.
+    pub fn preparation(&self, number: u32) -> Option<&Preparation> {
+        self.prepared.get(&number)
+    }
+
+    /// Whether page `number` is read as two pages: as its preparation says, or, without one,
+    /// when the file's spreads are split and it is one.
+    pub fn splits(&self, number: u32, split_spreads: bool) -> bool {
+        match self.preparation(number) {
+            Some(prep) => prep.fold.is_some(),
+            None => split_spreads && self.is_spread(number),
+        }
     }
 
     pub fn page_count(&self) -> u32 {
@@ -93,6 +122,8 @@ impl ImageSource {
         Some(if self.quarter_turn { (h, w) } else { (w, h) })
     }
 
+    /// Whether page `number`, as photographed, is wider than a page: the input check's test,
+    /// which a preparation does not change.
     pub fn is_spread(&self, number: u32) -> bool {
         self.display_size(number)
             .is_some_and(|(w, h)| h > 0 && w as f32 / h as f32 > crate::checks::SPREAD_RATIO)
@@ -118,6 +149,7 @@ impl ImageSource {
             && half.is_none()
             && !oversized
             && !self.oriented
+            && self.preparation(number).is_none()
             && accepted.contains(&self.mime.as_str())
         {
             return Ok((self.mime.clone(), self.bytes.clone()));
@@ -152,12 +184,37 @@ impl ImageSource {
         encode(&img, accepted)
     }
 
-    /// Page `number` decoded, turned upright and cut to the half asked for.
+    /// Page `number` decoded, turned upright, prepared as its preparation says (turned,
+    /// cropped) and cut to the half asked for: at its fold when it has one, else in the middle.
     pub(crate) fn upright(
         &self,
         number: u32,
         half: Option<PageHalf>,
     ) -> Result<DynamicImage, MediaError> {
+        let img = self.photographed(number)?;
+        let prep = self.preparation(number);
+        let img = match prep {
+            Some(prep) => prepared(img, prep),
+            None => img,
+        };
+        let Some(half) = half else {
+            return Ok(img);
+        };
+        let (w, h) = img.dimensions();
+        // Without a fold of its own, in the middle as a spread always was (the left half the
+        // narrower of an odd width).
+        let mid = prep
+            .and_then(Preparation::fold_fraction)
+            .map_or(w / 2, |fold| fold_at(w, fold));
+        Ok(match half {
+            PageHalf::Left => img.crop_imm(0, 0, mid, h),
+            PageHalf::Right => img.crop_imm(mid, 0, w - mid, h),
+        })
+    }
+
+    /// Page `number` as photographed: decoded and turned upright by its EXIF orientation, with
+    /// no preparation; what the researcher prepares it from.
+    pub fn photographed(&self, number: u32) -> Result<DynamicImage, MediaError> {
         if !self.is_decodable() {
             return Err(MediaError::NeedsConversion(format!(
                 "This model does not accept {} images and they cannot be converted yet. Convert \
@@ -169,16 +226,7 @@ impl ImageSource {
         if number == 0 || number > self.page_count() {
             return Err(MediaError::NoSuchPage(number.to_string()));
         }
-        let img = self.decode(number)?;
-        let Some(half) = half else {
-            return Ok(img);
-        };
-        let (w, h) = img.dimensions();
-        let mid = w / 2;
-        Ok(match half {
-            PageHalf::Left => img.crop_imm(0, 0, mid, h),
-            PageHalf::Right => img.crop_imm(mid, 0, w - mid, h),
-        })
+        self.decode(number)
     }
 
     fn decode(&self, number: u32) -> Result<DynamicImage, MediaError> {
@@ -198,6 +246,37 @@ impl ImageSource {
         }
         Ok(img)
     }
+}
+
+/// A page as photographed, turned and cropped as `prep` says (#53): turned first, then the
+/// part kept cut from the page so turned, at its own pixels. The fold is the caller's.
+pub(crate) fn prepared(img: DynamicImage, prep: &Preparation) -> DynamicImage {
+    let img = match prep.turns % 4 {
+        1 => img.rotate90(),
+        2 => img.rotate180(),
+        3 => img.rotate270(),
+        _ => img,
+    };
+    if prep.crop.is_none() {
+        return img;
+    }
+    let [x, y, w, h] = crate::region::pixel_box(img.dimensions(), prep.kept());
+    img.crop_imm(x, y, w, h)
+}
+
+/// The column a page `width` pixels wide is split at, for a fold `fold` of its width, keeping
+/// a pixel at least on each side when there are two.
+pub(crate) fn fold_at(width: u32, fold: f32) -> u32 {
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a fraction from 0 to 1 of the page's width, rounded"
+    )]
+    let at = (fold * width as f32).round() as u32;
+    if width < 2 {
+        return width / 2;
+    }
+    at.clamp(1, width - 1)
 }
 
 /// PNG keeps fine strokes and is the safe choice for scans; JPEG when PNG is not accepted or

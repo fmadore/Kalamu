@@ -296,7 +296,7 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
         conn.execute_batch(&format!(
             "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
              PRAGMA user_version = {};",
-            migrations::MIGRATIONS.len() - 1
+            migrations::before(crate::spending::MIGRATION)
         ))
         .map_err(db)?;
     }
