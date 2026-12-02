@@ -78,24 +78,46 @@ proposent **Annuler** font de même.
 ![L’écran Nouveau traitement, avec les fichiers, un modèle, un prompt et le coût estimé](../../store/screenshots/windows/fr/08-new-job.png)
 *Nouveau traitement : les fichiers, le modèle, le prompt et ce que cela devrait coûter, avant tout envoi.*
 
-## 2. Choisir un modèle et un prompt
+## 2. Choisir le modèle
 
-- **Le modèle** fait la lecture. La liste montre les modèles auxquels vos clés donnent accès et
-  les modèles hors ligne que vous avez téléchargés, avec leurs prix, ainsi que ceux de vos
-  [autres serveurs](other-servers.md). Il est raisonnable d’essayer d’abord un petit modèle, et
-  de passer à un plus puissant seulement si le résultat ne suffit pas. La liste s’ouvre sur un
-  champ, *Chercher par nom ou fournisseur* : tapez une partie du nom d’un modèle ou de son
-  fournisseur (majuscules et accents n’y changent rien) pour la réduire, puis choisissez avec
-  les flèches et <kbd>Entrée</kbd>. <kbd>Échap</kbd> efface ce que vous avez tapé, et un second
-  <kbd>Échap</kbd> ferme la liste.
-- **Le prompt** est la consigne que suit le modèle. Kalamu fournit des prompts pour les
-  documents courants (texte imprimé, écriture manuscrite, journaux en colonnes, etc.). Prenez le
-  plus proche de vos documents. Vous pouvez le lire, puis plus tard le copier et l’adapter dans
-  **Prompts**.
-- **Les langues** du document, si vous les connaissez, aident le modèle pour les noms et les
-  orthographes anciennes.
+Sous *Quel modèle doit faire le travail ?*, **le modèle** fait la lecture. La liste montre les
+modèles auxquels vos clés donnent accès et les modèles hors ligne que vous avez téléchargés,
+avec leurs prix, ainsi que ceux de vos [autres serveurs](other-servers.md). Il est raisonnable
+d’essayer d’abord un petit modèle, et de passer à un plus puissant seulement si le résultat ne
+suffit pas. La liste s’ouvre sur un champ, *Chercher par nom ou fournisseur* : tapez une
+partie du nom d’un modèle ou de son fournisseur (majuscules et accents n’y changent rien) pour
+la réduire, puis choisissez avec les flèches et <kbd>Entrée</kbd>. <kbd>Échap</kbd> efface ce
+que vous avez tapé, et un second <kbd>Échap</kbd> ferme la liste. Certains modèles proposent
+aussi une *Réflexion* : pour un premier traitement, gardez le niveau suggéré.
 
-## 3. Vérifier l’estimation et lancer
+## 3. Choisir le prompt
+
+L’étape suivante, *Quel prompt le modèle doit-il suivre ?*, choisit **le prompt** : les
+consignes envoyées avec chaque page. Kalamu fournit des prompts pour les documents courants
+(texte imprimé, écriture manuscrite, journaux en colonnes, etc.), chacun avec une phrase qui dit
+ce qu’il fait. L’un d’eux est déjà choisi : prenez le plus proche de vos documents. Pour une
+analyse, l’étape demande *Quelle analyse le modèle doit-il faire ?*, et pour une table des
+matières *De quel type de document s’agit-il ?*. Quand il y en a plus de dix, ils sont réunis
+dans un seul menu, avec la phrase de celui qui est choisi en dessous.
+
+Sous le choix, **Lire ou modifier ces consignes dans Prompts** ouvre le prompt dans
+**Prompts**, où vous pouvez lire exactement ce qui est envoyé, l’adapter ou le copier. *Ce
+formulaire reste tel que vous l’avez laissé, fichiers compris* : **Retour au nouveau
+traitement**, en haut de Prompts, vous y ramène, et le prompt montre les modifications que vous
+avez enregistrées. Si vous quittez Prompts avec des modifications non enregistrées, Kalamu vous
+le demande d’abord.
+
+Les modèles spécialisés dans la lecture ou la parole (Tesseract, Mistral OCR, Whisper) ne
+prennent pas de prompt : l’étape le dit, et il n’y a rien à choisir.
+
+Quand vous comparez des modèles (*Comparer avec un autre modèle*), ils suivent tous le même
+prompt. **Choisir pour chaque modèle séparément** donne à chacun le sien, et **Choisir une
+seule fois pour tous les modèles** revient à un seul.
+
+**Les langues** du document, à l’étape suivante, aident le modèle pour les noms et les
+orthographes anciennes si vous les connaissez.
+
+## 4. Vérifier l’estimation et lancer
 
 En bas, le **Coût estimé** est calculé à partir du nombre de pages et des prix publiés par le
 fournisseur. C’est une estimation : seule la facture du fournisseur fait foi, et elle en est
@@ -108,7 +130,7 @@ Le traitement apparaît dans la barre latérale, sous *En cours*, et avance page
 pouvez continuer à travailler, lancer un autre traitement ou fermer l’application : ce qui est
 fait est enregistré, et le traitement reprend à votre retour.
 
-## 4. Vérifier le texte face au scan
+## 5. Vérifier le texte face au scan
 
 Une fois terminé, le traitement passe sous *À vérifier*. Ouvrez-le : le scan est à gauche, le
 texte à droite.
@@ -125,7 +147,7 @@ Le chapitre [Vérifier les résultats](review.md) présente la relecture en dét
 moyen le plus rapide de trouver les erreurs : faire lire les mêmes pages par deux modèles et ne
 regarder que les endroits où ils diffèrent.
 
-## 5. Exporter
+## 6. Exporter
 
 Kalamu écrit le texte dans les formats que vous avez cochés sous **Résultats** dans Nouveau
 traitement, à côté de vos originaux ou dans un dossier de votre choix, et les écrit à nouveau
