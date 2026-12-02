@@ -202,10 +202,39 @@ impl Catalog {
                 ("per_page", p.per_page),
                 ("cached_input_per_mtok", p.cached_input_per_mtok),
                 ("cache_write_per_mtok", p.cache_write_per_mtok),
+                ("cache_write_hour_per_mtok", p.cache_write_hour_per_mtok),
+                (
+                    "long_prompt.input_per_mtok",
+                    p.long_prompt.as_ref().map(|l| l.input_per_mtok),
+                ),
+                (
+                    "long_prompt.output_per_mtok",
+                    p.long_prompt.as_ref().map(|l| l.output_per_mtok),
+                ),
+                (
+                    "long_prompt.cached_input_per_mtok",
+                    p.long_prompt.as_ref().and_then(|l| l.cached_input_per_mtok),
+                ),
+                (
+                    "long_prompt.cache_write_per_mtok",
+                    p.long_prompt.as_ref().and_then(|l| l.cache_write_per_mtok),
+                ),
+                (
+                    "long_prompt.cache_write_hour_per_mtok",
+                    p.long_prompt
+                        .as_ref()
+                        .and_then(|l| l.cache_write_hour_per_mtok),
+                ),
             ] {
                 if price.is_some_and(|v| !v.is_finite() || v < 0.0) {
                     problem(format!("{at}: {name} is negative or not a number"));
                 }
+            }
+            if p.long_prompt
+                .as_ref()
+                .is_some_and(|l| l.above_input_tokens == 0)
+            {
+                problem(format!("{at}: long_prompt.above_input_tokens is 0"));
             }
             if p.batch_discount.is_some_and(|d| !(0.0..=1.0).contains(&d)) {
                 problem(format!("{at}: batch_discount is not between 0 and 1"));

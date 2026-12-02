@@ -133,8 +133,8 @@ pub use regions::{
     ShownRegion, TextMapping, TextSpan,
 };
 pub use result::{
-    Charge, CutReason, PageHalf, PieceRef, PieceState, PieceStatus, ProcessOutput, Segment,
-    StoredResult, TextLine, TextRegion, TextWord, Usage, plain_words,
+    Attempt, Charge, CutReason, PageHalf, PieceRef, PieceState, PieceStatus, ProcessOutput,
+    Segment, StoredResult, TextLine, TextRegion, TextWord, Usage, plain_words,
 };
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, SearchIndex};

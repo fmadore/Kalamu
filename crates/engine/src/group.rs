@@ -34,6 +34,15 @@ const PAGE_TOKENS: u32 = 1_500;
 const OUTPUT_SHARE: (u32, u32) = (3, 5);
 /// For a model whose provider documents no output limit.
 const UNKNOWN_OUTPUT: u32 = 16_000;
+/// Room in a request for what surrounds the pages and the instructions (the model, its
+/// settings, the JSON around them), counted against the model's request limit.
+const REQUEST_ROOM: usize = 16 * 1024;
+
+/// What a request carrying a file of `file` bytes and instructions of `prompts` bytes weighs:
+/// the file travels as base64, a third larger, so a 96 MB PDF fills a 128 MB request.
+fn request_bytes(file: usize, prompts: usize) -> usize {
+    file.div_ceil(3) * 4 + prompts + REQUEST_ROOM
+}
 
 /// Pages of one set-up gathered for a call, in order.
 type Gathering = (Setup, Vec<(PieceState, CacheKey)>);
@@ -223,8 +232,13 @@ impl Engine {
             .model(&setup.provider, &setup.model)
             .and_then(|m| m.limits.max_request_mb)
             .map(|mb| mb as usize * 1024 * 1024);
+        let prompts = step.prompt.text.len() + step.prompt.user_prompt.len();
         let input = match prepared {
-            Ok(input) if limit.is_none_or(|limit| input.bytes.len() <= limit) => input,
+            Ok(input)
+                if limit.is_none_or(|limit| request_bytes(input.bytes.len(), prompts) <= limit) =>
+            {
+                input
+            }
             // Too large to send together, or not to be cut: each page alone.
             _ => {
                 return self
@@ -404,4 +418,18 @@ fn worst(outcomes: Vec<Outcome>) -> Outcome {
         };
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_request_weighs_its_file_as_base64() {
+        let mb = 1024 * 1024;
+        assert_eq!(request_bytes(3, 0), 4 + REQUEST_ROOM);
+        // 100 MB of pages are more than a 128 MB request takes; 90 MB fit.
+        assert!(request_bytes(100 * mb, 2_000) > 128 * mb);
+        assert!(request_bytes(90 * mb, 2_000) <= 128 * mb);
+    }
 }

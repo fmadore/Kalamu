@@ -543,6 +543,180 @@ async fn claude_uses_the_current_api_version_and_skips_thinking_blocks() {
     assert_eq!(out.usage.cached_input_tokens, 800);
 }
 
+fn sse(name: &str) -> ResponseTemplate {
+    let body = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("fixtures")
+            .join(name),
+    )
+    .unwrap_or_default();
+    ResponseTemplate::new(200).set_body_raw(body, "text/event-stream")
+}
+
+/// A request sent on its own is streamed, so a long answer is not cut off by a limit on the
+/// whole request; the events are put back together into the message.
+#[tokio::test]
+async fn claude_streams_its_answer_and_it_reads_as_a_whole_one() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/messages"))
+        .and(header("accept", "text/event-stream"))
+        .and(body_partial_json(serde_json::json!({
+            "model": "claude-opus-5-5",
+            "stream": true,
+        })))
+        .respond_with(sse("anthropic_stream.sse"))
+        .mount(&server)
+        .await;
+    let claude = Anthropic::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let out = claude
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::TextExtraction,
+                "claude-opus-5-5",
+                &input,
+                &langs,
+                &opts,
+            ),
+        )
+        .await;
+    let Ok(out) = out else {
+        panic!("{out:?}");
+    };
+    assert_eq!(out.text, "بسم الله الرحمن الرحيم");
+    assert_eq!(out.model_version.as_deref(), Some("claude-opus-5-5"));
+    assert_eq!(out.usage.output_tokens, 31);
+    assert_eq!(out.usage.input_tokens, 2105);
+    assert_eq!(out.usage.cached_input_tokens, 800);
+    assert!(out.usage.attempts.is_empty());
+}
+
+/// Claude Fable declined part-way and Claude Opus 5.5 went on from its text: the answer is
+/// both, provenance names Opus, and each attempt is kept with its model to be priced at its own
+/// prices (the refusal wrote output, so it is billed whatever its category).
+#[tokio::test]
+async fn a_fallback_mid_answer_is_read_whole_and_billed_by_attempt() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/messages"))
+        .and(header("anthropic-beta", "server-side-fallback-2026-07-01"))
+        .and(body_partial_json(
+            serde_json::json!({ "fallbacks": "default", "stream": true }),
+        ))
+        .respond_with(sse("anthropic_stream_fallback.sse"))
+        .mount(&server)
+        .await;
+    let claude = Anthropic::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let mut asked = request(
+        Task::TextExtraction,
+        "claude-fable-5-2",
+        &input,
+        &langs,
+        &opts,
+    );
+    let tuning = Tuning {
+        refusal_fallback: true,
+        ..Tuning::default()
+    };
+    asked.tuning = &tuning;
+    let out = claude.process(&ApiKey::new("k"), asked).await;
+    let Ok(out) = out else {
+        panic!("{out:?}");
+    };
+    assert_eq!(out.text, "Le registre de la paroisse");
+    assert_eq!(out.model_version.as_deref(), Some("claude-opus-5-5"));
+    let models: Vec<&str> = out
+        .usage
+        .attempts
+        .iter()
+        .map(|a| a.model.as_str())
+        .collect();
+    assert_eq!(models, ["claude-fable-5-2", "claude-opus-5-5"]);
+    assert_eq!(out.usage.input_tokens, 4010);
+    assert_eq!(out.usage.output_tokens, 700);
+}
+
+/// A refusal before any output is billed only in the categories Anthropic bills: after a
+/// fallback, a `cyber` refusal's attempt costs nothing and only the answer is kept.
+#[tokio::test]
+async fn a_refusal_before_any_output_is_billed_only_in_billed_categories() {
+    let server = MockServer::start().await;
+    let iterations = |declined_out: u64| {
+        serde_json::json!([
+            { "type": "message", "model": "claude-sonnet-5-5", "input_tokens": 900,
+              "output_tokens": declined_out },
+            { "type": "fallback_message", "model": "claude-sonnet-5", "input_tokens": 900,
+              "output_tokens": 50 },
+        ])
+    };
+    let answered = |category: &str| {
+        serde_json::json!({
+            "type": "message", "model": "claude-sonnet-5",
+            "content": [
+                { "type": "fallback", "from": { "model": "claude-sonnet-5-5" },
+                  "to": { "model": "claude-sonnet-5" },
+                  "trigger": { "type": "refusal", "category": category } },
+                { "type": "text", "text": "Texte" },
+            ],
+            "stop_reason": "end_turn", "stop_details": null,
+            "usage": { "input_tokens": 900, "output_tokens": 50, "iterations": iterations(0) },
+        })
+    };
+    for (model, category) in [("cyber", "cyber"), ("bio", "bio")] {
+        Mock::given(method("POST"))
+            .and(path("/messages"))
+            .and(body_partial_json(serde_json::json!({ "model": model })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(answered(category)))
+            .mount(&server)
+            .await;
+    }
+    Mock::given(method("POST"))
+        .and(path("/messages"))
+        .and(body_partial_json(serde_json::json!({ "model": "general" })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "type": "message", "model": "general", "content": [],
+            "stop_reason": "refusal",
+            "stop_details": { "type": "refusal", "category": "general_harms" },
+            "usage": { "input_tokens": 1500, "output_tokens": 0 }
+        })))
+        .mount(&server)
+        .await;
+    let claude = Anthropic::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let key = ApiKey::new("k");
+    let run = |model| {
+        claude.process(
+            &key,
+            request(Task::TextExtraction, model, &input, &langs, &opts),
+        )
+    };
+    let cyber = run("cyber").await.unwrap_or_default();
+    let models: Vec<&str> = cyber
+        .usage
+        .attempts
+        .iter()
+        .map(|a| a.model.as_str())
+        .collect();
+    assert_eq!(
+        models,
+        ["claude-sonnet-5"],
+        "a cyber refusal before output is free"
+    );
+    assert_eq!(cyber.usage.input_tokens, 900);
+    let bio = run("bio").await.unwrap_or_default();
+    assert_eq!(bio.usage.attempts.len(), 2, "a bio refusal is billed");
+    assert_eq!(bio.usage.input_tokens, 1800);
+    let general = run("general").await;
+    assert!(
+        matches!(&general, Err(ProviderError::Blocked { usage: None, .. })),
+        "{general:?}"
+    );
+}
+
 #[tokio::test]
 async fn claude_refusals_and_credit_errors_are_told_apart() {
     let server = MockServer::start().await;

@@ -84,7 +84,8 @@ async fn claude_sends_a_message_batch_without_fallbacks_and_reads_its_results() 
         .and(body_partial_json(serde_json::json!({ "requests": [
             { "custom_id": "p0", "params": {
                 "model": "claude-opus-5-5",
-                "system": [{ "cache_control": { "type": "ephemeral" } }],
+                // Answered over hours in any order: the cache is kept an hour.
+                "system": [{ "cache_control": { "type": "ephemeral", "ttl": "1h" } }],
             } },
             { "custom_id": "p1" },
         ] })))
@@ -145,6 +146,19 @@ async fn claude_sends_a_message_batch_without_fallbacks_and_reads_its_results() 
     assert!(
         body.pointer("/requests/0/params/fallbacks").is_none(),
         "a batch refuses fallbacks"
+    );
+    assert!(
+        body.pointer("/requests/0/params/stream").is_none(),
+        "a batch's requests are not streamed"
+    );
+    let settings = claude.sent_settings(
+        &requests("claude-opus-5-5", &pages, &langs, &opts)[0].1,
+        true,
+    );
+    assert!(
+        settings
+            .iter()
+            .any(|s| s.name == "system.*.cache_control.ttl")
     );
 
     let ids = ["p0".to_string(), "p1".to_string()];

@@ -139,6 +139,30 @@ pub(crate) async fn send_json_if_found(
         .map_err(|e| ProviderError::Other(format!("invalid JSON: {e}")))
 }
 
+/// Sends a request whose answer is streamed and returns the response once its status says it
+/// succeeded, for the caller to read as it comes ([`next_chunk`]); a failure is read whole and
+/// turned into an error as [`send_text`] turns one.
+pub(crate) async fn send_streamed(request: RequestBuilder) -> Result<Response, ProviderError> {
+    let response = request.send().await.map_err(network)?;
+    let status = response.status();
+    if status.is_success() {
+        return Ok(response);
+    }
+    let retry_after = header_retry_after(&response);
+    let who = answered_by(response.url());
+    let proxied = proxy_headers(&response);
+    let body = response.text().await.map_err(network)?;
+    Err(failed(status, retry_after, &body, who, proxied))
+}
+
+/// The next bytes of a streamed answer, or `None` at its end; a connection lost on the way is
+/// the same error as for a request answered whole.
+pub(crate) async fn next_chunk(
+    response: &mut Response,
+) -> Result<Option<impl AsRef<[u8]> + use<>>, ProviderError> {
+    response.chunk().await.map_err(network)
+}
+
 /// What came back for a request, whatever its status: for a provider that names who answered
 /// itself and reads some failures in its own words (a server of the researcher's own), before
 /// handing the rest to [`status_error`].
