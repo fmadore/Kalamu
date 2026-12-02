@@ -21,7 +21,7 @@ use crate::errors::{AppError, CmdResult, id};
 /// Writes again, away from the command, the provenance of these job sources' results, so that
 /// it names their documents as they now stand. Only files already written are; a failure is
 /// logged, the change it follows kept.
-fn refresh_provenance(state: &AppState, sources: Vec<(JobId, SourceId)>) {
+pub(super) fn refresh_provenance(state: &AppState, sources: Vec<(JobId, SourceId)>) {
     if sources.is_empty() {
         return;
     }

@@ -26,6 +26,7 @@ function rustIds(): string[] {
 		'crates/providers/src/own/discover.rs',
 		'crates/catalog/src/own/problems.rs',
 		'crates/catalog/src/own/draft.rs',
+		'crates/references/src/lib.rs',
 		'src-tauri/src/errors.rs',
 		...readdirSync('src-tauri/src/commands').map((f) => `src-tauri/src/commands/${f}`)
 	].map((p) => readFileSync(p, 'utf8'));
@@ -34,7 +35,7 @@ function rustIds(): string[] {
 		for (const match of source.matchAll(/"([a-z]+\.[a-z_]+)"/g)) {
 			const id = match[1];
 			if (
-				/^(job|media|prompt|provider|output|keys|settings|catalog|file|app|offline|source|project|workflow|search|meaning|unit|profile|dictionary|cited|server|disk|storage)\./.test(
+				/^(job|media|prompt|provider|output|keys|settings|catalog|file|app|offline|source|project|workflow|search|meaning|unit|profile|dictionary|cited|server|disk|storage|references)\./.test(
 					id
 				)
 			) {

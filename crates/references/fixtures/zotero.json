@@ -1,0 +1,92 @@
+[
+	{
+		"id": "http://zotero.org/users/local/kQ8r2LmX/items/AB12CD34",
+		"type": "article-journal",
+		"citation-key": "traore_islam_2019",
+		"container-title": "Journal of Sahelian History",
+		"DOI": "10.5555/jwah.2019.003",
+		"ISSN": "1234-5678",
+		"issue": "3",
+		"language": "en",
+		"page": "45-67",
+		"source": "Zotero",
+		"title": "Islam and the State in colonial Mali",
+		"URL": "https://example.org/articles/islam-state",
+		"volume": "12",
+		"author": [
+			{
+				"family": "Traoré",
+				"given": "Aminata"
+			},
+			{
+				"family": "Diallo",
+				"given": "Ousmane"
+			}
+		],
+		"accessed": {
+			"date-parts": [
+				[
+					"2024",
+					5,
+					2
+				]
+			]
+		},
+		"issued": {
+			"date-parts": [
+				[
+					"2019",
+					3
+				]
+			]
+		}
+	},
+	{
+		"id": "http://zotero.org/users/local/kQ8r2LmX/items/QW12ER34",
+		"type": "document",
+		"archive": "Archives régionales de Ségou",
+		"archive_location": "Carton 14, dossier 3",
+		"title": "Lettre du commandant de cercle",
+		"author": [
+			{
+				"literal": "Cercle de Ségou"
+			}
+		],
+		"issued": {
+			"literal": "printemps 1956"
+		}
+	},
+	{
+		"id": "http://zotero.org/users/local/kQ8r2LmX/items/BROKEN01",
+		"type": "book",
+		"title": "A book whose author is not a list",
+		"author": "Koné, Mariam"
+	},
+	42,
+	{
+		"id": "fontaine_melanges_1998",
+		"type": "chapter",
+		"title": "Un chapitre d’un ouvrage collectif",
+		"container-title": "Mélanges offerts",
+		"publisher": "Presses du Golfe",
+		"publisher-place": "Abidjan",
+		"editor": [
+			{
+				"family": "Fontaine",
+				"given": "Jean",
+				"non-dropping-particle": "de la"
+			}
+		],
+		"issued": {
+			"date-parts": [
+				[
+					1998
+				]
+			]
+		}
+	},
+	{
+		"id": "http://zotero.org/users/local/kQ8r2LmX/items/EMPTY001",
+		"type": "document"
+	}
+]

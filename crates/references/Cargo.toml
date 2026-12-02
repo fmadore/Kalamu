@@ -1,0 +1,18 @@
+[package]
+name = "kalamu-references"
+description = "A bibliography file read (CSL JSON and BibTeX, as Zotero exports them), matched to a project's documents, and the description each reference offers."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+kalamu-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ts-rs.workspace = true
+unicode-normalization.workspace = true
+
+[lints]
+workspace = true
