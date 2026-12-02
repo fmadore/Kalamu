@@ -13,6 +13,7 @@ mod forgotten;
 mod full;
 mod meaning;
 mod passages;
+mod preparations;
 mod progress;
 mod project_file;
 mod projects;
@@ -48,6 +49,7 @@ fn job() -> Job {
             title: None,
             derived_from: None,
             pages: Vec::new(),
+            prepared: Vec::new(),
         }],
         setups: vec![Setup {
             id: SetupId::new(),
@@ -762,10 +764,7 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
     let path = dir.path().join("jobs.sqlite");
     let job = job();
     // The migrations before the one that added the table; those after it are undone too.
-    let previous = migrations::MIGRATIONS
-        .iter()
-        .position(|m| *m == batches::LEFTOVERS)
-        .ok_or(StoreError::NotFound)? as i64;
+    let previous = migrations::before(batches::LEFTOVERS) as i64;
     let batch = ended_batch(&job, "b1", None);
     {
         let store = SqliteStore::open(&path)?;

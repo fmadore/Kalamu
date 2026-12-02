@@ -11,8 +11,8 @@ use super::*;
 
 /// Reads page images only, and answers with which image it was sent: the first characters of
 /// its bytes' hash, so a test can tell which file each page of the document was.
-struct Eye {
-    calls: AtomicUsize,
+pub(super) struct Eye {
+    pub(super) calls: AtomicUsize,
     /// Pages stopped part-way the first time they are sent, as a pause would.
     stop_once: Mutex<Vec<u32>>,
 }
@@ -56,14 +56,14 @@ impl Provider for Eye {
     }
 }
 
-struct Pages {
-    engine: Arc<Engine>,
-    eye: Arc<Eye>,
-    store: Arc<SqliteStore>,
-    dir: tempfile::TempDir,
+pub(super) struct Pages {
+    pub(super) engine: Arc<Engine>,
+    pub(super) eye: Arc<Eye>,
+    pub(super) store: Arc<SqliteStore>,
+    pub(super) dir: tempfile::TempDir,
 }
 
-fn pages() -> Pages {
+pub(super) fn pages() -> Pages {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let eye = Arc::new(Eye {
         calls: AtomicUsize::new(0),
@@ -102,7 +102,7 @@ fn png(width: u32) -> Vec<u8> {
 
 impl Pages {
     /// Image files in the folder, inspected as New job does, in the order given.
-    fn images(&self, names: &[&str]) -> Vec<SourceFile> {
+    pub(super) fn images(&self, names: &[&str]) -> Vec<SourceFile> {
         names
             .iter()
             .enumerate()
@@ -114,7 +114,7 @@ impl Pages {
             .collect()
     }
 
-    fn job(&self, document: SourceFile) -> Job {
+    pub(super) fn job(&self, document: SourceFile) -> Job {
         self.engine
             .create_job(NewJob {
                 name: "Letters".into(),
@@ -137,7 +137,7 @@ impl Pages {
             .unwrap_or_else(|e| panic!("create job: {e}"))
     }
 
-    async fn run(&self, id: JobId) -> JobStatus {
+    pub(super) async fn run(&self, id: JobId) -> JobStatus {
         let mut events = self.engine.subscribe();
         self.engine
             .start(id)
@@ -153,7 +153,7 @@ impl Pages {
         }
     }
 
-    fn read(&self, name: &str) -> String {
+    pub(super) fn read(&self, name: &str) -> String {
         std::fs::read_to_string(self.dir.path().join(name)).unwrap_or_default()
     }
 }

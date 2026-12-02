@@ -2153,6 +2153,35 @@ export const fr: Messages = {
 				? '1 page ajoutée depuis la bibliothèque'
 				: `${n} pages ajoutées depuis la bibliothèque`
 	},
+	/** New job's *Turn or crop…* (#53): a page of a photograph turned, cut to the part kept, its
+	 * fold between two pages moved; kept for the photograph, which is never changed. */
+	prepare: {
+		open: 'Tourner ou recadrer…',
+		openHint:
+			'Tourner une page, couper ses bords ou déplacer la pliure entre deux pages. Votre photo elle-même n’est jamais modifiée.',
+		title: (name: string) => `Tourner ou recadrer ${name}`,
+		pageOf: (page: number, pages: number) => `Page ${page} sur ${pages}`,
+		previous: 'Page précédente',
+		next: 'Page suivante',
+		turnLeft: 'Tourner à gauche',
+		turnRight: 'Tourner à droite',
+		crop: 'Couper les bords',
+		cropBox: 'Partie gardée',
+		cropHint: (shift: string) =>
+			`Faites glisser le cadre ou ses coins. Une fois le cadre choisi, les flèches le déplacent, et ${shift} avec les flèches change sa taille.`,
+		twoPages: 'Deux pages côte à côte',
+		fold: 'Où les deux pages se rejoignent',
+		foldValue: (percent: number) => `à ${percent} % du bord gauche`,
+		photographed: 'Comme sur la photo',
+		photographedHint: 'Remettre cette page comme sur la photo',
+		keep: 'Garder',
+		what: 'Ce qui sera lu est dessiné sur la photo : la partie gardée et la pliure entre deux pages. Ce qui est coupé reste visible ici, en grisé.',
+		kept: 'Gardé pour cette photo : les prochains traitements la liront de la même façon, et seules les pages modifiées seront relues.',
+		picture: (name: string) => `${name}, telle que photographiée`,
+		prepared: (n: number) =>
+			n === 1 ? '1 page tournée ou recadrée' : `${n} pages tournées ou recadrées`,
+		saved: (name: string) => `Modifications gardées pour ${name}`
+	},
 	/** Références tirées d’un fichier exporté de Zotero (#217), qui remplissent les descriptions. */
 	references: {
 		open: 'Remplir les descriptions depuis Zotero',
@@ -4126,6 +4155,8 @@ export const fr: Messages = {
 			'La zone est en dehors de la page. Tracez-la de nouveau sur la partie à lire.',
 		'media.region_too_small': 'La zone est trop petite pour être lue. Tracez un cadre plus grand.',
 		'media.region_no_page': 'Seule une page d’un PDF ou une image peut être relue par zone.',
+		'media.preparation_invalid':
+			'Cette page ne peut pas être tournée ou recadrée ainsi. Gardez au moins un dixième de la page dans chaque sens, et la pliure loin des bords.',
 		'media.region_no_images':
 			'Ce modèle ne lit pas les images, et une zone est envoyée comme image. Choisissez un modèle qui lit les pages.',
 		'job.database': 'La base de données des traitements n’a pas pu être lue ou écrite.',

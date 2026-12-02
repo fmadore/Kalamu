@@ -1710,6 +1710,35 @@ export const en = {
 		added: (n: number) =>
 			n === 1 ? '1 page added from the library' : `${n} pages added from the library`
 	},
+	/** New job's *Turn or crop…* (#53): a page of a photograph turned, cut to the part kept, its
+	 * fold between two pages moved; kept for the photograph, which is never changed. */
+	prepare: {
+		open: 'Turn or crop…',
+		openHint:
+			'Turn a page, cut off its edges or move the fold between two pages. Your photo itself is never changed.',
+		title: (name: string) => `Turn or crop ${name}`,
+		pageOf: (page: number, pages: number) => `Page ${page} of ${pages}`,
+		previous: 'Previous page',
+		next: 'Next page',
+		turnLeft: 'Turn left',
+		turnRight: 'Turn right',
+		crop: 'Crop the edges',
+		cropBox: 'Part kept',
+		cropHint: (shift: string) =>
+			`Drag the box or its corners. With the box selected, the arrow keys move it, and ${shift} and the arrow keys change its size.`,
+		twoPages: 'Two pages side by side',
+		fold: 'Where the two pages meet',
+		foldValue: (percent: number) => `${percent}% from the left`,
+		photographed: 'As photographed',
+		photographedHint: 'Put this page back as it was photographed',
+		keep: 'Keep',
+		what: 'What will be read is drawn on the photo: the part kept and the fold between two pages. What is cut off stays visible here, greyed out.',
+		kept: 'Kept for this photo: later jobs read it the same way, and only the pages you changed are read again.',
+		picture: (name: string) => `${name}, as photographed`,
+		prepared: (n: number) =>
+			n === 1 ? '1 page turned or cropped' : `${n} pages turned or cropped`,
+		saved: (name: string) => `Changes kept for ${name}`
+	},
 	/** References from a bibliography file exported from Zotero (#217), filling descriptions. */
 	references: {
 		open: 'Fill descriptions from Zotero',
@@ -3733,6 +3762,8 @@ export const en = {
 			'The region lies outside the page. Draw it again over the part to read.',
 		'media.region_too_small': 'The region is too small to read. Draw a larger box.',
 		'media.region_no_page': 'Only a page of a PDF or an image can be read again by region.',
+		'media.preparation_invalid':
+			'This page cannot be turned or cropped that way. Keep at least a tenth of the page each way, and the fold away from the edges.',
 		'media.region_no_images':
 			'This model does not read pictures, and a region is sent as one. Choose a model that reads pages.',
 		'job.database': 'The job database could not be read or written.',

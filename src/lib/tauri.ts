@@ -78,6 +78,9 @@ import type { NewJob } from './bindings/NewJob.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import type { PagePreview } from './bindings/PagePreview.js';
 import type { PhotoChecks } from './bindings/PhotoChecks.js';
+import type { PhotoToPrepare } from './bindings/PhotoToPrepare.js';
+import type { Preparation } from './bindings/Preparation.js';
+import type { PreparedPage } from './bindings/PreparedPage.js';
 import type { PageRegions } from './bindings/PageRegions.js';
 import type { PageHalf } from './bindings/PageHalf.js';
 import type { DrawnRegion } from './bindings/DrawnRegion.js';
@@ -277,6 +280,14 @@ export const api = {
 	 * `stopPhotoChecks` stopped it. */
 	checkPhotos: (sources: SourceFile[]) => invoke<PhotoChecks | null>('check_photos', { sources }),
 	stopPhotoChecks: () => invoke<void>('stop_photo_checks'),
+	/** Page `page` of an image or a document of images as photographed, with the preparation
+	 * kept for it (#53). Local only. */
+	pageToPrepare: (source: SourceFile, page: number) =>
+		invoke<PhotoToPrepare>('page_to_prepare', { source, page }),
+	/** Keeps a page's preparation for the next job (as photographed forgets it); the source's
+	 * preparations as now kept. The photograph is never changed. */
+	savePreparation: (source: SourceFile, page: number, preparation: Preparation) =>
+		invoke<PreparedPage[]>('save_preparation', { source, page, preparation }),
 	/** A IIIF manifest or collection read from a library's address, its labels in `language`. */
 	readLibraryAddress: (address: string, language: string) =>
 		invoke<LibraryRead>('read_library_address', { address, language }),

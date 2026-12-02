@@ -229,7 +229,7 @@ pub struct ResearcherRegion {
     pub id: String,
     /// The half of a split spread its box is in fractions of, as `ExportPart::piece`'s half
     /// for the parts of a page; an exporter puts it on the whole page with
-    /// [`crate::TextRegion::onto_whole_page`].
+    /// [`crate::TextRegion::onto_photograph`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub half: Option<crate::PageHalf>,
     /// Its box and what the researcher wrote there, possibly nothing; no lines.

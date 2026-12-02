@@ -180,13 +180,20 @@ impl Engine {
                 // A page of a document of images is keyed by its own file, never by where it
                 // stands, so a page moved is not read again.
                 let (content, at) = source.cache_identity(piece);
+                // A page prepared before it is read (#53) is another piece than as
+                // photographed: its preparation enters its key, and only its key.
+                let prepared = source.preparation_fix(piece).map(|fix| {
+                    let mut fixes = fixes.clone();
+                    fixes.push(fix);
+                    fixes
+                });
                 let key = CacheKey::compute(
                     job.task,
                     content,
                     &at,
                     setup,
                     &job.settings.languages,
-                    &fixes,
+                    prepared.as_deref().unwrap_or(&fixes),
                 );
                 let state = match existing.get(&(setup.id, source.id, index)) {
                     Some(s)

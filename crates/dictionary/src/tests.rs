@@ -55,6 +55,7 @@ fn source(name: &str) -> SourceFile {
         title: None,
         derived_from: None,
         pages: Vec::new(),
+        prepared: Vec::new(),
     }
 }
 

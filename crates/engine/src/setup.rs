@@ -53,8 +53,11 @@ impl Engine {
         self.check_kept_new(&new, project)?;
         // A document of pages as the researcher ordered it: its hash, count and place follow
         // from its pages, worked out here rather than trusted from the interface.
+        // And each photograph's pages read as their preparations kept now say (#53), frozen
+        // into the job whatever the interface sent.
         for source in &mut new.sources {
             source.settle_pages();
+            self.attach_preparations(source)?;
         }
         let catalog = self.current_catalog();
         self.check_new(&catalog, &new)?;

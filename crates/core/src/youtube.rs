@@ -78,6 +78,7 @@ impl SourceFile {
             title: None,
             derived_from: None,
             pages: Vec::new(),
+            prepared: Vec::new(),
         })
     }
 

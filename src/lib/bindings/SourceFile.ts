@@ -2,6 +2,7 @@
 import type { DerivedFrom } from "./DerivedFrom";
 import type { InputKind } from "./InputKind";
 import type { PageFile } from "./PageFile";
+import type { PreparedPage } from "./PreparedPage";
 import type { SourceId } from "./SourceId";
 
 /**
@@ -59,4 +60,10 @@ derived_from?: DerivedFrom,
  * (#52); empty for every other source. `path` then names the document in its first
  * page's folder and `sha256` is [`crate::ordered::manifest_sha256`].
  */
-pages?: Array<PageFile>, };
+pages?: Array<PageFile>, 
+/**
+ * The preparations of its pages that differ from the photograph (#53): each by its page's
+ * file and frame, as the job database kept them when the job was made, which freezes them
+ * for the job. Empty for every source but an image or a document of images.
+ */
+prepared?: Array<PreparedPage>, };

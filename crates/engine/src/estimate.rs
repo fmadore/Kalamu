@@ -117,7 +117,17 @@ fn read_of(task: Task, sources: &[SourceFile], sample_pages: Option<u32>) -> Rea
     for s in sources {
         let n = match s.kind {
             InputKind::Text => (s.size_bytes / TEXT_PAGE_CHARS).max(1) as u32,
-            _ => s.page_count.unwrap_or(1) * if s.split_spreads { 2 } else { 1 },
+            // Spreads split: every page counted twice, as before. Otherwise each page whose
+            // preparation has a fold of its own (#53) is two.
+            _ if s.split_spreads => s.page_count.unwrap_or(1) * 2,
+            _ => {
+                let folded = s
+                    .prepared
+                    .iter()
+                    .filter(|p| p.preparation.fold.is_some())
+                    .count() as u32;
+                s.page_count.unwrap_or(1) + folded
+            }
         };
         let n = sample_pages.map_or(n, |cap| n.min(cap));
         read.pages += n;
@@ -451,5 +461,34 @@ impl Engine {
             total_economy_usd: total(true),
             rows,
         }
+    }
+}
+
+#[cfg(test)]
+mod prepared_tests {
+    use kalamu_core::{Preparation, PreparedPage, Task};
+
+    use super::read_of;
+
+    /// A page split at a fold of its own (#53) is priced as two pages.
+    #[test]
+    fn a_page_split_by_its_preparation_is_two_pages() {
+        let mut photos = kalamu_core::SourceFile::image_document("Box", Vec::new());
+        photos.page_count = Some(3);
+        let pages = |s: &kalamu_core::SourceFile| {
+            read_of(Task::TextExtraction, std::slice::from_ref(s), None).pages
+        };
+        assert_eq!(pages(&photos), 3);
+        photos.prepared = vec![PreparedPage {
+            sha256: "aa".into(),
+            frame: 1,
+            preparation: Preparation {
+                fold: Some(4_500),
+                ..Preparation::default()
+            },
+        }];
+        assert_eq!(pages(&photos), 4);
+        photos.split_spreads = true;
+        assert_eq!(pages(&photos), 6);
     }
 }
