@@ -81,7 +81,10 @@ pub use kalamu_core::{AgreementMeasure, FieldAgreement, JobAgreement, PairAgreem
 pub use kalamu_core::{FileProgress, JobProgress};
 pub use library::LibraryPage;
 pub use listen::{LISTENING_CACHE_BYTES, PieceAudio};
-pub use meaning::{Meaning, MeaningError, MeaningProgress, MeaningStatus, Ready};
+pub use meaning::{
+    AnswerAsk, AnswerEstimate, AnswerPassage, AnswerQuote, AnswerSentence, Meaning, MeaningError,
+    MeaningProgress, MeaningStatus, ProjectAnswer, Ready,
+};
 pub use rest::RestEstimate;
 pub use review::{ListedAdded, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};

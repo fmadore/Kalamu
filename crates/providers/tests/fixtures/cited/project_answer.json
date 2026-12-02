@@ -1,0 +1,16 @@
+{
+  "answered": "yes",
+  "sentences": [
+    {
+      "sentence": "L’association des étudiants a demandé une salle de prière au recteur.",
+      "quotes": [
+        { "turn": 1, "words": "L’association des étudiants a demandé au recteur une salle de prière." },
+        { "turn": 2, "words": "طلبت الجمعية قاعة للصلاة" }
+      ]
+    },
+    {
+      "sentence": "Elle invoquait le manque de place à la mosquée du quartier.",
+      "quotes": [{ "turn": 1, "words": "la mosquée du quartier est trop petite" }]
+    }
+  ]
+}

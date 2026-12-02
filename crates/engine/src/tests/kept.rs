@@ -564,6 +564,53 @@ async fn a_server_on_this_computer_reads_a_kept_project_and_provenance_says_it_i
 }
 
 #[tokio::test]
+async fn an_answer_from_a_kept_project_s_passages_is_refused_a_model_off_this_computer() {
+    use crate::meaning::answer::tests::{Answerer, asking, catalog};
+    use crate::meaning::tests::{ask, fixture_with};
+
+    let cloud = Answerer::new("answers", Reach::Cloud);
+    let here = Answerer::new("nearby", Reach::ThisComputer);
+    let providers: Vec<Arc<dyn kalamu_core::Provider>> = vec![cloud.clone(), here.clone()];
+    let f = fixture_with(3, providers, catalog(&["answers", "nearby"]));
+    let projects = Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    f.choose("cloud");
+    f.meaning
+        .consent(f.project)
+        .unwrap_or_else(|e| panic!("{e}"));
+    f.prepare().await.unwrap_or_else(|e| panic!("{e}"));
+    f.meaning
+        .search(f.project, ask("mosque"))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    // Kept once the passages were found: the answer's model is asked again.
+    projects
+        .set_kept_here(f.project, true)
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let refused = f
+        .meaning
+        .answer(f.project, asking("mosque", "answers"))
+        .await
+        .err()
+        .unwrap_or_else(|| panic!("a cloud model answered a kept project"));
+    assert_eq!(refused.code(), "project.kept_here");
+    assert!(refused.to_string().contains("Presse"), "{refused}");
+    assert_eq!(cloud.calls(), 0);
+
+    // A model on this computer answers it.
+    let answer = f
+        .meaning
+        .answer(f.project, asking("mosque", "nearby"))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(!answer.answered);
+    assert_eq!(here.calls(), 1);
+}
+
+#[tokio::test]
 async fn a_server_elsewhere_on_the_network_is_refused_for_a_kept_project() {
     let s = with_server(Reach::Network, "http://192.168.1.20:11434");
     let said = refused(s.engine.create_job(on_the_server(vec![s.scan.clone()])));

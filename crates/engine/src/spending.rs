@@ -231,8 +231,48 @@ impl Engine {
         self.store.add_spending(&line)
     }
 
+    /// Writes a paid call made for a project by name, with no job (an answer written from its
+    /// passages), to the ledger, as [`Engine::record_spending`] writes a job's.
+    pub(crate) fn record_project_spending(
+        &self,
+        kind: SpendingKind,
+        project: kalamu_core::ProjectId,
+        provider: &ProviderId,
+        model: &str,
+        usage: &Usage,
+        cost_usd: Option<f64>,
+    ) -> Result<(), StoreError> {
+        let cost_usd = if self.inside_kalamu(provider) {
+            None
+        } else {
+            cost_usd
+        };
+        let line = SpendingLine {
+            at: Timestamp::now(),
+            kind,
+            provider: provider.clone(),
+            model: model.to_string(),
+            job: None,
+            source: None,
+            project: Some(project),
+            usage: usage.clone(),
+            cost_usd,
+        };
+        if !line.counts() {
+            return Ok(());
+        }
+        self.store.add_spending(&line)
+    }
+
+    /// Whether this month's spending has reached the monthly ceiling, so that no paid call is
+    /// sent outside a job either.
+    pub(crate) fn month_ceiling_reached(&self) -> bool {
+        self.month_hold(self.spending_rules().month_ceiling_usd)
+            .is_some()
+    }
+
     /// Whether `provider` is an engine inside Kalamu, as the catalogue says.
-    fn inside_kalamu(&self, provider: &ProviderId) -> bool {
+    pub(crate) fn inside_kalamu(&self, provider: &ProviderId) -> bool {
         self.current_catalog()
             .providers
             .iter()

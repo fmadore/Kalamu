@@ -50,20 +50,29 @@ const LIMITS: EmbedLimits = EmbedLimits {
     chars: 2000,
 };
 
-struct Fixture {
-    meaning: Arc<Meaning>,
-    cloud: Arc<FakeEmbedder>,
+pub(crate) struct Fixture {
+    pub(crate) meaning: Arc<Meaning>,
+    pub(crate) cloud: Arc<FakeEmbedder>,
     local: Arc<FakeEmbedder>,
-    store: Arc<SqliteStore>,
-    project: ProjectId,
+    pub(crate) store: Arc<SqliteStore>,
+    pub(crate) project: ProjectId,
 }
 
-fn fixture(pages: usize) -> Fixture {
+pub(crate) fn fixture(pages: usize) -> Fixture {
+    fixture_with(pages, Vec::new(), kalamu_catalog::Catalog::bundled())
+}
+
+/// [`fixture`], with providers that answer questions and the catalogue that lists them.
+pub(crate) fn fixture_with(
+    pages: usize,
+    providers: Vec<Arc<dyn kalamu_core::Provider>>,
+    catalog: kalamu_catalog::Catalog,
+) -> Fixture {
     let store = Arc::new(SqliteStore::in_memory().unwrap());
     let engine = Engine::new(
         store.clone(),
-        Vec::new(),
-        kalamu_catalog::Catalog::bundled(),
+        providers,
+        catalog,
         PromptLibrary::in_memory(),
         Arc::new(Keys),
         EngineConfig {
@@ -226,7 +235,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
     project.id
 }
 
-fn ask(query: &str) -> MeaningRequest {
+pub(crate) fn ask(query: &str) -> MeaningRequest {
     MeaningRequest {
         query: query.into(),
         collection: None,
@@ -238,7 +247,7 @@ fn ask(query: &str) -> MeaningRequest {
 }
 
 impl Fixture {
-    fn choose(&self, provider: &str) {
+    pub(crate) fn choose(&self, provider: &str) {
         self.meaning
             .choose(
                 self.project,
@@ -248,7 +257,7 @@ impl Fixture {
             .unwrap();
     }
 
-    async fn prepare(&self) -> Result<EmbeddingRun, MeaningError> {
+    pub(crate) async fn prepare(&self) -> Result<EmbeddingRun, MeaningError> {
         let ready = self.meaning.check(self.project)?;
         self.meaning.clone().run(ready).await
     }
