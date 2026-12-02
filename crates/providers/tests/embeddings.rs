@@ -140,8 +140,8 @@ async fn gemini_asks_for_a_shorter_length_and_brings_it_to_length_one() {
     Mock::given(method("POST"))
         .and(path("/models/gemini-embedding-2:batchEmbedContents"))
         .and(body_partial_json(json!({ "requests": [
-            { "outputDimensionality": 4 },
-            { "outputDimensionality": 4 }
+            { "embedContentConfig": { "outputDimensionality": 4 } },
+            { "embedContentConfig": { "outputDimensionality": 4 } }
         ]})))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "embeddings": [

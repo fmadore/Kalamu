@@ -4,8 +4,16 @@
 //! Gemini Embedding 2 takes no task type: what a text is embedded as goes in front of the text
 //! itself, as Google's guide words it (`task: search result | query: …` for what the researcher
 //! looks for, `title: none | text: …` for a passage kept in the index). A shorter length is
-//! asked with `outputDimensionality`, from 128 to 3,072; Google brings shortened vectors to
-//! length 1, and Kalamu does so again whatever comes back.
+//! asked with `embedContentConfig.outputDimensionality`, from 128 to 3,072 (the request's own
+//! `outputDimensionality` is deprecated in v1beta's discovery document); Google brings shortened
+//! vectors to length 1, and Kalamu does so again whatever comes back.
+//!
+//! A passage goes with `title: none`, though Google's format takes the document's title there:
+//! the title would leave the computer, which the privacy policy says the search by meaning never
+//! sends, and a vector would then depend on a title a rename changes while the chunk's key (its
+//! text and how it is cut) does not, so vectors made with and without titles would mix in one
+//! index (decision 2026-12-02, Gemini after the audit). An embedding request takes no `store`
+//! field, and Google does not log embedding calls.
 
 use async_trait::async_trait;
 use kalamu_core::{
@@ -43,7 +51,7 @@ fn body(request: &EmbedRequest<'_>) -> Value {
                 "content": { "parts": [{ "text": prefixed(request.role, text) }] },
             });
             if let Some(dimensions) = request.dimensions {
-                one["outputDimensionality"] = json!(dimensions);
+                one["embedContentConfig"] = json!({ "outputDimensionality": dimensions });
             }
             one
         })

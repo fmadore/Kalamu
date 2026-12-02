@@ -88,9 +88,13 @@ export function modelsWithoutTimes(models: (ModelInfo | undefined)[]): string[] 
 	return names(models.filter((m) => m?.language_hints === 'one_without_timestamps'));
 }
 
-/** The chosen models that cannot be told a language, for want of a two-letter code. */
+/**
+ * The chosen models that cannot be told a language, for want of a two-letter code or another
+ * the catalogue says their API takes.
+ */
 export function modelsNeedingTwoLetters(code: string, models: (ModelInfo | undefined)[]): string[] {
-	return code.length === 2 ? [] : names(models.filter((m) => m?.two_letter_codes));
+	if (code.length === 2) return [];
+	return names(models.filter((m) => m?.two_letter_codes && !m.language_codes?.includes(code)));
 }
 
 function names(models: (ModelInfo | undefined)[]): string[] {

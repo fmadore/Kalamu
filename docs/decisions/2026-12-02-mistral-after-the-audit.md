@@ -63,8 +63,8 @@ not done says why.
    reads `request.options.vocabulary_terms()` and the catalogue's `vocabulary` flag offers
    the field. The context bias shares Voxtral's window with the audio and a request over it
    fails whole, so at most 6,000 characters of terms are sent (about 2,000 tokens), in the
-   researcher's order. The hint under the field now says, for a model other than Whisper,
-   that the names are sent to the provider with each part of the recording.
+   researcher's order. The one hint under the field names every model the names reach:
+   Whisper's prompt, GPT Transcribe's keywords, and Voxtral's context.
 6. **`prompt_cache_key`.** Mistral's prompt caching guide recommends one stable key for
    requests that share a beginning. Every chat request (at once and in batches) now carries
    `kalamu-` and 32 hexadecimal characters of the SHA-256 of the model, the system prompt and

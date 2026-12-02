@@ -29,11 +29,13 @@ returns the text with speakers and timestamps. In the cloud, or offline with Whi
 skips silence and music. In the review, the player follows the text: choose a line to hear it.
 Speakers can be given their real names once, for the whole recording.
 
-With Whisper and with Mistral's Voxtral, New job takes the people, places and terms to spell
-your way under **Names and words to spell**, one a line; **Add the names in this project’s
-dictionary** fills it from a project. Whisper reads them on your computer. Voxtral receives
-them at Mistral with each part of the recording (the first 6,000 characters or so), priced as
-before by the minute of recording. Left to detect the language, Voxtral now says which one it
+With Whisper, OpenAI's GPT Transcribe or Mistral's Voxtral, New job offers **Names and words to
+spell**: people, places and terms as you write them, one a line, or **Add the names in this
+project’s dictionary**. Whisper reads them on your computer; GPT Transcribe receives them with
+each part of the recording, on OpenAI's servers, as words to listen for, and Voxtral on
+Mistral's (the first 6,000 characters or so). They are hints: the model writes a name only
+when it hears it. GPT Transcribe is sent no prompt (a plain transcript needs none); both are
+billed by the minute of recording. Left to detect the language, Voxtral now says which one it
 heard.
 
 **Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.

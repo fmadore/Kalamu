@@ -254,6 +254,7 @@ impl OwnModel {
             detects_language: true,
             language_hints: Default::default(),
             two_letter_codes: false,
+            language_codes: Vec::new(),
             layout: false,
             vocabulary: false,
             translates: false,
@@ -275,6 +276,8 @@ impl OwnModel {
             },
             reasoning: None,
             page_thinking: None,
+            image_detail: None,
+            image_page_tokens: None,
             translations: Default::default(),
         })
     }

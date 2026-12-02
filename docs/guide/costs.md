@@ -26,6 +26,10 @@ used, Settings says so under the list's date, and Kalamu keeps the list it has.
 A [server of your own](other-servers.md) costs nothing unless its owner charges: its jobs read
 *not priced* unless you gave its models a price in Settings.
 
+A photograph or a scan given as an image costs more on some models than a PDF's page: GPT-6
+Astra reads pictures at their full size, as OpenAI advises for reading text, which costs about
+four times what OpenAI's other models charge for the same picture.
+
 A rule of thumb: try the smallest model first on a few typical pages. Many collections of
 clean print do not need more.
 
@@ -117,6 +121,12 @@ improve its models) is set by that provider's terms for API use, which are gener
 than for its consumer chat app, and by any agreement your institution has. If your sources are
 sensitive (interviews with living people, restricted archives), read those terms, ask your
 institution, and consider working offline.
+
+Google can keep a log of each request in your Google Cloud project, requests and answers, for
+up to 55 days, and does so by default in projects created from 26 October 2026. Kalamu asks it
+not to, in every request it sends to Gemini, which takes precedence over the project's setting.
+Once a batch sent in the cheaper mode has been collected, cancelled or has failed, Kalamu also
+deletes it at Google, with the files it left there.
 
 The [privacy policy](../privacy.md) says in full what Kalamu sends, to whom, and what it keeps.
 

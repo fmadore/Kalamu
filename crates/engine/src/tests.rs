@@ -2200,6 +2200,7 @@ async fn a_set_up_s_reasoning_level_is_settled_and_sent_with_the_model_s_output_
             refusal_fallback: true,
             speakers: false,
             no_prompt: false,
+            ..Default::default()
         })
     );
 

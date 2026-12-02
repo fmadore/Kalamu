@@ -2,15 +2,27 @@
 //! one batch at half price within 24 hours. Answers come back in an output file and failures in
 //! an error file, both keyed by `custom_id` and in any order.
 //!
-//! The three files stay in the account's storage (30 days by default, for `purpose=batch`)
-//! until deleted: once a batch has settled, [`OpenAi::files_of`] names them from the batch and
-//! each is deleted with `DELETE /v1/files/{file_id}`.
+//! The three files stay in the account's storage until deleted: once a batch has settled,
+//! [`OpenAi::files_of`] names them from the batch and each is deleted with
+//! `DELETE /v1/files/{file_id}`. Should that never happen (the app uninstalled, the key
+//! removed), each is set to expire anyway: the requests uploaded after [`INPUT_EXPIRES`], the
+//! answers and errors after [`OUTPUT_EXPIRES`], each counted from the file's creation.
 
 use kalamu_core::{ApiKey, BatchContext, BatchProgress, ProcessRequest, ProviderError};
 use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
 use super::OpenAi;
+
+/// How long the uploaded requests are kept at most: seven days. A batch is read within 24
+/// hours of its creation, which follows the upload at once, and nothing reads the file after
+/// it ends; the rest is room for a batch OpenAI is slow to start. Shorter than the 30 days
+/// OpenAI keeps a batch file by default, as it holds the pages sent.
+const INPUT_EXPIRES: u32 = 7 * 24 * 3600;
+/// How long the answers and errors are kept at most: 30 days, the most OpenAI allows. A batch
+/// paid for is collected when Kalamu next runs, which may be weeks after it ended (a researcher
+/// away, the computer off), and an answer that expired first is lost though billed.
+const OUTPUT_EXPIRES: u32 = 30 * 24 * 3600;
 use crate::batch::{self, Answer, Body};
 use crate::http::{send_json, upload_timeout};
 
@@ -41,7 +53,13 @@ impl OpenAi {
                 .post(format!("{}/files", self.base_url))
                 .bearer_auth(key.expose())
                 .timeout(timeout)
-                .multipart(Form::new().text("purpose", "batch").part("file", file)),
+                .multipart(
+                    Form::new()
+                        .text("purpose", "batch")
+                        .text("expires_after[anchor]", "created_at")
+                        .text("expires_after[seconds]", INPUT_EXPIRES.to_string())
+                        .part("file", file),
+                ),
         )
         .await?;
         let file_id = uploaded
@@ -67,6 +85,11 @@ impl OpenAi {
                     "input_file_id": file_id,
                     "endpoint": "/v1/responses",
                     "completion_window": "24h",
+                    // Counted from the output file's creation, not the batch's.
+                    "output_expires_after": {
+                        "anchor": "created_at",
+                        "seconds": OUTPUT_EXPIRES,
+                    },
                 })),
         )
         .await?;

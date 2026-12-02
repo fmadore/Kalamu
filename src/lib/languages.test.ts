@@ -52,6 +52,10 @@ describe('languages offered in New job', () => {
 			model('gpt-transcribe')?.name,
 			model('voxtral-mini-transcribe-3-0')?.name
 		]);
+		// A longer code the catalogue lists is passed on; Voxtral lists none.
+		expect(modelsNeedingTwoLetters('yue', chosen)).toEqual([
+			model('voxtral-mini-transcribe-3-0')?.name
+		]);
 		expect(modelsTakingOne(3, [model('gemini-3.5-transcribe')])).toEqual([]);
 	});
 

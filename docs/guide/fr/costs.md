@@ -26,6 +26,11 @@ plus récente sur son dépôt (**Vérifier au démarrage** dans **Paramètres**,
 vérifie avant de s’en servir : si elle contient des erreurs, elle n’est pas utilisée, **Paramètres**
 l’indique sous la date de la liste, et Kalamu garde celle qu’il a.
 
+Une photographie ou un scan donné en image coûte plus cher sur certains modèles qu’une page de
+PDF : GPT-6 Astra lit les images à leur pleine taille, comme OpenAI le conseille pour lire du
+texte, ce qui coûte environ quatre fois ce que les autres modèles d’OpenAI facturent pour la même
+image.
+
 Un [serveur à vous](other-servers.md) ne coûte rien, sauf si la personne qui le gère facture :
 ses traitements se lisent « sans prix », à moins que vous n’ayez donné un prix à ses modèles dans
 les Paramètres.
@@ -137,6 +142,12 @@ plus strictes que celles de son application de discussion grand public, et de l�
 éventuel passé avec votre établissement. Si vos sources sont sensibles (entretiens avec des
 personnes vivantes, archives à accès restreint), lisez ces conditions, renseignez-vous auprès de
 votre établissement, et pensez à travailler hors ligne.
+
+Google peut garder un journal de chaque requête dans votre projet Google Cloud, requêtes et
+réponses, jusqu’à 55 jours, et le fait par défaut dans les projets créés depuis le 26 octobre
+2026. Kalamu lui demande de ne pas le faire, dans chaque requête qu’il envoie à Gemini, ce qui
+l’emporte sur le réglage du projet. Une fois qu’un lot envoyé en mode moins cher a été récupéré,
+annulé ou a échoué, Kalamu le supprime aussi chez Google, avec les fichiers qu’il y a laissés.
 
 La [politique de confidentialité](../../privacy.md) (en anglais) dit en détail ce que Kalamu
 envoie, à qui, et ce qu’il garde.

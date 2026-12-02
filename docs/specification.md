@@ -379,9 +379,10 @@ once, not in a batch, since a batch's answers are not checked line by line.
   New job says when a model's API takes fewer than were chosen: Whisper, Voxtral and OpenAI's
   diarizing model take one, so with several they detect the language (Voxtral 3 takes it with
   speakers and times too, and is asked to say the language it detected when none is given);
-  OpenAI's speech-to-text and Voxtral take only two-letter codes, so Mooré is not passed on
-  ([decision](decisions/2026-12-02-mistral-after-the-audit.md)). The catalogue records this per model (`language_hints`,
-  `two_letter_codes`). Analyses and tables of contents have
+  OpenAI's speech-to-text takes only two-letter codes and the few longer ones OpenAI documents
+  (`yue`, `zh-tw`), and Voxtral only two-letter codes, so Mooré is not passed on
+  ([decision](decisions/2026-12-02-mistral-after-the-audit.md)). The catalogue records this per
+  model (`language_hints`, `two_letter_codes`, `language_codes`). Analyses and tables of contents have
   an answer language instead, by default the document's own and then said outright so that a
   model reading English instructions does not drift into English; names and titles stay as the
   document spells them, and a table of contents' entries are combined in one language. A
@@ -534,7 +535,9 @@ paying twice.
   a Gemini batch above the 20 MB Google takes in one request is uploaded first as a JSON
   Lines file, recorded before the batch is made from it, and that file and the one Google
   writes its answers to are deleted the same way, the upload alone when the batch was never
-  made ([decision](decisions/2026-11-18-gemini-file-batches-set-aside-far-apart-names-resume.md)); the ids are recorded first, so a crash in between, or a job deleted
+  made ([decision](decisions/2026-11-18-gemini-file-batches-set-aside-far-apart-names-resume.md)),
+  and then the Gemini batch itself, inline or not, which holds an inline batch's answers
+  ([decision](decisions/2026-12-02-gemini-after-the-audit.md)); the ids are recorded first, so a crash in between, or a job deleted
   meanwhile, is finished at the next launch. A deleting that fails never touches the job: it
   is tried again at later launches, five times, then left and recorded as left
   ([decision](decisions/2026-11-15-records-regions-batch-files.md)).

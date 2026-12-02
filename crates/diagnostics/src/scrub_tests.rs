@@ -114,6 +114,9 @@ fn keys_are_taken_out_by_label_and_by_shape() {
 fn ids_and_hashes_are_kept() {
     for line in [
         "batch=msgbatch_01HkcTjaV5uDC8jWR4ZsDV8d collected",
+        // A provider's id for a failed request, as its error ends: kept for a report to it.
+        "error=Overloaded (request id req_011CSHoEeqs5C35K2UUqR7Fy)",
+        "error=Service unavailable (request id 0199a1b2c3d47e8f9a0b1c2d3e4f5a6b)",
         "sha256=9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
         "basic latin only",
         "monkey=12",

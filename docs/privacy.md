@@ -67,7 +67,11 @@ text correction or translation, Kalamu sends only the extracted text (from a PDF
 text file) rather than the original file. For a detailed table of contents, each page goes to
 the page-reading provider, and the resulting page entries go as text to the merging provider
 (which may be a different provider). For a YouTube link, Gemini fetches the public video
-directly from YouTube; Kalamu does not download it. When a register or a list is read with
+directly from YouTube; Kalamu does not download it. The **Names and words to spell** you write
+for a transcription (or add from a project's dictionary) go to the model with each segment when
+it takes them: to Whisper on your computer, with GPT Transcribe to OpenAI, as keywords sent
+with the recording, and with Voxtral to Mistral, as context sent with the recording (up to about
+6,000 characters); they are not sent to a model that does not use them. When a register or a list is read with
 **Read each page with the page before**, each page after the first also carries, as text, the
 last entry the model read on the page before in the same document (its cells as read, and any
 value an earlier page's reading inferred, marked as such); your corrections are never sent, and
@@ -77,10 +81,7 @@ and the words they rest on are kept with the page's result and written into its 
 in a project dictionary, Kalamu sends only the extracted names and terms for the chosen field,
 the titles of up to three documents mentioning each name, and any pairs you marked to keep
 apart, never the documents themselves. This runs as its own job with a cost estimate upfront,
-only when you request it. When you transcribe with Mistral's Voxtral and type **Names and words
-to spell** (or add your project dictionary's names there), those names and terms, up to about
-6,000 characters, are sent to Mistral with each audio segment; with Whisper they stay on your
-computer. Analyses sent to Mistral also carry a cache key, a hash of the model, the instructions
+only when you request it. Analyses sent to Mistral also carry a cache key, a hash of the model, the instructions
 and the field definitions from which none of their words can be read, so that requests sharing
 the same instructions can reuse Mistral's prompt cache.
 
@@ -113,17 +114,35 @@ the batch is cancelled or fails, Kalamu deletes only the files belonging to that
 transcription, its audio segments too, named from the batch's own request file); it never
 lists or modifies anything else in your account. If the provider cannot be reached, Kalamu
 retries on subsequent launches a few times, after which the files remain until removed by the
-provider's retention policy (30 days at OpenAI; Mistral states no expiry) or deleted manually.
+provider's retention policy or deleted manually. At OpenAI, Kalamu sets each file to expire in
+any case: the uploaded requests seven days after they are uploaded, the answers and errors 30
+days after OpenAI writes them (OpenAI keeps batch files 30 days by default); Mistral states no
+expiry.
 Batches created by earlier versions are not cleaned up automatically. A Claude batch creates no
 separate files, though Anthropic retains the batch itself (requests and answers) for up to 29
 days; Kalamu deletes finished, cancelled, or failed Claude batches in the same way, retrying on
 later launches if needed (batches from earlier versions are not deleted). A Gemini batch under
-20 MB is sent in a single request and leaves no file, governed by Google's batch retention rules.
-Larger Gemini batches are uploaded as a request file to your Gemini API file storage, and Google
-writes the answers to a second file there. Google deletes uploaded files after 48 hours and does
-not publish a retention period for answer files; Kalamu deletes both once the answers are saved
-locally or the batch is cancelled, fails, or expires (and deletes any orphaned upload
-immediately or at next launch).
+20 MB is sent in a single request and leaves no file; Google keeps the batch, with its answers,
+in your account. Larger Gemini batches are uploaded as a request file to your Gemini API file
+storage, and Google writes the answers to a second file there. Google deletes uploaded files
+after 48 hours and does not publish a retention period for answer files or for batches; Kalamu
+deletes both files, then the batch itself, once the answers are saved locally or the batch is
+cancelled, fails, or expires (and deletes any orphaned upload immediately or at next launch),
+retrying on later launches if needed; batches collected by earlier versions of Kalamu are
+not deleted.
+
+**Google's logs.** Google can keep a log of Gemini API calls (the request with its files, the
+answer and their details) in the user's Google Cloud project, for 55 days by default (7, 14 or
+28 days if the project's owner chooses, longer for logs saved into a dataset), separate from
+what it keeps for abuse monitoring. For text and page requests (`generateContent`, one by one
+or in a batch), this logging is on by default in projects created from 26 October 2026, and off
+in older ones unless turned on in Google AI Studio. Every such request Kalamu sends, including
+each request of a batch and every transcription, sets `store` to `false`, which Google says
+takes precedence over the project's setting, so that it is not logged; Google says it does not
+log calls to its embedding models (the search by meaning), which take no such setting. Logs
+Google kept from requests sent by earlier versions of Kalamu stay until their retention period
+ends or the project's owner deletes them in AI Studio. See Google's
+[logs policy](https://aistudio.google.com/docs/logs-policy).
 
 **Offline**, Whisper converts and transcribes recordings locally; Tesseract and local OCR models
 render and read PDF pages and images locally; and local language models read and analyse texts
@@ -156,11 +175,12 @@ computed from the text. Nothing is computed until you choose a model and start p
   folder (which you can clear model by model), and in the job database the chosen model, when
   you gave consent, query counts and costs, and preparation counts and costs (deleted when the
   project is deleted). Your search queries themselves are not stored.
-- **Provider retention (as published on 18 November 2026)**: OpenAI states that it retains API
+- **Provider retention (as published on 2 December 2026)**: OpenAI states that it retains API
   inputs for up to 30 days for abuse detection and does not train on them unless the account opts
-  in; Google states that paid Gemini API content is not used to improve its products and is
-  logged for a limited period, whereas free-tier content may be used and reviewed by humans; for
-  Mistral, see its privacy policy below. Provider terms can change, so verify them directly.
+  in; Google states that paid Gemini API content is not used to improve its products, whereas
+  free-tier content may be used and reviewed by humans, and that it does not log calls to its
+  embedding models in the project's logs (see *Google's logs* below); for Mistral, see its
+  privacy policy below. Provider terms can change, so verify them directly.
 
 ### Correcting a selected passage with a model
 
@@ -382,8 +402,9 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   with the bookmark macOS gives for it, so the app can reach the folder again at the next launch
   without asking. A folder out of reach at launch (a disk not connected) is kept for the next.
   The other builds keep nothing of the kind.
-- **Logs**, for troubleshooting: what the app did and the errors it met, with job identifiers
-  and the paths of the files and folders concerned, and, when an offline engine fails, the last
+- **Logs**, for troubleshooting: what the app did and the errors it met, with job identifiers,
+  the identifier a provider gave a request it failed (which its support asks for), and the
+  paths of the files and folders concerned, and, when an offline engine fails, the last
   lines of its diagnostics, only those that read as a program's own messages; and failures
   in the interface itself, as the error's name, its message with anything it quotes removed,
   and where in Kalamu's code it happened; when a server the user added fails, its name and host.
@@ -587,8 +608,9 @@ as you wrote it there.
 
 Content sent to a provider is processed under the user's relationship with that provider:
 
-- [Google Privacy Policy](https://policies.google.com/privacy) and the
-  [Gemini API terms](https://ai.google.dev/gemini-api/terms)
+- [Google Privacy Policy](https://policies.google.com/privacy), the
+  [Gemini API terms](https://aistudio.google.com/docs/terms) and Google's
+  [logs policy](https://aistudio.google.com/docs/logs-policy)
 - [OpenAI Privacy Policy](https://openai.com/policies/privacy-policy/)
 - [Anthropic Privacy Policy](https://www.anthropic.com/legal/privacy)
 - [Mistral AI Privacy Policy](https://mistral.ai/terms/#privacy-policy)
@@ -621,6 +643,9 @@ given release is the one dated for it in the repository.
 <summary>Previous versions of this policy</summary>
 
 - **2 December 2026 (Mistral's Voxtral)**: adds the names and words to spell sent to Mistral with each audio segment when transcribing with Voxtral, audio segments uploaded to the Mistral account's storage for a transcription in cheaper mode and deleted with the batch's other files, and the cache key (a hash) sent with analyses to Mistral.
+- **2 December 2026 (OpenAI)**: adds the names and words to spell sent to OpenAI as keywords with a recording transcribed by GPT Transcribe, and the expiry Kalamu sets on OpenAI batch files (requests after seven days, answers and errors after 30), should they not be deleted.
+- **2 December 2026 (Gemini's logs and batches)**: every Gemini text, page and transcription request, one by one or in a batch, now asks Google not to log it in the user's Google Cloud project (`store: false`), where logging is on by default for projects created from 26 October 2026 and kept up to 55 days; says that Google does not log embedding calls; and a Gemini batch, inline or not, is now deleted at Google once its answers are saved or it ends otherwise, after its files.
+- **2 December 2026 (provider errors)**: the logs, and so the diagnostics file, keep the identifier a provider gives a request it failed, as the error's message ends; it names the request to the provider's support and holds nothing of the document.
 - **2 December 2026 (asking a project a question)**: adds an answer written from the passages a search by meaning found: the question and up to twelve numbered passages (16,000 characters at most) sent to the model the user chooses, after the provider's confirmation, and nothing with a model on the computer or for a project kept on it; the answer and its verified quotations kept among the stored answers until *Clear unused results*; its cost in the record of spending.
 - **2 December 2026 (the page before)**: adds records read with the page before: each page sent with, as text, the last entry the model read on the page before in the same document, and what the result, the export and `provenance.json` keep of it.
 - **2 December 2026 (a second place for the copies)**: adds a second place for the job database's safety copies, off unless the user turns it on: the newest daily copy written into a folder the user chooses (`Kalamu safety copies` inside it), which a service that syncs that folder sends to its servers, one copy kept there, none while a project is kept on this computer, and `second-place.json`; and a copy opened from another folder, copied into `backups` and checked first (`jobs-brought-in-…`).
