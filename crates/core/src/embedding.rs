@@ -89,6 +89,13 @@ pub trait Embedder: Send + Sync {
     /// What one call may hold for `model`.
     fn limits(&self, model: &str) -> EmbedLimits;
 
+    /// Optional cap on total characters across all texts in one call, for models whose per-call
+    /// token budget is tighter than `limits.texts * limits.chars` (such as Mistral Embed's 16K
+    /// per-call cap). `None` means `limits.texts` texts up to `limits.chars` each always fit.
+    fn call_chars(&self, _model: &str) -> Option<usize> {
+        None
+    }
+
     /// Embeds the texts. `key` is none only where [`needs_key`](Self::needs_key) is false.
     /// Long local work checks `request.stop` between texts and returns
     /// [`ProviderError::Interrupted`] once it is set.

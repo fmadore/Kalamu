@@ -29,8 +29,6 @@
 //! `DELETE /v1/messages/batches/{id}` deletes it: Anthropic deletes only a batch that has ended,
 //! so one still running or being cancelled names nothing yet and is asked about again later.
 
-use std::time::Duration;
-
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, Attempt, BatchContext, BatchLimits, BatchProgress, CutReason, ProcessOutput,
@@ -42,7 +40,7 @@ use serde_json::{Value, json};
 use crate::analysis;
 use crate::batch::{self, Answer, Body};
 use crate::http::{
-    base64, ids, next_chunk, send_json, send_json_if_found, send_streamed, send_text,
+    STREAMED_LIMIT, base64, ids, receive_streamed, send_json, send_json_if_found, send_text,
     with_json_body,
 };
 
@@ -55,13 +53,6 @@ const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 /// the current models) and the effort set for the job.
 const MAX_TOKENS: u32 = 16_000;
 const EFFORT: &str = "low";
-/// How long a streamed answer may go without a byte, its headers included, before it is called
-/// stalled and tried again. Claude sends a `ping` event every few seconds while it thinks, and
-/// a fallback after a refusal delays the start by the refused attempt.
-const IDLE: Duration = Duration::from_secs(600);
-/// The most a streamed request may take in all, in place of the client's limit on a request
-/// answered whole: 128,000 tokens at the slowest models' pace, with room to spare.
-const STREAMED_LIMIT: Duration = Duration::from_secs(4 * 60 * 60);
 /// The refusal categories Anthropic does not bill before any output (as of September 2026, a
 /// refusal is billed before output only for `bio`, `frontier_llm` and `reasoning_extraction`).
 /// A refusal with no category is not billed either; one in a category this build does not know
@@ -336,35 +327,11 @@ impl Anthropic {
             .header("anthropic-version", API_VERSION)
     }
 
-    /// Sends a streamed request and puts its answer back together, failing after [`IDLE`] with
-    /// nothing received. A server that answers with the whole message rather than a stream (a
-    /// proxy that buffers it, a test's stand-in) is read as it is.
+    /// Sends a streamed request and puts its answer back together, failing after
+    /// [`crate::http::STREAMED_IDLE`] with nothing received. A server that answers with the whole
+    /// message rather than a stream (a proxy that buffers it, a test's stand-in) is read as it is.
     async fn streamed(request: RequestBuilder) -> Result<Value, ProviderError> {
-        let stalled = || ProviderError::Transient("Claude sent nothing for ten minutes".into());
-        let mut response = tokio::time::timeout(IDLE, send_streamed(request))
-            .await
-            .map_err(|_| stalled())??;
-        let events = response
-            .headers()
-            .get(reqwest::header::CONTENT_TYPE)
-            .and_then(|v| v.to_str().ok())
-            .is_some_and(|t| t.starts_with("text/event-stream"));
-        if !events {
-            let body = tokio::time::timeout(IDLE, response.text())
-                .await
-                .map_err(|_| stalled())?
-                .map_err(|e| ProviderError::Transient(e.to_string()))?;
-            return serde_json::from_str(&body)
-                .map_err(|e| ProviderError::Other(format!("invalid JSON: {e}")));
-        }
-        let mut read = stream::Events::default();
-        while let Some(chunk) = tokio::time::timeout(IDLE, next_chunk(&mut response))
-            .await
-            .map_err(|_| stalled())??
-        {
-            read.feed(chunk.as_ref())?;
-        }
-        read.finish()
+        receive_streamed::<stream::Events>(request, "Claude").await
     }
 
     /// One line of a batch's results.

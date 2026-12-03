@@ -82,13 +82,7 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
 /// same again when the job is run later. A hash, so it carries none of the prompt's words and
 /// nothing of the researcher's (Mistral asks for no sensitive data in it).
 fn cache_key(model: &str, prompt: &str, schema: &Value) -> String {
-    let material = format!(
-        "{model}
-{prompt}
-{schema}"
-    );
-    let hash = kalamu_core::fingerprint::sha256_hex(material.as_bytes());
-    format!("kalamu-{}", &hash[..32])
+    analysis::prompt_cache_key(model, prompt, Some(schema))
 }
 
 pub(super) fn parse(response: &Value) -> Result<ProcessOutput, ProviderError> {

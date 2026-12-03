@@ -186,6 +186,7 @@ impl Fixture {
                         error: None,
                         attempts: 1,
                         updated_at: Timestamp::now(),
+                        alone: false,
                     })
                     .unwrap();
                 self.store

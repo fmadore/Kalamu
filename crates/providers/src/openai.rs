@@ -18,6 +18,7 @@
 mod batch;
 mod embed;
 mod picture;
+mod stream;
 
 use async_trait::async_trait;
 use kalamu_core::{
@@ -30,7 +31,10 @@ use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
 use crate::analysis;
-use crate::http::{data_url, ids, join_turns, secs_to_ms, send_json, speaker_label};
+use crate::http::{
+    STREAMED_LIMIT, data_url, ids, join_turns, receive_streamed, secs_to_ms, send_json,
+    speaker_label,
+};
 
 const BASE_URL: &str = "https://api.openai.com/v1";
 /// For a model the catalogue lacks; one in the catalogue gets its own output limit (128,000 on
@@ -54,7 +58,7 @@ impl OpenAi {
         }
     }
 
-    fn extraction_body(request: &ProcessRequest<'_>) -> Value {
+    fn extraction_body(request: &ProcessRequest<'_>, batched: bool) -> Value {
         let input = &request.input;
         let media = if input.mime == "text/plain" {
             json!({ "type": "input_text", "text": analysis::tagged_document(input) })
@@ -71,12 +75,20 @@ impl OpenAi {
                 "detail": picture::detail(request.tuning, input),
             })
         };
+        let schema = request.analysis.map(analysis::schema);
+        let cache_options = if batched {
+            json!({ "mode": "explicit", "ttl": "12h" })
+        } else {
+            json!({ "mode": "explicit" })
+        };
         // The instructions go in a developer message, as top-level `instructions` cannot hold
         // a cache breakpoint; explicit mode caches up to the breakpoint only, so each page is
-        // not written to the cache at 1.25× the input price, as implicit mode does.
+        // not written to the cache at 1.25× the input price, as implicit mode does. Batches use
+        // a 12-hour TTL (2.5× write) because items run asynchronously over up to 24 hours.
         let mut body = json!({
             "model": request.model,
-            "prompt_cache_options": { "mode": "explicit" },
+            "prompt_cache_key": analysis::prompt_cache_key(request.model, request.prompt, schema.as_ref()),
+            "prompt_cache_options": cache_options,
             "input": [
                 {
                     "role": "developer",
@@ -94,16 +106,19 @@ impl OpenAi {
             "max_output_tokens": request.tuning.max_output_tokens.unwrap_or(MAX_OUTPUT_TOKENS),
             "store": false,
         });
+        if !batched {
+            body["stream"] = json!(true);
+        }
         // A model the catalogue lacks runs at its own default effort.
         if let Some(effort) = &request.tuning.reasoning {
             body["reasoning"] = json!({ "effort": effort });
         }
-        if let Some(fields) = request.analysis {
+        if let Some(schema) = schema {
             body["text"] = json!({
                 "format": {
                     "type": "json_schema",
                     "name": "analysis",
-                    "schema": analysis::schema(fields),
+                    "schema": schema,
                     "strict": true,
                 }
             });
@@ -404,10 +419,13 @@ impl Provider for OpenAi {
         }
     }
 
-    /// The settings of [`Self::request_settings`], and the detail a picture was sent at, which
-    /// depends on the picture's size.
-    fn sent_settings(&self, request: &ProcessRequest<'_>, _batched: bool) -> Vec<RequestSetting> {
+    /// The settings of [`Self::request_settings`], the 12-hour cache TTL on batches, and the
+    /// detail a picture was sent at, which depends on the picture's size.
+    fn sent_settings(&self, request: &ProcessRequest<'_>, batched: bool) -> Vec<RequestSetting> {
         let mut settings = self.request_settings(request.task, request.model, request.tuning);
+        if batched && request.task != Task::AudioTranscription {
+            settings.push(RequestSetting::new("prompt_cache_options.ttl", "12h"));
+        }
         let input = request.input;
         if request.task != Task::AudioTranscription && input.mime.starts_with("image/") {
             settings.push(RequestSetting::new(
@@ -429,11 +447,14 @@ impl Provider for OpenAi {
             | Task::Contents
             | Task::TextCorrection
             | Task::Translation => {
-                let response = send_json(
+                let response = receive_streamed::<stream::Events>(
                     self.client
                         .post(format!("{}/responses", self.base_url))
                         .bearer_auth(key.expose())
-                        .json(&Self::extraction_body(&request)),
+                        .header(reqwest::header::ACCEPT, "text/event-stream")
+                        .timeout(STREAMED_LIMIT)
+                        .json(&Self::extraction_body(&request, false)),
+                    "OpenAI",
                 )
                 .await?;
                 let context = BatchContext {

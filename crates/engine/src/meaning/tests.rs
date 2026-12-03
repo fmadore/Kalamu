@@ -222,6 +222,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
                 error: None,
                 attempts: 1,
                 updated_at: Timestamp(1),
+                alone: false,
             })
             .unwrap();
     }

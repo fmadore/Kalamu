@@ -126,7 +126,7 @@ async fn serve(server: &MockServer, answer: &str) {
     });
     let turn = "[4] [00:00:52] Awa: Ensuite,";
     Mock::given(method("POST"))
-        .and(path("/models/gemini-3.8-flash:generateContent"))
+        .and(path("/models/gemini-3.8-flash:streamGenerateContent"))
         .and(body_string_contains(turn))
         .and(body_partial_json(serde_json::json!({
             "generationConfig": { "responseMimeType": "application/json",

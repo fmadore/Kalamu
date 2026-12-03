@@ -34,6 +34,7 @@
 
 mod batch;
 mod embed;
+mod stream;
 mod transcribe;
 
 use async_trait::async_trait;
@@ -45,7 +46,7 @@ use reqwest::Client;
 use serde_json::{Value, json};
 
 use crate::analysis;
-use crate::http::{base64, send_json};
+use crate::http::{STREAMED_LIMIT, base64, receive_streamed, send_json};
 
 const BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -312,7 +313,6 @@ impl Provider for Gemini {
                 limit / 1_000_000,
             )));
         }
-        let url = format!("{}/models/{}:generateContent", self.base_url, request.model);
         if transcribe::transcriber(request.tuning) {
             if request.task != Task::AudioTranscription || request.input.mime == YOUTUBE_LINK {
                 return Err(ProviderError::InvalidRequest(format!(
@@ -320,6 +320,7 @@ impl Provider for Gemini {
                     request.model
                 )));
             }
+            let url = format!("{}/models/{}:generateContent", self.base_url, request.model);
             let response = send_json(
                 self.client
                     .post(url)
@@ -329,11 +330,18 @@ impl Provider for Gemini {
             .await?;
             return transcribe::parse(&response);
         }
-        let response = send_json(
+        let url = format!(
+            "{}/models/{}:streamGenerateContent?alt=sse",
+            self.base_url, request.model
+        );
+        let response = receive_streamed::<stream::Events>(
             self.client
                 .post(url)
                 .header("x-goog-api-key", key.expose())
+                .header(reqwest::header::ACCEPT, "text/event-stream")
+                .timeout(STREAMED_LIMIT)
                 .json(&Self::body(&request)),
+            "Gemini",
         )
         .await;
         let youtube = request.input.mime == YOUTUBE_LINK;

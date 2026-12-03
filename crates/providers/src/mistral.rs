@@ -271,7 +271,7 @@ impl Provider for Mistral {
         true
     }
 
-    /// A batch file holds up to a million requests and 512 MB; a batch is kept far below, to a
+    /// A batch file holds up to 100,000 requests and 512 MB; a batch is kept far below, to a
     /// size that uploads in reasonable time and whose answers are read back at once.
     fn batch_limits(&self) -> BatchLimits {
         BatchLimits {

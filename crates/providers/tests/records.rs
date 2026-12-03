@@ -101,7 +101,7 @@ async fn serve(server: &MockServer, schema: &AnalysisSchema, answer: &str) {
             "type": "object", "required": required, "additionalProperties": false } } },
     });
     Mock::given(method("POST"))
-        .and(path("/models/gemini-3.8-flash:generateContent"))
+        .and(path("/models/gemini-3.8-flash:streamGenerateContent"))
         .and(body_partial_json(serde_json::json!({
             "generationConfig": { "responseMimeType": "application/json",
                 "responseJsonSchema": group } })))
@@ -280,7 +280,7 @@ async fn serve_with_page_before(server: &MockServer, answer: &str) {
     });
     let endpoints = [
         (
-            "/models/gemini-3.8-flash:generateContent",
+            "/models/gemini-3.8-flash:streamGenerateContent",
             serde_json::json!({ "generationConfig": { "responseJsonSchema": asked } }),
             serde_json::json!({ "candidates": [{ "finishReason": "STOP",
                 "content": { "parts": [{ "text": answer }] } }] }),

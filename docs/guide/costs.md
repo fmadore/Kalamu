@@ -106,7 +106,9 @@ The record stays on your computer: it is never sent, nor written into a project 
   batch too, but Mistral states no discount for audio: they cost their usual price, which
   **Speed and price** says, and only the wait changes. Each recording is uploaded to your
   Mistral account's storage for the batch, and deleted with the batch's other files once the
-  answers are saved.
+  answers are saved. Note that Mistral keeps batch results for 24 hours after a batch finishes
+  (compared with about 30 days on OpenAI and Anthropic), so reopen Kalamu within a day to
+  collect a Mistral batch.
 - **Offline models** cost nothing at all. See [Working offline](offline.md).
 
 ## Where your files go

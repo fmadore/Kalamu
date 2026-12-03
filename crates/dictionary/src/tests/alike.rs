@@ -539,6 +539,7 @@ fn a_proposal_two_groups_reach_is_listed_once() {
                 error: None,
                 attempts: 1,
                 updated_at: Timestamp::now(),
+                alone: false,
             })
             .unwrap();
     }

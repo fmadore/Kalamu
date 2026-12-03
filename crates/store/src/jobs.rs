@@ -337,12 +337,13 @@ fn upsert_piece_on(conn: &Connection, piece: &PieceState) -> Result<(), StoreErr
     conn.execute(
         "INSERT INTO pieces
                 (job_id, setup_id, source_id, idx, piece, status, cache_key, error, attempts,
-                 updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+                 updated_at, alone)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
              ON CONFLICT (job_id, setup_id, source_id, idx) DO UPDATE SET
                 piece = excluded.piece, status = excluded.status,
                 cache_key = excluded.cache_key, error = excluded.error,
-                attempts = excluded.attempts, updated_at = excluded.updated_at",
+                attempts = excluded.attempts, updated_at = excluded.updated_at,
+                alone = excluded.alone",
         params![
             piece.job_id.to_string(),
             piece.setup_id.to_string(),
@@ -354,6 +355,7 @@ fn upsert_piece_on(conn: &Connection, piece: &PieceState) -> Result<(), StoreErr
             piece.error,
             piece.attempts,
             piece.updated_at.0,
+            i64::from(piece.alone),
         ],
     )
     .map_err(db)?;
@@ -368,7 +370,7 @@ pub(crate) fn pieces(
 ) -> Result<Vec<PieceState>, StoreError> {
     let (sql, args) = scoped(
         "SELECT setup_id, source_id, idx, piece, status, cache_key, error, attempts,
-                updated_at
+                updated_at, alone
          FROM pieces WHERE job_id = ?1",
         "ORDER BY source_id, setup_id, idx",
         "ORDER BY idx",
@@ -389,12 +391,13 @@ pub(crate) fn pieces(
                 row.get::<_, Option<String>>(6)?,
                 row.get::<_, u32>(7)?,
                 row.get::<_, i64>(8)?,
+                row.get::<_, i64>(9)? != 0,
             ))
         })
         .map_err(db)?;
     let mut pieces = Vec::new();
     for row in rows {
-        let (setup, source, index, piece, status, cache_key, error, attempts, updated) =
+        let (setup, source, index, piece, status, cache_key, error, attempts, updated, alone) =
             row.map_err(db)?;
         pieces.push(PieceState {
             job_id: job,
@@ -408,6 +411,7 @@ pub(crate) fn pieces(
             error,
             attempts,
             updated_at: Timestamp(updated),
+            alone,
         });
     }
     Ok(pieces)

@@ -2028,6 +2028,7 @@ impl Fixture {
                 error: None,
                 attempts: 1,
                 updated_at: Timestamp(0),
+                alone: false,
             })
             .unwrap_or_else(|_| panic!("piece"));
         (job, source)
@@ -2407,6 +2408,7 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
                     error: None,
                     attempts: 0,
                     updated_at: Timestamp(0),
+                    alone: false,
                 };
                 ((state.setup_id, state.source_id, index), state)
             })

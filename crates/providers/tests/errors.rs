@@ -271,3 +271,55 @@ async fn a_header_that_is_no_id_is_left_out() {
     .await;
     assert_eq!(said, ProviderError::InvalidRequest("Bad input.".into()));
 }
+
+#[tokio::test]
+async fn overloads_with_retry_after_honour_the_wait() {
+    let openai = openai_says(
+        ResponseTemplate::new(503)
+            .insert_header("retry-after", "7")
+            .insert_header("x-request-id", "req_overload503")
+            .set_body_json(serde_json::json!({"error": {
+                "message": "Server is overloaded.",
+                "code": "server_is_overloaded",
+            }})),
+    )
+    .await;
+    assert!(
+        matches!(&openai, ProviderError::RateLimited { retry_after: Some(d), message }
+            if d.as_secs() == 7 && message.ends_with("(request id req_overload503)")),
+        "{openai:?}"
+    );
+
+    let anthropic = claude_says(
+        ResponseTemplate::new(529)
+            .insert_header("retry-after", "12")
+            .insert_header("request-id", "req_overload529")
+            .set_body_json(serde_json::json!({
+                "type": "error",
+                "error": { "type": "overloaded_error", "message": "Overloaded" },
+            })),
+    )
+    .await;
+    assert!(
+        matches!(&anthropic, ProviderError::RateLimited { retry_after: Some(d), message }
+            if d.as_secs() == 12 && message.ends_with("(request id req_overload529)")),
+        "{anthropic:?}"
+    );
+}
+
+#[tokio::test]
+async fn anthropic_streamed_spend_limit_stops_the_job_with_request_id() {
+    let stream = "event: error\ndata: {\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Your organization has reached its spend limit.\",\"details\":{\"error_code\":\"enforced_spend_limit_reached\"}}}\n\n";
+    let said = claude_says(
+        ResponseTemplate::new(200)
+            .insert_header("request-id", "req_stream_spent_1")
+            .set_body_raw(stream, "text/event-stream"),
+    )
+    .await;
+    assert_eq!(
+        said,
+        ProviderError::QuotaExhausted(
+            "Your organization has reached its spend limit. (request id req_stream_spent_1)".into()
+        )
+    );
+}

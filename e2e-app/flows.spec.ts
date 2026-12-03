@@ -194,7 +194,11 @@ test('a batch sent in the cheaper mode is collected after a restart', async () =
 	const log = await standIn.log();
 	// One batch made, its pages never sent one by one.
 	expect(log.filter((r) => r.path.endsWith(':batchGenerateContent'))).toHaveLength(1);
-	expect(log.filter((r) => r.path.endsWith(':generateContent'))).toHaveLength(0);
+	expect(
+		log.filter(
+			(r) => r.path.endsWith(':streamGenerateContent') || r.path.endsWith(':generateContent')
+		)
+	).toHaveLength(0);
 	await quit();
 });
 

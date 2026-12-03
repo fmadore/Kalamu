@@ -1,12 +1,19 @@
 //! What every provider shares: the HTTP client and turning HTTP failures into
 //! [`ProviderError`]s the engine knows how to handle.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use base64::Engine as _;
 use kalamu_core::{ProviderError, Segment};
 use reqwest::{Client, RequestBuilder, Response, StatusCode};
 use serde_json::Value;
+
+/// How long a streamed answer may go without a byte, its headers included, before it is called
+/// stalled and tried again.
+pub(crate) const STREAMED_IDLE: Duration = Duration::from_secs(600);
+/// The most a streamed request may take in all, in place of the client's 900-second limit on a
+/// request answered whole.
+pub(crate) const STREAMED_LIMIT: Duration = Duration::from_secs(4 * 60 * 60);
 
 /// One client for all providers: it keeps connections alive and follows the system proxy, which
 /// many institutional networks require.
@@ -75,14 +82,42 @@ pub(crate) async fn send_json(request: RequestBuilder) -> Result<Value, Provider
     serde_json::from_str(&body).map_err(|e| ProviderError::Other(format!("invalid JSON: {e}")))
 }
 
+/// Logs metadata of an HTTP response (never URLs with query strings, keys, prompts, or bodies)
+/// so exported diagnostics can trace latency, status codes, headroom, and provider request ids.
+fn log_response(who: &str, status: StatusCode, heard: &Heard, started: Instant) {
+    tracing::debug!(
+        provider = who,
+        status = status.as_u16(),
+        elapsed_ms = started.elapsed().as_millis() as u64,
+        request_id = heard.request_id.as_deref().unwrap_or(""),
+        should_retry = ?heard.should_retry,
+        retry_after = ?heard.retry_after,
+        remaining_requests = ?heard.remaining_requests,
+        remaining_tokens = ?heard.remaining_tokens,
+        "provider response"
+    );
+    if status.is_success()
+        && (heard.remaining_requests == Some(0) || heard.remaining_tokens == Some(0))
+    {
+        tracing::warn!(
+            provider = who,
+            remaining_requests = ?heard.remaining_requests,
+            remaining_tokens = ?heard.remaining_tokens,
+            "provider rate-limit headroom exhausted"
+        );
+    }
+}
+
 /// Sends a request and returns the body of a successful response as text, for the JSON Lines
 /// files batch services answer with.
 pub(crate) async fn send_text(request: RequestBuilder) -> Result<String, ProviderError> {
+    let started = Instant::now();
     let response = request.send().await.map_err(network)?;
     let status = response.status();
     let heard = Heard::from(&response);
     let who = answered_by(response.url());
     let proxied = proxy_headers(&response);
+    log_response(who, status, &heard, started);
     let body = response.text().await.map_err(network)?;
     if status.is_success() {
         return Ok(body);
@@ -96,11 +131,13 @@ pub(crate) async fn send_for_header(
     request: RequestBuilder,
     name: &str,
 ) -> Result<Option<String>, ProviderError> {
+    let started = Instant::now();
     let response = request.send().await.map_err(network)?;
     let status = response.status();
     let heard = Heard::from(&response);
     let who = answered_by(response.url());
     let proxied = proxy_headers(&response);
+    log_response(who, status, &heard, started);
     let value = response
         .headers()
         .get(name)
@@ -119,11 +156,13 @@ pub(crate) async fn send_for_header(
 pub(crate) async fn send_json_if_found(
     request: RequestBuilder,
 ) -> Result<Option<Value>, ProviderError> {
+    let started = Instant::now();
     let response = request.send().await.map_err(network)?;
     let status = response.status();
     let heard = Heard::from(&response);
     let who = answered_by(response.url());
     let proxied = proxy_headers(&response);
+    log_response(who, status, &heard, started);
     let body = response.text().await.map_err(network)?;
     if status == StatusCode::NOT_FOUND && !proxied {
         return Ok(None);
@@ -143,13 +182,15 @@ pub(crate) async fn send_json_if_found(
 /// succeeded, for the caller to read as it comes ([`next_chunk`]); a failure is read whole and
 /// turned into an error as [`send_text`] turns one.
 pub(crate) async fn send_streamed(request: RequestBuilder) -> Result<Response, ProviderError> {
+    let started = Instant::now();
     let response = request.send().await.map_err(network)?;
     let status = response.status();
+    let heard = Heard::from(&response);
+    let who = answered_by(response.url());
+    log_response(who, status, &heard, started);
     if status.is_success() {
         return Ok(response);
     }
-    let heard = Heard::from(&response);
-    let who = answered_by(response.url());
     let proxied = proxy_headers(&response);
     let body = response.text().await.map_err(network)?;
     Err(failed(status, &heard, &body, who, proxied))
@@ -161,6 +202,58 @@ pub(crate) async fn next_chunk(
     response: &mut Response,
 ) -> Result<Option<impl AsRef<[u8]> + use<>>, ProviderError> {
     response.chunk().await.map_err(network)
+}
+
+/// Reassembles a provider's server-sent events into the JSON message a non-streamed response
+/// would have returned.
+pub(crate) trait SseCollector: Default {
+    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError>;
+    fn finish(self) -> Result<Value, ProviderError>;
+}
+
+/// Sends a streamed request and reassembles its answer through `S`, failing after
+/// [`STREAMED_IDLE`] with nothing received. A server that answers with the whole message rather
+/// than a stream (a proxy that buffers it, a test's stand-in) is read as it is. Any mid-stream
+/// error carries the provider's request id from the HTTP response headers when present.
+pub(crate) async fn receive_streamed<S: SseCollector>(
+    request: RequestBuilder,
+    who: &str,
+) -> Result<Value, ProviderError> {
+    let stalled = || ProviderError::Transient(format!("{who} sent nothing for ten minutes"));
+    let mut response = tokio::time::timeout(STREAMED_IDLE, send_streamed(request))
+        .await
+        .map_err(|_| stalled())??;
+    let request_id = Heard::from(&response).request_id;
+    let attach = |err: ProviderError| match request_id.as_deref() {
+        Some(id) => with_request_id(err, id),
+        None => err,
+    };
+    let events = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|t| t.starts_with("text/event-stream"));
+    if !events {
+        tracing::debug!(
+            provider = who,
+            "response was not event-stream; reading whole body"
+        );
+        let body = tokio::time::timeout(STREAMED_IDLE, response.text())
+            .await
+            .map_err(|_| attach(stalled()))?
+            .map_err(|e| attach(ProviderError::Transient(e.to_string())))?;
+        return serde_json::from_str(&body)
+            .map_err(|e| attach(ProviderError::Other(format!("invalid JSON: {e}"))));
+    }
+    let mut read = S::default();
+    while let Some(chunk) = tokio::time::timeout(STREAMED_IDLE, next_chunk(&mut response))
+        .await
+        .map_err(|_| attach(stalled()))?
+        .map_err(attach)?
+    {
+        read.feed(chunk.as_ref()).map_err(attach)?;
+    }
+    read.finish().map_err(attach)
 }
 
 /// What came back for a request, whatever its status: for a provider that names who answered
@@ -261,8 +354,8 @@ fn proxy_headers(response: &Response) -> bool {
         || headers.contains_key("x-squid-error")
 }
 
-/// What a failed answer's headers say, besides its status: how long to wait, the id the
-/// provider gave the request, and whether the provider says to try it again.
+/// What an answer's headers say, besides its status: how long to wait, the id the provider
+/// gave the request, whether the provider says to try it again, and any rate-limit headroom.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Heard {
     /// A `Retry-After` header's seconds, as asked: [`status_error`] bounds them.
@@ -272,18 +365,43 @@ pub(crate) struct Heard {
     /// `x-should-retry`, which Anthropic and OpenAI send: `false` when trying again cannot
     /// help, `true` when it can.
     pub should_retry: Option<bool>,
+    /// Remaining requests in the current rate-limit window, when reported.
+    pub remaining_requests: Option<u64>,
+    /// Remaining tokens in the current rate-limit window, when reported.
+    pub remaining_tokens: Option<u64>,
 }
+
+/// Headers carrying remaining request headroom across Anthropic, OpenAI, and Mistral.
+const REMAINING_REQUEST_HEADERS: [&str; 3] = [
+    "anthropic-ratelimit-requests-remaining",
+    "x-ratelimit-remaining-requests",
+    "x-ratelimit-remaining",
+];
+
+/// Headers carrying remaining token headroom across Anthropic and OpenAI.
+const REMAINING_TOKEN_HEADERS: [&str; 3] = [
+    "anthropic-ratelimit-input-tokens-remaining",
+    "anthropic-ratelimit-tokens-remaining",
+    "x-ratelimit-remaining-tokens",
+];
 
 impl From<&Response> for Heard {
     fn from(response: &Response) -> Self {
         let headers = response.headers();
         let text = |name: &str| headers.get(name).and_then(|v| v.to_str().ok());
+        let count = |names: &[&str]| {
+            names
+                .iter()
+                .find_map(|name| text(name)?.trim().parse::<u64>().ok())
+        };
         Heard {
             retry_after: text(reqwest::header::RETRY_AFTER.as_str()).and_then(retry_after_secs),
             request_id: REQUEST_ID_HEADERS
                 .iter()
                 .find_map(|name| text(name).and_then(request_id)),
             should_retry: text("x-should-retry").and_then(should_retry),
+            remaining_requests: count(&REMAINING_REQUEST_HEADERS),
+            remaining_tokens: count(&REMAINING_TOKEN_HEADERS),
         }
     }
 }
@@ -362,7 +480,7 @@ fn retried_as_told(err: ProviderError, heard: &Heard) -> ProviderError {
 }
 
 /// A failure's message closed by the provider's id for the request: "… (request id req_…)".
-fn with_request_id(err: ProviderError, id: &str) -> ProviderError {
+pub(crate) fn with_request_id(err: ProviderError, id: &str) -> ProviderError {
     let noted = |message: String| format!("{message} (request id {id})");
     match err {
         ProviderError::Auth(m) => ProviderError::Auth(noted(m)),
@@ -584,7 +702,7 @@ const SPENT_CODES: [&str; 4] = [
 
 /// Whether an error body carries one of [`SPENT_CODES`]: as OpenAI's `error.code` or
 /// `error.type`, or Anthropic's `error.details.error_code`.
-fn account_spent(body: &Value) -> bool {
+pub(crate) fn account_spent(body: &Value) -> bool {
     ["/error/code", "/error/type", "/error/details/error_code"]
         .iter()
         .filter_map(|at| body.pointer(at)?.as_str())
@@ -641,6 +759,12 @@ pub(crate) fn status_error(
         },
         _ if quota => ProviderError::QuotaExhausted(message),
         429 => ProviderError::RateLimited {
+            retry_after,
+            message,
+        },
+        // OpenAI (503 server_is_overloaded) and Anthropic (529 overloaded_error) may send
+        // Retry-After; honouring it holds the shared provider gate instead of dropping the wait.
+        503 | 529 if retry_after.is_some() => ProviderError::RateLimited {
             retry_after,
             message,
         },

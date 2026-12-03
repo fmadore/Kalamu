@@ -16,6 +16,7 @@ serde_json.workspace = true
 thiserror.workspace = true
 # A server of the researcher's own keeps its own limit on requests at the same time.
 tokio.workspace = true
+tracing.workspace = true
 
 [dev-dependencies]
 # The tests send each model what the bundled catalogue says of it, as the engine does.

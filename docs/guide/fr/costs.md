@@ -125,7 +125,9 @@ ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dan
   lots, mais Mistral n’annonce pas de remise pour l’audio : ils coûtent leur prix habituel, ce
   que dit **Rapidité et prix**, et seule l’attente change. Chaque enregistrement est déposé
   dans l’espace de stockage de votre compte Mistral pour le lot, puis supprimé avec les autres
-  fichiers du lot une fois les réponses enregistrées.
+  fichiers du lot une fois les réponses enregistrées. Notez que Mistral ne conserve les résultats
+  d’un lot que 24 heures après la fin du traitement (contre une trentaine de jours chez OpenAI et
+  Anthropic) : rouvrez Kalamu dans la journée pour récupérer un lot Mistral.
 - **Les modèles hors ligne** ne coûtent rien du tout. Voir [Travailler hors ligne](offline.md).
 
 ## Où vont vos fichiers

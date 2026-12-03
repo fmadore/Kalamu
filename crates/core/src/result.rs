@@ -447,4 +447,9 @@ pub struct PieceState {
     pub error: Option<String>,
     pub attempts: u32,
     pub updated_at: Timestamp,
+    /// When true, this piece was refused in a batch and must be sent on its own (so the
+    /// provider's server-side fallback can answer it), even in economy mode.
+    #[serde(default)]
+    #[ts(skip)]
+    pub alone: bool,
 }

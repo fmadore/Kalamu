@@ -15,15 +15,16 @@
 //! service reads it, which two photographed pages already pass (1.10.0-rc2's test pass: a
 //! 1.8 MB and a 0.13 MB JPEG, 2.6 MB once in base64). An uploaded file has no such limit.
 //!
-//! A job keeps its files in the account's storage, with no stated end ("the results do not
-//! expire at this time"): the input file, the output file and the error file, and for a
-//! transcription the recordings its requests name. Once a job has settled, [`Mistral::files_of`]
-//! names them from the job (the recordings from its input file, read before anything is
-//! deleted) and each is deleted with `DELETE /v1/files/{file_id}`; an uploaded file no job
-//! names, because making the job failed, is deleted at once. Only a crash between a recording's
-//! upload and the job's making leaves one unnamed, in the account's storage until deleted by
-//! hand: the upload's `expiry` would be the safety net, but neither the reference nor the guides
-//! give its unit ([decision](../../../../docs/decisions/2026-12-02-mistral-after-the-audit.md)).
+//! A job keeps its uploaded files in the account's storage (Mistral retains uploaded files for
+//! 30 days and batch results for 24 hours after completion): the input file, the output file and
+//! the error file, and for a transcription the recordings its requests name. Once a job has
+//! settled, [`Mistral::files_of`] names them from the job (the recordings from its input file,
+//! read before anything is deleted) and each is deleted with `DELETE /v1/files/{file_id}`; an
+//! uploaded file no job names, because making the job failed, is deleted at once. Only a crash
+//! between a recording's upload and the job's making leaves one unnamed, in the account's
+//! storage until it expires or is deleted by hand: the upload's `expiry` would be the safety
+//! net, but neither the reference nor the guides give its unit
+//! ([decision](../../../../docs/decisions/2026-12-02-mistral-after-the-audit.md)).
 
 use kalamu_core::{
     ApiKey, BatchContext, BatchProgress, ProcessOutput, ProcessRequest, ProviderError, Task,
@@ -54,7 +55,15 @@ impl Mistral {
             // No job will name these files: they are deleted now, or they would stay in the
             // account's storage with the pages or recordings they hold.
             for file in &uploaded {
-                let _ = batch::delete_file(&self.client, &self.base_url, key, file).await;
+                if let Err(err) = batch::delete_file(&self.client, &self.base_url, key, file).await
+                {
+                    tracing::warn!(
+                        provider = "mistral",
+                        file_id = %file,
+                        error = %err,
+                        "could not delete orphan batch file"
+                    );
+                }
             }
         }
         made
