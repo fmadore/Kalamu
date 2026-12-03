@@ -3174,7 +3174,7 @@ dependencies = [
  "cmake",
  "reqwest",
  "thiserror 2.0.21",
- "zip 9.8.1",
+ "zip 8.6.0",
 ]
 
 [[package]]
