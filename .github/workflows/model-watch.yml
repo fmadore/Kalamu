@@ -12,7 +12,11 @@ name: Model watch
 #   models it no longer lists, models it lists that nobody has looked at yet
 #   (scripts/model-watch/known.json), retirements it announces;
 # - the list's prices beside OpenRouter's and LiteLLM's public lists, a signal to confirm on the
-#   provider's own page, never a price to copy.
+#   provider's own page, never a price to copy;
+# - the providers' release notes, read without a key: each entry newer than the day
+#   scripts/model-watch/api.json says they were read through that names an endpoint, header or
+#   field Kalamu sends, or one of its models, or that speaks of a deprecation or a breaking change
+#   (docs/decisions/2026-12-02-api-release-notes-watched.md).
 #
 # Nothing here changes catalog.json or opens a pull request: the maintainer reads the issue and
 # changes the list by hand (docs/development.md, "The model watch").
@@ -22,9 +26,9 @@ name: Model watch
 # keys), and every job checks that it runs on main. `lists`, the only job that sees the keys,
 # checks out scripts/model-watch alone and runs the one standard-library Python script there:
 # no install, no build, a read-only token. It writes the models' ids and dates, nothing else.
-# `check` has no key: it reads the public price lists, compares, writes the job summary, and
-# reads the open issue with a read-only token. `report` has no secret and `issues: write`, and
-# runs nothing but `gh` and `jq`.
+# `check` has no key: it reads the public price lists and release notes, compares, writes the
+# job summary, and reads the open issue with a read-only token. `report` has no secret and
+# `issues: write`, and runs nothing but `gh` and `jq`.
 #
 # The issue: one, found by its title. Opened by the first run that finds something to look at;
 # while it stays open its description is replaced by each run's findings, and a comment is added
@@ -101,6 +105,10 @@ jobs:
           path: lists
       - name: Read OpenRouter's and LiteLLM's price lists
         run: python3 scripts/model-watch/watch.py fetch-prices --out "$RUNNER_TEMP/prices"
+      # No key: public pages. Their text is read as data, and a finding quotes a sentence of it
+      # with links and mentions made inert.
+      - name: Read the providers' release notes
+        run: python3 scripts/model-watch/watch.py fetch-notes --out "$RUNNER_TEMP/notes"
       - name: Find the open issue
         env:
           GH_TOKEN: ${{ github.token }}
@@ -113,7 +121,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           python3 scripts/model-watch/watch.py report \
-            --lists lists --prices "$RUNNER_TEMP/prices" \
+            --lists lists --prices "$RUNNER_TEMP/prices" --notes "$RUNNER_TEMP/notes" \
             --previous "$RUNNER_TEMP/previous.json" --run-url "$RUN_URL" \
             --summary "$GITHUB_STEP_SUMMARY" --out "$RUNNER_TEMP/report"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

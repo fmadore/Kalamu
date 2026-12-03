@@ -1,8 +1,14 @@
-//! Mistral batch jobs: OCR or chat requests written to a JSON Lines file, uploaded to
-//! `/v1/files` (`purpose=batch`), and run as one job of `/v1/batch/jobs` naming it
-//! (`input_files`), at half price, with a 24-hour limit. Results are read inline
-//! (`?inline=true`), or from the output file when the job has one. The reference types each
-//! result only as a map, so the common shapes are read.
+//! Mistral batch jobs: OCR, chat or transcription requests written to a JSON Lines file, uploaded
+//! to `/v1/files` (`purpose=batch`), and run as one job of `/v1/batch/jobs` naming it
+//! (`input_files`), with a 24-hour limit: at half price for OCR and chat, at the usual price for
+//! transcriptions, for which Mistral states no discount (the catalogue's `batch_discount` of 0).
+//! Results are read inline (`?inline=true`), or from the output file when the job has one. The
+//! reference types each result only as a map, so the common shapes are read.
+//!
+//! A recording cannot travel inside the requests' file: a transcription's `file_url` is an
+//! address of at most 2,083 characters, not a data URL. Each recording is uploaded first
+//! (`purpose=audio`, as the transcription guide uploads one for `file_id`), and its request
+//! names it by `file_id`, with the same fields a request sent at once carries.
 //!
 //! The requests are not sent inline (`requests`), though Mistral takes them so: an inline job's
 //! body is refused past about 2.5 MB with an HTML page, "Bad Request (400)", before the batch
@@ -10,10 +16,14 @@
 //! 1.8 MB and a 0.13 MB JPEG, 2.6 MB once in base64). An uploaded file has no such limit.
 //!
 //! A job keeps its files in the account's storage, with no stated end ("the results do not
-//! expire at this time"): the input file, the output file and the error file. Once a job has
-//! settled, [`Mistral::files_of`] names them from the job and each is deleted with
-//! `DELETE /v1/files/{file_id}`; an uploaded file no job names, because making the job failed,
-//! is deleted at once.
+//! expire at this time"): the input file, the output file and the error file, and for a
+//! transcription the recordings its requests name. Once a job has settled, [`Mistral::files_of`]
+//! names them from the job (the recordings from its input file, read before anything is
+//! deleted) and each is deleted with `DELETE /v1/files/{file_id}`; an uploaded file no job
+//! names, because making the job failed, is deleted at once. Only a crash between a recording's
+//! upload and the job's making leaves one unnamed, in the account's storage until deleted by
+//! hand: the upload's `expiry` would be the safety net, but neither the reference nor the guides
+//! give its unit ([decision](../../../../docs/decisions/2026-12-02-mistral-after-the-audit.md)).
 
 use kalamu_core::{
     ApiKey, BatchContext, BatchProgress, ProcessOutput, ProcessRequest, ProviderError, Task,
@@ -21,10 +31,13 @@ use kalamu_core::{
 use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
-use super::{Mistral, chat};
+use super::{Mistral, chat, transcribe};
 use crate::analysis;
 use crate::batch::{self, Answer, Body};
 use crate::http::{send_json, upload_timeout};
+
+/// The endpoint a transcription job names, as its status gives it back.
+const TRANSCRIPTIONS: &str = "/v1/audio/transcriptions";
 
 impl Mistral {
     pub(super) async fn submit(
@@ -35,48 +48,101 @@ impl Mistral {
         let Some((_, first)) = requests.first() else {
             return Err(ProviderError::InvalidRequest("an empty batch".into()));
         };
+        let mut uploaded: Vec<String> = Vec::new();
+        let made = self.make(key, requests, first, &mut uploaded).await;
+        if made.is_err() {
+            // No job will name these files: they are deleted now, or they would stay in the
+            // account's storage with the pages or recordings they hold.
+            for file in &uploaded {
+                let _ = batch::delete_file(&self.client, &self.base_url, key, file).await;
+            }
+        }
+        made
+    }
+
+    /// Uploads what the job needs (each recording of a transcription, then the requests' file)
+    /// and makes the job; each file's id goes into `uploaded` as soon as it exists.
+    async fn make(
+        &self,
+        key: &ApiKey,
+        requests: &[(String, ProcessRequest<'_>)],
+        first: &ProcessRequest<'_>,
+        uploaded: &mut Vec<String>,
+    ) -> Result<String, ProviderError> {
         let endpoint = match first.task {
             Task::TextExtraction => "/v1/ocr",
+            Task::AudioTranscription => TRANSCRIPTIONS,
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
                 "/v1/chat/completions"
             }
-            Task::AudioTranscription => {
-                return Err(ProviderError::Unsupported("batched transcription".into()));
-            }
         };
-        let mut jsonl = Body::new("", requests);
+        // A recording travels as its uploaded file's id: no room for it in the requests' file.
+        let mut jsonl = if first.task == Task::AudioTranscription {
+            Body::new("", &[])
+        } else {
+            Body::new("", requests)
+        };
         for (id, request) in requests {
             let item = match first.task {
                 Task::TextExtraction => Self::ocr_body(request),
+                Task::AudioTranscription => {
+                    let input = request.input;
+                    let file = self
+                        .upload(
+                            key,
+                            "audio",
+                            &input.file_name,
+                            &input.mime,
+                            input.bytes.clone(),
+                        )
+                        .await?;
+                    uploaded.push(file.clone());
+                    transcribe::body(request, &file)
+                }
                 _ => chat::body(request, analysis::fields(request)?),
             };
             jsonl.line(&[("custom_id", &Value::from(id.as_str())), ("body", &item)])?;
         }
         let jsonl = jsonl.finish("");
-        let timeout = upload_timeout(jsonl.len());
-        let file = Part::bytes(jsonl)
-            .file_name("batch.jsonl")
-            .mime_str("application/jsonl")
+        let file_id = self
+            .upload(key, "batch", "batch.jsonl", "application/jsonl", jsonl)
+            .await?;
+        uploaded.push(file_id.clone());
+        self.create(key, &file_id, endpoint, first.model).await
+    }
+
+    /// Uploads one file to `/v1/files` for `purpose` (`batch` for the requests, `audio` for a
+    /// recording) and returns its id.
+    async fn upload(
+        &self,
+        key: &ApiKey,
+        purpose: &str,
+        name: &str,
+        mime: &str,
+        bytes: Vec<u8>,
+    ) -> Result<String, ProviderError> {
+        let timeout = upload_timeout(bytes.len());
+        let file = Part::bytes(bytes)
+            .file_name(name.to_string())
+            .mime_str(mime)
             .map_err(|e| ProviderError::InvalidRequest(e.to_string()))?;
         let uploaded = send_json(
             self.client
                 .post(format!("{}/files", self.base_url))
                 .bearer_auth(key.expose())
                 .timeout(timeout)
-                .multipart(Form::new().text("purpose", "batch").part("file", file)),
+                .multipart(
+                    Form::new()
+                        .text("purpose", purpose.to_string())
+                        .part("file", file),
+                ),
         )
         .await?;
-        let file_id = uploaded
+        uploaded
             .get("id")
             .and_then(Value::as_str)
-            .ok_or_else(|| ProviderError::Other("Mistral gave the batch file no id".into()))?;
-        let created = self.create(key, file_id, endpoint, first.model).await;
-        if created.is_err() {
-            // No job will name the file: it is deleted now, or it would stay in the account's
-            // storage with the pages it holds.
-            let _ = batch::delete_file(&self.client, &self.base_url, key, file_id).await;
-        }
-        created
+            .map(str::to_string)
+            .ok_or_else(|| ProviderError::Other("Mistral gave the uploaded file no id".into()))
     }
 
     /// A job of the requests in the file uploaded, on one endpoint and model.
@@ -118,11 +184,56 @@ impl Mistral {
             return Ok(Some(Vec::new()));
         };
         match status.get("status").and_then(Value::as_str).unwrap_or("") {
-            "SUCCESS" | "FAILED" | "TIMEOUT_EXCEEDED" | "CANCELLED" => Ok(Some(
-                batch::named_files(&status, &["input_files", "output_file", "error_file"]),
-            )),
+            "SUCCESS" | "FAILED" | "TIMEOUT_EXCEEDED" | "CANCELLED" => {
+                let mut files =
+                    batch::named_files(&status, &["input_files", "output_file", "error_file"]);
+                // A transcription job's recordings are named only inside its requests' file.
+                if status.get("endpoint").and_then(Value::as_str) == Some(TRANSCRIPTIONS) {
+                    for file in self.recordings_of(key, &status).await? {
+                        if !files.contains(&file) {
+                            files.push(file);
+                        }
+                    }
+                }
+                Ok(Some(files))
+            }
             _ => Ok(None),
         }
+    }
+
+    /// The recordings a transcription job's requests name (`body.file_id`), read from the
+    /// requests' files the job names. A file the service cannot give now (unreachable, busy) is
+    /// asked again at the next round; one it refuses or no longer has names none, so the job's
+    /// own files are still deleted and only the recordings are left, to be removed by hand.
+    async fn recordings_of(
+        &self,
+        key: &ApiKey,
+        status: &Value,
+    ) -> Result<Vec<String>, ProviderError> {
+        let mut recordings: Vec<String> = Vec::new();
+        for input in batch::named_files(status, &["input_files"]) {
+            let lines = batch::file_lines(
+                &self.client,
+                &self.base_url,
+                key,
+                &json!({ "file": input }),
+                "file",
+            )
+            .await;
+            let lines = match lines {
+                Ok(lines) => lines,
+                Err(err) if err.is_retryable() || err.is_fatal_for_job() => return Err(err),
+                Err(_) => Vec::new(),
+            };
+            for line in lines {
+                if let Some(id) = line.pointer("/body/file_id").and_then(Value::as_str)
+                    && !recordings.iter().any(|r| r == id)
+                {
+                    recordings.push(id.to_string());
+                }
+            }
+        }
+        Ok(recordings)
     }
 
     pub(super) async fn poll(
@@ -212,7 +323,8 @@ fn read(context: BatchContext<'_>, body: &Value) -> Result<ProcessOutput, Provid
         (Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation, None) => Err(
             ProviderError::InvalidRequest("an analysis needs fields".into()),
         ),
-        _ => Mistral::parse_ocr(body),
+        (Task::AudioTranscription, _) => Ok(transcribe::parse(body)),
+        (Task::TextExtraction, _) => Mistral::parse_ocr(body),
     }
 }
 

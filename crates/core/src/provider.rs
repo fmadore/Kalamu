@@ -112,6 +112,33 @@ pub struct Tuning {
     /// turned round, so that a model the catalogue lacks is sent the ordinary request.
     #[serde(default)]
     pub no_prompt: bool,
+    /// How finely a page sent as a picture is read, in the provider's words (OpenAI's
+    /// `original`): the catalogue's `image_detail`. `None`: the provider's own setting.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub image_detail: Option<String>,
+    /// Its API is told only languages with a two-letter ISO 639-1 code, and those of
+    /// [`Self::language_codes`]: the catalogue's `two_letter_codes`.
+    #[serde(default)]
+    pub two_letter_codes: bool,
+    /// The longer codes such a model's API is documented to take as well (`yue`, `zh-tw`): the
+    /// catalogue's `language_codes`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub language_codes: Vec<String>,
+}
+
+impl Tuning {
+    /// Whether the model's API may be told the language `code`: any code, unless it takes only
+    /// two-letter codes and those the catalogue lists.
+    pub fn takes_language(&self, code: &str) -> bool {
+        !self.two_letter_codes
+            || code.len() == 2
+            || self
+                .language_codes
+                .iter()
+                .any(|c| c.eq_ignore_ascii_case(code))
+    }
 }
 
 /// Everything a provider needs for one call.
@@ -458,8 +485,8 @@ pub trait Provider: Send + Sync {
     /// the answers, the errors), by the ids the provider gives for them, for
     /// [`Provider::delete_batch_file`]. Read from the batch itself, by its id: never a listing
     /// of the account's storage, so only what that batch made is named. Where the provider keeps
-    /// the batch itself, with its requests and answers, until it is deleted (Claude's), the
-    /// batch is what is named, by its own id. `None` while the batch can still change (running,
+    /// the batch itself, with its requests and answers, until it is deleted (Claude's, and
+    /// Gemini's beside its files), the batch is what is named, by its own id. `None` while the batch can still change (running,
     /// being cancelled), to ask again later; none for a batch the provider no longer knows.
     /// Providers whose batches leave nothing to delete keep the default, which names none.
     async fn batch_files(

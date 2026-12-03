@@ -1,8 +1,8 @@
 use super::*;
 
-/// The flags New job reads must match what the provider modules send: OpenAI's
+/// The flags New job reads must match what the provider modules send: OpenAI's and Mistral's
 /// transcriptions take two-letter codes, and Whisper, Voxtral and the diarizing model one
-/// language.
+/// language (Voxtral 3 with timestamps and speakers too).
 #[test]
 fn transcription_language_hints_match_the_providers() -> Result<(), CatalogError> {
     let catalog = Catalog::from_json(BUNDLED)?;
@@ -12,14 +12,15 @@ fn transcription_language_hints_match_the_providers() -> Result<(), CatalogError
         .filter(|m| m.tasks.contains(&Task::AudioTranscription))
     {
         let expected = match (model.provider.as_str(), model.id.as_str()) {
-            ("whisper", _) | ("openai", "gpt-4o-transcribe-diarize") => LanguageHints::One,
-            ("mistral", _) => LanguageHints::OneWithoutTimestamps,
+            ("whisper", _) | ("openai", "gpt-4o-transcribe-diarize") | ("mistral", _) => {
+                LanguageHints::One
+            }
             _ => LanguageHints::Several,
         };
         assert_eq!(model.language_hints, expected, "{}", model.id);
         assert_eq!(
             model.two_letter_codes,
-            model.provider.as_str() == "openai",
+            matches!(model.provider.as_str(), "openai" | "mistral"),
             "{}",
             model.id
         );
@@ -659,6 +660,114 @@ fn a_transcriber_billed_by_tokens_is_estimated_by_the_minute() {
     assert!(cost.is_some_and(|c| (c - 0.00474).abs() < 1e-6), "{cost:?}");
 }
 
+/// Claude Haiku 5.5 bills a request whose prompt passes 100,000 tokens (cache reads and writes
+/// counted) five times higher, its answer too; each request on its own.
+#[test]
+fn a_long_prompt_on_haiku_is_billed_at_its_higher_prices() {
+    let catalog = Catalog::bundled();
+    let haiku = catalog
+        .model(&ProviderId::new("anthropic"), "claude-haiku-5-5")
+        .cloned()
+        .unwrap_or_else(|| panic!("no haiku"));
+    let usage = |input_tokens, cached_input_tokens| kalamu_core::Usage {
+        input_tokens,
+        cached_input_tokens,
+        output_tokens: 10_000,
+        ..kalamu_core::Usage::default()
+    };
+    // 100,000 tokens in at $0.10, 10,000 out at $0.50.
+    let short = catalog.actual_cost(&haiku, &usage(100_000, 0));
+    assert!(short.is_some_and(|c| (c - 0.015).abs() < 1e-9), "{short:?}");
+    // 80,000 plain at $0.50 and 40,000 cached at $0.05, 10,000 out at $2.50.
+    let long = catalog.actual_cost(&haiku, &usage(120_000, 40_000));
+    assert!(long.is_some_and(|c| (c - 0.067).abs() < 1e-9), "{long:?}");
+    let economy = catalog.actual_cost(
+        &haiku,
+        &kalamu_core::Usage {
+            batch: true,
+            ..usage(120_000, 40_000)
+        },
+    );
+    assert!(
+        economy.is_some_and(|c| (c - 0.0335).abs() < 1e-9),
+        "{economy:?}"
+    );
+
+    // An analysis of documents averaging 150,000 tokens is estimated at the long prices; one
+    // of a few pages at the usual ones.
+    let work = |text_chars| Workload {
+        text_chars,
+        documents: 2,
+        ..Workload::default()
+    };
+    let at = |model: &ModelInfo, chars| {
+        catalog
+            .estimate(model, Task::Analysis, &work(chars))
+            .usd
+            .unwrap_or_default()
+    };
+    let mut flat = haiku.clone();
+    flat.pricing.long_prompt = None;
+    let chars = 2 * 150_000 * CHARS_PER_TOKEN;
+    assert!((at(&haiku, chars) - 5.0 * at(&flat, chars)).abs() < 1e-9);
+    assert!((at(&haiku, 4_000) - at(&flat, 4_000)).abs() < 1e-12);
+}
+
+/// Claude's batches write the cache to keep for an hour, at twice the input price.
+#[test]
+fn an_hour_s_cache_write_is_billed_at_its_own_price() {
+    let catalog = Catalog::bundled();
+    let sonnet = catalog
+        .model(&ProviderId::new("anthropic"), "claude-sonnet-5-5")
+        .cloned()
+        .unwrap_or_else(|| panic!("no sonnet"));
+    let usage = kalamu_core::Usage {
+        input_tokens: 1_000_000,
+        cache_write_tokens: 500_000,
+        cache_write_hour_tokens: 500_000,
+        batch: true,
+        ..kalamu_core::Usage::default()
+    };
+    // 0.5 M plain at $2 and 0.5 M written for an hour at $4, halved in a batch.
+    let cost = catalog.actual_cost(&sonnet, &usage);
+    assert!(cost.is_some_and(|c| (c - 1.5).abs() < 1e-9), "{cost:?}");
+}
+
+/// A call Claude answered on another model after a refusal costs each attempt at the prices
+/// of the model that ran it; one the catalogue lacks at the requested model's.
+#[test]
+fn each_attempt_of_a_fallback_is_billed_at_its_own_model_s_prices() {
+    let catalog = Catalog::bundled();
+    let anthropic = ProviderId::new("anthropic");
+    let fable = catalog
+        .model(&anthropic, "claude-fable-5-2")
+        .cloned()
+        .unwrap_or_else(|| panic!("no fable"));
+    let part = |model: &str, input_tokens, output_tokens| kalamu_core::Attempt {
+        model: model.into(),
+        usage: kalamu_core::Usage {
+            input_tokens,
+            output_tokens,
+            ..kalamu_core::Usage::default()
+        },
+    };
+    let usage = |answered_by: &str| kalamu_core::Usage {
+        input_tokens: 2_000_000,
+        output_tokens: 100_000,
+        attempts: vec![
+            part("claude-fable-5-2", 1_000_000, 0),
+            part(answered_by, 1_000_000, 100_000),
+        ],
+        ..kalamu_core::Usage::default()
+    };
+    // The refused attempt at Fable's $8; the answer at Opus 5.5's $4 and $20.
+    let cost = catalog.actual_cost(&fable, &usage("claude-opus-5-5"));
+    assert!(cost.is_some_and(|c| (c - 14.0).abs() < 1e-9), "{cost:?}");
+    // A model the catalogue lacks, at Fable's: $8, then $8 and $40.
+    let cost = catalog.actual_cost(&fable, &usage("claude-opus-4-8"));
+    assert!(cost.is_some_and(|c| (c - 20.0).abs() < 1e-9), "{cost:?}");
+}
+
 #[test]
 fn contents_and_corrections_take_the_analysis_models_that_read_their_input() {
     let catalog = Catalog::bundled();
@@ -794,7 +903,8 @@ fn reasoning_suggests_the_lowest_for_reading_and_keeps_to_the_levels_a_model_has
 }
 
 /// The abilities providers read from the catalogue (#147) are, for today's models, exactly what
-/// they decided by name before: Claude's fallback for Opus and Sonnet 5.5, OpenAI's speakers
+/// they decided by name before: Claude's fallback for Opus and Sonnet 5.5, and since
+/// 2 December 2026 for Fable 5.1 and 5.2 (Haiku has none), OpenAI's speakers
 /// for the diarizing model, Gemini's speech request for its transcribe model, and the lowest
 /// thinking level Mistral's hosted GLM and DeepSeek accept.
 #[test]
@@ -806,7 +916,13 @@ fn abilities_are_what_providers_once_read_from_names() -> Result<(), CatalogErro
         match model.provider.as_str() {
             "anthropic" => assert_eq!(
                 tuning.refusal_fallback,
-                ["claude-opus-5-5", "claude-sonnet-5-5"].contains(&id),
+                [
+                    "claude-fable-5-2",
+                    "claude-fable-5-1",
+                    "claude-opus-5-5",
+                    "claude-sonnet-5-5"
+                ]
+                .contains(&id),
                 "{id}"
             ),
             "openai" if model.does(Task::AudioTranscription) => {
@@ -1006,4 +1122,62 @@ fn embedding_costs_scale_with_tokens_and_nothing_is_paid_on_this_computer() {
         ..gemini.clone()
     };
     assert_eq!(embedding_cost(&unpriced, 1_000), None);
+}
+
+/// A picture of its own is priced as its model's provider counts pictures, where the catalogue
+/// has the figure: OpenAI's at `original` detail (GPT-6 Astra) far above those at `high`, a
+/// PDF's page as before, and a picture of small print as the prompt says at least as a dense
+/// page.
+#[test]
+fn pictures_are_priced_at_the_detail_their_model_is_sent() {
+    let catalog = Catalog::bundled();
+    let openai = ProviderId::new("openai");
+    let mut model = catalog
+        .model(&openai, "gpt-6-astra")
+        .cloned()
+        .unwrap_or_else(|| panic!("no GPT-6 Astra"));
+    assert_eq!(model.image_detail.as_deref(), Some("original"));
+    assert_eq!(
+        model.tuning(Task::TextExtraction, None).image_detail,
+        model.image_detail
+    );
+    model.pricing = Pricing {
+        input_per_mtok: Some(1.0),
+        output_per_mtok: Some(0.0),
+        ..Pricing::default()
+    };
+    let input = |model: &ModelInfo, work: Workload<'_>| {
+        catalog
+            .estimate(model, Task::TextExtraction, &work)
+            .usd
+            .unwrap_or_default()
+            * 1_000_000.0
+    };
+    let picture = Workload {
+        image_pages: 1,
+        ..pages(1)
+    };
+    // A PDF's page: the allowance of 1,100; a picture: the model's 12,000.
+    assert!((input(&model, pages(1)) - 1_100.0).abs() < 1e-6);
+    assert!((input(&model, picture.clone()) - 12_000.0).abs() < 1e-6);
+    // A region a tenth of the page: a fifth of the picture.
+    let region = Workload {
+        region: Some(0.1),
+        ..picture.clone()
+    };
+    assert!((input(&model, region) - 2_400.0).abs() < 1e-6);
+    // Small print as the prompt says: the larger of the picture and a dense page.
+    let dense = Workload {
+        dense: true,
+        ..picture.clone()
+    };
+    assert!((input(&model, dense) - 12_000.0).abs() < 1e-6);
+    // At `high`, OpenAI's pictures are cut to 2,500 patches, billed 3,000 tokens.
+    let mut sol = catalog
+        .model(&openai, "gpt-6.2-sol")
+        .cloned()
+        .unwrap_or_else(|| panic!("no GPT-6.2 Sol"));
+    assert_eq!(sol.image_detail, None);
+    sol.pricing = model.pricing.clone();
+    assert!((input(&sol, picture) - 3_000.0).abs() < 1e-6);
 }

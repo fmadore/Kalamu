@@ -164,7 +164,8 @@ pub enum LanguageHints {
     Several,
     /// A single language (Whisper, OpenAI's diarizing model).
     One,
-    /// A single language, and none when speakers or timestamps are asked for (Voxtral).
+    /// A single language, and none when speakers or timestamps are asked for (Voxtral 2; no
+    /// model of the bundled catalogue since Voxtral 3, which takes both).
     OneWithoutTimestamps,
 }
 
@@ -189,9 +190,84 @@ pub struct Pricing {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub batch_discount: Option<f64>,
+    /// Input written to the prompt cache to be kept an hour rather than five minutes, as
+    /// Claude's batches write it; `cache_write_per_mtok` when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cache_write_hour_per_mtok: Option<f64>,
+    /// Higher prices for a request whose prompt is longer than a threshold, where the provider
+    /// charges more for one (Claude Haiku 5.5 above 100,000 tokens): the whole request, its
+    /// answer included, is then priced at these.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub long_prompt: Option<LongPrompt>,
+}
+
+/// A model's prices for a request whose prompt is longer than `above_input_tokens`
+/// ([`Pricing::long_prompt`]). A cache price absent is the normal input price's equivalent: the
+/// long input price.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LongPrompt {
+    /// The prompt's tokens (cached ones included) past which these prices apply.
+    #[ts(type = "number")]
+    pub above_input_tokens: u64,
+    pub input_per_mtok: f64,
+    pub output_per_mtok: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cached_input_per_mtok: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cache_write_per_mtok: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cache_write_hour_per_mtok: Option<f64>,
+}
+
+/// The prices one request is billed at, the long prompt's where it applies.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Rates {
+    pub input: f64,
+    pub output: f64,
+    pub cached: f64,
+    pub cache_write: f64,
+    pub cache_write_hour: f64,
 }
 
 impl Pricing {
+    /// The prices of a request whose prompt is `input_tokens` long, cached tokens included:
+    /// the long prompt's past its threshold. `None` for a model not priced by the token.
+    pub(crate) fn rates(&self, input_tokens: f64) -> Option<Rates> {
+        if let Some(long) = &self.long_prompt
+            && input_tokens > long.above_input_tokens as f64
+        {
+            let write = long.cache_write_per_mtok.unwrap_or(long.input_per_mtok);
+            return Some(Rates {
+                input: long.input_per_mtok,
+                output: long.output_per_mtok,
+                cached: long.cached_input_per_mtok.unwrap_or(long.input_per_mtok),
+                cache_write: write,
+                cache_write_hour: long.cache_write_hour_per_mtok.unwrap_or(write),
+            });
+        }
+        let (input, output) = (self.input_per_mtok?, self.output_per_mtok?);
+        let write = self.cache_write_per_mtok.unwrap_or(input);
+        Some(Rates {
+            input,
+            output,
+            cached: self.cached_input_per_mtok.unwrap_or(input),
+            cache_write: write,
+            cache_write_hour: self.cache_write_hour_per_mtok.unwrap_or(write),
+        })
+    }
+
+    /// The input and output prices of a request reading `input_tokens` tokens, as an estimate
+    /// prices one.
+    pub(crate) fn io(&self, input_tokens: f64) -> Option<(f64, f64)> {
+        self.rates(input_tokens).map(|r| (r.input, r.output))
+    }
+
     /// What is left to pay after the batch discount, in economy mode.
     fn batch_factor(&self, batch: bool) -> f64 {
         match self.batch_discount {
@@ -340,10 +416,16 @@ pub struct ModelInfo {
     /// models); it detects the others.
     #[serde(default)]
     pub two_letter_codes: bool,
+    /// For a model with `two_letter_codes`, the longer codes its API is documented to take as
+    /// well (GPT Transcribe's `yue`, `zh-tw`). Older builds ignore the field.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub language_codes: Vec<String>,
     /// Reports where text sits on the page, which a searchable PDF and ALTO need.
     #[serde(default)]
     pub layout: bool,
-    /// Takes a list of names and words to spell as written (Whisper's initial prompt).
+    /// Takes a list of names and words to spell as written (Whisper's initial prompt, Voxtral's
+    /// `context_bias`).
     #[serde(default)]
     pub vocabulary: bool,
     /// Can write the speech in English instead of the language spoken (Whisper, except Turbo,
@@ -355,8 +437,8 @@ pub struct ModelInfo {
     #[serde(default)]
     pub costly: bool,
     /// When its safety classifier refuses a request, the provider can answer it again with
-    /// another of its models, on its own side (Claude's server-side fallback, which Opus and
-    /// Sonnet have and Haiku has not). Absent, as in catalogues written before it, means no:
+    /// another of its models, on its own side (Claude's server-side fallback, which Fable,
+    /// Opus and Sonnet have and Haiku has not). Absent, as in catalogues written before it, means no:
     /// this build never reads a catalogue older than the one it ships with ([`Catalog::newest`]).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
@@ -389,6 +471,19 @@ pub struct ModelInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub page_thinking: Option<u32>,
+    /// How finely a page sent as a picture is read, in its provider's words, where it is not
+    /// the provider's usual setting: OpenAI's `original`, documented for OCR, which keeps the
+    /// picture's own size. Older builds ignore the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub image_detail: Option<String>,
+    /// What a page sent as a picture (a photograph, a scan given as an image) is billed as, in
+    /// input tokens, at the detail the model is sent, where its provider documents how pictures
+    /// are counted: an estimate counts it in place of the allowance (1,100). Older builds
+    /// ignore the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub image_page_tokens: Option<u32>,
     /// Its name and description in other interface languages, by language (`fr`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Translation>>")]
@@ -416,6 +511,9 @@ impl ModelInfo {
             refusal_fallback: self.refusal_fallback,
             speakers: self.speakers,
             no_prompt: !self.accepts_prompt,
+            image_detail: self.image_detail.clone(),
+            two_letter_codes: self.two_letter_codes,
+            language_codes: self.language_codes.clone(),
         }
     }
 

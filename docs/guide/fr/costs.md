@@ -26,12 +26,25 @@ plus récente sur son dépôt (**Vérifier au démarrage** dans **Paramètres**,
 vérifie avant de s’en servir : si elle contient des erreurs, elle n’est pas utilisée, **Paramètres**
 l’indique sous la date de la liste, et Kalamu garde celle qu’il a.
 
+Une photographie ou un scan donné en image coûte plus cher sur certains modèles qu’une page de
+PDF : GPT-6 Astra lit les images à leur pleine taille, comme OpenAI le conseille pour lire du
+texte, ce qui coûte environ quatre fois ce que les autres modèles d’OpenAI facturent pour la même
+image.
+
 Un [serveur à vous](other-servers.md) ne coûte rien, sauf si la personne qui le gère facture :
 ses traitements se lisent « sans prix », à moins que vous n’ayez donné un prix à ses modèles dans
 les Paramètres.
 
 Un conseil simple : essayez d’abord le plus petit modèle sur quelques pages représentatives.
 Pour beaucoup de collections d’imprimés nets, il n’en faut pas plus.
+
+Avec Claude, deux choses peuvent faire qu’une page ne coûte pas le prix de son modèle. Quand
+Claude Fable, Opus ou Sonnet refuse une page, Anthropic la fait relire par un autre modèle
+Claude dans la même requête : le résultat nomme le modèle qui a répondu, et la part de chaque
+modèle est comptée à son propre prix (un refus avant toute réponse est gratuit dans la plupart
+des cas ; Haiku n’a pas cette seconde lecture). Et Claude Haiku 5.5 coûte cinq fois plus cher
+pour une requête de plus de 100 000 jetons, comme l’analyse d’un long texte : l’estimation et
+le coût en tiennent compte.
 
 ## Tenir un budget {#tenir-un-budget}
 
@@ -108,7 +121,11 @@ ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dan
   transcription traduite ligne par ligne avec ses horodatages. L’estimation les compte au prix
   habituel, et sous **Rapidité et prix** Nouveau traitement dit pour quels modèles c’est le
   cas ; quand rien dans le traitement ne peut partir par lots, **Moins cher** n’est pas
-  proposé.
+  proposé. Les enregistrements transcrits avec Voxtral, de Mistral, partent eux aussi par
+  lots, mais Mistral n’annonce pas de remise pour l’audio : ils coûtent leur prix habituel, ce
+  que dit **Rapidité et prix**, et seule l’attente change. Chaque enregistrement est déposé
+  dans l’espace de stockage de votre compte Mistral pour le lot, puis supprimé avec les autres
+  fichiers du lot une fois les réponses enregistrées.
 - **Les modèles hors ligne** ne coûtent rien du tout. Voir [Travailler hors ligne](offline.md).
 
 ## Où vont vos fichiers
@@ -133,6 +150,12 @@ plus strictes que celles de son application de discussion grand public, et de l�
 éventuel passé avec votre établissement. Si vos sources sont sensibles (entretiens avec des
 personnes vivantes, archives à accès restreint), lisez ces conditions, renseignez-vous auprès de
 votre établissement, et pensez à travailler hors ligne.
+
+Google peut garder un journal de chaque requête dans votre projet Google Cloud, requêtes et
+réponses, jusqu’à 55 jours, et le fait par défaut dans les projets créés depuis le 26 octobre
+2026. Kalamu lui demande de ne pas le faire, dans chaque requête qu’il envoie à Gemini, ce qui
+l’emporte sur le réglage du projet. Une fois qu’un lot envoyé en mode moins cher a été récupéré,
+annulé ou a échoué, Kalamu le supprime aussi chez Google, avec les fichiers qu’il y a laissés.
 
 La [politique de confidentialité](../../privacy.md) (en anglais) dit en détail ce que Kalamu
 envoie, à qui, et ce qu’il garde.

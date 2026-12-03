@@ -45,9 +45,17 @@ describe('languages offered in New job', () => {
 			model('voxtral-mini-transcribe-3-0')?.name,
 			model('whisper-base')?.name
 		]);
-		expect(modelsWithoutTimes(chosen)).toEqual([model('voxtral-mini-transcribe-3-0')?.name]);
+		// Voxtral 3 takes a language with timestamps and speakers too.
+		expect(modelsWithoutTimes(chosen)).toEqual([]);
 		expect(modelsNeedingTwoLetters('fr', chosen)).toEqual([]);
-		expect(modelsNeedingTwoLetters('mos', chosen)).toEqual([model('gpt-transcribe')?.name]);
+		expect(modelsNeedingTwoLetters('mos', chosen)).toEqual([
+			model('gpt-transcribe')?.name,
+			model('voxtral-mini-transcribe-3-0')?.name
+		]);
+		// A longer code the catalogue lists is passed on; Voxtral lists none.
+		expect(modelsNeedingTwoLetters('yue', chosen)).toEqual([
+			model('voxtral-mini-transcribe-3-0')?.name
+		]);
 		expect(modelsTakingOne(3, [model('gemini-3.5-transcribe')])).toEqual([]);
 	});
 

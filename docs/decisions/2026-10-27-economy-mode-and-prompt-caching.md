@@ -87,7 +87,8 @@ pages disagree with each other; Mistral says nothing.
   and Claude with its 512-token minimum. The batch discount is the larger saving.
 - Claude's cache lasts 5 minutes by default. Inside a batch, Anthropic recommends the 1-hour
   cache (written at 2×), since requests run in any order. Not adopted yet: the catalogue has one
-  write price, and the gain depends on how long the system prompt is.
+  write price, and the gain depends on how long the system prompt is. Adopted on 2 December
+  2026 ([decision](2026-12-02-anthropic-after-the-audit.md)).
 - Gemini batches are capped by the 20 MB inline limit, so a large job makes several batches. A
   JSONL file through the Files API would lift this, but uploaded files expire after 48 hours,
   as long as a batch may wait.

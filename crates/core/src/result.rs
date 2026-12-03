@@ -251,6 +251,31 @@ pub struct Usage {
     /// Sent through the provider's batch service, at its discount.
     #[serde(default)]
     pub batch: bool,
+    /// The part of `cache_write_tokens` written to be kept an hour rather than five minutes
+    /// (Claude's batches), which costs more to write.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    #[ts(as = "Option<f64>", optional)]
+    pub cache_write_hour_tokens: u64,
+    /// When the provider ran the request on more than one model (Claude answering on another
+    /// model after a refusal), each billed attempt with the model that ran it, to be priced at
+    /// that model's prices; the counts above are then their sum. Empty when one model answered.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<Attempt>>", optional)]
+    pub attempts: Vec<Attempt>,
+}
+
+/// One model's part of a call the provider ran on several ([`Usage::attempts`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Attempt {
+    /// The model that ran it, as the provider names it.
+    pub model: String,
+    /// What it consumed; its own `attempts` are empty.
+    pub usage: Usage,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 impl Usage {
@@ -263,6 +288,7 @@ impl Usage {
         any.then_some(self)
     }
 
+    /// Adds another call's usage to this one.
     pub fn add(&mut self, other: &Usage) {
         self.input_tokens += other.input_tokens;
         self.output_tokens += other.output_tokens;
@@ -270,7 +296,10 @@ impl Usage {
         self.pages += other.pages;
         self.cached_input_tokens += other.cached_input_tokens;
         self.cache_write_tokens += other.cache_write_tokens;
+        self.cache_write_hour_tokens += other.cache_write_hour_tokens;
         self.batch |= other.batch;
+        // Attempts belong to one call: a sum of several keeps only its totals.
+        self.attempts.clear();
     }
 }
 

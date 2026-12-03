@@ -174,6 +174,89 @@ async fn gemini_sends_pages_at_high_resolution_and_reads_the_text() {
     assert_eq!(out.usage.input_tokens, 1290);
     assert_eq!(out.usage.output_tokens, 48 + 120);
     assert_eq!(out.model_version.as_deref(), Some("gemini-3.8-flash-001"));
+
+    // Not logged in the account's project, whatever the project's setting; every filter Google
+    // lets a request adjust turned off, and none it no longer takes (civic integrity).
+    let sent: serde_json::Value = server
+        .received_requests()
+        .await
+        .unwrap_or_default()
+        .last()
+        .and_then(|r| serde_json::from_slice(&r.body).ok())
+        .unwrap_or_default();
+    assert_eq!(sent["store"], false, "{sent}");
+    assert_eq!(
+        sent["safetySettings"],
+        serde_json::json!([
+            { "category": "HARM_CATEGORY_HARASSMENT", "threshold": "OFF" },
+            { "category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "OFF" },
+            { "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "OFF" },
+            { "category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "OFF" },
+            { "category": "HARM_CATEGORY_JAILBREAK", "threshold": "OFF" },
+        ])
+    );
+    let settings = format!(
+        "{:?}",
+        gemini.request_settings(Task::TextExtraction, "gemini-3.8-flash", &Tuning::default())
+    );
+    assert!(settings.contains("store"), "{settings}");
+}
+
+/// A piece Gemini cannot take inline is refused before anything is sent, at its own limit: a
+/// PDF above 50 MB, another file above 72 MB.
+#[tokio::test]
+async fn gemini_refuses_a_piece_above_its_inline_limit_before_sending() {
+    let server = MockServer::start().await;
+    let gemini = Gemini::with_base_url(client(), &server.uri());
+    let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
+    let pdf = PreparedInput {
+        bytes: vec![b'%'; 50_000_001],
+        ..page()
+    };
+    let refused = gemini
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::TextExtraction,
+                "gemini-3.8-flash",
+                &pdf,
+                &langs,
+                &opts,
+            ),
+        )
+        .await;
+    let Err(ProviderError::InvalidRequest(message)) = refused else {
+        panic!("not refused: {refused:?}");
+    };
+    assert!(message.contains("a PDF of up to 50 MB"), "{message}");
+    let picture = PreparedInput {
+        bytes: vec![0; 72_000_001],
+        mime: "image/png".into(),
+        ..page()
+    };
+    let refused = gemini
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::TextExtraction,
+                "gemini-3.8-flash",
+                &picture,
+                &langs,
+                &opts,
+            ),
+        )
+        .await;
+    assert!(
+        matches!(&refused, Err(ProviderError::InvalidRequest(m)) if m.contains("72 MB")),
+        "{refused:?}"
+    );
+    assert!(
+        server
+            .received_requests()
+            .await
+            .unwrap_or_default()
+            .is_empty()
+    );
 }
 
 /// The registry reaches a provider at the address it is handed, the others where they always
@@ -460,6 +543,180 @@ async fn claude_uses_the_current_api_version_and_skips_thinking_blocks() {
     assert_eq!(out.usage.cached_input_tokens, 800);
 }
 
+fn sse(name: &str) -> ResponseTemplate {
+    let body = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests")
+            .join("fixtures")
+            .join(name),
+    )
+    .unwrap_or_default();
+    ResponseTemplate::new(200).set_body_raw(body, "text/event-stream")
+}
+
+/// A request sent on its own is streamed, so a long answer is not cut off by a limit on the
+/// whole request; the events are put back together into the message.
+#[tokio::test]
+async fn claude_streams_its_answer_and_it_reads_as_a_whole_one() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/messages"))
+        .and(header("accept", "text/event-stream"))
+        .and(body_partial_json(serde_json::json!({
+            "model": "claude-opus-5-5",
+            "stream": true,
+        })))
+        .respond_with(sse("anthropic_stream.sse"))
+        .mount(&server)
+        .await;
+    let claude = Anthropic::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let out = claude
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::TextExtraction,
+                "claude-opus-5-5",
+                &input,
+                &langs,
+                &opts,
+            ),
+        )
+        .await;
+    let Ok(out) = out else {
+        panic!("{out:?}");
+    };
+    assert_eq!(out.text, "بسم الله الرحمن الرحيم");
+    assert_eq!(out.model_version.as_deref(), Some("claude-opus-5-5"));
+    assert_eq!(out.usage.output_tokens, 31);
+    assert_eq!(out.usage.input_tokens, 2105);
+    assert_eq!(out.usage.cached_input_tokens, 800);
+    assert!(out.usage.attempts.is_empty());
+}
+
+/// Claude Fable declined part-way and Claude Opus 5.5 went on from its text: the answer is
+/// both, provenance names Opus, and each attempt is kept with its model to be priced at its own
+/// prices (the refusal wrote output, so it is billed whatever its category).
+#[tokio::test]
+async fn a_fallback_mid_answer_is_read_whole_and_billed_by_attempt() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/messages"))
+        .and(header("anthropic-beta", "server-side-fallback-2026-07-01"))
+        .and(body_partial_json(
+            serde_json::json!({ "fallbacks": "default", "stream": true }),
+        ))
+        .respond_with(sse("anthropic_stream_fallback.sse"))
+        .mount(&server)
+        .await;
+    let claude = Anthropic::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let mut asked = request(
+        Task::TextExtraction,
+        "claude-fable-5-2",
+        &input,
+        &langs,
+        &opts,
+    );
+    let tuning = Tuning {
+        refusal_fallback: true,
+        ..Tuning::default()
+    };
+    asked.tuning = &tuning;
+    let out = claude.process(&ApiKey::new("k"), asked).await;
+    let Ok(out) = out else {
+        panic!("{out:?}");
+    };
+    assert_eq!(out.text, "Le registre de la paroisse");
+    assert_eq!(out.model_version.as_deref(), Some("claude-opus-5-5"));
+    let models: Vec<&str> = out
+        .usage
+        .attempts
+        .iter()
+        .map(|a| a.model.as_str())
+        .collect();
+    assert_eq!(models, ["claude-fable-5-2", "claude-opus-5-5"]);
+    assert_eq!(out.usage.input_tokens, 4010);
+    assert_eq!(out.usage.output_tokens, 700);
+}
+
+/// A refusal before any output is billed only in the categories Anthropic bills: after a
+/// fallback, a `cyber` refusal's attempt costs nothing and only the answer is kept.
+#[tokio::test]
+async fn a_refusal_before_any_output_is_billed_only_in_billed_categories() {
+    let server = MockServer::start().await;
+    let iterations = |declined_out: u64| {
+        serde_json::json!([
+            { "type": "message", "model": "claude-sonnet-5-5", "input_tokens": 900,
+              "output_tokens": declined_out },
+            { "type": "fallback_message", "model": "claude-sonnet-5", "input_tokens": 900,
+              "output_tokens": 50 },
+        ])
+    };
+    let answered = |category: &str| {
+        serde_json::json!({
+            "type": "message", "model": "claude-sonnet-5",
+            "content": [
+                { "type": "fallback", "from": { "model": "claude-sonnet-5-5" },
+                  "to": { "model": "claude-sonnet-5" },
+                  "trigger": { "type": "refusal", "category": category } },
+                { "type": "text", "text": "Texte" },
+            ],
+            "stop_reason": "end_turn", "stop_details": null,
+            "usage": { "input_tokens": 900, "output_tokens": 50, "iterations": iterations(0) },
+        })
+    };
+    for (model, category) in [("cyber", "cyber"), ("bio", "bio")] {
+        Mock::given(method("POST"))
+            .and(path("/messages"))
+            .and(body_partial_json(serde_json::json!({ "model": model })))
+            .respond_with(ResponseTemplate::new(200).set_body_json(answered(category)))
+            .mount(&server)
+            .await;
+    }
+    Mock::given(method("POST"))
+        .and(path("/messages"))
+        .and(body_partial_json(serde_json::json!({ "model": "general" })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "type": "message", "model": "general", "content": [],
+            "stop_reason": "refusal",
+            "stop_details": { "type": "refusal", "category": "general_harms" },
+            "usage": { "input_tokens": 1500, "output_tokens": 0 }
+        })))
+        .mount(&server)
+        .await;
+    let claude = Anthropic::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let key = ApiKey::new("k");
+    let run = |model| {
+        claude.process(
+            &key,
+            request(Task::TextExtraction, model, &input, &langs, &opts),
+        )
+    };
+    let cyber = run("cyber").await.unwrap_or_default();
+    let models: Vec<&str> = cyber
+        .usage
+        .attempts
+        .iter()
+        .map(|a| a.model.as_str())
+        .collect();
+    assert_eq!(
+        models,
+        ["claude-sonnet-5"],
+        "a cyber refusal before output is free"
+    );
+    assert_eq!(cyber.usage.input_tokens, 900);
+    let bio = run("bio").await.unwrap_or_default();
+    assert_eq!(bio.usage.attempts.len(), 2, "a bio refusal is billed");
+    assert_eq!(bio.usage.input_tokens, 1800);
+    let general = run("general").await;
+    assert!(
+        matches!(&general, Err(ProviderError::Blocked { usage: None, .. })),
+        "{general:?}"
+    );
+}
+
 #[tokio::test]
 async fn claude_refusals_and_credit_errors_are_told_apart() {
     let server = MockServer::start().await;
@@ -580,6 +837,147 @@ async fn openai_diarized_transcripts_become_segments() {
     assert_eq!(out.segments[1].end_ms, 11_000);
 }
 
+/// GPT Transcribe is told the languages its API takes, and the names to spell as keywords; it
+/// answers with the languages it heard and, priced by the minute, is costed from the part's
+/// length when it reports tokens rather than seconds.
+#[tokio::test]
+async fn gpt_transcribe_sends_keywords_and_reads_the_languages_heard() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("openai_transcribe.json")))
+        .mount(&server)
+        .await;
+    let openai = OpenAi::with_base_url(client(), &server.uri());
+    // Mooré has no code the API takes; Cantonese's is one of those it documents.
+    let langs = LanguageChoice::Explicit(["fr", "mos", "yue"].map(LanguageCode::new).to_vec());
+    let opts = SetupOptions {
+        vocabulary: Some("Kankan\nEl Hadj Kaba, <madrasa>".into()),
+        ..SetupOptions::default()
+    };
+    let input = audio();
+    let out = openai
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::AudioTranscription,
+                "gpt-transcribe",
+                &input,
+                &langs,
+                &opts,
+            ),
+        )
+        .await
+        .unwrap_or_default();
+    let sent = server.received_requests().await.unwrap_or_default();
+    let body = String::from_utf8_lossy(&sent[0].body);
+    let fields = |name: &str| -> Vec<String> {
+        body.split(&format!("name=\"{name}\"\r\n\r\n"))
+            .skip(1)
+            .filter_map(|rest| rest.split("\r\n").next())
+            .map(str::to_string)
+            .collect()
+    };
+    assert_eq!(fields("languages[]"), ["fr", "yue"]);
+    assert!(fields("language").is_empty());
+    assert_eq!(fields("keywords[]"), ["Kankan", "El Hadj Kaba", "madrasa"]);
+    assert_eq!(fields("response_format"), ["json"]);
+    // Kalamu's instructions are not context for the recording: none is sent.
+    assert!(fields("prompt").is_empty());
+
+    assert!(out.text.starts_with("Bonjour"));
+    assert_eq!(out.detected_language, Some(LanguageCode::new("fr")));
+    assert_eq!(out.usage.input_tokens, 410);
+    // No seconds reported: the part's own minute is what is billed.
+    assert_eq!(out.usage.audio_seconds, 60.0);
+    let catalog = kalamu_catalog::Catalog::bundled();
+    let model = catalog.models.iter().find(|m| m.id == "gpt-transcribe");
+    let cost = model.and_then(|m| catalog.actual_cost(m, &out.usage));
+    assert!(cost.is_some_and(|c| (c - 0.0045).abs() < 1e-9), "{cost:?}");
+}
+
+/// A response that reports the recording's length is costed from it, and one that heard no
+/// language it could name gives none.
+#[tokio::test]
+async fn gpt_transcribe_reads_a_length_reported_in_seconds() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "text": "…",
+            "languages": [],
+            "usage": { "type": "duration", "seconds": 42.5 },
+        })))
+        .mount(&server)
+        .await;
+    let openai = OpenAi::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (audio(), LanguageChoice::Auto, SetupOptions::default());
+    let out = openai
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::AudioTranscription,
+                "gpt-transcribe",
+                &input,
+                &langs,
+                &opts,
+            ),
+        )
+        .await
+        .unwrap_or_default();
+    assert_eq!(out.usage.audio_seconds, 42.5);
+    assert_eq!(out.detected_language, None);
+    let sent = server.received_requests().await.unwrap_or_default();
+    let body = String::from_utf8_lossy(&sent[0].body);
+    assert!(!body.contains("keywords[]") && !body.contains("languages[]"));
+}
+
+/// A picture goes at `original` detail to a model the catalogue says reads it so (GPT-6 Astra),
+/// and at `high` to the others.
+#[tokio::test]
+async fn openai_sends_pictures_at_the_detail_the_catalogue_asks() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/responses"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("openai_ok.json")))
+        .mount(&server)
+        .await;
+    // The header of a page scanned at 300 dpi: 2480 × 3508, which `original` keeps.
+    let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    png.extend(2480u32.to_be_bytes());
+    png.extend(3508u32.to_be_bytes());
+    png.extend([8, 2, 0, 0, 0]);
+    let input = PreparedInput {
+        mime: "image/png".into(),
+        bytes: png,
+        file_name: "lettre-p1.png".into(),
+        ..page()
+    };
+    let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
+    let openai = OpenAi::with_base_url(client(), &server.uri());
+    for (model, detail) in [("gpt-6-astra", "original"), ("gpt-6.2-sol", "high")] {
+        let request = request(Task::TextExtraction, model, &input, &langs, &opts);
+        let recorded = openai.sent_settings(&request, false);
+        let _ = openai.process(&ApiKey::new("k"), request).await;
+        let sent = server.received_requests().await.unwrap_or_default();
+        let body: serde_json::Value = sent
+            .last()
+            .and_then(|r| serde_json::from_slice(&r.body).ok())
+            .unwrap_or_default();
+        assert_eq!(
+            body.pointer("/input/1/content/0/detail"),
+            Some(&serde_json::json!(detail)),
+            "{model}"
+        );
+        assert!(
+            recorded
+                .iter()
+                .any(|s| s.name == "input.*.content.*.detail" && s.value == detail),
+            "{model}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn mistral_ocr_returns_markdown_without_image_links() {
     let server = MockServer::start().await;
@@ -647,6 +1045,80 @@ async fn voxtral_returns_segments_with_speakers_and_language() {
         Some("fr")
     );
     assert!((out.usage.audio_seconds - 61.5).abs() < 1e-9);
+
+    // Without a language chosen, Voxtral is asked to say the one it detected (its `language`
+    // is otherwise null), with segments and speakers.
+    let received = server.received_requests().await.unwrap_or_default();
+    let form = String::from_utf8_lossy(&received[0].body).to_string();
+    for (name, value) in [
+        ("return_language", "true"),
+        ("timestamp_granularities", "segment"),
+        ("diarize", "true"),
+    ] {
+        assert!(
+            form.contains(&format!("name=\"{name}\"\r\n\r\n{value}\r\n")),
+            "{name}"
+        );
+    }
+    assert!(!form.contains("name=\"language\""));
+    assert!(!form.contains("name=\"context_bias\""));
+}
+
+/// Voxtral 3 takes a language with timestamps and speakers, and the names and words to spell as
+/// one `context_bias` field each; a language without a two-letter code is left to detection.
+#[tokio::test]
+async fn voxtral_is_told_the_language_and_the_names_with_timestamps() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(fixture("voxtral.json")))
+        .mount(&server)
+        .await;
+    let mistral = Mistral::with_base_url(client(), &server.uri());
+    let opts = SetupOptions {
+        diarize: true,
+        timestamps: true,
+        vocabulary: Some("Samory Touré\nBobo-Dioulasso, madrasa".into()),
+        ..SetupOptions::default()
+    };
+    let input = audio();
+    for code in ["fr", "mos"] {
+        let langs = LanguageChoice::Explicit(vec![LanguageCode::new(code)]);
+        let request = request(
+            Task::AudioTranscription,
+            "voxtral-mini-transcribe-3-0",
+            &input,
+            &langs,
+            &opts,
+        );
+        let settings: Vec<String> = mistral
+            .sent_settings(&request, false)
+            .iter()
+            .map(|s| s.name.clone())
+            .collect();
+        assert_eq!(
+            settings.contains(&"return_language".to_string()),
+            code == "mos",
+            "{settings:?}"
+        );
+        assert!(mistral.process(&ApiKey::new("k"), request).await.is_ok());
+    }
+    let received = server.received_requests().await.unwrap_or_default();
+    let forms: Vec<String> = received
+        .iter()
+        .map(|r| String::from_utf8_lossy(&r.body).to_string())
+        .collect();
+    let field = |name: &str, value: &str| format!("name=\"{name}\"\r\n\r\n{value}\r\n");
+    assert!(forms[0].contains(&field("language", "fr")));
+    assert!(forms[0].contains(&field("timestamp_granularities", "segment")));
+    assert!(forms[0].contains(&field("diarize", "true")));
+    assert!(!forms[0].contains("name=\"return_language\""));
+    for term in ["Samory Touré", "Bobo-Dioulasso", "madrasa"] {
+        assert!(forms[0].contains(&field("context_bias", term)), "{term}");
+    }
+    // Mooré has no two-letter code, which Voxtral refuses: it is detected, and said.
+    assert!(!forms[1].contains("name=\"language\""));
+    assert!(forms[1].contains(&field("return_language", "true")));
 }
 
 #[tokio::test]
@@ -819,6 +1291,12 @@ async fn hosted_models_through_mistral_run_at_low_effort_and_read_the_text_chunk
             FieldValue::List(vec!["Bamako".into(), "mosquée".into()])
         );
         assert_eq!(out.model_version.as_deref(), Some(model));
+        // A stable cache key for the shared system prompt, which says nothing of it.
+        let received = server.received_requests().await.unwrap_or_default();
+        let sent: serde_json::Value = serde_json::from_slice(&received[0].body).unwrap_or_default();
+        let key = sent["prompt_cache_key"].as_str().unwrap_or_default();
+        assert!(key.starts_with("kalamu-") && key.len() == 39, "{key}");
+        assert!(!key.contains("Transcribe"));
     }
 }
 
@@ -892,6 +1370,8 @@ async fn gemini_transcribe_sends_no_prompt_and_reads_speakers_and_timings() {
         Some(1)
     );
     assert!(sent.pointer("/generationConfig/thinkingConfig").is_none());
+    // Not logged in the account's project either.
+    assert_eq!(sent["store"], false, "{sent}");
     // A pipeline's record states the set-up's options apart, so it claims none of the
     // settings they decide; the result's provenance gives the ones sent.
     let catalogued = tuning(Task::AudioTranscription, "gemini-3.5-transcribe");

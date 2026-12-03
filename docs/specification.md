@@ -377,10 +377,12 @@ once, not in a batch, since a batch's answers are not checked line by line.
   languages are chosen, and their data downloaded once in Settings › Offline models. Where a provider publishes no list
   (GPT Transcribe, Voxtral), every language is offered and the model's description says so.
   New job says when a model's API takes fewer than were chosen: Whisper, Voxtral and OpenAI's
-  diarizing model take one, so with several they detect the language; Voxtral takes none when
-  it labels speakers or times the lines; OpenAI's speech-to-text takes only two-letter codes,
-  so Mooré is not passed on. The catalogue records this per model (`language_hints`,
-  `two_letter_codes`). Analyses and tables of contents have
+  diarizing model take one, so with several they detect the language (Voxtral 3 takes it with
+  speakers and times too, and is asked to say the language it detected when none is given);
+  OpenAI's speech-to-text takes only two-letter codes and the few longer ones OpenAI documents
+  (`yue`, `zh-tw`), and Voxtral only two-letter codes, so Mooré is not passed on
+  ([decision](decisions/2026-12-02-mistral-after-the-audit.md)). The catalogue records this per
+  model (`language_hints`, `two_letter_codes`, `language_codes`). Analyses and tables of contents have
   an answer language instead, by default the document's own and then said outright so that a
   model reading English instructions does not drift into English; names and titles stay as the
   document spells them, and a table of contents' entries are combined in one language. A
@@ -433,7 +435,9 @@ once, not in a batch, since a batch's answers are not checked line by line.
   whose answers are checked as they arrive. One rule decides what goes in a batch, for the run
   and for the estimate, which prices each source by it and says before starting which models
   get no discount, and why
-  ([decision](decisions/2026-11-23-economy-estimate-matches-run.md)). Where providers cache a repeated prompt, the cached part is billed at its lower
+  ([decision](decisions/2026-11-23-economy-estimate-matches-run.md)); Voxtral's recordings go
+  in Mistral's batches at the usual price, Mistral stating no discount for audio, and New job
+  says so ([decision](decisions/2026-12-02-mistral-after-the-audit.md)). Where providers cache a repeated prompt, the cached part is billed at its lower
   price and the cost shown is the cost charged
   ([decision](decisions/2026-10-27-economy-mode-and-prompt-caching.md)).
 - **Pipelines.** A job's settings (task, models, prompts or analysis, languages, line breaks,
@@ -524,13 +528,16 @@ paying twice.
   again, without sending anything twice, nor anything new: the rest of the job waits for the
   researcher to resume it. Once a batch's answers are stored, or it is given up on, the
   files it left in the account's storage at the provider (OpenAI's and Mistral's requests,
-  answers and errors) are deleted, by the ids the batch itself names and never from a listing
+  answers and errors, and the recordings uploaded for a Mistral transcription batch, named
+  from its requests' file) are deleted, by the ids the batch itself names and never from a listing
   of that storage; a Claude batch leaves no file, and is itself deleted at Anthropic once it
   has ended, the same way ([decision](decisions/2026-11-17-page-xml-review-sample-claude-batches.md));
   a Gemini batch above the 20 MB Google takes in one request is uploaded first as a JSON
   Lines file, recorded before the batch is made from it, and that file and the one Google
   writes its answers to are deleted the same way, the upload alone when the batch was never
-  made ([decision](decisions/2026-11-18-gemini-file-batches-set-aside-far-apart-names-resume.md)); the ids are recorded first, so a crash in between, or a job deleted
+  made ([decision](decisions/2026-11-18-gemini-file-batches-set-aside-far-apart-names-resume.md)),
+  and then the Gemini batch itself, inline or not, which holds an inline batch's answers
+  ([decision](decisions/2026-12-02-gemini-after-the-audit.md)); the ids are recorded first, so a crash in between, or a job deleted
   meanwhile, is finished at the next launch. A deleting that fails never touches the job: it
   is tried again at later launches, five times, then left and recorded as left
   ([decision](decisions/2026-11-15-records-regions-batch-files.md)).
@@ -1451,7 +1458,8 @@ workbook by default. The same table gives the same workbook, byte for byte
   language is followed. Lines are kept to subtitle length, cut between words at
   the times Whisper gives each word; the text joins them into one sentence a line. New job
   takes a list of names and words to spell (Whisper's prompt, fitted to the model's own
-  tokenizer; lines that only read it back are dropped), which a job started from
+  tokenizer; lines that only read it back are dropped; Voxtral takes the same list, sent to
+  Mistral as `context_bias`, up to 6,000 characters), which a job started from
   a project can fill from the project's dictionary, and for the models trained to translate
   (not Turbo), can have the speech written in English. Whisper's loops (a word or a line said
   over and over, subtitle credits written over silence) are cut back, and lines it was unsure of

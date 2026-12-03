@@ -4,7 +4,13 @@
 //! `low`, the setting iwac-ai-pipelines uses for page transcription. On models the catalogue
 //! says support it (`refusal_fallback`), a safety-classifier refusal is retried server-side on a
 //! fallback model (`fallbacks: "default"`); the response's `model` field names the model that
-//! wrote the text, and that is what provenance records.
+//! wrote the text, and that is what provenance records. Each attempt is billed at the prices of
+//! the model that ran it, as `usage.iterations` reports it ([`Anthropic::usage`]): a refusal
+//! before any output only in the categories Anthropic bills, any that wrote output.
+//!
+//! A request sent on its own is streamed (`stream: true`), so that an answer of up to 128,000
+//! tokens is not cut off by a limit on the whole request: it may take as long as it needs while
+//! events keep coming, and fails only after [`IDLE`] without any ([`stream`]).
 //!
 //! The system prompt carries a cache marker: it is the part every page of a job shares, and on
 //! the current models a prefix of 512 tokens or more is then read back at a tenth of the price
@@ -12,7 +18,10 @@
 //! automatic breakpoint would fall after the page and write every page to the cache for nothing.
 //!
 //! Economy mode uses Message Batches: the same requests at half price, answered within a day.
-//! A batch refuses `fallbacks`, so batched requests go without it.
+//! A batch refuses `fallbacks`, so batched requests go without it. Its requests are answered in
+//! any order over hours, so a cache written for five minutes would rarely be read: a batched
+//! request writes it for an hour (`ttl: "1h"`, at twice the input price rather than 1.25 times),
+//! as Anthropic advises for batches.
 //!
 //! A batch leaves no file in the account's storage, but Anthropic keeps the batch itself, its
 //! requests and its answers, for 29 days after it was made. Once it has ended and its answers
@@ -20,17 +29,24 @@
 //! `DELETE /v1/messages/batches/{id}` deletes it: Anthropic deletes only a batch that has ended,
 //! so one still running or being cancelled names nothing yet and is asked about again later.
 
+use std::time::Duration;
+
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, BatchContext, BatchLimits, BatchProgress, CutReason, ProcessOutput, ProcessRequest,
-    Provider, ProviderError, ProviderId, RequestSetting, Task, Tuning, Usage,
+    ApiKey, Attempt, BatchContext, BatchLimits, BatchProgress, CutReason, ProcessOutput,
+    ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting, Task, Tuning, Usage,
 };
 use reqwest::{Client, RequestBuilder};
 use serde_json::{Value, json};
 
 use crate::analysis;
 use crate::batch::{self, Answer, Body};
-use crate::http::{base64, ids, send_json, send_json_if_found, send_text, with_json_body};
+use crate::http::{
+    base64, ids, next_chunk, send_json, send_json_if_found, send_streamed, send_text,
+    with_json_body,
+};
+
+mod stream;
 
 const BASE_URL: &str = "https://api.anthropic.com/v1";
 const API_VERSION: &str = "2026-10-21";
@@ -39,6 +55,18 @@ const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 /// the current models) and the effort set for the job.
 const MAX_TOKENS: u32 = 16_000;
 const EFFORT: &str = "low";
+/// How long a streamed answer may go without a byte, its headers included, before it is called
+/// stalled and tried again. Claude sends a `ping` event every few seconds while it thinks, and
+/// a fallback after a refusal delays the start by the refused attempt.
+const IDLE: Duration = Duration::from_secs(600);
+/// The most a streamed request may take in all, in place of the client's limit on a request
+/// answered whole: 128,000 tokens at the slowest models' pace, with room to spare.
+const STREAMED_LIMIT: Duration = Duration::from_secs(4 * 60 * 60);
+/// The refusal categories Anthropic does not bill before any output (as of September 2026, a
+/// refusal is billed before output only for `bio`, `frontier_llm` and `reasoning_extraction`).
+/// A refusal with no category is not billed either; one in a category this build does not know
+/// is counted as billed, to err on the side of a higher cost.
+const UNBILLED_REFUSALS: &[&str] = &["cyber", "general_harms"];
 
 /// The effort and output limit sent: the model's, or the fallbacks above.
 fn tuned(tuning: &Tuning) -> (&str, u32) {
@@ -48,8 +76,23 @@ fn tuned(tuning: &Tuning) -> (&str, u32) {
     )
 }
 
+/// Whether a refusal of `category` that wrote `output_tokens` is billed: one that wrote anything
+/// is; one before any output only in the categories Anthropic bills.
+fn billed_refusal(category: Option<&str>, output_tokens: u64) -> bool {
+    output_tokens > 0 || category.is_some_and(|c| !UNBILLED_REFUSALS.contains(&c))
+}
+
+/// The cache marker on the system prompt: kept an hour in a batch, five minutes otherwise.
+fn cache_control(batched: bool) -> Value {
+    if batched {
+        json!({ "type": "ephemeral", "ttl": "1h" })
+    } else {
+        json!({ "type": "ephemeral" })
+    }
+}
+
 /// A batch refuses `fallbacks`, so only a request sent on its own asks for them, of a model that
-/// has them (Haiku has none).
+/// has them (Fable, Opus and Sonnet; Haiku has none).
 fn sends_fallbacks(tuning: &Tuning, batched: bool) -> bool {
     !batched && tuning.refusal_fallback
 }
@@ -65,6 +108,9 @@ fn settings(task: Task, tuning: &Tuning, batched: bool) -> Vec<RequestSetting> {
         RequestSetting::new("max_tokens", max),
         RequestSetting::new("system.*.cache_control.type", "ephemeral"),
     ];
+    if batched {
+        settings.push(RequestSetting::new("system.*.cache_control.ttl", "1h"));
+    }
     if sends_fallbacks(tuning, batched) {
         settings.push(RequestSetting::new("fallbacks", "default"));
     }
@@ -119,7 +165,7 @@ impl Anthropic {
             "system": [{
                 "type": "text",
                 "text": request.prompt,
-                "cache_control": { "type": "ephemeral" },
+                "cache_control": cache_control(batched),
             }],
             "messages": [{
                 "role": "user",
@@ -130,6 +176,9 @@ impl Anthropic {
         if sends_fallbacks(request.tuning, batched) {
             body["fallbacks"] = json!("default");
         }
+        if !batched {
+            body["stream"] = json!(true);
+        }
         if let Some(fields) = request.analysis {
             body["output_config"]["format"] = json!({
                 "type": "json_schema",
@@ -139,26 +188,92 @@ impl Anthropic {
         body
     }
 
-    /// What a message reports consuming.
-    fn usage(response: &Value) -> Usage {
-        let count = |key: &str| {
-            response
-                .pointer(&format!("/usage/{key}"))
+    /// What one usage object counts: the whole input (Claude's `input_tokens` counts only what
+    /// follows the last cache marker), what was read from and written to the cache, and of the
+    /// writes those kept an hour.
+    fn counted(usage: Option<&Value>) -> Usage {
+        let count = |pointer: &str| {
+            usage
+                .and_then(|u| u.pointer(pointer))
                 .and_then(Value::as_u64)
                 .unwrap_or(0)
         };
-        // `input_tokens` counts only what follows the last cache marker.
         let (read, written) = (
-            count("cache_read_input_tokens"),
-            count("cache_creation_input_tokens"),
+            count("/cache_read_input_tokens"),
+            count("/cache_creation_input_tokens"),
         );
         Usage {
-            input_tokens: count("input_tokens") + read + written,
-            output_tokens: count("output_tokens"),
+            input_tokens: count("/input_tokens") + read + written,
+            output_tokens: count("/output_tokens"),
             cached_input_tokens: read,
             cache_write_tokens: written,
+            cache_write_hour_tokens: count("/cache_creation/ephemeral_1h_input_tokens")
+                .min(written),
             ..Usage::default()
         }
+    }
+
+    /// What a message reports consuming, as Anthropic bills it. The top-level counts are those of
+    /// the attempt that wrote the message; after a fallback, `usage.iterations` lists every
+    /// attempt with its model, each refused one matched in order to the `fallback` block that
+    /// gives its category, and the billed ones are kept as [`Usage::attempts`] to be priced at
+    /// their own models' prices. A refusal Anthropic does not bill counts nothing.
+    fn usage(response: &Value) -> Usage {
+        let refused = response.get("stop_reason").and_then(Value::as_str) == Some("refusal");
+        let category = response
+            .pointer("/stop_details/category")
+            .and_then(Value::as_str);
+        let top = Self::counted(response.get("usage"));
+        let iterations = response
+            .pointer("/usage/iterations")
+            .and_then(Value::as_array)
+            .filter(|all| {
+                all.iter()
+                    .any(|i| i.get("type").and_then(Value::as_str) == Some("fallback_message"))
+            });
+        let Some(iterations) = iterations else {
+            if refused && !billed_refusal(category, top.output_tokens) {
+                return Usage::default();
+            }
+            return top;
+        };
+        // Each model that declined, in order, with the category it declined in.
+        let mut declined = response
+            .get("content")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter(|b| b.get("type").and_then(Value::as_str) == Some("fallback"))
+            .map(|b| b.pointer("/trigger/category").and_then(Value::as_str));
+        let named = response.get("model").and_then(Value::as_str).unwrap_or("");
+        let mut total = Usage::default();
+        let mut attempts = Vec::new();
+        for (n, iteration) in iterations.iter().enumerate() {
+            let usage = Self::counted(Some(iteration));
+            let model = iteration
+                .get("model")
+                .and_then(Value::as_str)
+                .unwrap_or(named);
+            let billed = if iteration.get("type").and_then(Value::as_str) == Some("message") {
+                // A hop with no block to say why it declined is counted as billed.
+                declined
+                    .next()
+                    .is_none_or(|category| billed_refusal(category, usage.output_tokens))
+            } else if refused && n + 1 == iterations.len() {
+                billed_refusal(category, usage.output_tokens)
+            } else {
+                true
+            };
+            if billed {
+                total.add(&usage);
+                attempts.push(Attempt {
+                    model: model.to_string(),
+                    usage,
+                });
+            }
+        }
+        total.attempts = attempts;
+        total
     }
 
     fn parse(response: &Value) -> Result<ProcessOutput, ProviderError> {
@@ -219,6 +334,37 @@ impl Anthropic {
         request
             .header("x-api-key", key.expose())
             .header("anthropic-version", API_VERSION)
+    }
+
+    /// Sends a streamed request and puts its answer back together, failing after [`IDLE`] with
+    /// nothing received. A server that answers with the whole message rather than a stream (a
+    /// proxy that buffers it, a test's stand-in) is read as it is.
+    async fn streamed(request: RequestBuilder) -> Result<Value, ProviderError> {
+        let stalled = || ProviderError::Transient("Claude sent nothing for ten minutes".into());
+        let mut response = tokio::time::timeout(IDLE, send_streamed(request))
+            .await
+            .map_err(|_| stalled())??;
+        let events = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .is_some_and(|t| t.starts_with("text/event-stream"));
+        if !events {
+            let body = tokio::time::timeout(IDLE, response.text())
+                .await
+                .map_err(|_| stalled())?
+                .map_err(|e| ProviderError::Transient(e.to_string()))?;
+            return serde_json::from_str(&body)
+                .map_err(|e| ProviderError::Other(format!("invalid JSON: {e}")));
+        }
+        let mut read = stream::Events::default();
+        while let Some(chunk) = tokio::time::timeout(IDLE, next_chunk(&mut response))
+            .await
+            .map_err(|_| stalled())??
+        {
+            read.feed(chunk.as_ref())?;
+        }
+        read.finish()
     }
 
     /// One line of a batch's results.
@@ -282,6 +428,8 @@ impl Provider for Anthropic {
         }
         let mut http = self
             .authorised(self.client.post(format!("{}/messages", self.base_url)), key)
+            .header(reqwest::header::ACCEPT, "text/event-stream")
+            .timeout(STREAMED_LIMIT)
             .json(&Self::body(&request, false));
         if sends_fallbacks(request.tuning, false) {
             http = http.header("anthropic-beta", FALLBACK_BETA);
@@ -291,7 +439,7 @@ impl Provider for Anthropic {
             model: request.model,
             analysis: request.analysis,
         };
-        Self::read(context, &send_json(http).await?)
+        Self::read(context, &Self::streamed(http).await?)
     }
 
     async fn list_models(&self, key: &ApiKey) -> Result<Vec<String>, ProviderError> {

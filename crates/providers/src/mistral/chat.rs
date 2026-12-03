@@ -10,6 +10,10 @@
 //! and thinks as much as Mistral's default for it: no level is accepted by every model.
 //! `max_tokens` is the model's documented output limit, and is left out where Mistral documents
 //! none, so the model writes until it is done.
+//!
+//! Every request carries a `prompt_cache_key` ([`cache_key`]), as Mistral's prompt caching
+//! guide recommends for requests that share a beginning: a job's documents share the system
+//! prompt, whose cached tokens are billed at a tenth.
 
 use kalamu_core::{
     AnalysisSchema, CutReason, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
@@ -44,8 +48,10 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
     } else {
         json!({ "type": "image_url", "image_url": data_url(&input.mime, &input.bytes) })
     };
+    let schema = analysis::schema(fields);
     let mut body = json!({
         "model": request.model,
+        "prompt_cache_key": cache_key(request.model, request.prompt, &schema),
         "messages": [
             { "role": "system", "content": request.prompt },
             {
@@ -57,7 +63,7 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
             "type": "json_schema",
             "json_schema": {
                 "name": "analysis",
-                "schema": analysis::schema(fields),
+                "schema": schema,
                 "strict": true,
             },
         },
@@ -69,6 +75,20 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
         body["max_tokens"] = json!(max);
     }
     body
+}
+
+/// The key that steers requests sharing a beginning to the same cache: one per model, system
+/// prompt and answer's form, the same for every document of a job and for its batches, and the
+/// same again when the job is run later. A hash, so it carries none of the prompt's words and
+/// nothing of the researcher's (Mistral asks for no sensitive data in it).
+fn cache_key(model: &str, prompt: &str, schema: &Value) -> String {
+    let material = format!(
+        "{model}
+{prompt}
+{schema}"
+    );
+    let hash = kalamu_core::fingerprint::sha256_hex(material.as_bytes());
+    format!("kalamu-{}", &hash[..32])
 }
 
 pub(super) fn parse(response: &Value) -> Result<ProcessOutput, ProviderError> {
@@ -182,6 +202,34 @@ mod tests {
         let error = stopped("error");
         assert!(error.truncated);
         assert_eq!(error.cut_reason, CutReason::Other);
+    }
+
+    #[test]
+    fn the_cache_key_follows_the_prompt_and_tells_nothing_of_it() {
+        let schema = json!({ "type": "object" });
+        let key = cache_key(
+            "mistral-small-2603",
+            "Résumez la lettre de Samory.",
+            &schema,
+        );
+        assert_eq!(key.len(), "kalamu-".len() + 32);
+        assert!(!key.contains("Samory"));
+        assert_eq!(
+            key,
+            cache_key(
+                "mistral-small-2603",
+                "Résumez la lettre de Samory.",
+                &schema
+            )
+        );
+        assert_ne!(
+            key,
+            cache_key("mistral-large-4-0", "Résumez la lettre de Samory.", &schema)
+        );
+        assert_ne!(
+            key,
+            cache_key("mistral-small-2603", "Autre consigne.", &schema)
+        );
     }
 
     fn out_of(content: &Value) -> ProcessOutput {

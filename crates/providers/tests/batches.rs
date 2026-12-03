@@ -7,7 +7,7 @@ use kalamu_core::{
     Provider, ProviderError, SetupOptions, StopSignal, Task, Tuning,
 };
 use kalamu_providers::{Anthropic, Gemini, Mistral, OpenAi, client};
-use wiremock::matchers::{body_partial_json, header, method, path};
+use wiremock::matchers::{body_partial_json, body_string_contains, header, method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
 fn fixture(name: &str) -> serde_json::Value {
@@ -84,7 +84,8 @@ async fn claude_sends_a_message_batch_without_fallbacks_and_reads_its_results() 
         .and(body_partial_json(serde_json::json!({ "requests": [
             { "custom_id": "p0", "params": {
                 "model": "claude-opus-5-5",
-                "system": [{ "cache_control": { "type": "ephemeral" } }],
+                // Answered over hours in any order: the cache is kept an hour.
+                "system": [{ "cache_control": { "type": "ephemeral", "ttl": "1h" } }],
             } },
             { "custom_id": "p1" },
         ] })))
@@ -146,6 +147,19 @@ async fn claude_sends_a_message_batch_without_fallbacks_and_reads_its_results() 
         body.pointer("/requests/0/params/fallbacks").is_none(),
         "a batch refuses fallbacks"
     );
+    assert!(
+        body.pointer("/requests/0/params/stream").is_none(),
+        "a batch's requests are not streamed"
+    );
+    let settings = claude.sent_settings(
+        &requests("claude-opus-5-5", &pages, &langs, &opts)[0].1,
+        true,
+    );
+    assert!(
+        settings
+            .iter()
+            .any(|s| s.name == "system.*.cache_control.ttl")
+    );
 
     let ids = ["p0".to_string(), "p1".to_string()];
     let ctx = context("claude-opus-5-5");
@@ -189,6 +203,8 @@ async fn openai_uploads_a_jsonl_file_and_reads_the_output_and_error_files() {
             "input_file_id": "file-in",
             "endpoint": "/v1/responses",
             "completion_window": "24h",
+            // Should Kalamu never delete them, the answers expire after 30 days.
+            "output_expires_after": { "anchor": "created_at", "seconds": 2_592_000 },
         })))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "id": "batch_1", "status": "validating",
@@ -239,6 +255,9 @@ async fn openai_uploads_a_jsonl_file_and_reads_the_output_and_error_files() {
     assert!(upload.contains(r#""custom_id":"p1""#), "{upload}");
     assert!(upload.contains(r#""url":"/v1/responses""#));
     assert!(upload.contains("name=\"purpose\"") && upload.contains("batch"));
+    // The requests uploaded expire after seven days, should Kalamu never delete them.
+    assert!(upload.contains("name=\"expires_after[anchor]\"\r\n\r\ncreated_at"));
+    assert!(upload.contains("name=\"expires_after[seconds]\"\r\n\r\n604800"));
     // Each line caches its instructions explicitly, as a call made at once does.
     assert!(
         upload.contains(r#""prompt_cache_options":{"mode":"explicit"}"#),
@@ -303,6 +322,8 @@ async fn gemini_sends_each_request_of_a_batch_under_its_id() {
     for (i, item) in items.iter().enumerate() {
         assert_eq!(item["metadata"]["key"], format!("p{i}"));
         assert!(item["request"]["contents"].is_array(), "{item}");
+        // Each request asks Google not to log it.
+        assert_eq!(item["request"]["store"], false, "{item}");
     }
 }
 
@@ -731,10 +752,11 @@ async fn claude_names_an_ended_batch_and_deletes_it() {
     );
 }
 
-/// An inline Gemini batch leaves no file: once it has ended it names nothing, nor does one
-/// Google no longer knows. A batch small enough to go inline uploads nothing.
+/// An inline Gemini batch leaves no file: once it has ended it names only itself, which holds
+/// its answers, and is deleted; one Google no longer knows names nothing. A batch small enough
+/// to go inline uploads nothing.
 #[tokio::test]
-async fn an_inline_gemini_batch_uploads_and_names_nothing() {
+async fn an_inline_gemini_batch_uploads_nothing_and_is_deleted_once_ended() {
     let server = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/batches/1"))
@@ -763,7 +785,7 @@ async fn an_inline_gemini_batch_uploads_and_names_nothing() {
     );
     assert_eq!(
         gemini.batch_files(&key, "batches/1").await,
-        Ok(Some(Vec::new()))
+        Ok(Some(vec!["batches/1".to_string()]))
     );
     // Not mounted: Google no longer knows the batch.
     assert_eq!(
@@ -775,6 +797,46 @@ async fn an_inline_gemini_batch_uploads_and_names_nothing() {
         received.iter().all(|r| r.method.as_str() == "GET"),
         "{received:?}"
     );
+
+    Mock::given(method("DELETE"))
+        .and(path("/batches/1"))
+        .and(header("x-goog-api-key", "k"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({})))
+        .expect(1)
+        .mount(&server)
+        .await;
+    assert_eq!(gemini.delete_batch_file(&key, "batches/1").await, Ok(()));
+    // One already gone counts as deleted; a refusal is an error the engine retries later,
+    // never the job's.
+    assert_eq!(gemini.delete_batch_file(&key, "batches/gone").await, Ok(()));
+    Mock::given(method("DELETE"))
+        .and(path("/batches/refused"))
+        .respond_with(ResponseTemplate::new(500).set_body_json(serde_json::json!({
+            "error": { "code": 500, "message": "Internal error.", "status": "INTERNAL" } })))
+        .mount(&server)
+        .await;
+    assert!(
+        gemini
+            .delete_batch_file(&key, "batches/refused")
+            .await
+            .is_err()
+    );
+    // Nothing but a file or a batch is ever deleted, and never by an address that would reach
+    // another method.
+    for name in [
+        "models/gemini-3.8-flash",
+        "batches/1:cancel",
+        "batches/",
+        "cachedContents/1",
+    ] {
+        assert!(
+            matches!(
+                gemini.delete_batch_file(&key, name).await,
+                Err(ProviderError::InvalidRequest(_))
+            ),
+            "{name}"
+        );
+    }
 }
 
 /// A page large enough that two of them pass the 20 MB a batch may carry inline.
@@ -932,6 +994,7 @@ async fn gemini_uploads_a_large_batch_as_a_file_and_reads_the_answers_file() {
             line["request"]["generationConfig"]["mediaResolution"],
             "MEDIA_RESOLUTION_HIGH"
         );
+        assert_eq!(line["request"]["store"], false);
     }
     // The bytes are sent and the upload finished in one request (wiremock's matcher would split
     // the value at its comma), and the key goes to the API's own address, never to the upload
@@ -973,7 +1036,8 @@ async fn gemini_uploads_a_large_batch_as_a_file_and_reads_the_answers_file() {
         gemini.batch_files(&key, "batches/big").await,
         Ok(Some(vec![
             "files/kalamu-in".into(),
-            "files/batch-out".into()
+            "files/batch-out".into(),
+            "batches/big".into()
         ]))
     );
     assert_eq!(gemini.batch_files(&key, "batches/busy").await, Ok(None));
@@ -986,13 +1050,243 @@ async fn gemini_uploads_a_large_batch_as_a_file_and_reads_the_answers_file() {
         Ok(()),
         "already gone"
     );
-    // Nothing but a file is deleted, and nothing was listed.
-    assert!(gemini.delete_batch_file(&key, "batches/big").await.is_err());
+    // The batch goes last; nothing was listed.
+    assert_eq!(gemini.delete_batch_file(&key, "batches/big").await, Ok(()));
     let received = server.received_requests().await.unwrap_or_default();
     assert!(
         received
             .iter()
+            .any(|r| r.method.as_str() == "DELETE" && r.url.path() == "/batches/big"),
+        "{received:?}"
+    );
+    assert!(
+        received
+            .iter()
             .all(|r| r.url.path() != "/files" && r.url.path() != "/batches"),
+        "{received:?}"
+    );
+}
+
+/// A piece of an interview, as the engine cuts a recording.
+fn recording(index: u32) -> PreparedInput {
+    PreparedInput {
+        piece: PieceRef::Segment {
+            index,
+            start_ms: u64::from(index) * 60_000,
+            end_ms: u64::from(index + 1) * 60_000,
+        },
+        mime: "audio/mpeg".into(),
+        bytes: vec![index as u8; 64],
+        file_name: format!("entretien-{index}.mp3"),
+    }
+}
+
+fn transcriptions<'a>(
+    pieces: &'a [PreparedInput],
+    languages: &'a LanguageChoice,
+    options: &'a SetupOptions,
+) -> Vec<(String, ProcessRequest<'a>)> {
+    pieces
+        .iter()
+        .enumerate()
+        .map(|(i, input)| {
+            (
+                format!("p{i}"),
+                ProcessRequest {
+                    task: Task::AudioTranscription,
+                    model: "voxtral-mini-transcribe-3-0",
+                    prompt: "",
+                    user_prompt: "",
+                    input,
+                    languages,
+                    options,
+                    tuning: &TUNING,
+                    analysis: None,
+                    stop: &STOP,
+                },
+            )
+        })
+        .collect()
+}
+
+/// Mounts `/files` answering an upload for `purpose` with each of `ids` in turn.
+async fn uploads(server: &MockServer, purpose: &str, ids: &[&str]) {
+    for (i, id) in ids.iter().enumerate() {
+        Mock::given(method("POST"))
+            .and(path("/files"))
+            .and(body_string_contains(format!(
+                "name=\"purpose\"\r\n\r\n{purpose}\r\n"
+            )))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+                "id": id, "object": "file", "bytes": 64, "purpose": purpose })))
+            .up_to_n_times(1)
+            .with_priority(i as u8 + 1)
+            .mount(server)
+            .await;
+    }
+}
+
+/// Recordings go in a Mistral batch too: each uploaded for transcription first, its request
+/// naming it by `file_id` with the fields a request sent at once carries, the job on the
+/// transcriptions endpoint; its answers are read as transcriptions, and once it has settled the
+/// recordings are named for deleting with the job's own files.
+#[tokio::test]
+async fn mistral_batches_recordings_uploaded_one_by_one() {
+    let server = MockServer::start().await;
+    uploads(&server, "audio", &["rec-0", "rec-1"]).await;
+    uploads(&server, "batch", &["file-in"]).await;
+    Mock::given(method("POST"))
+        .and(path("/batch/jobs"))
+        .and(body_partial_json(serde_json::json!({
+            "input_files": ["file-in"], "endpoint": "/v1/audio/transcriptions",
+            "model": "voxtral-mini-transcribe-3-0", "timeout_hours": 24 })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "job_audio", "status": "QUEUED", "input_files": ["file-in"],
+            "endpoint": "/v1/audio/transcriptions", "total_requests": 2 })))
+        .mount(&server)
+        .await;
+    let key = ApiKey::new("k");
+    let pieces = [recording(0), recording(1)];
+    let langs = LanguageChoice::Explicit(vec![kalamu_core::LanguageCode::new("fr")]);
+    let opts = SetupOptions {
+        diarize: true,
+        vocabulary: Some("Samory Touré".into()),
+        ..SetupOptions::default()
+    };
+    let mistral = Mistral::with_base_url(client(), &server.uri());
+    assert!(mistral.batches(Task::AudioTranscription, "voxtral-mini-transcribe-3-0"));
+    let sent = mistral
+        .submit_batch(&key, &transcriptions(&pieces, &langs, &opts))
+        .await;
+    assert_eq!(sent.as_deref(), Ok("job_audio"));
+
+    let received = server.received_requests().await.unwrap_or_default();
+    assert_eq!(received.len(), 4, "{received:?}");
+    let recording_sent = String::from_utf8_lossy(&received[0].body).to_string();
+    assert!(recording_sent.contains("filename=\"entretien-0.mp3\""));
+    assert!(recording_sent.contains("Content-Type: audio/mpeg"));
+    let lines = uploaded_lines(&received[2].body);
+    assert_eq!(lines.len(), 2);
+    for (i, line) in lines.iter().enumerate() {
+        assert_eq!(line["custom_id"], format!("p{i}"));
+        assert_eq!(
+            line["body"],
+            serde_json::json!({
+                "model": "voxtral-mini-transcribe-3-0",
+                "file_id": format!("rec-{i}"),
+                "language": "fr",
+                "timestamp_granularities": ["segment"],
+                "diarize": true,
+                "context_bias": ["Samory Touré"],
+            })
+        );
+    }
+
+    // The answers, read as transcriptions.
+    Mock::given(method("GET"))
+        .and(path("/batch/jobs/job_audio"))
+        .and(wiremock::matchers::query_param("inline", "true"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "job_audio", "status": "SUCCESS", "endpoint": "/v1/audio/transcriptions",
+            "outputs": [
+                { "custom_id": "p1", "response": { "status_code": 200, "body": {
+                    "model": "voxtral-mini-transcribe-3-0", "text": " Merci.", "language": null,
+                    "segments": [{ "start": 0.4, "end": 1.0, "text": " Merci.",
+                        "speaker_id": "speaker_2" }],
+                    "usage": { "prompt_audio_seconds": 60 } } } },
+                { "custom_id": "p0", "response": { "status_code": 422, "body": {
+                    "message": "Invalid language alpha2 code" } } },
+            ] })))
+        .mount(&server)
+        .await;
+    let ids = ["p0".to_string(), "p1".to_string()];
+    let ctx = BatchContext {
+        task: Task::AudioTranscription,
+        model: "voxtral-mini-transcribe-3-0",
+        analysis: None,
+    };
+    let Ok(BatchProgress::Ended(mut answers)) =
+        mistral.poll_batch(&key, "job_audio", ctx, &ids).await
+    else {
+        panic!("the batch did not end");
+    };
+    answers.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(
+        answers[0].1,
+        Err(ProviderError::InvalidRequest(
+            "Invalid language alpha2 code".into()
+        ))
+    );
+    let out = answers[1].1.as_ref().ok();
+    assert_eq!(out.map(|o| o.segments.len()), Some(1));
+    assert_eq!(
+        out.and_then(|o| o.segments[0].speaker.as_deref()),
+        Some("Speaker 2")
+    );
+    assert_eq!(out.map(|o| o.usage.audio_seconds), Some(60.0));
+
+    // Settled: its files, and the recordings its requests' file names.
+    Mock::given(method("GET"))
+        .and(path("/batch/jobs/job_audio"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "job_audio", "status": "SUCCESS", "endpoint": "/v1/audio/transcriptions",
+            "input_files": ["file-in"], "output_file": "file-out", "error_file": null })))
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/files/file-in/content"))
+        .respond_with(ResponseTemplate::new(200).set_body_string(jsonl(&lines)))
+        .mount(&server)
+        .await;
+    assert_eq!(
+        mistral.batch_files(&key, "job_audio").await,
+        Ok(Some(vec![
+            "file-in".into(),
+            "file-out".into(),
+            "rec-0".into(),
+            "rec-1".into()
+        ]))
+    );
+}
+
+/// A recording uploaded for a batch that is never made is deleted at once, like the requests'
+/// file: no job will name it.
+#[tokio::test]
+async fn mistral_deletes_the_recordings_when_the_job_is_not_made() {
+    let server = MockServer::start().await;
+    uploads(&server, "audio", &["rec-0"]).await;
+    // The second recording is refused.
+    Mock::given(method("POST"))
+        .and(path("/files"))
+        .respond_with(ResponseTemplate::new(413).set_body_json(serde_json::json!({
+            "message": "File too large" })))
+        .with_priority(10)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path("/files/rec-0"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "id": "rec-0", "object": "file", "deleted": true })))
+        .mount(&server)
+        .await;
+    let pieces = [recording(0), recording(1)];
+    let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
+    let sent = Mistral::with_base_url(client(), &server.uri())
+        .submit_batch(&ApiKey::new("k"), &transcriptions(&pieces, &langs, &opts))
+        .await;
+    assert!(
+        matches!(sent, Err(ProviderError::InvalidRequest(_))),
+        "{sent:?}"
+    );
+    let received = server.received_requests().await.unwrap_or_default();
+    assert!(
+        received
+            .iter()
+            .any(|r| r.method.as_str() == "DELETE" && r.url.path() == "/files/rec-0"),
+        "{received:?}"
+    );
+    assert!(
+        received.iter().all(|r| r.url.path() != "/batch/jobs"),
         "{received:?}"
     );
 }

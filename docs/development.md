@@ -363,6 +363,12 @@ checks:
 - **Prices beside OpenRouter's and LiteLLM's public lists**, per million tokens: a difference
   beyond 1 % is *to confirm on the provider's page*, linked in the report. Never copy a
   third-party figure into the catalogue: it is a signal that the price may have moved.
+- **The providers' release notes**, read without a key
+  ([decision](decisions/2026-12-02-api-release-notes-watched.md)): each entry newer than the
+  provider's `read_through` in `scripts/model-watch/api.json` that names an endpoint, a header
+  or a field Kalamu sends, a feature it relies on or one of its models, or that speaks of a
+  deprecation, a retirement or a breaking change. A page that loads but yields no dated entry
+  is reported too: its layout changed and the check is blind until `notes.py` reads it again.
 
 **Reading the issue.** Findings open one issue, *Model list: changes to check*. Its
 description is always the latest run's findings; a comment is added only when they change, so
@@ -376,6 +382,8 @@ a quiet issue means nothing new. Act on each, most urgent first:
 | Price to confirm | Read the provider's page. If the catalogue is wrong, correct it; if the third-party list is (a blended or tiered figure), add the figure to known.json's `prices` with the reason. |
 | New in a list | Add it to the catalogue (with a `successor` on the model it replaces), or decline it in known.json with the reason. |
 | Model list not read | A refused key (401, 403): replace the secret (*Rotating a key* above). |
+| Release note | Read the entry against the provider's module in `crates/providers/`. A change Kalamu needs gets its own pull request (with the guide and `docs/privacy.md` when what is sent changes). Then set the provider's `read_through` in `api.json` to the newest entry's day, which closes every entry up to it. |
+| Release notes not read | No dated entry found: the page changed layout or moved; fix its `url` or `form`, or the parser in `notes.py`, with a fixture of the new layout. |
 
 The issue closes itself on the first run that finds nothing. The job summary has the full
 report every run, with every price compared; *Not checked* there lists the lists not read and
@@ -398,19 +406,28 @@ is all of it. After the first run on `main`: download the block
 offering to the catalogue instead, merge the rest into `ids`, and set each provider's
 `seeded_on` to the day. From the next run, only ids new since are reported.
 
+**What Kalamu sends** (`scripts/model-watch/api.json`): per provider, the notes page and how
+it is read (`url`, `form`), the day the notes were last read through (`read_through`), the
+endpoints, headers and fields Kalamu sends as the provider's notes write them (`sends`; a test
+fails when one is no longer in the provider's code, so a field Kalamu stops sending is taken
+out here in the same pull request, and a field it starts sending is added), and the names of
+the features it relies on (`words`). Catalogued models are matched without being listed.
+
 **Running it locally**, without keys or with your own (never commit what it writes):
 
 ```bash
 python3 scripts/model-watch/watch.py fetch-prices --out /tmp/mw/prices
-python3 scripts/model-watch/watch.py report --prices /tmp/mw/prices --out /tmp/mw/report
+python3 scripts/model-watch/watch.py fetch-notes --out /tmp/mw/notes
+python3 scripts/model-watch/watch.py report --prices /tmp/mw/prices --notes /tmp/mw/notes --out /tmp/mw/report
 # with KALAMU_<PROVIDER>_API_KEY set: fetch-lists --out /tmp/mw/lists, then report --lists /tmp/mw/lists
 python3 -m unittest discover -s scripts/model-watch
 ```
 
 The tests run offline against the answer shapes in `scripts/model-watch/fixtures/`, in CI by
-`model-watch-tests.yml` on pull requests that touch the script, the catalogue or the
-workflows. When a provider's list changes shape, record its new shape there (trimmed, with no
-account's ids) and adjust `analysis.py`.
+`model-watch-tests.yml` on pull requests that touch the script, the catalogue, the providers'
+code or the workflows. When a provider's list changes shape, record its new shape there
+(trimmed, with no account's ids) and adjust `analysis.py`; when a notes page changes layout,
+add a small invented page in the new layout to `fixtures/notes/` and adjust `notes.py`.
 
 ## Releases
 

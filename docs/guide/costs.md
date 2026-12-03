@@ -26,8 +26,19 @@ used, Settings says so under the list's date, and Kalamu keeps the list it has.
 A [server of your own](other-servers.md) costs nothing unless its owner charges: its jobs read
 *not priced* unless you gave its models a price in Settings.
 
+A photograph or a scan given as an image costs more on some models than a PDF's page: GPT-6
+Astra reads pictures at their full size, as OpenAI advises for reading text, which costs about
+four times what OpenAI's other models charge for the same picture.
+
 A rule of thumb: try the smallest model first on a few typical pages. Many collections of
 clean print do not need more.
+
+With Claude, two things can make a page cost other than its model's price. When Claude Fable,
+Opus or Sonnet declines a page, Anthropic reads it again with another Claude model in the same
+request: the result names the model that answered, and each model's part is counted at its own
+price (a refusal before any output is free in most cases; Haiku has no such second reading).
+And Claude Haiku 5.5 costs five times as much for a request longer than 100,000 tokens, such as
+the analysis of a long text: the estimate and the cost count it.
 
 ## Keeping to a budget
 
@@ -91,7 +102,11 @@ The record stays on your computer: it is never sent, nor written into a project 
   screening against a research question, or an interview analysis) and a transcript translated
   line by line with its times. The estimate counts them at the usual price, and under **Speed
   and price** New job says which models this applies to; when nothing in the job can go in a
-  batch, **Cheaper** is not offered.
+  batch, **Cheaper** is not offered. Recordings transcribed with Mistral's Voxtral go in a
+  batch too, but Mistral states no discount for audio: they cost their usual price, which
+  **Speed and price** says, and only the wait changes. Each recording is uploaded to your
+  Mistral account's storage for the batch, and deleted with the batch's other files once the
+  answers are saved.
 - **Offline models** cost nothing at all. See [Working offline](offline.md).
 
 ## Where your files go
@@ -113,6 +128,12 @@ improve its models) is set by that provider's terms for API use, which are gener
 than for its consumer chat app, and by any agreement your institution has. If your sources are
 sensitive (interviews with living people, restricted archives), read those terms, ask your
 institution, and consider working offline.
+
+Google can keep a log of each request in your Google Cloud project, requests and answers, for
+up to 55 days, and does so by default in projects created from 26 October 2026. Kalamu asks it
+not to, in every request it sends to Gemini, which takes precedence over the project's setting.
+Once a batch sent in the cheaper mode has been collected, cancelled or has failed, Kalamu also
+deletes it at Google, with the files it left there.
 
 The [privacy policy](../privacy.md) says in full what Kalamu sends, to whom, and what it keeps.
 

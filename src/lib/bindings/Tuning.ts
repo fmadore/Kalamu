@@ -31,4 +31,19 @@ speakers: boolean,
  * send the input alone (Gemini's speech-to-text request). The catalogue's `accepts_prompt`
  * turned round, so that a model the catalogue lacks is sent the ordinary request.
  */
-no_prompt: boolean, };
+no_prompt: boolean, 
+/**
+ * How finely a page sent as a picture is read, in the provider's words (OpenAI's
+ * `original`): the catalogue's `image_detail`. `None`: the provider's own setting.
+ */
+image_detail?: string, 
+/**
+ * Its API is told only languages with a two-letter ISO 639-1 code, and those of
+ * [`Self::language_codes`]: the catalogue's `two_letter_codes`.
+ */
+two_letter_codes: boolean, 
+/**
+ * The longer codes such a model's API is documented to take as well (`yue`, `zh-tw`): the
+ * catalogue's `language_codes`.
+ */
+language_codes?: Array<string>, };

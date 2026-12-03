@@ -346,7 +346,12 @@ order given there.
   YouTube videos transcribed from their link with Gemini, without downloading them, and reviewed
   beside the video, played on the dark stage in YouTube's privacy-enhanced player, each video
   named after its title
-  ([decision](decisions/2026-10-27-youtube-links.md)).
+  ([decision](decisions/2026-10-27-youtube-links.md)). Mistral's Voxtral 3 takes the names
+  and words to spell, a language with speakers and times, says the language it detected, keeps
+  overlapping speech in order, and runs in cheaper mode at its usual price, each recording
+  uploaded and deleted with the batch
+  ([decision](decisions/2026-12-02-mistral-after-the-audit.md)); not yet run against Mistral's
+  service.
 - **French interface.** Every screen, message, tip and the glossary in French, written in the
   terms of archival practice and the digital humanities; the default prompts' names and
   descriptions too, the prompts themselves staying in English. Chosen in Settings, by default
@@ -698,7 +703,10 @@ workflows) keeps its own order after them.
      commented on only when the findings change; the list never edited by it. Tested offline
      against recorded answer shapes; no provider's list has been read with it yet. Still to
      do, by the maintainer: the first run on `main`, then `known.json` seeded from its report
-     ([development.md](development.md#the-model-watch)).
+     ([development.md](development.md#the-model-watch)). On 2 December it also reads the
+     providers' release notes, without a key, for entries that touch the calls Kalamu makes
+     ([decision](decisions/2026-12-02-api-release-notes-watched.md)), read through 1 December
+     after an audit of the four providers' modules against their current documentation.
 3. **The test passes owed**, as *First* below describes, on the release that carries 1 and
    2: the pass on Windows, the day on a Mac, the live runs.
 4. **What a researcher's institution asks about**, small and each met early. Written on

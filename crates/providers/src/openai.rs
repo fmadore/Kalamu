@@ -1,8 +1,8 @@
 //! OpenAI: the Responses API for text extraction and summaries (PDF pages as `input_file`,
-//! images as `input_image` at high detail) and the transcriptions endpoint for audio: speaker
-//! labels from a model the catalogue says labels speakers (the diarizing model, deprecated,
-//! shutting down 2027-02-26), plain text with several language hints from any other
-//! (`gpt-transcribe`).
+//! images as `input_image` at the detail the catalogue asks, `high` otherwise: [`picture`]) and
+//! the transcriptions endpoint for audio: speaker labels from a model the catalogue says labels
+//! speakers (the diarizing model, deprecated, shutting down 2027-02-26), plain text with several
+//! language hints and the names to spell as keywords from any other (`gpt-transcribe`).
 //!
 //! Neither Python pipeline uses OpenAI for these tasks, so this follows the API reference
 //! rather than ported code.
@@ -17,12 +17,13 @@
 
 mod batch;
 mod embed;
+mod picture;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, BatchContext, BatchLimits, BatchProgress, CutReason, LanguageChoice, ProcessOutput,
-    ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting, Segment, Task, Tuning,
-    Usage,
+    ApiKey, BatchContext, BatchLimits, BatchProgress, CutReason, LanguageChoice, PieceRef,
+    ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, RequestSetting, Segment,
+    SetupOptions, Task, Tuning, Usage,
 };
 use reqwest::Client;
 use reqwest::multipart::{Form, Part};
@@ -67,7 +68,7 @@ impl OpenAi {
             json!({
                 "type": "input_image",
                 "image_url": data_url(&input.mime, &input.bytes),
-                "detail": "high",
+                "detail": picture::detail(request.tuning, input),
             })
         };
         // The instructions go in a developer message, as top-level `instructions` cannot hold
@@ -244,10 +245,12 @@ impl OpenAi {
             form = form.text("chunking_strategy", "auto");
         }
         if let LanguageChoice::Explicit(codes) = request.languages {
+            // Only the codes the catalogue says the model's API takes: it refuses the whole
+            // request for one it does not, and detects the others.
             let codes: Vec<&str> = codes
                 .iter()
                 .map(|c| c.as_str())
-                .filter(|c| c.len() == 2)
+                .filter(|c| request.tuning.takes_language(c))
                 .collect();
             if diarize {
                 // One language only; for mixed recordings detection works better.
@@ -261,6 +264,11 @@ impl OpenAi {
                     form = form.text("languages[]", code.to_string());
                 }
             }
+        }
+        // The names and words to spell, which the engine keeps only for a model the catalogue
+        // says takes them: literal terms to listen for.
+        for term in keywords(request.options) {
+            form = form.text("keywords[]", term);
         }
         let response = send_json(
             self.client
@@ -288,7 +296,6 @@ impl OpenAi {
                 })
                 .collect(),
         );
-        let usage = response.get("usage");
         Ok(ProcessOutput {
             text: response
                 .get("text")
@@ -296,29 +303,14 @@ impl OpenAi {
                 .unwrap_or("")
                 .to_string(),
             segments,
-            // `gpt-transcribe` reports the languages it heard.
+            // `gpt-transcribe` reports the languages it heard, each as `{ "code": "fr" }`, and
+            // none when it could not tell.
             detected_language: response
-                .pointer("/languages/0")
-                .and_then(|l| {
-                    l.as_str()
-                        .or_else(|| l.get("language").and_then(Value::as_str))
-                })
+                .pointer("/languages/0/code")
+                .and_then(Value::as_str)
+                .filter(|code| !code.is_empty())
                 .map(kalamu_core::LanguageCode::new),
-            usage: Usage {
-                input_tokens: usage
-                    .and_then(|u| u.get("input_tokens"))
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0),
-                output_tokens: usage
-                    .and_then(|u| u.get("output_tokens"))
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0),
-                audio_seconds: usage
-                    .and_then(|u| u.get("seconds"))
-                    .and_then(Value::as_f64)
-                    .unwrap_or(0.0),
-                ..Usage::default()
-            },
+            usage: transcription_usage(&response, &input.piece),
             model_version: Some(request.model.to_string()),
             fields: Vec::new(),
             regions: Vec::new(),
@@ -326,6 +318,46 @@ impl OpenAi {
             cut_reason: kalamu_core::CutReason::Limit,
         })
     }
+}
+
+/// What a transcription reports consuming: tokens (`type: "tokens"`) or the recording's length
+/// (`type: "duration"`). The length is the part's own when the response gives none, so a model
+/// priced by the minute is costed whichever form OpenAI reports.
+fn transcription_usage(response: &Value, piece: &PieceRef) -> Usage {
+    let usage = response.get("usage");
+    let count = |key: &str| {
+        usage
+            .and_then(|u| u.get(key))
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+    };
+    let reported = usage
+        .and_then(|u| u.get("seconds"))
+        .and_then(Value::as_f64)
+        .filter(|s| *s > 0.0);
+    let heard = match piece {
+        PieceRef::Segment {
+            start_ms, end_ms, ..
+        } => end_ms.saturating_sub(*start_ms) as f64 / 1000.0,
+        _ => 0.0,
+    };
+    Usage {
+        input_tokens: count("input_tokens"),
+        output_tokens: count("output_tokens"),
+        audio_seconds: reported.unwrap_or(heard),
+        ..Usage::default()
+    }
+}
+
+/// The names and words to spell as `gpt-transcribe` takes them: each on one line, without the
+/// `<` and `>` for which its API refuses the whole request.
+fn keywords(options: &SetupOptions) -> Vec<String> {
+    options
+        .vocabulary_terms()
+        .into_iter()
+        .map(|t| t.replace(['<', '>', '\r', '\n'], " ").trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect()
 }
 
 #[async_trait]
@@ -370,6 +402,20 @@ impl Provider for OpenAi {
             }
             Task::AudioTranscription => Vec::new(),
         }
+    }
+
+    /// The settings of [`Self::request_settings`], and the detail a picture was sent at, which
+    /// depends on the picture's size.
+    fn sent_settings(&self, request: &ProcessRequest<'_>, _batched: bool) -> Vec<RequestSetting> {
+        let mut settings = self.request_settings(request.task, request.model, request.tuning);
+        let input = request.input;
+        if request.task != Task::AudioTranscription && input.mime.starts_with("image/") {
+            settings.push(RequestSetting::new(
+                "input.*.content.*.detail",
+                picture::detail(request.tuning, input),
+            ));
+        }
+        settings
     }
 
     async fn process(
