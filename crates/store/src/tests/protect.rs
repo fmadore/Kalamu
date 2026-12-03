@@ -477,7 +477,7 @@ fn damage_a_migration_meets_offers_the_copy_too() -> Result<(), StoreError> {
         conn.execute_batch(&format!(
             "DROP TABLE region_readings; ALTER TABLE projects DROP COLUMN kept_here;
              DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-             DROP TABLE dictionary_replacements; PRAGMA user_version = {};",
+             DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone; PRAGMA user_version = {};",
             migrations::before(crate::region_readings::MIGRATION)
         ))
         .map_err(db)?;

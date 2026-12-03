@@ -102,6 +102,7 @@ fn answered(f: &Fixture, prepared: &Prepared, groups: &[(&[&str], &str, &str)]) 
             error: None,
             attempts: 1,
             updated_at: Timestamp::now(),
+            alone: false,
         })
         .unwrap();
     f.dictionary

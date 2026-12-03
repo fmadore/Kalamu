@@ -121,6 +121,7 @@ fn piece_of(job: &Job, source: usize, index: u32, key: &str) -> PieceState {
         error: None,
         attempts: 1,
         updated_at: Timestamp(6),
+        alone: false,
     }
 }
 

@@ -144,6 +144,8 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     dictionary::REPLACEMENTS,
     // Photographs' preparations, kept by each page's file and frame for the next job (#53).
     preparations::MIGRATION,
+    // Pieces refused in a batch that must be sent on their own with server-side fallback.
+    "ALTER TABLE pieces ADD COLUMN alone INTEGER NOT NULL DEFAULT 0;",
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

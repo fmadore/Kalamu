@@ -55,7 +55,9 @@ export class StandIn {
 
 	/** How many page answers were asked for so far. */
 	async pagesAsked(): Promise<number> {
-		return (await this.log()).filter((r) => r.path.endsWith(':generateContent')).length;
+		return (await this.log()).filter(
+			(r) => r.path.endsWith(':streamGenerateContent') || r.path.endsWith(':generateContent')
+		).length;
 	}
 
 	async delay(ms: number): Promise<void> {

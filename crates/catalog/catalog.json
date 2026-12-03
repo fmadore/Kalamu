@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-02",
-  "revision": 4,
+  "updated": "2026-12-03",
+  "revision": 5,
   "latest_version": "1.10.1",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -370,7 +370,7 @@
       },
       "limits": {
         "max_request_mb": 50,
-        "max_output_tokens": 32768,
+        "max_output_tokens": 65536,
         "max_input_tokens": 1048576
       },
       "reasoning": {
@@ -545,7 +545,7 @@
       "languages": "any",
       "status": "preview",
       "tier": "top",
-      "successor": "gemini-4-argon",
+      "successor": "gemini-4-neon",
       "recommended_for": [],
       "provider_default_for": [],
       "pricing": {
@@ -656,7 +656,8 @@
         "output_per_mtok": 10.0,
         "cached_input_per_mtok": 0.1,
         "cache_write_per_mtok": 2.5,
-        "batch_discount": 0.5
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 5.0
       },
       "limits": {
         "max_request_mb": 32,
@@ -710,7 +711,8 @@
         "output_per_mtok": 10.0,
         "cached_input_per_mtok": 0.1,
         "cache_write_per_mtok": 2.5,
-        "batch_discount": 0.5
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 5.0
       },
       "limits": {
         "max_request_mb": 32,
@@ -762,7 +764,8 @@
         "output_per_mtok": 5.0,
         "cached_input_per_mtok": 0.05,
         "cache_write_per_mtok": 1.25,
-        "batch_discount": 0.5
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 2.5
       },
       "limits": {
         "max_request_mb": 32,
@@ -816,7 +819,8 @@
         "output_per_mtok": 40.0,
         "cached_input_per_mtok": 0.4,
         "cache_write_per_mtok": 10.0,
-        "batch_discount": 0.5
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 20.0
       },
       "limits": {
         "max_request_mb": 32,
@@ -870,7 +874,8 @@
         "output_per_mtok": 50.0,
         "cached_input_per_mtok": 1.0,
         "cache_write_per_mtok": 12.5,
-        "batch_discount": 0.5
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 25.0
       },
       "limits": {
         "max_request_mb": 32,
@@ -922,7 +927,8 @@
         "output_per_mtok": 0.5,
         "cached_input_per_mtok": 0.01,
         "cache_write_per_mtok": 0.125,
-        "batch_discount": 0.5
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 0.25
       },
       "limits": {
         "max_request_mb": 32,
@@ -1361,7 +1367,7 @@
       "provider": "mistral",
       "id": "voxtral-small-transcribe-3-0",
       "name": "Voxtral Small Transcribe 3",
-      "description": "Mistral's most accurate speech-to-text (October 2026), speaker labels. 50 languages; Mistral publishes the number, not the list.",
+      "description": "Mistral's most accurate speech-to-text (October 2026), speaker labels, 53 languages.",
       "summary": "Mistral's most accurate speech-to-text, with speakers.",
       "tasks": [
         "audio_transcription"
@@ -1396,7 +1402,7 @@
       },
       "translations": {
         "fr": {
-          "description": "La reconnaissance vocale la plus précise de Mistral (octobre 2026), avec les locuteurs. 50 langues ; Mistral en publie le nombre, pas la liste.",
+          "description": "La reconnaissance vocale la plus précise de Mistral (octobre 2026), avec les locuteurs, 53 langues.",
           "summary": "La reconnaissance vocale la plus précise de Mistral, avec locuteurs."
         }
       }
@@ -1405,7 +1411,7 @@
       "provider": "mistral",
       "id": "voxtral-mini-transcribe-3-0",
       "name": "Voxtral Mini Transcribe 3",
-      "description": "Cheaper, faster Voxtral for large batches of recordings. 50 languages; Mistral publishes the number, not the list.",
+      "description": "Cheaper, faster Voxtral for large batches of recordings, 53 languages.",
       "summary": "Cheaper, faster speech-to-text for large batches.",
       "tasks": [
         "audio_transcription"
@@ -1436,7 +1442,7 @@
       },
       "translations": {
         "fr": {
-          "description": "Un Voxtral moins cher et plus rapide, pour de grands lots d’enregistrements. 50 langues ; Mistral en publie le nombre, pas la liste.",
+          "description": "Un Voxtral moins cher et plus rapide, pour de grands lots d’enregistrements, 53 langues.",
           "summary": "Reconnaissance vocale moins chère et plus rapide, pour de grands lots."
         }
       }

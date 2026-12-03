@@ -102,7 +102,7 @@ async fn serve(server: &MockServer, answer: &str) {
     let passage = "[3] Les commerçantes du marché";
     let ok = |body: serde_json::Value| ResponseTemplate::new(200).set_body_json(body);
     Mock::given(method("POST"))
-        .and(path("/models/gemini-3.8-flash:generateContent"))
+        .and(path("/models/gemini-3.8-flash:streamGenerateContent"))
         .and(body_string_contains(passage))
         .and(body_partial_json(serde_json::json!({
             "generationConfig": { "responseJsonSchema": schema } })))

@@ -159,16 +159,17 @@ impl Engine {
         // Timed lines are read back against the lines each passage sent, and quotations
         // looked for in the text, which a batch's collection does not do: they are sent at
         // once, in economy mode too: the rule the estimate prices by ([`crate::batched`]).
-        let (to_batch, work): (Vec<_>, Vec<_>) = work.into_iter().partition(|(setup, _, _)| {
-            crate::batched::in_batch(
-                run.batched.contains(&setup.id),
-                job.task,
-                source,
-                crate::batched::Reads {
-                    cites: crate::cited::cites(setup),
-                    page_before: setup.options.page_before,
-                },
-            )
+        let (to_batch, work): (Vec<_>, Vec<_>) = work.into_iter().partition(|(setup, state, _)| {
+            !state.alone
+                && crate::batched::in_batch(
+                    run.batched.contains(&setup.id),
+                    job.task,
+                    source,
+                    crate::batched::Reads {
+                        cites: crate::cited::cites(setup),
+                        page_before: setup.options.page_before,
+                    },
+                )
         });
         for (setup, state, key) in to_batch {
             if stop_requested(run.control).is_some() {

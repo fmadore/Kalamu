@@ -258,9 +258,13 @@ async fn openai_uploads_a_jsonl_file_and_reads_the_output_and_error_files() {
     // The requests uploaded expire after seven days, should Kalamu never delete them.
     assert!(upload.contains("name=\"expires_after[anchor]\"\r\n\r\ncreated_at"));
     assert!(upload.contains("name=\"expires_after[seconds]\"\r\n\r\n604800"));
-    // Each line caches its instructions explicitly, as a call made at once does.
+    // Each line caches its instructions explicitly with a 12-hour TTL for batches.
     assert!(
-        upload.contains(r#""prompt_cache_options":{"mode":"explicit"}"#),
+        upload.contains(r#""prompt_cache_options":{"mode":"explicit","ttl":"12h"}"#),
+        "{upload}"
+    );
+    assert!(
+        upload.contains(r#""prompt_cache_key":"kalamu-"#),
         "{upload}"
     );
     assert!(upload.contains(r#""role":"developer""#), "{upload}");

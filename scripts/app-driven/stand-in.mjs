@@ -121,7 +121,7 @@ async function provider(state, req, res, path, body) {
 	state.log.push({ method: req.method, path, at: Date.now() });
 	const post = req.method === 'POST';
 	let m;
-	if (post && (m = path.match(/^\/gemini\/models\/([^/:]+):generateContent$/))) {
+	if (post && (m = path.match(/^\/gemini\/models\/([^/:]+):(streamG|g)enerateContent$/))) {
 		if (state.delayMs > 0) await wait(state.delayMs);
 		return send(res, 200, recorded.gemini);
 	}
@@ -137,7 +137,7 @@ async function provider(state, req, res, path, body) {
 		if (!batch) return send(res, 404, { error: { code: 404, message: `${m[1]} not found` } });
 		return send(res, 200, batchStatus(m[1], batch));
 	}
-	if (req.method === 'DELETE' && /^\/gemini\/files\/[^/]+$/.test(path)) {
+	if (req.method === 'DELETE' && /^\/gemini\/(files|batches)\/[^/]+$/.test(path)) {
 		return send(res, 200, {});
 	}
 	if (post && path === '/openai/responses') {

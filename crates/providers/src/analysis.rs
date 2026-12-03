@@ -9,8 +9,21 @@
 use kalamu_core::{
     AnalysisSchema, BatchContext, ProcessOutput, ProcessRequest, ProviderError, Task,
 };
+use serde_json::Value;
 
 pub(crate) use kalamu_core::structured::{document_text, finish, schema, tagged_document};
+
+/// A stable, privacy-preserving `prompt_cache_key` for requests that share a model, system
+/// prompt, and optional output schema: the same for every piece of a job and its batches, with
+/// no prompt words or user data exposed.
+pub(crate) fn prompt_cache_key(model: &str, prompt: &str, schema: Option<&Value>) -> String {
+    let material = match schema {
+        Some(schema) => format!("{model}\n{prompt}\n{schema}"),
+        None => format!("{model}\n{prompt}"),
+    };
+    let hash = kalamu_core::fingerprint::sha256_hex(material.as_bytes());
+    format!("kalamu-{}", &hash[..32])
+}
 
 /// The fields an analysis request carries; a request without them is a bug upstream.
 pub(crate) fn fields<'a>(

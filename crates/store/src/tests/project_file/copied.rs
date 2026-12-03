@@ -164,7 +164,7 @@ fn an_older_file_is_brought_up_to_date_in_the_working_folder() -> Result<(), Pro
     let file = rusqlite::Connection::open(&path).map_err(db)?;
     file.execute_batch(&format!(
         "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-         DROP TABLE dictionary_replacements; PRAGMA user_version = {};",
+         DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone; PRAGMA user_version = {};",
         crate::migrations::before(crate::spending::MIGRATION)
     ))
     .map_err(db)?;

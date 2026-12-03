@@ -161,8 +161,9 @@ impl Meaning {
 
         let limits = ready.embedder.limits(&ready.model.id);
         let per_call = limits.texts.max(1);
+        let call_chars = ready.embedder.call_chars(&ready.model.id);
         let mut failure = None;
-        for batch in preparation.pending.chunks(per_call) {
+        for batch in pack_batches(&preparation.pending, per_call, call_chars) {
             if stop.is_stopped() {
                 break;
             }
@@ -307,5 +308,63 @@ impl Meaning {
             .filter(|v| v.len() == choice.space.dimensions as usize)
             .ok_or(MeaningError::BadAnswer)?;
         Ok(vector)
+    }
+}
+
+/// Packs pending chunks into slices of at most `max_texts` items and, when `max_chars` is set,
+/// at most `max_chars` total characters per call (a single chunk longer than `max_chars` still
+/// goes alone).
+fn pack_batches<T: HasText>(items: &[T], max_texts: usize, max_chars: Option<usize>) -> Vec<&[T]> {
+    let max_texts = max_texts.max(1);
+    let Some(max_chars) = max_chars else {
+        return items.chunks(max_texts).collect();
+    };
+    let mut batches = Vec::new();
+    let mut start = 0;
+    while start < items.len() {
+        let mut end = start;
+        let mut chars = 0;
+        while end < items.len() && end - start < max_texts {
+            let len = items[end].text().chars().count();
+            if end > start && chars + len > max_chars {
+                break;
+            }
+            chars += len;
+            end += 1;
+        }
+        batches.push(&items[start..end]);
+        start = end;
+    }
+    batches
+}
+
+trait HasText {
+    fn text(&self) -> &str;
+}
+
+impl HasText for kalamu_search::PendingChunk {
+    fn text(&self) -> &str {
+        &self.text
+    }
+}
+
+#[cfg(test)]
+mod pack_tests {
+    use super::*;
+
+    impl HasText for &str {
+        fn text(&self) -> &str {
+            self
+        }
+    }
+
+    #[test]
+    fn respects_both_text_count_and_total_char_budget() {
+        let items = ["aaaa", "bbbb", "cccc", "dd", "ee"];
+        let batches = pack_batches(&items, 4, Some(8));
+        assert_eq!(batches, vec![&items[0..2], &items[2..5]]);
+        // Without a char budget, falls back to fixed-size chunks.
+        let fixed = pack_batches(&items, 2, None);
+        assert_eq!(fixed, vec![&items[0..2], &items[2..4], &items[4..5]]);
     }
 }

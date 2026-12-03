@@ -114,6 +114,7 @@ fn answer(f: &Fixture, job: &Job, setup: usize, source: usize, given: Option<Vec
             error: None,
             attempts: 1,
             updated_at: Timestamp::now(),
+            alone: false,
         })
         .unwrap_or_else(|e| panic!("{e}"));
 }

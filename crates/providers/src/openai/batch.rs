@@ -36,7 +36,7 @@ impl OpenAi {
         let (method, url) = (Value::from("POST"), Value::from("/v1/responses"));
         for (id, request) in requests {
             jsonl.line(&[
-                ("body", &Self::extraction_body(request)),
+                ("body", &Self::extraction_body(request, true)),
                 ("custom_id", &Value::from(id.as_str())),
                 ("method", &method),
                 ("url", &url),
@@ -71,7 +71,14 @@ impl OpenAi {
             // No batch will name the file: it is deleted now, or it would stay in the account's
             // storage with the pages it holds. Should the batch have been made all the same
             // (a request timed out), it then fails to start instead of being billed unread.
-            let _ = batch::delete_file(&self.client, &self.base_url, key, file_id).await;
+            if let Err(err) = batch::delete_file(&self.client, &self.base_url, key, file_id).await {
+                tracing::warn!(
+                    provider = "openai",
+                    file_id,
+                    error = %err,
+                    "could not delete orphan batch file"
+                );
+            }
         }
         created
     }
@@ -172,7 +179,19 @@ fn answer(context: BatchContext<'_>, line: &Value) -> Option<Answer> {
         .pointer("/response/status_code")
         .and_then(Value::as_u64);
     let answer = match (status, line.pointer("/response/body")) {
-        (Some(200), Some(body)) => OpenAi::read(context, body),
+        (Some(200), Some(body)) => match OpenAi::read(context, body) {
+            Ok(mut out) => {
+                // Batched requests write the 12-hour cache (2.5× input price).
+                out.usage.cache_write_hour_tokens = out.usage.cache_write_tokens;
+                Ok(out)
+            }
+            Err(mut err) => {
+                if let Some(usage) = err.billed_mut() {
+                    usage.cache_write_hour_tokens = usage.cache_write_tokens;
+                }
+                Err(err)
+            }
+        },
         _ => {
             let error = batch::first(line, &["/error", "/response/body/error"]);
             if error.and_then(|e| e.get("code")).and_then(Value::as_str) == Some("batch_expired") {

@@ -204,6 +204,7 @@ impl Engine {
             error: None,
             attempts: 0,
             updated_at: Timestamp::now(),
+            alone: false,
         })
     }
 

@@ -219,6 +219,15 @@ impl Engine {
                 batch_outcome.merge(outcome);
             }
             let _awake = self.stay_awake();
+            // Pieces refused in a batch for a model with server-side fallback are sent once more
+            // on their own at the usual price, before exporting.
+            if batch_outcome.fatal.is_none() && stop_requested(&control).is_none() {
+                let (alone_failed, alone_interrupted) = self
+                    .run_alone_pieces(&job, &control, &limits, &spent, &stop)
+                    .await?;
+                failed |= alone_failed;
+                interrupted |= alone_interrupted;
+            }
             let setups: Vec<&Setup> = job
                 .setups
                 .iter()
@@ -252,6 +261,90 @@ impl Engine {
             None if failed => JobStatus::CompletedWithErrors,
             None => JobStatus::Completed,
         })
+    }
+
+    /// Sends pieces refused in a batch (marked `alone`) one by one at the usual price, so a
+    /// model with server-side fallback can answer them. Returns `(failed, interrupted)`.
+    async fn run_alone_pieces(
+        &self,
+        job: &kalamu_core::Job,
+        control: &Mutex<Control>,
+        limits: &kalamu_core::JobLimits,
+        spent: &Arc<Mutex<f64>>,
+        stop: &kalamu_core::StopSignal,
+    ) -> Result<(bool, bool), EngineError> {
+        let pending: Vec<kalamu_core::PieceState> = self
+            .store
+            .pieces(job.id)?
+            .into_iter()
+            .filter(|p| p.status == kalamu_core::PieceStatus::Pending && p.alone)
+            .collect();
+        if pending.is_empty() {
+            return Ok((false, false));
+        }
+        let mut failed = false;
+        let mut interrupted = false;
+        for source in &job.sources {
+            let mine: Vec<_> = pending
+                .iter()
+                .filter(|p| p.source_id == source.id)
+                .cloned()
+                .collect();
+            if mine.is_empty() {
+                continue;
+            }
+            let opened = {
+                let (source, stop, ffmpeg) =
+                    (source.clone(), stop.clone(), self.config.ffmpeg.clone());
+                tokio::task::spawn_blocking(move || {
+                    kalamu_media::check_unchanged(&source)?;
+                    kalamu_media::OpenSource::open_with_stop(&source, ffmpeg.as_ref(), &stop)
+                })
+                .await
+                .map_err(|e| EngineError::Output(e.to_string()))?
+            };
+            let Ok(opened) = opened else {
+                failed = true;
+                continue;
+            };
+            let opened = Arc::new(opened);
+            for state in mine {
+                if stop_requested(control).is_some()
+                    || self.hold_if_over(job.id, limits, spent, stop)
+                {
+                    interrupted = true;
+                    break;
+                }
+                let Some(setup) = job.setups.iter().find(|s| s.id == state.setup_id) else {
+                    continue;
+                };
+                let key = kalamu_core::CacheKey(state.cache_key.clone().unwrap_or_default());
+                let input = crate::piece::Input::Open(opened.clone());
+                match self
+                    .process_piece(
+                        job,
+                        source,
+                        setup.step(),
+                        state,
+                        key,
+                        input,
+                        spent.clone(),
+                        stop,
+                    )
+                    .await?
+                {
+                    Outcome::Finished => {}
+                    Outcome::Interrupted => interrupted = true,
+                    Outcome::Failed => failed = true,
+                    Outcome::Fatal(message) => {
+                        stop_for(control, job.id, &message);
+                        failed = true;
+                        break;
+                    }
+                }
+            }
+        }
+        Ok((failed, interrupted))
     }
 }
 

@@ -11,11 +11,13 @@ use kalamu_core::{
 use super::Mistral;
 use crate::embed::{chars_for, check, embeddings_endpoint};
 
-/// Mistral Embed reads 8,000 tokens in one text. Mistral documents no limit for a whole call;
-/// clients keep each call below 16,384 tokens, which two texts at the most tokens Kalamu lets a
-/// text make stay below.
+/// Mistral Embed reads 8,000 tokens in one text, and clients keep a whole call below 16,384
+/// tokens. Allowing up to 16 texts per call with a total budget of 8,000 characters (~16,000
+/// tokens even in worst-case 2-tokens-per-char scripts) lets typical short chunks batch 5–10 per
+/// HTTP request while never exceeding the per-call token ceiling.
 const TOKENS_PER_TEXT: usize = 8_000;
-const TEXTS_PER_CALL: usize = 2;
+const TEXTS_PER_CALL: usize = 16;
+const CHARS_PER_CALL: usize = 8_000;
 
 #[async_trait]
 impl Embedder for Mistral {
@@ -30,6 +32,10 @@ impl Embedder for Mistral {
         }
     }
 
+    fn call_chars(&self, _model: &str) -> Option<usize> {
+        Some(CHARS_PER_CALL)
+    }
+
     async fn embed(
         &self,
         key: Option<&ApiKey>,
@@ -37,6 +43,13 @@ impl Embedder for Mistral {
     ) -> Result<Embedded, ProviderError> {
         if let Some(nothing) = check(&request, self.limits(request.model))? {
             return Ok(nothing);
+        }
+        let total_chars: usize = request.texts.iter().map(|t| t.chars().count()).sum();
+        if total_chars > CHARS_PER_CALL {
+            return Err(ProviderError::InvalidRequest(format!(
+                "the texts together are {total_chars} characters; {} takes at most {CHARS_PER_CALL} in one call",
+                request.model
+            )));
         }
         embeddings_endpoint(
             &self.client,

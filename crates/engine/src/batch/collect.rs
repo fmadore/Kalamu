@@ -241,10 +241,22 @@ impl Engine {
                         usage.batch = true;
                     }
                     self.charge(&state, &setup.provider, &setup.model, &err, spent)?;
-                    outcome.failed = true;
-                    state.status = PieceStatus::Failed;
-                    state.error = Some(err.to_string());
-                    self.save(&mut state, None)?;
+                    // A batch refuses server-side fallbacks (Claude); send this piece again on its
+                    // own so the provider's fallback model can answer it.
+                    if matches!(err, ProviderError::Blocked { .. })
+                        && model.is_some_and(|m| m.refusal_fallback)
+                        && !state.alone
+                    {
+                        state.alone = true;
+                        state.status = PieceStatus::Pending;
+                        state.error = None;
+                        self.save(&mut state, None)?;
+                    } else {
+                        outcome.failed = true;
+                        state.status = PieceStatus::Failed;
+                        state.error = Some(err.to_string());
+                        self.save(&mut state, None)?;
+                    }
                 }
             }
         }

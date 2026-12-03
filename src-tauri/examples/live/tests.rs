@@ -277,7 +277,7 @@ async fn once_a_real_cost_passes_the_ceiling_nothing_more_starts() {
     let server = MockServer::start().await;
     // Ten million tokens written: far past any estimate and any ceiling.
     Mock::given(method("POST"))
-        .and(path_regex(":generateContent$"))
+        .and(path_regex(":(streamG|g)enerateContent$"))
         .respond_with(ResponseTemplate::new(200).set_body_json(page_answer(10_000_000)))
         .expect(1)
         .mount(&server)

@@ -243,10 +243,27 @@ impl Gemini {
     }
 }
 
-/// Whether the requests, written as the inline batch, stay under Google's limit for it. Each is
-/// counted, not kept; the count stops as soon as it passes.
+/// Whether the requests, written as the inline batch, stay under Google's limit for it. Uses
+/// cheap analytical lower and upper bounds first so small or clearly oversized batches avoid
+/// base64-encoding every file twice; only batches near the 20 MB boundary are measured exactly.
 fn fits_inline(requests: &[(String, ProcessRequest<'_>)]) -> Result<bool, ProviderError> {
-    let mut len = INLINE_HEAD.len() + INLINE_TAIL.len() + requests.len().saturating_sub(1);
+    let base = INLINE_HEAD.len() + INLINE_TAIL.len() + requests.len().saturating_sub(1);
+    let mut lower = base;
+    let mut upper = base;
+    for (id, request) in requests {
+        let encoded = request.input.bytes.len().div_ceil(3) * 4;
+        let prompts = request.prompt.len() + request.user_prompt.len() + id.len();
+        lower += encoded + prompts;
+        // Generous room for JSON keys, safety settings, schema, and escaping.
+        upper += encoded + prompts * 2 + 4096;
+    }
+    if lower >= INLINE_BATCH_BYTES {
+        return Ok(false);
+    }
+    if upper < INLINE_BATCH_BYTES {
+        return Ok(true);
+    }
+    let mut len = base;
     for (id, request) in requests {
         len += batch::written_len(&json!({
             "metadata": { "key": id },

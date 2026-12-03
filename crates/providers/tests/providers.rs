@@ -139,7 +139,7 @@ static STOP: std::sync::LazyLock<StopSignal> = std::sync::LazyLock::new(StopSign
 async fn gemini_sends_pages_at_high_resolution_and_reads_the_text() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .and(path("/models/gemini-3.8-flash:generateContent"))
+        .and(path("/models/gemini-3.8-flash:streamGenerateContent"))
         .and(header("x-goog-api-key", "test-key"))
         .and(body_partial_json(serde_json::json!({
             "systemInstruction": { "parts": [{ "text": "Transcribe diplomatically." }] },
@@ -265,7 +265,7 @@ async fn gemini_refuses_a_piece_above_its_inline_limit_before_sending() {
 async fn the_registry_reaches_a_provider_at_the_address_handed_to_it() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .and(path("/models/gemini-3.8-flash:generateContent"))
+        .and(path("/models/gemini-3.8-flash:streamGenerateContent"))
         .respond_with(ResponseTemplate::new(200).set_body_json(fixture("gemini_ok.json")))
         .expect(1)
         .mount(&server)
@@ -307,7 +307,7 @@ async fn the_registry_reaches_a_provider_at_the_address_handed_to_it() {
 async fn gemini_rate_limits_and_recitation_are_reported() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .and(path("/models/limited:generateContent"))
+        .and(path("/models/limited:streamGenerateContent"))
         .respond_with(ResponseTemplate::new(429).set_body_json(serde_json::json!({
             "error": { "code": 429, "message": "Quota exceeded. Please retry in 7s.", "status": "RESOURCE_EXHAUSTED" }
         })))
@@ -316,7 +316,7 @@ async fn gemini_rate_limits_and_recitation_are_reported() {
     // A per-minute limit worded as an exceeded quota, as documented/remembered, to be replaced
     // by a captured answer (#270): waited out, not a stopped job.
     Mock::given(method("POST"))
-        .and(path("/models/perminute:generateContent"))
+        .and(path("/models/perminute:streamGenerateContent"))
         .respond_with(ResponseTemplate::new(429).set_body_json(serde_json::json!({
             "error": {
                 "code": 429,
@@ -327,7 +327,7 @@ async fn gemini_rate_limits_and_recitation_are_reported() {
         .mount(&server)
         .await;
     Mock::given(method("POST"))
-        .and(path("/models/withholds:generateContent"))
+        .and(path("/models/withholds:streamGenerateContent"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "promptFeedback": { "blockReason": "OTHER" },
             "usageMetadata": { "promptTokenCount": 1290 }
@@ -335,7 +335,7 @@ async fn gemini_rate_limits_and_recitation_are_reported() {
         .mount(&server)
         .await;
     Mock::given(method("POST"))
-        .and(path("/models/recites:generateContent"))
+        .and(path("/models/recites:streamGenerateContent"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "candidates": [{ "finishReason": "RECITATION", "content": { "parts": [] } }],
             "usageMetadata": { "promptTokenCount": 1290, "candidatesTokenCount": 240 }
@@ -411,7 +411,7 @@ fn youtube() -> PreparedInput {
 async fn gemini_reads_youtube_videos_from_their_link_at_low_resolution() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .and(path("/models/gemini-3.8-flash:generateContent"))
+        .and(path("/models/gemini-3.8-flash:streamGenerateContent"))
         .and(body_partial_json(serde_json::json!({
             "contents": [{ "parts": [
                 { "fileData": { "fileUri": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
@@ -428,17 +428,17 @@ async fn gemini_reads_youtube_videos_from_their_link_at_low_resolution() {
         }))
     };
     Mock::given(method("POST"))
-        .and(path("/models/private:generateContent"))
+        .and(path("/models/private:streamGenerateContent"))
         .respond_with(refusal(403, "The caller does not have permission"))
         .mount(&server)
         .await;
     Mock::given(method("POST"))
-        .and(path("/models/removed:generateContent"))
+        .and(path("/models/removed:streamGenerateContent"))
         .respond_with(refusal(400, "Video not found or unavailable."))
         .mount(&server)
         .await;
     Mock::given(method("POST"))
-        .and(path("/models/badkey:generateContent"))
+        .and(path("/models/badkey:streamGenerateContent"))
         .respond_with(refusal(
             400,
             "API key not valid. Please pass a valid API key.",
@@ -446,7 +446,7 @@ async fn gemini_reads_youtube_videos_from_their_link_at_low_resolution() {
         .mount(&server)
         .await;
     Mock::given(method("POST"))
-        .and(path("/models/long:generateContent"))
+        .and(path("/models/long:streamGenerateContent"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "candidates": [{ "finishReason": "MAX_TOKENS",
                 "content": { "parts": [{ "text": "[00:00:01] Bonjour." }] } }]
@@ -455,7 +455,7 @@ async fn gemini_reads_youtube_videos_from_their_link_at_low_resolution() {
         .await;
     // Gemini 4's stop at the most one request writes, when more was asked for.
     Mock::given(method("POST"))
-        .and(path("/models/hop:generateContent"))
+        .and(path("/models/hop:streamGenerateContent"))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "candidates": [{ "finishReason": "CONTINUATION", "continuationToken": "t",
                 "content": { "parts": [{ "text": "[00:00:01] Bonjour." }] } }]
@@ -1140,7 +1140,7 @@ async fn bad_keys_are_reported_as_auth_errors() {
 async fn analyses_send_the_document_and_the_fields_as_a_schema_and_read_them_back() {
     let server = MockServer::start().await;
     Mock::given(method("POST"))
-        .and(path("/models/gemini-3.8-flash:generateContent"))
+        .and(path("/models/gemini-3.8-flash:streamGenerateContent"))
         .and(body_partial_json(serde_json::json!({
             "generationConfig": { "responseMimeType": "application/json",
                 "responseJsonSchema": { "required": ["summary", "keywords"] } },
@@ -1987,4 +1987,84 @@ async fn an_empty_answer_to_a_long_text_is_well_formed_but_refused_against_the_t
         "{refused:?}"
     );
     assert!(kalamu_core::structured::refuse_empty(out, &FIELDS, Some(207)).is_ok());
+}
+
+#[tokio::test]
+async fn gemini_streams_its_answer_and_skips_thought_parts() {
+    let server = MockServer::start().await;
+    let sse = concat!(
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"thought\":true,\"text\":\"Thinking\"}]}}],\"modelVersion\":\"gemini-4-carbon\"}\r\n\r\n",
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Bamako, \"}]}}]}\r\n\r\n",
+        "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"1958.\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"promptTokenCount\":50,\"candidatesTokenCount\":4,\"thoughtsTokenCount\":10}}\r\n\r\n",
+    );
+    Mock::given(method("POST"))
+        .and(path("/models/gemini-4-carbon:streamGenerateContent"))
+        .and(header("accept", "text/event-stream"))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(sse, "text/event-stream"))
+        .mount(&server)
+        .await;
+
+    let provider = Gemini::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let out = provider
+        .process(
+            &ApiKey::new("k"),
+            request(
+                Task::TextExtraction,
+                "gemini-4-carbon",
+                &input,
+                &langs,
+                &opts,
+            ),
+        )
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, "Bamako, 1958.");
+    assert_eq!(out.usage.input_tokens, 50);
+    assert_eq!(out.usage.output_tokens, 14);
+    assert_eq!(out.model_version.as_deref(), Some("gemini-4-carbon"));
+    assert!(!out.truncated);
+}
+
+#[tokio::test]
+async fn openai_streams_its_answer_and_sends_prompt_cache_key() {
+    let server = MockServer::start().await;
+    let sse = concat!(
+        "event: response.created\r\n",
+        "data: {\"type\":\"response.created\",\"response\":{\"id\":\"resp_1\",\"status\":\"in_progress\"}}\r\n\r\n",
+        "event: response.completed\r\n",
+        "data: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_1\",\"model\":\"gpt-6.2-sol\",\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"content\":[{\"type\":\"output_text\",\"text\":\"Bamako, 1958.\"}]}],\"usage\":{\"input_tokens\":80,\"output_tokens\":5,\"input_tokens_details\":{\"cached_tokens\":40}}}}\r\n\r\n",
+    );
+    Mock::given(method("POST"))
+        .and(path("/responses"))
+        .and(header("accept", "text/event-stream"))
+        .and(body_partial_json(serde_json::json!({ "stream": true })))
+        .respond_with(ResponseTemplate::new(200).set_body_raw(sse, "text/event-stream"))
+        .mount(&server)
+        .await;
+
+    let provider = OpenAi::with_base_url(client(), &server.uri());
+    let (input, langs, opts) = (page(), LanguageChoice::Auto, SetupOptions::default());
+    let out = provider
+        .process(
+            &ApiKey::new("k"),
+            request(Task::TextExtraction, "gpt-6.2-sol", &input, &langs, &opts),
+        )
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, "Bamako, 1958.");
+    assert_eq!(out.usage.input_tokens, 80);
+    assert_eq!(out.usage.output_tokens, 5);
+    assert_eq!(out.usage.cached_input_tokens, 40);
+
+    let received = server.received_requests().await.unwrap_or_default();
+    let body: serde_json::Value = serde_json::from_slice(&received[0].body).unwrap_or_default();
+    let key = body
+        .get("prompt_cache_key")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or("");
+    assert!(
+        key.starts_with("kalamu-") && key.len() == "kalamu-".len() + 32,
+        "{key}"
+    );
 }

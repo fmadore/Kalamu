@@ -269,6 +269,7 @@ async fn large_job() {
                 error: None,
                 attempts: 1,
                 updated_at: Timestamp::now(),
+                alone: false,
             });
         }
     }
@@ -555,6 +556,7 @@ async fn long_document_correction() {
             error: None,
             attempts: 1,
             updated_at: Timestamp::now(),
+            alone: false,
         });
     }
     f.store

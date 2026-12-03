@@ -19,6 +19,8 @@ use std::time::Duration;
 use kalamu_core::ProviderError;
 use serde_json::{Value, json};
 
+use crate::http::{SseCollector, account_spent};
+
 /// The events read so far, and what is left of a part-received one.
 #[derive(Default)]
 pub(super) struct Events {
@@ -135,7 +137,7 @@ impl Events {
                 }
             }
             Some("message_stop") => self.stopped = true,
-            Some("error") => return Err(streamed_error(data.get("error"))),
+            Some("error") => return Err(streamed_error(&data)),
             _ => {}
         }
         Ok(())
@@ -155,14 +157,29 @@ fn index(data: &Value) -> Option<usize> {
         .and_then(|i| usize::try_from(i).ok())
 }
 
-/// An error Claude sent in the stream, after the answer had begun: an overload or a fault on its
-/// side is tried again, a rate limit waits, anything else is reported as it is worded.
-fn streamed_error(error: Option<&Value>) -> ProviderError {
+impl SseCollector for Events {
+    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
+        Events::feed(self, bytes)
+    }
+
+    fn finish(self) -> Result<Value, ProviderError> {
+        Events::finish(self)
+    }
+}
+
+/// An error Claude sent in the stream, after the answer had begun: a spend limit stops the job,
+/// an overload or a fault on its side is tried again, a rate limit waits, anything else is
+/// reported as it is worded.
+fn streamed_error(data: &Value) -> ProviderError {
+    let error = data.get("error");
     let message = error
         .and_then(|e| e.get("message"))
         .and_then(Value::as_str)
         .unwrap_or("Claude stopped its answer with an error")
         .to_string();
+    if account_spent(data) {
+        return ProviderError::QuotaExhausted(message);
+    }
     match error.and_then(|e| e.get("type")).and_then(Value::as_str) {
         Some("overloaded_error" | "api_error" | "timeout_error") => {
             ProviderError::Transient(message)

@@ -47,7 +47,7 @@ async fn serve(server: &MockServer, answer: &str) {
             .and(body_string_contains("\"sentences\""))
             .and(body_string_contains("\"answered\""))
     };
-    sent(Mock::given(method("POST")).and(path("/models/gemini-3.8-flash:generateContent")))
+    sent(Mock::given(method("POST")).and(path("/models/gemini-3.8-flash:streamGenerateContent")))
         .respond_with(ok(serde_json::json!({
             "candidates": [{ "finishReason": "STOP",
                 "content": { "parts": [{ "text": answer }] } }],
