@@ -185,10 +185,11 @@ pub async fn check_data_move(state: State<'_, AppState>, folder: String) -> CmdR
 }
 
 /// Copies the data folder into `folder`, checked as [`check_data_move`] checks it, off the
-/// window's thread; its progress arrives as [`STORAGE_MOVE_EVENT`]. Refused while a job runs or
-/// another copy is under way, and in the Mac App Store's build.
+/// window's thread (the check reads every listing of the folder too); its progress arrives as
+/// [`STORAGE_MOVE_EVENT`]. Refused while a job runs or another copy is under way, and in the Mac
+/// App Store's build.
 #[tauri::command]
-pub fn move_data_folder(
+pub async fn move_data_folder(
     app: AppHandle,
     state: State<'_, AppState>,
     folder: String,
@@ -199,8 +200,12 @@ pub fn move_data_folder(
     if super::window::jobs_running(&state) {
         return Err(AppError::new(id::JOBS_RUNNING, "move the data folder"));
     }
-    let plan = checked(&state.paths.data, Path::new(&folder))
-        .map_err(|refusal| AppError::new(id::MOVE_REFUSED, format!("{refusal:?}")))?;
+    let data = state.paths.data.clone();
+    let plan = super::off_thread(move || {
+        checked(&data, Path::new(&folder))
+            .map_err(|refusal| AppError::new(id::MOVE_REFUSED, format!("{refusal:?}")))
+    })
+    .await?;
     let stop = Arc::new(AtomicBool::new(false));
     {
         let mut copying = COPYING.lock().unwrap_or_else(PoisonError::into_inner);
