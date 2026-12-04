@@ -17,7 +17,7 @@ use std::time::Duration;
 
 use kalamu_core::StopSignal;
 use reqwest::dns::{Addrs, Name, Resolve, Resolving};
-use reqwest::header::{CONTENT_TYPE, RETRY_AFTER};
+use reqwest::header::{CONTENT_TYPE, LOCATION, RETRY_AFTER};
 use reqwest::{Client, StatusCode, redirect};
 use tokio::sync::Semaphore;
 use url::{Host, Url};
@@ -38,10 +38,15 @@ pub const PAGE_BYTES: u64 = 40 * 1024 * 1024;
 /// The largest thumbnail or `info.json`.
 pub const SMALL_BYTES: u64 = 2 * 1024 * 1024;
 
+/// The most redirects one request follows.
+const MOST_REDIRECTS: usize = 5;
+
 /// The client every request to a library goes through.
 #[derive(Clone)]
 pub struct Library {
-    client: Client,
+    /// The client, or why it could not be made: then every request is refused, never sent by
+    /// a client without the rules below.
+    client: Result<Client, String>,
     gate: Arc<Semaphore>,
     /// The address rule; only tests reach a server on this computer.
     check: fn(&str) -> Result<Url, IiifError>,
@@ -104,17 +109,15 @@ impl Library {
             .connect_timeout(Duration::from_secs(15))
             .timeout(Duration::from_secs(120))
             .dns_resolver(PublicOnly)
-            .redirect(redirect::Policy::custom(|attempt| {
-                if attempt.previous().len() >= 5 {
-                    attempt.error("too many redirects")
-                } else if library_address(attempt.url().as_str()).is_err() {
-                    attempt.error("redirected to an address Kalamu does not ask")
-                } else {
-                    attempt.follow()
-                }
-            }))
+            // Followed by [`Library::once`], each hop checked as the first address is: by the
+            // address rule and looked up here, which a redirect policy, being synchronous,
+            // cannot do.
+            .redirect(redirect::Policy::none())
             .build()
-            .unwrap_or_default();
+            .map_err(|e| {
+                tracing::error!(error = %e, "the client to libraries could not be made");
+                e.to_string()
+            });
         Self {
             client,
             gate: Arc::new(Semaphore::new(AT_ONCE)),
@@ -130,7 +133,11 @@ impl Library {
             Url::parse(input.trim()).map_err(|_| IiifError::AddressUnreadable)
         }
         Self {
-            client: Client::builder().no_proxy().build().unwrap_or_default(),
+            client: Client::builder()
+                .no_proxy()
+                .redirect(redirect::Policy::none())
+                .build()
+                .map_err(|e| e.to_string()),
             gate: Arc::new(Semaphore::new(AT_ONCE)),
             check: any,
             second: Duration::from_millis(5),
@@ -220,22 +227,48 @@ impl Library {
         Err(last)
     }
 
+    /// One request to `url`, its redirects followed: each address it is sent to taken by the
+    /// address rule and refused when it leads to this computer or the local network as looked
+    /// up here ([`leads_here`]), the first and every one a library redirects to alike.
     async fn once(&self, url: &Url, limit: u64) -> Result<Fetched, Attempt> {
-        if leads_here(url).await {
-            return Err(Attempt::Final(IiifError::AddressLocal));
-        }
-        let response = self.client.get(url.clone()).send().await.map_err(|e| {
-            // A redirect elsewhere, or a name that resolves only to this computer or the local
-            // network: the address rule refused it, and asking again will not change that.
-            if e.is_redirect() || e.is_builder() || says(&e, "public address") {
-                Attempt::Final(IiifError::AddressLocal)
-            } else {
-                Attempt::Later {
-                    error: IiifError::Unreachable(e.to_string()),
-                    wait: None,
-                }
+        let client = self
+            .client
+            .as_ref()
+            .map_err(|e| Attempt::Final(IiifError::Unreachable(e.clone())))?;
+        let mut url = url.clone();
+        let mut hops = 0;
+        loop {
+            if leads_here(&url).await {
+                return Err(Attempt::Final(IiifError::AddressLocal));
             }
-        })?;
+            let response = client.get(url.clone()).send().await.map_err(|e| {
+                // A name that resolves only to this computer or the local network: refused,
+                // and asking again will not change that.
+                if e.is_builder() || says(&e, "public address") {
+                    Attempt::Final(IiifError::AddressLocal)
+                } else {
+                    Attempt::Later {
+                        error: IiifError::Unreachable(e.to_string()),
+                        wait: None,
+                    }
+                }
+            })?;
+            let Some(next) = redirected(&response, &url) else {
+                return Self::body(response, limit).await;
+            };
+            hops += 1;
+            if hops > MOST_REDIRECTS {
+                return Err(Attempt::Final(IiifError::Unreachable(
+                    "too many redirects".into(),
+                )));
+            }
+            url =
+                (self.check)(next.as_str()).map_err(|_| Attempt::Final(IiifError::AddressLocal))?;
+        }
+    }
+
+    /// What a library answered, read up to `limit` bytes.
+    async fn body(response: reqwest::Response, limit: u64) -> Result<Fetched, Attempt> {
         let status = response.status();
         if !status.is_success() {
             let wait = response
@@ -295,6 +328,24 @@ impl Library {
             content_type,
         })
     }
+}
+
+/// Where a redirect leads, read against the address asked: none for any other answer, and for
+/// a redirect that names nowhere readable (then read as the failure it is).
+fn redirected(response: &reqwest::Response, asked: &Url) -> Option<Url> {
+    let redirect = matches!(
+        response.status(),
+        StatusCode::MOVED_PERMANENTLY
+            | StatusCode::FOUND
+            | StatusCode::SEE_OTHER
+            | StatusCode::TEMPORARY_REDIRECT
+            | StatusCode::PERMANENT_REDIRECT
+    );
+    if !redirect {
+        return None;
+    }
+    let location = response.headers().get(LOCATION)?.to_str().ok()?;
+    asked.join(location).ok()
 }
 
 /// Whether an error or one of its causes says `needle`: the resolver's refusal reaches here
