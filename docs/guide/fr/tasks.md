@@ -5,7 +5,7 @@ title: Ce que Kalamu sait faire
 nav: Les tâches
 order: 3
 lede: "Sept sortes de traitements, tous lancés depuis Nouveau traitement et tous vérifiés de la même façon, à côté de leur source."
-description: "Extraction de texte, transcription, analyse, tables des matières, correction et traduction dans Kalamu."
+description: "Extraction de texte, transcription d’enregistrements et de vidéos YouTube, analyse, tables des matières, correction et traduction dans Kalamu."
 ---
 
 [English](../tasks.md)

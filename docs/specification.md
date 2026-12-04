@@ -62,7 +62,7 @@ and Ajami included), while the language and the lines are chosen in New job
 report with handwritten notes, needs no separate pass.
 
 **YouTube videos are transcribed from their link.** New job offers *Transcribe YouTube* beside
-the three tasks: paste one or more watch, `youtu.be`, Shorts or live links, and the transcript
+*Transcribe audio*: paste one or more watch, `youtu.be`, Shorts or live links, and the transcript
 comes out as for a recording, in the same formats. Gemini fetches the video itself, so it is
 never downloaded or stored, which also keeps within YouTube's terms; only models whose catalogue
 entry reads YouTube links are offered (Gemini today). Only public videos can be read. A video
