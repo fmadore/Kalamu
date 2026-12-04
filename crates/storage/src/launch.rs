@@ -186,6 +186,11 @@ fn switch(from: &Path, request: &Request, databases: &dyn Databases) -> Result<(
             reason,
         };
         databases.copy(&source, &partial).map_err(failed)?;
+        // What the database keeps of files in the folder in use names them in the new one,
+        // before it is checked and named.
+        databases
+            .relocate(name, &partial, from, &request.to)
+            .map_err(failed)?;
         databases.check(&partial).map_err(failed)?;
         std::fs::rename(&partial, &target).map_err(|e| MoveError::io(&target, e))?;
     }

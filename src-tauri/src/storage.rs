@@ -23,6 +23,23 @@ impl kalamu_storage::Databases for SqliteCopies {
     fn check(&self, path: &Path) -> Result<(), String> {
         kalamu_store::protect::check_database(path).map_err(|e| e.to_string())
     }
+
+    /// The job database keeps paths of files in the data folder (originals opened from a
+    /// project file, frozen texts, a library's pages); the search index and the vectors keep
+    /// none.
+    fn relocate(&self, name: &str, path: &Path, from: &Path, to: &Path) -> Result<(), String> {
+        if name != "jobs.sqlite" {
+            return Ok(());
+        }
+        kalamu_store::relocate::relocate_paths(path, from, to)
+            .map(|changed| {
+                tracing::info!(
+                    changed,
+                    "paths in the job database pointed at the new folder"
+                );
+            })
+            .map_err(|e| e.to_string())
+    }
 }
 
 /// What this launch settled: the usual folder, the pointer's file, and the folder in use.

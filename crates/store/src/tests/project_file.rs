@@ -18,6 +18,7 @@ mod check;
 mod copied;
 mod failures;
 mod frozen;
+mod moved;
 mod paths;
 mod statuses;
 
