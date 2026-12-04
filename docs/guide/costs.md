@@ -60,9 +60,11 @@ the analysis of a long text: the estimate and the cost count it.
   saved and paid for. The job's page says *Paused by Kalamu* with what the month has cost; type a
   higher amount under **New monthly ceiling (USD)** and press **Resume with this monthly
   ceiling**, or press **Resume without a monthly ceiling**: either changes the setting for every
-  job. A job paused this way can also be resumed in the next month. The search by meaning's
-  preparation and questions, and passages or regions read again from a review, count towards the
-  month but are not stopped by it.
+  job. A job paused this way can also be resumed in the next month. Preparing a project's text
+  for the search by meaning stops between two batches once the month reaches it, keeping what
+  it prepared: raise the ceiling, then press **Update** to go on from there. Questions
+  for the search by meaning, and passages or regions read again from a review, count towards
+  the month but are not stopped by it.
 - **A job that costs far more than its estimate pauses.** When a job has cost half as much again
   as its estimate, and at least ten cents more, Kalamu pauses it and says so: look at what the
   finished pages cost before going on. **Resume** lets it go on, and it is not paused for this

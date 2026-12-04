@@ -71,9 +71,11 @@ le coût en tiennent compte.
   le mois ; tapez un montant plus élevé sous **Nouveau plafond mensuel (USD)** et appuyez sur
   **Reprendre avec ce plafond mensuel**, ou appuyez sur **Reprendre sans plafond mensuel** : l’un
   et l’autre changent le réglage pour tous les traitements. Un traitement ainsi mis en pause peut
-  aussi reprendre le mois suivant. La préparation de la recherche par le sens et les questions
-  qui lui sont posées, et les passages ou régions relus depuis une relecture, comptent dans le
-  mois sans être arrêtés par lui.
+  aussi reprendre le mois suivant. La préparation du texte d’un projet pour la recherche par le
+  sens s’arrête entre deux lots quand le mois l’atteint, en gardant ce qu’elle a préparé :
+  relevez le plafond, puis appuyez sur **Mettre à jour** pour reprendre là où elle s’est arrêtée.
+  Les questions posées à la recherche par le sens, et les passages ou régions relus depuis une
+  relecture, comptent dans le mois sans être arrêtés par lui.
 - **Un traitement qui coûte bien plus que son estimation se met en pause.** Quand un traitement a
   coûté la moitié de plus que son estimation, et au moins dix cents de plus, Kalamu le met en
   pause et le dit : regardez ce qu’ont coûté les pages terminées avant de continuer.

@@ -3778,7 +3778,7 @@ export const en = {
 		'meaning.search_first': 'Search for this question again, then ask for an answer.',
 		'meaning.cannot_answer': 'This model cannot write an answer from text. Choose another model.',
 		'meaning.month_ceiling':
-			'This month’s spending reached the ceiling set in Settings › Spending, so the preparation stopped. What it prepared is kept: raise the ceiling, and it goes on from there when you prepare the text again.',
+			'This month’s spending reached the ceiling set in Settings › Spending, so the preparation stopped. What it prepared is kept: raise the ceiling, then choose Update to go on from there.',
 		'spending.month_ceiling':
 			'This month’s spending has reached the ceiling set in Settings › Spending. Nothing has been sent.',
 		'search.too_short': 'Type a word of two letters at least.',
