@@ -24,7 +24,7 @@
 		<title>Kalamu: read, transcribe and analyse sources with AI, checked line by line</title>
 		<meta
 			name="description"
-			content="A free desktop app for researchers on Windows and Mac. Read scanned and handwritten documents, transcribe interviews and analyse texts with Gemini, OpenAI, Claude or Mistral, or offline, and check every result against its source."
+			content="A free desktop app for researchers on Windows and Mac. Read scanned and handwritten documents, transcribe interviews, and correct, translate and analyse texts with Gemini, OpenAI, Claude or Mistral, or offline, and check every result against its source."
 		/>
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content="Kalamu" />
@@ -61,7 +61,7 @@
 						"@id": "https://kalamu.frederickmadore.com/#app",
 						"name": "Kalamu",
 						"url": "https://kalamu.frederickmadore.com/",
-						"description": "A free desktop app for researchers on Windows and Mac: read scanned and handwritten documents, transcribe interviews and analyse texts with AI or offline, and check every result against its source.",
+						"description": "A free desktop app for researchers on Windows and Mac: read scanned and handwritten documents, transcribe interviews, and correct, translate and analyse texts with AI or offline, and check every result against its source.",
 						"inLanguage": "en",
 						"applicationCategory": "ProductivityApplication",
 						"operatingSystem": "Windows 11, macOS 14",
@@ -523,7 +523,7 @@
 				background: rgba(255, 255, 255, 0.45);
 			}
 
-			/* The three tasks, each with a sample of what it writes. */
+			/* The main kinds of job, each with a sample of what it writes. */
 			.tasks {
 				display: grid;
 				gap: 16px;
@@ -1306,9 +1306,9 @@
 						<mark>check every line against its source.</mark>
 					</h1>
 					<p class="intro">
-						Kalamu is a free desktop app for researchers. It reads scanned and handwritten
-						documents, transcribes recordings and analyses texts with the AI provider you choose, or
-						offline, without Python, Colab or the command line.
+						Kalamu is a free desktop app for researchers. It reads scanned and handwritten documents
+						and transcribes recordings, then corrects, translates and analyses the text, with the AI
+						provider you choose or offline, without Python, Colab or the command line.
 					</p>
 					<div class="get">
 						<a
@@ -1355,11 +1355,13 @@
 			<section id="tasks" aria-labelledby="tasks-title">
 				<div class="wrap">
 					<p class="kicker">01 · What it does</p>
-					<h2 id="tasks-title">Three tasks, for the sources researchers work with</h2>
+					<h2 id="tasks-title">Seven kinds of job, for the sources researchers work with</h2>
 					<p class="lede">
 						Old newspapers in columns, handwritten letters and registers, oral-history interviews,
 						reports, and articles: Kalamu turns them into text you can search, quote, and analyse,
-						in any language your chosen model reads.
+						in any language your chosen model reads. Extracting text, transcribing recordings and
+						YouTube videos, and analysing texts are below; correcting existing text, translating it
+						and making a detailed table of contents are under <a href="#more">Projects</a>.
 					</p>
 					<div class="tasks">
 						<article class="task">
@@ -1822,7 +1824,8 @@
 								<li>
 									<strong>Mistral</strong
 									><span
-										>Mistral OCR with each word placed on the page, transcription, analyses</span
+										>Mistral OCR with each word placed on the page, transcription, analyses with its
+										own models and the Z.ai and DeepSeek models it runs</span
 									>
 								</li>
 							</ul>

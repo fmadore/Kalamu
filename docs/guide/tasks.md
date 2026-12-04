@@ -4,7 +4,7 @@ title: What Kalamu can do
 nav: The tasks
 order: 3
 lede: Seven kinds of job, all started from New job and all checked the same way, side by side with their source.
-description: Text extraction, transcription, analysis, tables of contents, correction and translation in Kalamu.
+description: Text extraction, transcription of recordings and YouTube videos, analysis, tables of contents, correction and translation in Kalamu.
 ---
 
 [Français](fr/tasks.md)

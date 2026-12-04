@@ -3,7 +3,7 @@ layout: guide
 title: Getting started
 nav: Getting started
 order: 1
-lede: Kalamu is a free desktop app for Windows and macOS. It reads scanned and handwritten documents, transcribes recordings and analyses texts with the AI provider you choose, or offline, and lets you check every result against its source.
+lede: Kalamu is a free desktop app for Windows and macOS. It reads scanned and handwritten documents and transcribes recordings, then corrects, translates and analyses the text, with the AI provider you choose or offline, and lets you check every result against its source.
 description: Install Kalamu, add an API key or an offline model, and find your way around the app.
 ---
 

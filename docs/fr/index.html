@@ -18,7 +18,7 @@
 		</title>
 		<meta
 			name="description"
-			content="Une application de bureau gratuite pour la recherche, sous Windows et sur Mac. Lisez des documents numérisés et manuscrits, transcrivez des entretiens et analysez des textes avec Gemini, OpenAI, Claude ou Mistral, ou hors ligne, et vérifiez chaque résultat face à sa source."
+			content="Une application de bureau gratuite pour la recherche, sous Windows et sur Mac. Lisez des documents numérisés et manuscrits, transcrivez des entretiens, corrigez, traduisez et analysez des textes avec Gemini, OpenAI, Claude ou Mistral, ou hors ligne, et vérifiez chaque résultat face à sa source."
 		/>
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content="Kalamu" />
@@ -57,7 +57,7 @@
 						"@id": "https://kalamu.frederickmadore.com/#app",
 						"name": "Kalamu",
 						"url": "https://kalamu.frederickmadore.com/fr/",
-						"description": "Une application de bureau gratuite pour la recherche, sous Windows et sur Mac : lire des documents numérisés et manuscrits, transcrire des entretiens et analyser des textes avec l’IA ou hors ligne, et vérifier chaque résultat face à sa source.",
+						"description": "Une application de bureau gratuite pour la recherche, sous Windows et sur Mac : lire des documents numérisés et manuscrits, transcrire des entretiens, corriger, traduire et analyser des textes avec l’IA ou hors ligne, et vérifier chaque résultat face à sa source.",
 						"inLanguage": "fr",
 						"applicationCategory": "ProductivityApplication",
 						"operatingSystem": "Windows 11, macOS 14",
@@ -520,7 +520,7 @@
 				background: rgba(255, 255, 255, 0.45);
 			}
 
-			/* The three tasks, each with a sample of what it writes. */
+			/* The main kinds of job, each with a sample of what it writes. */
 			.tasks {
 				display: grid;
 				gap: 16px;
@@ -1304,8 +1304,9 @@
 					</h1>
 					<p class="intro">
 						Kalamu est une application de bureau gratuite pour la recherche. Elle lit les documents
-						numérisés et manuscrits, transcrit les enregistrements et analyse les textes avec le
-						fournisseur d’IA de votre choix, ou hors ligne, sans Python, Colab ni ligne de commande.
+						numérisés et manuscrits et transcrit les enregistrements, puis corrige, traduit et
+						analyse leur texte, avec le fournisseur d’IA de votre choix ou hors ligne, sans Python,
+						Colab ni ligne de commande.
 					</p>
 					<div class="get">
 						<a
@@ -1355,11 +1356,14 @@
 			<section id="tasks" aria-labelledby="tasks-title">
 				<div class="wrap">
 					<p class="kicker">01 · Ce qu’elle fait</p>
-					<h2 id="tasks-title">Trois tâches, pour les sources de vos recherches</h2>
+					<h2 id="tasks-title">Sept sortes de traitements, pour les sources de vos recherches</h2>
 					<p class="lede">
 						Journaux anciens en colonnes, lettres et registres manuscrits, entretiens d’histoire
 						orale, rapports et articles : Kalamu en fait du texte que vous pouvez chercher, citer et
-						analyser, dans toutes les langues que lit le modèle choisi.
+						analyser, dans toutes les langues que lit le modèle choisi. L’extraction du texte, la
+						transcription des enregistrements et des vidéos YouTube et l’analyse des textes sont
+						présentées ci-dessous. La correction d’un texte existant, la traduction et la table des
+						matières détaillée le sont sous <a href="#more">Projets</a>.
 					</p>
 					<div class="tasks">
 						<article class="task">
@@ -1839,7 +1843,8 @@
 								<li>
 									<strong>Mistral</strong
 									><span
-										>Mistral OCR, qui place chaque mot sur la page, transcription, analyses</span
+										>Mistral OCR, qui place chaque mot sur la page, transcription, analyses avec ses
+										propres modèles et ceux de Z.ai et DeepSeek qu’il fait tourner</span
 									>
 								</li>
 							</ul>

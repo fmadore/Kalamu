@@ -4,7 +4,7 @@ lang: fr
 title: Premiers pas
 nav: Premiers pas
 order: 1
-lede: "Kalamu est une application de bureau gratuite pour Windows et macOS. Elle lit les documents numérisés et manuscrits, transcrit les enregistrements et analyse les textes, avec le fournisseur d’IA de votre choix ou hors ligne, et vous permet de vérifier chaque résultat face à sa source."
+lede: "Kalamu est une application de bureau gratuite pour Windows et macOS. Elle lit les documents numérisés et manuscrits et transcrit les enregistrements, puis corrige, traduit et analyse leur texte, avec le fournisseur d’IA de votre choix ou hors ligne, et vous permet de vérifier chaque résultat face à sa source."
 description: "Installer Kalamu, ajouter une clé d’API ou un modèle hors ligne, et se repérer dans l’application."
 ---
 

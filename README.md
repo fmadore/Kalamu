@@ -24,7 +24,7 @@ Whisper and the cheaper batch mode have had fewer live runs, so try a small job 
 
 ## What it does
 
-### Read, transcribe, and analyse
+### Read, transcribe, correct, translate, and analyse
 
 - **Extract text** from printed or handwritten PDFs and images using Gemini, OpenAI, Claude, or
   Mistral. Offline, Tesseract handles clean print for free with word-level coordinates on the page
