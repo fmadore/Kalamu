@@ -358,10 +358,18 @@
       },
       {
         "provider": "mistral",
-        "model": "zai-glm-5-3",
+        "model": "zai-glm-5-4",
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "zai-glm-5-3",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "zai-glm-5-4"
       },
       {
         "provider": "mistral",
@@ -574,10 +582,18 @@
       },
       {
         "provider": "mistral",
-        "model": "zai-glm-5-3",
+        "model": "zai-glm-5-4",
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "zai-glm-5-3",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "zai-glm-5-4"
       },
       {
         "provider": "mistral",
@@ -789,10 +805,18 @@
       },
       {
         "provider": "mistral",
-        "model": "zai-glm-5-3",
+        "model": "zai-glm-5-4",
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "zai-glm-5-3",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "zai-glm-5-4"
       },
       {
         "provider": "mistral",
@@ -1008,7 +1032,21 @@
       },
       {
         "provider": "mistral",
+        "model": "zai-glm-5-4",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
         "model": "zai-glm-5-3-flash",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "deepseek-v4-1-flash-1017",
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false
@@ -1183,10 +1221,18 @@
       },
       {
         "provider": "mistral",
-        "model": "zai-glm-5-3",
+        "model": "zai-glm-5-4",
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "mistral",
+        "model": "zai-glm-5-3",
+        "suggested_reasoning": "low",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "zai-glm-5-4"
       },
       {
         "provider": "mistral",

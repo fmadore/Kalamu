@@ -33,6 +33,10 @@
 			"id": null,
 			"why": "a transcription model: OpenRouter's list carries none"
 		},
+		"zai-glm-5-4": {
+			"id": null,
+			"why": "Z.ai's model as Mistral serves it: OpenRouter's z-ai entries are other hosts' prices"
+		},
 		"zai-glm-5-3": {
 			"id": null,
 			"why": "Z.ai's model as Mistral serves it: OpenRouter's z-ai entries are other hosts' prices"

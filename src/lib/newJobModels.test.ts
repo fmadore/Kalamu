@@ -243,13 +243,13 @@ describe('new job form', () => {
 		const texts = inputOf('analysis', [inspected('text')]);
 		expect(texts).toBeUndefined();
 		expect(modelsFor(catalog, analysis, 'mistral', texts).map((m) => m.id)).toContain(
-			'zai-glm-5-3'
+			'zai-glm-5-4'
 		);
 		const images = inputOf('analysis', [inspected('text'), inspected('image')]);
 		const mistral = modelsFor(catalog, analysis, 'mistral', images).map((m) => m.id);
 		expect(mistral).toContain('mistral-large-4-0');
-		expect(mistral).not.toContain('zai-glm-5-3');
-		expect(mistral).not.toContain('deepseek-v4-1-flash-1017');
+		expect(mistral).toContain('zai-glm-5-4');
+		expect(mistral).toContain('deepseek-v4-1-flash-1017');
 		// Any image format will do: the engine converts a TIFF into one the model reads.
 		const glm = catalog.models.find((m) => m.id === 'zai-glm-5-3');
 		expect(readsInput(glm, images)).toBe(false);
@@ -286,7 +286,7 @@ describe('new job form', () => {
 describe('tables of contents and corrections', () => {
 	it('reads pages with a vision model and combines them with any text model', () => {
 		const pages = modelsFor(catalog, rule('contents'), 'mistral').map((m) => m.id);
-		expect(pages).not.toContain('deepseek-v4-1-flash-1017');
+		expect(pages).not.toContain('zai-glm-5-3');
 		expect(pages).not.toContain('mistral-ocr-4-1');
 		expect(modelsFor(catalog, rule('text_correction'), 'mistral').map((m) => m.id)).toContain(
 			'deepseek-v4-1-flash-1017'
