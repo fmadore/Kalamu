@@ -40,7 +40,8 @@ mod transcribe;
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, BatchContext, BatchLimits, BatchProgress, CutReason, ProcessOutput, ProcessRequest,
-    Provider, ProviderError, ProviderId, RequestSetting, Task, Tuning, Usage, YOUTUBE_LINK,
+    Provider, ProviderError, ProviderId, RequestSetting, Task, Tuning, UploadLog, Usage,
+    YOUTUBE_LINK,
 };
 use reqwest::Client;
 use serde_json::{Value, json};
@@ -377,8 +378,13 @@ impl Provider for Gemini {
         &self,
         key: &ApiKey,
         requests: &[(String, ProcessRequest<'_>)],
+        log: &dyn UploadLog,
     ) -> Result<Option<String>, ProviderError> {
-        self.upload(key, requests).await
+        let file = self.upload(key, requests).await?;
+        if let Some(file) = &file {
+            log.uploaded(file)?;
+        }
+        Ok(file)
     }
 
     async fn submit_batch(

@@ -19,15 +19,17 @@
 //! 30 days and batch results for 24 hours after completion): the input file, the output file and
 //! the error file, and for a transcription the recordings its requests name. Once a job has
 //! settled, [`Mistral::files_of`] names them from the job (the recordings from its input file,
-//! read before anything is deleted) and each is deleted with `DELETE /v1/files/{file_id}`; an
-//! uploaded file no job names, because making the job failed, is deleted at once. Only a crash
-//! between a recording's upload and the job's making leaves one unnamed, in the account's
-//! storage until it expires or is deleted by hand: the upload's `expiry` would be the safety
-//! net, but neither the reference nor the guides give its unit
-//! ([decision](../../../../docs/decisions/2026-12-02-mistral-after-the-audit.md)).
+//! read before anything is deleted) and each is deleted with `DELETE /v1/files/{file_id}`.
+//! The engine sends a batch in two steps ([`Mistral::upload_requests`], then
+//! [`Mistral::create_from`]), and each file is told to it as soon as Mistral gives its id, so
+//! the batch's record holds it before anything else is uploaded: a file no job names, because
+//! making the job failed, its deletion failed or the app closed in between, is deleted from the
+//! record later, as the engine cleans up an ended batch
+//! ([decision](../../../../docs/decisions/2026-12-04-reliability-before-release.md)).
 
 use kalamu_core::{
     ApiKey, BatchContext, BatchProgress, ProcessOutput, ProcessRequest, ProviderError, Task,
+    UploadList, UploadLog,
 };
 use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
@@ -41,21 +43,24 @@ use crate::http::{send_json, upload_timeout};
 const TRANSCRIPTIONS: &str = "/v1/audio/transcriptions";
 
 impl Mistral {
+    /// A batch sent in one step: its files uploaded, then the job made from them. The engine
+    /// sends batches in two ([`Mistral::upload_requests`], then [`Mistral::create_from`]), each
+    /// file recorded as it is uploaded; this is for a caller that keeps no record.
     pub(super) async fn submit(
         &self,
         key: &ApiKey,
         requests: &[(String, ProcessRequest<'_>)],
     ) -> Result<String, ProviderError> {
-        let Some((_, first)) = requests.first() else {
-            return Err(ProviderError::InvalidRequest("an empty batch".into()));
+        let uploaded = UploadList::default();
+        let made = match self.upload_requests(key, requests, &uploaded).await {
+            Ok(file) => self.create_from(key, &file, requests).await,
+            Err(e) => Err(e),
         };
-        let mut uploaded: Vec<String> = Vec::new();
-        let made = self.make(key, requests, first, &mut uploaded).await;
         if made.is_err() {
-            // No job will name these files: they are deleted now, or they would stay in the
-            // account's storage with the pages or recordings they hold.
-            for file in &uploaded {
-                if let Err(err) = batch::delete_file(&self.client, &self.base_url, key, file).await
+            // No job will name these files and nothing recorded them: they are deleted now, or
+            // they would stay in the account's storage with the pages or recordings they hold.
+            for file in uploaded.files() {
+                if let Err(err) = batch::delete_file(&self.client, &self.base_url, key, &file).await
                 {
                     tracing::warn!(
                         provider = "mistral",
@@ -70,20 +75,16 @@ impl Mistral {
     }
 
     /// Uploads what the job needs (each recording of a transcription, then the requests' file)
-    /// and makes the job; each file's id goes into `uploaded` as soon as it exists.
-    async fn make(
+    /// and returns the requests' file id; each file is told to `log` as soon as it exists, and
+    /// before the next is uploaded.
+    pub(super) async fn upload_requests(
         &self,
         key: &ApiKey,
         requests: &[(String, ProcessRequest<'_>)],
-        first: &ProcessRequest<'_>,
-        uploaded: &mut Vec<String>,
+        log: &dyn UploadLog,
     ) -> Result<String, ProviderError> {
-        let endpoint = match first.task {
-            Task::TextExtraction => "/v1/ocr",
-            Task::AudioTranscription => TRANSCRIPTIONS,
-            Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
-                "/v1/chat/completions"
-            }
+        let Some((_, first)) = requests.first() else {
+            return Err(ProviderError::InvalidRequest("an empty batch".into()));
         };
         // A recording travels as its uploaded file's id: no room for it in the requests' file.
         let mut jsonl = if first.task == Task::AudioTranscription {
@@ -105,7 +106,7 @@ impl Mistral {
                             input.bytes.clone(),
                         )
                         .await?;
-                    uploaded.push(file.clone());
+                    log.uploaded(&file)?;
                     transcribe::body(request, &file)
                 }
                 _ => chat::body(request, analysis::fields(request)?),
@@ -116,8 +117,29 @@ impl Mistral {
         let file_id = self
             .upload(key, "batch", "batch.jsonl", "application/jsonl", jsonl)
             .await?;
-        uploaded.push(file_id.clone());
-        self.create(key, &file_id, endpoint, first.model).await
+        log.uploaded(&file_id)?;
+        Ok(file_id)
+    }
+
+    /// The job made from the requests' file [`Mistral::upload_requests`] uploaded for these
+    /// requests, on the endpoint of their task.
+    pub(super) async fn create_from(
+        &self,
+        key: &ApiKey,
+        file_id: &str,
+        requests: &[(String, ProcessRequest<'_>)],
+    ) -> Result<String, ProviderError> {
+        let Some((_, first)) = requests.first() else {
+            return Err(ProviderError::InvalidRequest("an empty batch".into()));
+        };
+        let endpoint = match first.task {
+            Task::TextExtraction => "/v1/ocr",
+            Task::AudioTranscription => TRANSCRIPTIONS,
+            Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
+                "/v1/chat/completions"
+            }
+        };
+        self.create(key, file_id, endpoint, first.model).await
     }
 
     /// Uploads one file to `/v1/files` for `purpose` (`batch` for the requests, `audio` for a

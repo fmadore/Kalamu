@@ -32,4 +32,11 @@ cleanup: BatchCleanup | null,
  * the batch is made, so a batch never made, refused or stopped in between still has them
  * deleted, and deleted with what the ended batch names otherwise.
  */
-uploaded: Array<string>, };
+uploaded: Array<string>, 
+/**
+ * Of [`BatchRecord::uploaded`], the file holding the batch's requests, which the batch is
+ * made from ([`crate::Provider::submit_uploaded_batch`]); the others are files the
+ * requests name (a transcription's recordings). `None` until that file is uploaded: a
+ * batch tried again after a rate limit is made from it without uploading anything again.
+ */
+requests_file: string | null, };

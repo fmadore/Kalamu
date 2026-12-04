@@ -361,6 +361,59 @@ async fn a_file_uploaded_for_a_batch_refused_is_deleted_at_once() {
     assert_eq!(count(&pieces, PieceStatus::Failed), 2);
 }
 
+/// A file uploaded for a batch refused, whose deletion then fails, is kept in the batch's
+/// record and deleted at a later launch: the file was recorded when it was uploaded, before the
+/// batch was refused, so a failed deletion never forgets it (Mistral's recordings).
+#[tokio::test]
+async fn a_file_of_a_refused_batch_whose_deletion_failed_is_deleted_after_a_restart() {
+    let e = uploaded_batch();
+    *e.batchy
+        .refuse_uploaded
+        .lock()
+        .unwrap_or_else(|p| p.into_inner()) = Some(ProviderError::InvalidRequest(
+        "the model does not take batches".into(),
+    ));
+    *e.batchy
+        .delete_error
+        .lock()
+        .unwrap_or_else(|p| p.into_inner()) = Some(ProviderError::Transient("503".into()));
+    let job = e.job(2, Pace::Economy);
+    assert_eq!(e.f.run(job.id).await, JobStatus::CompletedWithErrors);
+    assert!(e.batchy.deleted().is_empty());
+    let batches = e.f.store.batches(job.id).unwrap_or_default();
+    assert_eq!(batches[0].uploaded, vec!["upload-0".to_string()]);
+    assert_eq!(
+        cleanup_of(&e, job.id),
+        vec![Some(BatchCleanup {
+            files: Some(vec!["upload-0".to_string()]),
+            failures: 2,
+            given_up: false,
+        })],
+        "kept to delete later: tried when the batch was refused, and as the job ended"
+    );
+
+    // The provider answers again; the app is started anew.
+    *e.batchy
+        .delete_error
+        .lock()
+        .unwrap_or_else(|p| p.into_inner()) = None;
+    let relaunched = engine(e.f.store.clone(), e.batchy.clone());
+    relaunched.recover().unwrap_or_else(|e| panic!("{e}"));
+    relaunched
+        .clean_up_batches()
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(e.batchy.deleted(), vec!["upload-0"]);
+    assert_eq!(
+        cleanup_of(&e, job.id),
+        vec![Some(BatchCleanup {
+            files: Some(Vec::new()),
+            failures: 2,
+            given_up: false,
+        })]
+    );
+}
+
 /// The app stopped after the file was uploaded but before the batch was made from it: the
 /// batch is never made, so its pages are sent again on resuming, in a batch of their own, and
 /// the file uploaded first, recorded before the stop, is deleted.

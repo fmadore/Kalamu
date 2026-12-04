@@ -75,7 +75,7 @@ pub use attention::{
 };
 pub use batch::{
     BATCH_WINDOW_MS, BatchCleanup, BatchContext, BatchItem, BatchLimits, BatchPhase, BatchProgress,
-    BatchRecord,
+    BatchRecord, UploadList, UploadLog,
 };
 pub use dictionary::{
     DictionaryError, DictionaryStore, Entry, KeptApart, Labels, ProposalGroup, ProposalRequest,

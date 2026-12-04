@@ -435,16 +435,19 @@ pub trait Provider: Send + Sync {
     }
 
     /// Uploads a batch's requests as a file first, where the provider takes them so (for a
-    /// batch too large to send in one request), and returns the file's id; `None`, the default,
-    /// when the batch goes with [`Provider::submit_batch`]. The engine records the id before the
-    /// batch is made from it with [`Provider::submit_uploaded_batch`], so a stop in between, or
-    /// a batch refused, still knows the file to delete.
+    /// batch too large to send in one request, or one whose requests name files uploaded
+    /// before them), and returns the requests file's id; `None`, the default, when the batch
+    /// goes with [`Provider::submit_batch`]. Every file uploaded, the requests file and any it
+    /// names, is told to `log` as soon as it exists and before the next is uploaded, so a
+    /// batch refused or stopped, or a file whose deletion fails, still has it deleted later.
+    /// The batch is then made with [`Provider::submit_uploaded_batch`].
     async fn upload_batch(
         &self,
         key: &ApiKey,
         requests: &[(String, ProcessRequest<'_>)],
+        log: &dyn crate::UploadLog,
     ) -> Result<Option<String>, ProviderError> {
-        let _ = (key, requests);
+        let _ = (key, requests, log);
         Ok(None)
     }
 

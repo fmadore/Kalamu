@@ -154,13 +154,18 @@ impl Provider for Batchy {
         &self,
         _key: &ApiKey,
         _requests: &[(String, ProcessRequest<'_>)],
+        log: &dyn kalamu_core::UploadLog,
     ) -> Result<Option<String>, ProviderError> {
         if !self.uploads.load(Ordering::SeqCst) {
             return Ok(None);
         }
-        let mut uploaded = self.uploaded.lock().unwrap_or_else(|p| p.into_inner());
-        let file = format!("upload-{}", uploaded.len());
-        uploaded.push(file.clone());
+        let file = {
+            let mut uploaded = self.uploaded.lock().unwrap_or_else(|p| p.into_inner());
+            let file = format!("upload-{}", uploaded.len());
+            uploaded.push(file.clone());
+            file
+        };
+        log.uploaded(&file)?;
         Ok(Some(file))
     }
 
