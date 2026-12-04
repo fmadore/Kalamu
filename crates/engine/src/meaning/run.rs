@@ -246,7 +246,13 @@ impl Meaning {
         // The provider's pace, shared with its jobs' calls: a limit one of them meets holds
         // these too, and the other way round.
         let gate = self.engine.gate(&ready.embedder.id());
-        for attempt in 0..config.max_attempts.max(1) {
+        // A preparation's batch waits out a provider's limits as a job's piece does, for up to
+        // a quarter of an hour without counting them as attempts: an ordinary limit a minute
+        // never fails the run. A question, which the researcher waits on, counts them.
+        let patient = matches!(role, EmbedRole::Passage);
+        let mut limited_since: Option<tokio::time::Instant> = None;
+        let mut attempt = 0;
+        while attempt < config.max_attempts.max(1) {
             if gate.ready(stop).await {
                 return Called::Stopped;
             }
@@ -265,12 +271,24 @@ impl Meaning {
             match answer {
                 Ok(answer) => return Called::Answer(answer),
                 Err(ProviderError::Interrupted) => return Called::Stopped,
+                Err(e @ ProviderError::RateLimited { .. })
+                    if patient
+                        && limited_since
+                            .get_or_insert_with(tokio::time::Instant::now)
+                            .elapsed()
+                            < crate::piece::LIMIT_PATIENCE =>
+                {
+                    // Waited out at the gate, before the next try.
+                    tracing::info!(error = %e, "embedding waits out a limit");
+                    last = e;
+                }
                 Err(e) if e.is_retryable() && attempt + 1 < config.max_attempts => {
                     // A refusal for the rate is waited out at the gate, before the next try.
                     let delay = match &e {
                         ProviderError::RateLimited { .. } => Duration::ZERO,
                         _ => config.base_delay * 2u32.saturating_pow(attempt).min(32),
                     };
+                    attempt += 1;
                     tracing::info!(?delay, error = %e, "embedding retried");
                     last = e;
                     if wait_unless_stopped(delay, stop).await {

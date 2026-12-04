@@ -630,7 +630,7 @@ const MOST_NOT_CONNECTED: u32 = 8;
 
 /// How long one piece waits out refusals for the rate in all before it fails: long enough for
 /// any per-minute limit, which a provider states in seconds.
-const LIMIT_PATIENCE: Duration = Duration::from_secs(15 * 60);
+pub(crate) const LIMIT_PATIENCE: Duration = Duration::from_secs(15 * 60);
 
 /// Waits until `at`, ending early if the job is paused or cancelled; true when it was.
 pub(crate) async fn wait_until_unless_stopped(at: tokio::time::Instant, stop: &StopSignal) -> bool {

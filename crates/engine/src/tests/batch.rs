@@ -33,6 +33,8 @@ struct Batchy {
     polls: AtomicUsize,
     /// Rate limits answered to submissions before one is taken.
     rate_limits: AtomicUsize,
+    /// The wait those limits ask for is a millisecond, not five minutes.
+    short_limits: AtomicBool,
     /// Items a batch may hold, as the provider declares it (0: two).
     max_items: AtomicUsize,
     /// Ended batches are still settling (being cancelled): they name no file yet.
@@ -135,8 +137,13 @@ impl Provider for Batchy {
     ) -> Result<String, ProviderError> {
         if self.rate_limits.load(Ordering::SeqCst) > 0 {
             self.rate_limits.fetch_sub(1, Ordering::SeqCst);
+            let wait = if self.short_limits.load(Ordering::SeqCst) {
+                Duration::from_millis(1)
+            } else {
+                Duration::from_secs(300)
+            };
             return Err(ProviderError::RateLimited {
-                retry_after: Some(Duration::from_secs(300)),
+                retry_after: Some(wait),
                 message: "slow down".into(),
             });
         }
@@ -567,6 +574,20 @@ async fn a_page_a_batch_refuses_fails_for_a_model_without_a_fallback() {
     let pieces = e.f.store.pieces(job.id).unwrap_or_default();
     assert_eq!(count(&pieces, PieceStatus::Failed), 1);
     assert!(pieces.iter().all(|p| !p.alone));
+}
+
+/// A submission refused for the rate is sent again once the provider's pace allows, the wait
+/// held for every call to the provider; the batch is made once.
+#[tokio::test]
+async fn a_submission_refused_for_the_rate_is_sent_again_at_the_providers_pace() {
+    let e = economy();
+    e.batchy.short_limits.store(true, Ordering::SeqCst);
+    e.batchy.rate_limits.store(2, Ordering::SeqCst);
+    let job = e.job(3, Pace::Economy);
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(e.batchy.rate_limits.load(Ordering::SeqCst), 0);
+    assert_eq!(e.batchy.submitted(), 2);
+    assert_eq!(e.batchy.pages_sent(), vec![1, 2, 3]);
 }
 
 #[tokio::test]

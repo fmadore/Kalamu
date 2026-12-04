@@ -439,10 +439,14 @@ async fn a_rate_limit_is_waited_out_and_a_refused_key_ends_the_run() {
     let f = fixture(2);
     f.choose("cloud");
     f.meaning.consent(f.project).unwrap();
-    f.cloud.fail_with([ProviderError::RateLimited {
+    // More limits in a row than a batch has attempts: waited out, never counted as failures,
+    // as a job's pages wait them out.
+    let limited = || ProviderError::RateLimited {
         retry_after: Some(Duration::from_millis(1)),
         message: "slow down".into(),
-    }]);
+    };
+    let attempts = f.meaning.engine.config.max_attempts as usize;
+    f.cloud.fail_with((0..attempts + 2).map(|_| limited()));
     let run = f.prepare().await.unwrap();
     assert_eq!((run.state, run.chunks), (EmbeddingRunState::Done, 2));
 
