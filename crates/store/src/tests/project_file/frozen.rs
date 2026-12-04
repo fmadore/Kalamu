@@ -104,3 +104,37 @@ fn opened_missing(
     let there = SqliteStore::in_memory()?;
     Ok(opened(f, &there, path, "elsewhere")?.missing_texts)
 }
+
+/// A frozen text already in the snapshots folder under the name the file gives, but holding
+/// something else (damaged on the disk, say): written again from the file, never trusted by
+/// its name alone.
+#[test]
+fn a_frozen_text_there_that_holds_something_else_is_written_again() -> Result<(), ProjectFileError>
+{
+    let f = fixture()?;
+    let path = f.saved(false)?;
+    let first = SqliteStore::in_memory()?;
+    opened(&f, &first, &path, "there")?;
+    let snapshots = f.places("there").snapshots;
+    let written: Vec<PathBuf> = std::fs::read_dir(&snapshots)
+        .map_err(corrupt)?
+        .filter_map(Result::ok)
+        .map(|e| e.path())
+        .collect();
+    assert!(!written.is_empty());
+    let whole: Vec<Vec<u8>> = written
+        .iter()
+        .map(std::fs::read)
+        .collect::<Result<_, _>>()
+        .map_err(corrupt)?;
+    for file in &written {
+        std::fs::write(file, "damaged").map_err(corrupt)?;
+    }
+
+    let again = SqliteStore::in_memory()?;
+    opened(&f, &again, &path, "there")?;
+    for (file, bytes) in written.iter().zip(&whole) {
+        assert_eq!(&std::fs::read(file).map_err(corrupt)?, bytes, "{file:?}");
+    }
+    Ok(())
+}
