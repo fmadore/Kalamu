@@ -21,8 +21,9 @@ use kalamu_core::project_answer::{
 };
 use kalamu_core::{
     ApiKey, CacheKey, DocumentId, LanguageChoice, PieceRef, PreparedInput, ProcessOutput,
-    ProcessRequest, ProjectId, PromptSnapshot, Provider, ProviderError, ProviderId, Reach, Setup,
-    SetupId, SetupOptions, SpendingKind, StopSignal, StoredResult, Task, Timestamp, Usage,
+    ProcessRequest, ProjectId, PromptSnapshot, Provider, ProviderError, ProviderId, Reach,
+    RequestSetting, Setup, SetupId, SetupOptions, SpendingKind, StopSignal, StoredResult, Task,
+    Timestamp, Usage,
 };
 use kalamu_search::{FoundPassage, Hit, MeaningPassage};
 use serde::{Deserialize, Serialize};
@@ -153,7 +154,8 @@ struct Plan {
 
 /// How the call ended.
 enum Called {
-    Answer(ProcessOutput),
+    /// The answer, with the settings its request carried, as provenance records them.
+    Answer(ProcessOutput, Vec<RequestSetting>),
     Stopped,
     Failed(ProviderError),
     /// The month's ceiling reached before an attempt after the first.
@@ -359,8 +361,8 @@ impl Meaning {
         api_key: ApiKey,
     ) -> Result<ProjectAnswer, MeaningError> {
         let started = Instant::now();
-        let mut output = match self.call_answer(project, &plan, &api_key).await {
-            Called::Answer(output) => output,
+        let (mut output, sent) = match self.call_answer(project, &plan, &api_key).await {
+            Called::Answer(output, sent) => (output, sent),
             Called::Stopped => return Err(MeaningError::Provider(ProviderError::Interrupted)),
             Called::Failed(e) => return Err(MeaningError::Provider(e)),
             Called::Ceiling => return Err(MeaningError::MonthCeiling),
@@ -379,11 +381,9 @@ impl Meaning {
             provider: ask.provider.clone(),
             model: ask.model.clone(),
             output,
-            request: plan.provider.request_settings(
-                Task::Analysis,
-                &ask.model,
-                &self.tuning(&plan),
-            ),
+            // What the request carried, decided by the code that built it, as a job's piece
+            // records it: never what the model's settings would have been.
+            request: sent,
             cost_usd: cost,
             duration_ms: started.elapsed().as_millis() as u64,
             created_at: Timestamp::now(),
@@ -442,13 +442,14 @@ impl Meaning {
                 analysis: Some(&schema),
                 stop: &stop,
             };
+            let sent = plan.provider.sent_settings(&request, false);
             let answer = plan.provider.process(api_key, request).await;
             gate.tell(match &answer {
                 Ok(_) => Told::Passed,
                 Err(e) => Told::Failed(e),
             });
             match answer {
-                Ok(output) => return Called::Answer(output),
+                Ok(output) => return Called::Answer(output, sent),
                 Err(ProviderError::Interrupted) => return Called::Stopped,
                 Err(e) => {
                     if let Some(usage) = e.billed() {

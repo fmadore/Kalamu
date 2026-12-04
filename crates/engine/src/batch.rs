@@ -15,8 +15,8 @@ mod collect;
 mod send;
 
 use kalamu_core::{
-    ApiKey, BATCH_WINDOW_MS, BatchRecord, PieceState, PreparedInput, ProgressEvent, Setup,
-    Timestamp,
+    ApiKey, BATCH_WINDOW_MS, BatchRecord, PieceState, PreparedInput, ProgressEvent, ProviderId,
+    Setup, Timestamp,
 };
 
 use crate::{Engine, EngineError};
@@ -50,9 +50,19 @@ impl BatchOutcome {
 
 impl Engine {
     pub(crate) fn api_key(&self, setup: &Setup) -> Result<ApiKey, EngineError> {
+        self.key_for(&setup.provider)
+    }
+
+    /// The key a call to `provider` carries: the saved one, or an empty key for a provider that
+    /// needs none (a server of the researcher's own, an engine on this computer), which a
+    /// missing key never stops.
+    pub(crate) fn key_for(&self, provider: &ProviderId) -> Result<ApiKey, EngineError> {
+        if !self.provider(provider)?.needs_key() {
+            return Ok(ApiKey::new(""));
+        }
         self.keys
-            .key(&setup.provider)
-            .ok_or_else(|| EngineError::MissingKey(setup.provider.to_string()))
+            .key(provider)
+            .ok_or_else(|| EngineError::MissingKey(provider.to_string()))
     }
 }
 

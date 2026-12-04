@@ -169,13 +169,7 @@ impl Engine {
         // it here, with the piece left as it was, and the call below keeps the provider it
         // found even if the list changes while it waits for the answer.
         let provider = self.provider(step.provider)?;
-        let api_key = if provider.needs_key() {
-            self.keys
-                .key(step.provider)
-                .ok_or_else(|| EngineError::MissingKey(step.provider.to_string()))?
-        } else {
-            ApiKey::new("")
-        };
+        let api_key = self.key_for(step.provider)?;
 
         state.status = PieceStatus::Running;
         self.save(&mut state, None)?;

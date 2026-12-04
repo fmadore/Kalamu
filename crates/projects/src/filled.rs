@@ -146,8 +146,9 @@ impl Projects {
             .collect()
     }
 
-    /// Writes these fills by the plan's rule, read again from the documents as they stand now;
-    /// returns what was written, for the documents changed.
+    /// Writes these fills by the plan's rule, read again from the documents as they stand now,
+    /// all or none: a failure part-way writes nothing, so *Take back* is never left without
+    /// the list of what was written. Returns what was written, for the documents changed.
     pub fn fill_descriptions(
         &self,
         project: ProjectId,
@@ -159,10 +160,18 @@ impl Projects {
             .map_err(crate::missing)?
             .source_defaults;
         let mut out = Vec::new();
+        let mut written: Vec<Document> = Vec::new();
         for fill in fills {
-            let mut document = self.document_in(project, fill.document)?;
+            // A document filled twice is filled the second time from what the first wrote.
+            let mut document = match written.iter().position(|d| d.id == fill.document) {
+                Some(i) => written.remove(i),
+                None => self.document_in(project, fill.document)?,
+            };
             let planned = plan(&document, &defaults, fill);
             if planned.changes == 0 {
+                if out.iter().any(|f: &Filled| f.document == document.id) {
+                    written.push(document);
+                }
                 continue;
             }
             let mut parts = SourceDescription::new();
@@ -175,14 +184,16 @@ impl Projects {
             if let Some(title) = &planned.title {
                 document.title = title.after.clone();
             }
-            self.store.put_document(&document)?;
             out.push(Filled {
                 document: document.id,
                 parts,
                 title: planned.title,
             });
+            written.push(document);
         }
         if !out.is_empty() {
+            // One transaction, as attaching jobs writes its documents.
+            self.store.attach_documents(&written, &[], &[])?;
             self.touch(project)?;
         }
         Ok(out)
