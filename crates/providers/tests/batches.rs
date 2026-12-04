@@ -4,7 +4,7 @@
 
 use kalamu_core::{
     ApiKey, BatchContext, BatchProgress, LanguageChoice, PieceRef, PreparedInput, ProcessRequest,
-    Provider, ProviderError, SetupOptions, StopSignal, Task, Tuning,
+    Provider, ProviderError, SetupOptions, StopSignal, Task, Tuning, UploadList,
 };
 use kalamu_providers::{Anthropic, Gemini, Mistral, OpenAi, client};
 use wiremock::matchers::{body_partial_json, body_string_contains, header, method, path};
@@ -783,7 +783,11 @@ async fn an_inline_gemini_batch_uploads_nothing_and_is_deleted_once_ended() {
     );
     assert_eq!(
         gemini
-            .upload_batch(&key, &requests("gemini-3.8-flash", &pages, &langs, &opts))
+            .upload_batch(
+                &key,
+                &requests("gemini-3.8-flash", &pages, &langs, &opts),
+                &UploadList::default(),
+            )
             .await,
         Ok(None)
     );
@@ -966,7 +970,9 @@ async fn gemini_uploads_a_large_batch_as_a_file_and_reads_the_answers_file() {
         SetupOptions::default(),
     );
     let batch = requests("gemini-3.8-flash", &pages, &langs, &opts);
-    let file = gemini.upload_batch(&key, &batch).await;
+    let file = gemini
+        .upload_batch(&key, &batch, &UploadList::default())
+        .await;
     assert_eq!(file, Ok(Some("files/kalamu-in".to_string())));
     let id = gemini
         .submit_uploaded_batch(&key, "files/kalamu-in", &batch)
@@ -1291,6 +1297,46 @@ async fn mistral_deletes_the_recordings_when_the_job_is_not_made() {
     );
     assert!(
         received.iter().all(|r| r.url.path() != "/batch/jobs"),
+        "{received:?}"
+    );
+}
+
+/// Sent by the engine, in two steps: each recording is told to the batch's record as soon as
+/// Mistral gives its id, before the next is uploaded, so one uploaded before a refusal is
+/// recorded and deleted later even when deleting it at once would fail. Nothing is deleted
+/// here, and no job is made.
+#[tokio::test]
+async fn mistral_tells_the_record_of_each_file_as_it_is_uploaded() {
+    let server = MockServer::start().await;
+    uploads(&server, "audio", &["rec-0"]).await;
+    Mock::given(method("POST"))
+        .and(path("/files"))
+        .respond_with(ResponseTemplate::new(413).set_body_json(serde_json::json!({
+            "message": "File too large" })))
+        .with_priority(10)
+        .mount(&server)
+        .await;
+    let pieces = [recording(0), recording(1)];
+    let (langs, opts) = (LanguageChoice::Auto, SetupOptions::default());
+    let log = UploadList::default();
+    let mistral = Mistral::with_base_url(client(), &server.uri());
+    let uploaded = mistral
+        .upload_batch(
+            &ApiKey::new("k"),
+            &transcriptions(&pieces, &langs, &opts),
+            &log,
+        )
+        .await;
+    assert!(
+        matches!(uploaded, Err(ProviderError::InvalidRequest(_))),
+        "{uploaded:?}"
+    );
+    assert_eq!(log.files(), ["rec-0"]);
+    let received = server.received_requests().await.unwrap_or_default();
+    assert!(
+        received
+            .iter()
+            .all(|r| r.method.as_str() != "DELETE" && r.url.path() != "/batch/jobs"),
         "{received:?}"
     );
 }

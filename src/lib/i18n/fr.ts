@@ -3761,6 +3761,8 @@ export const fr: Messages = {
 		keyHint: (keychain: string) => `Conservée dans ${keychain} et envoyée seulement à ce serveur.`,
 		keyKept: (keychain: string) =>
 			`Une clé est enregistrée dans ${keychain}. Laissez le champ vide pour la garder.`,
+		keyRetype:
+			'La clé enregistrée valait pour l’ancienne adresse : saisissez-la de nouveau pour celle-ci.',
 		connect: 'Se connecter',
 		connecting: 'Connexion…',
 		foundOllama: (version: string, where: string) => `Ollama ${version}, ${where}.`,

@@ -123,20 +123,27 @@ fn write(state: &AppState, servers: &OwnServers) -> CmdResult<()> {
         .map_err(|e| AppError::new(id::SERVERS_WRITE, e))
 }
 
-/// The key a request to a server carries: the one typed, else the one saved for the server
-/// `id` names, when it has one.
+/// The key a request to `address` carries: none when *This server asks for a key* is off;
+/// else the one typed, or the one saved for the server `id` names when it was saved for this
+/// very address ([`OwnServers::saved_key_goes_to`]): a key never follows a server to another
+/// address.
 async fn key_for(
     state: &AppState,
+    asks_key: bool,
     typed: Option<String>,
     id: Option<&ProviderId>,
+    address: &str,
 ) -> CmdResult<Option<ApiKey>> {
+    if !asks_key {
+        return Ok(None);
+    }
     if let Some(typed) = typed
         .map(|k| k.trim().to_string())
         .filter(|k| !k.is_empty())
     {
         return Ok(Some(ApiKey::new(typed)));
     }
-    let saved = id.filter(|id| lock(&state.servers).server(id).is_some_and(|s| s.key));
+    let saved = id.filter(|id| lock(&state.servers).saved_key_goes_to(id, address));
     let Some(id) = saved.cloned() else {
         return Ok(None);
     };
@@ -170,7 +177,8 @@ pub fn list_servers(state: State<'_, AppState>) -> Vec<OwnServer> {
 }
 
 /// Asks the server at `address` what it is and what models it has, with the key typed, or the
-/// one saved for the server `id` when it is being changed. Each model comes with the limits
+/// one saved for the server `id` when it is being changed and its address is the same; with no
+/// key when `asks_key` (*This server asks for a key*) is off. Each model comes with the limits
 /// Kalamu fills, and those already added with the researcher's.
 #[tauri::command]
 pub async fn find_server(
@@ -178,9 +186,10 @@ pub async fn find_server(
     address: String,
     key: Option<String>,
     id: Option<ProviderId>,
+    asks_key: bool,
 ) -> CmdResult<FoundServer> {
     let address = checked_address(&address)?;
-    let key = key_for(&state, key, id.as_ref()).await?;
+    let key = key_for(&state, asks_key, key, id.as_ref(), &address).await?;
     let found = own::discover(&state.http, &address, key.as_ref()).await?;
     let models = found
         .models
@@ -218,11 +227,7 @@ pub async fn try_server_model(
     key: Option<String>,
 ) -> CmdResult<ModelTrial> {
     let address = checked_address(&server.address)?;
-    let key = if server.asks_key {
-        key_for(&state, key, server.id.as_ref()).await?
-    } else {
-        None
-    };
+    let key = key_for(&state, server.asks_key, key, server.id.as_ref(), &address).await?;
     let config = ServerConfig {
         // A draft not saved has no id yet; the provider tried is never handed to the engine.
         id: server
@@ -327,13 +332,16 @@ pub async fn save_server(
         return Err(in_use(previous));
     }
     let had_key = saved.previous.as_ref().is_some_and(|p| p.key);
+    // The key saved was given for the address as it stood: at another address it is asked for
+    // again, never sent on there.
+    let key_stays = had_key && !saved.address_changed();
     let keys = state.keys.clone();
     match (asks_key, typed) {
         (true, Some(typed)) => {
             let provider = provider.clone();
             super::off_thread(move || keys.set(&provider, &typed)).await?;
         }
-        (true, None) if had_key => {}
+        (true, None) if key_stays => {}
         (true, None) => {
             return Err(AppError::with(
                 id::SERVER_KEY_MISSING,

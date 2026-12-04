@@ -3363,6 +3363,7 @@ export const en = {
 		keyHint: (keychain: string) => `Kept in ${keychain} and sent only to this server.`,
 		keyKept: (keychain: string) =>
 			`A key is saved in ${keychain}. Leave the field empty to keep it.`,
+		keyRetype: 'The saved key was given for the address as it was: type it again for this address.',
 		connect: 'Connect',
 		connecting: 'Connecting…',
 		/** What answered, in one line. `where` is `thisComputer` or `network`. */

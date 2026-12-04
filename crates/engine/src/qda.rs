@@ -10,7 +10,7 @@ use crate::{Engine, EngineError};
 
 impl Engine {
     /// The analysis `setup_id` of the job `job_id` as a REFI-QDA project made by `origin`
-    /// (`Kalamu 1.13.0`): its documents in the job's order, each with the answers of its first
+    /// (`Kalamu` and its version): its documents in the job's order, each with the answers of its first
     /// piece read, corrected, and whether the researcher marked it as checked. A source with no
     /// answer, or whose text can no longer be read, is left out; the latter is logged.
     pub fn qda_project(

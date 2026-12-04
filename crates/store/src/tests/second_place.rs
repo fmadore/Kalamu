@@ -131,6 +131,50 @@ fn the_newest_daily_copy_goes_there_and_one_is_kept() -> Result<(), StoreError> 
     Ok(())
 }
 
+/// The copy before cannot be removed (held by a sync client): the new one is there, the send
+/// says the old one is left, and every later send tries again until it is gone, so one copy is
+/// kept there rather than an older one forgotten beside it.
+#[test]
+fn a_copy_before_that_cannot_be_removed_is_tried_again() -> Result<(), StoreError> {
+    let place = Place::new();
+    let protection = place.roomy();
+    protection.set_second_place(&place.chosen)?;
+    place.copied("Letters", day(0))?;
+    let Some(Sending::Sent(first)) = protection.send_at(day(0)) else {
+        panic!("not sent");
+    };
+    // A folder under the copy's name: removing it as a file fails on every system.
+    let held = place.there().join(&first.name);
+    std::fs::remove_file(&held).map_err(io_err)?;
+    std::fs::create_dir(&held).map_err(io_err)?;
+    std::fs::write(held.join("open"), "held").map_err(io_err)?;
+
+    place.copied("Maps", day(1))?;
+    let sent = protection.send_at(day(1));
+    assert!(
+        matches!(&sent, Some(Sending::Failed(why)) if why.contains(&first.name)),
+        "{sent:?}"
+    );
+    let second = protection
+        .second_place()
+        .and_then(|p| p.sent)
+        .unwrap_or_else(|| panic!("the new copy is recorded"));
+    assert_ne!(second.name, first.name);
+    assert!(place.there().join(&second.name).is_file());
+    // Already there, yet the one before is still to remove: not done.
+    assert!(matches!(
+        protection.send_at(day(1)),
+        Some(Sending::Failed(_))
+    ));
+
+    // Let go of: the next send removes it.
+    std::fs::remove_dir_all(&held).map_err(io_err)?;
+    std::fs::write(&held, "old copy").map_err(io_err)?;
+    assert_eq!(protection.send_at(day(1)), Some(Sending::AlreadyThere));
+    assert_eq!(files(&place.there()), std::slice::from_ref(&second.name));
+    Ok(())
+}
+
 /// Two computers sending to the same synced folder: each removes only the file it put there.
 #[test]
 fn another_computers_copy_there_is_left_alone() -> Result<(), StoreError> {
@@ -284,6 +328,54 @@ fn a_copy_brought_in_is_checked_then_opened() -> Result<(), StoreError> {
             .map(|j| j.name.as_str())
             .collect::<Vec<_>>(),
         ["Letters"]
+    );
+    Ok(())
+}
+
+/// A database picked while its latest changes are still in its log (left open, or copied from
+/// a live folder): the log comes with it and is folded into the copy, so nothing recent is
+/// missing; the file picked and its log are left as they were.
+#[test]
+fn a_copy_whose_changes_are_still_in_its_log_is_brought_in_whole() -> Result<(), StoreError> {
+    let place = Place::new();
+    let outside = place.dir.path().join("Old computer");
+    std::fs::create_dir_all(&outside).map_err(io_err)?;
+    let live = outside.join("jobs.sqlite");
+    let store = SqliteStore::open(&live)?;
+    store
+        .conn()
+        .pragma_update(None, "wal_autocheckpoint", 0)
+        .map_err(db)?;
+    let mut recent = job();
+    recent.name = "Recent".into();
+    store.create_job(&recent)?;
+    let log = outside.join("jobs.sqlite-wal");
+    assert!(std::fs::metadata(&log).map_err(io_err)?.len() > 0);
+    let picked = std::fs::read(&live).map_err(io_err)?;
+
+    let protection = place.roomy();
+    let Brought::Ready(copy) = protection.bring_in_at(&live, day(0))? else {
+        panic!("refused");
+    };
+    // Read while the database picked is still open: closing it folds its own log in.
+    assert_eq!(
+        std::fs::read(&live).map_err(io_err)?,
+        picked,
+        "the file picked is only read"
+    );
+    drop(store);
+    assert_eq!(
+        files(&place.folder),
+        std::slice::from_ref(&copy.name),
+        "no log left beside it"
+    );
+    let read = SqliteStore::open(&place.folder.join(&copy.name))?;
+    assert_eq!(
+        read.list_jobs()?
+            .iter()
+            .map(|j| j.name.as_str())
+            .collect::<Vec<_>>(),
+        ["Recent"]
     );
     Ok(())
 }

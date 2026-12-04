@@ -9,15 +9,18 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use crate::pointer;
 use crate::*;
 
-/// The databases copied as plain files, and a check that fails when asked to.
+/// The databases copied as plain files, and a check that fails when asked to; what each was
+/// asked to relocate, in order.
 struct Plain {
     broken: AtomicBool,
+    relocated: std::sync::Mutex<Vec<(String, PathBuf, PathBuf)>>,
 }
 
 impl Plain {
     fn new() -> Self {
         Self {
             broken: AtomicBool::new(false),
+            relocated: std::sync::Mutex::new(Vec::new()),
         }
     }
 }
@@ -34,6 +37,16 @@ impl Databases for Plain {
         } else {
             Ok(())
         }
+    }
+    fn relocate(&self, name: &str, path: &Path, from: &Path, to: &Path) -> Result<(), String> {
+        // Asked of the copy, never of the database in use.
+        assert!(path.starts_with(to), "{path:?}");
+        self.relocated.lock().unwrap().push((
+            name.to_string(),
+            from.to_path_buf(),
+            to.to_path_buf(),
+        ));
+        Ok(())
     }
 }
 
@@ -217,6 +230,14 @@ fn a_move_is_copied_checked_and_switched_at_the_next_launch() {
     );
     assert_eq!(settled.folder, to);
     assert_eq!(settled.previous.as_deref(), Some(c.default.as_path()));
+    // Each database copied had the paths it keeps of the old folder pointed at the new one.
+    let relocated = databases.relocated.lock().unwrap().clone();
+    assert!(
+        relocated
+            .iter()
+            .any(|(name, from, into)| name == "jobs.sqlite" && from == &c.default && into == &to),
+        "{relocated:?}"
+    );
     for rel in [
         "jobs.sqlite",
         "search.sqlite",

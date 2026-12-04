@@ -169,6 +169,16 @@ pub fn parse_pages(text: &str, pieces: &[PieceRef]) -> Result<Vec<PieceRef>, Pag
 fn read_pages(text: &str, pieces: &[PieceRef]) -> Result<(Vec<PieceRef>, Vec<String>), PagesError> {
     let mut pages: Vec<PieceRef> = Vec::new();
     let mut unknown = Vec::new();
+    // The source's last page: a range past it names nothing more, however far it goes (a
+    // range typed, or a model's table of contents, of `1-4294967295` is read in no time).
+    let most = pieces
+        .iter()
+        .filter_map(|p| match p {
+            PieceRef::Page { number, .. } => Some(*number),
+            _ => None,
+        })
+        .max()
+        .unwrap_or(0);
     for item in text.split([',', ';']) {
         let item = item.trim();
         if item.is_empty() {
@@ -176,7 +186,15 @@ fn read_pages(text: &str, pieces: &[PieceRef]) -> Result<(Vec<PieceRef>, Vec<Str
         }
         let (range, half) = split_half(item);
         let (first, last) = read_range(range).ok_or_else(|| PagesError::Unreadable(item.into()))?;
-        for number in first..=last {
+        if last > most {
+            let from = first.max(most.saturating_add(1));
+            unknown.push(if from == last {
+                last.to_string()
+            } else {
+                format!("{from}-{last}")
+            });
+        }
+        for number in first..=last.min(most) {
             let found: Vec<&PieceRef> = pieces
                 .iter()
                 .filter(|p| match p {
@@ -488,7 +506,16 @@ mod tests {
         );
         assert_eq!(
             parse_pages("6-8", &pieces),
-            Err(PagesError::NoSuchPage("7".into()))
+            Err(PagesError::NoSuchPage("7-8".into()))
+        );
+        // Past the last page, however far: said at once, never counted one by one.
+        assert_eq!(
+            parse_pages("1-4294967295", &pieces),
+            Err(PagesError::NoSuchPage("7-4294967295".into()))
+        );
+        assert_eq!(
+            parse_pages("4294967295", &pieces),
+            Err(PagesError::NoSuchPage("4294967295".into()))
         );
         assert_eq!(
             parse_pages("1 (left)", &pieces),

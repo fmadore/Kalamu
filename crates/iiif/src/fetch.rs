@@ -5,6 +5,11 @@
 //! no further. Only addresses [`library_address`] takes are asked, redirects included, and a
 //! name is resolved only to public addresses, so nothing on this computer or the local
 //! network is ever reached.
+//!
+//! Through a proxy (the system's, or `HTTPS_PROXY`), the proxy resolves the name, not
+//! [`PublicOnly`]: so every name is also looked up here before it is asked ([`leads_here`]),
+//! and refused when it leads to this computer or the local network, as an intranet's names do.
+//! A name this computer cannot look up is left to the proxy, where only the proxy can.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -15,7 +20,7 @@ use reqwest::dns::{Addrs, Name, Resolve, Resolving};
 use reqwest::header::{CONTENT_TYPE, RETRY_AFTER};
 use reqwest::{Client, StatusCode, redirect};
 use tokio::sync::Semaphore;
-use url::Url;
+use url::{Host, Url};
 
 use crate::address::{library_address, public_ip};
 use crate::{IiifError, LibraryRead, manifest};
@@ -62,6 +67,23 @@ impl Resolve for PublicOnly {
             let addrs: Addrs = Box::new(found.into_iter());
             Ok(addrs)
         })
+    }
+}
+
+/// How long a name's look-up before a request may take; past it, the name is left to the
+/// proxy, as one this computer cannot look up.
+const LOOK_UP: Duration = Duration::from_secs(5);
+
+/// Whether the host of `url`, a name, leads to this computer or the local network as this
+/// computer looks it up: any of its addresses not public. A name that cannot be looked up here
+/// (a network reached only through a proxy) does not: the proxy resolves it.
+async fn leads_here(url: &Url) -> bool {
+    let Some(Host::Domain(name)) = url.host() else {
+        return false;
+    };
+    match tokio::time::timeout(LOOK_UP, tokio::net::lookup_host((name, 0))).await {
+        Ok(Ok(found)) => found.into_iter().any(|a| !public_ip(a.ip())),
+        _ => false,
     }
 }
 
@@ -199,6 +221,9 @@ impl Library {
     }
 
     async fn once(&self, url: &Url, limit: u64) -> Result<Fetched, Attempt> {
+        if leads_here(url).await {
+            return Err(Attempt::Final(IiifError::AddressLocal));
+        }
         let response = self.client.get(url.clone()).send().await.map_err(|e| {
             // A redirect elsewhere, or a name that resolves only to this computer or the local
             // network: the address rule refused it, and asking again will not change that.

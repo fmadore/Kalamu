@@ -93,7 +93,7 @@ fn describe_fields(fields: &[kalamu_core::Field], indent: &str, out: &mut String
                 "a list of entries, each with the fields below".to_string()
             }
             FieldKind::Cited { max, .. } => format!(
-                "a list of entries{}, most important first, each with the fields below and one                  or more quotations of the text in `{}`: for each, the number of the turn in                  `{}` and the words exactly as said there in `{}`",
+                "a list of entries{}, most important first, each with the fields below and one or more quotations of the text in `{}`: for each, the number of the turn in `{}` and the words exactly as said there in `{}`",
                 max.map(|m| format!(" (at most {m})")).unwrap_or_default(),
                 kalamu_core::analysis::cited::QUOTES,
                 kalamu_core::analysis::cited::TURN,

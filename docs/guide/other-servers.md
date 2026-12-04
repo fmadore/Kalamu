@@ -203,7 +203,9 @@ the [search by meaning](projects.md#search-by-meaning-and-the-map).
 - **Kalamu knows only the address.** What the program there keeps, and who can read it, is up
   to whoever runs it: ask them.
 - **The key** is kept in Windows Credential Manager or the macOS Keychain, and sent only to
-  that server.
+  that server. Change the server's address and the saved key is not sent to the new one:
+  Settings says *The saved key was given for the address as it was: type it again for this
+  address.*
 
 An export's `provenance.json` names the server and its address. The
 [privacy policy](../privacy.md) says the same in full.

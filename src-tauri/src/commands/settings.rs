@@ -210,8 +210,15 @@ pub async fn refresh_catalog(state: State<'_, AppState>) -> CmdResult<Catalog> {
     let current = state.engine.catalog();
     if downloaded.is_newer_than(&current) {
         // Only the text downloaded is kept; the engine is handed it with the researcher's
-        // servers merged in, which no list on disk ever holds.
-        let _ = std::fs::write(&state.paths.catalog_cache, &text);
+        // servers merged in, which no list on disk ever holds. Written whole through a file
+        // beside it; one that cannot be written is fetched again at the next launch.
+        let pending = state.paths.catalog_cache.with_extension("json.pending");
+        if let Err(e) = std::fs::write(&pending, &text)
+            .and_then(|()| std::fs::rename(&pending, &state.paths.catalog_cache))
+        {
+            let _ = std::fs::remove_file(&pending);
+            tracing::warn!(error = %e, "the model list downloaded could not be kept");
+        }
         return Ok(super::servers::use_catalog(&state, &downloaded));
     }
     Ok(current)

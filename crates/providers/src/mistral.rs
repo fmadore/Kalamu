@@ -19,7 +19,7 @@ mod transcribe;
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, BatchContext, BatchLimits, BatchProgress, ProcessOutput, ProcessRequest, Provider,
-    ProviderError, ProviderId, RequestSetting, Task, TextRegion, Tuning, Usage,
+    ProviderError, ProviderId, RequestSetting, Task, TextRegion, Tuning, UploadLog, Usage,
 };
 use reqwest::Client;
 use serde_json::{Value, json};
@@ -286,6 +286,24 @@ impl Provider for Mistral {
         requests: &[(String, ProcessRequest<'_>)],
     ) -> Result<String, ProviderError> {
         self.submit(key, requests).await
+    }
+
+    async fn upload_batch(
+        &self,
+        key: &ApiKey,
+        requests: &[(String, ProcessRequest<'_>)],
+        log: &dyn UploadLog,
+    ) -> Result<Option<String>, ProviderError> {
+        self.upload_requests(key, requests, log).await.map(Some)
+    }
+
+    async fn submit_uploaded_batch(
+        &self,
+        key: &ApiKey,
+        file: &str,
+        requests: &[(String, ProcessRequest<'_>)],
+    ) -> Result<String, ProviderError> {
+        self.create_from(key, file, requests).await
     }
 
     async fn poll_batch(

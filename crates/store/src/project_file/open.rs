@@ -120,8 +120,9 @@ fn write_carried(
         } else {
             placement.place(&root, c)
         };
-        if c.role == ROLE_SNAPSHOT && to.is_file() {
-            // The same text frozen here already: one file, never rewritten.
+        if c.role == ROLE_SNAPSHOT && holds(&to, &c.sha256) {
+            // The same text frozen here already: one file, never rewritten. A file of that
+            // name holding anything else (damaged, or another text) is written again.
             done += c.size;
         } else {
             carried::extract(file, c, &to, &mut done, total, progress)?;
@@ -133,6 +134,13 @@ fn write_carried(
         remap.paths.insert(c.path.clone(), to.display().to_string());
     }
     Ok(originals)
+}
+
+/// Whether the file at `path` is there and holds exactly the text `sha256` names.
+fn holds(path: &Path, sha256: &str) -> bool {
+    std::fs::read(path).is_ok_and(|bytes| {
+        kalamu_core::fingerprint::sha256_hex(&bytes).eq_ignore_ascii_case(sha256)
+    })
 }
 
 fn fallback_name(c: &Carried) -> String {

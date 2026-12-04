@@ -8,6 +8,39 @@ use ts_rs::TS;
 use crate::{AnalysisSchema, JobId, ProcessOutput, ProviderError, ProviderId, SetupId, SourceId};
 use crate::{RequestSetting, Task, Timestamp};
 
+/// Where a provider tells of each file it uploads for a batch, as soon as the provider has
+/// given its id and before anything else is uploaded or made: the engine writes it into the
+/// batch's record ([`BatchRecord::uploaded`]), so a file is deleted later whatever happens
+/// next (a refusal, a failed deletion, the app closed). An error is the record that could not
+/// be written: the provider then uploads nothing more and returns it.
+pub trait UploadLog: Send + Sync {
+    fn uploaded(&self, file: &str) -> Result<(), ProviderError>;
+}
+
+/// An [`UploadLog`] that keeps the ids in memory: for a batch sent in one step, and for tests.
+#[derive(Debug, Default)]
+pub struct UploadList(std::sync::Mutex<Vec<String>>);
+
+impl UploadList {
+    /// The files told of, in the order they were uploaded.
+    pub fn files(&self) -> Vec<String> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+    }
+}
+
+impl UploadLog for UploadList {
+    fn uploaded(&self, file: &str) -> Result<(), ProviderError> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(file.to_string());
+        Ok(())
+    }
+}
+
 /// How long providers promise to take, at most; the interface shows the time it ends.
 pub const BATCH_WINDOW_MS: i64 = 24 * 60 * 60 * 1000;
 
@@ -88,6 +121,12 @@ pub struct BatchRecord {
     /// deleted, and deleted with what the ended batch names otherwise.
     #[serde(default)]
     pub uploaded: Vec<String>,
+    /// Of [`BatchRecord::uploaded`], the file holding the batch's requests, which the batch is
+    /// made from ([`crate::Provider::submit_uploaded_batch`]); the others are files the
+    /// requests name (a transcription's recordings). `None` until that file is uploaded: a
+    /// batch tried again after a rate limit is made from it without uploading anything again.
+    #[serde(default)]
+    pub requests_file: Option<String>,
 }
 
 impl BatchRecord {

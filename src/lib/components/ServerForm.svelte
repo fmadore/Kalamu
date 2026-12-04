@@ -20,7 +20,9 @@
 		keptModel,
 		modelDraft,
 		MOST_AT_ONCE,
+		sameAddress,
 		serverDraft,
+		typedUnencrypted,
 		unencrypted,
 		visionWords,
 		type ModelChoices
@@ -61,6 +63,11 @@
 	let error = $state<string | null>(null);
 	let saved = $state<OwnServer | null>(null);
 
+	/** The saved key, which goes only to the address it was saved for. */
+	const keyKept = $derived(start?.key === true && sameAddress(start.address, address));
+	/** Before connecting: an address that sends the files, and a key, unencrypted. */
+	const plainHttp = $derived(typedUnencrypted(address));
+
 	/** The key typed, sent only while the server is said to ask for one. */
 	const typedKey = () => (asksKey && key.trim() ? key.trim() : null);
 	const chosen = $derived(found?.models.filter((x) => ticked[x.id] && !x.elsewhere) ?? []);
@@ -74,7 +81,7 @@
 		found = null;
 		trials = {};
 		try {
-			const answer = await api.findServer(address, typedKey(), start?.id ?? null);
+			const answer = await api.findServer(address, typedKey(), start?.id ?? null, asksKey);
 			ticked = Object.fromEntries(
 				answer.models.filter((x) => x.added && !x.elsewhere).map((x) => [x.id, true])
 			);
@@ -235,9 +242,16 @@
 						disabled={locked}
 					/>
 					<small>
-						{start?.key ? s.keyKept(osNames().keychain) : s.keyHint(osNames().keychain)}
+						{keyKept
+							? s.keyKept(osNames().keychain)
+							: start?.key
+								? s.keyRetype
+								: s.keyHint(osNames().keychain)}
 					</small>
 				</label>
+			{/if}
+			{#if plainHttp && found === null}
+				<p class="notice" role="note">{asksKey ? s.unencryptedKey : s.unencrypted}</p>
 			{/if}
 			<div class="row">
 				<button

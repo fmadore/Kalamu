@@ -37,6 +37,9 @@ pub trait Databases {
     fn copy(&self, from: &Path, to: &Path) -> Result<(), String>;
     /// `Ok` when the database at `path` reads whole.
     fn check(&self, path: &Path) -> Result<(), String>;
+    /// Points the paths the database `name` (one of [`crate::DATABASES`]), copied whole at
+    /// `path`, keeps of files inside the data folder `from` at the same files inside `to`.
+    fn relocate(&self, name: &str, path: &Path, from: &Path, to: &Path) -> Result<(), String>;
 }
 
 /// How far the copy has gone.

@@ -192,6 +192,7 @@ impl Engine {
             updated_at: now,
             cleanup: None,
             uploaded: Vec::new(),
+            requests_file: None,
         };
         self.store.put_batch(&record)?;
         let mut states: Vec<PieceState> = Vec::with_capacity(bucket.pieces.len());
@@ -275,19 +276,78 @@ impl Engine {
         requests: &[(String, ProcessRequest<'_>)],
         record: &mut BatchRecord,
     ) -> Result<Result<String, ProviderError>, EngineError> {
-        let file = match record.uploaded.first() {
-            Some(file) => file.clone(),
-            None => match provider.upload_batch(key, requests).await {
-                Ok(Some(file)) => {
-                    record.uploaded.push(file.clone());
-                    record.updated_at = Timestamp::now();
-                    self.store.put_batch(record)?;
-                    file
+        let file = match record.requests_file.clone() {
+            Some(file) => file,
+            None => {
+                // Files uploaded by an attempt that failed before its requests' file are
+                // recorded already; a new attempt uploads its own, recorded beside them.
+                let log = RecordUploads::new(self.store.as_ref(), record);
+                let uploaded = provider.upload_batch(key, requests, &log).await;
+                log.finished()?;
+                match uploaded {
+                    Ok(Some(file)) => {
+                        record.requests_file = Some(file.clone());
+                        record.updated_at = Timestamp::now();
+                        self.store.put_batch(record)?;
+                        file
+                    }
+                    Ok(None) => return Ok(provider.submit_batch(key, requests).await),
+                    Err(err) => return Ok(Err(err)),
                 }
-                Ok(None) => return Ok(provider.submit_batch(key, requests).await),
-                Err(err) => return Ok(Err(err)),
-            },
+            }
         };
         Ok(provider.submit_uploaded_batch(key, &file, requests).await)
+    }
+}
+
+/// The batch's record as the provider uploads its files: each one written into it at once
+/// ([`BatchRecord::uploaded`]), so whatever happens next, it is deleted when the batch is
+/// cleaned up. A record that cannot be written stops the uploading, and is the engine's error.
+struct RecordUploads<'a> {
+    store: &'a dyn kalamu_core::JobStore,
+    record: std::sync::Mutex<&'a mut BatchRecord>,
+    failed: std::sync::Mutex<Option<kalamu_core::StoreError>>,
+}
+
+impl<'a> RecordUploads<'a> {
+    fn new(store: &'a dyn kalamu_core::JobStore, record: &'a mut BatchRecord) -> Self {
+        Self {
+            store,
+            record: std::sync::Mutex::new(record),
+            failed: std::sync::Mutex::new(None),
+        }
+    }
+
+    /// The store's error, when a file could not be recorded.
+    fn finished(self) -> Result<(), EngineError> {
+        match self
+            .failed
+            .into_inner()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        {
+            Some(e) => Err(e.into()),
+            None => Ok(()),
+        }
+    }
+}
+
+impl kalamu_core::UploadLog for RecordUploads<'_> {
+    fn uploaded(&self, file: &str) -> Result<(), ProviderError> {
+        let mut record = self
+            .record
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if !record.uploaded.iter().any(|f| f == file) {
+            record.uploaded.push(file.to_string());
+        }
+        record.updated_at = Timestamp::now();
+        self.store.put_batch(&record).map_err(|e| {
+            let words = e.to_string();
+            *self
+                .failed
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(e);
+            ProviderError::Other(format!("the batch's record could not be written: {words}"))
+        })
     }
 }

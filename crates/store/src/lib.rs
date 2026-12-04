@@ -553,6 +553,7 @@ mod proposals;
 pub mod protect;
 mod region_readings;
 mod regions;
+pub mod relocate;
 mod results;
 mod runs;
 mod search;

@@ -219,7 +219,9 @@ dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur) ni pour la
 - **Kalamu ne connaît que l’adresse.** Ce que le programme qui s’y trouve garde, et qui peut le
   lire, dépend de la personne qui le fait tourner : demandez-le-lui.
 - **La clé** est gardée dans le Gestionnaire d’identification de Windows ou dans le Trousseau
-  de macOS, et n’est envoyée qu’à ce serveur.
+  de macOS, et n’est envoyée qu’à ce serveur. Si vous changez l’adresse du serveur, la clé
+  enregistrée n’est pas envoyée à la nouvelle : les Paramètres indiquent *La clé enregistrée
+  valait pour l’ancienne adresse : saisissez-la de nouveau pour celle-ci.*
 
 Le fichier `provenance.json` d’un export nomme le serveur et son adresse. La
 [politique de confidentialité](../../privacy.md) (en anglais) dit la même chose en détail.

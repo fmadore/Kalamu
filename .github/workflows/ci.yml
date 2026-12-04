@@ -32,6 +32,10 @@ jobs:
       - run: npm run build
       - name: npm audit (runtime dependencies)
         run: npm audit --omit=dev
+      # The build and test tools (Vite, Playwright, the Tauri CLI) run in CI and in the release
+      # job beside its signing secrets: their high and critical advisories fail too.
+      - name: npm audit (build and test tools)
+        run: npm audit --audit-level=high
       # Every main screen opens without an error in Chromium, the engine of Windows' WebView2;
       # the webkit job below opens them in macOS's.
       # Once, on 23 November 2026, the runner's apt index lacked Ubuntu's archive and the fonts

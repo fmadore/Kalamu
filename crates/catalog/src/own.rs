@@ -179,6 +179,17 @@ impl OwnServers {
         self.servers.iter().find(|s| &s.id == id)
     }
 
+    /// Whether the key saved for the server `id` may go to `address`: the server saved with a
+    /// key, at that very address. A key is given for one address: a server whose address is
+    /// changed is sent no key until one is typed for the new address. Both addresses are
+    /// compared as [`kalamu_core::address::checked_address`] writes them.
+    pub fn saved_key_goes_to(&self, id: &ProviderId, address: &str) -> bool {
+        let checked = |a: &str| kalamu_core::address::checked_address(a).ok();
+        self.server(id).is_some_and(|s| {
+            s.key && checked(&s.address).is_some_and(|saved| Some(saved) == checked(address))
+        })
+    }
+
     /// A new server's id: `own-` and eight random hexadecimal digits, none of those taken.
     pub fn new_id(&self) -> ProviderId {
         loop {
