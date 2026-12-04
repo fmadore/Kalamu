@@ -38,3 +38,7 @@ jobs:
           node-version: 24
       - name: npm audit (runtime dependencies)
         run: npm audit --omit=dev
+      # The build and test tools (Vite, Playwright, the Tauri CLI) run in CI and in the release
+      # job beside its signing secrets: their high and critical advisories fail too.
+      - name: npm audit (build and test tools)
+        run: npm audit --audit-level=high
