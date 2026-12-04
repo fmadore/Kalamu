@@ -4,7 +4,6 @@
 //! twice.
 
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use kalamu_core::{
     ApiKey, ChunkVector, EmbedRequest, EmbedRole, Embedded, Embedder, EmbeddingModel, EmbeddingRun,
@@ -14,7 +13,7 @@ use kalamu_core::{
 use super::{Meaning, MeaningError, MeaningProgress, Running, cost};
 use crate::control::lock;
 use crate::gate::Told;
-use crate::piece::wait_unless_stopped;
+use crate::retry::{Retry, wait_unless_stopped};
 
 /// What a run needs, checked before it starts: the model, its embedder and key, the
 /// researcher's consent.
@@ -233,7 +232,7 @@ impl Meaning {
     }
 
     /// One call, tried again after a rate limit or a passing failure as the engine tries a
-    /// piece again, the wait cut short by a stop.
+    /// piece again ([`crate::retry`]), the wait cut short by a stop.
     async fn call(
         &self,
         ready: &Ready,
@@ -241,18 +240,18 @@ impl Meaning {
         texts: &[String],
         stop: &StopSignal,
     ) -> Called {
-        let config = &self.engine.config;
         let mut last = ProviderError::Other("no attempt".into());
         // The provider's pace, shared with its jobs' calls: a limit one of them meets holds
         // these too, and the other way round.
         let gate = self.engine.gate(&ready.embedder.id());
-        // A preparation's batch waits out a provider's limits as a job's piece does, for up to
-        // a quarter of an hour without counting them as attempts: an ordinary limit a minute
-        // never fails the run. A question, which the researcher waits on, counts them.
-        let patient = matches!(role, EmbedRole::Passage);
-        let mut limited_since: Option<tokio::time::Instant> = None;
-        let mut attempt = 0;
-        while attempt < config.max_attempts.max(1) {
+        // A preparation's batch waits out a provider's limits as a job's piece does, without
+        // counting them as attempts: an ordinary limit a minute never fails the run. A
+        // question, which the researcher waits on, counts them.
+        let mut retry = Retry::new(&self.engine.config);
+        if matches!(role, EmbedRole::Passage) {
+            retry = retry.patient();
+        }
+        while retry.may_send() {
             if gate.ready(stop).await {
                 return Called::Stopped;
             }
@@ -271,31 +270,16 @@ impl Meaning {
             match answer {
                 Ok(answer) => return Called::Answer(answer),
                 Err(ProviderError::Interrupted) => return Called::Stopped,
-                Err(e @ ProviderError::RateLimited { .. })
-                    if patient
-                        && limited_since
-                            .get_or_insert_with(tokio::time::Instant::now)
-                            .elapsed()
-                            < crate::piece::LIMIT_PATIENCE =>
-                {
-                    // Waited out at the gate, before the next try.
-                    tracing::info!(error = %e, "embedding waits out a limit");
-                    last = e;
-                }
-                Err(e) if e.is_retryable() && attempt + 1 < config.max_attempts => {
-                    // A refusal for the rate is waited out at the gate, before the next try.
-                    let delay = match &e {
-                        ProviderError::RateLimited { .. } => Duration::ZERO,
-                        _ => config.base_delay * 2u32.saturating_pow(attempt).min(32),
+                Err(e) => {
+                    let Some(delay) = retry.after(&e) else {
+                        return Called::Failed(e);
                     };
-                    attempt += 1;
                     tracing::info!(?delay, error = %e, "embedding retried");
                     last = e;
                     if wait_unless_stopped(delay, stop).await {
                         return Called::Stopped;
                     }
                 }
-                Err(e) => return Called::Failed(e),
             }
         }
         Called::Failed(last)

@@ -42,6 +42,7 @@ mod record;
 mod region_reading;
 mod regions;
 mod rest;
+mod retry;
 mod review;
 mod rules;
 mod run;

@@ -10,6 +10,7 @@
 mod analysis;
 mod anthropic;
 mod batch;
+mod chat_completions;
 mod embed;
 mod gemini;
 mod http;

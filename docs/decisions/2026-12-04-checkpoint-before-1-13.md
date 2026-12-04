@@ -102,6 +102,28 @@ main piece loop already keeps.
   error-sentence test widened to the `library`, `passage`, `records`, `region` and `spending`
   ids.
 
+### One retry policy, one Chat Completions reader
+
+The second reader found two copies worth removing before the release rather than after it.
+
+- **Three retry loops became one policy** (`retry.rs`). A job's piece, a batch of the search by
+  meaning and an answer from passages each wrote the same rule: wait out a refusal for the rate
+  at the gate, try a passing failure again after a doubling delay while attempts remain, fail on
+  anything else. `Retry` holds that rule; a call says only whether it is patient (a piece, a
+  preparation's batch: refusals for the rate not counted for up to `LIMIT_PATIENCE`) and which
+  piece spreads it. A piece keeps its own handling of a connection not made, which may pause the
+  job, and takes its delays from the policy. One thing moves: a piece refused for the rate past
+  its quarter of an hour sends again as soon as the gate lets it, as the other two paths already
+  did, instead of adding its own delay to the gate's. A batch's submission keeps its rule, since
+  a timed-out submission may have made the batch.
+- **Chat Completions is read once** (`providers/src/chat_completions.rs`): the strict
+  `json_schema` format, the text as a string or text chunks, `finish_reason`, the counts under
+  `usage`, and the refusal of an answer without text. Mistral's chat and a server of the
+  researcher's own keep what is theirs: Mistral's documents and cache key, a server's thinking
+  tags and its check for a text read in part. Mistral's reading now marks a `content_filter`
+  stop as a filter's, which its copy lacked; Mistral documents none, so nothing a researcher sees
+  changes today.
+
 ### The documents
 
 The readers found the docs behind the code in ten places. The README still called a server of
@@ -116,12 +138,6 @@ dependencies themselves still point inwards, and every module the table names ex
 
 ## Seen and left
 
-- **Three retry loops** (`piece.rs`'s `call`, the embedding `call`, `call_answer`) share a policy
-  written three times. The preparation's rate-limit patience is the part that changed what a
-  researcher sees. One `retry.rs` is the next refactor, after the release.
-- **Chat Completions parsed twice** (`mistral/chat.rs`, `own/chat.rs`): text as a string or
-  chunks, `finish_reason`, usage, the `json_schema` body. Mistral's copy lacks `content_filter`.
-  A shared `chat_completions.rs` belongs with the next provider change.
 - **`answer.rs` copies `store_answer` and `bill`**, because `Paid` requires a job. Letting
   `Paid` name a job or a project removes the copy. `contents.rs`'s `save_merge` copies
   `piece::save`.
@@ -130,7 +146,7 @@ dependencies themselves still point inwards, and every module the table names ex
 - **Files past 500 lines** (without inline tests): `providers/src/http.rs` (875; its transcript
   helpers and error classification are separate jobs), `whisper/mod.rs` (711), `setup.rs` (703,
   `assemble` alone is 300 lines), `commands/projects.rs` (702), `catalog/lib.rs` (697, mostly
-  serde types), `media/lib.rs` (689, `impl OpenSource` could stand alone), `piece.rs` (667), and
+  serde types), `media/lib.rs` (689, `impl OpenSource` could stand alone), `piece.rs` (620), and
   in the interface `PipelineDiagram.svelte` (974, mostly markup and style), `ReviewView.svelte`
   (754) and `SettingsView.svelte` (640). `tauri.ts` (775) is the typed bridge and stays whole.
   None blocks the release; each is split when next touched.
@@ -145,7 +161,9 @@ dependencies themselves still point inwards, and every module the table names ex
 - Analyses with a language chosen are asked again once in new jobs. Earlier results are not
   affected.
 - `AGENTS.md`'s rules are unchanged, and so are its dependency columns and the internal
-  dependencies.
+  dependencies; its `engine` and `providers` rows name `retry` and `chat_completions.rs`. A new
+  path that calls a provider and waits on its answer takes `Retry`, and a new Chat Completions
+  speaker reads its answers through `chat_completions`.
 - Checked on Windows ARM64: `cargo fmt`, Clippy with warnings denied, `cargo test` across the
   workspace (without `whisper-vulkan`), and the front end's lint, type checks and tests. Not
   tried: a real recording over a provider's limit, a live IIIF redirect behind a proxy, and all

@@ -14,7 +14,7 @@
 //! search's own question is.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use kalamu_core::project_answer::{
     self as asked, CheckedAnswer, MOST_CHARS, MOST_PASSAGES, Passages,
@@ -33,7 +33,7 @@ use super::{Meaning, MeaningError};
 use crate::asked::{Waiting, stopped};
 use crate::control::lock;
 use crate::gate::Told;
-use crate::piece::wait_unless_stopped;
+use crate::retry::{Retry, wait_unless_stopped};
 
 /// An answer the researcher asks for: the question searched, and the model that writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -410,11 +410,10 @@ impl Meaning {
     }
 
     /// One call, tried again after a rate limit, a passing failure or an answer that breaks
-    /// its fields, as the engine tries a piece again; an answer billed and not kept is written
+    /// its fields, as the engine tries a piece again ([`crate::retry`]); an answer billed and not kept is written
     /// to the ledger as refused, and an attempt after the first is not sent once that spending
     /// reached the month's ceiling.
     async fn call_answer(&self, project: ProjectId, plan: &Plan, api_key: &ApiKey) -> Called {
-        let config = &self.engine.config;
         let tuning = self.tuning(plan);
         let schema = asked::schema();
         let languages = LanguageChoice::default();
@@ -422,12 +421,14 @@ impl Meaning {
         let stop = StopSignal::default();
         let gate = self.engine.gate(&plan.setup.provider);
         let mut last = ProviderError::Other("no attempt".into());
-        for attempt in 0..config.max_attempts.max(1) {
+        let mut retry = Retry::new(&self.engine.config);
+        let mut first = true;
+        while retry.may_send() {
             if gate.ready(&stop).await {
                 return Called::Stopped;
             }
             // What a refused answer cost counts at once: past the ceiling, nothing more is sent.
-            if attempt > 0 && self.engine.month_ceiling_reached() {
+            if !std::mem::take(&mut first) && self.engine.month_ceiling_reached() {
                 return Called::Ceiling;
             }
             let request = ProcessRequest {
@@ -455,12 +456,8 @@ impl Meaning {
                     if let Some(usage) = e.billed() {
                         self.refused(project, plan, usage);
                     }
-                    if !(e.is_retryable() && attempt + 1 < config.max_attempts) {
+                    let Some(delay) = retry.after(&e) else {
                         return Called::Failed(e);
-                    }
-                    let delay = match &e {
-                        ProviderError::RateLimited { .. } => Duration::ZERO,
-                        _ => config.base_delay * 2u32.saturating_pow(attempt).min(32),
                     };
                     tracing::info!(?delay, error = %e, "answer from passages retried");
                     last = e;

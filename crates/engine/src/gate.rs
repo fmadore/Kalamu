@@ -90,7 +90,7 @@ impl Gate {
                 }
                 at
             };
-            if crate::piece::wait_until_unless_stopped(at, stop).await {
+            if crate::retry::wait_until_unless_stopped(at, stop).await {
                 return true;
             }
             // A refusal while this call waited may have set a later hold: wait for it too.

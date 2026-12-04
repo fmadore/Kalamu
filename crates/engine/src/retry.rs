@@ -1,0 +1,217 @@
+//! When a failed call is sent again, one policy for every path that calls a provider and waits
+//! for its answer: a job's piece, a batch of the search by meaning, an answer from a search's
+//! passages. What differs between them is said when the policy is made, not written again.
+//!
+//! - A refusal for the rate is waited out at the provider's [`crate::gate`], which holds every
+//!   call to it for as long as the provider asks. A *patient* call (a piece, a preparation's
+//!   batch) does not count it as an attempt, for up to [`LIMIT_PATIENCE`] in all; another call
+//!   (a question the researcher waits on) counts it, and sends again as soon as the gate lets it.
+//! - Any other passing failure ([`ProviderError::is_retryable`]) counts as an attempt and is
+//!   sent again after `base × 2^attempt`, spread by piece so parallel retries do not land
+//!   together, while attempts remain.
+//! - A connection that could not be made is the caller's to judge (a piece's job may pause,
+//!   [`crate::held`]); [`Retry::not_connected`] gives the piece its delays without counting them.
+//! - Everything else fails at once. Every wait ends early on a pause or a cancel.
+//!
+//! A batch's submission keeps its own rule (`batch/send.rs`): only a refusal for the rate is
+//! sent again, because a request that timed out may have made the batch, and a second would
+//! pay twice.
+
+use std::time::Duration;
+
+use kalamu_core::{ProviderError, StopSignal};
+use tokio::time::Instant;
+
+use crate::EngineConfig;
+
+/// How long one call waits out refusals for the rate in all before they count: long enough for
+/// any per-minute limit, which a provider states in seconds.
+pub(crate) const LIMIT_PATIENCE: Duration = Duration::from_secs(15 * 60);
+
+/// Calls of one piece that could not connect before it fails anyway, when the provider's other
+/// calls keep answering.
+const MOST_NOT_CONNECTED: u32 = 8;
+
+/// One call's retries: made with the engine's settings, told each failure, and asked whether to
+/// send again and after how long.
+pub(crate) struct Retry {
+    max_attempts: u32,
+    base_delay: Duration,
+    /// The piece's index, which spreads parallel retries; zero for a call that is no piece.
+    spread: u32,
+    patient: bool,
+    /// Attempts counted towards `max_attempts`.
+    attempt: u32,
+    /// Since when this call has been refused for the rate, while patient.
+    limited_since: Option<Instant>,
+    /// Connections not made, counted apart.
+    not_connected: u32,
+}
+
+impl Retry {
+    /// A call that counts every failure, refusals for the rate included.
+    pub(crate) fn new(config: &EngineConfig) -> Self {
+        Self {
+            max_attempts: config.max_attempts.max(1),
+            base_delay: config.base_delay,
+            spread: 0,
+            patient: false,
+            attempt: 0,
+            limited_since: None,
+            not_connected: 0,
+        }
+    }
+
+    /// Refusals for the rate waited out without counting, for up to [`LIMIT_PATIENCE`].
+    pub(crate) fn patient(mut self) -> Self {
+        self.patient = true;
+        self
+    }
+
+    /// Retries spread by the piece's index.
+    pub(crate) fn spread(mut self, index: u32) -> Self {
+        self.spread = index;
+        self
+    }
+
+    /// Whether an attempt remains.
+    pub(crate) fn may_send(&self) -> bool {
+        self.attempt < self.max_attempts
+    }
+
+    /// After `err`, how long to wait before sending again, or `None` to give up. A refusal for
+    /// the rate waits nothing here: the gate holds the next call.
+    pub(crate) fn after(&mut self, err: &ProviderError) -> Option<Duration> {
+        let limited = matches!(err, ProviderError::RateLimited { .. });
+        if limited
+            && self.patient
+            && self
+                .limited_since
+                .get_or_insert_with(Instant::now)
+                .elapsed()
+                < LIMIT_PATIENCE
+        {
+            return Some(Duration::ZERO);
+        }
+        if !err.is_retryable() || self.attempt + 1 >= self.max_attempts {
+            return None;
+        }
+        let delay = if limited {
+            Duration::ZERO
+        } else {
+            backoff(self.base_delay, self.attempt, self.spread)
+        };
+        self.attempt += 1;
+        Some(delay)
+    }
+
+    /// After a connection that could not be made, how long to wait before trying again without
+    /// counting an attempt, or `None` once [`MOST_NOT_CONNECTED`] have failed.
+    pub(crate) fn not_connected(&mut self) -> Option<Duration> {
+        if self.not_connected >= MOST_NOT_CONNECTED {
+            return None;
+        }
+        let delay = backoff(self.base_delay, self.not_connected, self.spread);
+        self.not_connected += 1;
+        Some(delay)
+    }
+}
+
+/// Waits until `at`, ending early if the job is paused or cancelled; true when it was.
+pub(crate) async fn wait_until_unless_stopped(at: Instant, stop: &StopSignal) -> bool {
+    let step = Duration::from_millis(100);
+    while !stop.is_stopped() {
+        let now = Instant::now();
+        if now >= at {
+            break;
+        }
+        tokio::time::sleep((at - now).min(step)).await;
+    }
+    stop.is_stopped()
+}
+
+/// Waits `delay`, ending early if the job is paused or cancelled; true when it was.
+pub(crate) async fn wait_unless_stopped(delay: Duration, stop: &StopSignal) -> bool {
+    let step = Duration::from_millis(100);
+    let mut left = delay;
+    while !left.is_zero() && !stop.is_stopped() {
+        let nap = left.min(step);
+        tokio::time::sleep(nap).await;
+        left -= nap;
+    }
+    stop.is_stopped()
+}
+
+/// `base × 2^attempt`, plus up to two seconds spread by piece so parallel retries do not land
+/// together.
+fn backoff(base: Duration, attempt: u32, index: u32) -> Duration {
+    let spread = Duration::from_millis(u64::from(index % 8) * 250);
+    base * 2u32.saturating_pow(attempt).min(32) + spread
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config() -> EngineConfig {
+        EngineConfig {
+            max_attempts: 3,
+            base_delay: Duration::from_secs(1),
+            ..EngineConfig::default()
+        }
+    }
+
+    fn limited() -> ProviderError {
+        ProviderError::RateLimited {
+            retry_after: None,
+            message: "slow down".into(),
+        }
+    }
+
+    #[test]
+    fn a_passing_failure_waits_longer_each_time_until_the_attempts_run_out() {
+        let mut retry = Retry::new(&config()).spread(1);
+        let busy = ProviderError::Transient("busy".into());
+        assert_eq!(retry.after(&busy), Some(Duration::from_millis(1250)));
+        assert_eq!(retry.after(&busy), Some(Duration::from_millis(2250)));
+        assert_eq!(retry.after(&busy), None, "the third attempt was the last");
+        assert_eq!(retry.attempt, 2);
+    }
+
+    #[test]
+    fn a_failure_that_would_fail_again_is_not_sent_again() {
+        let mut retry = Retry::new(&config());
+        assert_eq!(
+            retry.after(&ProviderError::InvalidRequest("bad".into())),
+            None
+        );
+    }
+
+    #[test]
+    fn a_patient_call_waits_out_limits_without_counting_them() {
+        let mut retry = Retry::new(&config()).patient();
+        for _ in 0..10 {
+            assert_eq!(retry.after(&limited()), Some(Duration::ZERO));
+        }
+        assert_eq!(retry.attempt, 0);
+        assert!(retry.may_send());
+    }
+
+    #[test]
+    fn another_call_counts_limits_and_leaves_the_wait_to_the_gate() {
+        let mut retry = Retry::new(&config());
+        assert_eq!(retry.after(&limited()), Some(Duration::ZERO));
+        assert_eq!(retry.after(&limited()), Some(Duration::ZERO));
+        assert_eq!(retry.after(&limited()), None);
+    }
+
+    #[test]
+    fn connections_not_made_are_counted_apart() {
+        let mut retry = Retry::new(&config());
+        for _ in 0..MOST_NOT_CONNECTED {
+            assert!(retry.not_connected().is_some());
+        }
+        assert_eq!(retry.not_connected(), None);
+        assert_eq!(retry.attempt, 0);
+    }
+}

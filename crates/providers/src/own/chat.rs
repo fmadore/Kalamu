@@ -8,13 +8,12 @@
 //! says it read are compared with the characters sent, and fewer than one token for eight
 //! characters is refused as a reading in part. An answer without `usage` is taken on its word.
 
-use kalamu_core::{
-    AnalysisSchema, CutReason, ProcessOutput, ProcessRequest, ProviderError, RequestSetting, Usage,
-};
+use kalamu_core::{AnalysisSchema, ProcessOutput, ProcessRequest, ProviderError, RequestSetting};
 use serde_json::{Value, json};
 
 use super::{Input, Limits, input_kind, without_thinking};
 use crate::analysis;
+use crate::chat_completions;
 use crate::http::data_url;
 
 /// Fewer tokens read than one for this many characters sent is a reading in part: no language
@@ -72,14 +71,7 @@ pub(super) fn body(
         "max_tokens": limits.answer,
     });
     if let Some(fields) = fields {
-        body["response_format"] = json!({
-            "type": "json_schema",
-            "json_schema": {
-                "name": "analysis",
-                "schema": analysis::schema(fields),
-                "strict": true,
-            },
-        });
+        body["response_format"] = chat_completions::response_format(analysis::schema(fields));
     }
     if openrouter {
         body["plugins"] = json!([{ "id": "context-compression", "enabled": false }]);
@@ -90,73 +82,36 @@ pub(super) fn body(
     })
 }
 
-/// The answer in `choices[0].message.content`, never `reasoning` or `reasoning_content`;
-/// `text_chars` as [`body`] counted them.
+/// The answer in `choices[0].message.content` ([`chat_completions`]), never `reasoning` or
+/// `reasoning_content`, nor a `<think>` block written before it; `text_chars` as [`body`]
+/// counted them.
 pub(super) fn parse(
     response: &Value,
     name: &str,
     text_chars: Option<usize>,
 ) -> Result<ProcessOutput, ProviderError> {
-    let usage = |key: &str| {
-        response
-            .pointer(&format!("/usage/{key}"))
-            .and_then(Value::as_u64)
-    };
-    if let (Some(chars), Some(read)) = (text_chars, usage("prompt_tokens"))
-        && read.saturating_mul(MAX_CHARS_PER_TOKEN) < chars as u64
+    if let (Some(chars), Some(read)) = (
+        text_chars,
+        chat_completions::count(response, "prompt_tokens"),
+    ) && read.saturating_mul(MAX_CHARS_PER_TOKEN) < chars as u64
     {
         return Err(ProviderError::InvalidRequest(format!(
-            "{name} read only part of the text: it counted {read} tokens for {chars} characters \
-             sent, fewer than one token for {MAX_CHARS_PER_TOKEN} characters. The server may cut \
-             a text longer than its model's context; send shorter pieces, or raise the model's \
-             context on the server."
+            "{name} read only part of the text: it counted {read} tokens for {chars} characters              sent, fewer than one token for {MAX_CHARS_PER_TOKEN} characters. The server may cut              a text longer than its model's context; send shorter pieces, or raise the model's              context on the server."
         )));
     }
-    let choice = response.pointer("/choices/0");
-    let content = match choice.and_then(|c| c.pointer("/message/content")) {
-        Some(Value::String(text)) => text.clone(),
-        Some(Value::Array(chunks)) => chunks
-            .iter()
-            .filter(|c| c.get("type").and_then(Value::as_str) == Some("text"))
-            .filter_map(|c| c.get("text").and_then(Value::as_str))
-            .collect(),
-        _ => String::new(),
-    };
+    let content = chat_completions::text(response);
     let text = without_thinking(&content);
-    let finish = choice
-        .and_then(|c| c.get("finish_reason"))
-        .and_then(Value::as_str);
     if text.trim().is_empty() {
-        return Err(ProviderError::Other(format!(
-            "{name} returned no text (finish reason: {})",
-            finish.unwrap_or("unknown")
-        )));
+        return Err(chat_completions::no_text(name, response));
     }
-    Ok(ProcessOutput {
-        text: text.to_string(),
-        truncated: !matches!(finish, None | Some("stop" | "tool_calls")),
-        cut_reason: match finish {
-            Some("content_filter") => CutReason::Filter,
-            Some("length" | "model_length") | None => CutReason::Limit,
-            Some(_) => CutReason::Other,
-        },
-        usage: Usage {
-            input_tokens: usage("prompt_tokens").unwrap_or(0),
-            output_tokens: usage("completion_tokens").unwrap_or(0),
-            cached_input_tokens: usage("prompt_tokens_details/cached_tokens").unwrap_or(0),
-            ..Usage::default()
-        },
-        model_version: response
-            .get("model")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        ..ProcessOutput::default()
-    })
+    Ok(chat_completions::output(response, text.to_string()))
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    use kalamu_core::CutReason;
+
     use super::*;
 
     fn answer(content: Value, finish: &str) -> Value {
