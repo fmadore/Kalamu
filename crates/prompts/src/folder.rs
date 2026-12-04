@@ -38,6 +38,7 @@ impl<T: Saved> Folder<T> {
             if let Ok(item) = fs::read_to_string(&path)
                 .map_err(io)
                 .and_then(|s| serde_json::from_str::<T>(&s).map_err(io))
+                && crate::plain_id(item.id())
             {
                 saved.insert(item.id().to_string(), item);
             }
@@ -98,7 +99,7 @@ impl<T: Saved> Folder<T> {
     }
 
     pub(crate) fn delete(&mut self, id: &str) -> Result<(), PromptError> {
-        if self.saved.remove(id).is_none() {
+        if !crate::plain_id(id) || self.saved.remove(id).is_none() {
             return Err(PromptError::NotFound(id.to_string()));
         }
         if let Some(dir) = &self.dir {

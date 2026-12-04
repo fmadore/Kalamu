@@ -62,6 +62,27 @@ fn a_retired_default_gives_the_one_that_replaced_it() -> Result<(), PromptError>
     Ok(())
 }
 
+/// A preset file edited by hand to give an id that is a path is not loaded, and deleting that
+/// id removes nothing outside the folder.
+#[test]
+fn a_preset_whose_id_is_a_path_is_skipped_and_never_deleted() -> Result<(), PromptError> {
+    let root = tempfile::tempdir().map_err(io)?;
+    let dir = root.path().join("presets");
+    fs::create_dir_all(&dir).map_err(io)?;
+    let outside = root.path().join("settings.json");
+    fs::write(&outside, "{}").map_err(io)?;
+    let mut planted = PromptLibrary::in_memory().get("text_extraction.handwritten")?;
+    planted.id = "../settings".into();
+    planted.builtin = false;
+    write_atomic(&dir.join("planted.json"), &planted)?;
+
+    let mut library = PromptLibrary::open(&dir)?;
+    assert!(library.get("../settings").is_err());
+    assert!(library.delete("../settings").is_err());
+    assert!(outside.is_file());
+    Ok(())
+}
+
 #[test]
 fn an_edited_retired_default_stays_the_researchers_own() -> Result<(), PromptError> {
     let dir = tempfile::tempdir().map_err(io)?;

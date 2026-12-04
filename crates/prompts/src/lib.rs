@@ -172,6 +172,7 @@ impl PromptLibrary {
             if let Ok(mut preset) = fs::read_to_string(&path)
                 .map_err(io)
                 .and_then(|s| serde_json::from_str::<Preset>(&s).map_err(io))
+                && plain_id(&preset.id)
             {
                 // An edited default the app no longer ships stays, as the researcher's own.
                 if is_retired_id(&preset.id) {
@@ -322,7 +323,7 @@ impl PromptLibrary {
 
     /// Deletes a user preset, or resets an edited default to its shipped text.
     pub fn delete(&mut self, id: &str) -> Result<(), PromptError> {
-        if self.saved.remove(id).is_none() && !is_builtin_id(id) {
+        if !plain_id(id) || (self.saved.remove(id).is_none() && !is_builtin_id(id)) {
             return Err(PromptError::NotFound(id.to_string()));
         }
         if let Some(dir) = &self.dir {
@@ -433,6 +434,17 @@ fn shipped_density(id: &str) -> bool {
 
 fn is_builtin_id(id: &str) -> bool {
     id == DICTIONARY_MERGES || defaults::DEFAULTS.iter().any(|d| d.id == id)
+}
+
+/// An id that names a file in its own folder and nothing else: letters, digits, `-`, `_` and
+/// `.`, not starting with a dot. An id read from a file edited by hand (`../settings`) is
+/// skipped, so deleting it can never remove a file elsewhere.
+pub(crate) fn plain_id(id: &str) -> bool {
+    !id.is_empty()
+        && !id.starts_with('.')
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
 fn is_retired_id(id: &str) -> bool {
