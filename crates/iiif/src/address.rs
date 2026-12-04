@@ -102,8 +102,8 @@ pub fn public_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => public_v4(v4),
         IpAddr::V6(v6) => {
-            if let Some(v4) = v6.to_ipv4_mapped() {
-                return public_v4(v4);
+            if let Some(v4) = v6.to_ipv4_mapped().or_else(|| carried_v4(v6)) {
+                return public_v4(v4) && public_v6(v6);
             }
             public_v6(v6)
         }
@@ -130,8 +130,24 @@ fn public_v4(ip: Ipv4Addr) -> bool {
         || a >= 240)
 }
 
+/// The IPv4 address an IPv6 address of a translation range leads to, which decides where it
+/// goes: NAT64's well-known prefix, `64:ff9b::/96` (the last 32 bits), and 6to4, `2002::/16`
+/// (the 32 bits after the prefix). `64:ff9b::c0a8:101` is 192.168.1.1 through a NAT64 gateway.
+fn carried_v4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
+    let s = ip.segments();
+    let o = ip.octets();
+    if s[..6] == [0x64, 0xff9b, 0, 0, 0, 0] {
+        return Some(Ipv4Addr::new(o[12], o[13], o[14], o[15]));
+    }
+    if s[0] == 0x2002 {
+        return Some(Ipv4Addr::new(o[2], o[3], o[4], o[5]));
+    }
+    None
+}
+
 fn public_v6(ip: Ipv6Addr) -> bool {
     let first = ip.segments()[0];
+    let second = ip.segments()[1];
     !(ip.is_unspecified()
         || ip.is_loopback()
         || ip.is_multicast()
@@ -143,7 +159,11 @@ fn public_v6(ip: Ipv6Addr) -> bool {
         // Documentation, 2001:db8::/32.
         || (first == 0x2001 && ip.segments()[1] == 0x0db8)
         // IPv4-compatible addresses (::a.b.c.d), deprecated and never public.
-        || ip.segments()[..6].iter().all(|s| *s == 0))
+        || ip.segments()[..6].iter().all(|s| *s == 0)
+        // Teredo, 2001::/32: the address it leads to is hidden in the bits, so never.
+        || (first == 0x2001 && second == 0)
+        // NAT64 for a local network's own use, 64:ff9b:1::/48.
+        || (first == 0x64 && second == 0xff9b && ip.segments()[2] == 1))
 }
 
 #[cfg(test)]
@@ -233,7 +253,13 @@ mod tests {
 
     #[test]
     fn only_public_addresses_pass_the_resolver() {
-        for public in ["93.184.215.14", "2606:2800:21f:cb07:6820:80da:af6b:8b2c"] {
+        for public in [
+            "93.184.215.14",
+            "2606:2800:21f:cb07:6820:80da:af6b:8b2c",
+            // Through NAT64 or 6to4 to a public address.
+            "64:ff9b::5db8:d70e",
+            "2002:5db8:d70e::1",
+        ] {
             assert!(
                 public_ip(public.parse().unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED))),
                 "{public}"
@@ -252,6 +278,13 @@ mod tests {
             "::ffff:10.0.0.1",
             "::",
             "224.0.0.1",
+            // Translation ranges leading to this computer or the local network.
+            "64:ff9b::c0a8:101",
+            "64:ff9b::7f00:1",
+            "2002:c0a8:101::1",
+            "2002:a9fe:a9fe::",
+            "2001:0:4136:e378:8000:63bf:3fff:fdd2",
+            "64:ff9b:1::a00:1",
         ] {
             assert!(
                 !public_ip(local.parse().unwrap_or(IpAddr::V4(Ipv4Addr::LOCALHOST))),
