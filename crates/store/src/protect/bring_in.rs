@@ -63,6 +63,17 @@ impl Protection {
             remove();
             return Err(e);
         }
+        // A database last closed without its log folded in (a crash, a copy of a live folder)
+        // keeps its latest changes in the log beside it: it comes too, and is folded into the
+        // copy here, never into the file picked, which is only read.
+        let log = sidecar(from, "-wal");
+        if std::fs::metadata(&log).is_ok_and(|m| m.len() > 0) {
+            if let Err(e) = std::fs::copy(&log, sidecar(&partial, "-wal")).map_err(io) {
+                remove();
+                return Err(e);
+            }
+            fold_log(&partial);
+        }
         let refusal = examine(&partial);
         // Whatever SQLite left beside it while reading goes.
         for suffix in ["-wal", "-shm", "-journal"] {
@@ -81,6 +92,15 @@ impl Protection {
             copies::read(&path).ok_or(StoreError::NotFound)?,
         ))
     }
+}
+
+/// Folds the log copied beside the database at `path` into it. What cannot be folded (a log of
+/// another database, a file that is not one) is left for [`examine`] to judge.
+fn fold_log(path: &Path) {
+    let _ = Connection::open(path).and_then(|conn| {
+        conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()))?;
+        conn.pragma_update(None, "journal_mode", "DELETE")
+    });
 }
 
 /// Why the database at `path` cannot stand in for the job database, read on a read-only
