@@ -31,7 +31,7 @@ pub fn duplicate_preset(state: State<'_, AppState>, id: String, name: String) ->
 #[tauri::command]
 pub fn export_presets(state: State<'_, AppState>, ids: Vec<String>, path: String) -> CmdResult<()> {
     let json = state.engine.with_prompts(|p| p.export(&ids))?;
-    std::fs::write(&path, json).map_err(|e| AppError::new(id::FILE, e))
+    super::write_text(path.into(), json)
 }
 
 #[tauri::command]

@@ -292,9 +292,10 @@ async fn off_thread<T: Send + 'static>(
         .map_err(|e| AppError::new(crate::errors::id::INTERNAL, e))?
 }
 
-/// Writes an exported file (a record, a dictionary) where the researcher chose.
+/// Writes an exported file (a record, a dictionary) where the researcher chose, whole through
+/// a temporary file beside it ([`write_whole`]): a failure leaves what stood there.
 fn write_text(path: PathBuf, text: String) -> Result<(), AppError> {
-    std::fs::write(path, text).map_err(crate::errors::file_error)
+    write_whole(&path, text.as_bytes())
 }
 
 /// The file of a table export the save dialog asked about, the one whose name the researcher
