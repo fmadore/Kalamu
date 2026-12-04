@@ -21,6 +21,13 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
   library's IIIF address and a diagnostics file. Its Mac share is
   [#329](https://github.com/fmadore/Kalamu/issues/329); Zenodo minted its DOI
   ([#328](https://github.com/fmadore/Kalamu/pull/328)), which reaches the app in the next release.
+- **Since 1.12.0**, two audits of `main` were checked and what held fixed for the next release
+  ([decision](decisions/2026-12-04-reliability-before-release.md)): a server's key sent only
+  to the address it was saved for; each file a Mistral batch uploads recorded as it arrives; the
+  second place's earlier copy removed until it is gone; one paid call per project answer and
+  the month's ceiling between its attempts; a moved data folder's stored paths pointed at the
+  new folder; IPv6 addresses carrying a local IPv4 one refused for a library's pages; the
+  fixtures of 1.11.0 and 1.12.0; `npm audit` in CI. Tested on Windows; none yet on a Mac.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
@@ -632,7 +639,7 @@ workflows) keeps its own order after them.
      update and one each day, the last three kept, in `backups` in the data folder; the whole
      file checked after launch; a file that cannot be read set aside, never deleted, and the
      newest copy offered in its place, at launch and from *Settings › General › Safety
-     copies*; databases of 1.0.0 to 1.10.0 migrated in CI, each release that changes the
+     copies*; databases of 1.0.0 to 1.12.0 migrated in CI, each release that changes the
      schema or a stored record adding one (`crates/store/fixtures/make.sh <tag>`); one
      unreadable job costing one job; a frozen text cut short written again from the store.
      To try in the packaged app: the question asked before the window opens, and the restart

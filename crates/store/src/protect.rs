@@ -489,9 +489,6 @@ pub(crate) fn damage_of(e: &rusqlite::Error) -> Option<String> {
     }
 }
 
-/// A connection of its own to an existing database, which it never creates. Not read-only: a
-/// read-only connection cannot open a database in WAL mode whose shared memory file is
-/// missing. Nothing here writes to it.
 /// Writes a whole copy of the SQLite database at `from` to `to` (which must not exist), as the
 /// copies are made: `VACUUM INTO` on a connection of its own, so what the write-ahead log holds
 /// is in it and a write by another connection is never caught half-way; then flushed to the
@@ -515,6 +512,9 @@ pub fn check_database(path: &Path) -> Result<(), StoreError> {
     quick_check(&conn).map_err(StoreError::Corrupt)
 }
 
+/// A connection of its own to an existing database, which it never creates. Not read-only: a
+/// read-only connection cannot open a database in WAL mode whose shared memory file is
+/// missing. Nothing here writes to it.
 fn connect(path: &Path) -> rusqlite::Result<Connection> {
     let conn = Connection::open_with_flags(
         path,

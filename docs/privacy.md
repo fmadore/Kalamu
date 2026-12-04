@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 2 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 4 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -109,7 +109,9 @@ a period set by its own rules (from roughly a day to several weeks), and Kalamu 
 results when you next open the app. At OpenAI and Mistral, batches also create files in your
 account storage (requests, answers, and errors); for a transcription in Mistral's cheaper
 mode, each audio segment is also uploaded there as a file of its own, which the batch's
-requests name. Once the answers are saved on your computer, or
+requests name. Each file is recorded on your computer as soon as it is uploaded, so one left
+by a batch that was refused, or by an upload that a crash cut short, is deleted too. Once the
+answers are saved on your computer, or
 the batch is cancelled or fails, Kalamu deletes only the files belonging to that batch (for a Mistral
 transcription, its audio segments too, named from the batch's own request file); it never
 lists or modifies anything else in your account. If the provider cannot be reached, Kalamu
@@ -471,7 +473,10 @@ in `%LOCALAPPDATA%`, `Kalamu location.json` in `~/Library/Application Support`) 
 folder's path and the old one's, so the app finds it at each start; while a copy waits for the
 restart, the old folder holds `move-at-next-launch.json`, with the path, size, time and SHA-256
 fingerprint of each file copied, and after a move that could not be finished,
-`move-failed.json` says why. An empty `kalamu.lock` in the data folder tells a second start
+`move-failed.json` says why. At the restart, the paths the job database keeps of files inside
+the old folder (originals written when a project file was opened, texts kept for a workflow's
+next step, a library's pages) are pointed at the same files in the new one; the models'
+answers, the corrections and paths outside the data folder are left as they are. An empty `kalamu.lock` in the data folder tells a second start
 of the app that one is already running. Kalamu refuses a folder that a cloud service syncs as far as it can
 tell, and the Mac App Store app does not move its data folder.
 
@@ -488,7 +493,9 @@ or Proton Drive keeps in sync, or a USB drive), says what a copy holds and, when
 path names one, which service syncs it, and asks before anything is written. From then on, the
 newest daily copy of the job database is also written into a folder named
 `Kalamu safety copies` inside the chosen folder, each day the app is opened, and the copy it put
-there before is removed; one copy is kept there. A copy holds everything the job database holds:
+there before is removed; one copy is kept there. A copy before that cannot be removed yet (a
+file a sync service holds open) is tried again each time, and Settings says that the copy
+failed until it is gone. A copy holds everything the job database holds:
 the text of the sources, transcripts, corrections, projects, the dictionary and the record of
 spending. **The app sends nothing to any service itself**: it writes a file into a folder, and a
 service that syncs that folder sends it to its own servers under the user's account and that
@@ -500,7 +507,8 @@ Store app the folder is also kept as a bookmark in `grants.json`. Turning it off
 folder; the copy already there stays until the user deletes it.
 
 *Open a copy from another folder…* copies a file the user picks into `backups`
-(`jobs-brought-in-…`), checks it, and offers to open it in place of the job database; a file
+(`jobs-brought-in-…`), with the log beside it (`-wal`) when the database it came from was
+still open, folded into the copy, checks it, and offers to open it in place of the job database; a file
 that is not a copy of the job database, or cannot be read whole, is removed from `backups` and
 nothing else changes. The newest such copy is kept; the file picked stays where it was.
 
@@ -511,7 +519,10 @@ No key is needed for offline transcription, text extraction or analysis. Provide
 core. A key is sent only to the provider that issued
 it, to authenticate requests. A key for a server of your own, given only when the server asks
 for one, is kept the same way under that server's entry and sent only to the address you gave
-for it; removing the server removes its key. It is never written to the job database, the logs or
+for it: changing the server's address forgets the key, and Kalamu asks for it again rather than
+send it to the new address, and *Find* sends a saved key only to the address it was saved for.
+Before connecting, Settings says when a key would travel unencrypted (`http` to an address
+elsewhere on a network). Removing the server removes its key. It is never written to the job database, the logs or
 `provenance.json`, and the developer does not receive, copy or store it.
 
 ## Other connections
@@ -642,6 +653,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **4 December 2026 (before the release)**: a server's key is sent only to the address it was saved for, forgotten when the address changes, and Settings says before connecting when it would travel unencrypted; each file a Mistral batch uploads is recorded as it is uploaded, so one left by a refused batch or a crash is deleted too; an earlier copy at the second place that could not be removed is tried again; a copy brought in from another folder takes the log of a database left open; moving the data folder points the paths the job database keeps at the new folder.
 - **2 December 2026 (Mistral's Voxtral)**: adds the names and words to spell sent to Mistral with each audio segment when transcribing with Voxtral, audio segments uploaded to the Mistral account's storage for a transcription in cheaper mode and deleted with the batch's other files, and the cache key (a hash) sent with analyses to Mistral.
 - **2 December 2026 (OpenAI)**: adds the names and words to spell sent to OpenAI as keywords with a recording transcribed by GPT Transcribe, and the expiry Kalamu sets on OpenAI batch files (requests after seven days, answers and errors after 30), should they not be deleted.
 - **2 December 2026 (Gemini's logs and batches)**: every Gemini text, page and transcription request, one by one or in a batch, now asks Google not to log it in the user's Google Cloud project (`store: false`), where logging is on by default for projects created from 26 October 2026 and kept up to 55 days; says that Google does not log embedding calls; and a Gemini batch, inline or not, is now deleted at Google once its answers are saved or it ends otherwise, after its files.

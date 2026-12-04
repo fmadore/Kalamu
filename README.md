@@ -14,10 +14,10 @@ between models are highlighted, and your corrections never overwrite the AI outp
 Free, with every feature included. If Kalamu is useful to your work, you can
 [support its development](#support-development).
 
-**Status: version 1.10.1** is available for Windows and macOS on the
-[releases page](https://github.com/fmadore/Kalamu/releases) ([release notes](docs/release-1.10.1.md)).
-The Microsoft Store carries 1.10.0 while 1.10.1 follows; the Mac App Store build is in Apple's
-review ([progress](docs/mac-app-store.md)). Text extraction, transcription, analysis, and
+**Status: version 1.12.0** is available for Windows and macOS on the
+[releases page](https://github.com/fmadore/Kalamu/releases) ([release notes](docs/release-1.12.0.md)).
+The Microsoft Store carries 1.10.0 while the later versions follow; the Mac App Store build is
+in Apple's review ([progress](docs/mac-app-store.md)). Text extraction, transcription, analysis, and
 translation have been tested live against the Gemini, OpenAI, Claude, and Mistral APIs. Offline
 Whisper and the cheaper batch mode have had fewer live runs, so try a small job first. See the
 [roadmap](docs/roadmap.md) and [Install](#install).
