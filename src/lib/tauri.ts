@@ -219,8 +219,8 @@ export const api = {
 	listServers: () => invoke<OwnServer[]>('list_servers'),
 	/** Asks the server at `address` what it is and what models it has, with the key typed, or
 	 *  the one saved for the server `id` when it is being changed. */
-	findServer: (address: string, key: string | null, id: string | null) =>
-		invoke<FoundServer>('find_server', { address, key, id }),
+	findServer: (address: string, key: string | null, id: string | null, asksKey: boolean) =>
+		invoke<FoundServer>('find_server', { address, key, id, asksKey }),
 	/** Tries a model on a server as the draft stands, saved or not; may take minutes while the
 	 *  server loads it. `trial` names it for `cancelServerTrial`. */
 	tryServerModel: (trial: string, server: TrialServer, model: TrialModel, key: string | null) =>

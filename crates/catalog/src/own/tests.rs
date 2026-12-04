@@ -67,6 +67,23 @@ fn find<'a>(catalog: &'a Catalog, provider: &str, id: &str) -> &'a ModelInfo {
 }
 
 #[test]
+fn a_saved_key_goes_only_to_the_address_it_was_saved_for() {
+    let servers = servers();
+    let university = ProviderId::new("own-1234beef");
+    // The address as saved, and as the address check writes it (the host in lower case).
+    assert!(servers.saved_key_goes_to(&university, "https://LLM.Uni.example/v1"));
+    assert!(servers.saved_key_goes_to(&university, "https://llm.uni.example/v1/"));
+    // Another address, a server without a key, a server not saved: no key.
+    assert!(!servers.saved_key_goes_to(&university, "https://elsewhere.example/v1"));
+    assert!(!servers.saved_key_goes_to(&university, "http://llm.uni.example/v1"));
+    assert!(!servers.saved_key_goes_to(&ProviderId::new("own-0000abcd"), "http://localhost:11434"));
+    assert!(!servers.saved_key_goes_to(
+        &ProviderId::new("own-99999999"),
+        "https://LLM.Uni.example/v1"
+    ));
+}
+
+#[test]
 fn the_file_is_read_with_its_defaults_and_written_back_the_same() {
     let json = r#"{"servers": [{
         "id": "own-0000abcd", "name": "My Mac", "address": "http://localhost:11434",

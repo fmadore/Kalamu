@@ -80,7 +80,7 @@
 		const trial = crypto.randomUUID();
 		again[at] = { stage: 'trying', trial };
 		try {
-			const found = await api.findServer(server.address, null, server.id);
+			const found = await api.findServer(server.address, null, server.id, server.key);
 			const now = found.models.find((x) => x.id === model.id);
 			if (!now) {
 				again[at] = { stage: 'failed', error: s.gone(model.id) };

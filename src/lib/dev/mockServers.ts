@@ -149,7 +149,8 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 	if (!name) refuse('server.no_name', { server: draft.id ?? '' });
 	if (servers.some((s) => s.id !== draft.id && s.name.toLowerCase() === name.toLowerCase()))
 		refuse('server.same_name', { name });
-	if (draft.asks_key && !key && !earlier?.key) refuse('server.key_missing', { server: name });
+	const keyStays = earlier?.key === true && earlier.address === address;
+	if (draft.asks_key && !key && !keyStays) refuse('server.key_missing', { server: name });
 	// A running job keeps its server's address, way of speaking and models, as the shell has it.
 	const inUse = earlier ? modelsInUse(earlier.id) : [];
 	if (
@@ -202,12 +203,17 @@ export function serverCommand(cmd: string, a: Record<string, unknown>): unknown 
 	switch (cmd) {
 		case 'list_servers':
 			return structuredClone(servers);
-		case 'find_server':
-			return found(
-				checked(String(a.address ?? '')),
-				(a.key as string | null) ?? null,
-				(a.id as string | null) ?? null
-			);
+		case 'find_server': {
+			const address = checked(String(a.address ?? ''));
+			const id = (a.id as string | null) ?? null;
+			// As the shell: no key unless the server asks for one; the saved key only at the
+			// address it was saved for.
+			const saved = servers.find((s) => s.id === id);
+			const key = a.asksKey
+				? ((a.key as string | null) ?? (saved?.key && saved.address === address ? 'saved' : null))
+				: null;
+			return found(address, key, id);
+		}
 		case 'try_server_model':
 			return tryModel(String(a.trial), a.server as TrialServer, a.model as TrialModel);
 		case 'cancel_server_trial':

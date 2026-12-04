@@ -48,6 +48,35 @@ export function unencrypted(found: Pick<FoundServer, 'address' | 'this_computer'
 	return !found.this_computer && /^http:\/\//i.test(found.address);
 }
 
+/**
+ * An address typed, before Kalamu has asked it anything, that would send the files and a key
+ * unencrypted: `http://` to a host other than this computer (`localhost`, `127.x.x.x`, `::1`).
+ * Shown before connecting, since connecting already sends the key; the shell's answer
+ * ({@link unencrypted}) says it once the server is found.
+ */
+export function typedUnencrypted(address: string): boolean {
+	const typed = address.trim();
+	if (!/^http:\/\//i.test(typed)) return false;
+	const authority = typed.slice('http://'.length).split(/[/?#\\]/)[0] ?? '';
+	const hostPort = authority.split('@').pop() ?? '';
+	const host = (hostPort.startsWith('[') ? hostPort.slice(1).split(']')[0] : hostPort.split(':')[0])
+		.toLowerCase()
+		.replace(/\.$/, '');
+	if (host === '') return false;
+	return !(
+		host === 'localhost' ||
+		/^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
+		host === '::1' ||
+		host === '::ffff:127.0.0.1'
+	);
+}
+
+/** Whether two addresses typed are the same, as the shell compares them for a saved key. */
+export function sameAddress(a: string, b: string): boolean {
+	const plain = (x: string) => x.trim().replace(/\/+$/, '').toLowerCase();
+	return plain(a) === plain(b);
+}
+
 /** The host a model runs at when not on the server (`https://ollama.com:443` → `ollama.com`). */
 export function hostOf(address: string): string {
 	try {

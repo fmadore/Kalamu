@@ -14,8 +14,10 @@ import {
 	keptModel,
 	offeredFor,
 	priceOf,
+	sameAddress,
 	serverDraft,
 	serverSummary,
+	typedUnencrypted,
 	unencrypted
 } from './servers.js';
 
@@ -102,6 +104,24 @@ describe('where a provider’s files go', () => {
 		expect(unencrypted(found)).toBe(true);
 		expect(unencrypted({ ...found, address: 'https://uni.example/v1' })).toBe(false);
 		expect(unencrypted({ address: 'http://localhost:11434', this_computer: true })).toBe(false);
+	});
+
+	it('warns of plain http as the address is typed, before anything is sent', () => {
+		expect(typedUnencrypted('http://192.168.1.20:11434')).toBe(true);
+		expect(typedUnencrypted(' HTTP://Uni.example/v1 ')).toBe(true);
+		expect(typedUnencrypted('http://user@llm.example:8080/v1')).toBe(true);
+		expect(typedUnencrypted('https://uni.example/v1')).toBe(false);
+		expect(typedUnencrypted('http://localhost:11434')).toBe(false);
+		expect(typedUnencrypted('http://LOCALHOST.:11434')).toBe(false);
+		expect(typedUnencrypted('http://127.0.0.1:8080')).toBe(false);
+		expect(typedUnencrypted('http://[::1]:8080')).toBe(false);
+		expect(typedUnencrypted('http://')).toBe(false);
+		expect(typedUnencrypted('')).toBe(false);
+	});
+
+	it('takes an address for the same one as the shell does for a saved key', () => {
+		expect(sameAddress('https://LLM.uni.example/v1/', 'https://llm.uni.example/v1')).toBe(true);
+		expect(sameAddress('https://llm.uni.example/v1', 'https://elsewhere.example/v1')).toBe(false);
 	});
 });
 
