@@ -60,7 +60,8 @@ pub enum Sending {
     /// The folder chosen is not there (a disk unplugged, a service signed out), as the system
     /// says it.
     Unreachable(String),
-    /// Writing it failed, and why; nothing was left half written.
+    /// Writing it failed, and why; nothing was left half written. Also a copy put there
+    /// before that could still not be removed: it is tried again at the next send.
     Failed(String),
 }
 
@@ -72,6 +73,11 @@ struct Record {
     /// The copy being written, so what a copy cut short left is removed at the next send.
     #[serde(default)]
     writing: Option<String>,
+    /// Copies put there before that could not be removed yet (a file held open by a sync
+    /// client, a folder made read-only): tried again at every send, before it says the copy is
+    /// there, so one copy is kept there, never an older one forgotten beside it.
+    #[serde(default)]
+    leftover: Vec<String>,
 }
 
 /// The folder the copy goes to in the folder chosen: [`SECOND_FOLDER`] inside it, or the folder
@@ -152,11 +158,14 @@ impl Protection {
         else {
             return Sending::NoCopy;
         };
+        let folder = copies_folder(&record.folder);
         // Told by the record, never by the file, which may be online only.
         if record.sent.as_ref().is_some_and(|s| s.name == copy.name) {
-            return Sending::AlreadyThere;
+            return match self.remove_leftover(&folder, record) {
+                Ok(()) => Sending::AlreadyThere,
+                Err(e) => Sending::Failed(e),
+            };
         }
-        let folder = copies_folder(&record.folder);
         if let Err(e) = std::fs::create_dir_all(&folder) {
             return Sending::Unreachable(e.to_string());
         }
@@ -187,13 +196,15 @@ impl Protection {
             let _ = self.write_record(record);
             return Sending::Failed(e.to_string());
         }
-        // The new copy is whole there: only now does the one before go.
+        // The new copy is whole there: only now does the one before go. It is recorded as
+        // left over first, so a removal that fails is tried again rather than forgotten.
         if let Some(before) = record
             .sent
             .take()
             .filter(|s| s.name != copy.name && ours(&s.name))
+            && !record.leftover.contains(&before.name)
         {
-            let _ = std::fs::remove_file(folder.join(&before.name));
+            record.leftover.push(before.name);
         }
         let sent = Sent {
             name: copy.name,
@@ -206,7 +217,40 @@ impl Protection {
         if let Err(e) = self.write_record(record) {
             return Sending::Failed(e.to_string());
         }
-        Sending::Sent(sent)
+        match self.remove_leftover(&folder, record) {
+            Ok(()) => Sending::Sent(sent),
+            Err(e) => Sending::Failed(e),
+        }
+    }
+
+    /// Removes the copies put there before that are still recorded as left over, and writes
+    /// the record of those that remain; why one could not be removed, when one could not. A
+    /// copy already gone counts as removed.
+    fn remove_leftover(&self, folder: &Path, record: &mut Record) -> Result<(), String> {
+        if record.leftover.is_empty() {
+            return Ok(());
+        }
+        let mut failed = None;
+        record.leftover.retain(|name| {
+            if !ours(name) || record.sent.as_ref().is_some_and(|s| &s.name == name) {
+                return false;
+            }
+            match std::fs::remove_file(folder.join(name)) {
+                Ok(()) => false,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+                Err(e) => {
+                    failed.get_or_insert_with(|| format!("{name}: {e}"));
+                    true
+                }
+            }
+        });
+        let written = self.write_record(record).map_err(|e| e.to_string());
+        match failed {
+            Some(why) => Err(format!(
+                "an earlier copy could not be removed from the second place ({why})"
+            )),
+            None => written,
+        }
     }
 
     fn hold_sending(&self) -> std::sync::MutexGuard<'_, ()> {

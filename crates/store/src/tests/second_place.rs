@@ -131,6 +131,50 @@ fn the_newest_daily_copy_goes_there_and_one_is_kept() -> Result<(), StoreError> 
     Ok(())
 }
 
+/// The copy before cannot be removed (held by a sync client): the new one is there, the send
+/// says the old one is left, and every later send tries again until it is gone, so one copy is
+/// kept there rather than an older one forgotten beside it.
+#[test]
+fn a_copy_before_that_cannot_be_removed_is_tried_again() -> Result<(), StoreError> {
+    let place = Place::new();
+    let protection = place.roomy();
+    protection.set_second_place(&place.chosen)?;
+    place.copied("Letters", day(0))?;
+    let Some(Sending::Sent(first)) = protection.send_at(day(0)) else {
+        panic!("not sent");
+    };
+    // A folder under the copy's name: removing it as a file fails on every system.
+    let held = place.there().join(&first.name);
+    std::fs::remove_file(&held).map_err(io_err)?;
+    std::fs::create_dir(&held).map_err(io_err)?;
+    std::fs::write(held.join("open"), "held").map_err(io_err)?;
+
+    place.copied("Maps", day(1))?;
+    let sent = protection.send_at(day(1));
+    assert!(
+        matches!(&sent, Some(Sending::Failed(why)) if why.contains(&first.name)),
+        "{sent:?}"
+    );
+    let second = protection
+        .second_place()
+        .and_then(|p| p.sent)
+        .unwrap_or_else(|| panic!("the new copy is recorded"));
+    assert_ne!(second.name, first.name);
+    assert!(place.there().join(&second.name).is_file());
+    // Already there, yet the one before is still to remove: not done.
+    assert!(matches!(
+        protection.send_at(day(1)),
+        Some(Sending::Failed(_))
+    ));
+
+    // Let go of: the next send removes it.
+    std::fs::remove_dir_all(&held).map_err(io_err)?;
+    std::fs::write(&held, "old copy").map_err(io_err)?;
+    assert_eq!(protection.send_at(day(1)), Some(Sending::AlreadyThere));
+    assert_eq!(files(&place.there()), std::slice::from_ref(&second.name));
+    Ok(())
+}
+
 /// Two computers sending to the same synced folder: each removes only the file it put there.
 #[test]
 fn another_computers_copy_there_is_left_alone() -> Result<(), StoreError> {
