@@ -567,7 +567,8 @@ Besides the provider the user chooses, the app connects to:
   which volume and pages are read; the requests name the app (`Kalamu/<version>`) and nothing
   else. The app asks only `https` addresses on the internet (an `http://` address is asked in
   `https` instead), never an address on the computer or the local network, whatever the
-  manifest names, and at most three requests at a time. This is allowed in a project kept on
+  manifest names (through a proxy too: a library's name is looked up on the computer before
+  it is asked, and refused when it leads there), and at most three requests at a time. This is allowed in a project kept on
   this computer, since it sends none of the project's documents. The images are sent to no one
   but kept as described below, and the image fetched, not its address, is what a model is
   later sent when the user starts a job on it.
@@ -653,7 +654,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
-- **4 December 2026 (before the release)**: a server's key is sent only to the address it was saved for, forgotten when the address changes, and Settings says before connecting when it would travel unencrypted; each file a Mistral batch uploads is recorded as it is uploaded, so one left by a refused batch or a crash is deleted too; an earlier copy at the second place that could not be removed is tried again; a copy brought in from another folder takes the log of a database left open; moving the data folder points the paths the job database keeps at the new folder.
+- **4 December 2026 (before the release)**: a server's key is sent only to the address it was saved for, forgotten when the address changes, and Settings says before connecting when it would travel unencrypted; each file a Mistral batch uploads is recorded as it is uploaded, so one left by a refused batch or a crash is deleted too; an earlier copy at the second place that could not be removed is tried again; through a proxy, a library's name is looked up on the computer first and refused when it leads to the computer or the local network; a copy brought in from another folder takes the log of a database left open; moving the data folder points the paths the job database keeps at the new folder.
 - **2 December 2026 (Mistral's Voxtral)**: adds the names and words to spell sent to Mistral with each audio segment when transcribing with Voxtral, audio segments uploaded to the Mistral account's storage for a transcription in cheaper mode and deleted with the batch's other files, and the cache key (a hash) sent with analyses to Mistral.
 - **2 December 2026 (OpenAI)**: adds the names and words to spell sent to OpenAI as keywords with a recording transcribed by GPT Transcribe, and the expiry Kalamu sets on OpenAI batch files (requests after seven days, answers and errors after 30), should they not be deleted.
 - **2 December 2026 (Gemini's logs and batches)**: every Gemini text, page and transcription request, one by one or in a batch, now asks Google not to log it in the user's Google Cloud project (`store: false`), where logging is on by default for projects created from 26 October 2026 and kept up to 55 days; says that Google does not log embedding calls; and a Gemini batch, inline or not, is now deleted at Google once its answers are saved or it ends otherwise, after its files.

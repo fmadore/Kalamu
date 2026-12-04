@@ -132,6 +132,18 @@ async fn the_apps_client_refuses_what_the_address_rule_refuses_before_any_reques
     }
 }
 
+#[tokio::test]
+async fn a_name_that_leads_here_is_refused_before_a_proxy_could_ask_it() {
+    // `localhost` is looked up on every system, to this computer.
+    let here = Url::parse("https://localhost/m.json").unwrap();
+    assert!(leads_here(&here).await);
+    // A name that cannot be looked up is left to the proxy; an address is judged as written.
+    let unknown = Url::parse("https://nothing.invalid/m.json").unwrap();
+    assert!(!leads_here(&unknown).await);
+    let literal = Url::parse("https://93.184.215.14/m.json").unwrap();
+    assert!(!leads_here(&literal).await);
+}
+
 #[test]
 fn retry_after_reads_seconds_and_dates() {
     assert_eq!(retry_after("120"), Some(120));

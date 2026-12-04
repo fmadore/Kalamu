@@ -26,7 +26,8 @@ are. What held, in order of what it could cost a researcher:
    for a workflow's next step, a library's pages); after a move they still pointed at the old
    folder, which broke once the researcher deleted it.
 6. **IPv6 addresses that carry an IPv4 one** (NAT64, 6to4, Teredo) could lead the fetch of a
-   library's pages to the local network.
+   library's pages to the local network, and so could any name asked through a proxy, which
+   resolves it in Kalamu's place.
 7. Smaller ones: a page range past a source's end listed every missing page; the model list
    still named 1.11.0; no database fixtures for 1.11.0 and 1.12.0; a copy brought in from a
    database left open lost what its `-wal` held; a frozen text in a project file was kept
@@ -58,8 +59,12 @@ are. What held, in order of what it could cost a researcher:
   models' answers and the researcher's corrections are never touched, nor a path outside the
   data folder.
 - **IIIF** reads the IPv4 address that NAT64 and 6to4 carry and judges it, and refuses Teredo and
-  the local NAT64 prefix outright. Whether a fetch through a system proxy should be refused too
-  is left open.
+  the local NAT64 prefix outright. Through a proxy, which resolves the name itself so
+  `PublicOnly` never runs, every name is first looked up on this computer and refused when any
+  of its addresses is not public, as an intranet's names are; a name this computer cannot look
+  up within five seconds is left to the proxy, so a network reached only through one still
+  works. A proxy that resolves a name differently from this computer is not caught: ignoring
+  the system's proxy would be, but would stop every library on such networks.
 - The smaller ones are fixed where they are: one unknown entry for a range past the end;
   catalogue revision 6 naming 1.12.0; fixtures added; the `-wal` folded in (`fold_log`); a frozen
   text checked by its SHA-256 before it is kept; whole writes (`write_whole`, a `.pending` file

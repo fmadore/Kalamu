@@ -26,8 +26,9 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
   to the address it was saved for; each file a Mistral batch uploads recorded as it arrives; the
   second place's earlier copy removed until it is gone; one paid call per project answer and
   the month's ceiling between its attempts; a moved data folder's stored paths pointed at the
-  new folder; IPv6 addresses carrying a local IPv4 one refused for a library's pages; the
-  fixtures of 1.11.0 and 1.12.0; `npm audit` in CI. Tested on Windows; none yet on a Mac.
+  new folder; IPv6 addresses carrying a local IPv4 one, and names leading there through a
+  proxy, refused for a library's pages; the fixtures of 1.11.0 and 1.12.0; `npm audit` in CI.
+  Tested on Windows; none yet on a Mac.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
