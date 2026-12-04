@@ -284,6 +284,18 @@ impl Engine {
                 tally.failed = true;
             }
         };
+        // The combining call and the second step are paid like the pages: at the job's ceiling,
+        // past its estimate or at the month's ceiling, the job pauses before them, and they are
+        // made when it is resumed, as after any pause.
+        let contents =
+            job.task == Task::Contents && job.setups.iter().any(|s| !run.batched.contains(&s.id));
+        let parts = done
+            .quotable
+            .as_ref()
+            .is_some_and(|text| job.setups.iter().any(|s| text.parts(s).is_some()));
+        let stopped = stopped
+            || ((contents || parts) && self.hold_if_over(job.id, run.limits, run.spent, run.stop));
+
         // A table of contents: combine the pages of each set-up that read them all.
         if job.task == Task::Contents && !stopped {
             for setup in job.setups.iter().filter(|s| !run.batched.contains(&s.id)) {

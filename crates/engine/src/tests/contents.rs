@@ -399,6 +399,52 @@ async fn without_a_merge_model_the_pages_model_combines_them() {
     assert_eq!(t.small.calls(), 0);
 }
 
+/// The combining call is paid like the pages: a job whose pages reach its ceiling pauses before
+/// combining them, and combines them, reading no page again, once resumed without the ceiling.
+#[tokio::test]
+async fn a_job_at_its_ceiling_pauses_before_combining_its_pages() {
+    let t = two();
+    // The pages' model priced: a page reads 500 tokens at $1 and writes 50 at $10 a million.
+    let mut catalog = t.engine.catalog();
+    let mut model = catalog
+        .models
+        .iter()
+        .find(|m| m.id == "gemini-3.8-flash")
+        .cloned()
+        .unwrap_or_else(|| panic!("a priced model"));
+    model.provider = ProviderId::new("reader");
+    model.id = "big".into();
+    model.limits.max_pages = None;
+    model.pricing.batch_discount = None;
+    model.pricing.input_per_mtok = Some(1.0);
+    model.pricing.output_per_mtok = Some(10.0);
+    catalog.models.push(model);
+    t.engine.set_catalog(catalog);
+    let page = 0.001;
+
+    let job = t.job(
+        Task::Contents,
+        vec![issue(&t)],
+        "contents.periodical",
+        Some("tiny"),
+    );
+    // Reached by the third page's answer, after which only the combining call is left.
+    t.engine
+        .set_job_ceiling(job.id, Some(2.5 * page))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(t.run(job.id).await, JobStatus::Paused);
+    assert_eq!(t.reader.calls(), 3);
+    assert_eq!(t.small.calls(), 0, "not combined past the ceiling");
+
+    t.engine
+        .set_job_ceiling(job.id, None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(t.run(job.id).await, JobStatus::Completed);
+    assert_eq!(t.reader.calls(), 3, "no page read twice");
+    assert_eq!(t.small.calls(), 1);
+    assert!(t.read("issue.contents.md").contains("## Le Hajj"));
+}
+
 #[tokio::test]
 async fn a_page_that_fails_holds_the_combining_until_it_is_retried() {
     let t = two();

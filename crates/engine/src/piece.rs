@@ -293,11 +293,22 @@ impl Engine {
         opened: Arc<OpenSource>,
     ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
         let accepted = self.accepted(job, step)?;
+        let most = self.most_request_bytes(step.provider, step.model);
         let stem = crate::source_stem(&source.file_name, "page");
         let piece = state.piece.clone();
-        tokio::task::spawn_blocking(move || opened.prepare(&piece, &accepted, &stem))
+        tokio::task::spawn_blocking(move || opened.prepare_within(&piece, &accepted, &stem, most))
             .await
             .map_err(|e| EngineError::Output(e.to_string()))
+    }
+
+    /// The most one request to `model` may weigh, as the catalogue's `max_request_mb` says, in
+    /// decimal megabytes (the smaller reading, as providers state them); none when it says
+    /// nothing.
+    pub(crate) fn most_request_bytes(&self, provider: &ProviderId, model: &str) -> Option<u64> {
+        self.current_catalog()
+            .model(provider, model)
+            .and_then(|m| m.limits.max_request_mb)
+            .map(|mb| u64::from(mb) * 1_000_000)
     }
 
     /// Stores an answer under its key with what it cost, writes what it cost to the spending
@@ -413,18 +424,16 @@ impl Engine {
             let mut sent = provider.sent_settings(&request, false);
             sent.extend(check.map(|c| c.settings()).unwrap_or_default());
             let mut empty = false;
-            let answer = provider
-                .process(api_key, request)
-                .await
-                .and_then(|output| match check {
-                    Some(check) => crate::check::checked(check, output),
-                    None => {
-                        let kept =
-                            crate::check::refuse_empty(job.task, analysis, Some(input), output);
-                        empty = kept.is_err();
-                        kept
-                    }
-                });
+            let answer = provider.process(api_key, request).await.and_then(|output| {
+                // Before the caller's check too: a cited analysis's check passes an answer
+                // with no quotations at all, which is exactly the empty answer refused here.
+                let kept = crate::check::refuse_empty(job.task, analysis, Some(input), output);
+                empty = kept.is_err();
+                match check {
+                    Some(check) => kept.and_then(|output| crate::check::checked(check, output)),
+                    None => kept,
+                }
+            });
             last_empty = empty;
             if let Err(err) = &answer {
                 self.charge(state, step.provider, step.model, err, spent)?;

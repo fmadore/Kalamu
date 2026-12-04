@@ -386,8 +386,20 @@ impl OpenSource {
         accepted: &[&str],
         file_stem: &str,
     ) -> Result<PreparedInput, MediaError> {
+        self.prepare_within(piece, accepted, file_stem, None)
+    }
+
+    /// [`OpenSource::prepare`] for a model whose requests weigh at most `most_bytes`: a
+    /// recording heavier than that is converted rather than sent as it is.
+    pub fn prepare_within(
+        &self,
+        piece: &PieceRef,
+        accepted: &[&str],
+        file_stem: &str,
+        most_bytes: Option<u64>,
+    ) -> Result<PreparedInput, MediaError> {
         if let Self::Audio(audio) = self {
-            return audio.prepare(piece, accepted, file_stem);
+            return audio.prepare(piece, accepted, file_stem, most_bytes);
         }
         if let Self::YouTube(url) = self {
             return youtube_link(url, piece, accepted, file_stem);

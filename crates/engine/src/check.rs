@@ -6,7 +6,9 @@
 //! piece, asked again within `max_attempts` with the same request, and the piece fails with
 //! the reason when no answer passes. An analysis's answer that left every field empty for a long
 //! text ([`refuse_empty`]) is asked again with more thinking where the model has it
-//! ([`Engine::call`](crate::Engine)), the same request having failed the same way. An answer that passes is kept as the check gives it back,
+//! ([`Engine::call`](crate::Engine)), the same request having failed the same way; this is
+//! asked before any caller's check, so a cited analysis's empty answer is refused too. An
+//! answer that passes is kept as the check gives it back,
 //! which may be changed or completed from what the caller knows (a translation's lines given
 //! back their times). Numbered lines ([`crate::aligned::Passage`]) are the first check.
 

@@ -167,6 +167,13 @@ impl Meaning {
             if stop.is_stopped() {
                 break;
             }
+            // A preparation embeds a whole project, batch after batch, each written to the
+            // ledger as it lands: the month's ceiling stops it between batches, as it pauses a
+            // job, and what is embedded is kept for when it is run again.
+            if !ready.model.local && self.engine.month_ceiling_reached() {
+                failure = Some(MeaningError::PreparationAtCeiling);
+                break;
+            }
             let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
             match self.call(&ready, EmbedRole::Passage, &texts, &stop).await {
                 Called::Answer(answer) => {

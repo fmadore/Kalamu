@@ -52,6 +52,12 @@ pub enum MeaningError {
     /// This month's spending reached the ceiling set in Settings › Spending.
     #[error("This month's spending has reached the ceiling set in Settings › Spending")]
     MonthCeiling,
+    /// A preparation stopped between two batches by the month's ceiling: what was embedded
+    /// before is kept.
+    #[error(
+        "This month's spending reached the ceiling set in Settings › Spending: the preparation          stopped, and what it embedded is kept"
+    )]
+    PreparationAtCeiling,
 }
 
 impl MeaningError {
@@ -73,6 +79,7 @@ impl MeaningError {
             Self::SearchFirst => "meaning.search_first",
             Self::CannotAnswer(_) => "meaning.cannot_answer",
             Self::MonthCeiling => "spending.month_ceiling",
+            Self::PreparationAtCeiling => "meaning.month_ceiling",
         }
     }
 }

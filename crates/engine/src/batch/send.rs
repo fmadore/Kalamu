@@ -69,15 +69,18 @@ impl Engine {
             return Ok(BatchOutcome::default());
         }
         let accepted = self.accepted(job, setup.step())?;
+        let most = self.most_request_bytes(&setup.provider, &setup.model);
         let prepared = {
             let (opened, piece, stem) = (
                 opened.clone(),
                 state.piece.clone(),
                 source_stem(source_name, "page"),
             );
-            tokio::task::spawn_blocking(move || opened.prepare(&piece, &accepted, &stem))
-                .await
-                .map_err(|e| EngineError::Output(e.to_string()))?
+            tokio::task::spawn_blocking(move || {
+                opened.prepare_within(&piece, &accepted, &stem, most)
+            })
+            .await
+            .map_err(|e| EngineError::Output(e.to_string()))?
         };
         let input = match prepared {
             Ok(input) => input,

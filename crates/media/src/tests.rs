@@ -390,6 +390,14 @@ fn recordings_go_whole_when_the_model_takes_their_format() -> Result<(), MediaEr
         open.prepare(&pieces[0], &["audio/mpeg"], "entretien"),
         Err(MediaError::NeedsConversion(_))
     ));
+    // Within the model's request limit it goes as it is; heavier, it must be converted, which
+    // needs FFmpeg (none here), never sent to be refused.
+    let within = open.prepare_within(&pieces[0], &["audio/mp4"], "entretien", Some(8))?;
+    assert_eq!(within.file_name, "entretien.m4a");
+    assert!(matches!(
+        open.prepare_within(&pieces[0], &["audio/mp4"], "entretien", Some(7)),
+        Err(MediaError::NeedsConversion(_))
+    ));
     Ok(())
 }
 

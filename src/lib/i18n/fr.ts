@@ -4154,6 +4154,8 @@ export const fr: Messages = {
 		'meaning.search_first': 'Relancez la recherche de cette question, puis demandez une réponse.',
 		'meaning.cannot_answer':
 			'Ce modèle ne peut pas écrire de réponse à partir d’un texte. Choisissez-en un autre.',
+		'meaning.month_ceiling':
+			'Les dépenses de ce mois ont atteint le plafond fixé dans Paramètres › Dépenses : la préparation s’est donc arrêtée. Ce qu’elle a préparé est conservé : relevez le plafond, et elle reprendra là où elle s’est arrêtée quand vous préparerez de nouveau le texte.',
 		'spending.month_ceiling':
 			'Les dépenses de ce mois ont atteint le plafond fixé dans Paramètres › Dépenses. Rien n’a été envoyé.',
 		'search.too_short': 'Tapez un mot d’au moins deux lettres.',
