@@ -239,18 +239,24 @@ pub fn dictionary_undo_apart(
 /// Writes the entries as `.json` at the path chosen and every listed form with its entry as
 /// `.xlsx` and `.csv` beside it, never over a file an export did not write
 /// ([`super::write_table`]). Returns the files written under another name than the JSON's.
+/// Off the window's thread, like every table export: a large dictionary written to a synced
+/// folder would otherwise freeze the window.
 #[tauri::command]
-pub fn export_dictionary(
+pub async fn export_dictionary(
     state: State<'_, AppState>,
     project: ProjectId,
     path: String,
 ) -> CmdResult<Vec<String>> {
-    write_dictionary(
-        std::path::Path::new(&path),
-        state.dictionary.export_json(project)?,
-        &state.dictionary.forms_table(project)?,
-        &state.exports,
-    )
+    let (dictionary, ledger) = (state.dictionary.clone(), state.exports.clone());
+    super::off_thread(move || {
+        write_dictionary(
+            std::path::Path::new(&path),
+            dictionary.export_json(project)?,
+            &dictionary.forms_table(project)?,
+            &ledger,
+        )
+    })
+    .await
 }
 
 fn write_dictionary(

@@ -110,11 +110,21 @@
 
 	/** The most requests a minute that may be set for a provider, as the shell bounds it. */
 	const MOST_PER_MINUTE = 10_000;
+	/** The most pages sent at once, as `MOST_AT_ONCE` in the app's settings. */
+	const MOST_AT_ONCE = 8;
 
 	/** The requests a minute set for a provider, or `null` for none. */
 	function perMinute(id: string): number | null {
 		const n = app.settings?.requests_per_minute[id];
 		return n && n > 0 ? n : null;
+	}
+
+	/** Keeps the pages sent at once within the field's bounds, as the app saves them, and saves. */
+	async function setConcurrency() {
+		if (!app.settings) return;
+		const n = Math.floor(Number(app.settings.concurrency) || 1);
+		app.settings.concurrency = Math.min(MOST_AT_ONCE, Math.max(1, n));
+		await saveSettings();
 	}
 
 	/** Sets or clears (left empty, or 0) a provider's requests a minute, and saves. */
@@ -344,9 +354,9 @@
 					<input
 						type="number"
 						min="1"
-						max="8"
+						max={MOST_AT_ONCE}
 						bind:value={app.settings.concurrency}
-						onchange={saveSettings}
+						onchange={setConcurrency}
 					/>
 				</label>
 				<p class="muted small">{m.settings.concurrencyHint}</p>

@@ -14,10 +14,6 @@ failure: string | null,
  */
 words: string | null, 
 /**
- * What went wrong in the picture or the form, in English, from the trial.
- */
-note: string | null, 
-/**
  * The day of the trial, `YYYY-MM-DD`.
  */
 tried_at: string, };

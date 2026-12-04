@@ -16,8 +16,11 @@ fn root() -> PathBuf {
         .unwrap_or_default()
 }
 
+/// A file's text, read lossily: the walks below also meet binary files nobody commits, such as
+/// the `__pycache__` the model watch's own tests leave in `scripts/`.
 fn read(path: &Path) -> String {
-    std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+    let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 /// Every file under `dir`, recursively.

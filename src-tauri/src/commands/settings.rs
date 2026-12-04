@@ -97,6 +97,8 @@ pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResul
         .unwrap_or_else(|p| p.into_inner())
         .ai_consent
         .clone();
+    // The field's bounds are only the browser's hint: a typed 50 is saved as what runs.
+    settings.concurrency = settings.pages_at_once();
     // The results folder, just picked, is needed again at later launches.
     let folders = [
         settings.last_folder.as_deref(),

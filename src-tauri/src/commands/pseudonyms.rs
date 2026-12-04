@@ -101,20 +101,25 @@ pub fn dictionary_replacement_count(
     Ok(state.dictionary.replacement_count(project)?)
 }
 
-/// The replacement table, on request, as a workbook and its CSV beside it.
+/// The replacement table, on request, as a workbook and its CSV beside it, off the window's
+/// thread like every table export.
 #[tauri::command]
-pub fn export_replacement_table(
+pub async fn export_replacement_table(
     state: State<'_, AppState>,
     project: ProjectId,
     path: String,
 ) -> CmdResult<Vec<String>> {
-    super::write_table(
-        Path::new(&path),
-        super::Asked::Workbook,
-        &state.dictionary.replacement_table(project)?,
-        |m| kalamu_core::DictionaryError::Export(m).into(),
-        &state.exports,
-    )
+    let (dictionary, ledger) = (state.dictionary.clone(), state.exports.clone());
+    super::off_thread(move || {
+        super::write_table(
+            Path::new(&path),
+            super::Asked::Workbook,
+            &dictionary.replacement_table(project)?,
+            |m| kalamu_core::DictionaryError::Export(m).into(),
+            &ledger,
+        )
+    })
+    .await
 }
 
 /// A document's pseudonymised copy, `kept` (occurrences numbered from 0) left as written.

@@ -2199,7 +2199,6 @@ export const fr: Messages = {
 		rangeTo: 'à',
 		pieces: (n: number) => `${n} images : celle qui couvre la page est téléchargée`,
 		noImage: 'Aucune image à télécharger',
-		noThumbnail: 'Pas de vignette',
 		sizeNote:
 			'Chaque page est téléchargée à environ 3 000 pixels sur son grand côté, dans ce que la bibliothèque permet, et gardée dans le dossier de données de Kalamu. Rien n’est téléchargé avant que vous appuyiez sur le bouton.',
 		confirmMany: (n: number) =>
@@ -3836,7 +3835,6 @@ export const fr: Messages = {
 			`Retirer le serveur « ${name} » ? Ses traitements et leurs résultats restent. Un traitement en pause ou interrompu sur ce serveur ne pourra pas être terminé, et les configurations et chaînes de traitement enregistrées qui l’utilisent échoueront : un serveur ajouté de nouveau est un nouveau serveur, dont on choisit de nouveau les modèles.`,
 		removed: (name: string) => `« ${name} » retiré.`,
 		gone: (model: string) => `${model} n’est plus sur ce serveur : il n’a donc pas été essayé.`,
-		triedAgain: (model: string) => `${model} essayé de nouveau.`,
 		summaryOllama: (where: string) => `Ollama ${where}`,
 		summaryOpenAi: (where: string) => `Un serveur de type OpenAI ${where}`,
 		noPrice: 'Sans prix : aucun prix n’est indiqué pour ce modèle.'
