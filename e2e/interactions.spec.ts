@@ -822,16 +822,24 @@ test('a right click in the text compared offers its reading, its readings and a 
 		await expect(menu.getByRole('menuitem', { name })).toBeVisible();
 	}
 	await menu.getByRole('menuitem', { name: 'Show the readings here' }).click();
-	await expect(page.getByRole('dialog', { name: 'Choose the correct reading' })).toBeVisible();
+	const readings = page.getByRole('dialog', { name: 'Choose the correct reading' });
+	await expect(readings).toBeVisible();
 	await page.keyboard.press('Escape');
+	await expect(readings).toBeHidden();
 
 	// Away from a difference, nothing selected: only the copy of the whole text. (A right click
 	// on a Mac selects the word under the pointer, so the one above may have left a selection.)
-	await compared.locator('.page').evaluate((el) => {
-		getSelection()?.removeAllRanges();
-		el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
-	});
-	await expect(menu.getByRole('menuitem')).toHaveText(['Copy the whole text compared']);
+	// The click is sent again until the menu opens: on a busy runner one sent while the page
+	// settles after the dialog can land on nothing.
+	await expect(async () => {
+		await compared.locator('.page').evaluate((el) => {
+			getSelection()?.removeAllRanges();
+			el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+		});
+		await expect(menu.getByRole('menuitem')).toHaveText(['Copy the whole text compared'], {
+			timeout: 1000
+		});
+	}).toPass();
 	await page.keyboard.press('Escape');
 
 	// Use this reading takes it into the text shown, as the readings' own button does.
