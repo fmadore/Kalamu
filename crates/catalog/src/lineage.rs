@@ -100,6 +100,7 @@ mod tests {
         ("mistral", "mistral-large-4-0"),
         ("mistral", "mistral-medium-3-5"),
         ("mistral", "mistral-small-2603"),
+        ("mistral", "zai-glm-5-4"),
         ("mistral", "zai-glm-5-3"),
         ("mistral", "zai-glm-5-3-flash"),
         ("mistral", "deepseek-v4-1-flash-1017"),

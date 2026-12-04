@@ -206,6 +206,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
                     Some("analysis.entities"),
                     plain(),
                 ),
+                setup("mistral", "zai-glm-5-4", Some("analysis.entities"), plain()),
                 setup(
                     "mistral",
                     "zai-glm-5-3-flash",
@@ -316,7 +317,7 @@ pub fn roadmap(whisper: bool, offline_ocr: bool) -> Vec<Step> {
         ));
     }
     steps.extend([
-        // GLM 5.3 through a whole job: three analyses of one text in one job.
+        // GLM 5.4, which replaced GLM 5.3, through a whole job: three analyses of one text in one job.
         plan(
             "roadmap-glm-whole-job",
             Task::Analysis,
@@ -327,7 +328,7 @@ pub fn roadmap(whisper: bool, offline_ocr: bool) -> Vec<Step> {
                 "analysis.summary_research",
             ]
             .into_iter()
-            .map(|preset| labelled("mistral", "zai-glm-5-3", Some(preset), plain(), preset))
+            .map(|preset| labelled("mistral", "zai-glm-5-4", Some(preset), plain(), preset))
             .collect(),
             JobSettings::default(),
             vec![ExportFormat::Txt, ExportFormat::Csv, ExportFormat::Json],

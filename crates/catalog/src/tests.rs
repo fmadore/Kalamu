@@ -781,9 +781,10 @@ fn contents_and_corrections_take_the_analysis_models_that_read_their_input() {
     let contents = ids(Task::Contents);
     assert!(contents.contains(&"gemini-3.8-flash".to_string()));
     assert!(
-        !contents.iter().any(|m| m.starts_with("deepseek")),
+        !contents.contains(&"zai-glm-5-3".to_string()),
         "reads text only"
     );
+    assert!(contents.contains(&"deepseek-v4-1-flash-1017".to_string()));
     assert!(
         !contents.iter().any(|m| m.starts_with("mistral-ocr")),
         "no analysis"

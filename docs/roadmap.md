@@ -28,6 +28,9 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
   the month's ceiling between its attempts; a moved data folder's stored paths pointed at the
   new folder; IPv6 addresses carrying a local IPv4 one, and names leading there through a
   proxy, refused for a library's pages; the fixtures of 1.11.0 and 1.12.0; `npm audit` in CI.
+  Z.ai GLM 5.4 replaces GLM 5.3 through Mistral, and DeepSeek V4.1 Flash reads PDFs and images
+  ([#340](https://github.com/fmadore/Kalamu/issues/340),
+  [decision](decisions/2026-12-04-glm-5-4-and-deepseek-images.md)).
   Tested on Windows; none yet on a Mac.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
@@ -1303,7 +1306,8 @@ The rest, as it stood:
 
 The runs of 3 November, their costs against the estimates and what they changed are in the
 [decision](decisions/2026-11-03-live-runs.md). Still to run: offline Whisper, and a full
-Tesseract job with networking off; GLM 5.3 through a whole job (GLM 5.3 Flash ran one); GPT-6.1
+Tesseract job with networking off; GLM 5.4, which replaced GLM 5.3, through a whole job and a batch (GLM 5.3
+Flash ran one); GPT-6.1
 Terra on handwriting and older print before it is considered as OpenAI's default; GPT-6.2 Sol
 and Astra on real pages, which no run has yet read; Gemini 4 Neon against Hydrogen on
 handwriting, older print and refusals; a table of

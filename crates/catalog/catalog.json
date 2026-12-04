@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-04",
-  "revision": 6,
+  "revision": 7,
   "latest_version": "1.12.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -1588,6 +1588,53 @@
     },
     {
       "provider": "mistral",
+      "id": "zai-glm-5-4",
+      "name": "Z.ai GLM 5.4",
+      "description": "Z.ai's newest model, run by Mistral on its own servers with the same key; reads up to a million tokens at once. Reads text, PDFs and images.",
+      "summary": "Z.ai's newest model, run by Mistral; reads text, PDFs and images.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 1.4,
+        "output_per_mtok": 4.4,
+        "cached_input_per_mtok": 0.14,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle le plus récent de Z.ai, que Mistral fait tourner sur ses propres serveurs avec la même clé ; lit jusqu’à un million de jetons d’un coup. Lit le texte, les PDF et les images.",
+          "summary": "Le modèle le plus récent de Z.ai, servi par Mistral ; lit le texte, les PDF et les images."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
       "id": "zai-glm-5-3",
       "name": "Z.ai GLM 5.3",
       "description": "Z.ai's open model, run by Mistral on its own servers with the same key. Reads text only: extract the text of scans first.",
@@ -1601,6 +1648,7 @@
       "languages": "any",
       "status": "stable",
       "tier": "top",
+      "successor": "zai-glm-5-4",
       "recommended_for": [],
       "provider_default_for": [],
       "pricing": {
@@ -1677,13 +1725,17 @@
       "provider": "mistral",
       "id": "deepseek-v4-1-flash-1017",
       "name": "DeepSeek V4.1 Flash",
-      "description": "DeepSeek's fast, inexpensive open model, run by Mistral on its own servers with the same key; reads up to a million tokens at once. In preview, with tight rate limits. Reads text only: extract the text of scans first.",
-      "summary": "DeepSeek's fast, inexpensive model, run by Mistral; in preview, text only.",
+      "description": "DeepSeek's fast, inexpensive open model, run by Mistral on its own servers with the same key; reads up to a million tokens at once. In preview, with tight rate limits. Reads text, PDFs and images.",
+      "summary": "DeepSeek's fast, inexpensive model, run by Mistral; in preview.",
       "tasks": [
         "analysis"
       ],
       "inputs": [
-        "text/plain"
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
       ],
       "languages": "any",
       "status": "preview",
@@ -1698,6 +1750,7 @@
       },
       "limits": {
         "max_request_mb": 50,
+        "max_pages": 1000,
         "max_output_tokens": 128000,
         "max_input_tokens": 1000000
       },
@@ -1710,8 +1763,8 @@
       },
       "translations": {
         "fr": {
-          "description": "Le modèle ouvert rapide et peu coûteux de DeepSeek, que Mistral fait tourner sur ses propres serveurs avec la même clé ; lit jusqu’à un million de jetons d’un coup. En préversion, avec des limites de débit serrées. Ne lit que du texte : extrayez d’abord le texte des numérisations.",
-          "summary": "Modèle rapide et peu coûteux de DeepSeek, servi par Mistral ; en préversion, texte seul."
+          "description": "Le modèle ouvert rapide et peu coûteux de DeepSeek, que Mistral fait tourner sur ses propres serveurs avec la même clé ; lit jusqu’à un million de jetons d’un coup. En préversion, avec des limites de débit serrées. Lit le texte, les PDF et les images.",
+          "summary": "Modèle rapide et peu coûteux de DeepSeek, servi par Mistral ; en préversion."
         }
       }
     },
