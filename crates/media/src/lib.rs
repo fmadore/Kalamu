@@ -603,7 +603,7 @@ impl OpenSource {
             // this is reached.
             Self::Pages(_) => {
                 return Err(MediaError::NeedsConversion(
-                    "An analysis reads a document as one file. Extract the text of these pages                      first, then analyse the result."
+                    "An analysis reads a document as one file. Extract the text of these pages first, then analyse the result."
                         .into(),
                 ));
             }
