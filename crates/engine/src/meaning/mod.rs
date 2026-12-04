@@ -92,6 +92,10 @@ pub struct Meaning {
     searched: Mutex<HashMap<ProjectId, answer::Searched>>,
     /// Answers asked for and still waited for, by id, to stop waiting for.
     answers: Mutex<HashMap<String, StopSignal>>,
+    /// The call under way for each answer's cache key: asking the same again while it runs
+    /// (after a stop, or twice at once) waits for it and takes its answer from the cache,
+    /// rather than paying for a second call.
+    answer_calls: Mutex<HashMap<String, std::sync::Weak<tokio::sync::Mutex<()>>>>,
 }
 
 /// Dollars for `tokens` at `price` per million.
@@ -120,6 +124,7 @@ impl Meaning {
             events,
             searched: Mutex::new(HashMap::new()),
             answers: Mutex::new(HashMap::new()),
+            answer_calls: Mutex::new(HashMap::new()),
         })
     }
 

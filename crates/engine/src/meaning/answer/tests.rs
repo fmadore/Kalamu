@@ -335,6 +335,68 @@ async fn a_stop_mid_call_leaves_the_answer_to_come_and_asking_again_costs_nothin
     assert_eq!(lines(&f, SpendingKind::Answer).len(), 1);
 }
 
+/// Asked again at once after a stop, while the first call still runs: the second ask waits for
+/// that call and takes its answer, and nothing is paid twice.
+#[tokio::test]
+async fn asking_again_while_the_stopped_call_runs_waits_for_it_and_pays_once() {
+    let answerer = Answerer::new("answers", Reach::Cloud);
+    let f = prepared(&answerer).await;
+    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    answerer.script(&[answered(), answered()]);
+    *answerer.delay.lock().unwrap() = Duration::from_millis(300);
+    let meaning = f.meaning.clone();
+    let project = f.project;
+    let waiting =
+        tokio::spawn(async move { meaning.answer(project, asking("mosque", "answers")).await });
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    f.meaning.cancel_answer("ask-mosque");
+    let stopped = waiting.await.unwrap();
+    assert_eq!(stopped.err().unwrap().code(), "provider.interrupted");
+    // At once, the first call still under way.
+    let again = f
+        .meaning
+        .answer(f.project, asking("mosque", "answers"))
+        .await
+        .unwrap();
+    assert!(again.cached);
+    assert_eq!(answerer.calls(), 1);
+    assert_eq!(lines(&f, SpendingKind::Answer).len(), 1);
+}
+
+/// A broken answer billed past the month's ceiling: the next attempt is not sent.
+#[tokio::test]
+async fn a_refused_answer_that_reaches_the_ceiling_is_not_tried_again() {
+    let answerer = Answerer::new("answers", Reach::Cloud);
+    let f = prepared(&answerer).await;
+    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+    // The ceiling just above what the month has spent: the first refused answer passes it.
+    let spent = kalamu_core::JobStore::spent_this_month(f.store.as_ref(), &[]).unwrap();
+    f.meaning.engine.set_spending_rules(SpendingRules {
+        month_ceiling_usd: Some(spent + 1e-9),
+        ..SpendingRules::default()
+    });
+    let broken = || ProviderError::InvalidAnswer {
+        reason: "not JSON".into(),
+        usage: Usage {
+            input_tokens: 4_000,
+            output_tokens: 100,
+            ..Usage::default()
+        },
+    };
+    answerer
+        .errors
+        .lock()
+        .unwrap()
+        .extend([broken(), broken(), broken()]);
+    let failed = f
+        .meaning
+        .answer(f.project, asking("mosque", "answers"))
+        .await;
+    assert_eq!(failed.err().unwrap().code(), "spending.month_ceiling");
+    assert_eq!(answerer.calls(), 1);
+    assert_eq!(lines(&f, SpendingKind::Refused).len(), 1);
+}
+
 #[tokio::test]
 async fn a_broken_answer_is_asked_again_and_billed_as_refused_and_none_kept_when_all_fail() {
     let answerer = Answerer::new("answers", Reach::Cloud);

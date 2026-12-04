@@ -156,6 +156,8 @@ enum Called {
     Answer(ProcessOutput),
     Stopped,
     Failed(ProviderError),
+    /// The month's ceiling reached before an attempt after the first.
+    Ceiling,
 }
 
 /// About how many tokens an answer of a few sentences with their quotations writes.
@@ -304,9 +306,22 @@ impl Meaning {
 
         let waiting = Waiting::new(&self.answers, &ask.id);
         let me = self.clone();
+        let flight = self.answer_call(&plan.key);
         let call = {
             let ask = ask.clone();
-            tokio::spawn(async move { me.call_and_keep(project, &ask, plan, api_key).await })
+            tokio::spawn(async move {
+                // The same answer asked while a call for it runs waits for that call, which
+                // holds this to its end even when no one waits for it any more.
+                let _alone = flight.lock_owned().await;
+                if let Some(stored) = me.engine.store.cached_result(&plan.key)? {
+                    let checked = asked::read(&stored.output.fields, &plan.passages);
+                    return Ok(shown(&ask, &plan.found, checked, None, true));
+                }
+                if me.engine.month_ceiling_reached() {
+                    return Err(MeaningError::MonthCeiling);
+                }
+                me.call_and_keep(project, &ask, plan, api_key).await
+            })
         };
         tokio::select! {
             joined = call => joined
@@ -316,9 +331,23 @@ impl Meaning {
     }
 
     /// Stops waiting for an answer; nothing when it is not waiting. The call goes on, and an
-    /// answer that comes is kept, so asking again costs nothing.
+    /// answer that comes is kept, so asking again costs nothing: asked again before it comes,
+    /// the same answer waits for that call rather than making another.
     pub fn cancel_answer(&self, id: &str) {
         Waiting::cancel(&self.answers, id);
+    }
+
+    /// What one call for the answer under `key` holds while it runs; the same for every ask of
+    /// that answer until the last lets go of it.
+    fn answer_call(&self, key: &CacheKey) -> Arc<tokio::sync::Mutex<()>> {
+        let mut calls = lock(&self.answer_calls);
+        calls.retain(|_, call| call.strong_count() > 0);
+        if let Some(call) = calls.get(&key.0).and_then(std::sync::Weak::upgrade) {
+            return call;
+        }
+        let call = Arc::new(tokio::sync::Mutex::new(()));
+        calls.insert(key.0.clone(), Arc::downgrade(&call));
+        call
     }
 
     /// The call, then its answer checked, kept and paid for.
@@ -334,6 +363,7 @@ impl Meaning {
             Called::Answer(output) => output,
             Called::Stopped => return Err(MeaningError::Provider(ProviderError::Interrupted)),
             Called::Failed(e) => return Err(MeaningError::Provider(e)),
+            Called::Ceiling => return Err(MeaningError::MonthCeiling),
         };
         asked::place_all(&mut output.fields, &plan.passages);
         let schema = asked::schema();
@@ -381,7 +411,8 @@ impl Meaning {
 
     /// One call, tried again after a rate limit, a passing failure or an answer that breaks
     /// its fields, as the engine tries a piece again; an answer billed and not kept is written
-    /// to the ledger as refused.
+    /// to the ledger as refused, and an attempt after the first is not sent once that spending
+    /// reached the month's ceiling.
     async fn call_answer(&self, project: ProjectId, plan: &Plan, api_key: &ApiKey) -> Called {
         let config = &self.engine.config;
         let tuning = self.tuning(plan);
@@ -394,6 +425,10 @@ impl Meaning {
         for attempt in 0..config.max_attempts.max(1) {
             if gate.ready(&stop).await {
                 return Called::Stopped;
+            }
+            // What a refused answer cost counts at once: past the ceiling, nothing more is sent.
+            if attempt > 0 && self.engine.month_ceiling_reached() {
+                return Called::Ceiling;
             }
             let request = ProcessRequest {
                 task: Task::Analysis,
