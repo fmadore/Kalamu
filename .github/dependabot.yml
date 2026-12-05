@@ -43,6 +43,11 @@ updates:
       - dependency-name: sha2
         versions:
           - ">= 0.11"
+      # src-tauri asks for the windows-sys the rest of the tree (tokio, mio, rustix, zip) builds,
+      # so nothing is compiled twice; move it when they do.
+      - dependency-name: windows-sys
+        versions:
+          - ">= 0.62"
 
   # The pinned toolchain in rust-toolchain.toml. In the same pull request, set `rust-version`
   # in the root Cargo.toml to the new version.

@@ -51,7 +51,7 @@ lopdf = { version = "0.47.0", default-features = false }
 tiff = "0.11.3"
 # Excel workbooks (.xlsx) for the tables Kalamu writes as CSV: pure Rust, MIT OR Apache-2.0;
 # its zip deflates with zopfli and zlib-rs, no C library.
-rust_xlsxwriter = { version = "0.104.0", default-features = false }
+rust_xlsxwriter = { version = "0.105.0", default-features = false }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "multipart", "native-tls", "system-proxy"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
 serde = { version = "1.0.229", features = ["derive"] }
@@ -74,7 +74,7 @@ unicode-segmentation = "1.13.3"
 url = "2.5.9"
 # The diagnostics file's zip (crates/diagnostics): the version and features rust_xlsxwriter
 # already builds, so nothing new is compiled (MIT).
-zip = { version = "9.8.1", default-features = false, features = ["deflate"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
 uuid = { version = "1.29.0", features = ["v4", "serde"] }
 wiremock = "0.6.5"
 
