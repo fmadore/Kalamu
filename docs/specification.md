@@ -143,7 +143,13 @@ such as "continued on page 5", the researcher's fields for that part); then a mo
 text combines the pages into one entry per article or item, with every page it is on. Reading
 the pages is the hard part and combining them the easy one, so the second step can run on a
 smaller, cheaper model, from any provider: Gemini Pro may read and Mistral combine. New job
-offers the reading provider's cheapest model by default, so one key is enough. Presets cover a
+offers the reading provider's cheapest model by default, so one key is enough. For an archival
+file this does not hold: its documents have no headlines, a new one is marked by a letterhead, a
+date line or a salutation and a continuation by their absence, and a combining model that groups
+the pages misses boundaries (three in ten on one measured folder). The proposal there is that
+the reading model answers fixed questions about each page's edges, with their evidence, and
+rules place the boundaries
+([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)). Presets cover a
 newspaper or magazine issue, an archival file item by item (kind of document, date, sender,
 addressee, summary, names: an archivist's inventory) and a book, report or thesis; the entry's
 fields are edited in Prompts as an analysis's are, title and pages always included
