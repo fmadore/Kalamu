@@ -817,20 +817,26 @@ workflows) keeps its own order after them.
      to remove the old folder; what a library's pages take (#286) counted. To try: a move
      to a second disk and to a USB disk then unplugged, in the installer and the Store
      package and on a Mac; a full disk during a job.
-5. **A new model benchmarked against earlier work**
+5. **Benchmarking across the app**
    ([#361](https://github.com/fmadore/Kalamu/issues/361)), the first new feature after 1 to
    4, before the new directions and the research workflows below. The maintainer's own need:
-   a document read and corrected in a project months ago, and a new OCR, HTR or
-   transcription model to try on it. Today a comparison lives inside one job, a sample's page
-   alone offers *Compare with another model*, and corrections belong to the job they were
-   made in, so a new model is never scored against the text already corrected. In order:
-   *Compare with another model* from any finished job and from a project's selection, the
-   earlier set-up from the cache at no cost (a retired model included); the earlier job's
-   corrections frozen as the comparison's reference (#47's snapshots), scored at once; a
-   score over the whole document where two models cut it differently, as transcripts do; then
-   a document's reference marked in a project and every model's scores on it over time. To
-   design in a decision first, with an architecture checkpoint: it is the first time one
-   job's researcher layer is read by another.
+   a project already processed run again, months later, with newer models, and every task's
+   new results compared with the earlier ones, to know whether a new batch is worth it: a
+   hand read better, more of the people and places found, summaries closer to what was kept,
+   fewer articles missed in a table of contents, and at what cost for the whole project.
+   Today a comparison lives inside one job, a sample's page alone offers *Compare with
+   another model*, corrections belong to the job they were made in, and only text is scored
+   against the researcher (analyses get agreement between models only). The idea: a
+   benchmark kept with the project, a fixed set of documents with the researcher's corrected
+   results frozen as its reference (#47's snapshots), to which any model can be added later,
+   the earlier set-up coming from the cache at no cost. In order: *Compare with another
+   model* from a finished job or a project's selection, text tasks scored at once against the
+   earlier corrections; the benchmark kept, reopened and extended; analyses scored (choices,
+   lists such as entities with the dictionary's merges, quotations, and a blind comparison by
+   the researcher for summaries and other free text); tables of contents, records and
+   screening; translations and workflow runs, and the benchmark exported. To design in a
+   decision first, with an architecture checkpoint: it is the first time one job's researcher
+   layer is read by another.
 6. **New directions, each designed in a decision first**, taken up among the research
    workflows below in this order. The first, a server of the researcher's own
    ([#283](https://github.com/fmadore/Kalamu/issues/283)), is written and waits for its test
@@ -1475,7 +1481,7 @@ first workflow increment.
 | Project file | A project saved as one file with its results and the researcher's layer, opened on another computer as a new project; a merge of a colleague's corrections later (first increment done in 1.10.0) | [#213](https://github.com/fmadore/Kalamu/issues/213) |
 | Pseudonymisation | Replacements in the project dictionary and a pseudonymised copy of a text, a layer of its own (replacement table kept out of shares by default, audio/voice warning); builds on #48 and #47; later contextual identifiers, Quotation/Deposit levels, audio muting and corpus-level checks (first increment written) | [#214](https://github.com/fmadore/Kalamu/issues/214) |
 | A sample first | Three pages tried, two models compared, the rest run from the sample's page (done in 1.9.0) | [#215](https://github.com/fmadore/Kalamu/issues/215) |
-| A new model benchmarked against earlier work | *Compare with another model* from a finished job or a project, scored against the text already corrected in another job, then a document's reference in the project and each model's scores over time; builds on #215, #47 and #57 (next, item 5 of *Next*) | [#361](https://github.com/fmadore/Kalamu/issues/361) |
+| Benchmarking across the app | A processed project run again with newer models: *Compare with another model* from a finished job or a project, a benchmark of documents kept with the project and its frozen reference, every task scored against what the researcher kept (text, entities and other analyses, summaries compared blind, tables of contents, records, screening, translation, workflows), with cost for the whole project; builds on #215, #47, #57 and #85 (next, item 5 of *Next*) | [#361](https://github.com/fmadore/Kalamu/issues/361) |
 | Duplicate and blurred photographs | Flagged in the file list before anything is sent; with #53's checks (done in 1.10.0) | [#216](https://github.com/fmadore/Kalamu/issues/216) |
 | References from Zotero | A BibTeX or CSL JSON file matched to a project's documents, filling their descriptions (first increment written) | [#217](https://github.com/fmadore/Kalamu/issues/217) |
 | Corrected OCR with ALTO | Tesseract, then a correction that sees the page, line for line, laid back onto the extraction's words so ALTO, PAGE XML and the searchable PDF are kept; for an OCR already readable ([decision](decisions/2026-11-24-correction-keeps-alto.md)) | [#262](https://github.com/fmadore/Kalamu/issues/262) |
