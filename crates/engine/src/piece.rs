@@ -2,7 +2,7 @@
 //! stored; and what every path that stores an answer shares (the piece's new state, its cost).
 
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use kalamu_core::{
     ApiKey, CacheKey, Charge, Job, JobHold, JobId, PieceState, PieceStatus, PreparedInput,
@@ -15,6 +15,7 @@ use kalamu_media::{MediaError, OpenSource};
 use crate::check::AnswerCheck;
 use crate::control::lock;
 use crate::gate::Told;
+use crate::retry::{Retry, wait_unless_stopped};
 use crate::spending::Paid;
 use crate::{Engine, EngineError};
 
@@ -169,13 +170,7 @@ impl Engine {
         // it here, with the piece left as it was, and the call below keeps the provider it
         // found even if the list changes while it waits for the answer.
         let provider = self.provider(step.provider)?;
-        let api_key = if provider.needs_key() {
-            self.keys
-                .key(step.provider)
-                .ok_or_else(|| EngineError::MissingKey(step.provider.to_string()))?
-        } else {
-            ApiKey::new("")
-        };
+        let api_key = self.key_for(step.provider)?;
 
         state.status = PieceStatus::Running;
         self.save(&mut state, None)?;
@@ -293,11 +288,22 @@ impl Engine {
         opened: Arc<OpenSource>,
     ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
         let accepted = self.accepted(job, step)?;
+        let most = self.most_request_bytes(step.provider, step.model);
         let stem = crate::source_stem(&source.file_name, "page");
         let piece = state.piece.clone();
-        tokio::task::spawn_blocking(move || opened.prepare(&piece, &accepted, &stem))
+        tokio::task::spawn_blocking(move || opened.prepare_within(&piece, &accepted, &stem, most))
             .await
             .map_err(|e| EngineError::Output(e.to_string()))
+    }
+
+    /// The most one request to `model` may weigh, as the catalogue's `max_request_mb` says, in
+    /// decimal megabytes (the smaller reading, as providers state them); none when it says
+    /// nothing.
+    pub(crate) fn most_request_bytes(&self, provider: &ProviderId, model: &str) -> Option<u64> {
+        self.current_catalog()
+            .model(provider, model)
+            .and_then(|m| m.limits.max_request_mb)
+            .map(|mb| u64::from(mb) * 1_000_000)
     }
 
     /// Stores an answer under its key with what it cost, writes what it cost to the spending
@@ -386,13 +392,10 @@ impl Engine {
         let mut last_error: Option<ProviderError> = None;
         // The provider's pace, shared with every other call to it.
         let gate = self.gate(step.provider);
-        // Attempts that count towards `max_attempts`: a refusal for the rate and a connection
-        // that could not be made do not, being waited out rather than tried again.
-        let mut attempt = 0;
-        // Since when this piece has been refused for the rate, and connections not made.
-        let mut limited_since: Option<tokio::time::Instant> = None;
-        let mut not_connected = 0u32;
-        while attempt < self.config.max_attempts {
+        // A refusal for the rate and a connection that could not be made do not count as
+        // attempts, being waited out rather than tried again.
+        let mut retry = Retry::new(&self.config).patient().spread(state.index);
+        while retry.may_send() {
             // Paused or cancelled while it waited its turn: nothing sent.
             if gate.ready(stop).await {
                 return Ok(Called::Interrupted);
@@ -413,18 +416,16 @@ impl Engine {
             let mut sent = provider.sent_settings(&request, false);
             sent.extend(check.map(|c| c.settings()).unwrap_or_default());
             let mut empty = false;
-            let answer = provider
-                .process(api_key, request)
-                .await
-                .and_then(|output| match check {
-                    Some(check) => crate::check::checked(check, output),
-                    None => {
-                        let kept =
-                            crate::check::refuse_empty(job.task, analysis, Some(input), output);
-                        empty = kept.is_err();
-                        kept
-                    }
-                });
+            let answer = provider.process(api_key, request).await.and_then(|output| {
+                // Before the caller's check too: a cited analysis's check passes an answer
+                // with no quotations at all, which is exactly the empty answer refused here.
+                let kept = crate::check::refuse_empty(job.task, analysis, Some(input), output);
+                empty = kept.is_err();
+                match check {
+                    Some(check) => kept.and_then(|output| crate::check::checked(check, output)),
+                    None => kept,
+                }
+            });
             last_empty = empty;
             if let Err(err) = &answer {
                 self.charge(state, step.provider, step.model, err, spent)?;
@@ -446,7 +447,7 @@ impl Engine {
                 // The request never left. Several in a row, across every call to the provider,
                 // and the job pauses until one passes again; the piece waits pending, its
                 // attempts untouched.
-                Err(err @ ProviderError::Unreachable(_)) if not_connected < MOST_NOT_CONNECTED => {
+                Err(err @ ProviderError::Unreachable(_)) => {
                     if in_a_row >= UNREACHABLE_IN_A_ROW {
                         let hold = JobHold::Unreachable {
                             provider: step.provider.clone(),
@@ -459,28 +460,25 @@ impl Engine {
                         last_error = Some(err);
                         break;
                     }
-                    let delay = backoff(self.config.base_delay, not_connected, state.index);
-                    not_connected += 1;
+                    // Past the connections a piece waits out, counted as any passing failure.
+                    let Some(delay) = retry.not_connected().or_else(|| retry.after(&err)) else {
+                        last_error = Some(err);
+                        break;
+                    };
                     tracing::info!(piece = state.index, ?delay, error = %err, "not connected");
                     last_error = Some(err);
                     if wait_unless_stopped(delay, stop).await {
                         return Ok(Called::Interrupted);
                     }
                 }
-                // Waited out at the gate, which holds every call to the provider, for as long
-                // as the provider asks, up to a quarter of an hour in all for this piece.
-                Err(err @ ProviderError::RateLimited { .. })
-                    if limited_since
-                        .get_or_insert_with(tokio::time::Instant::now)
-                        .elapsed()
-                        < LIMIT_PATIENCE =>
-                {
-                    tracing::info!(piece = state.index, error = %err, "waiting out a limit");
-                    last_error = Some(err);
-                }
-                Err(err) if err.is_retryable() && attempt + 1 < self.config.max_attempts => {
-                    let delay = backoff(self.config.base_delay, attempt, state.index);
-                    attempt += 1;
+                // A refusal for the rate is waited out at the gate, which holds every call to
+                // the provider, for as long as the provider asks, up to a quarter of an hour in
+                // all for this piece; another passing failure after a growing delay.
+                Err(err) => {
+                    let Some(delay) = retry.after(&err) else {
+                        last_error = Some(err);
+                        break;
+                    };
                     tracing::info!(piece = state.index, ?delay, error = %err, "retrying");
                     // The same request would leave every field empty again: more thinking.
                     if empty
@@ -496,10 +494,6 @@ impl Engine {
                     if wait_unless_stopped(delay, stop).await {
                         return Ok(Called::Interrupted);
                     }
-                }
-                Err(err) => {
-                    last_error = Some(err);
-                    break;
                 }
             }
         }
@@ -620,46 +614,6 @@ impl Engine {
 /// a job pauses until a request passes again: a network that dropped or a computer just woken
 /// fails them all, where one alone may be a hiccup.
 pub(crate) const UNREACHABLE_IN_A_ROW: u32 = 3;
-
-/// Calls of one piece that could not connect before it fails anyway, when the provider's other
-/// calls keep answering.
-const MOST_NOT_CONNECTED: u32 = 8;
-
-/// How long one piece waits out refusals for the rate in all before it fails: long enough for
-/// any per-minute limit, which a provider states in seconds.
-const LIMIT_PATIENCE: Duration = Duration::from_secs(15 * 60);
-
-/// Waits until `at`, ending early if the job is paused or cancelled; true when it was.
-pub(crate) async fn wait_until_unless_stopped(at: tokio::time::Instant, stop: &StopSignal) -> bool {
-    let step = Duration::from_millis(100);
-    while !stop.is_stopped() {
-        let now = tokio::time::Instant::now();
-        if now >= at {
-            break;
-        }
-        tokio::time::sleep((at - now).min(step)).await;
-    }
-    stop.is_stopped()
-}
-
-/// Waits `delay`, ending early if the job is paused or cancelled; true when it was.
-pub(crate) async fn wait_unless_stopped(delay: Duration, stop: &StopSignal) -> bool {
-    let step = Duration::from_millis(100);
-    let mut left = delay;
-    while !left.is_zero() && !stop.is_stopped() {
-        let nap = left.min(step);
-        tokio::time::sleep(nap).await;
-        left -= nap;
-    }
-    stop.is_stopped()
-}
-
-/// `base × 2^attempt`, plus up to two seconds spread by piece so parallel retries do not land
-/// together.
-fn backoff(base: Duration, attempt: u32, index: u32) -> Duration {
-    let spread = Duration::from_millis(u64::from(index % 8) * 250);
-    base * 2u32.saturating_pow(attempt).min(32) + spread
-}
 
 pub(crate) fn preview(text: &str) -> String {
     text.chars().take(400).collect()

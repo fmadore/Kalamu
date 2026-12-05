@@ -3,7 +3,7 @@
 		"The providers' release notes, and what in them touches the calls Kalamu makes (docs/development.md, The model watch; docs/decisions/2026-12-02-api-release-notes-watched.md).",
 		"url: the notes page, read without a key. form: how notes.py cuts it into dated entries (markdown-bullets, markdown-sections, mistral).",
 		"read_through: the last day of notes someone has read against the code. Entries after it are checked; after reading them, set it to the newest entry's day.",
-		"sends: endpoints, headers, request and answer fields, written as the provider's notes write them. A test holds each to the provider's code (crates/providers/src/<provider>.rs, its folder, and the shared http.rs, batch.rs and embed.rs; `v1/x` is looked for as `/x`), so a field Kalamu stops sending is taken out here too. A camelCase field also matches its snake_case spelling.",
+		"sends: endpoints, headers, request and answer fields, written as the provider's notes write them. A test holds each to the provider's code (crates/providers/src/<provider>.rs, its folder, and the shared http.rs, batch.rs, embed.rs and chat_completions.rs; `v1/x` is looked for as `/x`), so a field Kalamu stops sending is taken out here too. A camelCase field also matches its snake_case spelling.",
 		"words: the names the notes use for what Kalamu relies on (an API, a feature). Not held to the code.",
 		"Each catalogued model's id and name are matched as well, and every entry that speaks of a deprecation, a removal or a migration is reported whatever it names."
 	],

@@ -205,6 +205,11 @@ fn read_record(folder: &Path, manifest: &str) -> Record {
         })
 }
 
+/// Pages fetched between two writes of the record: a volume of thousands of pages is not
+/// written whole after each one. A crash loses at most this many pages' records, which are
+/// then fetched again.
+const RECORD_EVERY: usize = 20;
+
 fn write_record(folder: &Path, record: &Record) -> Result<(), IiifError> {
     let json = serde_json::to_vec_pretty(record).map_err(|e| IiifError::Write(e.to_string()))?;
     let temporary = folder.join(format!("{RECORD}.part"));
@@ -228,6 +233,8 @@ pub async fn fetch(
 ) -> Result<FetchReport, IiifError> {
     std::fs::create_dir_all(folder).map_err(|e| IiifError::Write(e.to_string()))?;
     let record = Arc::new(Mutex::new(read_record(folder, &plan.manifest)));
+    // Pages kept since the record was last written.
+    let unsaved = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let total = plan.pages.len() as u32;
     let counts = Arc::new(Mutex::new(FetchProgress {
         done: 0,
@@ -242,16 +249,17 @@ pub async fn fetch(
     });
     let mut tasks = tokio::task::JoinSet::new();
     for page in plan.pages.clone() {
-        let (library, record, counts, progress, stop) = (
+        let (library, record, unsaved, counts, progress, stop) = (
             library.clone(),
             record.clone(),
+            unsaved.clone(),
             counts.clone(),
             progress.clone(),
             stop.clone(),
         );
         let folder = folder.to_path_buf();
         tasks.spawn(async move {
-            let outcome = one_page(&library, &page, &folder, &record, &stop).await;
+            let outcome = one_page(&library, &page, &folder, &record, &unsaved, &stop).await;
             let snapshot = {
                 let mut c = counts.lock().unwrap_or_else(|p| p.into_inner());
                 match &outcome {
@@ -281,6 +289,10 @@ pub async fn fetch(
             }),
         }
     }
+    // What was kept since the last write, whether the fetch ended, failed in part or stopped.
+    if unsaved.load(std::sync::atomic::Ordering::SeqCst) > 0 {
+        write_record(folder, &record.lock().unwrap_or_else(|p| p.into_inner()))?;
+    }
     report.pages.sort_by_key(|p| p.index);
     report.failed.sort_by_key(|p| p.index);
     Ok(report)
@@ -291,6 +303,7 @@ async fn one_page(
     page: &PlannedPage,
     folder: &Path,
     record: &Mutex<Record>,
+    unsaved: &std::sync::atomic::AtomicUsize,
     stop: &StopSignal,
 ) -> Result<FetchedPage, IiifError> {
     let already = record
@@ -348,7 +361,11 @@ async fn one_page(
             let _ = std::fs::remove_file(folder.join(&old.file));
         }
         record.pages.insert(page.index, kept.clone());
-        write_record(folder, &record)?;
+        let since = unsaved.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+        if since >= RECORD_EVERY {
+            write_record(folder, &record)?;
+            unsaved.store(0, std::sync::atomic::Ordering::SeqCst);
+        }
     }
     Ok(FetchedPage {
         index: page.index,

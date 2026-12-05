@@ -144,6 +144,63 @@ async fn a_name_that_leads_here_is_refused_before_a_proxy_could_ask_it() {
     assert!(!leads_here(&literal).await);
 }
 
+/// A redirect is followed by Kalamu, each address it leads to judged as the first one is: a
+/// hop to a name that leads to this computer is refused before it is asked, which a proxy,
+/// resolving names itself, would not refuse; and a loop ends.
+#[tokio::test]
+async fn each_redirect_is_judged_as_the_first_address_is() {
+    let server = MockServer::start().await;
+    Mock::given(path("/old.json"))
+        .respond_with(ResponseTemplate::new(302).insert_header("Location", "/m.json"))
+        .mount(&server)
+        .await;
+    Mock::given(path("/m.json"))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_raw(
+                std::fs::read(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/fixtures/p3-collection.json"
+                ))
+                .unwrap(),
+                "application/ld+json",
+            ),
+        )
+        .mount(&server)
+        .await;
+    let port = server.address().port();
+    Mock::given(path("/inside.json"))
+        .respond_with(ResponseTemplate::new(301).insert_header(
+            "Location",
+            format!("http://localhost:{port}/m.json").as_str(),
+        ))
+        .mount(&server)
+        .await;
+    Mock::given(path("/loop.json"))
+        .respond_with(ResponseTemplate::new(307).insert_header("Location", "/loop.json"))
+        .mount(&server)
+        .await;
+    let library = Library::for_tests();
+    let languages = ["en".to_string()];
+    let read = library
+        .read(&format!("{}/old.json", server.uri()), &languages)
+        .await
+        .unwrap();
+    assert!(matches!(read, LibraryRead::Collection(_)));
+    assert_eq!(
+        library
+            .read(&format!("{}/inside.json", server.uri()), &languages)
+            .await
+            .err(),
+        Some(IiifError::AddressLocal)
+    );
+    assert!(matches!(
+        library
+            .read(&format!("{}/loop.json", server.uri()), &languages)
+            .await,
+        Err(IiifError::Unreachable(_))
+    ));
+}
+
 #[test]
 fn retry_after_reads_seconds_and_dates() {
     assert_eq!(retry_after("120"), Some(120));

@@ -1,7 +1,7 @@
 //! Filling a preset's variables and describing an analysis's fields for the model: what each
 //! request's instructions say, whatever preset they come from.
 
-use kalamu_core::{AnalysisSchema, FieldKind, LanguageChoice, LineBreaks};
+use kalamu_core::{AnalysisSchema, Field, FieldKind, LanguageChoice, LineBreaks};
 
 /// Values for a preset's variables.
 #[derive(Debug, Clone, Default)]
@@ -39,18 +39,8 @@ is in, when it mixes several), even though these instructions are in English";
 /// not mention them, a short note is appended so the choice still reaches the model; so is the
 /// choice of line breaks.
 pub fn render(template: &str, ctx: &RenderContext) -> String {
-    let languages = match (ctx.language_names.is_empty(), ctx.answers) {
-        (true, true) => ANSWER_LANGUAGE_AUTO.to_string(),
-        (true, false) => "the language(s) of the source, detected automatically".to_string(),
-        (false, _) => ctx.language_names.join(", "),
-    };
-    let speakers = ctx
-        .speakers
-        .map(|n| n.to_string())
-        .unwrap_or_else(|| "an unknown number of".into());
-    let mut out = template
-        .replace("{languages}", &languages)
-        .replace("{speakers}", &speakers);
+    let languages = languages(ctx);
+    let mut out = fill(template, ctx);
     let explicit = matches!(ctx.languages, LanguageChoice::Explicit(_));
     if explicit && !ctx.language_names.is_empty() && !template.contains("{languages}") {
         out.push_str(&if ctx.answers {
@@ -68,6 +58,53 @@ pub fn render(template: &str, ctx: &RenderContext) -> String {
         None => {}
     }
     out
+}
+
+/// What `{languages}` stands for.
+fn languages(ctx: &RenderContext) -> String {
+    match (ctx.language_names.is_empty(), ctx.answers) {
+        (true, true) => ANSWER_LANGUAGE_AUTO.to_string(),
+        (true, false) => "the language(s) of the source, detected automatically".to_string(),
+        (false, _) => ctx.language_names.join(", "),
+    }
+}
+
+/// The variables of `text` filled in, and nothing added: what a field's instructions become in
+/// the schema sent, where [`render`]'s added sections have no place.
+pub(crate) fn fill(text: &str, ctx: &RenderContext) -> String {
+    let speakers = ctx
+        .speakers
+        .map(|n| n.to_string())
+        .unwrap_or_else(|| "an unknown number of".into());
+    text.replace("{languages}", &languages(ctx))
+        .replace("{speakers}", &speakers)
+}
+
+/// The fields of `schema`, and the fields of their entries, with their instructions' variables
+/// filled in ([`fill`]): the schema sent says what the prompt beside it says.
+pub(crate) fn filled(schema: &AnalysisSchema, ctx: &RenderContext) -> AnalysisSchema {
+    fn filled_fields(fields: &[Field], ctx: &RenderContext) -> Vec<Field> {
+        fields
+            .iter()
+            .map(|f| Field {
+                instructions: fill(&f.instructions, ctx),
+                kind: match &f.kind {
+                    FieldKind::Entries { fields: inner } => FieldKind::Entries {
+                        fields: filled_fields(inner, ctx),
+                    },
+                    FieldKind::Cited { fields: inner, max } => FieldKind::Cited {
+                        fields: filled_fields(inner, ctx),
+                        max: *max,
+                    },
+                    other => other.clone(),
+                },
+                ..f.clone()
+            })
+            .collect()
+    }
+    AnalysisSchema {
+        fields: filled_fields(&schema.fields, ctx),
+    }
 }
 
 /// An analysis's fields in words, appended to its instructions: each field's name in the answer,

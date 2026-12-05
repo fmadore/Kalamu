@@ -3,6 +3,7 @@
 
 use kalamu_core::{PromptSnapshot, Task};
 
+use crate::render::filled;
 use crate::{Preset, RenderContext, describe, render};
 
 /// The request sent with a table of contents' second step.
@@ -32,6 +33,9 @@ impl Preset {
         };
         // The fields are described in words as well as sent as a schema: the schema fixes the
         // answer's shape, the words carry what belongs in each field.
+        // The instructions are described from the preset's fields as written, as they always
+        // were; the schema sent has their variables filled in, so a field's instruction never
+        // reaches the model as `{languages}`.
         let instructions = match (self.task, &schema) {
             (Task::TextCorrection, _) => {
                 format!("{}{CORRECTION_ANSWER}", self.instructions.trim_end())
@@ -48,7 +52,7 @@ impl Preset {
             template: self.instructions.clone(),
             text: render(&instructions, ctx),
             user_prompt: render(&self.user_prompt, ctx),
-            schema,
+            schema: schema.map(|s| filled(&s, ctx)),
         }
     }
 
@@ -73,7 +77,7 @@ impl Preset {
             ),
             template,
             user_prompt: MERGE_REQUEST.to_string(),
-            schema: Some(schema),
+            schema: Some(filled(&schema, &ctx)),
         })
     }
 }

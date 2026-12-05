@@ -4,7 +4,7 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (1 December 2026)
+## Status (4 December 2026)
 
 **Version 1.12.0** ([notes](release-1.12.0.md)) is the latest release. Where each copy stands:
 
@@ -21,7 +21,19 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
   library's IIIF address and a diagnostics file. Its Mac share is
   [#329](https://github.com/fmadore/Kalamu/issues/329); Zenodo minted its DOI
   ([#328](https://github.com/fmadore/Kalamu/pull/328)), which reaches the app in the next release.
-- **Since 1.12.0**, two audits of `main` were checked and what held fixed for the next release
+- **Since 1.12.0**, waiting for the next release: a pseudonymised copy from the project's
+  dictionary ([#334](https://github.com/fmadore/Kalamu/pull/334)), safety copies sent to a
+  second place ([#333](https://github.com/fmadore/Kalamu/pull/333)), references from a Zotero
+  bibliography file ([#335](https://github.com/fmadore/Kalamu/pull/335)), a photograph turned,
+  cropped and its fold set ([#336](https://github.com/fmadore/Kalamu/pull/336)), a records page
+  read with the page before ([#337](https://github.com/fmadore/Kalamu/pull/337)), an answer
+  written from a search's passages ([#338](https://github.com/fmadore/Kalamu/pull/338)), New
+  job's model chosen before its prompt ([#339](https://github.com/fmadore/Kalamu/pull/339)),
+  and the providers' audits ([#341](https://github.com/fmadore/Kalamu/pull/341),
+  [#343](https://github.com/fmadore/Kalamu/pull/343)). An architecture checkpoint before the
+  candidate brought the newest paid paths under the main loop's rules
+  ([decision](decisions/2026-12-04-checkpoint-before-1-13.md)).
+- Also since 1.12.0, two audits of `main` were checked and what held fixed for the next release
   ([decision](decisions/2026-12-04-reliability-before-release.md)): a server's key sent only
   to the address it was saved for; each file a Mistral batch uploads recorded as it arrives; the
   second place's earlier copy removed until it is gone; one paid call per project answer and
@@ -1439,24 +1451,25 @@ first workflow increment.
 
 | Improvement | First useful increment and dependency | Tracking |
 | --- | --- | --- |
-| Research-question screening | Relevance preset, explanations, filters and researcher selection; verified evidence spans build on #47 | [#51](https://github.com/fmadore/Kalamu/issues/51) |
+| Research-question screening | Relevance preset, explanations, filters and researcher selection; verified evidence spans build on #47 (first increment written) | [#51](https://github.com/fmadore/Kalamu/issues/51) |
 | Ordered image documents and paired transcriptions | Import photographs as one document with reviewable order (first increment done: New job's choice and order, extraction and table of contents page by page, review, one result with its pages in provenance); then pair existing text with scans | [#52](https://github.com/fmadore/Kalamu/issues/52) |
-| Persistent image preparation | Crop, processing rotation and adjustable spread splitting; transformation recipes preserve originals and source coordinates | [#53](https://github.com/fmadore/Kalamu/issues/53) |
-| Source-linked review | Providers' existing regions drawn over the scan, each opening its text, with a page-only fallback; then stable region identities and researcher-drawn regions. Coordinates shared with #53, text anchors from #47 | [#84](https://github.com/fmadore/Kalamu/issues/84) |
-| Context-aware processing | Bounded neighboring pages; then date/place proposals with evidence, literal readings and explicit inference status, shown in export profiles beside the literal value | [#54](https://github.com/fmadore/Kalamu/issues/54) |
+| Persistent image preparation | Crop, processing rotation and adjustable spread splitting; transformation recipes preserve originals and source coordinates (first increment written: a photograph turned, cropped and its fold set) | [#53](https://github.com/fmadore/Kalamu/issues/53) |
+| Source-linked review | Providers' existing regions drawn over the scan, each opening its text, with a page-only fallback; then stable region identities and researcher-drawn regions. Coordinates shared with #53, text anchors from #47 (regions drawn by the researcher done in 1.9.0) | [#84](https://github.com/fmadore/Kalamu/issues/84) |
+| Context-aware processing | Bounded neighboring pages; then date/place proposals with evidence, literal readings and explicit inference status, shown in export profiles beside the literal value (first increment written: a records page read with the page before) | [#54](https://github.com/fmadore/Kalamu/issues/54) |
 | Archival metadata and export profiles | Supplied source descriptions and reusable local CSV/JSON mappings (done; closed). Normalised and inferred values moved to #54, item-level rows to #50 | [#55](https://github.com/fmadore/Kalamu/issues/55) |
 | Translation | A task of its own over existing text and frozen results, a workflow step after extraction or transcription, the source beside the translation in review, subtitles of a translated transcript (done); then a project glossary | [#167](https://github.com/fmadore/Kalamu/issues/167) |
-| Project file | A project saved as one file with its results and the researcher's layer, opened on another computer as a new project; a merge of a colleague's corrections later | [#213](https://github.com/fmadore/Kalamu/issues/213) |
-| Pseudonymisation | Replacements in the project dictionary and a pseudonymised copy of a text, a layer of its own (replacement table kept out of shares by default, audio/voice warning); builds on #48 and #47; later contextual identifiers, Quotation/Deposit levels, audio muting and corpus-level checks | [#214](https://github.com/fmadore/Kalamu/issues/214) |
-| A sample first | Three pages tried, two models compared, the rest run from the sample's page | [#215](https://github.com/fmadore/Kalamu/issues/215) |
-| Duplicate and blurred photographs | Flagged in the file list before anything is sent; with #53's checks | [#216](https://github.com/fmadore/Kalamu/issues/216) |
+| Project file | A project saved as one file with its results and the researcher's layer, opened on another computer as a new project; a merge of a colleague's corrections later (first increment done in 1.10.0) | [#213](https://github.com/fmadore/Kalamu/issues/213) |
+| Pseudonymisation | Replacements in the project dictionary and a pseudonymised copy of a text, a layer of its own (replacement table kept out of shares by default, audio/voice warning); builds on #48 and #47; later contextual identifiers, Quotation/Deposit levels, audio muting and corpus-level checks (first increment written) | [#214](https://github.com/fmadore/Kalamu/issues/214) |
+| A sample first | Three pages tried, two models compared, the rest run from the sample's page (done in 1.9.0) | [#215](https://github.com/fmadore/Kalamu/issues/215) |
+| Duplicate and blurred photographs | Flagged in the file list before anything is sent; with #53's checks (done in 1.10.0) | [#216](https://github.com/fmadore/Kalamu/issues/216) |
 | References from Zotero | A BibTeX or CSL JSON file matched to a project's documents, filling their descriptions (first increment written) | [#217](https://github.com/fmadore/Kalamu/issues/217) |
 | Corrected OCR with ALTO | Tesseract, then a correction that sees the page, line for line, laid back onto the extraction's words so ALTO, PAGE XML and the searchable PDF are kept; for an OCR already readable ([decision](decisions/2026-11-24-correction-keeps-alto.md)) | [#262](https://github.com/fmadore/Kalamu/issues/262) |
-| An offline-only project | A project's documents offered only to the engines on the computer (or one named institutional server, #283), enforced where consent is; kept out of cloud-synced backups (#304) | [#282](https://github.com/fmadore/Kalamu/issues/282) |
-| Spending | A ledger that outlives the job, a ceiling per job, a stop past the estimate, a record by month | [#281](https://github.com/fmadore/Kalamu/issues/281) |
-| A library's IIIF manifest | Pages fetched in order as an ordered image document (#52), the manifest's description offered to the source description | [#286](https://github.com/fmadore/Kalamu/issues/286) |
-| Qualitative analysis software | A REFI-QDA project: texts, themes as codes, quotations as coded passages at their place; builds on #38 | [#285](https://github.com/fmadore/Kalamu/issues/285) |
+| An offline-only project | A project's documents offered only to the engines on the computer (or one named institutional server, #283), enforced where consent is; kept out of cloud-synced backups (#304) (first increment done in 1.12.0) | [#282](https://github.com/fmadore/Kalamu/issues/282) |
+| Spending | A ledger that outlives the job, a ceiling per job, a stop past the estimate, a record by month (done in 1.12.0) | [#281](https://github.com/fmadore/Kalamu/issues/281) |
+| A library's IIIF manifest | Pages fetched in order as an ordered image document (#52), the manifest's description offered to the source description (done in 1.12.0) | [#286](https://github.com/fmadore/Kalamu/issues/286) |
+| Qualitative analysis software | A REFI-QDA project: texts, themes as codes, quotations as coded passages at their place; builds on #38 (first increment written) | [#285](https://github.com/fmadore/Kalamu/issues/285) |
 | A server of the researcher's own | Ollama at its own address and any OpenAI-style server, each model tried before it is offered (first increment written, not yet tried on a real server); covers OpenRouter; then embeddings (`/api/embed`), transcription/diarisation (#310) and reasoning levels | [#283](https://github.com/fmadore/Kalamu/issues/283) |
+| Asking a project a question | An answer written from the passages a search by meaning found, each quotation checked against them (first increment written) | [#323](https://github.com/fmadore/Kalamu/issues/323) |
 | Offline and institutional speaker diarisation | Speaker labels without commercial clouds: weighing local diarisation beside Whisper vs. an institutional transcription and diarisation server (#283) | [#310](https://github.com/fmadore/Kalamu/issues/310) |
 
 Scope is local research preparation, review and export. External collection-system integration

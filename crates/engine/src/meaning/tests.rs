@@ -401,15 +401,52 @@ async fn a_run_paused_part_way_goes_on_without_embedding_anything_twice() {
     assert_eq!(runs.len(), 2);
 }
 
+/// The month's ceiling reached by a batch's cost stops the run before the next batch: what was
+/// embedded is kept, said in the run's own words, and the next run goes on from there.
+#[tokio::test]
+async fn a_run_stops_at_the_months_ceiling_and_goes_on_from_there() {
+    let f = fixture(10);
+    f.choose("cloud");
+    f.meaning.consent(f.project).unwrap();
+    // Above nothing spent, so the first batch is sent; its cost reaches it.
+    f.meaning
+        .engine
+        .set_spending_rules(crate::spending::SpendingRules {
+            month_ceiling_usd: Some(1e-12),
+            ..Default::default()
+        });
+    let stopped = f.prepare().await;
+    assert_eq!(stopped.err().unwrap().code(), "meaning.month_ceiling");
+    assert_eq!(f.cloud.calls().len(), 1);
+    let runs = f.store.embedding_runs(f.project).unwrap();
+    assert_eq!(runs[0].state, EmbeddingRunState::Failed);
+    assert_eq!(runs[0].chunks, 2, "what was embedded is kept");
+
+    f.meaning
+        .engine
+        .set_spending_rules(crate::spending::SpendingRules::default());
+    let second = f.prepare().await.unwrap();
+    assert_eq!(second.state, EmbeddingRunState::Done);
+    assert_eq!(second.chunks, 8);
+    let mut sent = f.cloud.passages();
+    sent.sort();
+    sent.dedup();
+    assert_eq!(sent.len(), 10, "no chunk sent twice");
+}
+
 #[tokio::test]
 async fn a_rate_limit_is_waited_out_and_a_refused_key_ends_the_run() {
     let f = fixture(2);
     f.choose("cloud");
     f.meaning.consent(f.project).unwrap();
-    f.cloud.fail_with([ProviderError::RateLimited {
+    // More limits in a row than a batch has attempts: waited out, never counted as failures,
+    // as a job's pages wait them out.
+    let limited = || ProviderError::RateLimited {
         retry_after: Some(Duration::from_millis(1)),
         message: "slow down".into(),
-    }]);
+    };
+    let attempts = f.meaning.engine.config.max_attempts as usize;
+    f.cloud.fail_with((0..attempts + 2).map(|_| limited()));
     let run = f.prepare().await.unwrap();
     assert_eq!((run.state, run.chunks), (EmbeddingRunState::Done, 2));
 

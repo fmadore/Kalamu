@@ -321,8 +321,9 @@ impl PipelineLibrary {
 /// Adds a shared file's presets: one identical to a preset already here is used as it is; any
 /// other becomes a new user preset (a default's copy named after `owner`), so an import never
 /// changes the user's own prompts or the defaults. Returns the id each preset has here.
-/// Identical means the same words and fields: the density hint is left out, so a file written
-/// before it existed still finds the default it was made from.
+/// Identical means the same words and fields, the question and the themes guide included, all
+/// sent with the request: the density hint is left out, so a file written before it existed
+/// still finds the default it was made from.
 pub(crate) fn import_presets(
     presets: Vec<Preset>,
     owner: &str,
@@ -339,6 +340,8 @@ pub(crate) fn import_presets(
                 && local.user_prompt == preset.user_prompt
                 && local.schema == preset.schema
                 && local.merge_instructions == preset.merge_instructions
+                && local.question == preset.question
+                && local.themes == preset.themes
         });
         let id = if same {
             preset.id.clone()

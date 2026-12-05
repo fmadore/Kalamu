@@ -127,13 +127,7 @@ impl Engine {
         languages: &LanguageChoice,
     ) -> Result<ApiKey, EngineError> {
         let found = self.provider(provider)?;
-        let api_key = if found.needs_key() {
-            self.keys
-                .key(provider)
-                .ok_or_else(|| EngineError::MissingKey(provider.to_string()))?
-        } else {
-            ApiKey::new("")
-        };
+        let api_key = self.key_for(provider)?;
         found
             .check_ready(model, languages)
             .map_err(EngineError::NotReady)?;

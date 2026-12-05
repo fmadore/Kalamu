@@ -417,9 +417,12 @@ once, not in a batch, since a batch's answers are not checked line by line.
   ([decision](decisions/2026-11-28-spending.md)). *Stop all work in a month at (USD)*, in
   Settings › Spending, empty for none, is a ceiling for the calendar month in the computer's
   time zone: once the ledger's priced lines of the month (every job's, the search by meaning's,
-  the review's) reach it, every job pauses before its next paid call, its page saying what the
-  month cost and resuming it with a higher monthly ceiling or none, which changes the setting.
-  The search by meaning and the review's requests count towards it and are not stopped by it.
+  the review's, an answer from passages') reach it, every job pauses before its next paid call,
+  its page saying what the month cost and resuming it with a higher monthly ceiling or none,
+  which changes the setting. A preparation for the search by meaning stops between two batches,
+  keeping what it embedded, and an answer from passages is refused before it is sent. A question
+  of the search by meaning and the review's requests, each one short request asked there and
+  then, count towards it and are not stopped by it.
 - **What was spent, month by month.** Every paid call or batch answer is a line of a ledger in
   the job database: its date, provider, model, job and project, tokens and the price applied,
   kept after the job or project is deleted and never following a later price list. Settings ›
@@ -1594,7 +1597,8 @@ job, workflows and every dialog, under its name, usable at once without a restar
   never refreshed with it; a file that cannot be read is moved aside as `servers.json.bad`,
   never overwritten, and the app starts without servers. A key is kept in the system's keychain
   (Credential Manager on Windows, the Keychain on macOS) under the server's id, made once and
-  kept through a rename or a changed address, as its results and cache are; removing the server
+  kept through a rename, as its results and cache are; it is sent only to the address it was
+  saved for, so a changed address forgets it and the form asks for it again; removing the server
   removes its key. Two servers' models of the same name are kept apart.
 - **Provenance names it.** `provenance.json` records `engine` as `own` and a `server` with the
   server's name and address as they stand when the files are written.
@@ -1681,7 +1685,8 @@ nothing ([decision](decisions/2026-12-02-safety-copies-second-place.md)).
 (a larger disk, an encrypted one), reads each file back and compares its size and SHA-256
 fingerprint, and leaves a request for the next launch. At the next launch, before anything
 opens a file, what changed since is brought in line, the databases are copied whole by SQLite
-(`VACUUM INTO`, never byte by byte while open) and checked, and only then is a pointer to the
+(`VACUUM INTO`, never byte by byte while open), the paths the job database keeps inside the
+old folder are pointed at the new one, the databases are checked, and only then is a pointer to the
 new folder written, atomically, beside the usual folder; the old folder is left as it was until
 the researcher removes it. A move cut short at any step leaves the old folder in use. A
 destination inside the data folder, holding it, in a folder a cloud service syncs (the job
@@ -1807,6 +1812,7 @@ kept in the Keychain. A Mac App Store build of the same code is being prepared: 
 App Sandbox, keeps the folders and files the researcher grants as security-scoped bookmarks,
 asks for a source's folder before writing results beside it, and has no support link
 ([feasibility](decisions/2026-11-04-mac-app-store-feasibility.md),
-[build](decisions/2026-11-04-mac-app-store-build.md)). Its first submission is version 1.4.1;
+[build](decisions/2026-11-04-mac-app-store-build.md)). The first version sent was 1.6.0, then
+withdrawn; 1.10.1 is the first in App Review (see the [roadmap](roadmap.md));
 the setup at Apple, the answers in App Store Connect and the steps are in
 [mac-app-store.md](mac-app-store.md).

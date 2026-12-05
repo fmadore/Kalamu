@@ -1773,7 +1773,6 @@ export const en = {
 		rangeTo: 'to',
 		pieces: (n: number) => `${n} images: the one covering the page is fetched`,
 		noImage: 'No image to fetch',
-		noThumbnail: 'No thumbnail',
 		sizeNote:
 			'Each page is fetched at about 3,000 pixels on its long side, within what the library allows, and kept in Kalamu’s data folder. Nothing is fetched before you press the button.',
 		confirmMany: (n: number) =>
@@ -3439,7 +3438,6 @@ export const en = {
 			`Remove the server “${name}”? Its jobs and results stay. A job paused or interrupted on it cannot be finished, and saved pipelines and workflows that use it will fail: a server added again is a new server, whose models are chosen again.`,
 		removed: (name: string) => `“${name}” removed.`,
 		gone: (model: string) => `${model} is no longer on this server, so it was not tried.`,
-		triedAgain: (model: string) => `${model} tried again.`,
 		/** A server's model in the model lists, which give it no description. */
 		summaryOllama: (where: string) => `Ollama ${where}`,
 		summaryOpenAi: (where: string) => `An OpenAI-style server ${where}`,
@@ -3779,6 +3777,8 @@ export const en = {
 		'meaning.empty_query': 'Type a question or a description.',
 		'meaning.search_first': 'Search for this question again, then ask for an answer.',
 		'meaning.cannot_answer': 'This model cannot write an answer from text. Choose another model.',
+		'meaning.month_ceiling':
+			'This month’s spending reached the ceiling set in Settings › Spending, so the preparation stopped. What it prepared is kept: raise the ceiling, then choose Update to go on from there.',
 		'spending.month_ceiling':
 			'This month’s spending has reached the ceiling set in Settings › Spending. Nothing has been sent.',
 		'search.too_short': 'Type a word of two letters at least.',

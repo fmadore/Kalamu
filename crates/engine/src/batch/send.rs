@@ -10,7 +10,7 @@ use kalamu_core::{
 use kalamu_media::OpenSource;
 
 use super::{BatchOutcome, Gathered, waiting};
-use crate::piece::wait_unless_stopped;
+use crate::gate::Told;
 use crate::{Engine, EngineError, source_stem};
 
 impl Engine {
@@ -69,15 +69,18 @@ impl Engine {
             return Ok(BatchOutcome::default());
         }
         let accepted = self.accepted(job, setup.step())?;
+        let most = self.most_request_bytes(&setup.provider, &setup.model);
         let prepared = {
             let (opened, piece, stem) = (
                 opened.clone(),
                 state.piece.clone(),
                 source_stem(source_name, "page"),
             );
-            tokio::task::spawn_blocking(move || opened.prepare(&piece, &accepted, &stem))
-                .await
-                .map_err(|e| EngineError::Output(e.to_string()))?
+            tokio::task::spawn_blocking(move || {
+                opened.prepare_within(&piece, &accepted, &stem, most)
+            })
+            .await
+            .map_err(|e| EngineError::Output(e.to_string()))?
         };
         let input = match prepared {
             Ok(input) => input,
@@ -206,16 +209,13 @@ impl Engine {
         }
 
         // Only a refusal for the rate is retried: a timed-out request may have created the
-        // batch, and sending it again would pay twice.
-        let mut sent = self
-            .submit(provider.as_ref(), &api_key, &requests, &mut record)
-            .await?;
-        let mut attempt = 1;
-        while let Err(ProviderError::RateLimited { retry_after, .. }) = &sent
-            && attempt < self.config.max_attempts
-        {
-            let delay = retry_after.unwrap_or(self.config.base_delay * 2u32.pow(attempt));
-            if wait_unless_stopped(delay, stop).await {
+        // batch, and sending it again would pay twice. Sent at the provider's pace, shared with
+        // every call to it ([`crate::gate`]): a limit one of them meets holds the batch too,
+        // and the batch's own refusal holds them, for as long as the provider asks.
+        let gate = self.gate(&setup.provider);
+        let mut attempt = 0;
+        let sent = loop {
+            if gate.ready(stop).await {
                 drop(requests);
                 record.phase = BatchPhase::Abandoned;
                 record.updated_at = Timestamp::now();
@@ -228,11 +228,19 @@ impl Engine {
                 self.clean_up(&mut record).await?;
                 return Ok(BatchOutcome::default());
             }
-            sent = self
+            let sent = self
                 .submit(provider.as_ref(), &api_key, &requests, &mut record)
                 .await?;
+            gate.tell(match &sent {
+                Ok(_) => Told::Passed,
+                Err(err) => Told::Failed(err),
+            });
             attempt += 1;
-        }
+            let limited = matches!(sent, Err(ProviderError::RateLimited { .. }));
+            if !limited || attempt >= self.config.max_attempts {
+                break sent;
+            }
+        };
         drop(requests);
 
         record.updated_at = Timestamp::now();

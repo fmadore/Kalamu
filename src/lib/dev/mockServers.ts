@@ -128,8 +128,7 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				resolve({
 					...result,
 					failure: null,
-					words: null,
-					note: model.vision === false ? `${server.name} says this model reads no pictures.` : null
+					words: null
 				});
 			},
 			slow ? 8000 : 1200

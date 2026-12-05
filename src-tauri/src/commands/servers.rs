@@ -265,6 +265,11 @@ pub async fn try_server_model(
         Err(e) => return Err(AppError::new(id::INTERNAL, e)),
     };
     let tried_at = Timestamp::now().utc_date();
+    // What went wrong in the picture or the form goes to the log, for a report; Settings
+    // shows only what the model was found to do.
+    if let Some(note) = &result.note {
+        tracing::info!(model = %model.id, "model trial: {note}");
+    }
     let (failure, words) = match result.answers {
         Ok(()) => {
             // A model that did not answer leaves its earlier trial as it was: a server that
@@ -288,7 +293,6 @@ pub async fn try_server_model(
         fills_forms: result.fills_forms,
         failure,
         words,
-        note: result.note,
         tried_at,
     })
 }

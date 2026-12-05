@@ -119,8 +119,6 @@ pub struct ModelTrial {
     pub failure: Option<String>,
     /// …and the server's own words, shortened.
     pub words: Option<String>,
-    /// What went wrong in the picture or the form, in English, from the trial.
-    pub note: Option<String>,
     /// The day of the trial, `YYYY-MM-DD`.
     pub tried_at: String,
 }

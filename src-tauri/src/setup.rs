@@ -394,7 +394,7 @@ fn assemble(
         prompts,
         keys.clone(),
         EngineConfig {
-            concurrency: settings.concurrency.clamp(1, 8) as usize,
+            concurrency: settings.pages_at_once() as usize,
             app_version: env!("CARGO_PKG_VERSION").into(),
             ffmpeg,
             listening_cache: data.join("listening"),

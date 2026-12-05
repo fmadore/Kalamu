@@ -74,3 +74,26 @@ fn a_question_travels_in_a_shared_file_and_older_files_read_unchanged() -> Resul
     assert_eq!(library.import(older)?[0].question, None);
     Ok(())
 }
+
+/// A default edited in place keeps its id; shared in a pipeline with a question, it reaches
+/// someone whose default has none as a copy that keeps the question, never as their default.
+#[test]
+fn a_shared_default_edited_with_a_question_arrives_as_a_copy_that_keeps_it()
+-> Result<(), PromptError> {
+    let mut sender = PromptLibrary::in_memory();
+    let mut edited = sender.get("analysis.interview")?;
+    edited.question = Some(PORT.into());
+    let edited = sender.save(edited)?;
+    assert_eq!(
+        edited.id, "analysis.interview",
+        "a default edited keeps its id"
+    );
+
+    let mut receiver = PromptLibrary::in_memory();
+    let ids = crate::record::import_presets(vec![edited], "Port", &mut receiver)?;
+    let id = ids.get("analysis.interview").cloned().unwrap_or_default();
+    assert_ne!(id, "analysis.interview");
+    assert_eq!(receiver.get(&id)?.question.as_deref(), Some(PORT));
+    assert_eq!(receiver.get("analysis.interview")?.question, None);
+    Ok(())
+}

@@ -27,6 +27,12 @@ function rustIds(): string[] {
 		'crates/catalog/src/own/problems.rs',
 		'crates/catalog/src/own/draft.rs',
 		'crates/references/src/lib.rs',
+		'crates/iiif/src/lib.rs',
+		'crates/core/src/passage_correction.rs',
+		'crates/core/src/records.rs',
+		'crates/core/src/regions/drawn.rs',
+		'crates/core/src/region_reading.rs',
+		'crates/media/src/region.rs',
 		'src-tauri/src/errors.rs',
 		...readdirSync('src-tauri/src/commands').map((f) => `src-tauri/src/commands/${f}`)
 	].map((p) => readFileSync(p, 'utf8'));
@@ -35,7 +41,7 @@ function rustIds(): string[] {
 		for (const match of source.matchAll(/"([a-z]+\.[a-z_]+)"/g)) {
 			const id = match[1];
 			if (
-				/^(job|media|prompt|provider|output|keys|settings|catalog|file|app|offline|source|project|workflow|search|meaning|unit|profile|dictionary|cited|server|disk|storage|references)\./.test(
+				/^(job|media|prompt|provider|output|keys|settings|catalog|file|app|offline|source|project|workflow|search|meaning|unit|profile|dictionary|cited|server|disk|storage|references|library|passage|records|region|spending)\./.test(
 					id
 				)
 			) {

@@ -14,15 +14,16 @@
 //! search's own question is.
 
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use kalamu_core::project_answer::{
     self as asked, CheckedAnswer, MOST_CHARS, MOST_PASSAGES, Passages,
 };
 use kalamu_core::{
     ApiKey, CacheKey, DocumentId, LanguageChoice, PieceRef, PreparedInput, ProcessOutput,
-    ProcessRequest, ProjectId, PromptSnapshot, Provider, ProviderError, ProviderId, Reach, Setup,
-    SetupId, SetupOptions, SpendingKind, StopSignal, StoredResult, Task, Timestamp, Usage,
+    ProcessRequest, ProjectId, PromptSnapshot, Provider, ProviderError, ProviderId, Reach,
+    RequestSetting, Setup, SetupId, SetupOptions, SpendingKind, StopSignal, StoredResult, Task,
+    Timestamp, Usage,
 };
 use kalamu_search::{FoundPassage, Hit, MeaningPassage};
 use serde::{Deserialize, Serialize};
@@ -32,7 +33,7 @@ use super::{Meaning, MeaningError};
 use crate::asked::{Waiting, stopped};
 use crate::control::lock;
 use crate::gate::Told;
-use crate::piece::wait_unless_stopped;
+use crate::retry::{Retry, wait_unless_stopped};
 
 /// An answer the researcher asks for: the question searched, and the model that writes it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -153,7 +154,8 @@ struct Plan {
 
 /// How the call ended.
 enum Called {
-    Answer(ProcessOutput),
+    /// The answer, with the settings its request carried, as provenance records them.
+    Answer(ProcessOutput, Vec<RequestSetting>),
     Stopped,
     Failed(ProviderError),
     /// The month's ceiling reached before an attempt after the first.
@@ -359,8 +361,8 @@ impl Meaning {
         api_key: ApiKey,
     ) -> Result<ProjectAnswer, MeaningError> {
         let started = Instant::now();
-        let mut output = match self.call_answer(project, &plan, &api_key).await {
-            Called::Answer(output) => output,
+        let (mut output, sent) = match self.call_answer(project, &plan, &api_key).await {
+            Called::Answer(output, sent) => (output, sent),
             Called::Stopped => return Err(MeaningError::Provider(ProviderError::Interrupted)),
             Called::Failed(e) => return Err(MeaningError::Provider(e)),
             Called::Ceiling => return Err(MeaningError::MonthCeiling),
@@ -379,11 +381,9 @@ impl Meaning {
             provider: ask.provider.clone(),
             model: ask.model.clone(),
             output,
-            request: plan.provider.request_settings(
-                Task::Analysis,
-                &ask.model,
-                &self.tuning(&plan),
-            ),
+            // What the request carried, decided by the code that built it, as a job's piece
+            // records it: never what the model's settings would have been.
+            request: sent,
             cost_usd: cost,
             duration_ms: started.elapsed().as_millis() as u64,
             created_at: Timestamp::now(),
@@ -410,11 +410,10 @@ impl Meaning {
     }
 
     /// One call, tried again after a rate limit, a passing failure or an answer that breaks
-    /// its fields, as the engine tries a piece again; an answer billed and not kept is written
+    /// its fields, as the engine tries a piece again ([`crate::retry`]); an answer billed and not kept is written
     /// to the ledger as refused, and an attempt after the first is not sent once that spending
     /// reached the month's ceiling.
     async fn call_answer(&self, project: ProjectId, plan: &Plan, api_key: &ApiKey) -> Called {
-        let config = &self.engine.config;
         let tuning = self.tuning(plan);
         let schema = asked::schema();
         let languages = LanguageChoice::default();
@@ -422,12 +421,14 @@ impl Meaning {
         let stop = StopSignal::default();
         let gate = self.engine.gate(&plan.setup.provider);
         let mut last = ProviderError::Other("no attempt".into());
-        for attempt in 0..config.max_attempts.max(1) {
+        let mut retry = Retry::new(&self.engine.config);
+        let mut first = true;
+        while retry.may_send() {
             if gate.ready(&stop).await {
                 return Called::Stopped;
             }
             // What a refused answer cost counts at once: past the ceiling, nothing more is sent.
-            if attempt > 0 && self.engine.month_ceiling_reached() {
+            if !std::mem::take(&mut first) && self.engine.month_ceiling_reached() {
                 return Called::Ceiling;
             }
             let request = ProcessRequest {
@@ -442,24 +443,21 @@ impl Meaning {
                 analysis: Some(&schema),
                 stop: &stop,
             };
+            let sent = plan.provider.sent_settings(&request, false);
             let answer = plan.provider.process(api_key, request).await;
             gate.tell(match &answer {
                 Ok(_) => Told::Passed,
                 Err(e) => Told::Failed(e),
             });
             match answer {
-                Ok(output) => return Called::Answer(output),
+                Ok(output) => return Called::Answer(output, sent),
                 Err(ProviderError::Interrupted) => return Called::Stopped,
                 Err(e) => {
                     if let Some(usage) = e.billed() {
                         self.refused(project, plan, usage);
                     }
-                    if !(e.is_retryable() && attempt + 1 < config.max_attempts) {
+                    let Some(delay) = retry.after(&e) else {
                         return Called::Failed(e);
-                    }
-                    let delay = match &e {
-                        ProviderError::RateLimited { .. } => Duration::ZERO,
-                        _ => config.base_delay * 2u32.saturating_pow(attempt).min(32),
                     };
                     tracing::info!(?delay, error = %e, "answer from passages retried");
                     last = e;

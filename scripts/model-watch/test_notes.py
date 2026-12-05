@@ -290,7 +290,8 @@ class CommittedApiJson(unittest.TestCase):
 
     def source(self, provider: str) -> str:
         src = ROOT / "crates" / "providers" / "src"
-        files = [src / f"{provider}.rs", src / "http.rs", src / "batch.rs", src / "embed.rs"]
+        shared = ["http.rs", "batch.rs", "embed.rs", "chat_completions.rs"]
+        files = [src / f"{provider}.rs", *(src / name for name in shared)]
         files += sorted((src / provider).glob("*.rs"))
         return "\n".join(f.read_text(encoding="utf-8") for f in files if f.exists())
 

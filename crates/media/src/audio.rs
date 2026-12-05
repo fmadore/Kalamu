@@ -192,12 +192,15 @@ impl AudioSource {
     }
 
     /// One piece in a format the provider takes: the file itself when it is a single piece in
-    /// an accepted format with nothing to fix, otherwise cut and converted by FFmpeg.
+    /// an accepted format with nothing to fix and no heavier than `most_bytes` (the model's
+    /// request limit, when it has one), otherwise cut and converted by FFmpeg, which writes a
+    /// recording far smaller than a WAV or a FLAC.
     pub fn prepare(
         &self,
         piece: &PieceRef,
         accepted: &[&str],
         file_stem: &str,
+        most_bytes: Option<u64>,
     ) -> Result<PreparedInput, MediaError> {
         let PieceRef::Segment {
             index,
@@ -212,6 +215,8 @@ impl AudioSource {
             && whole
             && !self.even_out
             && accepted.contains(&mime)
+            && most_bytes
+                .is_none_or(|most| std::fs::metadata(&self.path).is_ok_and(|m| m.len() <= most))
         {
             let bytes = std::fs::read(&self.path).map_err(|e| MediaError::Read {
                 path: self.path.display().to_string(),

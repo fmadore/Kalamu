@@ -25,11 +25,16 @@ struct Batchy {
     effort: Mutex<&'static str>,
     /// A page whose answer breaks its fields, billed all the same (0: none).
     refused: std::sync::atomic::AtomicU32,
+    /// A page the batch refuses as blocked, as Claude's batches refuse what its server-side
+    /// fallback would answer one by one (0: none).
+    blocked: std::sync::atomic::AtomicU32,
     /// What every poll fails with, if anything.
     poll_error: Mutex<Option<ProviderError>>,
     polls: AtomicUsize,
     /// Rate limits answered to submissions before one is taken.
     rate_limits: AtomicUsize,
+    /// The wait those limits ask for is a millisecond, not five minutes.
+    short_limits: AtomicBool,
     /// Items a batch may hold, as the provider declares it (0: two).
     max_items: AtomicUsize,
     /// Ended batches are still settling (being cancelled): they name no file yet.
@@ -132,8 +137,13 @@ impl Provider for Batchy {
     ) -> Result<String, ProviderError> {
         if self.rate_limits.load(Ordering::SeqCst) > 0 {
             self.rate_limits.fetch_sub(1, Ordering::SeqCst);
+            let wait = if self.short_limits.load(Ordering::SeqCst) {
+                Duration::from_millis(1)
+            } else {
+                Duration::from_secs(300)
+            };
             return Err(ProviderError::RateLimited {
-                retry_after: Some(Duration::from_secs(300)),
+                retry_after: Some(wait),
                 message: "slow down".into(),
             });
         }
@@ -235,6 +245,11 @@ impl Provider for Batchy {
                     if self.refused.load(Ordering::SeqCst) == number {
                         let reason = "not valid JSON".into();
                         return (id, Err(ProviderError::InvalidAnswer { reason, usage }));
+                    }
+                    if self.blocked.load(Ordering::SeqCst) == number {
+                        let reason = "refused by the safety filter".into();
+                        let usage = Some(usage);
+                        return (id, Err(ProviderError::Blocked { reason, usage }));
                     }
                     (
                         id,
@@ -489,6 +504,90 @@ async fn a_batched_answer_refused_is_charged_at_the_batch_price() {
     assert_eq!(charges[0].index, 1);
     assert_eq!(charges[0].usage.input_tokens, 1000);
     assert!(charges[0].usage.batch, "billed as a batch");
+}
+
+/// A page a batch refuses as blocked, for a model whose provider answers it one by one with a
+/// fallback model (Claude): charged at the batch's price, sent once more alone at the usual
+/// price, never put in a batch again, and kept marked so a resume sends it alone too.
+#[tokio::test]
+async fn a_page_a_batch_refuses_is_sent_alone_once_for_a_model_with_a_fallback() {
+    let e = economy();
+    let mut catalog = e.f.engine.catalog();
+    let mut model = catalog
+        .models
+        .iter()
+        .find(|m| m.refusal_fallback)
+        .cloned()
+        .unwrap_or_else(|| panic!("a model with a server-side fallback"));
+    model.provider = ProviderId::new("batchy");
+    model.id = "batchy-model".into();
+    model.limits.max_pages = None;
+    model.successor = None;
+    model.retired = false;
+    catalog.models.push(model);
+    e.f.engine.set_catalog(catalog);
+    e.batchy.blocked.store(2, Ordering::SeqCst);
+
+    let job = e.job(3, Pace::Economy);
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(
+        e.batchy.pages_sent(),
+        vec![1, 2, 3],
+        "each page batched once"
+    );
+    assert_eq!(
+        e.batchy.calls.load(Ordering::SeqCst),
+        1,
+        "the refused page sent alone, once"
+    );
+    let charges = e.f.store.charges(job.id).unwrap_or_default();
+    assert_eq!(charges.len(), 1, "{charges:?}");
+    assert!(
+        charges[0].usage.batch,
+        "the refusal billed at the batch's price"
+    );
+    let pieces = e.f.store.pieces(job.id).unwrap_or_default();
+    assert_eq!(count(&pieces, PieceStatus::Done), 3);
+    let alone: Vec<u32> = pieces.iter().filter(|p| p.alone).map(|p| p.index).collect();
+    assert_eq!(alone, vec![1], "the page stays marked to go alone");
+    let txt = std::fs::read_to_string(e.f.dir.path().join("register.txt")).unwrap_or_default();
+    assert!(
+        txt.contains("one by one") && txt.contains("batched page 3"),
+        "{txt}"
+    );
+
+    // Run again: nothing is sent, in a batch or alone.
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(e.batchy.submitted(), 2);
+    assert_eq!(e.batchy.calls.load(Ordering::SeqCst), 1);
+}
+
+/// For a model with no fallback, the same refusal fails the page: sending it alone would be
+/// refused the same way.
+#[tokio::test]
+async fn a_page_a_batch_refuses_fails_for_a_model_without_a_fallback() {
+    let e = economy();
+    e.batchy.blocked.store(2, Ordering::SeqCst);
+    let job = e.job(3, Pace::Economy);
+    assert_eq!(e.f.run(job.id).await, JobStatus::CompletedWithErrors);
+    assert_eq!(e.batchy.calls.load(Ordering::SeqCst), 0);
+    let pieces = e.f.store.pieces(job.id).unwrap_or_default();
+    assert_eq!(count(&pieces, PieceStatus::Failed), 1);
+    assert!(pieces.iter().all(|p| !p.alone));
+}
+
+/// A submission refused for the rate is sent again once the provider's pace allows, the wait
+/// held for every call to the provider; the batch is made once.
+#[tokio::test]
+async fn a_submission_refused_for_the_rate_is_sent_again_at_the_providers_pace() {
+    let e = economy();
+    e.batchy.short_limits.store(true, Ordering::SeqCst);
+    e.batchy.rate_limits.store(2, Ordering::SeqCst);
+    let job = e.job(3, Pace::Economy);
+    assert_eq!(e.f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(e.batchy.rate_limits.load(Ordering::SeqCst), 0);
+    assert_eq!(e.batchy.submitted(), 2);
+    assert_eq!(e.batchy.pages_sent(), vec![1, 2, 3]);
 }
 
 #[tokio::test]

@@ -1,4 +1,4 @@
-use kalamu_core::{FieldKind, LanguageChoice, LanguageCode, LineBreaks};
+use kalamu_core::{AnalysisSchema, FieldKind, LanguageChoice, LanguageCode, LineBreaks};
 
 use super::*;
 
@@ -272,13 +272,48 @@ fn every_analysis_default_has_valid_fields_described_in_its_prompt() {
         let schema = preset.schema.clone().unwrap_or_default();
         assert_eq!(schema.validate_analysis(), Ok(()), "{}", preset.id);
         let snapshot = preset.snapshot(&RenderContext::default());
-        assert_eq!(snapshot.schema.as_ref(), Some(&schema));
+        // The same fields, their instructions' variables filled in: the schema sent never
+        // carries `{languages}` beside a prompt that names the language.
+        let sent = snapshot.schema.clone().unwrap_or_default();
+        let keys = |s: &AnalysisSchema| s.fields.iter().map(|f| f.key.clone()).collect::<Vec<_>>();
+        assert_eq!(keys(&sent), keys(&schema), "{}", preset.id);
+        let json = serde_json::to_string(&sent).unwrap_or_default();
+        assert!(
+            !json.contains("{languages}") && !json.contains("{speakers}"),
+            "{}",
+            preset.id
+        );
         assert!(snapshot.text.contains("## What to find"), "{}", preset.id);
         for field in &schema.fields {
             assert!(snapshot.text.contains(&format!("(`{}`", field.key)));
         }
         assert!(!snapshot.text.contains("{languages}"));
     }
+    // A language chosen is named in the fields sent, as in the prompt.
+    let french = RenderContext {
+        language_names: vec!["French".into()],
+        answers: true,
+        ..RenderContext::default()
+    };
+    let keywords = library
+        .list(Some(Task::Analysis))
+        .into_iter()
+        .find(|p| {
+            p.schema.as_ref().is_some_and(|s| {
+                s.fields
+                    .iter()
+                    .any(|f| f.instructions.contains("{languages}"))
+            })
+        })
+        .unwrap_or_else(|| panic!("a default whose field names the language"));
+    let sent = keywords.snapshot(&french).schema.unwrap_or_default();
+    assert!(
+        sent.fields
+            .iter()
+            .any(|f| f.instructions.contains("French")),
+        "{}",
+        keywords.id
+    );
     let tone = library
         .get("analysis.tone")
         .map(|p| p.snapshot(&RenderContext::default()));

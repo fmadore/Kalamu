@@ -116,6 +116,12 @@ impl Settings {
         write_json(path, self)
     }
 
+    /// Pages sent at the same time as the engine takes them, from 1 to [`MOST_AT_ONCE`]: saved so,
+    /// so that Settings never shows a number the engine does not use.
+    pub fn pages_at_once(&self) -> u32 {
+        self.concurrency.clamp(1, MOST_AT_ONCE)
+    }
+
     /// The limits per minute as the engine takes them: those above zero, at most
     /// [`MOST_PER_MINUTE`].
     pub fn per_minute(&self) -> std::collections::HashMap<ProviderId, u32> {
@@ -142,6 +148,9 @@ impl Settings {
 
 /// The most requests a minute that may be set for a provider; more is no limit worth naming.
 pub const MOST_PER_MINUTE: u32 = 10_000;
+
+/// The most pages sent at the same time; Settings' field says the same.
+pub const MOST_AT_ONCE: u32 = 8;
 
 /// Where a settings file that cannot be read is moved: `settings.json.bad` beside it, or, when an
 /// earlier one is there (`taken`), the first free of `settings.json.2.bad`,
@@ -172,6 +181,18 @@ pub(crate) fn write_json(path: &Path, value: &impl Serialize) -> std::io::Result
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pages_at_once_stay_between_one_and_the_most() {
+        let at = |concurrency| {
+            Settings {
+                concurrency,
+                ..Settings::default()
+            }
+            .pages_at_once()
+        };
+        assert_eq!((at(0), at(3), at(50)), (1, 3, MOST_AT_ONCE));
+    }
 
     #[test]
     fn saved_settings_are_read_and_missing_ones_are_the_defaults() {

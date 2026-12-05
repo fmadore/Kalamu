@@ -16,12 +16,12 @@
 //! prompt, whose cached tokens are billed at a tenth.
 
 use kalamu_core::{
-    AnalysisSchema, CutReason, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
-    Tuning, Usage,
+    AnalysisSchema, ProcessOutput, ProcessRequest, ProviderError, RequestSetting, Tuning,
 };
 use serde_json::{Value, json};
 
 use crate::analysis;
+use crate::chat_completions;
 use crate::http::data_url;
 
 pub(super) fn request_settings(tuning: &Tuning) -> Vec<RequestSetting> {
@@ -49,9 +49,10 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
         json!({ "type": "image_url", "image_url": data_url(&input.mime, &input.bytes) })
     };
     let schema = analysis::schema(fields);
+    let key = cache_key(request.model, request.prompt, &schema);
     let mut body = json!({
         "model": request.model,
-        "prompt_cache_key": cache_key(request.model, request.prompt, &schema),
+        "prompt_cache_key": key,
         "messages": [
             { "role": "system", "content": request.prompt },
             {
@@ -59,14 +60,7 @@ pub(super) fn body(request: &ProcessRequest<'_>, fields: &AnalysisSchema) -> Val
                 "content": [media, { "type": "text", "text": request.user_prompt }],
             },
         ],
-        "response_format": {
-            "type": "json_schema",
-            "json_schema": {
-                "name": "analysis",
-                "schema": schema,
-                "strict": true,
-            },
-        },
+        "response_format": chat_completions::response_format(schema),
     });
     if let Some(effort) = &request.tuning.reasoning {
         body["reasoning_effort"] = json!(effort);
@@ -85,65 +79,22 @@ fn cache_key(model: &str, prompt: &str, schema: &Value) -> String {
     analysis::prompt_cache_key(model, prompt, Some(schema))
 }
 
+/// The answer, read as every Chat Completions answer is ([`chat_completions`]). With reasoning
+/// on, thinking and text come as chunks, and only the text is the answer. An early stop with text
+/// keeps it, marked as cut off: Mistral documents `length`, `model_length` and `error`.
 pub(super) fn parse(response: &Value) -> Result<ProcessOutput, ProviderError> {
-    let choice = response.pointer("/choices/0");
-    let text = match choice.and_then(|c| c.pointer("/message/content")) {
-        Some(Value::String(text)) => text.clone(),
-        // With reasoning on, thinking and text come as chunks; only the text is the answer.
-        Some(Value::Array(chunks)) => chunks
-            .iter()
-            .filter(|c| c.get("type").and_then(Value::as_str) == Some("text"))
-            .filter_map(|c| c.get("text").and_then(Value::as_str))
-            .collect(),
-        _ => String::new(),
-    };
+    let text = chat_completions::text(response);
     if text.is_empty() {
-        let reason = choice
-            .and_then(|c| c.get("finish_reason"))
-            .and_then(Value::as_str)
-            .unwrap_or("unknown");
-        return Err(ProviderError::Other(format!(
-            "Mistral returned no text (finish reason: {reason})"
-        )));
+        return Err(chat_completions::no_text("Mistral", response));
     }
-    let count = |key: &str| {
-        response
-            .pointer(&format!("/usage/{key}"))
-            .and_then(Value::as_u64)
-            .unwrap_or(0)
-    };
-    let finish = choice
-        .and_then(|c| c.get("finish_reason"))
-        .and_then(Value::as_str);
-    // Any early stop with text keeps it, marked as cut off: at the limit of the answer
-    // (`length`) or of the model's context (`model_length`), or for another reason (`error`).
-    // Mistral's chat has no filter that stops an answer part-way.
-    let truncated = !matches!(finish, None | Some("stop" | "tool_calls"));
-    Ok(ProcessOutput {
-        text,
-        truncated,
-        cut_reason: match finish {
-            Some("length" | "model_length") | None => CutReason::Limit,
-            Some(_) => CutReason::Other,
-        },
-        usage: Usage {
-            input_tokens: count("prompt_tokens"),
-            output_tokens: count("completion_tokens"),
-            // Part of `prompt_tokens`, billed at a tenth.
-            cached_input_tokens: count("prompt_tokens_details/cached_tokens"),
-            ..Usage::default()
-        },
-        model_version: response
-            .get("model")
-            .and_then(Value::as_str)
-            .map(str::to_string),
-        ..ProcessOutput::default()
-    })
+    Ok(chat_completions::output(response, text))
 }
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    use kalamu_core::CutReason;
+
     use super::*;
 
     #[test]

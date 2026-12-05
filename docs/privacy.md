@@ -62,7 +62,10 @@ and the day it was set are kept in the job database, written into each result's
 computer to that provider together with the task instructions (the prompt and, for analyses,
 your field definitions), processed under your own account and the provider's terms. Before
 sending, Kalamu may convert an input into a format the provider accepts (for example, splitting a
-PDF into pages or cutting a recording into segments) without modifying your original files. For
+PDF into pages or cutting a recording into segments) without modifying your original files. Each
+piece goes with a name made from your file's name (for example `interview-03.mp3` or
+`letters-p12.png`), which a provider needs to tell an uploaded file's format and which a model
+reads as the document's name; choose file names you are content to send. For
 text correction or translation, Kalamu sends only the extracted text (from a PDF text layer or
 text file) rather than the original file. For a detailed table of contents, each page goes to
 the page-reading provider, and the resulting page entries go as text to the merging provider
@@ -654,7 +657,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
-- **4 December 2026 (before the release)**: a server's key is sent only to the address it was saved for, forgotten when the address changes, and Settings says before connecting when it would travel unencrypted; each file a Mistral batch uploads is recorded as it is uploaded, so one left by a refused batch or a crash is deleted too; an earlier copy at the second place that could not be removed is tried again; through a proxy, a library's name is looked up on the computer first and refused when it leads to the computer or the local network; a copy brought in from another folder takes the log of a database left open; moving the data folder points the paths the job database keeps at the new folder.
+- **4 December 2026 (before the release)**: a server's key is sent only to the address it was saved for, forgotten when the address changes, and Settings says before connecting when it would travel unencrypted; each file a Mistral batch uploads is recorded as it is uploaded, so one left by a refused batch or a crash is deleted too; an earlier copy at the second place that could not be removed is tried again; through a proxy, a library's name is looked up on the computer first and refused when it leads to the computer or the local network; a copy brought in from another folder takes the log of a database left open; moving the data folder points the paths the job database keeps at the new folder; says that each piece sent to a cloud provider goes with a name made from the file's name, as it always has.
 - **2 December 2026 (Mistral's Voxtral)**: adds the names and words to spell sent to Mistral with each audio segment when transcribing with Voxtral, audio segments uploaded to the Mistral account's storage for a transcription in cheaper mode and deleted with the batch's other files, and the cache key (a hash) sent with analyses to Mistral.
 - **2 December 2026 (OpenAI)**: adds the names and words to spell sent to OpenAI as keywords with a recording transcribed by GPT Transcribe, and the expiry Kalamu sets on OpenAI batch files (requests after seven days, answers and errors after 30), should they not be deleted.
 - **2 December 2026 (Gemini's logs and batches)**: every Gemini text, page and transcription request, one by one or in a batch, now asks Google not to log it in the user's Google Cloud project (`store: false`), where logging is on by default for projects created from 26 October 2026 and kept up to 55 days; says that Google does not log embedding calls; and a Gemini batch, inline or not, is now deleted at Google once its answers are saved or it ends otherwise, after its files.

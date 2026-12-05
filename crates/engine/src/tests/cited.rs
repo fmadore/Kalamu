@@ -173,6 +173,42 @@ async fn an_answer_whose_every_quotation_is_missing_is_refused_charged_and_asked
     );
 }
 
+/// An answer that leaves every field empty for a long text is refused, charged and asked again,
+/// as an analysis that cites nothing is: the check of its quotations passes an answer that
+/// gives none, so the empty answer is refused before that check.
+#[tokio::test]
+async fn an_empty_answer_to_a_long_text_is_refused_and_asked_again() {
+    let f = interviews();
+    let long = "Au port, on travaillait tôt le matin. ".repeat(100);
+    let source = f.text_file(
+        "long.txt",
+        &format!(
+            "{long}
+
+J'ai commencé en 1998."
+        ),
+    );
+    let empty = serde_json::json!({
+        "summary": "", "themes": [], "guide_themes_not_found": [], "keywords": [],
+        "quotations": [],
+    });
+    let found = serde_json::json!({
+        "summary": "s",
+        "themes": [{"name": "n", "description": "d", "origin": "The interview",
+                    "quotes": [{"turn": 2, "words": "J'ai commencé en 1998."}]}],
+        "guide_themes_not_found": [], "keywords": [], "quotations": [],
+    });
+    f.model.script(&[empty, found]);
+    let job = f
+        .analysis(vec![source], None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.model.calls(), 2);
+    let charges = f.engine.store.charges(job.id).unwrap_or_default();
+    assert_eq!(charges.len(), 1, "the empty answer is charged to the piece");
+    assert_eq!(cited(&f.fields(&job, 0), "themes").entries.len(), 1);
+}
+
 #[tokio::test]
 async fn a_job_stopped_part_way_resumes_without_sending_a_piece_twice() {
     let f = interviews();
