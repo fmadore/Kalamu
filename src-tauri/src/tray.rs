@@ -191,7 +191,7 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
     // A template image where the system tints menu-bar icons (macOS); elsewhere the bundle
     // icon, so the tray matches the taskbar.
     if let Some(icon) = platform::TRAY_TEMPLATE {
-        builder = builder.icon(icon).icon_as_template(true);
+        builder = builder.icon_templated(icon);
     } else if let Some(icon) = app.default_window_icon() {
         builder = builder.icon(icon.clone());
     }

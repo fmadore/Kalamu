@@ -17,7 +17,7 @@ name = "kalamu_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.7.4", features = [] }
+tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
 anyhow.workspace = true
@@ -54,8 +54,8 @@ base64.workspace = true
 # `tray-icon`: the notification-area icon in `src/tray.rs`, so jobs run with the window closed.
 # `protocol-asset`: the review view's player streams recordings from disk; the scope starts
 # empty and `piece_audio` opens one file at a time.
-tauri = { version = "2.12.5", features = ["tray-icon", "protocol-asset"] }
-tauri-plugin-dialog = "2.8.3"
+tauri = { version = "2.13.0", features = ["tray-icon", "protocol-asset"] }
+tauri-plugin-dialog = "2.9.0"
 tauri-plugin-notification = "2.7.0"
 tauri-plugin-opener = "2.7.2"
 # A second launch focuses the running window instead of opening a second job queue on the same
