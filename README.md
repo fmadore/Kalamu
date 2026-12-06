@@ -1,10 +1,10 @@
 # Kalamu: statistics
 
-Updated 2026-12-05 by the daily *Repository statistics* workflow (`.github/workflows/stats.yml` on the default branch). The figures are kept in [`data/`](data/) as CSV files, one row per day, for a spreadsheet or a dashboard.
+Updated 2026-12-06 by the daily *Repository statistics* workflow (`.github/workflows/stats.yml` on the default branch). The figures are kept in [`data/`](data/) as CSV files, one row per day, for a spreadsheet or a dashboard.
 
 | Downloads, versions | Downloads, all releases | Views, last 14 days |
 | ---: | ---: | ---: |
-| 619 | 1,358 | 147 |
+| 621 | 1,379 | 159 |
 
 ## Downloads per version
 
@@ -12,11 +12,11 @@ Every file of a release counts once each time it is downloaded from GitHub. "…
 
 | Release | Published | Downloads | Last 7 days | Last 30 days |
 | --- | --- | ---: | ---: | ---: |
-| [v1.12.0](https://github.com/fmadore/Kalamu/releases/tag/v1.12.0) | 2026-12-01 | 39 | 39 | 39 |
-| [v1.11.0](https://github.com/fmadore/Kalamu/releases/tag/v1.11.0) | 2026-11-27 | 59 | 49 | 59 |
-| [v1.10.1](https://github.com/fmadore/Kalamu/releases/tag/v1.10.1) | 2026-11-24 | 39 | 19 | 39 |
-| [v1.10.0](https://github.com/fmadore/Kalamu/releases/tag/v1.10.0) | 2026-11-22 | 40 | 20 | 40 |
-| [v1.9.0](https://github.com/fmadore/Kalamu/releases/tag/v1.9.0) | 2026-11-20 | 39 | 13 | 39 |
+| [v1.12.0](https://github.com/fmadore/Kalamu/releases/tag/v1.12.0) | 2026-12-01 | 40 | 40 | 40 |
+| [v1.11.0](https://github.com/fmadore/Kalamu/releases/tag/v1.11.0) | 2026-11-27 | 59 | 38 | 59 |
+| [v1.10.1](https://github.com/fmadore/Kalamu/releases/tag/v1.10.1) | 2026-11-24 | 39 | 18 | 39 |
+| [v1.10.0](https://github.com/fmadore/Kalamu/releases/tag/v1.10.0) | 2026-11-22 | 41 | 20 | 41 |
+| [v1.9.0](https://github.com/fmadore/Kalamu/releases/tag/v1.9.0) | 2026-11-20 | 39 | 12 | 39 |
 | [v1.8.0](https://github.com/fmadore/Kalamu/releases/tag/v1.8.0) | 2026-11-17 | 39 | 0 | 39 |
 | [v1.7.0](https://github.com/fmadore/Kalamu/releases/tag/v1.7.0) | 2026-11-13 | 42 | 1 | 42 |
 | [v1.6.0](https://github.com/fmadore/Kalamu/releases/tag/v1.6.0) | 2026-11-10 | 38 | 0 | 38 |
@@ -38,10 +38,10 @@ Every file of a release counts once each time it is downloaded from GitHub. "…
 
 | Release | Published | Downloads | Last 7 days | Last 30 days |
 | --- | --- | ---: | ---: | ---: |
-| [llama-b12110-2](https://github.com/fmadore/Kalamu/releases/tag/llama-b12110-2) (pre-release) | 2026-11-18 | 294 | 107 | 294 |
-| [ffmpeg-9.0.2-2](https://github.com/fmadore/Kalamu/releases/tag/ffmpeg-9.0.2-2) (pre-release) | 2026-11-13 | 181 | 44 | 181 |
+| [llama-b12110-2](https://github.com/fmadore/Kalamu/releases/tag/llama-b12110-2) (pre-release) | 2026-11-18 | 307 | 94 | 307 |
+| [ffmpeg-9.0.2-2](https://github.com/fmadore/Kalamu/releases/tag/ffmpeg-9.0.2-2) (pre-release) | 2026-11-13 | 187 | 36 | 187 |
 | [llama-b12110-1](https://github.com/fmadore/Kalamu/releases/tag/llama-b12110-1) (pre-release) | 2026-11-07 | 165 | 0 | 165 |
-| [llama-b12110-3](https://github.com/fmadore/Kalamu/releases/tag/llama-b12110-3) (pre-release) | 2026-11-06 | 22 | 0 | 22 |
+| [llama-b12110-3](https://github.com/fmadore/Kalamu/releases/tag/llama-b12110-3) (pre-release) | 2026-11-06 | 22 | 0 | … |
 | [ffmpeg-9.0.2-1](https://github.com/fmadore/Kalamu/releases/tag/ffmpeg-9.0.2-1) (pre-release) | 2026-10-25 | 77 | 0 | … |
 
 </details>
@@ -51,16 +51,16 @@ Every file of a release counts once each time it is downloaded from GitHub. "…
 ```mermaid
 xychart-beta
     title "Downloads per day (all releases)"
-    x-axis ["11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28", "11-29", "11-30", "12-01", "12-03", "12-04", "12-05"]
-    bar [0, 0, 104, 38, 35, 79, 8, 18, 30, 86, 33, 8, 82, 30, 20, 31, 76, 83, 19, 7, 54, 17, 38, 105, 1, 78]
+    x-axis ["11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28", "11-29", "11-30", "12-01", "12-03", "12-04", "12-05", "12-06"]
+    bar [0, 0, 104, 38, 35, 79, 8, 18, 30, 86, 33, 8, 82, 30, 20, 31, 76, 83, 19, 7, 54, 17, 38, 105, 1, 78, 21]
 ```
 
 ## Files of v1.12.0
 
 | File | Downloads |
 | --- | ---: |
+| Kalamu_1.12.0_aarch64.dmg | 9 |
 | Kalamu_1.12.0_arm64-symbols.zip | 9 |
-| Kalamu_1.12.0_aarch64.dmg | 8 |
 | kalamu-samples.zip | 8 |
 | Kalamu_1.12.0_arm64-setup.exe | 7 |
 | Kalamu_1.12.0.msixbundle | 2 |
@@ -77,7 +77,7 @@ Bars are views, the line unique visitors (GitHub's daily figures, UTC; today is 
 ```mermaid
 xychart-beta
     title "Views and unique visitors"
-    x-axis ["10-25", "10-26", "10-27", "10-28", "10-29", "10-30", "10-31", "11-01", "11-02", "11-03", "11-04", "11-05", "11-06", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28", "11-29", "11-30", "12-01", "12-02", "12-03", "12-04"]
-    bar [0, 0, 5, 19, 19, 18, 1, 2, 26, 17, 18, 3, 15, 3, 0, 1, 5, 11, 2, 6, 3, 0, 6, 6, 1, 2, 7, 0, 0, 12, 20, 4, 10, 2, 8, 34, 6, 3, 21, 26, 1]
-    line [0, 0, 5, 14, 14, 15, 1, 2, 14, 12, 14, 2, 11, 3, 0, 1, 5, 10, 2, 6, 2, 0, 4, 5, 1, 2, 5, 0, 0, 11, 17, 4, 9, 1, 8, 30, 4, 3, 18, 19, 1]
+    x-axis ["10-25", "10-26", "10-27", "10-28", "10-29", "10-30", "10-31", "11-01", "11-02", "11-03", "11-04", "11-05", "11-06", "11-07", "11-08", "11-09", "11-10", "11-11", "11-12", "11-13", "11-14", "11-15", "11-16", "11-17", "11-18", "11-19", "11-20", "11-21", "11-22", "11-23", "11-24", "11-25", "11-26", "11-27", "11-28", "11-29", "11-30", "12-01", "12-02", "12-03", "12-04", "12-05"]
+    bar [0, 0, 5, 19, 19, 18, 1, 2, 26, 17, 18, 3, 15, 3, 0, 1, 5, 11, 2, 6, 3, 0, 6, 6, 1, 2, 7, 0, 0, 12, 20, 4, 10, 2, 8, 34, 6, 3, 21, 26, 1, 12]
+    line [0, 0, 5, 14, 14, 15, 1, 2, 14, 12, 14, 2, 11, 3, 0, 1, 5, 10, 2, 6, 2, 0, 4, 5, 1, 2, 5, 0, 0, 11, 17, 4, 9, 1, 8, 30, 4, 3, 18, 19, 1, 10]
 ```
