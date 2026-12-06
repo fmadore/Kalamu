@@ -2,11 +2,22 @@
 
 A checklist for one day on a cloud Mac. The first such day, before 1.6.0, was Kalamu's first
 run on real Apple hardware, with the Mac App Store build and the App Store screenshots
-([decision](decisions/2026-11-02-macos.md)). This is the second: what that day did not write
+([decision](decisions/2026-11-02-macos.md)). This is the second, held on `v1.13.0-rc1`: what that day did not write
 down as tried, and everything written since, which CI builds and tests on macOS but no one has
 opened on a Mac. [Part G](#part-g-what-1120-added-in-webkit-and-the-sandbox-2-hours) is what
-1.12.0 added that only a Mac can show. The Windows share is in
-[windows-test-pass.md](windows-test-pass.md).
+1.12.0 added that only a Mac can show,
+[Part H](#part-h-what-1130-added-on-a-mac-2-hours) what 1.13.0 added, and
+[Part F](#part-f-the-mac-app-stores-screenshots-all-ten-in-both-languages-3-hours) retakes the
+Mac App Store's ten screenshots, which are still 1.5.0's.
+[What the day can close](#what-the-day-can-close) names the issues each part settles. The
+Windows share is in [windows-test-pass.md](windows-test-pass.md).
+
+**The order, for one rental.** The parts add up to some twenty hours, more than a day of
+waking hours, so they are done in this order, the ones only a Mac can show first: H1 (the
+update, which must come before anything else is installed), then Parts A, H, G, D, E, C,
+Part B, and Part F last, since it clears the day's jobs from the app. Part B is the longest
+and runs code the Windows pass runs too: it stops when four hours of the rental are left, which
+are Part F's, and what it did not reach is written under *Not tried* in the results.
 
 A virtual Mac on a Windows PC is ruled out by Apple's licence (macOS runs only on Apple
 hardware) and would not run the Apple Silicon build anyway; a rented Mac mini is real hardware,
@@ -29,6 +40,7 @@ left by hand, one of them shorter.
 
 Everything here costs nothing and makes the rented hours count.
 
+- [ ] **The checklists merged into `main`**: the brief reads them from there.
 - [ ] **A validation build of `main`**: a hyphenated tag (`v<version>-rc1`, the version the
   files of `main` give) pushed, and the release workflow finished
   ([development.md](development.md#releases)). Its draft holds `Kalamu_<version>_aarch64.dmg`,
@@ -42,6 +54,13 @@ Everything here costs nothing and makes the rented hours count.
   in with on the rented Mac. A separate Apple ID is fine, and simpler to remove afterwards.
 - [ ] **Test keys** for Gemini and Mistral, each with a low spending cap. They are revoked at
   the end.
+- [ ] **The screenshots' material**, for Part F: `kalamu-screenshot-material.zip`, made on the
+  PC from `screenshot-material/`
+  ([store-listing.md](store-listing.md#screenshots)), to copy across with the disk image.
+- [ ] **Your own material**, for Part H, in a folder `mine`: two photographs of pages taken
+  with a phone (one sideways, one of a book lying open), and a Zotero collection of a few items
+  with their PDFs, exported on the PC as BibTeX and as CSL JSON, with those PDFs. A file
+  exported on Windows and read on a Mac is one of the things to try.
 - [ ] **A VNC viewer on Windows**: [TigerVNC](https://tigervnc.org/) or RealVNC Viewer. Windows'
   own OpenSSH (`ssh`, `scp`) copies files to the Mac and back.
 - [ ] **This checklist open on Windows**, not on the Mac.
@@ -62,7 +81,8 @@ setting.
 - [ ] Copy the disk image and the samples across, from Windows:
 
   ```bash
-  scp Kalamu_<version>_aarch64.dmg kalamu-samples.zip "user@address:~/kalamu-test-day/"
+  scp Kalamu_<version>_aarch64.dmg kalamu-samples.zip kalamu-screenshot-material.zip "user@address:~/kalamu-test-day/"
+  scp -r mine "user@address:~/kalamu-test-day/"
   ```
 
 - [ ] **Install the Claude desktop app** on the Mac from
@@ -77,11 +97,15 @@ setting.
 
 **You do, when Claude asks during the day:**
 
-- [ ] Paste the test keys into Kalamu's Settings → API keys. The consent dialog at the first
+- [ ] Paste the test keys into Kalamu's Settings → API keys, once in 1.12.0 for H1 and never
+  again if the Keychain keeps them. The consent dialog at the first
   send to each provider is agreed to in the brief, for the sample files.
 - [ ] System Settings → Keyboard → *Keyboard navigation*, off and then on, for Part C; and
   VoiceOver on and off (⌘F5).
-- [ ] Sign in to TestFlight (and the App Store) with the tester's Apple ID, for Part E.
+- [ ] Sign in to TestFlight (and the App Store) with the tester's Apple ID, for Part E; and,
+  if you want H7's iCloud Drive half, turn iCloud Drive on for that Apple ID in System
+  Settings.
+- [ ] Do Not Disturb on for Part F, and read each screenshot before it is kept.
 - [ ] Any password macOS asks for.
 
 **You do, at the end** (before giving the Mac back, below): copy `~/kalamu-test-day` to the PC,
@@ -100,41 +124,51 @@ sound) is written down as such.
 **The brief to paste:**
 
 ```text
-Today is a test day for Kalamu, a desktop app for researchers (https://github.com/fmadore/Kalamu), on this rented Mac with Apple Silicon. The disk image and kalamu-samples.zip are already in this folder.
+Today is a test day for Kalamu, a desktop app for researchers (https://github.com/fmadore/Kalamu), on this rented Mac mini with Apple Silicon. The disk image, kalamu-samples.zip, kalamu-screenshot-material.zip and a folder mine/ are already in this folder.
 
-1. Download the two checklists into this folder (the repository is public; do not log in to GitHub on this Mac):
+1. Download the three documents into this folder (the repository is public; do not log in to GitHub on this Mac):
    https://raw.githubusercontent.com/fmadore/Kalamu/main/docs/mac-test-day.md
-   https://raw.githubusercontent.com/fmadore/Kalamu/main/docs/windows-test-pass.md (Part B of the Mac's list sends you to its Parts B, C and G; its own Part G is what 1.12.0 added)
-2. Work through mac-test-day.md, Parts A to E, in order, then Part G. Skip "Before booking", "If Claude runs the day" and "Booking and first connection" except its display and quiet-desktop steps. Part F only if I ask.
-3. A file copied with scp is not quarantined, so before opening the disk image mark it as a browser would, to test Gatekeeper's first-open question:
+   https://raw.githubusercontent.com/fmadore/Kalamu/main/docs/windows-test-pass.md (Part B of the Mac's list sends you to its Parts B, C and G)
+   https://raw.githubusercontent.com/fmadore/Kalamu/main/docs/store-listing.md (its two sections named Screenshots, for Part F)
+2. Work through mac-test-day.md in the order its introduction gives: step H1 first, then Parts A, H, G, D, E, C and B, and Part F last. Keep the last four hours of the rental for Part F: stop Part B where it is when they come, whatever is left of it. Skip "Before booking", "If Claude runs the day" and "Booking and first connection" except its display, quiet-desktop and memory steps. If time runs out, stop where you are and list the rest as not tried.
+3. A file copied with scp is not quarantined, so before opening the candidate's disk image mark it as a browser would, to test Gatekeeper's first-open question:
    xattr -w com.apple.quarantine "0081;$(printf %x $(date +%s));Safari;" Kalamu_*_aarch64.dmg
 4. Write results.md in this folder after each step, not at the end: the step's letter and number, then passed, failed or not tried. For a failure: what you did, what you expected, what happened, and a screenshot in problems/. For "not tried": why.
-5. I agree now to: the consent dialog at the first send to Gemini and Mistral, for the sample files only; and any job the checklist asks for whose estimate, which you read before starting, is under $0.25, up to $3 in all. Ask me for anything beyond that.
-6. Stop and ask me whenever a step needs a password, an Apple ID sign-in, a key in Kalamu's Settings, or a system setting (keyboard navigation, VoiceOver): I do those, you never do.
-7. Do not change Kalamu's files, settings outside the app, or anything outside this folder and the app's own data, except what a step asks for (the test folder with accents, the test disk image, ending Kalamu in Part D).
-At the end, summarise what failed, what you could not try (for instance the player's sound), and what passed, in that order.
+5. I agree now to: the consent dialog at the first send to Gemini and Mistral, for the sample files, the screenshot material and the files in mine/ only; and any job the checklist asks for whose estimate, which you read before starting, is under $0.25, up to $3 in all, and for Part F's runs up to $6 more. Ask me for anything beyond that.
+6. Stop and ask me whenever a step needs a password, an Apple ID sign-in, a key in Kalamu's Settings, or a system setting (keyboard navigation, VoiceOver, Do Not Disturb, iCloud Drive): I do those, you never do.
+7. Do not change Kalamu's files, settings outside the app, or anything outside this folder and the app's own data, except what a step asks for (the test folder with accents, the test disk image, ending Kalamu in Part D, 1.12.0 installed for H1).
+8. Part F's screenshots go in screenshots/en and screenshots/fr under the names store-listing.md gives. Show me each one before you keep it: I read every word in it.
+At the end, summarise what failed, what you could not try (for instance the player's sound), and what passed, in that order; then, from "What the day can close", which issues the results allow to close.
 ```
 
 ## Booking and first connection (30 minutes)
 
 - [ ] Book a Mac mini, M4 if offered (Scaleway's *Apple silicon* in Paris is the cheapest found,
   about €0.22 an hour; AWS EC2 Mac and MacinCloud also work). Note the address, the VNC password
-  and the SSH command the console gives.
+  and the SSH command the console gives. An **M1** does as well, and is the oldest Mac Kalamu
+  runs on, so its times are the slowest a researcher will see: write them down (A4, A7, A8, B9).
+- [ ] **Memory**: Apple menu → About This Mac. With 8 GB, Gemma 4 E2B (about 5 GB while it
+  runs) needs everything else closed, Ollama included: quit Ollama before A8, H6 and E6, and
+  Kalamu's own models before B11. Write down the memory in the results.
+- [ ] **macOS**: 14 or later, which Kalamu asks for; write down the version.
 - [ ] Connect with the VNC viewer. If the screen is black, wait a minute: the Mac may still be
   starting.
-- [ ] **Display**: System Settings → Displays, **1440 × 900** or larger.
+- [ ] **Display**: System Settings → Displays, **1440 × 900** exactly if it is offered, the
+  size of Part F's screenshots; otherwise the nearest 16:10 size the App Store takes
+  (1280 × 800, 2560 × 1600, 2880 × 1800).
 - [ ] **A quiet desktop**: Appearance *Light*; a plain wallpaper; System Settings → Desktop &
   Dock → hide recent apps. Leave notifications on: A9 looks at one.
 - [ ] **Language**: System Settings → General → Language & Region → English.
-- [ ] Unzip the samples into `~/kalamu-test-day/samples`.
+- [ ] Unzip the samples into `~/kalamu-test-day/samples` and the screenshots' material into
+  `~/kalamu-test-day/screenshot-material`.
 
 ## Part A: the disk image (2 hours)
 
 The notarised app, as a researcher installs it. The first day tried the Mac App Store build;
 most of this was never written down for the disk image.
 
-- [ ] **A1. Gatekeeper**: open the disk image (marked as quarantined, as the brief says) and
-  drag Kalamu to Applications. Opening Kalamu, macOS asks once whether to open an app
+- [ ] **A1. Gatekeeper**: after H1 has left 1.12.0 installed, open the candidate's disk image (marked as quarantined, as the brief says) and
+  drag Kalamu to Applications, replacing 1.12.0. Opening Kalamu, macOS asks once whether to open an app
   downloaded from the internet, naming the developer; nothing more (no "damaged" or
   "unidentified developer").
 - [ ] **A2. The window** opens, now that Kalamu's setup makes it rather than Tauri. The
@@ -305,17 +339,38 @@ researcher switching over would.
 - [ ] **E9. No support link**: neither the sidebar's foot nor Settings → About shows *Buy me a
   coffee*. *Report a problem* still opens GitHub in Safari.
 
-## Part F: screenshots, only if the listing's scenes changed
+## Part F: the Mac App Store's screenshots, all ten, in both languages (3 hours)
 
-The ten scenes, captions and the files each one uses are in
-[store-listing.md](store-listing.md#screenshots), with "your Mac" for "your PC" in the tenth.
-They were taken on the first day. Scenes 5 and 7 changed in 1.10.0: take search by meaning
-(`05-search.png`) and screening (`07-screening.png`), and remove `05-dictionary.png` and
-`07-analysis.png` from `store/screenshots/macos/`. Take another again only if its screen has
-changed since, from the
-**TestFlight build**, in light mode, with Do Not Disturb on, at the size of the others.
-Use only the listing's material; nothing else goes in a shot, since everything legible in it
-counts as the listing's text.
+The set in `docs/store/screenshots/macos/` is 1.5.0's, taken on the first day: scenes 5 and 7
+are still the dictionary and the analysis, and every screen has changed since (New job's
+set-up cards and its prompt step, the review's regions, the project's page). All ten are taken
+again, in English then in French, and the old files removed, `05-dictionary.png` and
+`07-analysis.png` among them. The scenes, captions, material, the demo project and the eight
+runs to make are in [store-listing.md](store-listing.md#screenshots), with "your Mac" for
+"your PC" in the tenth caption.
+
+- [ ] **From the TestFlight build**, after every other part: the store build shows no *Buy me
+  a coffee*, which the disk image's copy does. Its data folder cannot be changed, so first
+  delete the day's test jobs and projects in Kalamu (the results are already in `results.md`),
+  so that the sidebar and the lists hold only the listing's jobs. If TestFlight gave no build, take none and say so: App Review asks that
+  the screenshots show the app it reviews.
+- [ ] **The demo project and the runs** of store-listing.md, from `screenshot-material` and
+  `samples`, in the order given there. Read each estimate first: the first run (36 pages read,
+  then analysed) is the only large one.
+- [ ] **Light mode, Do Not Disturb on** (yours), the window maximised, the sidebar open on the
+  same short list of jobs throughout.
+- [ ] **The ten scenes in English**: `01-comparison.png`, `02-project.png`,
+  `03-handwriting.png`, `04-workflow.png`, `05-search.png`, `06-transcript.png`,
+  `07-screening.png`, `08-new-job.png`, `09-contents.png`, `10-offline.png`. Scene 8 shows New
+  job as 1.13.0 has it: the model's cards, then the prompt's step, the estimate on the right.
+- [ ] **The same ten in French**: Settings → General → French, the same jobs. The workflow,
+  its steps and a prompt made in English keep their English names, as in the Windows set.
+- [ ] **Afterwards, on the PC**: the twenty files replace those of
+  `docs/store/screenshots/macos/en/` and `fr/`, and store-listing.md's paragraph on the Mac
+  set says what they show (the version, the size, each scene's particulars).
+- [ ] **The Windows set's scene 8** was taken on 1.12.0-rc3, before the prompt had a step of
+  its own, and it is also the guide's picture of New job: it is retaken in the Windows pass
+  (I2), not here.
 
 - [ ] Name jobs as a researcher would; no `/Users/<name>` path, key or personal data visible.
 - [ ] **Read every shot word by word** at full size before keeping it. Retake it on another
@@ -341,7 +396,8 @@ counts as the listing's text.
 ## Part G: what 1.12.0 added, in WebKit and the sandbox (2 hours)
 
 What only a Mac can show of [#319](https://github.com/fmadore/Kalamu/pull/319); the rest is
-the Windows pass's Part H, which the same code passes on both systems. The diagnostics file and
+the Windows pass's Part H, which the same code passes on both systems. The issues these steps
+name were closed when 1.12.0 went out: a fault found here gets an issue of its own. The diagnostics file and
 a crash's names are D5 and D6. Each step on the disk image's copy, and the one marked so in the
 TestFlight build too.
 
@@ -365,6 +421,114 @@ TestFlight build too.
   digital library (IIIF)** with a Gallica manifest, five pages fetched and read with Tesseract. The
   sandbox lets the requests through, and the pages are in the app's container.
 
+## Part H: what 1.13.0 added, on a Mac (2 hours)
+
+What reached `main` after 1.12.0, none of it ever opened on a Mac. The Windows pass's
+[Part I](windows-test-pass.md#part-i-what-1130-added-3-hours) tries each feature in full; here
+is what WebKit, the Keychain, Finder's dialogs and the sandbox can change. Each step on the
+disk image's copy, and the ones marked so in the TestFlight build too, after Part E.
+
+- [ ] **H1. The update over 1.12.0, before anything else**: download 1.12.0's disk image
+  (public, no login) and install it:
+
+  ```bash
+  curl -LO https://github.com/fmadore/Kalamu/releases/download/v1.12.0/Kalamu_1.12.0_aarch64.dmg
+  ```
+
+  In 1.12.0: paste the keys (yours), download French for Tesseract, read `bulletin-page.jpg`
+  with it, make a project with that document, and quit. Then Part A's A1 installs the
+  candidate over it. At its first launch the window opens with the job, the project and the
+  keys, with no Keychain question; **Settings › General › Safety copies** lists a copy made
+  *before the update*; **Settings › About** gives the candidate's version and, under it, *To
+  cite Kalamu in a publication, give the version above and its DOI:* with
+  `10.5281/zenodo.24730622`, which opens Safari.
+- [ ] **H2. New job: the model, then the prompt, in WebKit**: Extract text on
+  `bulletin-page.jpg`. *Which model should do the work?* comes before *Which prompt should the
+  model follow?*; the prompts are choices with a sentence under each, and with Tesseract the
+  step says there is nothing to choose. For Analyse texts the step is one menu when there are
+  more than ten: it opens, follows its button when the page scrolls and closes with Esc.
+  **Read or change these instructions in Prompts**, a word changed and saved, **Back to New
+  job**: the form is as it was left, files included. At 640 points wide and at 150% (⌘ and +),
+  the two steps hold together. In French too.
+- [ ] **H3. Turn or crop a photograph** (#53): New job, Extract text, the two photographs of
+  `mine`. **Turn or crop…** on the sideways one: **Turn right**; **Crop the edges** with the
+  box dragged by a corner with the pointer, then moved with the arrow keys and sized with ⇧
+  and the arrows; the box stays under the pointer and on the photograph, at 100% and at 150%.
+  **Keep**: the row says *1 page turned or cropped*, and ⌘Z while the message shows undoes it.
+  On the open book, **Two pages side by side**, the slider of **Where the two pages meet**
+  dragged and moved with the arrows. Read both with Tesseract: the review shows the pages
+  upright, cropped and split; `provenance.json` lists each prepared page; `ls -l` gives the
+  photographs the size and date they had. A second job with the same photographs says they
+  are prepared without asking. **In the TestFlight build too**: the photographs in a folder
+  the app was given, prepared, the app quit and reopened, then read: no new question, and the
+  preparation is there.
+- [ ] **H4. Fill descriptions from Zotero** (#217): a project with the PDFs of `mine`. **Fill
+  descriptions from Zotero** → **Choose the file…**: Finder's dialog offers the `.bib` and the
+  `.json` file. The BibTeX file, exported on Windows with Windows paths, matches each PDF by
+  **Same file name**; the CSL JSON one by **Same title**. Accents in authors' names are right
+  in the preview and on a document's page. **Fill N descriptions**, then **Undo**. **In the
+  TestFlight build too**: the file is read from a folder never given to the app, with no
+  question beyond the dialog itself.
+- [ ] **H5. Pseudonyms** (#214): run *People, places and organisations* on `bulletin.txt` in
+  a project (Gemma 4 E2B or Gemini). In the dictionary, **Pseudonyms**, a name's **Suggest**
+  and **Save**. On the document's page, **Show the pseudonymised copy**: the names are marked;
+  a click leaves one as written, a second replaces it; with keyboard navigation
+  on, each marked name is reached and changed from the keyboard too. **Export the
+  pseudonymised copy…** writes `… (pseudonymised).txt`, read with `cat`: no real name that has
+  a replacement. **Save the replacement table…** writes the workbook and the CSV. **In the
+  TestFlight build too**: both exports, into a new folder; write down whether the table's
+  second file asks for the folder, as E8's exports do.
+- [ ] **H6. An answer from the passages found** (#323): after B9 has prepared a project (or
+  prepare the screenshots' project with EmbeddingGemma 2 here), ask a question in **Meaning**,
+  then **Write an answer from these passages**. With Gemma 4 E2B on Metal: the panel says
+  nothing is sent; write down how long the answer takes on this Mac, and whether every
+  sentence came with a quotation. With Gemini: *About $…*, **Write the answer**, each
+  quotation opening the review on its words; **Copy the answer**, then `pbpaste` in Terminal
+  shows the sentences and their passages. The same question again: *Asked before: the answer
+  kept is shown again, at no cost.*
+- [ ] **H7. A copy in a second place** (#304): **Settings › General › Safety copies** → **Also
+  keep a copy in another folder…**, a folder in `~/Documents`: Kalamu says what the copy
+  holds, **Keep a copy there**, and `Kalamu safety copies` holds one copy; **Show in Finder**
+  opens it. Then E7's disk image as the folder (make it now if Part E has not): quit, eject
+  it, open Kalamu: no error at launch, and Settings says the folder cannot be reached; mounted
+  again, the next launch sends the copy. If iCloud Drive is on (yours), its folder: Kalamu
+  names iCloud Drive before anything is written. **In the TestFlight build too**, where the
+  folder is kept by a bookmark: choose a folder, quit, reopen the next day or with the newest
+  copy deleted from the folder: the copy is sent again with no question. While a project is
+  kept on this computer, a second place is refused, naming the project.
+- [ ] **H8. A copy opened from another folder** (#304): **Open a copy from another folder…**
+  with H7's copy: checked, listed, and opened after asking; Kalamu restarts on it and the
+  database as it was is *Set aside*. In the TestFlight build, the same from a folder never
+  given to the app.
+- [ ] **H9. A server's key and its address** (reliability round): with B11's Ollama server
+  given a key of any words, change its address to `http://127.0.0.1:11434` and back to
+  `http://localhost:11434`: Kalamu asks for the key again each time, and a job to it then
+  runs.
+- [ ] **H10. The page before** (#54), only if a register is in `mine`: the Windows pass's I5
+  here, with Gemini. The code is the same on both systems; this is one more real register read.
+
+### What the day can close
+
+An issue closes once its steps here pass, and its Windows steps too, or are written in the
+release notes' *Known limitations* with a follow-up issue. A fault found gets an issue of its
+own, named in [Results](#results).
+
+| Issue | Steps here | What else it waits for |
+| --- | --- | --- |
+| [#329](https://github.com/fmadore/Kalamu/issues/329) The Mac's share of 1.12.0 | Parts A to E and G | Nothing: it closes with this day, what was not reached moved to a new issue for the next one |
+| [#148](https://github.com/fmadore/Kalamu/issues/148) The shell | Part A, D4 | Windows' A1 to A9 |
+| [#144](https://github.com/fmadore/Kalamu/issues/144) Offline engines | A4, A6 to A8, D1 to D3, E6 | Windows' offline steps of Parts B and C |
+| [#283](https://github.com/fmadore/Kalamu/issues/283) A server of the researcher's own | B11, H9 | Windows' G8 to G10 |
+| [#53](https://github.com/fmadore/Kalamu/issues/53) A photograph's preparation | H3 | Windows' I3, I4; what is left of it (PDF pages, straightening) as a new issue |
+| [#217](https://github.com/fmadore/Kalamu/issues/217) References from Zotero | H4 | Windows' I6; the citation key kept, as a new issue |
+| [#214](https://github.com/fmadore/Kalamu/issues/214) Pseudonyms | H5 | Windows' I7; the copy sent to a model, as a new issue |
+| [#323](https://github.com/fmadore/Kalamu/issues/323) An answer from passages | H6 | Windows' I8; answers kept and exported, as a new issue |
+| [#54](https://github.com/fmadore/Kalamu/issues/54) The page before | H10 | Windows' I5 |
+| The Mac App Store's listing | Part F | The twenty files committed, and uploaded in App Store Connect |
+
+The roadmap's line *Tested on Windows; none yet on a Mac* goes for everything Parts A, G and H
+passed, and the 1.13.0 notes' *Known limitations* take what failed or was not reached.
+
 ## Before giving the Mac back (30 minutes)
 
 - [ ] **Copy everything off**, from Windows (Git Bash or PowerShell), with the SSH address the
@@ -374,8 +538,13 @@ TestFlight build too.
   scp -r "user@address:~/kalamu-test-day" .
   ```
 
-- [ ] **Sign out**: Claude (Settings → Log out), TestFlight and the App Store (Apple ID),
-  Safari's saved logins.
+  Leave out the models if the copy is slow: `results.md`, `problems/` and `screenshots/` are
+  what matters.
+
+- [ ] **Sign out**: Claude (Settings → Log out), TestFlight, the App Store and iCloud (Apple
+  ID), Safari's saved logins.
+- [ ] **Delete what the day left**: the second place's copies (H7), which hold the day's whole
+  job database, and `~/kalamu-test-day`.
 - [ ] **Keys**: Settings → API keys → remove the test keys in Kalamu, then **revoke them** at
   each provider's console.
 - [ ] **Delete the server** in the provider's console: billing runs until it is deleted, not
