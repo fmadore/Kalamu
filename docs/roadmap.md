@@ -4,7 +4,7 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (4 December 2026)
+## Status (6 December 2026)
 
 **Version 1.12.0** ([notes](release-1.12.0.md)) is the latest release. Where each copy stands:
 
@@ -14,6 +14,14 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
 | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.10.0 live (seen on 24 November); 1.10.1 submitted on 25 November, 1.11.0 on 28 November; 1.12.0's text ready ([store-listing.md](store-listing.md)), to submit on 2 December | 1 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review, the first version there | 24 November 2026 |
 
+- **1.13.0 is being prepared** ([notes](release-1.13.0.md)): the version files say 1.13.0, and
+  its candidate `v1.13.0-rc1` is tried on Windows
+  ([Part I](windows-test-pass.md#part-i-what-1130-added-3-hours), then what 1.12.0's pass left
+  untried) and on a rented Mac mini M1, the second [day on a Mac](mac-test-day.md): Parts A to
+  E, never run since 1.6.0, what 1.12.0 and 1.13.0 added there (Parts G and H), and the Mac
+  App Store's ten screenshots taken again in both languages (Part F), the set there being
+  1.5.0's. The day closes [#329](https://github.com/fmadore/Kalamu/issues/329);
+  [what else it can close](mac-test-day.md#what-the-day-can-close) is listed with it.
 - **1.12.0** ([notes](release-1.12.0.md)) was published on 1 December after its test pass on
   Windows (`rc1` to `rc3`, [results](windows-test-pass.md#results)): a project kept on this
   computer, a spending ceiling and record, a provider's limits and a lost connection handled

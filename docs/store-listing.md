@@ -1,7 +1,7 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings: the Microsoft Store (Partner Center) first,
-where 1.10.0 is live, 1.10.1 was submitted on 25 November, 1.11.0 on 28 November and 1.12.0's *What's new* is ready, its certification notes
+where 1.10.0 is live, 1.10.1 was submitted on 25 November, 1.11.0 on 28 November, 1.12.0's *What's new* was ready on 1 December and 1.13.0's is written, its certification notes
 below (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france), then the
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect), where 1.10.1, the first
@@ -57,7 +57,27 @@ Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Kalamu is an independent project, not affiliated with or endorsed by any of them.
 ```
 
-### What's new in this version — 1.12.0
+### What's new in this version — 1.13.0
+
+```text
+Turn or crop a photograph before it is read, follow a register's entries over the page, take references from Zotero, and share a transcript with its names replaced.
+
+Turn or crop…, on a photograph in New job, turns a page, crops its edges and sets where an open book is split. Kalamu remembers it for the next job; your photograph is never changed.
+
+Read each page with the page before, for registers: an entry that runs over the page is marked as continuing, and "the 14th of the said month" is completed beside what is written, with the words it comes from.
+
+Fill descriptions from Zotero reads a BibTeX or CSL JSON file exported from Zotero and fills each matching document's description. Nothing is sent.
+
+Pseudonyms, in a project's dictionary, gives a name its replacement; Show the pseudonymised copy marks every name replaced and exports the copy. Made on this computer, sent nowhere.
+
+Write an answer from these passages, under a search by meaning, asks a model for a few sentences drawn only from the passages found, each with quotations checked word for word.
+
+Also keep a copy in another folder…, in Settings › General › Safety copies, keeps a copy of your work in the folder your cloud service syncs, or on a USB drive.
+
+New job asks for the model, then for the prompt. Fixed: a recording heavier than a provider accepts is converted before it is sent.
+```
+
+The 1.12.0 text:
 
 ```text
 A project that never leaves your PC, a ceiling on what a job may spend, and jobs that wait out a provider's limits or a lost connection.
@@ -360,7 +380,27 @@ Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
-### Nouveautés de cette version — 1.12.0
+### Nouveautés de cette version — 1.13.0
+
+```text
+Tourner ou recadrer une photo avant sa lecture, suivre les entrées d’un registre d’une page à l’autre, reprendre des références de Zotero, et partager une transcription aux noms remplacés.
+
+Tourner ou recadrer…, sur une photo dans Nouveau traitement, tourne une page, coupe ses bords et place la pliure d’un livre ouvert. Kalamu s’en souvient ; votre photo n’est jamais modifiée.
+
+Lire chaque page avec la page précédente, pour les registres : une entrée coupée par le changement de page est signalée comme une suite, et « le 14 dudit mois » est complété à côté de ce qui est écrit, avec les mots d’où il vient.
+
+Remplir les descriptions depuis Zotero lit un fichier BibTeX ou CSL JSON exporté de Zotero et remplit la description des documents correspondants. Rien n’est envoyé.
+
+Pseudonymes, dans le dictionnaire d’un projet, donne à un nom son remplacement ; Afficher la copie pseudonymisée signale chaque nom remplacé et exporte la copie. Faite sur cet ordinateur, envoyée nulle part.
+
+Écrire une réponse à partir de ces passages, sous une recherche par le sens, demande à un modèle quelques phrases tirées des seuls passages trouvés, avec des citations vérifiées mot pour mot.
+
+Garder aussi une copie dans un autre dossier… garde une copie de votre travail dans le dossier que synchronise votre service en ligne, ou sur une clé USB.
+
+Nouveau traitement demande le modèle, puis le prompt. Corrigé : un enregistrement trop lourd pour un fournisseur est converti avant l’envoi.
+```
+
+Le texte de 1.12.0 :
 
 ```text
 Un projet qui ne quitte jamais votre PC, un plafond à ce qu’un traitement peut dépenser, et des traitements qui attendent la fin des limites d’un fournisseur ou d’une connexion perdue.
@@ -756,6 +796,8 @@ so their type is about a fifth larger. Scenes 8 and 10 were retaken on 1.12.0-rc
 2026) at the same 1280 × 720 at 150 %, sidebar folded, for New job's set-up cards: scene 8 the
 nine issues with set-up A Gemini 4 Hydrogen on *Newspaper or magazine* and B Mistral OCR 4.1,
 not started, the estimate $1.57; scene 10 Tesseract with French chosen, so *Start* is active.
+Scene 8 is to retake once more on a 1.13.0 candidate, in both languages: New job now gives the
+prompt a step of its own, and the guide uses the same picture.
 Scene 4 shows, in English, the run stopped after its
 first step with *Continue*, and in French the workflow's drawing with French step names; scene
 10 New job with Tesseract on `bulletin-page.jpg`. In scene 1 the readings open are *Hatheway*
@@ -858,9 +900,10 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 ### What's New
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
-1.10.1, the first, was submitted. For 1.11.0, the next, the Microsoft Store's
-[1.11.0 text](#whats-new-in-this-version--1110) serves as it stands: it names nothing only
-Windows has. Kept for the record:
+1.10.1, the first, was submitted. For the next version sent there, the Microsoft Store's
+[1.13.0 text](#whats-new-in-this-version--1130) serves with "File Explorer" nowhere in it and
+"this computer" throughout: it names nothing only Windows has, and the versions between are
+summed up by their own texts above it. Kept for the record:
 what was added since 1.6.0, the version withdrawn before 1.10.1 (Apple allows 4,000
 characters; this is 1,793):
 
@@ -932,9 +975,10 @@ At least one, up to ten, 16:10, without transparency, `.png` or `.jpeg`, all one
 on a Mac, of the Mac App Store build, so the window's title bar, traffic lights and menu bar are
 macOS's: screenshots of the Windows app would not show the app as it runs (Guideline 2.3.3).
 Use the same ten scenes, captions and material as the Microsoft Store above, with "your Mac"
-for "your PC" in the tenth (the Mac set below still has 1.5.0's scenes 5 and 7, the dictionary
-and the analysis: take search by meaning and screening in their place at the next session on a
-Mac, under the new names), and screen them the same way: App Review reads screenshots as
+for "your PC" in the tenth (the Mac set below is still 1.5.0's, with the dictionary and the
+analysis as scenes 5 and 7: all ten are taken again in both languages at the Mac day held on
+`v1.13.0-rc1`, under the new names, and this paragraph and the next then say what they show),
+and screen them the same way: App Review reads screenshots as
 metadata too, and asks that metadata suit all audiences (Guideline 2.3.8), Kalamu being rated
 4+. The step-by-step for the day on a Mac is Part F of [mac-test-day.md](mac-test-day.md). Capture the window alone with ⌘⇧4 then Space, which adds a shadow with
 transparency: hold ⌥ while clicking to leave it out, or export the image without alpha. Keep

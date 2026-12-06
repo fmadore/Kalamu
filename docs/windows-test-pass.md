@@ -6,11 +6,13 @@ runs that touch the researcher's own accounts. CI builds and tests everything he
 it has been opened in an installed copy. The first pass, before 1.8.0, is in
 [Results](#results); the second, for 1.10.0 on `v1.10.0-rc1` and `rc2`, is there too. 1.11.0's
 pass left no results here, so its [Part G](#part-g-what-1101-and-1110-added-3-hours) is still
-owed. This is the fourth, for 1.12.0 on `v1.12.0-rc1`:
-[Part H](#part-h-what-1120-added-4-hours) is what 1.12.0 added and comes first, then Part G,
-then Parts A to F as 1.10.0's pass left them. A step that passed on `v1.10.0-rc2` and that
-nothing since has touched may be left out, and Results says so; the steps 1.10.0's pass did not
-try are still owed. [What each step can close](#what-each-step-can-close) says which open
+owed. The fourth, for 1.12.0 on `v1.12.0-rc1` to `rc3`, is in Results with what it left
+untried. This is the fifth, for 1.13.0 on `v1.13.0-rc1`:
+[Part I](#part-i-what-1130-added-3-hours) is what 1.13.0 added and comes first, then the steps
+of [Part H](#part-h-what-1120-added-4-hours) the fourth pass did not try, then Part G, then
+Parts A to F as 1.10.0's pass left them. A step that passed on `v1.10.0-rc2` or on
+`v1.12.0-rc3` and that nothing since has touched may be left out, and Results says so; the
+steps no pass has tried are still owed. [What each step can close](#what-each-step-can-close) says which open
 issue each step settles. The Mac's
 share is in [mac-test-day.md](mac-test-day.md).
 
@@ -25,8 +27,8 @@ that touches the shell or the engine and on every release candidate
 correction found after a restart, a project saved to a file and opened, a paused job resumed
 after a restart, a batch collected after a restart. It drives the built executable, not the
 installed copy. A step marked **CI** below is done there whole and need not be done by hand;
-one marked **CI, in part** says what CI does and what is still yours. Of the 104 steps, 1 is
-done whole by CI (A9) and 4 in part (A1, A3, F6, F22): **103 are left by hand**, 4 of them
+one marked **CI, in part** says what CI does and what is still yours. Of the 115 steps, 1 is
+done whole by CI (A9) and 4 in part (A1, A3, F6, F22): **114 are left by hand**, 4 of them
 shorter.
 
 ## Before starting
@@ -51,6 +53,11 @@ shorter.
   and Mistral for Parts B to E, OpenAI and Claude as well for Part F.
 - [ ] **Ollama**, for G8 to G10, installed by you with two small models pulled (one that reads
   images, one that does not), and for G9 a second computer on the same network running it.
+- [ ] **For Part I**: a few photographs of pages taken with a phone, one sideways and one of a
+  book lying open; three or four pages of a real register whose entries run over the page; a
+  Zotero collection of a few items with their PDFs, exported once as BibTeX and once as CSL
+  JSON, with those PDFs; a recording of 30 MB or more (a WAV of five minutes does); and a USB
+  stick, H12's.
 - [ ] **A spreadsheet** (Excel or LibreOffice Calc), and for Part D **Narrator**
   (Ctrl + Windows + Enter).
 
@@ -75,7 +82,8 @@ Kalamu writes beside the sources, in `Downloads\kalamu-test-pass`, and the data 
 
 - **Keys and passwords.** You paste each key into Settings → API keys when Claude asks, and
   type any password Windows asks for. Claude never types either.
-- **System settings**: networking off and on for F8 and H9, another Windows account for F9, `powercfg` as administrator for H10, contrast themes and text size for H15, and the USB stick plugged and unplugged in H12 and H13.
+- **System settings**: networking off and on for F8 and H9, another Windows account for F9, `powercfg` as administrator for H10, contrast themes and text size for H15, and the USB stick plugged and unplugged in H12, H13 and I9.
+- **Your own material**: the photographs, the register, the Zotero files and the long recording of Part I, put into `Downloads\kalamu-test-pass\mine`.
 - **Your own job database**: damaging it and putting it back in G2, and Ollama on the second
   computer in G9.
 - **Narrator's voice**, which Claude cannot hear: D6. It does the keyboard half of Part D.
@@ -96,10 +104,10 @@ This is a test pass of Kalamu, a desktop app for researchers (https://github.com
 2. Download the validation build <tag> into this folder with `gh release download <tag> --repo fmadore/Kalamu` (the installer for this PC's architecture, SHA256SUMS and kalamu-samples.zip), check the installer against SHA256SUMS, and unzip the samples into samples\.
 3. Install Kalamu by opening that installer in File Explorer with computer use, never from your terminal: your terminal sees a private copy of AppData, and an install from it would not reach the real Kalamu. Then check Settings → About gives the build's version.
 4. Ask me to paste the keys into Settings → API keys (Gemini and Mistral first; OpenAI and Claude before Part F). You never type a key or a password.
-5. Work through Part H first, then Part G, then Parts A to F in order, leaving out the steps that passed on v1.10.0-rc2 and that nothing since has touched (say which in results.md). Use only the files in samples\. Check results by reading the files Kalamu writes beside them and Kalamu's logs, never Kalamu's database.
+5. Work through Part I first, then the steps of Part H that Results lists as not tried on 1.12.0, then Part G, then Parts A to F in order, leaving out the steps that passed on v1.10.0-rc2 or v1.12.0-rc3 and that nothing since has touched (say which in results.md). Use only the files in samples\ and, for Part I, in mine\. Check results by reading the files Kalamu writes beside them and Kalamu's logs, never Kalamu's database.
 6. Write results.md in this folder after each step, not at the end: the step's letter and number, then passed, failed or not tried. For a failure: what you did, what you expected, what happened, and a screenshot in problems\. For "not tried": why.
 7. I agree now to: the consent dialog at the first send to Gemini, Mistral, OpenAI and Claude, for the sample files only; any job the checklist asks for whose estimate, which you read before starting, is under $0.25, up to $3 in all; and Clear unused results in step A4. Ask me for anything beyond that.
-8. Ask me for what the checklist keeps mine: system settings (networking, another account, powercfg as administrator, contrast themes and text size), the USB stick of H12 and H13, Narrator's voice, the providers' web pages, the damaged database of G2 and the second computer of G9.
+8. Ask me for what the checklist keeps mine: system settings (networking, another account, powercfg as administrator, contrast themes and text size), the USB stick of H12, H13 and I9, Narrator's voice, the providers' web pages, the damaged database of G2 and the second computer of G9.
 9. Change nothing outside this folder, Kalamu and its own data, and install nothing else: Ollama and its models are already installed for G8 to G10 and H2. For H16 and H17 you may read public IIIF manifests from Gallica, the Bodleian or the Internet Archive and fetch up to 20 pages from each.
 At the end, summarise what failed, what you could not try, and what passed, in that order.
 ```
@@ -623,12 +631,127 @@ are written in the release notes' *Known limitations* with a follow-up issue.
 | [#289](https://github.com/fmadore/Kalamu/issues/289) Diagnostics | G14, G15 | D5, D6 |
 | [#148](https://github.com/fmadore/Kalamu/issues/148) The shell | A1 to A9 | Part A, D4 |
 | [#144](https://github.com/fmadore/Kalamu/issues/144) Offline engines | B and C's offline steps | D1 to D3 |
+| [#53](https://github.com/fmadore/Kalamu/issues/53) A photograph's preparation | I3, I4 | H3 |
+| [#54](https://github.com/fmadore/Kalamu/issues/54) The page before | I5 | |
+| [#214](https://github.com/fmadore/Kalamu/issues/214) Pseudonyms | I7 | H5 |
+| [#217](https://github.com/fmadore/Kalamu/issues/217) References from Zotero | I6 | H4 |
+| [#323](https://github.com/fmadore/Kalamu/issues/323) An answer from passages | I8 | H6 |
+
+#281, #282, #284 and #286 to #289 were closed after 1.12.0 went out, with the steps the fourth
+pass left untried (H9, H10, H12, H13, H15) still owed here: a fault one of them finds gets an
+issue of its own. For the five issues of Part I, the first increment is what 1.13.0 ships: its
+steps close that part, and what each decision lists as left becomes an issue of its own.
 
 [#270](https://github.com/fmadore/Kalamu/issues/270) waits for a provider's real answer to a
 per-minute limit, which neither H8 nor the weekly live check provokes on purpose. The research
 workflows' issues (#38, #47 to #52, #84, #85, #167, #213) each have a first part built: the
 steps of Parts B and C that try it close that part, and what is left of each becomes an issue
 of its own.
+
+## Part I: what 1.13.0 added (3 hours)
+
+What reached `main` between 1.12.0 and the checkpoint of 4 December
+([decision](decisions/2026-12-04-checkpoint-before-1-13.md)), each from its decision's
+*Untried*: none of it has been opened in an installed copy. Have ready the material of *Before
+starting*, a Gemini key, and Gemma 4 E2B downloaded. The sends stay under the brief's limits.
+
+**Install over your 1.12.0 first**, with your own job database: I1 is that update.
+
+- [ ] **I1. The update of a real database**: the first launch of the candidate over 1.12.0
+  brings the job database up to date (the pseudonyms and the photographs' preparations are
+  added); the window opens with every job and project there. **Settings › General › Safety
+  copies** lists a copy made *before the update*. **Settings › About** gives the candidate's
+  version, and under it *To cite Kalamu in a publication, give the version above and its DOI:*
+  with `10.5281/zenodo.24730622`, a link that opens the browser.
+- [ ] **I2. New job: the model, then the prompt**: Extract text on `bulletin-page.jpg`. The
+  step *Which model should do the work?* comes before *Which prompt should the model follow?*;
+  each prompt is a choice with a sentence under it, one already chosen. With Tesseract or
+  Mistral OCR the prompt step says there is nothing to choose. Analyse texts: the step asks
+  *Which analysis should the model make?*, in one menu when there are more than ten.
+  **Read or change these instructions in Prompts** opens Prompts on the chosen prompt; change a
+  word, save, **Back to New job**: the form is as it was left, files included. Leaving Prompts
+  with a change not saved asks first. **Compare with another model**, then **Choose separately
+  for each model** and **Choose once for every model**. In French too. Then retake the Store's
+  scene 8 in both languages ([store-listing.md](store-listing.md#screenshots)): it is also
+  the guide's picture of New job, and shows 1.12.0's form.
+- [ ] **I3. Turn or crop a photograph** (#53): New job, Extract text, your photographs. On
+  the sideways one, **Turn or crop…**, **Turn right**, **Crop the edges** with the box dragged
+  by a corner, then moved with the arrow keys and sized with Shift and the arrows; what is cut
+  off stays visible, greyed. **Keep**: the row says *1 page turned or cropped* and the message
+  offers **Undo**. On the open book, **Two pages side by side** and **Where the two pages
+  meet** moved off the middle. **As photographed** puts a page back; **Cancel** and Esc save
+  nothing. Read both with Tesseract: the review shows each page as it was read, upright and
+  cropped, the book as two pages; `provenance.json` lists each prepared page with its file and
+  what was done; the photographs on the disk are unchanged (same size and date).
+- [ ] **I4. A preparation kept, and only what changed read again** (#53): a new job with the
+  same two photographs and Gemini: the rows already say they are prepared, without asking.
+  Run it, then a third job with one photograph's crop changed: the job's page shows one page
+  read and the other taken from what was already read, at no cost. ALTO XML and PAGE XML of the
+  cropped page: opened in a viewer, or read as text, the coordinates are within the
+  photograph's own size, not the crop's.
+- [ ] **I5. A register read with the page before** (#54): New job, Analyse texts, your
+  register's pages as one document, an analysis set to *One row per entry*, Gemini. Under
+  **Entries that run over a page**, tick **Read each page with the page before**: the estimate
+  rises a little. Run it: the pages are read one after another. In the review, a line above
+  the rows says what each page was read with; an entry carried over says *Continues the last
+  entry of page …*; **Not a continuation** takes the mark away and **Mark as continuing the
+  page before** puts it back; a completed value shows *Inferred* under its cell with the words
+  it comes from, and its cross removes it. The table's `.xlsx` has the `(inferred)` columns,
+  `inferred_from` and `continues`. Pause the job after its first page and quit; resumed, no
+  page is read twice (Settings › Spending counts each once). Write down whether what was
+  inferred is right: no real model had read a register this way.
+- [ ] **I6. Fill descriptions from Zotero** (#217): a project with the PDFs of your Zotero
+  collection. **Fill descriptions from Zotero** → **Choose the file…**, the BibTeX file: each
+  document is matched by **Same file name**; with the CSL JSON file, by **Same title**. The
+  preview shows the **Creator**, **Date**, **Web address** and **Citation**; a part typed
+  before is *Kept: yours*; what was left alone is listed below (no reference, several
+  references, an entry not read). **Fill N descriptions**, then **Undo** before closing: the
+  descriptions are as before. Fill again and keep it: a document's page shows the parts, with
+  accents right. Write down any reference of yours that Kalamu could not read.
+- [ ] **I7. Pseudonyms** (#214): a project whose analysis listed people (the interview of C9,
+  or `bulletin.txt` with *People, places and organisations*). In the dictionary,
+  **Pseudonyms**: the column **Replace with** appears. On a name, **Suggest**, **Save**; a
+  second name with a replacement typed. On a document's page, the card **Pseudonymised copy**
+  → **Show the pseudonymised copy**: every spelling gathered in the entry is replaced and
+  marked, and listed under *What was replaced*; a click on a marked name leaves it as written
+  there, a second click replaces it. **Export the pseudonymised copy…** writes a text file
+  named `… (pseudonymised)` holding the copy and nothing else. The review of the document
+  still shows the real names. **Save the replacement table…** writes a workbook and a CSV;
+  the dictionary's own export and a project saved to a file hold no replacement (search the
+  files for a pseudonym). In a project kept on this computer, the copy is made and exported.
+- [ ] **I8. An answer from the passages found** (#323): in a project prepared for the search by
+  meaning (B10's), ask a question in **Meaning**, then **Write an answer from these
+  passages**. The panel names the provider, how many passages from how many documents and how
+  many characters go, and *About $…*; nothing is sent before **Write the answer**. With
+  Gemma 4 E2B: it says nothing is sent, and costs nothing. With Gemini: the consent dialog if
+  it is the first send; each sentence is followed by its quotations, each opening the review
+  on its words; **Passages sent** are listed; **Copy the answer** pastes into Notepad with the
+  passages' documents and pages. The same question again: *Asked before: the answer kept is
+  shown again, at no cost.* A question the documents do not speak of: *The passages found do
+  not answer this question.* **Settings › Spending** shows the answer's cost with the project.
+  In a project kept on this computer, only engines on this computer are offered.
+- [ ] **I9. A copy in a second place** (#304, yours: the USB stick): **Settings › General ›
+  Safety copies** → **Also keep a copy in another folder…**, your OneDrive folder. Before
+  anything is written Kalamu names OneDrive and says what the copy holds; **Keep a copy
+  there**. `Kalamu safety copies` appears in it with one copy, Settings shows its date and
+  size, and **Show in File Explorer** opens it. The next day, or with the PC's date moved on
+  (yours), the copy is replaced, not added to. Then the USB stick as the folder: quit, unplug
+  it, start Kalamu: no error at launch, and Settings says the folder cannot be reached; plugged
+  in again, the next launch sends the copy. **Stop keeping a copy there** leaves the copy
+  where it is. While a project is kept on this computer, a second place is refused, in a
+  sentence naming the project. Once more from the Microsoft Store copy.
+- [ ] **I10. A copy opened from another folder** (#304): **Open a copy from another folder…**
+  with the copy I9 left in OneDrive: Kalamu checks it and lists it among its copies; opened,
+  after asking, Kalamu restarts on it and the database as it was is *Set aside*. A file that
+  is not a copy of Kalamu's (a `.txt` renamed `.sqlite`) is refused in a sentence. Open your
+  own database's newest copy afterwards.
+- [ ] **I11. What the reviews fixed**: transcribe your recording of 30 MB or more with an
+  OpenAI model: it is converted and transcribed, where 1.12.0 failed it at every attempt;
+  `provenance.json` names the conversion. **Settings › General**, *Pages sent at the same
+  time*: `50` typed is kept as `8`. **Settings › Other servers**: change G8's server's
+  address and back: Kalamu asks for its key again rather than sending the old one (a server
+  without a key: nothing asked). New job's Mistral models list Z.ai GLM 5.4 and no GLM 5.3,
+  and DeepSeek V4.1 Flash is offered for a scanned page; read `bulletin-page.jpg` with each.
 
 ## The sign-off
 
