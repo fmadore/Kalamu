@@ -154,8 +154,9 @@ order given there.
   question naming the new host, declined; a running job's server neither removed nor moved);
   the shell's checks were compiled outside the repository against the real crates and a
   stand-in for Tauri, and run nowhere yet.
-  Still to do:
-  - **by hand, on a Mac with Ollama**, writing down what fails: a job of pages and an analysis,
+  Still to do, the Ollama part now item 6 of *Next*:
+  - **by hand, with Ollama** ([#367](https://github.com/fmadore/Kalamu/issues/367)), on the
+    maintainer's Windows PC first, then on a Mac, writing down what fails: a job of pages and an analysis,
     with Ollama on this computer and across a network; a model too small for its page; a model
     updated on the server between two runs. The first run settles three points the answers were
     written without: that a model without thinking accepts `think: false`, that `/api/chat`
@@ -167,9 +168,11 @@ order given there.
     the stand-in as a server;
   - **provenance per piece**: the server's name and address are recorded as they stand when the
     files are written, not as each piece was read, which needs a stored field per result and a
-    migration;
+    migration ([#372](https://github.com/fmadore/Kalamu/issues/372));
   - **later, each with its own entry**: transcription through such a server, embeddings for the
-    search by meaning, reasoning levels, Ollama's ollama.com models with consent, and the
+    search by meaning ([#373](https://github.com/fmadore/Kalamu/issues/373)), reasoning levels
+    ([#371](https://github.com/fmadore/Kalamu/issues/371)), Ollama's ollama.com models with
+    consent, and the
     services that need a sign-in of their own (Azure OpenAI, Vertex AI, Bedrock).
 - **Three items of 17 November**, after 1.8.1
   ([decision](decisions/2026-11-17-search-agreement-subtitles.md)), each tested, none yet
@@ -845,10 +848,52 @@ workflows) keeps its own order after them.
    screening; translations and workflow runs, and the benchmark exported. To design in a
    decision first, with an architecture checkpoint: it is the first time one job's researcher
    layer is read by another.
-6. **New directions, each designed in a decision first**, taken up among the research
+6. **Ollama, dependable and then a first-class way to work**, after benchmarking and
+   before the directions below. The first increment of a server of the researcher's own
+   ([#283](https://github.com/fmadore/Kalamu/issues/283), see *Done*) has never met a real
+   server, and a review of it against Ollama's API on 6 December found what the first runs
+   are likely to meet and what Ollama offers that Kalamu leaves unused. Kept from the first
+   increment as it is: Ollama at its own `/api/chat`, a text too long refused rather than
+   cut, each task earned in a trial, the form asked as a schema, what leaves the computer
+   decided by the address, models at ollama.com refused. In order:
+   - **tried on a real server first**
+     ([#367](https://github.com/fmadore/Kalamu/issues/367)): the run by hand, on the
+     maintainer's Windows PC where Ollama is installed, then on a Mac and across a network;
+     the three points the answers were written without settled, the fixtures replaced by
+     real answers, and memory, time and a page's weight measured for what follows;
+   - **dependable**: discovery reads what each model can do, `think` is sent only to a
+     model that thinks, models that cannot answer (embeddings, speech) are not offered for
+     work, and a model that only reads pages can pass its trial
+     ([#368](https://github.com/fmadore/Kalamu/issues/368)); answers streamed, so a stop
+     stops the server's work and silence rather than 15 minutes ends a request, and no
+     proxy for a server on this computer
+     ([#369](https://github.com/fmadore/Kalamu/issues/369)); a context and pictures that
+     fit the machine's memory: a small context for the trial, a safer *Reads up to*
+     suggested, a largest side for the pictures sent
+     ([#370](https://github.com/fmadore/Kalamu/issues/370));
+   - **first-class**: reasoning levels for the models that think, with the engine's second
+     try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371)); the exact
+     model in provenance (digest, quantisation, Ollama's version) with provenance per
+     piece, a model changed on the server said, temperature and seed decided
+     ([#372](https://github.com/fmadore/Kalamu/issues/372)), which benchmarking's
+     comparisons of models rest on; embedding models through `/api/embed` for the search by
+     meaning and the map ([#373](https://github.com/fmadore/Kalamu/issues/373));
+   - **without a terminal**: Ollama found on this computer and added in one click, then a
+     suggested model downloaded from Kalamu, on this computer only
+     ([#374](https://github.com/fmadore/Kalamu/issues/374)); why a model is slow
+     (`/api/ps`), how long a page takes, a model kept loaded through a job and set-ups not
+     alternating between two models
+     ([#375](https://github.com/fmadore/Kalamu/issues/375)).
+
+   Left out on purpose: removing a model from Kalamu (`/api/delete`), a context that
+   changes from page to page (the model is loaded again each time), recordings through
+   Ollama (see [#310](https://github.com/fmadore/Kalamu/issues/310)), and Ollama's models at
+   ollama.com, which stay refused until they are a company's service asked with its own
+   consent.
+7. **New directions, each designed in a decision first**, taken up among the research
    workflows below in this order. The first, a server of the researcher's own
-   ([#283](https://github.com/fmadore/Kalamu/issues/283)), is written and waits for its test
-   by hand with Ollama on a Mac (see *Done*); then:
+   ([#283](https://github.com/fmadore/Kalamu/issues/283)), is written and continues as
+   item 6; then:
    - **A digitised volume read from a library's IIIF manifest**
      ([#286](https://github.com/fmadore/Kalamu/issues/286),
      [decision](decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)), a first
@@ -1497,7 +1542,7 @@ first workflow increment.
 | Spending | A ledger that outlives the job, a ceiling per job, a stop past the estimate, a record by month (done in 1.12.0) | [#281](https://github.com/fmadore/Kalamu/issues/281) |
 | A library's IIIF manifest | Pages fetched in order as an ordered image document (#52), the manifest's description offered to the source description (done in 1.12.0) | [#286](https://github.com/fmadore/Kalamu/issues/286) |
 | Qualitative analysis software | A REFI-QDA project: texts, themes as codes, quotations as coded passages at their place; builds on #38 (first increment written) | [#285](https://github.com/fmadore/Kalamu/issues/285) |
-| A server of the researcher's own | Ollama at its own address and any OpenAI-style server, each model tried before it is offered (first increment written, not yet tried on a real server); covers OpenRouter; then embeddings (`/api/embed`), transcription/diarisation (#310) and reasoning levels | [#283](https://github.com/fmadore/Kalamu/issues/283) |
+| A server of the researcher's own | Ollama at its own address and any OpenAI-style server, each model tried before it is offered (first increment written, not yet tried on a real server); covers OpenRouter; then Ollama tried on a real server (#367), made dependable (#368, #369, #370) and first-class (reasoning levels #371, the exact model in provenance #372, embeddings through `/api/embed` #373, no terminal #374, memory and speed #375), after benchmarking (item 6 of *Next*); transcription/diarisation (#310) | [#283](https://github.com/fmadore/Kalamu/issues/283) |
 | Asking a project a question | An answer written from the passages a search by meaning found, each quotation checked against them (first increment written) | [#323](https://github.com/fmadore/Kalamu/issues/323) |
 | An archival file's boundaries placed by rules | The archival preset's page step answers four questions about the page's edges (a document starts, continues, ends, a blank or cover), each with its evidence; rules in `core` place the boundaries and list conflicts; the researcher's marks a layer; the default only once #361 measures fewer missed boundaries ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Issue to open; builds on #50, #54, #361 |
 | A whole archive box as one workflow | A step input of its own, the items of an earlier table of contents step, behind a required review checkpoint; then items as a project's documents ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Issue to open; builds on #49, #50 |
