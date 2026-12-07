@@ -107,11 +107,15 @@ pub enum RunError {
     Failed(String),
     /// This copy of the app does not carry the program asked for.
     Missing(String),
+    /// It ended short of memory, most often the graphics processor's: the engine's line that
+    /// says so, for the log.
+    OutOfMemory(String),
 }
 
 impl From<RunError> for ProviderError {
     fn from(e: RunError) -> Self {
         match e {
+            RunError::OutOfMemory(line) => Self::OutOfMemory(line),
             RunError::Stopped => Self::Interrupted,
             RunError::Hung(after) => Self::Other(format!(
                 "The offline model's engine made no progress for {} minutes and was stopped",
@@ -358,6 +362,10 @@ impl Llama {
         let diagnostics = String::from_utf8_lossy(&finished.stderr).into_owned();
         if !finished.status.success() {
             diagnostics::warn(program, "a failed run", &finished.stderr);
+            if let Some(line) = out_of_memory(&diagnostics) {
+                tracing::warn!(%line, "an offline engine ran short of memory");
+                return Err(RunError::OutOfMemory(line));
+            }
             return Err(RunError::Failed(format!(
                 "The offline model's engine failed: {}",
                 last_error(&diagnostics)
@@ -370,6 +378,33 @@ impl Llama {
             elapsed: started.elapsed(),
         })
     }
+}
+
+/// What llama.cpp's builds write when memory runs out, lower-cased: Metal's command buffer
+/// (`error: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)`),
+/// Vulkan's results (`ErrorOutOfDeviceMemory`, `ErrorOutOfHostMemory`), CUDA's and the
+/// allocators' (`cudaMalloc failed: out of memory`, `failed to allocate Vulkan0 buffer`).
+const OUT_OF_MEMORY: [&str; 6] = [
+    "outofmemory",
+    "insufficient memory",
+    "erroroutofdevicememory",
+    "erroroutofhostmemory",
+    "out of memory",
+    "failed to allocate",
+];
+
+/// The last line of a failed run's standard error that says memory ran out, or `None` when none
+/// does. Only lines shaped like a diagnostic are read, cut short, as for the log
+/// ([`diagnostics::tail`]), so no text of the request can reach it.
+fn out_of_memory(stderr: &str) -> Option<String> {
+    diagnostics::tail(stderr)
+        .lines()
+        .rev()
+        .find(|line| {
+            let line = line.to_ascii_lowercase();
+            OUT_OF_MEMORY.iter().any(|marker| line.contains(marker))
+        })
+        .map(str::to_owned)
 }
 
 /// The last line that reads as an error, or the last line at all.
@@ -490,6 +525,55 @@ Available devices:\n\
         );
         assert!(parse_devices("Available devices:\n  (none)\n").is_empty());
         assert!(parse_devices("").is_empty());
+    }
+
+    #[test]
+    fn memory_running_out_is_recognised_on_each_system() {
+        // Metal on an 8 GB Mac (#380).
+        let metal = "encoding image slice...\n\
+1:09.557.654 E error: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)\n";
+        assert_eq!(
+            out_of_memory(metal).as_deref(),
+            Some(
+                "1:09.557.654 E error: Insufficient Memory \
+                 (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)"
+            )
+        );
+        let vulkan = "ggml_vulkan: Device memory allocation of size 2147483648 failed.\n\
+ggml_vulkan: vk::Device::allocateMemory: ErrorOutOfDeviceMemory\n\
+main: exiting\n";
+        assert_eq!(
+            out_of_memory(vulkan).as_deref(),
+            Some("ggml_vulkan: vk::Device::allocateMemory: ErrorOutOfDeviceMemory")
+        );
+        let allocator = "ggml_gallocr_reserve_n: failed to allocate Vulkan0 buffer of size 812\n";
+        assert!(out_of_memory(allocator).is_some());
+        let cuda = "ggml_backend_cuda_buffer_type_alloc_buffer: allocating 900 MiB on device 0: \
+cudaMalloc failed: out of memory\n";
+        assert!(out_of_memory(cuda).is_some());
+        // Other failures, and prose that only mentions memory, are not taken for it.
+        assert_eq!(
+            out_of_memory("clip_init: failed to load image encoder\n"),
+            None
+        );
+        assert_eq!(
+            out_of_memory("The town ran out of memory of its past.\n"),
+            None
+        );
+        assert_eq!(out_of_memory(""), None);
+    }
+
+    #[test]
+    fn memory_running_out_reaches_the_researcher_as_what_to_do() {
+        let line = "ggml_vulkan: ErrorOutOfDeviceMemory".to_owned();
+        let error = ProviderError::from(RunError::OutOfMemory(line.clone()));
+        assert_eq!(error, ProviderError::OutOfMemory(line));
+        assert_eq!(error.code(), "provider.out_of_memory");
+        let said = error.to_string();
+        assert!(said.contains("Close other apps"), "{said}");
+        assert!(said.contains("Retry failed pages"), "{said}");
+        assert!(!said.contains("ErrorOutOfDeviceMemory"), "{said}");
+        assert!(!error.is_retryable());
     }
 
     #[test]

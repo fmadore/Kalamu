@@ -81,6 +81,13 @@ That is expected on a computer without a usable graphics processor, above all fo
 and language models. Use a smaller Whisper size, Tesseract for clean print, or a cloud model.
 See [Working offline](offline.md#how-fast).
 
+## An offline model ran short of memory
+
+A page that fails with "The computer ran short of memory, or of graphics memory, for the
+offline model" asked for more memory than was free at that moment, as can happen on a Mac with
+8 GB with other apps open. Close other apps, then click **Retry failed pages**: the pages
+already read are kept. If it happens again, choose a smaller model.
+
 ## The cost is higher than I expected
 
 Look at the job's actual usage, and at the model's price in the list. The estimate counts what

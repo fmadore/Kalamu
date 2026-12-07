@@ -258,11 +258,14 @@ impl LlamaHost {
             Ok(_) => Outcome::Answered,
             Err(RunError::Stopped) => Outcome::Stopped,
             Err(RunError::Hung(_)) => Outcome::Hung,
-            Err(RunError::Failed(_)) => Outcome::Failed,
+            Err(RunError::Failed(_) | RunError::OutOfMemory(_)) => Outcome::Failed,
             // Not the device's doing, nor the request's.
             Err(RunError::Missing(_)) => return ran.map_err(Into::into),
         };
         let reason = match &ran {
+            // The engine's own line: the advice to the researcher reads oddly inside
+            // [`Work::again_on_processor`]'s message.
+            Err(RunError::OutOfMemory(line)) => format!("out of memory: {line}"),
             Err(e) => match ProviderError::from(e.clone()) {
                 ProviderError::Other(reason) => reason,
                 other => other.to_string(),

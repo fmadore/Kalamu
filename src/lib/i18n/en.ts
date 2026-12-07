@@ -3955,6 +3955,8 @@ export const en = {
 		'provider.not_installed':
 			'This offline model, or the language data it needs, has not been downloaded. Download it in Settings.',
 		'provider.interrupted': 'Stopped before the end; it will continue when the job resumes.',
+		'provider.out_of_memory':
+			'The computer ran short of memory, or of graphics memory, for the offline model. Close other apps, then click Retry failed pages.',
 		'offline.unknown_model': 'This offline model is not known to this version of Kalamu.',
 		'offline.busy': 'Another model is downloading; wait for it to finish.',
 		'offline.in_use': 'A running job uses this model; pause it first.',

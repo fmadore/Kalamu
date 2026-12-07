@@ -91,6 +91,14 @@ C’est normal sur un ordinateur sans processeur graphique utilisable, surtout p
 vision et de langue. Prenez une taille de Whisper plus petite, Tesseract pour l’imprimé net, ou
 un modèle en ligne. Voir [Travailler hors ligne](offline.md#a-quelle-vitesse).
 
+## Un modèle hors ligne a manqué de mémoire
+
+Une page en échec parce que l’ordinateur a manqué de mémoire, ou de mémoire graphique, a
+demandé plus de mémoire qu’il n’en restait à ce moment, ce qui peut arriver sur un Mac de 8 Go
+avec d’autres applications ouvertes. Fermez d’autres applications, puis cliquez sur **Relancer
+les pages en échec** : les pages déjà lues sont gardées. Si cela se reproduit, choisissez un
+modèle plus petit.
+
 ## Le coût est plus élevé que prévu
 
 Regardez ce que le traitement a réellement consommé, et le prix du modèle dans la liste.

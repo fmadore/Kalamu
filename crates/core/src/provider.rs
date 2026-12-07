@@ -212,6 +212,14 @@ pub enum ProviderError {
     /// Stopped part-way because the job was paused or cancelled; the piece is done again later.
     #[error("Stopped before the end")]
     Interrupted,
+    /// An offline engine ran short of memory, most often the graphics processor's (Metal's
+    /// `kIOGPUCommandBufferCallbackErrorOutOfMemory`, Vulkan's `ErrorOutOfDeviceMemory`). The
+    /// field is the engine's own line, for the log; the researcher reads what to do (#380).
+    #[error(
+        "The computer ran short of memory, or of graphics memory, for the offline model. Close \
+         other apps, then click Retry failed pages"
+    )]
+    OutOfMemory(String),
 }
 
 /// What [`ProviderError::CutOff`] says, by why the answer stopped.
@@ -256,6 +264,7 @@ impl ProviderError {
             },
             Self::NotInstalled(_) => "provider.not_installed",
             Self::Interrupted => "provider.interrupted",
+            Self::OutOfMemory(_) => "provider.out_of_memory",
         }
     }
 

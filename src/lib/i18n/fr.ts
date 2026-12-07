@@ -4342,6 +4342,8 @@ export const fr: Messages = {
 		'provider.not_installed':
 			'Ce modèle hors ligne ou ses données de langue n’ont pas encore été téléchargés. Téléchargez-les dans Paramètres.',
 		'provider.interrupted': 'Arrêté avant la fin ; il reprendra quand le traitement reprendra.',
+		'provider.out_of_memory':
+			'L’ordinateur a manqué de mémoire, ou de mémoire graphique, pour le modèle hors ligne. Fermez d’autres applications, puis cliquez sur Relancer les pages en échec.',
 		'offline.unknown_model': 'Ce modèle hors ligne est inconnu de cette version de Kalamu.',
 		'offline.busy': 'Un autre modèle est en cours de téléchargement ; attendez qu’il se termine.',
 		'offline.in_use': 'Un traitement en cours utilise ce modèle ; mettez-le d’abord en pause.',
