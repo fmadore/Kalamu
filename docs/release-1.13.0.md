@@ -98,6 +98,24 @@ Three reviews of the whole app before this release
 - A failure from Anthropic, OpenAI or Mistral carries the provider's request id, and the
   diagnostics file holds each call's status and duration, never its text.
 
+Found on a Mac before this release
+([test day](https://github.com/fmadore/Kalamu/blob/main/docs/mac-test-day/2026-12-06/results.md)):
+
+- **Menus on macOS** (a job's "…", a name's menu and its *Rename* box, the passage menu) are
+  their content's height, instead of stretching down to the window's edge (#378).
+- **An offline model that is not downloaded** is no longer chosen by default. The model menus
+  mark it *(not downloaded)*, and *Start* waits with a way to Settings › Offline models. A job
+  whose model is missing is paused and says which, instead of showing *Interrupted*. New job
+  remembers the last offline model and Tesseract's languages (#379).
+- **An offline model short of memory** (an 8 GB Mac reading a dense page) says so: close other
+  apps, then *Retry failed pages*. Every failed page is now written to Kalamu's log (#380).
+- **A copy in a second place**: the message says when no copy could be put there, and why. A
+  disk must keep 1 GB free beyond the copy (#381).
+- **A moved data folder that cannot be found**: *Quit* is the default answer, and quitting
+  Kalamu while it asks no longer opens the folder on this computer. The same holds for the
+  question about a damaged job database (#382).
+- **French**: "1 segment sur 1", "comparés", and amounts and ceilings both written in $US (#387).
+
 ## Behind the scenes
 
 - One retry rule for every paid call, and one reader for the two providers that speak Chat
@@ -149,6 +167,9 @@ still hold. What this version adds:
   meaning only, so the project must have been prepared for it.
 - **The copy in a second place** is not encrypted by Kalamu, is sent once a day at launch, and
   is refused while a project is kept on this computer.
+- **A YouTube video's review on macOS** does not play the video beside the transcript: YouTube's
+  player refuses to play inside the app there. The review says so and offers *Open on YouTube*,
+  each line opening the video at its moment (#377).
 
 ## Included software
 
