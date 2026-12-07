@@ -120,10 +120,14 @@
 		color: var(--text-bright);
 	}
 
-	/* In the top layer, placed by `place`; reset from the heading or label it sits in. */
+	/* In the top layer, placed by `place`; reset from the heading or label it sits in. Its
+	   content's height, as ContextMenu's menus are, so WebKit does not stretch it (#378). */
 	.bubble {
 		position: fixed;
 		inset: auto;
+		align-self: start;
+		justify-self: start;
+		height: max-content;
 		margin: 0;
 		width: min(24rem, calc(100vw - 16px));
 		max-height: min(24rem, calc(100vh - 16px));
@@ -145,6 +149,7 @@
 	}
 	.bubble:popover-open {
 		display: grid;
+		align-content: start;
 		gap: var(--space-2);
 		animation: rise 120ms ease-out;
 	}

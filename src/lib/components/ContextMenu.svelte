@@ -91,10 +91,16 @@
 </div>
 
 <style>
-	/* In the top layer, placed at the pointer by `place`. */
+	/* In the top layer, placed at the pointer by `place`. Its content's height, said outright and
+	   aligned to its start: WebKit on macOS otherwise stretched it from its top to the window's
+	   bottom, and its rows with it (#378). Never taller than the window, scrolling past it. */
 	.menu {
 		position: fixed;
 		inset: auto;
+		align-self: start;
+		justify-self: start;
+		height: max-content;
+		max-height: calc(100vh - 16px);
 		margin: 0;
 		padding: var(--space-1);
 		border: 0;
@@ -109,6 +115,7 @@
 	.menu:popover-open {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
 		gap: 1px;
 	}
 </style>

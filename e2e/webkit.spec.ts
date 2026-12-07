@@ -1,8 +1,9 @@
 // Each main screen opens without an error, in English and in French, in WebKit and Chromium;
 // in WebKit on a Mac, shortcuts are written as on a Mac and the player plays the formats the
-// engine sends it on macOS (`Playback::WEBKIT` in crates/media).
+// engine sends it on macOS (`Playback::WEBKIT` in crates/media); and the menus opened in the
+// top layer are as tall as what they hold.
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const VIEWS = [
 	'',
@@ -91,4 +92,89 @@ test('the player plays every format the engine gives it on macOS', async ({ page
 	for (const [name, answer] of Object.entries(support)) {
 		expect(answer, `${name} plays in WebKit`).not.toBe('');
 	}
+});
+
+/**
+ * Fails when a menu opened in the top layer is taller than what it holds, or its rows are
+ * stretched: WebKit on macOS drew ContextMenu's menus from their top to the window's bottom,
+ * a Rename row a third of the window tall (#378).
+ */
+async function expectContentHeight(menu: Locator): Promise<void> {
+	await expect(menu).toBeVisible();
+	const size = await menu.evaluate((box) => {
+		const outer = box.getBoundingClientRect();
+		const padding = parseFloat(getComputedStyle(box).paddingBottom);
+		const shown = [...box.children].filter((c) => c.getClientRects().length > 0);
+		const last = shown[shown.length - 1]?.getBoundingClientRect();
+		const controls = [...box.querySelectorAll('button, input')].map(
+			(c) => c.getBoundingClientRect().height
+		);
+		return {
+			height: outer.height,
+			window: innerHeight,
+			// What is left under the last row, above the padding.
+			below: last ? outer.bottom - last.bottom - padding : 0,
+			tallest: Math.max(0, ...controls)
+		};
+	});
+	expect(size.below, 'no empty space under the last row').toBeLessThanOrEqual(2);
+	expect(size.tallest, 'no row stretched').toBeLessThan(48);
+	expect(size.height).toBeLessThan(size.window / 2);
+}
+
+test.describe('menus are their content’s height', () => {
+	test.describe.configure({ timeout: 60_000 });
+
+	test('a job’s menu', async ({ page }) => {
+		await page.goto('/?mock&view=all-jobs');
+		await page.waitForLoadState('networkidle');
+		const more = page
+			.getByRole('main')
+			.getByRole('button', { name: /^Actions for “/ })
+			.first();
+		const name = (await more.getAttribute('aria-label')) ?? '';
+		await more.click();
+		const menu = page.getByRole('menu', { name, exact: true });
+		await expect(menu).not.toContainText('Loading…');
+		await expectContentHeight(menu);
+	});
+
+	test('a name’s menu in an analysis, and its Rename box', async ({ page }) => {
+		await page.goto('/?mock&view=review-analysis');
+		await page.waitForLoadState('networkidle');
+		const dakar = page
+			.getByRole('main')
+			.getByRole('region', { name: 'Answers' })
+			.locator('[data-field="places"]')
+			.getByRole('button', { name: 'Dakar', exact: true });
+		await dakar.click();
+		const menu = page.getByRole('menu', { name: 'What to do with “Dakar”' });
+		await expectContentHeight(menu);
+		await menu.getByRole('menuitem', { name: 'Rename' }).click();
+		const field = page.getByRole('textbox', { name: 'Rename' });
+		await expect(field).toBeFocused();
+		await expectContentHeight(page.getByRole('dialog').filter({ has: field }));
+	});
+
+	test('the passage menu', async ({ page }) => {
+		await page.goto('/?mock&view=review');
+		await page.waitForLoadState('networkidle');
+		const text = page.getByRole('main').getByRole('region', { name: 'Reading text' });
+		await expect(text).toContainText('deux cents fidèles', { timeout: 30_000 });
+		await page.locator('.page').first().focus();
+		await page.evaluate(() => {
+			const line = [...document.querySelectorAll('.text.numbered .line .t')].find((l) =>
+				l.textContent?.includes('deux cents fidèles')
+			);
+			if (!line) throw new Error('no line');
+			const range = document.createRange();
+			range.selectNodeContents(line);
+			getSelection()?.removeAllRanges();
+			getSelection()?.addRange(range);
+		});
+		await page.keyboard.press('Shift+F10');
+		await expectContentHeight(
+			page.getByRole('menu', { name: 'What to do with the selected text' })
+		);
+	});
 });
