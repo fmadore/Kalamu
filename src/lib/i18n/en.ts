@@ -1635,6 +1635,9 @@ export const en = {
 		useModel: (model: string) => `Use ${model}`,
 		notDownloaded: 'This offline model has not been downloaded yet.',
 		openSettings: 'Download in Settings',
+		/** Why Start is off: a chosen offline model is not on this computer (#379). */
+		notDownloadedStart: (model: string) =>
+			`${model} is not on this computer yet: download it in Settings › Offline models, or choose another model.`,
 		timestamps: 'Timestamps',
 		translate: 'Write it in English',
 		translateHint:
@@ -2107,6 +2110,12 @@ export const en = {
 		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 		unreachableNotice: (provider: string) =>
 			`Paused by Kalamu: ${provider} could not be reached, so nothing more was sent. It resumes on its own once ${provider} answers again; Resume tries now. Finished pieces are saved, and nothing is sent or paid for twice.`,
+		/** A stopped job whose offline model is not downloaded (#379). */
+		notDownloadedNotice: (model: string) =>
+			`Paused by Kalamu: ${model} is not downloaded on this computer, so the job cannot go on. Download it in Settings › Offline models, then Resume. Finished pieces are saved.`,
+		/** The same, for Tesseract's data for the languages it reads. */
+		languageDataNotice: (languages: string) =>
+			`Paused by Kalamu: the language data for ${languages} is not downloaded on this computer, so the job cannot go on. Download it in Settings › Offline models, then Resume. Finished pieces are saved.`,
 		/** A job Kalamu paused itself: a disk it writes to is full, or too full to start on. */
 		diskFullNotice: (folder: string | null, free: string | null) =>
 			`Paused by Kalamu: ${folder ? `the disk that holds ${folder}` : 'the disk that holds Kalamu’s data'} is ${free ? `too full to work on (${free} free)` : 'full'}. Free some space, then Resume. Finished pieces are saved; Settings › General › Storage shows what Kalamu keeps.`,
@@ -3710,6 +3719,8 @@ export const en = {
 		replaced: 'replaced',
 		/** A model its provider no longer serves. */
 		retired: 'no longer served',
+		/** An offline model not on this computer yet, after its name in a list of models. */
+		notDownloaded: 'not downloaded',
 		opensInBrowser: ' (opens in your browser)',
 		/** An exported record's Markdown, written under another name than the JSON's. */
 		markdownBeside: (name: string) =>

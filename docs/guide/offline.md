@@ -30,11 +30,17 @@ Open **Settings**, then **Offline models**. Each model shows its size; **Downloa
 once, and an interrupted download continues where it stopped. Kalamu checks every file against
 its published fingerprint before using it. Remove a model there when you no longer need it.
 
-Once downloaded, offline models appear in **New job** beside the cloud ones. When a language you
-choose for Tesseract in **New job** is not downloaded yet, **Download in Settings** opens this
-list with that language already in it and its **Download** button ready. Tesseract does not
-detect the language: until the languages of the documents are chosen and downloaded, **Start**
-stays off and says why under it.
+Offline models appear in **New job** beside the cloud ones; one not on your computer yet says
+*not downloaded* after its name. **New job** offers a model you have downloaded first, and comes
+back to the offline model (and Tesseract's languages) of your last job of the same kind. If you
+choose a model that is not downloaded, **Start** stays off and says so, with **Download in Settings** to
+fetch it. A job whose model has been removed since waits: its page says *Paused by Kalamu* and
+which model it needs; download it, then press **Resume**.
+
+When a language you choose for Tesseract in **New job** is not downloaded yet, **Download in
+Settings** opens this list with that language already in it and its **Download** button ready.
+Tesseract does not detect the language: until the languages of the documents are chosen and
+downloaded, **Start** stays off and says why under it.
 
 ## How fast?
 

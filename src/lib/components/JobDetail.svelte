@@ -18,13 +18,15 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { providerNameOf } from '#lib/catalogText.js';
 	import { mayResume } from '#lib/dialogs.js';
-	import { formatDateTime, messages } from '#lib/i18n/index.js';
+	import { formatDateTime, listNames, messages } from '#lib/i18n/index.js';
+	import { languageLabel } from '#lib/languages.js';
 	import { deleteJob, renameJob } from '#lib/jobActions.svelte.js';
 	import { rulesFor } from '#lib/newJob.js';
+	import { findModel } from '#lib/newJobModels.js';
 	import { Paging } from '#lib/paging.svelte.js';
 	import { isSample } from '#lib/sampleNext.svelte.js';
 	import { api } from '#lib/tauri.js';
-	import { app, go, liveJob, refreshJobs } from '#lib/state.svelte.js';
+	import { app, go, languageDataOf, liveJob, refreshJobs } from '#lib/state.svelte.js';
 
 	let { jobId }: { jobId: string } = $props();
 	const m = messages();
@@ -310,6 +312,21 @@
 		</p>
 	{:else if stopped && (summary.hold?.kind === 'ceiling' || summary.hold?.kind === 'past_estimate' || summary.hold?.kind === 'month')}
 		<SpendingHold {jobId} hold={summary.hold} onresume={() => act(() => resumed(api.startJob))} />
+	{:else if stopped && summary.hold?.kind === 'not_downloaded'}
+		{@const hold = summary.hold}
+		{@const languages = languageDataOf(hold.model)}
+		<p class="banner" role="status">
+			{languages && app.catalog
+				? m.jobs.languageDataNotice(
+						listNames(languages.map((code) => languageLabel(app.catalog!, code)))
+					)
+				: m.jobs.notDownloadedNotice(
+						(app.catalog && findModel(app.catalog, hold.provider, hold.model)?.name) ?? hold.model
+					)}
+			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+				{m.newJob.openSettings}
+			</button>
+		</p>
 	{:else if stopped && summary.hold?.kind === 'disk_full'}
 		<p class="banner" role="status">
 			{m.jobs.diskFullNotice(

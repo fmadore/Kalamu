@@ -2065,6 +2065,8 @@ export const fr: Messages = {
 		useModel: (model: string) => `Utiliser ${model}`,
 		notDownloaded: 'Ce modèle hors ligne n’a pas encore été téléchargé.',
 		openSettings: 'Le télécharger dans Paramètres',
+		notDownloadedStart: (model: string) =>
+			`${model} n’est pas encore sur cet ordinateur : téléchargez-le dans Paramètres › Modèles hors ligne, ou choisissez un autre modèle.`,
 		timestamps: 'Horodatage',
 		translate: 'L’écrire en anglais',
 		translateHint:
@@ -2532,6 +2534,10 @@ export const fr: Messages = {
 		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 		unreachableNotice: (provider: string) =>
 			`Mis en pause par Kalamu : ${provider} n’a pas pu être joint, donc plus rien n’a été envoyé. Le traitement reprend de lui-même dès que ${provider} répond de nouveau ; Reprendre essaie tout de suite. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
+		notDownloadedNotice: (model: string) =>
+			`Mis en pause par Kalamu : ${model} n’est pas téléchargé sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-le dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
+		languageDataNotice: (languages: string) =>
+			`Mis en pause par Kalamu : les données de langue (${languages}) ne sont pas téléchargées sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-les dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
 		diskFullNotice: (folder: string | null, free: string | null) =>
 			`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Général › Stockage montre ce que Kalamu garde.`,
 		waitingNotice: (n: number, due: string) =>
@@ -4087,6 +4093,7 @@ export const fr: Messages = {
 		retiring: 'bientôt retiré',
 		replaced: 'remplacé',
 		retired: 'plus servi',
+		notDownloaded: 'pas téléchargé',
 		opensInBrowser: ' (s’ouvre dans votre navigateur)',
 		/** An exported record's Markdown, written under another name than the JSON's. */
 		markdownBeside: (name: string) =>

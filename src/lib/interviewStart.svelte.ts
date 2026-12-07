@@ -32,7 +32,7 @@ import {
 	researchPrompts,
 	suggestedName
 } from './research.js';
-import { app, go, hasKey, type FromProject } from './state.svelte.js';
+import { app, canRun, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
 import { api } from './tauri.js';
 
 /** The ready-made prompt that reads an interview for its themes and quotations. */
@@ -122,7 +122,7 @@ export class InterviewAnalysis {
 	keep = $state(false);
 	keptName = $state('');
 	draft = $state<Draft>(
-		newDraft(app.catalog!, rulesFor(app.rules, 'analysis'), INTERVIEW_PRESET, hasKey)
+		newDraft(app.catalog!, rulesFor(app.rules, 'analysis'), INTERVIEW_PRESET, canRun)
 	);
 	languageMode = $state<'auto' | 'explicit'>('auto');
 	languages = $state<string[]>([]);
@@ -145,6 +145,8 @@ export class InterviewAnalysis {
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
 	/** The provider can be sent the text: its key is saved. */
 	readonly keyed = $derived(hasKey(this.draft.provider));
+	/** The model can run: an offline one is downloaded (#379). */
+	readonly installed = $derived(isInstalled(this.draft.provider, this.draft.model));
 	/** The kept descriptions the dialog offers; none on first use. */
 	readonly kept = $derived(researchPrompts(this.presets));
 	/** The kept description chosen, if one is. */

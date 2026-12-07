@@ -19,7 +19,7 @@
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
 	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { NEW_RESEARCH } from '#lib/research.js';
-	import { go, type FromProject } from '#lib/state.svelte.js';
+	import { canRun, go, type FromProject } from '#lib/state.svelte.js';
 
 	let {
 		jobId,
@@ -185,6 +185,13 @@
 				{m.newJob.openSettings}
 			</button>
 		</p>
+	{:else if a.draft.model && !a.installed}
+		<p class="notice" role="status">
+			{m.newJob.notDownloaded}
+			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+				{m.newJob.openSettings}
+			</button>
+		</p>
 	{/if}
 
 	<details class="more">
@@ -195,7 +202,7 @@
 				by="tier"
 				{providers}
 				models={(provider) => modelsFor(a.catalog, a.rule, provider)}
-				defaultFor={(provider) => providerDefault(a.catalog, a.rule, provider)}
+				defaultFor={(provider) => providerDefault(a.catalog, a.rule, provider, undefined, canRun)}
 				bind:provider={a.draft.provider}
 				bind:model={a.draft.model}
 			/>
@@ -225,7 +232,12 @@
 		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
-			disabled={!a.sources || !a.keyed || !a.draft.model || a.busy || a.tooLong !== null}
+			disabled={!a.sources ||
+				!a.keyed ||
+				!a.installed ||
+				!a.draft.model ||
+				a.busy ||
+				a.tooLong !== null}
 			onclick={start}
 		>
 			{t.start}

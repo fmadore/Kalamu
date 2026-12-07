@@ -18,6 +18,7 @@
 		lengthUnknown = false,
 		error,
 		blocker,
+		unblock = null,
 		ready,
 		starting,
 		canSave,
@@ -40,6 +41,9 @@
 		error: string | null;
 		/** Why Start is unavailable, when the form cannot say it where the user is looking. */
 		blocker: string | null;
+		/** Where what stops Start is put right, when it is elsewhere (Settings › Offline models
+		 * for a model not downloaded): its button's label and what it opens. */
+		unblock?: { label: string; open: () => void } | null;
 		ready: boolean;
 		starting: boolean;
 		/** The form has set-ups to save as a pipeline. */
@@ -107,6 +111,9 @@
 		{/if}
 		{#if blocker && !starting}
 			<p class="blocker" id="start-blocker">{blocker}</p>
+			{#if unblock}
+				<button class="btn sm unblock" onclick={unblock.open}>{unblock.label}</button>
+			{/if}
 		{/if}
 		<button
 			class="btn primary lg"
@@ -213,6 +220,9 @@
 		margin: 0;
 		font-size: var(--type-xs);
 		color: var(--warn-text);
+	}
+	.unblock {
+		justify-self: start;
 	}
 	.ceiling input {
 		max-width: 10rem;

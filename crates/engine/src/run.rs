@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex};
 
 use futures::StreamExt;
 use futures::stream::FuturesUnordered;
-use kalamu_core::{JobId, JobStatus, Pace, ProgressEvent, Setup, SetupId, Task};
+use kalamu_core::{
+    JobHold, JobId, JobStatus, Pace, ProgressEvent, ProviderError, Setup, SetupId, Task,
+};
 
 use crate::control::lock;
 use crate::output::OutputNames;
@@ -27,23 +29,31 @@ impl Engine {
         control: Arc<Mutex<Control>>,
     ) -> Result<JobStatus, EngineError> {
         let job = self.store.job(job_id)?;
+        let stop = lock(&control).stop.clone();
         // Check keys and offline models before touching anything, so a missing key or an
         // undownloaded model is reported at once.
-        for step in job
-            .setups
-            .iter()
-            .flat_map(|s| [Some(s.step()), s.merge_step()])
-        {
-            let Some(step) = step else { continue };
+        for step in job.steps() {
             let provider = self.provider(step.provider)?;
             if provider.needs_key() && self.keys.key(step.provider).is_none() {
                 return Err(EngineError::MissingKey(step.provider.to_string()));
             }
-            provider
-                .check_ready(step.model, &job.settings.languages)
-                .map_err(EngineError::NotReady)?;
+            match provider.check_ready(step.model, &job.settings.languages) {
+                Ok(()) => {}
+                // A model not downloaded: paused saying which, rather than stopped with no
+                // word of why (#379); Start goes on once it is downloaded.
+                Err(ProviderError::NotInstalled(model)) => {
+                    let hold = JobHold::NotDownloaded {
+                        provider: step.provider.clone(),
+                        model: model.clone(),
+                    };
+                    if self.hold_job(job_id, hold, &stop) {
+                        return Ok(JobStatus::Paused);
+                    }
+                    return Err(EngineError::NotReady(ProviderError::NotInstalled(model)));
+                }
+                Err(e) => return Err(EngineError::NotReady(e)),
+            }
         }
-        let stop = lock(&control).stop.clone();
         // A disk too full to work on: paused before anything is sent, saying how much is free.
         if let Some(hold) = self.short_of_room(&job)
             && self.hold_job(job_id, hold, &stop)

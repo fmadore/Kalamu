@@ -12,7 +12,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kalamu_core::{ApiKey, JobHold, JobId, ProviderError, ProviderId, StopSignal};
+use kalamu_core::{ApiKey, Job, JobHold, JobId, ProviderError, ProviderId, StopSignal};
 use tokio::sync::watch;
 
 use crate::Engine;
@@ -82,8 +82,9 @@ impl Engine {
                     tracing::warn!(job = %id, error = %e, "the hold could not be kept");
                 }
             }
-            // The researcher frees space and starts the job again: nothing to watch.
-            JobHold::DiskFull { .. } => {}
+            // The researcher frees space, or downloads the model, and starts the job again:
+            // nothing to watch.
+            JobHold::DiskFull { .. } | JobHold::NotDownloaded { .. } => {}
         }
         let old = lock(&self.holds).insert(id, Held { hold, watch });
         if let Some(old) = old {
@@ -111,6 +112,22 @@ impl Engine {
     /// Why Kalamu paused `id` itself, while it waits.
     pub(crate) fn hold_of(&self, id: JobId) -> Option<JobHold> {
         lock(&self.holds).get(&id).map(|h| h.hold.clone())
+    }
+
+    /// The first offline model, or language data, that `job` reads with and that is not
+    /// downloaded, as the hold that says so (#379); none when every one is there, or the job
+    /// uses none.
+    pub(crate) fn not_downloaded(&self, job: &Job) -> Option<JobHold> {
+        job.steps().find_map(|step| {
+            let provider = self.provider(step.provider).ok()?;
+            match provider.check_ready(step.model, &job.settings.languages) {
+                Err(ProviderError::NotInstalled(model)) => Some(JobHold::NotDownloaded {
+                    provider: step.provider.clone(),
+                    model,
+                }),
+                _ => None,
+            }
+        })
     }
 
     /// Resumes `id` once a request to `provider` passes again: asked after 3 base delays (15 s

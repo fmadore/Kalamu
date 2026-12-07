@@ -139,7 +139,9 @@ export class ModelChoice {
 	}
 
 	#usualModel(provider: string): string {
-		return this.catalog ? providerDefault(this.catalog, this.rule, provider, this.inputs) : '';
+		return this.catalog
+			? providerDefault(this.catalog, this.rule, provider, this.inputs, isInstalled)
+			: '';
 	}
 
 	/** Another provider chosen: its usual model with it. */

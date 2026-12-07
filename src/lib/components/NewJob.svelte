@@ -32,7 +32,13 @@
 	import LibraryDialog from './LibraryDialog.svelte';
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobFiles } from '#lib/newJobFiles.svelte.js';
-	import { dictionaryNames, modelInfo, readsInput, toRequest } from '#lib/newJobModels.js';
+	import {
+		dictionaryNames,
+		findModel,
+		modelInfo,
+		readsInput,
+		toRequest
+	} from '#lib/newJobModels.js';
 	import { longest, offersSample, SAMPLE_PAGES } from '#lib/newJobSample.js';
 	import { startJob } from '#lib/newJobStart.svelte.js';
 	import { pageBeforeCost } from '#lib/records.js';
@@ -41,8 +47,9 @@
 	import { api, listenWhileMounted, onDrop } from '#lib/tauri.js';
 	import {
 		app,
+		canRun,
 		go,
-		hasKey,
+		isInstalled,
 		refreshOffline,
 		sayFailure,
 		shortcutsHeld,
@@ -115,14 +122,27 @@
 	/** A text too long for a model chosen, which the engine would refuse: Start stays off. */
 	const tooLong = $derived(tooLongOf(estimate, catalog, m));
 
+	/** The name of the first offline model chosen that is not downloaded, which Start waits for
+	 * (#379); none when every one is on this computer. */
+	const notDownloaded = $derived.by(() => {
+		const chosen = choices.drafts.flatMap((d) => [
+			{ provider: d.provider, model: d.model },
+			...(task === 'contents' ? [{ provider: d.mergeProvider, model: d.mergeModel }] : [])
+		]);
+		const missing = chosen.find((c) => c.model && !isInstalled(c.provider, c.model));
+		return missing
+			? (findModel(catalog, missing.provider, missing.model)?.name ?? missing.model)
+			: null;
+	});
+
 	const ready = $derived(
 		sources.length > 0 &&
 			!choices.offCatalog &&
 			choices.languagesReady &&
 			choices.drafts.length > 0 &&
-			choices.drafts.every((d) => d.model && hasKey(d.provider)) &&
+			choices.drafts.every((d) => d.model && canRun(d.provider, d.model)) &&
 			(task !== 'contents' ||
-				choices.drafts.every((d) => d.mergeModel && hasKey(d.mergeProvider))) &&
+				choices.drafts.every((d) => d.mergeModel && canRun(d.mergeProvider, d.mergeModel))) &&
 			choices.models.every((model) => readsInput(model, choices.input)) &&
 			(!needsFolder || choices.destination.kind === 'folder') &&
 			choices.formats.length > 0 &&
@@ -156,15 +176,17 @@
 	/** Why Start is unavailable, when the form cannot say it where the user is looking. */
 	const blocker = $derived(
 		tooLong ??
-			(choices.offCatalog
-				? choices.keptBy && !from.project
-					? m.newJob.keptStartOf(choices.keptBy.name)
-					: m.newJob.keptStart
-				: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
-					? m.newJob.needFolder
-					: sources.length > 0
-						? choices.languageBlocker
-						: null)
+			(notDownloaded !== null
+				? m.newJob.notDownloadedStart(notDownloaded)
+				: choices.offCatalog
+					? choices.keptBy && !from.project
+						? m.newJob.keptStartOf(choices.keptBy.name)
+						: m.newJob.keptStart
+					: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
+						? m.newJob.needFolder
+						: sources.length > 0
+							? choices.languageBlocker
+							: null)
 	);
 
 	async function savePipeline() {
@@ -210,6 +232,7 @@
 	function started() {
 		done = true;
 		forgetForm();
+		choices.rememberStarted();
 	}
 
 	/** Empties the form, files and all, for a job of another kind. */
@@ -488,6 +511,9 @@
 		)}
 		{error}
 		{blocker}
+		unblock={notDownloaded !== null && tooLong === null
+			? { label: m.newJob.openSettings, open: () => go({ name: 'settings', tab: 'offline' }) }
+			: null}
 		{ready}
 		{starting}
 		canSave={choices.drafts.length > 0}

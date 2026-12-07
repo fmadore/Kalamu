@@ -1,0 +1,41 @@
+// An offline model not downloaded (#379), against the sample data (`?mock`: LightOnOCR-3 is
+// downloaded, GLM-OCR is not): the model menu says which are not on this computer, and Start
+// stays off while one is chosen, saying why and opening Settings › Offline models.
+
+import { expect, test } from '@playwright/test';
+
+test('a model not downloaded is marked, and Start waits for it', async ({ page }) => {
+	await page.goto('/?mock&view=new');
+	await page.waitForLoadState('networkidle');
+	const main = page.getByRole('main');
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
+	const provider = setups.getByRole('combobox', { name: 'Provider' });
+	const model = setups.getByRole('combobox', { name: 'Model' }).first();
+
+	// The engine's own choice is downloaded: nothing said.
+	await provider.selectOption({ label: 'OCR models (on this computer)' });
+	await expect(model).toHaveText(/LightOnOCR-3 1B/);
+	await expect(model).not.toHaveText(/not downloaded/);
+	const summary = main.getByRole('complementary');
+	await expect(summary.getByText(/is not on this computer yet/)).toHaveCount(0);
+
+	// The other is marked in the list, and choosing it holds Start.
+	await model.click();
+	const option = page.getByRole('option', { name: /^GLM-OCR \(not downloaded\)/ });
+	await expect(option).toBeVisible();
+	await option.click();
+	await expect(model).toHaveText(/GLM-OCR \(not downloaded\)/);
+	await expect(
+		summary.getByText(
+			'GLM-OCR is not on this computer yet: download it in Settings › Offline models, or choose another model.'
+		)
+	).toBeVisible();
+	await expect(summary.getByRole('button', { name: /^Start/ })).toBeDisabled();
+
+	await summary.getByRole('button', { name: 'Download in Settings', exact: true }).click();
+	await expect(main.getByRole('tab', { name: 'Offline models' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+});

@@ -23,7 +23,7 @@
 		go,
 		guardDraft,
 		returnTo,
-		hasKey,
+		canRun,
 		toast,
 		type FromProject
 	} from '#lib/state.svelte.js';
@@ -117,7 +117,7 @@
 					m.workflows.examples[example],
 					catalog,
 					app.rules,
-					hasKey,
+					canRun,
 					formatsFor
 				);
 			}
@@ -147,7 +147,7 @@
 		const [kind, id] = [adding.slice(0, at), adding.slice(at + 1)];
 		const preset = kind === 'preset' ? presets.find((p) => p.id === id) : undefined;
 		const pipeline = preset
-			? presetPipeline(preset.task, preset.id, preset.name, catalog, app.rules, hasKey, formatsFor)
+			? presetPipeline(preset.task, preset.id, preset.name, catalog, app.rules, canRun, formatsFor)
 			: pipelines.find((p) => kind === 'pipeline' && p.id === id);
 		if (!pipeline) return;
 		workflow.steps = [...workflow.steps, stepFrom(pipeline, workflow.steps, app.rules)];

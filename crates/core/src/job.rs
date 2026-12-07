@@ -166,6 +166,14 @@ impl Job {
         self.setups.len() > 1
     }
 
+    /// Every call its set-ups make: each one's, then the call combining a document's pages,
+    /// when it has one.
+    pub fn steps(&self) -> impl Iterator<Item = crate::Step<'_>> {
+        self.setups
+            .iter()
+            .flat_map(|s| std::iter::once(s.step()).chain(s.merge_step()))
+    }
+
     /// How many pieces the job counts, from the start: those `recorded`, and for each source
     /// none of whose pieces is recorded yet (the engine records a source's pieces once it has
     /// opened it) as many as it is sure to give each set-up. A recording's parts or a long
@@ -233,8 +241,9 @@ pub struct JobSummary {
     /// started that was given no ceiling of its own (it takes the default when it starts).
     #[serde(default)]
     pub ceiling_usd: Option<f64>,
-    /// Why Kalamu paused it itself, while the app that paused it runs; `None` for a job the
-    /// researcher paused, and for every job the store lists (the engine adds it).
+    /// Why Kalamu paused it itself, while the app that paused it runs, or why a stopped job
+    /// cannot go on (a model not downloaded); `None` for a job the researcher paused, and for
+    /// every job the store lists (the engine adds it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub hold: Option<JobHold>,
@@ -274,6 +283,15 @@ pub enum JobHold {
         #[ts(optional, type = "number")]
         free_bytes: Option<u64>,
     },
+    /// An offline model the job reads with, or Tesseract's data for a language it reads, is not
+    /// downloaded (#379): the job waits until the researcher downloads it in Settings › Offline
+    /// models and starts it again. Found when the job starts, before anything is read, and for
+    /// any job stopped while it is still missing.
+    NotDownloaded {
+        provider: crate::ProviderId,
+        /// The model's id, or the language data's, as Settings › Offline models lists it.
+        model: String,
+    },
 }
 
 impl JobHold {
@@ -282,8 +300,9 @@ impl JobHold {
         match self {
             Self::Unreachable { .. } => true,
             Self::Ceiling { .. } | Self::PastEstimate { .. } | Self::Month { .. } => false,
-            // Space is freed by the researcher, who says when by starting the job again.
-            Self::DiskFull { .. } => false,
+            // Space is freed, or the model downloaded, by the researcher, who says when by
+            // starting the job again.
+            Self::DiskFull { .. } | Self::NotDownloaded { .. } => false,
         }
     }
 

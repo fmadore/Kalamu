@@ -32,10 +32,18 @@ Ouvrez **Paramètres**, puis **Modèles hors ligne**. Chaque modèle indique sa 
 s’était arrêté. Avant de se servir d’un fichier, Kalamu vérifie qu’il correspond à l’empreinte
 publiée. Retirez un modèle au même endroit quand vous n’en avez plus besoin.
 
-Une fois téléchargés, les modèles hors ligne apparaissent dans **Nouveau traitement**, à côté des
-modèles en ligne. Si une langue choisie pour Tesseract dans **Nouveau traitement** n’est pas
-encore téléchargée, **Le télécharger dans Paramètres** ouvre cette liste avec la langue déjà
-dedans et son bouton **Télécharger** prêt. Tesseract ne détecte pas la langue : tant que les
+Les modèles hors ligne apparaissent dans **Nouveau traitement**, à côté des modèles en ligne ;
+celui qui n’est pas encore sur votre ordinateur porte la mention *pas téléchargé* après son nom.
+**Nouveau traitement** propose d’abord un modèle déjà téléchargé, et reprend le modèle hors ligne
+(et les langues de Tesseract) de votre dernier traitement du même genre. Si vous choisissez un
+modèle qui n’est pas téléchargé, **Lancer** reste inactif et le dit, avec **Le télécharger
+dans Paramètres** pour le récupérer. Un traitement dont le modèle a été retiré depuis attend : sa
+page indique *Mis en pause par Kalamu* et le modèle qu’il lui faut ; téléchargez-le, puis
+appuyez sur **Reprendre**.
+
+Si une langue choisie pour Tesseract dans **Nouveau traitement** n’est pas encore téléchargée,
+**Le télécharger dans Paramètres** ouvre cette liste avec la langue déjà dedans
+et son bouton **Télécharger** prêt. Tesseract ne détecte pas la langue : tant que les
 langues des documents ne sont pas choisies et téléchargées, **Lancer** reste inactif et dit
 pourquoi juste en dessous.
 

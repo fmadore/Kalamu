@@ -11,7 +11,7 @@ import { messages } from './i18n/index.js';
 import { followingAnalysis, type NewJobForm, rulesFor } from './newJob.js';
 import type { JobChoices } from './newJobChoices.svelte.js';
 import { newDraft, providerDefault, toRequest } from './newJobModels.js';
-import { app, hasKey } from './state.svelte.js';
+import { app, canRun, hasKey } from './state.svelte.js';
 import { api } from './tauri.js';
 
 export class FollowingAnalysis {
@@ -27,9 +27,12 @@ export class FollowingAnalysis {
 	/** The model that analyses the text: the reading provider's, when it has one and a key. */
 	readonly draft = $derived.by(() => {
 		const catalog = this.#choices.catalog;
-		const draft = newDraft(catalog, this.rule, this.presetId, hasKey);
+		const draft = newDraft(catalog, this.rule, this.presetId, canRun);
 		const provider = this.#choices.drafts[0]?.provider;
-		const same = provider && hasKey(provider) ? providerDefault(catalog, this.rule, provider) : '';
+		const same =
+			provider && hasKey(provider)
+				? providerDefault(catalog, this.rule, provider, undefined, canRun)
+				: '';
 		return same ? { ...draft, provider: provider!, model: same } : draft;
 	});
 
