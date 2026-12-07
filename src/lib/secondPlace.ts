@@ -52,7 +52,7 @@ export function statusText(
 		case 'unreachable':
 			return s.unreachable;
 		case 'skipped':
-			return s.skipped(size(status.free));
+			return s.skipped(size(status.needed), size(status.free));
 		case 'failed':
 			return s.failed;
 		case 'kept_here':
@@ -62,6 +62,21 @@ export function statusText(
 		case 'no_copy':
 			return null;
 	}
+}
+
+/** The toast once a folder is chosen, from what became of the copy sent to it at once: that a
+ *  copy is kept there only when one is (#381); otherwise that the folder is kept, and why no copy
+ *  is there yet, as an error when the researcher has something to do about it. */
+export function chosenText(
+	status: SecondStatus | null,
+	size: (bytes: number) => string,
+	m: Words = messages()
+): { text: string; error: boolean } {
+	const s = m.secondPlace;
+	if (status?.kind === 'sent' || status?.kind === 'already_there')
+		return { text: s.done, error: false };
+	const why = statusText(status, size, m);
+	return { text: s.chosenNoCopy(why ?? s.noneYet), error: why !== null };
 }
 
 /** Why a copy brought in from another folder is refused, or `null` when it is ready. */

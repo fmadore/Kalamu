@@ -309,7 +309,8 @@ impl Engine {
             .ok_or_else(|| EngineError::UnknownProvider(id.to_string()))
     }
 
-    /// Every job, each Kalamu paused itself with why.
+    /// Every job, each Kalamu paused itself with why, and each stopped one that waits for an
+    /// offline model to be downloaded.
     pub fn jobs(&self) -> Result<Vec<JobSummary>, EngineError> {
         let mut jobs = self.store.list_jobs()?;
         // Holds about spending outlive the app, in the job database; the others are in memory.
@@ -325,6 +326,20 @@ impl Engine {
             // status behind.
             if job.hold.is_some() && job.status == kalamu_core::JobStatus::Running {
                 job.status = kalamu_core::JobStatus::Paused;
+            }
+            // A stopped job whose offline model is not downloaded says so (#379), whoever
+            // stopped it and however long ago: after a restart, or the model removed since.
+            if job.hold.is_none()
+                && matches!(
+                    job.status,
+                    kalamu_core::JobStatus::Paused | kalamu_core::JobStatus::Interrupted
+                )
+            {
+                job.hold = self
+                    .store
+                    .job(job.id)
+                    .ok()
+                    .and_then(|full| self.not_downloaded(&full));
             }
         }
         Ok(jobs)

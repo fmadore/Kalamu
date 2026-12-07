@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 4 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 7 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -561,6 +561,8 @@ Besides the provider the user chooses, the app connects to:
 - **YouTube**, when a link is added: the app asks YouTube's public oEmbed service for the
   video's title. When the user plays a video in the review, YouTube's privacy-enhanced player
   (`youtube-nocookie.com`) loads inside the app; until then, opening a review contacts no one.
+  On macOS, where YouTube's player does not play inside the app, it never loads: the review offers
+  to open the video on YouTube in the browser instead.
 - **A library's server**, only when the user pastes the address of a IIIF manifest in **Add
   from a digital library (IIIF)** (New job, or a project) and presses **Read the address**: the app
   asks that address for the manifest, then, from the addresses the manifest gives, the
@@ -657,6 +659,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **7 December 2026**: on macOS, YouTube's player no longer loads in the review, where YouTube refuses to play; the video is opened on YouTube in the browser instead.
 - **4 December 2026 (before the release)**: a server's key is sent only to the address it was saved for, forgotten when the address changes, and Settings says before connecting when it would travel unencrypted; each file a Mistral batch uploads is recorded as it is uploaded, so one left by a refused batch or a crash is deleted too; an earlier copy at the second place that could not be removed is tried again; through a proxy, a library's name is looked up on the computer first and refused when it leads to the computer or the local network; a copy brought in from another folder takes the log of a database left open; moving the data folder points the paths the job database keeps at the new folder; says that each piece sent to a cloud provider goes with a name made from the file's name, as it always has.
 - **2 December 2026 (Mistral's Voxtral)**: adds the names and words to spell sent to Mistral with each audio segment when transcribing with Voxtral, audio segments uploaded to the Mistral account's storage for a transcription in cheaper mode and deleted with the batch's other files, and the cache key (a hash) sent with analyses to Mistral.
 - **2 December 2026 (OpenAI)**: adds the names and words to spell sent to OpenAI as keywords with a recording transcribed by GPT Transcribe, and the expiry Kalamu sets on OpenAI batch files (requests after seven days, answers and errors after 30), should they not be deleted.

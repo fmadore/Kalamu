@@ -11,7 +11,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { type Draft, modelsFor, type Needs, newDraft } from '#lib/newJobModels.js';
 	import { rulesFor } from '#lib/newJob.js';
-	import { app, go, hasKey } from '#lib/state.svelte.js';
+	import { app, canRun, go } from '#lib/state.svelte.js';
 	import { keepModelsBy, recallModelsBy } from '#lib/tiers.js';
 
 	let {
@@ -53,7 +53,7 @@
 		const shared = drafts.find((d) => presets.some((p) => p.id === d.presetId))?.presetId;
 		drafts = [
 			...drafts,
-			newDraft(catalog, rule, shared ?? presets[0]?.id ?? null, hasKey, used, input)
+			newDraft(catalog, rule, shared ?? presets[0]?.id ?? null, canRun, used, input)
 		];
 	}
 </script>

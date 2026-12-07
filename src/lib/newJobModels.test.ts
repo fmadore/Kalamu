@@ -10,14 +10,17 @@ import {
 	IMAGES,
 	acceptsPrompt,
 	dictionaryNames,
+	lastOfflineOf,
 	mergeDefault,
 	mergeModelsFor,
 	mergePickerModels,
 	modelInfo,
 	modelsFor,
 	newDraft,
+	onLastOffline,
 	pickerModels,
 	providerDefault,
+	readLastOffline,
 	readsInput,
 	replacedModel,
 	toRequest
@@ -46,6 +49,55 @@ describe('new job form', () => {
 		]);
 		expect(transcribe).toBe('gemini-3.5-transcribe');
 		expect(acceptsPrompt(catalog.models.find((m) => m.id === transcribe))).toBe(false);
+	});
+
+	it('starts an offline engine on a model already downloaded (#379)', () => {
+		const downloaded = new Set(['whisper-base', 'gemma-4-e2b']);
+		const usable = (provider: string, model: string) =>
+			!['whisper', 'local-llm'].includes(provider) || downloaded.has(model);
+		// Its default is not on this computer: the one that is comes first.
+		expect(
+			providerDefault(catalog, rule('audio_transcription'), 'whisper', undefined, usable)
+		).toBe('whisper-base');
+		expect(providerDefault(catalog, rule('analysis'), 'local-llm', undefined, usable)).toBe(
+			'gemma-4-e2b'
+		);
+		// None downloaded: its default, as before, which the form then says is not downloaded.
+		expect(
+			providerDefault(catalog, rule('audio_transcription'), 'whisper', undefined, () => false)
+		).toBe('whisper-large-v3-turbo');
+		// A new set-up never starts on a model that cannot run when another can.
+		const onlyOffline = (provider: string, model: string) =>
+			provider === 'whisper' && downloaded.has(model);
+		const d = newDraft(catalog, rule('audio_transcription'), null, onlyOffline);
+		expect(`${d.provider}/${d.model}`).toBe('whisper/whisper-base');
+	});
+
+	it('starts from the offline model last started for the task, while it can run', () => {
+		const tesseract = { ...newDraft(catalog, rule('text_extraction'), null, () => true) };
+		tesseract.provider = 'tesseract';
+		tesseract.model = 'tesseract-5';
+		// Tesseract cannot detect the language: the languages it read are kept with it.
+		const last = lastOfflineOf(catalog, tesseract, ['fr', 'en']);
+		expect(last).toEqual({ provider: 'tesseract', model: 'tesseract-5', languages: ['fr', 'en'] });
+		expect(readLastOffline(JSON.parse(JSON.stringify(last)))).toEqual(last);
+		expect(readLastOffline({ provider: 'x' })).toBeNull();
+		// Whisper detects it: nothing to keep but the model.
+		const whisper = { ...tesseract, provider: 'whisper', model: 'whisper-base' };
+		expect(lastOfflineOf(catalog, whisper, ['fr'])?.languages).toEqual([]);
+		// A cloud set-up keeps nothing, so the recommended model comes back.
+		const cloud = newDraft(catalog, rule('text_extraction'), null, () => true);
+		expect(lastOfflineOf(catalog, cloud, ['fr'])).toBeNull();
+
+		const fresh = newDraft(catalog, rule('text_extraction'), 'p', () => true);
+		const moved = onLastOffline(catalog, rule('text_extraction'), fresh, last, () => true);
+		expect(`${moved.provider}/${moved.model}`).toBe('tesseract/tesseract-5');
+		expect(moved.presetId).toBe('p');
+		// Removed since, or not offered for these files: the usual start.
+		expect(onLastOffline(catalog, rule('text_extraction'), fresh, last, () => false)).toBe(fresh);
+		expect(onLastOffline(catalog, rule('text_extraction'), fresh, null, () => true)).toBe(fresh);
+		const wrongTask = onLastOffline(catalog, rule('analysis'), fresh, last, () => true);
+		expect(wrongTask).toBe(fresh);
 	});
 
 	it('suggests a different model for a comparison', () => {

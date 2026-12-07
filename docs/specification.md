@@ -571,6 +571,13 @@ paying twice.
   TCP keep-alive within about a minute, while a slow model may think for minutes. While a job
   runs at once, the computer is kept from sleeping (a power request on Windows, an assertion
   on a Mac); a job waiting for a batch keeps nothing awake.
+- **A model not downloaded holds the job, and Start before it.** New job and the other forms
+  start an offline engine on a model that is downloaded, say "not downloaded" after the name of
+  one that is not, keep Start off with a way to Settings › Offline models while one is chosen,
+  and come back to the offline model (and Tesseract's languages) last started for the task. A
+  job started without its model is paused before anything is read, saying which model it waits
+  for ("Paused by Kalamu"), as is any stopped job whose model is missing; Start goes on once it
+  is downloaded (#379).
 - **A proxy's answer is the proxy's.** A refusal from a proxy or a firewall in the provider's
   place (a 407, headers that name a proxy, or a 401 or 403 written as a web page for a
   provider that answers in JSON, or a proxy's tunnel that would not open) is said to be the

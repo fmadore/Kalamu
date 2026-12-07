@@ -32,7 +32,15 @@
 		vocabularyOf
 	} from '#lib/newJobModels.js';
 	import { languageLabel } from '#lib/languages.js';
-	import { go, hasKey, isInstalled, onGraphics, secondsPerPage, toast } from '#lib/state.svelte.js';
+	import {
+		canRun,
+		go,
+		hasKey,
+		isInstalled,
+		onGraphics,
+		secondsPerPage,
+		toast
+	} from '#lib/state.svelte.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { fitFields } from '#lib/fieldWidth.js';
 	import type { ModelsBy } from '#lib/tiers.js';
@@ -141,7 +149,7 @@
 		{by}
 		{providers}
 		models={modelsOf}
-		defaultFor={(provider) => providerDefault(catalog, rule, provider, input)}
+		defaultFor={(provider) => providerDefault(catalog, rule, provider, input, canRun)}
 		bind:provider={d.provider}
 		bind:model={d.model}
 		{suffix}

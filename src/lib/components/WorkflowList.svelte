@@ -10,7 +10,7 @@
 	import type { Workflow } from '#lib/bindings/Workflow.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDateTime, messages, shownName } from '#lib/i18n/index.js';
-	import { app, go, hasKey, toast, type FromProject } from '#lib/state.svelte.js';
+	import { app, canRun, go, toast, type FromProject } from '#lib/state.svelte.js';
 	import { pickPresetFile } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 	import { EXAMPLES, type Example, exampleWorkflow, startsOn, tone } from '#lib/workflows.js';
@@ -58,7 +58,7 @@
 	const fits = (workflow: Workflow) => !kinds || startsOn(workflow, kinds, app.rules);
 	const examples = $derived(
 		(Object.keys(EXAMPLES) as Example[]).filter((kind) =>
-			fits(exampleWorkflow(kind, w.examples[kind], app.catalog!, app.rules, hasKey, () => []))
+			fits(exampleWorkflow(kind, w.examples[kind], app.catalog!, app.rules, canRun, () => []))
 		)
 	);
 

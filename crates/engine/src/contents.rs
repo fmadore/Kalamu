@@ -9,8 +9,8 @@
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{
-    CacheKey, Job, PieceRef, PieceState, PieceStatus, PreparedInput, ProgressEvent, Setup,
-    SourceFile, StopSignal, StoredResult, Timestamp,
+    CacheKey, Job, PieceRef, PieceState, PieceStatus, PreparedInput, Setup, SourceFile, StopSignal,
+    StoredResult,
 };
 
 use crate::piece::{Input, Outcome};
@@ -172,20 +172,8 @@ impl Engine {
         Ok(Outcome::Failed)
     }
 
+    /// Saved as any piece, so a failed second step reaches the log too.
     fn save_merge(&self, state: &PieceState) -> Result<(), EngineError> {
-        let mut state = state.clone();
-        state.updated_at = Timestamp::now();
-        self.store.upsert_piece(&state)?;
-        self.emit(ProgressEvent::PieceUpdated {
-            job_id: state.job_id,
-            setup_id: state.setup_id,
-            source_id: state.source_id,
-            index: state.index,
-            piece: state.piece.clone(),
-            status: state.status,
-            error: state.error.clone(),
-            preview: None,
-        });
-        Ok(())
+        self.save(&mut state.clone(), None)
     }
 }

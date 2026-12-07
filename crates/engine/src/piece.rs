@@ -532,6 +532,18 @@ impl Engine {
     ) -> Result<(), EngineError> {
         state.updated_at = Timestamp::now();
         self.store.upsert_piece(state)?;
+        // Every path that fails a piece saves it here, so the log has each failure, as the
+        // diagnostics file needs (#380). The error is the sentence the researcher reads, as the
+        // retries below log theirs; keys never reach it, and the diagnostics file cuts paths.
+        if state.status == PieceStatus::Failed {
+            tracing::warn!(
+                job = %state.job_id,
+                source = %state.source_id,
+                piece = state.index,
+                error = state.error.as_deref().unwrap_or("no reason given"),
+                "a piece failed"
+            );
+        }
         self.emit(ProgressEvent::PieceUpdated {
             job_id: state.job_id,
             setup_id: state.setup_id,

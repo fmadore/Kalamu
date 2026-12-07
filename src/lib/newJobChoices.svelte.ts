@@ -13,6 +13,7 @@ import type { Pace } from './bindings/Pace.js';
 import type { Pipeline } from './bindings/Pipeline.js';
 import type { Preset } from './bindings/Preset.js';
 import type { SourceFile } from './bindings/SourceFile.js';
+import type { Task } from './bindings/Task.js';
 import { messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
 import { languageBlocker, takesLanguage } from './languages.js';
@@ -35,16 +36,39 @@ import type { JobFiles } from './newJobFiles.svelte.js';
 import {
 	acceptsPrompt,
 	type Draft,
+	type LastOffline,
+	lastOfflineOf,
 	modelInfo,
 	newDraft,
+	onLastOffline,
 	providerDefault,
+	readLastOffline,
 	readsInput,
 	withinCatalog
 } from './newJobModels.js';
 import { SAMPLE_PAGES } from './newJobSample.js';
 import { allRecords, readingRule } from './records.js';
-import { app, hasKey, missingLanguageData, toast } from './state.svelte.js';
+import { app, canRun, missingLanguageData, toast } from './state.svelte.js';
+import { keep, recall } from './stored.js';
 import { api } from './tauri.js';
+
+/** Where the offline set-up last started for each task is kept on this computer (#379). */
+const LAST_OFFLINE_KEY = 'kalamu.newJob.offline';
+
+/** The offline set-ups last started, by task, as kept. */
+function keptOffline(): Record<string, unknown> {
+	return recall(
+		LAST_OFFLINE_KEY,
+		(v) =>
+			v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null,
+		{}
+	);
+}
+
+/** The offline set-up a job of `task` was last started with, if one was. */
+function lastOffline(task: Task): LastOffline | null {
+	return readLastOffline(keptOffline()[task]);
+}
 
 export class JobChoices {
 	readonly #files: JobFiles;
@@ -189,7 +213,7 @@ export class JobChoices {
 			if (!this.kept) return;
 			this.drafts.forEach((d, i) => {
 				const used = this.drafts.filter((_, j) => j !== i).map((o) => `${o.provider}/${o.model}`);
-				const moved = withinCatalog(this.catalog, this.rule, d, hasKey, used, this.input);
+				const moved = withinCatalog(this.catalog, this.rule, d, canRun, used, this.input);
 				if (moved) this.drafts[i] = moved;
 			});
 		});
@@ -198,7 +222,7 @@ export class JobChoices {
 		$effect(() => {
 			for (const d of this.drafts) {
 				if (!d.model || readsInput(modelInfo(this.catalog, d), this.input)) continue;
-				const next = providerDefault(this.catalog, this.rule, d.provider, this.input);
+				const next = providerDefault(this.catalog, this.rule, d.provider, this.input, canRun);
 				if (next) d.model = next;
 			}
 		});
@@ -242,7 +266,19 @@ export class JobChoices {
 		if (ticket !== this.#taskTicket) return;
 		this.presets = listed;
 		this.#autoPreset = suggestedPreset(this.presets, files.list);
-		this.drafts = [newDraft(this.catalog, this.rule, this.#autoPreset, hasKey, [], this.input)];
+		const fresh = newDraft(this.catalog, this.rule, this.#autoPreset, canRun, [], this.input);
+		// The offline model last started for the task, while it is downloaded, and the languages
+		// it read when it cannot detect them, rather than the recommended model again (#379).
+		const before = lastOffline(this.task);
+		const draft = onLastOffline(this.catalog, this.rule, fresh, before, canRun, this.input);
+		this.drafts = [draft];
+		if (draft !== fresh && before && this.languages.length === 0) {
+			const ready = before.languages.filter((code) => missingLanguageData([code]).length === 0);
+			if (ready.length > 0) {
+				this.languageMode = 'explicit';
+				this.languages = ready;
+			}
+		}
 		// A table of contents reads best as a document and a spreadsheet for Excel.
 		this.formats =
 			this.task === 'contents'
@@ -301,12 +337,19 @@ export class JobChoices {
 			this.catalog,
 			this.rule,
 			shared ?? this.presets[0]?.id ?? null,
-			hasKey,
+			canRun,
 			used,
 			this.input
 		);
-		const fresh = next.model && hasKey(next.provider);
+		const fresh = next.model && canRun(next.provider, next.model);
 		return fresh && !used.includes(`${next.provider}/${next.model}`) ? next : null;
+	}
+
+	/** Keeps the job just started's first set-up for the next job of its task when it runs on
+	 * this computer, and forgets the one kept when it does not (#379). */
+	rememberStarted(): void {
+		const last = lastOfflineOf(this.catalog, this.drafts[0], this.chosenLanguages);
+		keep(LAST_OFFLINE_KEY, { ...keptOffline(), [this.task]: last ?? undefined });
 	}
 
 	/** *Try on a few pages first* (#215): a few pages spread through each document, and with

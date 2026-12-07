@@ -5,12 +5,13 @@
 	// too. A provider without a key is offered but cannot be chosen, either way. A server of the
 	// researcher's own is a provider like the others, under its name; its models, which no tier
 	// describes, are listed under a heading of their own, each saying what serves it and where.
+	// An offline model not yet downloaded says so after its name (#379).
 	import type { Catalog } from '#lib/bindings/Catalog.js';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import { modelSummary, ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { serverSummary } from '#lib/servers.js';
-	import { hasKey } from '#lib/state.svelte.js';
+	import { hasKey, isInstalled } from '#lib/state.svelte.js';
 	import { acrossProviders, byTier, type ModelGroup, type ModelsBy } from '#lib/tiers.js';
 	import ModelMenu from './ModelMenu.svelte';
 
@@ -60,7 +61,8 @@
 	/** A provider's models: a server's under its heading, any other's under their tiers. */
 	const groupsOf = (id: string) =>
 		ownOf(catalog, id) ? acrossProviders(models(id), catalog.providers) : byTier(models(id));
-	const nameOf = (mod: ModelInfo) => `${mod.name}${suffix(mod)}`;
+	const nameOf = (mod: ModelInfo) =>
+		`${mod.name}${suffix(mod)}${isInstalled(mod.provider, mod.id) ? '' : ` (${m.common.notDownloaded})`}`;
 	const isLocal = (mod: ModelInfo) =>
 		catalog.providers.some((p) => p.id === mod.provider && p.local);
 </script>

@@ -209,23 +209,31 @@ export function acceptsPrompt(model: ModelInfo | undefined): boolean {
 	return model?.accepts_prompt !== false;
 }
 
+/** Whether a model can be chosen to run now: its key saved and, offline, it is downloaded. */
+export type Usable = (provider: string, model: string) => boolean;
+
 /**
  * The model chosen when the user switches to a provider: its default for the task in the
- * catalogue (Claude Sonnet, not the costlier Fable listed first), else its first model.
+ * catalogue (Claude Sonnet, not the costlier Fable listed first), else its first model. With
+ * `usable`, a model that can run comes first: for an offline engine, one already downloaded
+ * rather than its default not yet on this computer (#379).
  */
 export function providerDefault(
 	catalog: Catalog,
 	rule: TaskRules,
 	provider: string,
-	input?: Needs
+	input?: Needs,
+	usable: Usable = () => true
 ): string {
 	const models = modelsFor(catalog, rule, provider, input);
-	return (models.find((m) => providerChoice(rule, m)) ?? models[0])?.id ?? '';
+	const ready = models.filter((m) => usable(m.provider, m.id));
+	const pick = (list: ModelInfo[]) => list.find((m) => providerChoice(rule, m)) ?? list[0];
+	return (pick(ready) ?? pick(models))?.id ?? '';
 }
 
 /**
- * A set-up for a usable model: the recommended one first, then each provider's default, then
- * any model with a key, avoiding
+ * A set-up for a usable model (its key saved and, offline, downloaded): the recommended one
+ * first, then each provider's default, then any usable model, avoiding
  * models already in `used` so a second set-up compares against something different. With
  * `input`, only models that read it are considered.
  */
@@ -233,12 +241,12 @@ export function newDraft(
 	catalog: Catalog,
 	rule: TaskRules,
 	presetId: string | null,
-	hasKey: (provider: string) => boolean,
+	canUse: Usable,
 	used: string[] = [],
 	input?: Needs
 ): Draft {
 	const offered = forTask(catalog, rule, input);
-	const usable = offered.filter((m) => hasKey(m.provider));
+	const usable = offered.filter((m) => canUse(m.provider, m.id));
 	const fresh = usable.filter((m) => !used.includes(`${m.provider}/${m.id}`));
 	const pick =
 		fresh.find((m) => recommended(rule, m)) ??
@@ -264,6 +272,68 @@ export function newDraft(
 	};
 }
 
+/** The offline model a job of a task was last started with, and the languages chosen for it
+ * when it cannot detect them (Tesseract), so New job starts from them again (#379). */
+export interface LastOffline {
+	provider: string;
+	model: string;
+	languages: string[];
+}
+
+/** A `LastOffline` as kept on this computer, if it reads as one. */
+export function readLastOffline(v: unknown): LastOffline | null {
+	const s = v as Partial<LastOffline> | null;
+	return typeof s?.provider === 'string' && typeof s.model === 'string'
+		? {
+				provider: s.provider,
+				model: s.model,
+				languages: Array.isArray(s.languages)
+					? s.languages.filter((l): l is string => typeof l === 'string')
+					: []
+			}
+		: null;
+}
+
+/**
+ * What New job keeps of a job started: its first set-up when it runs on this computer, with the
+ * languages chosen for a model that cannot detect them; `null` for a cloud one, so the next job
+ * starts from the recommended model again.
+ */
+export function lastOfflineOf(
+	catalog: Catalog,
+	d: Draft | undefined,
+	languages: string[]
+): LastOffline | null {
+	if (!d?.model || !catalog.providers.some((p) => p.id === d.provider && p.local)) return null;
+	const model = modelInfo(catalog, d);
+	const needs = model?.takes_language !== false && model?.detects_language === false;
+	return { provider: d.provider, model: d.model, languages: needs ? [...languages] : [] };
+}
+
+/**
+ * `d` moved onto the offline model last started for the task, when that one is still offered
+ * for these files and can run (downloaded); `d` as it is otherwise.
+ */
+export function onLastOffline(
+	catalog: Catalog,
+	rule: TaskRules,
+	d: Draft,
+	last: LastOffline | null,
+	canUse: Usable,
+	input?: Needs
+): Draft {
+	const model =
+		last && modelsFor(catalog, rule, last.provider, input).find((m) => m.id === last.model);
+	if (!model || !canUse(model.provider, model.id)) return d;
+	return {
+		...d,
+		provider: model.provider,
+		model: model.id,
+		mergeProvider: model.provider,
+		mergeModel: mergeDefault(catalog, rule, model.provider)
+	};
+}
+
 /**
  * A set-up moved onto the catalogue it may choose from, when it names a provider the catalogue
  * does not list (a cloud model carried from a saved pipeline or the form last left, in New job
@@ -275,7 +345,7 @@ export function withinCatalog(
 	catalog: Catalog,
 	rule: TaskRules,
 	d: Draft,
-	hasKey: (provider: string) => boolean,
+	canUse: Usable,
 	used: string[] = [],
 	input?: Needs
 ): Draft | null {
@@ -286,7 +356,7 @@ export function withinCatalog(
 	if (listed(d.provider)) {
 		return { ...d, mergeProvider: d.provider, mergeModel: mergeDefault(catalog, rule, d.provider) };
 	}
-	const next = newDraft(catalog, rule, d.presetId, hasKey, used, input);
+	const next = newDraft(catalog, rule, d.presetId, canUse, used, input);
 	return { ...next, label: d.label, vocabulary: d.vocabulary };
 }
 

@@ -1635,6 +1635,9 @@ export const en = {
 		useModel: (model: string) => `Use ${model}`,
 		notDownloaded: 'This offline model has not been downloaded yet.',
 		openSettings: 'Download in Settings',
+		/** Why Start is off: a chosen offline model is not on this computer (#379). */
+		notDownloadedStart: (model: string) =>
+			`${model} is not on this computer yet: download it in Settings › Offline models, or choose another model.`,
 		timestamps: 'Timestamps',
 		translate: 'Write it in English',
 		translateHint:
@@ -2079,7 +2082,8 @@ export const en = {
 		openFile: 'Open in its app',
 		rename: 'Rename',
 		nameLabel: 'Name of the job',
-		progress: (done: number, total: number) => `${done} of ${total} pieces`,
+		progress: (done: number, total: number) =>
+			`${done} of ${total} ${total === 1 ? 'piece' : 'pieces'}`,
 		failed: (n: number) => (n === 1 ? '1 failed' : `${n} failed`),
 		truncated: (n: number) => `${n} cut off`,
 		truncatedNote:
@@ -2107,6 +2111,12 @@ export const en = {
 		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 		unreachableNotice: (provider: string) =>
 			`Paused by Kalamu: ${provider} could not be reached, so nothing more was sent. It resumes on its own once ${provider} answers again; Resume tries now. Finished pieces are saved, and nothing is sent or paid for twice.`,
+		/** A stopped job whose offline model is not downloaded (#379). */
+		notDownloadedNotice: (model: string) =>
+			`Paused by Kalamu: ${model} is not downloaded on this computer, so the job cannot go on. Download it in Settings › Offline models, then Resume. Finished pieces are saved.`,
+		/** The same, for Tesseract's data for the languages it reads. */
+		languageDataNotice: (languages: string) =>
+			`Paused by Kalamu: the language data for ${languages} is not downloaded on this computer, so the job cannot go on. Download it in Settings › Offline models, then Resume. Finished pieces are saved.`,
 		/** A job Kalamu paused itself: a disk it writes to is full, or too full to start on. */
 		diskFullNotice: (folder: string | null, free: string | null) =>
 			`Paused by Kalamu: ${folder ? `the disk that holds ${folder}` : 'the disk that holds Kalamu’s data'} is ${free ? `too full to work on (${free} free)` : 'full'}. Free some space, then Resume. Finished pieces are saved; Settings › General › Storage shows what Kalamu keeps.`,
@@ -2208,6 +2218,8 @@ export const en = {
 		playVideoNote: 'Plays from YouTube, in its privacy-enhanced player.',
 		videoBlocked:
 			'This video cannot be played here: its owner may not allow it, or this computer is offline.',
+		videoNotHere:
+			'YouTube’s player does not play videos inside Kalamu on this computer. Open the video on YouTube instead.',
 		previous: 'Previous',
 		next: 'Next',
 		source: 'Source',
@@ -2989,14 +3001,16 @@ export const en = {
 		ok: 'Keep a copy there',
 		sending: 'Putting the newest copy there…',
 		done: 'A copy is now kept there too.',
+		/** The toast once a folder is chosen but no copy went there yet, with why (#381). */
+		chosenNoCopy: (why: string) => `Kalamu will put its copies in this folder from now on. ${why}`,
 		on: 'The newest copy is also kept in this folder:',
 		/** The copy there: the date of the database it holds, its size. */
 		there: (date: string, size: string) => `Copy there: ${date} · ${size}`,
 		noneYet: 'No copy there yet: the next one is put there a moment after Kalamu opens.',
 		unreachable:
 			'This folder cannot be reached just now (a drive not plugged in, or a service signed out), so no copy was put there. Kalamu tries again the next time it opens.',
-		skipped: (free: string) =>
-			`No copy was put there: its disk would have been left with too little free space (${free} free).`,
+		skipped: (needed: string, free: string) =>
+			`No copy was put there: its disk must keep 1 GB free beyond the copy (${needed}), and it has ${free} free.`,
 		failed:
 			'No copy could be put there. Kalamu’s logs say why; it tries again the next time it opens.',
 		heldBack: (names: string, count: number) =>
@@ -3708,6 +3722,8 @@ export const en = {
 		replaced: 'replaced',
 		/** A model its provider no longer serves. */
 		retired: 'no longer served',
+		/** An offline model not on this computer yet, after its name in a list of models. */
+		notDownloaded: 'not downloaded',
 		opensInBrowser: ' (opens in your browser)',
 		/** An exported record's Markdown, written under another name than the JSON's. */
 		markdownBeside: (name: string) =>
@@ -3953,6 +3969,8 @@ export const en = {
 		'provider.not_installed':
 			'This offline model, or the language data it needs, has not been downloaded. Download it in Settings.',
 		'provider.interrupted': 'Stopped before the end; it will continue when the job resumes.',
+		'provider.out_of_memory':
+			'The computer ran short of memory, or of graphics memory, for the offline model. Close other apps, then click Retry failed pages.',
 		'offline.unknown_model': 'This offline model is not known to this version of Kalamu.',
 		'offline.busy': 'Another model is downloading; wait for it to finish.',
 		'offline.in_use': 'A running job uses this model; pause it first.',

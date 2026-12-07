@@ -1221,7 +1221,7 @@ export const fr: Messages = {
 		likeThis: 'Documents semblables à celui-ci',
 		coverage: {
 			compared: (compared: number, documents: number) =>
-				`Texte de ${compared} ${documents === 1 ? 'document sur 1' : `documents sur ${documents}`} comparé.`,
+				`Texte de ${compared} ${compared <= 1 ? 'document comparé' : 'documents comparés'} sur ${documents}.`,
 			notPrepared: (n: number) =>
 				n === 1
 					? '1 document a du texte pas encore préparé pour ce modèle : il n’a pas été comparé.'
@@ -2065,6 +2065,8 @@ export const fr: Messages = {
 		useModel: (model: string) => `Utiliser ${model}`,
 		notDownloaded: 'Ce modèle hors ligne n’a pas encore été téléchargé.',
 		openSettings: 'Le télécharger dans Paramètres',
+		notDownloadedStart: (model: string) =>
+			`${model} n’est pas encore sur cet ordinateur : téléchargez-le dans Paramètres › Modèles hors ligne, ou choisissez un autre modèle.`,
 		timestamps: 'Horodatage',
 		translate: 'L’écrire en anglais',
 		translateHint:
@@ -2505,7 +2507,8 @@ export const fr: Messages = {
 		openFile: 'Ouvrir dans son application',
 		rename: 'Renommer',
 		nameLabel: 'Nom du traitement',
-		progress: (done: number, total: number) => `${done} segments sur ${total}`,
+		progress: (done: number, total: number) =>
+			`${done} ${done <= 1 ? 'segment' : 'segments'} sur ${total}`,
 		failed: (n: number) => `${n} en échec`,
 		truncated: (n: number) => (n <= 1 ? `${n} tronqué` : `${n} tronqués`),
 		truncatedNote:
@@ -2532,6 +2535,10 @@ export const fr: Messages = {
 		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 		unreachableNotice: (provider: string) =>
 			`Mis en pause par Kalamu : ${provider} n’a pas pu être joint, donc plus rien n’a été envoyé. Le traitement reprend de lui-même dès que ${provider} répond de nouveau ; Reprendre essaie tout de suite. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
+		notDownloadedNotice: (model: string) =>
+			`Mis en pause par Kalamu : ${model} n’est pas téléchargé sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-le dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
+		languageDataNotice: (languages: string) =>
+			`Mis en pause par Kalamu : les données de langue (${languages}) ne sont pas téléchargées sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-les dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
 		diskFullNotice: (folder: string | null, free: string | null) =>
 			`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Général › Stockage montre ce que Kalamu garde.`,
 		waitingNotice: (n: number, due: string) =>
@@ -2627,6 +2634,8 @@ export const fr: Messages = {
 		playVideoNote: 'Lue depuis YouTube, dans son lecteur à confidentialité renforcée.',
 		videoBlocked:
 			'Cette vidéo ne peut pas être lue ici : son propriétaire ne l’autorise peut-être pas, ou cet ordinateur est hors ligne.',
+		videoNotHere:
+			'Le lecteur de YouTube ne lit pas les vidéos dans Kalamu sur cet ordinateur. Ouvrez plutôt la vidéo sur YouTube.',
 		previous: 'Précédent',
 		next: 'Suivant',
 		source: 'Source',
@@ -3105,10 +3114,10 @@ export const fr: Messages = {
 		title: 'Dépenses',
 		lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont en dollars américains, tels que les fournisseurs les fixent ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
 		limitsTitle: 'Limites',
-		defaultCeiling: 'Arrêter un traitement à (USD)',
+		defaultCeiling: 'Arrêter un traitement à ($US)',
 		defaultCeilingHint:
 			'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon. Vide : aucun.',
-		monthCeiling: 'Arrêter tout travail dans un mois à (USD)',
+		monthCeiling: 'Arrêter tout travail dans un mois à ($US)',
 		monthCeilingHint:
 			'Quand ce qu’ont coûté ce mois-ci tous les traitements et la recherche par le sens atteint ce montant, chaque traitement se met en pause avant son prochain appel payant et dit pourquoi. Les appels déjà envoyés sont payés. Les mois suivent le calendrier de cet ordinateur. Vide : aucun.',
 		pastEstimate: 'Mettre en pause un traitement dont le coût dépasse nettement l’estimation',
@@ -3135,14 +3144,14 @@ export const fr: Messages = {
 			'Chaque appel payé de l’année affichée, en classeur Excel accompagné d’un fichier CSV.',
 		exportName: 'Dépenses Kalamu',
 		exported: 'Dépenses exportées.',
-		ceiling: 'Arrêter à (USD)',
+		ceiling: 'Arrêter à ($US)',
 		ceilingHint:
 			'Le traitement se met en pause dès que son coût atteint ce montant ; les appels déjà envoyés sont payés, et un lot déjà envoyé l’est à son retour. Vide : aucun plafond.',
 		ceilingAnalysis:
 			'Chaque traitement de la lecture et de l’analyse qui la suit prend le plafond fixé dans Paramètres › Dépenses.',
 		ceilingNotice: (limit: string, spent: string) =>
 			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, ce qui atteint son plafond de ${limit}. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, fixez un plafond plus élevé ou aucun.`,
-		newCeiling: 'Nouveau plafond (USD)',
+		newCeiling: 'Nouveau plafond ($US)',
 		resumeWith: 'Reprendre avec ce plafond',
 		resumeWithout: 'Reprendre sans plafond',
 		ceilingAbove: (spent: string) =>
@@ -3151,7 +3160,7 @@ export const fr: Messages = {
 			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`,
 		monthNotice: (limit: string, spent: string) =>
 			`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, ce qui atteint le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
-		newMonthCeiling: 'Nouveau plafond mensuel (USD)',
+		newMonthCeiling: 'Nouveau plafond mensuel ($US)',
 		resumeWithMonth: 'Reprendre avec ce plafond mensuel',
 		resumeWithoutMonth: 'Reprendre sans plafond mensuel',
 		monthCeilingAbove: (spent: string) =>
@@ -3404,13 +3413,14 @@ export const fr: Messages = {
 		ok: 'Garder une copie là',
 		sending: 'Kalamu y met la copie la plus récente…',
 		done: 'Une copie est désormais gardée là aussi.',
+		chosenNoCopy: (why: string) => `Kalamu mettra désormais ses copies dans ce dossier. ${why}`,
 		on: 'La copie la plus récente est aussi gardée dans ce dossier :',
 		there: (date: string, size: string) => `Copie présente : ${date} · ${size}`,
 		noneYet: 'Pas encore de copie : la prochaine y sera mise peu après l’ouverture de Kalamu.',
 		unreachable:
 			'Ce dossier est inaccessible pour le moment (un disque débranché, ou un service déconnecté) : aucune copie n’y a été mise. Kalamu réessaiera à sa prochaine ouverture.',
-		skipped: (free: string) =>
-			`Aucune copie n’y a été mise : son disque n’aurait plus eu assez de place libre (${free} libres).`,
+		skipped: (needed: string, free: string) =>
+			`Aucune copie n’y a été mise : son disque doit garder 1 Go libre en plus de la copie (${needed}), et n’a que ${free} libres.`,
 		failed:
 			'Aucune copie n’a pu y être mise. Le journal de Kalamu en donne la raison ; il réessaiera à sa prochaine ouverture.',
 		heldBack: (names: string, count: number) =>
@@ -4086,6 +4096,7 @@ export const fr: Messages = {
 		retiring: 'bientôt retiré',
 		replaced: 'remplacé',
 		retired: 'plus servi',
+		notDownloaded: 'pas téléchargé',
 		opensInBrowser: ' (s’ouvre dans votre navigateur)',
 		/** An exported record's Markdown, written under another name than the JSON's. */
 		markdownBeside: (name: string) =>
@@ -4341,6 +4352,8 @@ export const fr: Messages = {
 		'provider.not_installed':
 			'Ce modèle hors ligne ou ses données de langue n’ont pas encore été téléchargés. Téléchargez-les dans Paramètres.',
 		'provider.interrupted': 'Arrêté avant la fin ; il reprendra quand le traitement reprendra.',
+		'provider.out_of_memory':
+			'L’ordinateur a manqué de mémoire, ou de mémoire graphique, pour le modèle hors ligne. Fermez d’autres applications, puis cliquez sur Relancer les pages en échec.',
 		'offline.unknown_model': 'Ce modèle hors ligne est inconnu de cette version de Kalamu.',
 		'offline.busy': 'Un autre modèle est en cours de téléchargement ; attendez qu’il se termine.',
 		'offline.in_use': 'Un traitement en cours utilise ce modèle ; mettez-le d’abord en pause.',

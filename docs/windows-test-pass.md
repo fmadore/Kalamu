@@ -7,7 +7,8 @@ it has been opened in an installed copy. The first pass, before 1.8.0, is in
 [Results](#results); the second, for 1.10.0 on `v1.10.0-rc1` and `rc2`, is there too. 1.11.0's
 pass left no results here, so its [Part G](#part-g-what-1101-and-1110-added-3-hours) is still
 owed. The fourth, for 1.12.0 on `v1.12.0-rc1` to `rc3`, is in Results with what it left
-untried. This is the fifth, for 1.13.0 on `v1.13.0-rc1`:
+untried. This is the fifth, for 1.13.0 on `v1.13.0-rc2` (rc1 went to the
+[Mac day](mac-test-day.md), whose fixes rc2 carries and I12 tries):
 [Part I](#part-i-what-1130-added-3-hours) is what 1.13.0 added and comes first, then the steps
 of [Part H](#part-h-what-1120-added-4-hours) the fourth pass did not try, then Part G, then
 Parts A to F as 1.10.0's pass left them. A step that passed on `v1.10.0-rc2` or on
@@ -752,6 +753,21 @@ starting*, a Gemini key, and Gemma 4 E2B downloaded. The sends stay under the br
   address and back: Kalamu asks for its key again rather than sending the old one (a server
   without a key: nothing asked). New job's Mistral models list Z.ai GLM 5.4 and no GLM 5.3,
   and DeepSeek V4.1 Flash is offered for a scanned page; read `bulletin-page.jpg` with each.
+
+- [ ] **I12. What the Mac day fixed** (#378 to #382, #387), on Windows: Settings › Offline
+  models with only Whisper Base and Gemma 4 E2B downloaded. New job › Transcribe audio ›
+  Whisper (on this computer) chooses Whisper Base; the menu marks the others *(not
+  downloaded)*. Choose one: *Start* waits, saying it is not on this computer yet, with
+  **Download in Settings**. The same for Language models (on this computer) in Analyse texts.
+  A Whisper job started, then Kalamu closed and the model removed: the job's page says
+  *Paused by Kalamu* with the model's name, never *Interrupted*. After a Whisper job, New job
+  comes back to Whisper and its model; after Tesseract in French, to French. A job's "…" menu,
+  a name's menu and its *Rename* box, and the passage menu (Shift + F10) are their content's
+  height. **Settings › General › Safety copies** with the USB stick nearly full (less than
+  1 GB free): the message says no copy was put there and that 1 GB must stay free, never *A
+  copy is now kept there too*. H12's moved folder with the stick unplugged: the question at
+  launch has **Quit** first and chosen; Enter or the window's cross quits. In French: *1
+  segment sur 1*, *Texte de … documents comparés sur …*, *Arrêter à ($US)*.
 
 ## The sign-off
 

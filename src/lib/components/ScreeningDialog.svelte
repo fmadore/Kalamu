@@ -16,7 +16,7 @@
 	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { tooLongOf } from '#lib/screening.js';
 	import { Screening, type Again } from '#lib/screeningStart.svelte.js';
-	import { go, type FromProject } from '#lib/state.svelte.js';
+	import { canRun, go, type FromProject } from '#lib/state.svelte.js';
 
 	let {
 		project,
@@ -114,6 +114,13 @@
 				{m.newJob.openSettings}
 			</button>
 		</p>
+	{:else if s.draft.model && !s.installed}
+		<p class="notice" role="status">
+			{m.newJob.notDownloaded}
+			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+				{m.newJob.openSettings}
+			</button>
+		</p>
 	{/if}
 
 	<details class="more">
@@ -124,7 +131,7 @@
 				by="tier"
 				{providers}
 				models={(provider) => modelsFor(s.catalog, s.rule, provider)}
-				defaultFor={(provider) => providerDefault(s.catalog, s.rule, provider)}
+				defaultFor={(provider) => providerDefault(s.catalog, s.rule, provider, undefined, canRun)}
 				bind:provider={s.draft.provider}
 				bind:model={s.draft.model}
 			/>

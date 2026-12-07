@@ -16,7 +16,7 @@ import { messages } from './i18n/index.js';
 import { inputOf, type Mode, rulesFor } from './newJob.js';
 import { type Draft, newDraft, toRequest } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
-import { app, go, hasKey } from './state.svelte.js';
+import { app, canRun, go } from './state.svelte.js';
 import { api } from './tauri.js';
 
 /** A set-up as it was asked for: what the questions before sending read. */
@@ -127,7 +127,7 @@ export function sampleInput(job: Job) {
 export function compareDraft(job: Job, catalog: Catalog = app.catalog!): Draft {
 	const used = job.setups.map((s) => `${s.provider}/${s.model}`);
 	const preset = job.setups.find((s) => s.prompt.preset_id)?.prompt.preset_id ?? null;
-	return newDraft(catalog, rulesFor(app.rules, job.task), preset, hasKey, used, sampleInput(job));
+	return newDraft(catalog, rulesFor(app.rules, job.task), preset, canRun, used, sampleInput(job));
 }
 
 /** Another model, `draft`'s, beside the sample's on its pages, started; false when the

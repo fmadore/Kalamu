@@ -438,6 +438,20 @@ export function isInstalled(provider: string, model: string): boolean {
 }
 
 /**
+ * Whether a model can be chosen to run now: its provider's key is saved (or it needs none), and,
+ * for an offline model, it is downloaded. What New job and the other forms start from (#379).
+ */
+export function canRun(provider: string, model: string): boolean {
+	return hasKey(provider) && isInstalled(provider, model);
+}
+
+/** The languages a download of language data reads, by its id (`tesseract-fra`); `null` for an
+ * id that is not language data. */
+export function languageDataOf(id: string): string[] | null {
+	return app.offline?.language_data.find((d) => d.id === id)?.languages ?? null;
+}
+
+/**
  * For an offline OCR model, the seconds a page has taken on this computer, rounded, or `null`
  * before it has read any; `undefined` for any other model.
  */

@@ -19,6 +19,28 @@ export function videoAt(url: string, ms: number): string {
 export const EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 
 /**
+ * Whether YouTube's player can play inside a page served from `origin`. YouTube requires an
+ * embed to name itself in the `Referer` header ("Required Minimum Functionality", API Client
+ * Identity), and a webview sends one only from an `http` or `https` page: Windows' WebView2
+ * serves the app from `http://tauri.localhost`, macOS's WebKit from `tauri://localhost`, a
+ * scheme it never sends a `Referer` from, so YouTube refuses the embed (#377).
+ */
+export function embedsFrom(origin: string): boolean {
+	return /^https?:\/\//i.test(origin);
+}
+
+/**
+ * Why a player's error means the video cannot play here: `here` when YouTube's player refuses
+ * this page (152 and 153, an embed it cannot identify), `elsewhere` for the rest (101 and 150,
+ * an owner who keeps the video off other sites; 100, a video gone), null for none (5, an error
+ * in the player that does not stop the video).
+ */
+export function refusal(error: number): 'here' | 'elsewhere' | null {
+	if (error === 5) return null;
+	return error === 152 || error === 153 ? 'here' : 'elsewhere';
+}
+
+/**
  * The embedded player for a video's canonical address (`watch?v=<id>`), driven by messages:
  * `enablejsapi` lets the review seek it and follow the time, `origin` names the app to it, and
  * `hl` speaks the interface's language. `start` and `autoplay` open it playing at a moment.
@@ -47,7 +69,8 @@ export interface PlayerNews {
 	/** Seconds into the video. */
 	time?: number;
 	playing?: boolean;
-	/** YouTube's error code: 101 and 150 mean the owner does not allow embedding. */
+	/** YouTube's error code: 101 and 150 mean the owner does not allow embedding, 152 and 153
+	 * that the player cannot tell which page embeds it (see `refusal`). */
 	error?: number;
 }
 

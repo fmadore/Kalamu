@@ -227,17 +227,9 @@ pub(crate) fn ask_damaged(
         .set_level(rfd::MessageLevel::Error)
         .set_title(&asked.title)
         .set_description(&asked.text)
-        .set_buttons(rfd::MessageButtons::OkCancelCustom(
-            asked.go.clone(),
-            asked.quit.clone(),
-        ))
+        .set_buttons(asked.buttons())
         .show();
-    let went = match answer {
-        rfd::MessageDialogResult::Ok | rfd::MessageDialogResult::Yes => true,
-        rfd::MessageDialogResult::Custom(label) => label == asked.go,
-        _ => false,
-    };
-    match (went, damage.latest.is_some()) {
+    match (asked.went_on(answer), damage.latest.is_some()) {
         (false, _) => Choice::Quit,
         (true, true) => Choice::UseCopy,
         (true, false) => Choice::StartEmpty,
@@ -256,16 +248,9 @@ pub(crate) fn ask_missing_folder(folder: &Path, usual: &Path) -> bool {
         .set_level(rfd::MessageLevel::Warning)
         .set_title(&asked.title)
         .set_description(&asked.text)
-        .set_buttons(rfd::MessageButtons::OkCancelCustom(
-            asked.go.clone(),
-            asked.quit.clone(),
-        ))
+        .set_buttons(asked.buttons())
         .show();
-    match answer {
-        rfd::MessageDialogResult::Ok | rfd::MessageDialogResult::Yes => true,
-        rfd::MessageDialogResult::Custom(label) => label == asked.go,
-        _ => false,
-    }
+    asked.went_on(answer)
 }
 
 fn missing_message(folder: &Path, usual: &Path, system: &[String]) -> Asked {
@@ -309,13 +294,30 @@ fn missing_message(folder: &Path, usual: &Path, system: &[String]) -> Asked {
     }
 }
 
-/// The question about a damaged database: its title and text, and its two buttons.
+/// A question asked before the window opens (a damaged database, a moved folder not found): its
+/// title and text, and its two buttons.
 struct Asked {
     title: String,
     text: String,
-    /// The button that sets the file aside and goes on.
+    /// The button that goes on: sets the damaged file aside, or uses the usual folder.
     go: String,
     quit: String,
+}
+
+impl Asked {
+    /// The two buttons, **Quit** in the default slot (the first, in rfd 0.18 the task dialog's
+    /// default button on Windows and the alert's on macOS): the one Return presses, and the
+    /// answer macOS gave when Kalamu was quit while the question was up (the Dock's *Quit*).
+    fn buttons(&self) -> rfd::MessageButtons {
+        rfd::MessageButtons::OkCancelCustom(self.quit.clone(), self.go.clone())
+    }
+
+    /// Whether the answer goes on: only a click on the button that goes on. Anything else (Quit,
+    /// Escape, the window closed, a quit sent to the app, a dialog that could not be shown)
+    /// quits.
+    fn went_on(&self, answer: rfd::MessageDialogResult) -> bool {
+        matches!(answer, rfd::MessageDialogResult::Custom(label) if label == self.go)
+    }
 }
 
 fn damaged_message(
@@ -489,6 +491,58 @@ mod tests {
             day(kalamu_core::Timestamp(1_795_521_600_000), false),
             "24 novembre 2026"
         );
+    }
+
+    #[test]
+    fn quit_is_the_default_and_only_a_click_on_the_other_button_goes_on() {
+        use rfd::{MessageButtons, MessageDialogResult};
+        let asked = missing_message(
+            Path::new("moved-folder"),
+            Path::new("usual-folder"),
+            &tags(&["en-GB"]),
+        );
+        assert_eq!(asked.go, "Use the folder on this computer");
+        // Quit is in the default slot, the first.
+        assert!(
+            matches!(
+                asked.buttons(),
+                MessageButtons::OkCancelCustom(ref first, ref second)
+                    if first == "Quit" && second == "Use the folder on this computer"
+            ),
+            "{:?}",
+            asked.buttons()
+        );
+        assert!(asked.went_on(MessageDialogResult::Custom(asked.go.clone())));
+        for other in [
+            MessageDialogResult::Custom(asked.quit.clone()),
+            MessageDialogResult::Custom("something else".into()),
+            MessageDialogResult::Ok,
+            MessageDialogResult::Yes,
+            MessageDialogResult::Cancel,
+            MessageDialogResult::No,
+        ] {
+            assert!(!asked.went_on(other.clone()), "{other:?}");
+        }
+
+        // The damaged database's question too: a quit is never taken as setting the file aside.
+        let damage = kalamu_store::protect::Damage {
+            reason: "file is not a database".into(),
+            latest: None,
+        };
+        let asked = damaged_message(&damage, Path::new("backups"), None, &tags(&["fr-FR"]));
+        assert!(
+            matches!(
+                asked.buttons(),
+                MessageButtons::OkCancelCustom(ref first, ref second)
+                    if first == "Quitter" && second == "Démarrer avec une liste vide"
+            ),
+            "{:?}",
+            asked.buttons()
+        );
+        assert!(asked.went_on(MessageDialogResult::Custom(asked.go.clone())));
+        assert!(!asked.went_on(MessageDialogResult::Ok));
+        assert!(!asked.went_on(MessageDialogResult::Cancel));
+        assert!(!asked.went_on(MessageDialogResult::Custom(asked.quit.clone())));
     }
 
     fn tags(tags: &[&str]) -> Vec<String> {

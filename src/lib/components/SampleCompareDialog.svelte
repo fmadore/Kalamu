@@ -16,7 +16,7 @@
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
 	import { modelsFor, providerDefault, toRequest } from '#lib/newJobModels.js';
 	import { compareDraft, compareSample, sampleInput } from '#lib/sampleNext.svelte.js';
-	import { app, hasKey } from '#lib/state.svelte.js';
+	import { app, canRun, go, isInstalled } from '#lib/state.svelte.js';
 	import { recallModelsBy } from '#lib/tiers.js';
 
 	let {
@@ -97,11 +97,19 @@
 				{by}
 				{providers}
 				models={(provider) => modelsFor(catalog, rule, provider, input)}
-				defaultFor={(provider) => providerDefault(catalog, rule, provider, input)}
+				defaultFor={(provider) => providerDefault(catalog, rule, provider, input, canRun)}
 				bind:provider={draft.provider}
 				bind:model={draft.model}
 			/>
 		</div>
+	{/if}
+	{#if draft.model && !isInstalled(draft.provider, draft.model)}
+		<p class="notice" role="status">
+			{m.newJob.notDownloaded}
+			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+				{m.newJob.openSettings}
+			</button>
+		</p>
 	{/if}
 	{#if cost !== null && !usedAlready && offered}<p class="cost">
 			{t.compareCost(formatUsd(cost))}
@@ -111,7 +119,11 @@
 		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
-			disabled={busy || !draft.model || !hasKey(draft.provider) || usedAlready || !offered}
+			disabled={busy ||
+				!draft.model ||
+				!canRun(draft.provider, draft.model) ||
+				usedAlready ||
+				!offered}
 			onclick={start}
 		>
 			{t.compareStart}

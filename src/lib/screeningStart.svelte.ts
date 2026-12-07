@@ -23,7 +23,7 @@ import { modelInfo, newDraft, toRequest, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
 import { suggestedName } from './research.js';
 import { SCREENING_PRESET, screeningRequest } from './screening.js';
-import { app, go, hasKey, type FromProject } from './state.svelte.js';
+import { app, canRun, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
 import { api } from './tauri.js';
 
 /** A question kept with the project, to be asked again as it was asked. */
@@ -41,7 +41,7 @@ export interface Again {
 export class Screening {
 	question = $state('');
 	draft = $state<Draft>(
-		newDraft(app.catalog!, rulesFor(app.rules, 'analysis'), SCREENING_PRESET, hasKey)
+		newDraft(app.catalog!, rulesFor(app.rules, 'analysis'), SCREENING_PRESET, canRun)
 	);
 	languageMode = $state<'auto' | 'explicit'>('auto');
 	languages = $state<string[]>([]);
@@ -57,7 +57,7 @@ export class Screening {
 		this.#projectId = projectId;
 		this.#draftKey = `screening:${projectId}:${again ? 'again' : 'new'}`;
 		if (isKept(app.projects, projectId)) {
-			this.draft = newDraft(this.catalog, this.rule, SCREENING_PRESET, hasKey);
+			this.draft = newDraft(this.catalog, this.rule, SCREENING_PRESET, canRun);
 		}
 		const typed = draftOf<string>(this.#draftKey);
 		if (typed !== null) this.question = typed;
@@ -68,7 +68,7 @@ export class Screening {
 				this.catalog,
 				rulesFor(app.rules, 'analysis'),
 				again.presetId ?? SCREENING_PRESET,
-				hasKey
+				canRun
 			),
 			provider: again.provider,
 			model: again.model
@@ -103,6 +103,8 @@ export class Screening {
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
 	/** The provider can be sent the text: its key is saved. */
 	readonly keyed = $derived(hasKey(this.draft.provider));
+	/** The model can run: an offline one is downloaded (#379). */
+	readonly installed = $derived(isInstalled(this.draft.provider, this.draft.model));
 	/** The texts the job will read: those the model chosen can read. */
 	readonly readable: SourceFile[] = $derived(
 		(this.sources ?? []).filter((s) => !this.tooLong?.sources.includes(s.id))
@@ -115,6 +117,7 @@ export class Screening {
 		!!this.question.trim() &&
 			this.readable.length > 0 &&
 			this.keyed &&
+			this.installed &&
 			!!this.draft.model &&
 			!this.busy
 	);

@@ -14,4 +14,8 @@ folder?: string,
 /**
  * What was free on it when the check before the job found it too full, in bytes.
  */
-free_bytes?: number, };
+free_bytes?: number, } | { "kind": "not_downloaded", provider: ProviderId, 
+/**
+ * The model's id, or the language data's, as Settings › Offline models lists it.
+ */
+model: string, };

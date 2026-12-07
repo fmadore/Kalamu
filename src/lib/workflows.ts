@@ -14,7 +14,7 @@ import type { Task } from './bindings/Task.js';
 import type { Workflow } from './bindings/Workflow.js';
 import type { WorkflowStep } from './bindings/WorkflowStep.js';
 import { type Rules, rulesFor } from './newJob.js';
-import { newDraft, toRequest } from './newJobModels.js';
+import { newDraft, toRequest, type Usable } from './newJobModels.js';
 
 export const SOURCES: StepInput = { kind: 'sources' };
 
@@ -166,10 +166,10 @@ export function presetPipeline(
 	name: string,
 	catalog: Catalog,
 	rules: Rules,
-	hasKey: (provider: string) => boolean,
+	canUse: Usable,
 	formatsFor: (task: Task) => ExportFormat[]
 ): Pipeline {
-	const r = toRequest(catalog, task, newDraft(catalog, rulesFor(rules, task), presetId, hasKey));
+	const r = toRequest(catalog, task, newDraft(catalog, rulesFor(rules, task), presetId, canUse));
 	return {
 		id: '',
 		name,
@@ -222,7 +222,7 @@ export function exampleWorkflow(
 	words: { name: string; steps: string[] },
 	catalog: Catalog,
 	rules: Rules,
-	hasKey: (provider: string) => boolean,
+	canUse: Usable,
 	formatsFor: (task: Task) => ExportFormat[]
 ): Workflow {
 	const steps = EXAMPLES[kind].map(({ task, preset }, i): WorkflowStep => ({
@@ -232,7 +232,7 @@ export function exampleWorkflow(
 			words.steps[i] ?? preset,
 			catalog,
 			rules,
-			hasKey,
+			canUse,
 			formatsFor
 		),
 		input: i === 0 ? SOURCES : { kind: 'step', step: i - 1 },

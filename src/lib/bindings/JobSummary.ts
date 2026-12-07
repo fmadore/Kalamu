@@ -34,7 +34,8 @@ workflow: string | null,
  */
 ceiling_usd: number | null, 
 /**
- * Why Kalamu paused it itself, while the app that paused it runs; `None` for a job the
- * researcher paused, and for every job the store lists (the engine adds it).
+ * Why Kalamu paused it itself, while the app that paused it runs, or why a stopped job
+ * cannot go on (a model not downloaded); `None` for a job the researcher paused, and for
+ * every job the store lists (the engine adds it).
  */
 hold?: JobHold, };

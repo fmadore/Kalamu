@@ -81,6 +81,13 @@ That is expected on a computer without a usable graphics processor, above all fo
 and language models. Use a smaller Whisper size, Tesseract for clean print, or a cloud model.
 See [Working offline](offline.md#how-fast).
 
+## An offline model ran short of memory
+
+A page that fails with "The computer ran short of memory, or of graphics memory, for the
+offline model" asked for more memory than was free at that moment, as can happen on a Mac with
+8 GB with other apps open. Close other apps, then click **Retry failed pages**: the pages
+already read are kept. If it happens again, choose a smaller model.
+
 ## The cost is higher than I expected
 
 Look at the job's actual usage, and at the model's price in the list. The estimate counts what
@@ -181,7 +188,9 @@ removed once the new one is whole. Only one copy is kept there, to spare your se
 space; Kalamu never touches the other files in that folder. Settings shows the folder, with
 **Show in File Explorer** (**Show in Finder** on a Mac), and the date and size of the copy
 there. When the folder cannot be reached (a drive not plugged in, a service signed out),
-Settings says so and Kalamu tries again the next time it opens. **Stop keeping a copy there**
+Settings says so and Kalamu tries again the next time it opens. No copy goes there either
+when its disk would keep less than 1 GB free beyond the copy, as on a small USB drive: the
+folder is still kept, and Settings says how much is free. **Stop keeping a copy there**
 turns it off; the copy already there stays until you delete it.
 
 A project kept on this computer holds this back: a copy holds every project, so Kalamu refuses

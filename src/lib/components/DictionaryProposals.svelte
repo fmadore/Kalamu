@@ -14,7 +14,7 @@
 	import { rulesFor } from '#lib/newJob.js';
 	import { catalogFor, isKept } from '#lib/keptHere.js';
 	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
-	import { app, go, hasKey, refreshJobs } from '#lib/state.svelte.js';
+	import { app, canRun, go, hasKey, isInstalled, refreshJobs } from '#lib/state.svelte.js';
 	import { askConsent, providersOf } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 
@@ -97,7 +97,7 @@
 			if (!catalog) return;
 			const keyed = providers.find((pr) => hasKey(pr.id)) ?? providers[0];
 			provider = keyed?.id ?? '';
-			model = providerDefault(catalog, rule, provider, TEXT);
+			model = providerDefault(catalog, rule, provider, TEXT, canRun);
 			asking = true;
 		} catch (e) {
 			action.fail(e);
@@ -201,7 +201,8 @@
 					<span>{m.newJob.provider}</span>
 					<select
 						bind:value={provider}
-						onchange={() => catalog && (model = providerDefault(catalog, rule, provider, TEXT))}
+						onchange={() =>
+							catalog && (model = providerDefault(catalog, rule, provider, TEXT, canRun))}
 					>
 						{#each providers as pr (pr.id)}
 							<option value={pr.id}>{pr.name}</option>
@@ -212,7 +213,9 @@
 					<span>{m.newJob.model}</span>
 					<select bind:value={model}>
 						{#each models as md (md.id)}
-							<option value={md.id}>{md.name}</option>
+							<option value={md.id}>
+								{md.name}{isInstalled(md.provider, md.id) ? '' : ` (${m.common.notDownloaded})`}
+							</option>
 						{/each}
 					</select>
 				</label>
@@ -225,6 +228,13 @@
 			</div>
 			{#if provider && !hasKey(provider)}
 				<p class="warning">{p.noKey(providerName)}</p>
+			{:else if model && !isInstalled(provider, model)}
+				<p class="warning">
+					{m.newJob.notDownloaded}
+					<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+						{m.newJob.openSettings}
+					</button>
+				</p>
 			{/if}
 			<p class="muted">{p.sends(providerName)}</p>
 			<p class="num">
@@ -237,7 +247,7 @@
 			<div class="actions">
 				<button
 					class="btn primary sm"
-					disabled={starting || !model || !hasKey(provider)}
+					disabled={starting || !model || !canRun(provider, model)}
 					onclick={start}
 				>
 					{p.start}

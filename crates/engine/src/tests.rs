@@ -35,6 +35,7 @@ mod kept;
 mod large;
 mod later;
 mod limit;
+mod missing_model;
 mod names;
 mod ordered;
 mod own;
@@ -79,6 +80,8 @@ struct Fake {
     empty_lists: std::sync::atomic::AtomicBool,
     /// Analyses answer every list empty when sent at `low` thinking, as GPT-6.2 Sol did.
     empty_at_low: std::sync::atomic::AtomicBool,
+    /// Its models are offline ones not downloaded yet, as `check_ready` says (#379).
+    not_downloaded: std::sync::atomic::AtomicBool,
 }
 
 impl Fake {
@@ -95,6 +98,7 @@ impl Fake {
             cut_by_filter: std::sync::atomic::AtomicBool::new(false),
             empty_lists: std::sync::atomic::AtomicBool::new(false),
             empty_at_low: std::sync::atomic::AtomicBool::new(false),
+            not_downloaded: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -114,6 +118,17 @@ impl Fake {
 impl Provider for Fake {
     fn id(&self) -> ProviderId {
         ProviderId::new("fake")
+    }
+
+    fn check_ready(
+        &self,
+        model: &str,
+        _languages: &kalamu_core::LanguageChoice,
+    ) -> Result<(), ProviderError> {
+        if self.not_downloaded.load(Ordering::SeqCst) {
+            return Err(ProviderError::NotInstalled(model.into()));
+        }
+        Ok(())
     }
 
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
