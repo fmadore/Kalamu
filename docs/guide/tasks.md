@@ -39,7 +39,9 @@ billed by the minute of recording. Left to detect the language, Voxtral now says
 heard.
 
 **Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.
-Nothing is downloaded to your computer.
+Nothing is downloaded to your computer. In the review, the video plays from YouTube beside its
+transcript. On macOS, where YouTube's player does not play inside Kalamu, **Open on YouTube**
+opens it in your browser, and a click on a line opens it at that moment.
 
 ![A transcript with speakers and timestamps beside the audio player](../store/screenshots/windows/en/06-transcript.png)
 *A transcript: speakers, timestamps, and the recording to listen to while you check.*

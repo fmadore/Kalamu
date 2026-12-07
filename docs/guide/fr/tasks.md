@@ -43,7 +43,10 @@ d’enregistrement. Quand il détecte la langue lui-même, Voxtral dit désormai
 entendue.
 
 **Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
-Gemini. Rien n’est téléchargé sur votre ordinateur.
+Gemini. Rien n’est téléchargé sur votre ordinateur. Dans la relecture, la vidéo se lit depuis
+YouTube à côté de sa transcription. Sur macOS, où le lecteur de YouTube ne lit pas les vidéos
+dans Kalamu, **Ouvrir sur YouTube** l’ouvre dans votre navigateur, et un clic sur une ligne
+l’ouvre à ce moment.
 
 ![Une transcription avec les locuteurs et l’horodatage, à côté du lecteur audio](../../store/screenshots/windows/fr/06-transcript.png)
 *Une transcription : les locuteurs, l’horodatage, et l’enregistrement à écouter pendant la vérification.*

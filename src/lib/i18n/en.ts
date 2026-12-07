@@ -2217,6 +2217,8 @@ export const en = {
 		playVideoNote: 'Plays from YouTube, in its privacy-enhanced player.',
 		videoBlocked:
 			'This video cannot be played here: its owner may not allow it, or this computer is offline.',
+		videoNotHere:
+			'YouTube’s player does not play videos inside Kalamu on this computer. Open the video on YouTube instead.',
 		previous: 'Previous',
 		next: 'Next',
 		source: 'Source',

@@ -4,7 +4,9 @@
 	// YouTube until the researcher plays: a poster stands in, and the first play (or a click on a
 	// line, or a match of a search) loads YouTube's privacy-enhanced player there. The player is driven by messages, so
 	// no YouTube script runs in the app. A video its owner keeps off other sites, or an offline
-	// PC, gets a card that opens it on YouTube instead, and lines then open it there.
+	// PC, gets a card that opens it on YouTube instead, and lines then open it there. Where
+	// YouTube's player cannot play inside the app at all (a page it cannot identify, as macOS
+	// serves the app's), the card says so at once, without loading the player first.
 	import { untrack } from 'svelte';
 	import Icon from './Icon.svelte';
 	import TranscriptLines from './TranscriptLines.svelte';
@@ -12,7 +14,15 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { sounding } from '#lib/pieces.js';
 	import { openLink } from '#lib/state.svelte.js';
-	import { EMBED_ORIGIN, embedUrl, playerCommand, playerNews, videoAt } from '#lib/youtube.js';
+	import {
+		EMBED_ORIGIN,
+		embedsFrom,
+		embedUrl,
+		playerCommand,
+		playerNews,
+		refusal,
+		videoAt
+	} from '#lib/youtube.js';
 
 	let {
 		url,
@@ -38,7 +48,10 @@
 	/** Seconds into the video, as the player last reported. */
 	let now = $state(0);
 	let playing = $state(false);
-	let blocked = $state(false);
+	/** Why the video does not play here, once known: YouTube refuses this page (`here`), or
+	 * this video or this computer (`elsewhere`). */
+	let refused = $state<'here' | 'elsewhere' | null>(embedsFrom(location.origin) ? null : 'here');
+	const blocked = $derived(refused !== null);
 	/** Whether the player has answered since it loaded. */
 	let heard = false;
 
@@ -64,7 +77,7 @@
 			EMBED_ORIGIN
 		);
 		setTimeout(() => {
-			if (!heard) blocked = true;
+			if (!heard) refused ??= 'elsewhere';
 		}, 10_000);
 	}
 
@@ -74,8 +87,7 @@
 			const news = playerNews(e.data);
 			if (!news) return;
 			heard = true;
-			// 101 and 150: the owner does not allow the video on other sites.
-			if (news.error !== undefined && news.error !== 5) blocked = true;
+			if (news.error !== undefined) refused = refusal(news.error) ?? refused;
 			if (news.time !== undefined) now = news.time;
 			if (news.playing !== undefined) playing = news.playing;
 		};
@@ -115,7 +127,7 @@
 			<div class="screen">
 				{#if blocked}
 					<div class="card">
-						<p>{m.review.videoBlocked}</p>
+						<p>{refused === 'here' ? m.review.videoNotHere : m.review.videoBlocked}</p>
 						<button class="btn on-stage" onclick={() => openLink(videoAt(url, now * 1000))}>
 							{m.review.openVideo}
 						</button>

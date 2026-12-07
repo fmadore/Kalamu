@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { embedUrl, playerCommand, playerNews, splitLinks, videoAt } from './youtube.js';
+import {
+	embedsFrom,
+	embedUrl,
+	playerCommand,
+	playerNews,
+	refusal,
+	splitLinks,
+	videoAt
+} from './youtube.js';
 
 describe('YouTube links', () => {
 	it('splits pasted text into links, once each', () => {
@@ -41,5 +49,29 @@ describe('YouTube links', () => {
 		expect(playerNews('{"event":"onError","info":150}')).toEqual({ error: 150 });
 		expect(playerNews('{"event":"onReady"}')).toEqual({});
 		expect(playerNews('not json')).toBeNull();
+	});
+
+	// Windows' WebView2 serves the app over http, which sends YouTube the Referer it requires;
+	// macOS's WebKit serves it from tauri://, which sends none, so the player is not offered (#377).
+	it('plays inside the app only where the page is served over http or https', () => {
+		expect(embedsFrom('http://tauri.localhost')).toBe(true);
+		expect(embedsFrom('http://localhost:5173')).toBe(true);
+		expect(embedsFrom('https://tauri.localhost')).toBe(true);
+		expect(embedsFrom('tauri://localhost')).toBe(false);
+		expect(embedsFrom('null')).toBe(false);
+		// The address the embed is given is the same either way.
+		expect(embedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'tauri://localhost')).toBe(
+			'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?enablejsapi=1&rel=0&playsinline=1&origin=tauri%3A%2F%2Flocalhost'
+		);
+	});
+
+	it('tells a player refusing this page from a video kept off other sites', () => {
+		expect(refusal(152)).toBe('here');
+		expect(refusal(153)).toBe('here');
+		expect(refusal(101)).toBe('elsewhere');
+		expect(refusal(150)).toBe('elsewhere');
+		expect(refusal(100)).toBe('elsewhere');
+		expect(refusal(5)).toBeNull();
+		expect(playerNews('{"event":"onError","info":153}')).toEqual({ error: 153 });
 	});
 });

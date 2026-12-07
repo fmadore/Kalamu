@@ -2633,6 +2633,8 @@ export const fr: Messages = {
 		playVideoNote: 'Lue depuis YouTube, dans son lecteur à confidentialité renforcée.',
 		videoBlocked:
 			'Cette vidéo ne peut pas être lue ici : son propriétaire ne l’autorise peut-être pas, ou cet ordinateur est hors ligne.',
+		videoNotHere:
+			'Le lecteur de YouTube ne lit pas les vidéos dans Kalamu sur cet ordinateur. Ouvrez plutôt la vidéo sur YouTube.',
 		previous: 'Précédent',
 		next: 'Suivant',
 		source: 'Source',
