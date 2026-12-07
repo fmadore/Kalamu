@@ -984,14 +984,22 @@ metadata too, and asks that metadata suit all audiences (Guideline 2.3.8), Kalam
 transparency: hold ⌥ while clicking to leave it out, or export the image without alpha. Keep
 the set in [store/screenshots/macos/](store/screenshots/macos/), `en/` and `fr/`, beside the Windows one.
 
-The set for 1.5.0 is there: 1440 × 900 window captures, light theme, without alpha (the
-window's rounded corners filled with white), of the sandboxed App Store build made from the
-source on an Apple Silicon Mac, macOS 26, the French set with the interface in French and the
-same jobs. The scenes follow the Windows set: scene 4 shows the workflow's drawing, scene 10
-New job with Tesseract and French on `bulletin-page.jpg`. In scene 1 the reading open is
-*tht* (Gemini, as printed) against *the* (Claude); in scene 3 the corrected word is *Velüe*,
-line D. The workflow, its steps and the analysis prompt were made with the interface in
-English, so their names stay English in the French set, as in the Windows one. In scene 7 the
-answers are scrolled past *People*, whose 1911 list includes a name that reads as a present-day
-politician's. Retake them from the TestFlight build before the first submission if anything
-differs there.
+The set for 1.13.0 is there, taken on the Mac test day of 6 December 2026: 1280 × 800 window
+captures (the window alone, no shadow, no alpha), light theme, of the notarised disk image's
+copy of 1.13.0 on an M1 Mac mini, macOS 26.7.3, the French set with the interface in French and
+the same jobs. They come from the disk image, not the TestFlight build, because TestFlight could
+not be installed that day, so the sidebar shows *Buy me a coffee*, which the store build leaves
+out (E9): **retake them from the TestFlight build before they are uploaded**, since App Review
+asks that the screenshots show the app it reviews. Scene 1 opens the reading *tht* (Gemini 4
+Hydrogen) against *the* (Claude Sonnet 5.5) in the column on the agricultural students, page 1
+marked reviewed; scene 2 has the 15 February issue selected; scene 3 corrects *tattitude* to
+*latitude*, line 4; scene 4 is the *Newspapers* run stopped after its first step; scene 5 asks
+*students kept away from classes by illness* (French: *étudiants empêchés d'aller en cours par
+la maladie*); scene 6 is transcribed by Mistral's Voxtral, since Gemini 3.5 Transcribe labelled
+no speakers, the two named Aminata Ouédraogo and Adama Sawadogo; scene 7 is the screening's
+review of the 15 February issue (*Relevant*, its reason, the passage marked in the text), not
+the project's table, whose answer column is too narrow at this size; scene 8 is the nine issues
+with Gemini 4 Hydrogen and Mistral OCR 4.1 on *Newspaper or magazine*, $1.57, not started;
+scene 9 the 24 May issue's twelve entries; scene 10 Tesseract with French on
+`bulletin-page.jpg`, $0.000, *Start* active. The workflow, its steps, the jobs' names and the
+screening question were made in English, so they stay English in the French set.

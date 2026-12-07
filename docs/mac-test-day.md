@@ -570,9 +570,28 @@ say so, and the approval asserts that nothing in it changed what only a Mac can 
 
 One line per failure, and an issue for each real problem.
 
+### 6 December 2026, 1.13.0 (disk image, M1 Mac mini 8 GB, macOS 26.7.3)
+
+The full log is in [mac-test-day/2026-12-06/results.md](mac-test-day/2026-12-06/results.md), the
+problems' screenshots beside it. Part E (TestFlight) could not be reached: the Apple account's
+SMS code never came. What was not tried is in [#389](https://github.com/fmadore/Kalamu/issues/389), which follows #329.
+
 | Part | Step | What happened | Issue |
 | --- | --- | --- | --- |
-| | | | |
+| A | A12 | The review's YouTube player refuses to play (errors 152/153, the `tauri://localhost` origin) | [#377](https://github.com/fmadore/Kalamu/issues/377) |
+| C | C2, C4 | Menus built on ContextMenu (a name's, a job's, rename) stretch to the window's full height in WebKit | [#378](https://github.com/fmadore/Kalamu/issues/378) |
+| A, D | A4, A8, D3 | Offline model menus offer models not downloaded; the job then fails and is shown as *Interrupted* | [#379](https://github.com/fmadore/Kalamu/issues/379) |
+| A | A10 | LightOnOCR-3 runs out of Metal memory on the 8 GB M1; the raw engine line is shown, nothing in `kalamu.log` | [#380](https://github.com/fmadore/Kalamu/issues/380) |
+| H | H7 | Second place: the toast says a copy is kept there, the panel refuses it (1 GiB spare) | [#381](https://github.com/fmadore/Kalamu/issues/381) |
+| G | G2 | Moved data folder: quitting the start-up question picks this computer's folder, with no way back | [#382](https://github.com/fmadore/Kalamu/issues/382) |
+| G | G3 | The spending ceiling overshot by calls sent together ($0.053 against $0.020) | [#383](https://github.com/fmadore/Kalamu/issues/383) |
+| F | F (scene 6) | Gemini 3.5 Transcribe gives no speaker labels; Voxtral used for the screenshot | [#384](https://github.com/fmadore/Kalamu/issues/384) |
+| F | F (scene 7) | The screening answer squeezed into the Document column at 1280 pt | [#385](https://github.com/fmadore/Kalamu/issues/385) |
+| C | C5 | The job page's *Latest result* shows the model's text, not the corrected one | [#386](https://github.com/fmadore/Kalamu/issues/386) |
+| A | A15 | French at 1280 × 800: wording slips and cut-off labels | [#387](https://github.com/fmadore/Kalamu/issues/387) |
+| All | — | Small notes (⌃⌘F, the Menu key in the glossary, Delete without question, focus, and others) | [#388](https://github.com/fmadore/Kalamu/issues/388) |
+| B | B11 | Ollama's `think`, `truncate`/`shift` and its exact context errors measured | [#367](https://github.com/fmadore/Kalamu/issues/367) (comment) |
+| B | G10 | A model changed on the server is not noticed; an Ollama panic reads as a network problem | [#372](https://github.com/fmadore/Kalamu/issues/372) (comment) |
 
 Afterwards, in the repository:
 
