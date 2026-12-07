@@ -3404,13 +3404,14 @@ export const fr: Messages = {
 		ok: 'Garder une copie là',
 		sending: 'Kalamu y met la copie la plus récente…',
 		done: 'Une copie est désormais gardée là aussi.',
+		chosenNoCopy: (why: string) => `Kalamu mettra désormais ses copies dans ce dossier. ${why}`,
 		on: 'La copie la plus récente est aussi gardée dans ce dossier :',
 		there: (date: string, size: string) => `Copie présente : ${date} · ${size}`,
 		noneYet: 'Pas encore de copie : la prochaine y sera mise peu après l’ouverture de Kalamu.',
 		unreachable:
 			'Ce dossier est inaccessible pour le moment (un disque débranché, ou un service déconnecté) : aucune copie n’y a été mise. Kalamu réessaiera à sa prochaine ouverture.',
-		skipped: (free: string) =>
-			`Aucune copie n’y a été mise : son disque n’aurait plus eu assez de place libre (${free} libres).`,
+		skipped: (needed: string, free: string) =>
+			`Aucune copie n’y a été mise : son disque doit garder 1 Go libre en plus de la copie (${needed}), et n’a que ${free} libres.`,
 		failed:
 			'Aucune copie n’a pu y être mise. Le journal de Kalamu en donne la raison ; il réessaiera à sa prochaine ouverture.',
 		heldBack: (names: string, count: number) =>

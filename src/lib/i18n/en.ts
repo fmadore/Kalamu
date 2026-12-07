@@ -2989,14 +2989,16 @@ export const en = {
 		ok: 'Keep a copy there',
 		sending: 'Putting the newest copy there…',
 		done: 'A copy is now kept there too.',
+		/** The toast once a folder is chosen but no copy went there yet, with why (#381). */
+		chosenNoCopy: (why: string) => `Kalamu will put its copies in this folder from now on. ${why}`,
 		on: 'The newest copy is also kept in this folder:',
 		/** The copy there: the date of the database it holds, its size. */
 		there: (date: string, size: string) => `Copy there: ${date} · ${size}`,
 		noneYet: 'No copy there yet: the next one is put there a moment after Kalamu opens.',
 		unreachable:
 			'This folder cannot be reached just now (a drive not plugged in, or a service signed out), so no copy was put there. Kalamu tries again the next time it opens.',
-		skipped: (free: string) =>
-			`No copy was put there: its disk would have been left with too little free space (${free} free).`,
+		skipped: (needed: string, free: string) =>
+			`No copy was put there: its disk must keep 1 GB free beyond the copy (${needed}), and it has ${free} free.`,
 		failed:
 			'No copy could be put there. Kalamu’s logs say why; it tries again the next time it opens.',
 		heldBack: (names: string, count: number) =>

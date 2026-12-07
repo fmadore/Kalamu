@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { SecondPlaceCheck } from './bindings/SecondPlaceCheck.js';
 import { messages, setLocale } from './i18n/index.js';
-import { askText, bringInRefusal, refusalText, statusText } from './secondPlace.js';
+import {
+	askText,
+	bringInRefusal,
+	chosenText,
+	refusalText,
+	statusText
+} from './secondPlace.js';
 
 const size = (bytes: number) => `${bytes} B`;
 
@@ -68,10 +74,44 @@ describe('what became of the copy sent', () => {
 		expect(statusText({ kind: 'unreachable', detail: 'gone' }, size)).toBe(
 			messages().secondPlace.unreachable
 		);
-		expect(statusText({ kind: 'skipped', needed: 10, free: 5 }, size)).toContain('5 B free');
+		const skipped = statusText({ kind: 'skipped', needed: 10, free: 5 }, size);
+		expect(skipped).toContain('5 B free');
+		expect(skipped).toContain('1 GB free beyond the copy (10 B)');
 		expect(statusText({ kind: 'kept_here', projects: ['Interviews'] }, size)).toContain(
 			'the project “Interviews” is kept'
 		);
+	});
+});
+
+describe('the toast once a folder is chosen', () => {
+	it('says a copy is kept there only when one went there (#381)', () => {
+		setLocale('en');
+		const s = messages().secondPlace;
+		expect(chosenText({ kind: 'sent' }, size)).toEqual({ text: s.done, error: false });
+		expect(chosenText({ kind: 'already_there' }, size)).toEqual({ text: s.done, error: false });
+
+		const skipped = chosenText({ kind: 'skipped', needed: 360_000, free: 52_000_000 }, size);
+		expect(skipped.error).toBe(true);
+		expect(skipped.text).not.toContain(s.done);
+		expect(skipped.text).toContain('from now on');
+		expect(skipped.text).toContain('1 GB free');
+		expect(skipped.text).toContain('52000000 B free');
+
+		expect(chosenText({ kind: 'unreachable', detail: 'gone' }, size).text).toContain(
+			s.unreachable
+		);
+		expect(chosenText({ kind: 'failed', detail: 'denied' }, size).error).toBe(true);
+		const none = chosenText({ kind: 'no_copy' }, size);
+		expect(none).toEqual({ text: s.chosenNoCopy(s.noneYet), error: false });
+		expect(chosenText(null, size).text).not.toBe(s.done);
+	});
+
+	it('is said in French too', () => {
+		setLocale('fr');
+		const text = chosenText({ kind: 'skipped', needed: 10, free: 5 }, size).text;
+		expect(text).toContain('ses copies dans ce dossier');
+		expect(text).toContain('1 Go libre');
+		expect(text).not.toContain(messages().secondPlace.done);
 	});
 });
 

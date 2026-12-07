@@ -181,7 +181,9 @@ removed once the new one is whole. Only one copy is kept there, to spare your se
 space; Kalamu never touches the other files in that folder. Settings shows the folder, with
 **Show in File Explorer** (**Show in Finder** on a Mac), and the date and size of the copy
 there. When the folder cannot be reached (a drive not plugged in, a service signed out),
-Settings says so and Kalamu tries again the next time it opens. **Stop keeping a copy there**
+Settings says so and Kalamu tries again the next time it opens. No copy goes there either
+when its disk would keep less than 1 GB free beyond the copy, as on a small USB drive: the
+folder is still kept, and Settings says how much is free. **Stop keeping a copy there**
 turns it off; the copy already there stays until you delete it.
 
 A project kept on this computer holds this back: a copy holds every project, so Kalamu refuses

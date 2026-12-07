@@ -7,7 +7,13 @@
 	import { ask, pickDatabaseCopy, pickFolder } from '#lib/dialogs.js';
 	import { formatDate, messages } from '#lib/i18n/index.js';
 	import { forSystem } from '#lib/platform.js';
-	import { askText, bringInRefusal, refusalText, statusText } from '#lib/secondPlace.js';
+	import {
+		askText,
+		bringInRefusal,
+		chosenText,
+		refusalText,
+		statusText
+	} from '#lib/secondPlace.js';
 	import { sayFailure, toast } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -35,8 +41,10 @@
 			}
 			if (!(await ask(askText(checked), { ok: m.secondPlace.ok, cancel: m.common.cancel }))) return;
 			busy = 'sending';
-			onchange(await api.setSecondPlace(folder));
-			toast(m.secondPlace.done);
+			const chosen = await api.setSecondPlace(folder);
+			onchange(chosen);
+			const said = chosenText(chosen.second_place?.status ?? null, size);
+			toast(said.text, said.error ? { kind: 'error' } : {});
 		} catch (e) {
 			sayFailure(e);
 		} finally {
