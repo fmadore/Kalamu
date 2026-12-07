@@ -2,13 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import type { SecondPlaceCheck } from './bindings/SecondPlaceCheck.js';
 import { messages, setLocale } from './i18n/index.js';
-import {
-	askText,
-	bringInRefusal,
-	chosenText,
-	refusalText,
-	statusText
-} from './secondPlace.js';
+import { askText, bringInRefusal, chosenText, refusalText, statusText } from './secondPlace.js';
 
 const size = (bytes: number) => `${bytes} B`;
 
@@ -97,9 +91,7 @@ describe('the toast once a folder is chosen', () => {
 		expect(skipped.text).toContain('1 GB free');
 		expect(skipped.text).toContain('52000000 B free');
 
-		expect(chosenText({ kind: 'unreachable', detail: 'gone' }, size).text).toContain(
-			s.unreachable
-		);
+		expect(chosenText({ kind: 'unreachable', detail: 'gone' }, size).text).toContain(s.unreachable);
 		expect(chosenText({ kind: 'failed', detail: 'denied' }, size).error).toBe(true);
 		const none = chosenText({ kind: 'no_copy' }, size);
 		expect(none).toEqual({ text: s.chosenNoCopy(s.noneYet), error: false });
