@@ -2082,7 +2082,8 @@ export const en = {
 		openFile: 'Open in its app',
 		rename: 'Rename',
 		nameLabel: 'Name of the job',
-		progress: (done: number, total: number) => `${done} of ${total} pieces`,
+		progress: (done: number, total: number) =>
+			`${done} of ${total} ${total === 1 ? 'piece' : 'pieces'}`,
 		failed: (n: number) => (n === 1 ? '1 failed' : `${n} failed`),
 		truncated: (n: number) => `${n} cut off`,
 		truncatedNote:

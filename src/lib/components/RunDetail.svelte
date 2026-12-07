@@ -114,7 +114,7 @@
 					<div class="head">
 						<span class="what">
 							<Icon name={frozen.task} size={16} />
-							<strong>{frozen.name}</strong>
+							<strong>{shownName(frozen.name)}</strong>
 							<span class="muted">{m.task[frozen.task]}</span>
 						</span>
 						<span class="chip {tone(step.state)}">{w.stepState[step.state]}</span>

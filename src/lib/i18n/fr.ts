@@ -1221,7 +1221,7 @@ export const fr: Messages = {
 		likeThis: 'Documents semblables à celui-ci',
 		coverage: {
 			compared: (compared: number, documents: number) =>
-				`Texte de ${compared} ${documents === 1 ? 'document sur 1' : `documents sur ${documents}`} comparé.`,
+				`Texte de ${compared} ${compared <= 1 ? 'document comparé' : 'documents comparés'} sur ${documents}.`,
 			notPrepared: (n: number) =>
 				n === 1
 					? '1 document a du texte pas encore préparé pour ce modèle : il n’a pas été comparé.'
@@ -2507,7 +2507,8 @@ export const fr: Messages = {
 		openFile: 'Ouvrir dans son application',
 		rename: 'Renommer',
 		nameLabel: 'Nom du traitement',
-		progress: (done: number, total: number) => `${done} segments sur ${total}`,
+		progress: (done: number, total: number) =>
+			`${done} ${done <= 1 ? 'segment' : 'segments'} sur ${total}`,
 		failed: (n: number) => `${n} en échec`,
 		truncated: (n: number) => (n <= 1 ? `${n} tronqué` : `${n} tronqués`),
 		truncatedNote:
@@ -3113,10 +3114,10 @@ export const fr: Messages = {
 		title: 'Dépenses',
 		lede: 'Ce que votre travail a coûté, mois par mois, d’après le relevé que Kalamu tient sur cet ordinateur de chaque appel payé. Les prix sont en dollars américains, tels que les fournisseurs les fixent ; les montants sont calculés par Kalamu à partir d’eux, ce ne sont pas les factures des fournisseurs.',
 		limitsTitle: 'Limites',
-		defaultCeiling: 'Arrêter un traitement à (USD)',
+		defaultCeiling: 'Arrêter un traitement à ($US)',
 		defaultCeilingHint:
 			'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon. Vide : aucun.',
-		monthCeiling: 'Arrêter tout travail dans un mois à (USD)',
+		monthCeiling: 'Arrêter tout travail dans un mois à ($US)',
 		monthCeilingHint:
 			'Quand ce qu’ont coûté ce mois-ci tous les traitements et la recherche par le sens atteint ce montant, chaque traitement se met en pause avant son prochain appel payant et dit pourquoi. Les appels déjà envoyés sont payés. Les mois suivent le calendrier de cet ordinateur. Vide : aucun.',
 		pastEstimate: 'Mettre en pause un traitement dont le coût dépasse nettement l’estimation',
@@ -3143,14 +3144,14 @@ export const fr: Messages = {
 			'Chaque appel payé de l’année affichée, en classeur Excel accompagné d’un fichier CSV.',
 		exportName: 'Dépenses Kalamu',
 		exported: 'Dépenses exportées.',
-		ceiling: 'Arrêter à (USD)',
+		ceiling: 'Arrêter à ($US)',
 		ceilingHint:
 			'Le traitement se met en pause dès que son coût atteint ce montant ; les appels déjà envoyés sont payés, et un lot déjà envoyé l’est à son retour. Vide : aucun plafond.',
 		ceilingAnalysis:
 			'Chaque traitement de la lecture et de l’analyse qui la suit prend le plafond fixé dans Paramètres › Dépenses.',
 		ceilingNotice: (limit: string, spent: string) =>
 			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, ce qui atteint son plafond de ${limit}. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, fixez un plafond plus élevé ou aucun.`,
-		newCeiling: 'Nouveau plafond (USD)',
+		newCeiling: 'Nouveau plafond ($US)',
 		resumeWith: 'Reprendre avec ce plafond',
 		resumeWithout: 'Reprendre sans plafond',
 		ceilingAbove: (spent: string) =>
@@ -3159,7 +3160,7 @@ export const fr: Messages = {
 			`Mis en pause par Kalamu : ce traitement a coûté ${spent}, bien au-delà de son estimation de ${estimate}. Vérifiez le coût des segments terminés avant de continuer. Reprendre le laisse continuer, et il n’est plus mis en pause pour cette raison.`,
 		monthNotice: (limit: string, spent: string) =>
 			`Mis en pause par Kalamu : votre travail a coûté ${spent} ce mois-ci, ce qui atteint le plafond mensuel de ${limit} fixé dans Paramètres › Dépenses. Plus rien n’a été envoyé ; les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois. Pour continuer, relevez le plafond mensuel ou supprimez-le ; il vaut pour tous les traitements.`,
-		newMonthCeiling: 'Nouveau plafond mensuel (USD)',
+		newMonthCeiling: 'Nouveau plafond mensuel ($US)',
 		resumeWithMonth: 'Reprendre avec ce plafond mensuel',
 		resumeWithoutMonth: 'Reprendre sans plafond mensuel',
 		monthCeilingAbove: (spent: string) =>

@@ -157,7 +157,7 @@ orthographes anciennes si vous les connaissez.
 
 En bas, le **Coût estimé** est calculé à partir du nombre de pages et des prix publiés par le
 fournisseur. C’est une estimation : seule la facture du fournisseur fait foi, et elle en est
-généralement proche. Au-dessus de **Lancer**, **Arrêter à (USD)** peut fixer ce que le
+généralement proche. Au-dessus de **Lancer**, **Arrêter à ($US)** peut fixer ce que le
 traitement peut coûter au plus : une fois ce montant atteint, il se met en pause (voir
 [Tenir un budget](costs.md#tenir-un-budget)). Laissez vide pour n’en fixer aucun. Cliquez sur
 **Lancer**.
