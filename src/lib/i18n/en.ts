@@ -565,6 +565,9 @@ export const en = {
 			prompt: 'See or edit the prompt',
 			sends: (provider: string) =>
 				`Sent to ${provider} with your key, as an analysis job of its own: its cost and answers are in Jobs. Nothing is merged until you accept it.`,
+			/** The same, for a model on this computer: nothing is sent, no key is used. */
+			sendsHere: (provider: string) =>
+				`Read on this computer by ${provider}, as an analysis job of its own: its answers are in Jobs. Nothing is sent, and nothing is merged until you accept it.`,
 			noKey: (provider: string) => `Add a key for ${provider} in Settings first.`,
 			economy: 'Cheaper mode: half price, answered within a day',
 			cost: (usd: string) => `About ${usd}.`,
@@ -1626,6 +1629,7 @@ export const en = {
 		noProvider: 'Add an API key in Settings to choose a model.',
 		diarize: 'Label speakers',
 		noSpeakers: 'This model cannot label speakers',
+		noTimestamps: 'This model cannot give timestamps',
 		costly:
 			'Very expensive, and most likely more than this task needs: the recommended models read print, handwriting and speech almost as well for a fraction of the cost. Try a sample first.',
 		modelReplaced: (model: string, next: string) =>
@@ -2064,6 +2068,7 @@ export const en = {
 		resume: 'Resume',
 		pause: 'Pause',
 		cancel: 'Cancel',
+		cancelling: 'Cancelling: the pages already sent finish first, and are paid for.',
 		save: 'Save',
 		retry: 'Retry failed pages',
 		delete: 'Delete',
@@ -2108,6 +2113,8 @@ export const en = {
 		interruptedNotice:
 			'This job stopped before it finished, when the app closed or a key stopped working. Finished pieces are saved: resuming continues where it left off, and nothing is sent or paid for twice.',
 		pausedNotice: 'Paused. Resume to continue where it left off.',
+		/** Above the files a finished job could not write, each with its reason. */
+		unwrittenNotice: 'Some files could not be written:',
 		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 		unreachableNotice: (provider: string) =>
 			`Paused by Kalamu: ${provider} could not be reached, so nothing more was sent. It resumes on its own once ${provider} answers again; Resume tries now. Finished pieces are saved, and nothing is sent or paid for twice.`,
@@ -2853,7 +2860,11 @@ export const en = {
 		cancelDownload: 'Cancel',
 		removeModel: 'Remove',
 		size: (bytes: number) =>
-			bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`,
+			bytes >= 1e9
+				? `${(bytes / 1e9).toFixed(1)} GB`
+				: bytes > 0 && bytes < 5e5
+					? 'less than 1 MB'
+					: `${Math.round(bytes / 1e6)} MB`,
 		jobsTitle: 'Processing',
 		concurrency: 'Pages sent at the same time',
 		concurrencyHint:
@@ -3530,19 +3541,21 @@ export const en = {
 		never: 'Never in the file: your API keys, your settings, or anything from your other projects.',
 		originals: 'Include the original files (scans, recordings)',
 		originalsHint: (files: number, size: string) =>
-			`${files === 1 ? '1 file' : `${files} files`}, about ${size}. Without them, the file holds the text and your work on it, and the pages and recordings stay on this computer.`,
+			`${files === 1 ? '1 file' : `${files} files`}, ${size}. Without them, the file holds the text and your work on it, and the pages and recordings stay on this computer.`,
 		noOriginals: 'This project has no original files on this computer.',
 		originalsMissing: (n: number) =>
 			n === 1
 				? '1 original file can no longer be found on this computer and will be left out.'
 				: `${n} original files can no longer be found on this computer and will be left out.`,
-		size: (size: string) => `The file will take about ${size}.`,
+		size: (size: string) => `The file will take ${size}.`,
+		/** A size as the sentences around it read it: `about` is in the size, so that none says
+		 * “about less than 1 MB”. */
 		bytes: (bytes: number) =>
 			bytes < 1e6
 				? 'less than 1 MB'
 				: bytes < 1e9
-					? `${Math.round(bytes / 1e6)} MB`
-					: `${(bytes / 1e9).toFixed(1)} GB`,
+					? `about ${Math.round(bytes / 1e6)} MB`
+					: `about ${(bytes / 1e9).toFixed(1)} GB`,
 		saveButton: 'Save…',
 		cancel: 'Cancel',
 		close: 'Close',
@@ -3699,6 +3712,9 @@ export const en = {
 	},
 	common: {
 		cancel: 'Cancel',
+		/** A question's two answers, in the interface's language rather than the system's. */
+		yes: 'Yes',
+		no: 'No',
 		/** In the toast, after a removal it can take back. */
 		undo: 'Undo',
 		save: 'Save',
@@ -3724,6 +3740,8 @@ export const en = {
 		retired: 'no longer served',
 		/** An offline model not on this computer yet, after its name in a list of models. */
 		notDownloaded: 'not downloaded',
+		/** Beside a very expensive model's name in a list of models. */
+		costly: 'very expensive',
 		opensInBrowser: ' (opens in your browser)',
 		/** An exported record's Markdown, written under another name than the JSON's. */
 		markdownBeside: (name: string) =>

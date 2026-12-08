@@ -25,6 +25,10 @@
 	const leftOf = (rest: RestEstimate) => rest.estimate.rows.find((r) => !r.merge)?.pages ?? 0;
 	const nameOf = (provider: string, model: string) =>
 		app.catalog ? modelNameOf(app.catalog, provider, model) : model;
+	/** The rest's price at the sample's pace, which the job reading it keeps: a batch's when
+	 * the sample was sent as one. */
+	const priceOf = (rest: RestEstimate) =>
+		job.settings.pace === 'economy' ? rest.estimate.total_economy_usd : rest.estimate.total_usd;
 	/** The set-ups with pages left, or whose estimate is not known yet. */
 	const left = $derived(
 		job.setups.filter((s) => {
@@ -58,9 +62,10 @@
 						{t.runRest(nameOf(s.provider, s.model))}
 					</button>
 					{#if rest}
+						{@const usd = priceOf(rest)}
 						<span class="price">
-							{t.left(leftOf(rest))}, {rest.estimate.total_usd !== null
-								? t.about(formatUsd(rest.estimate.total_usd))
+							{t.left(leftOf(rest))}, {usd !== null
+								? t.about(formatUsd(usd))
 								: m.newJob.estimateUnknown}.
 							{#if rest.cached_pages > 0}{t.free(rest.cached_pages)}{/if}
 						</span>

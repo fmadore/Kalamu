@@ -402,6 +402,11 @@ pub struct ModelInfo {
     /// Can label who speaks in a transcription. Whisper cannot.
     #[serde(default = "yes")]
     pub speakers: bool,
+    /// Can say when each passage of a transcription is spoken. GPT Transcribe answers in plain
+    /// text and cannot, so New job does not offer timestamps for it. Older builds ignore the
+    /// field.
+    #[serde(default = "yes")]
+    pub timestamps: bool,
     /// Uses the languages chosen for a job. Mistral OCR reads any language and takes none.
     #[serde(default = "yes")]
     pub takes_language: bool,

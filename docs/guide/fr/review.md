@@ -23,6 +23,9 @@ sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
   sur un Mac).
 - Quand le modèle a situé son texte sur la page (Tesseract, Mistral OCR, LightOnOCR-3), vous
   pouvez afficher les zones sur le scan et en choisir une pour retrouver ses mots dans le texte.
+  À la largeur du panneau, ce sont des blocs ; au-delà d’un zoom de 175 %, des lignes, et
+  au-delà de 350 %, des mots. Là où Mistral OCR ou LightOnOCR-3 a placé un bloc d’un seul tenant,
+  Kalamu estime ses lignes et ses mots et les dessine en pointillés.
 - Un titre qu’un modèle a écrit comme un titre Markdown (Mistral OCR écrit « # The Daily
   Nebraskan ») s’affiche en gras sans son `#` ; le texte et les fichiers gardent ces marques.
 

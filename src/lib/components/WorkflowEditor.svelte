@@ -16,7 +16,7 @@
 	import { describeError, errorStep } from '#lib/errors.js';
 	import { languageLabel, offeredLanguages } from '#lib/languages.js';
 	import { MODES, rulesFor, taskOf } from '#lib/newJob.js';
-	import { acceptsPrompt, findModel } from '#lib/newJobModels.js';
+	import { acceptsPrompt, findModel, replacedModel } from '#lib/newJobModels.js';
 	import { messages, shownName } from '#lib/i18n/index.js';
 	import {
 		app,
@@ -66,6 +66,10 @@
 	/** The workflow as it was opened or last saved, to tell whether leaving would lose
 	 * anything: a new one counts as changed only once something in it was. */
 	let openedAs = '';
+	/** The workflow as it stood when its changes were discarded on the way out: leaving again
+	 * asks nothing while it stands so. Apart from `openedAs`, since leaving can still be
+	 * cancelled after that answer, and the changes then undone by hand. */
+	let discarded = '';
 	let pipelines = $state<Pipeline[]>([]);
 	/** The prompts each task offers, as New job lists them. */
 	let presets = $state<Preset[]>([]);
@@ -87,6 +91,25 @@
 	const catalog = $derived(app.catalog!);
 	const modelName = (provider: string, model: string) =>
 		findModel(catalog, provider, model)?.name ?? model;
+
+	/** A step's set-ups whose model was replaced by a newer one or retired, as New job marks
+	 * them, each with its place among the step's set-ups. */
+	function replacedIn(pipeline: Pipeline) {
+		const rule = rulesFor(app.rules, pipeline.task);
+		return pipeline.setups.flatMap((s, at) => {
+			const old = replacedModel(catalog, rule.models, findModel(catalog, s.provider, s.model));
+			return old ? [{ at, old }] : [];
+		});
+	}
+
+	/** A set-up's model as the step lists it, marked when it was replaced or retired. */
+	function stepModel(pipeline: Pipeline, at: number): string {
+		const s = pipeline.setups[at];
+		const old = replacedIn(pipeline).find((r) => r.at === at)?.old;
+		const name = modelName(s.provider, s.model);
+		if (!old) return name;
+		return `${name} (${old.retired ? m.common.retired : m.common.replaced})`;
+	}
 
 	/** The tasks, in New job's order. */
 	const tasks: Task[] = [...new Set(MODES.map(taskOf))];
@@ -137,8 +160,11 @@
 
 	onMount(() =>
 		guardDraft({
-			dirty: () => loaded && JSON.stringify(workflow) !== openedAs,
-			discard: () => (openedAs = JSON.stringify(workflow))
+			dirty: () => {
+				const now = JSON.stringify(workflow);
+				return loaded && now !== openedAs && now !== discarded;
+			},
+			discard: () => (discarded = JSON.stringify(workflow))
 		})
 	);
 
@@ -342,8 +368,24 @@
 						</span>
 					</div>
 					<p class="models">
-						{step.pipeline.setups.map((s) => modelName(s.provider, s.model)).join(' · ')}
+						{step.pipeline.setups.map((_, at) => stepModel(step.pipeline, at)).join(' · ')}
 					</p>
+					{#each replacedIn(step.pipeline) as { at, old } (at)}
+						<p class="warning small">
+							{old.retired
+								? m.newJob.modelRetired(old.model.name)
+								: m.newJob.modelReplaced(old.model.name, old.replacement?.name ?? '')}
+							{#if old.replacement}
+								{@const next = old.replacement}
+								<button
+									class="btn sm"
+									onclick={() => (workflow.steps[i].pipeline.setups[at].model = next.id)}
+								>
+									{m.newJob.useModel(next.name)}
+								</button>
+							{/if}
+						</p>
+					{/each}
 					{#if prompt !== null && offered.length > 0}
 						<label class="field">
 							<span>{w.prompt}</span>
@@ -497,6 +539,18 @@
 		margin: 0;
 		color: var(--text-secondary);
 		font-size: var(--type-sm);
+	}
+	/* A model replaced or retired, as New job marks it, with the newer one offered. */
+	.warning {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-3);
+		align-items: center;
+		margin: 0;
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-control);
+		background: var(--warn-wash);
+		color: var(--warn-text);
 	}
 	.check {
 		display: flex;

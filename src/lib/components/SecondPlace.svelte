@@ -5,7 +5,7 @@
 	import type { DatabaseCopies } from '#lib/bindings/DatabaseCopies.js';
 	import { openCopy } from '#lib/databaseCopies.js';
 	import { ask, pickDatabaseCopy, pickFolder } from '#lib/dialogs.js';
-	import { formatDate, messages } from '#lib/i18n/index.js';
+	import { formatDateTime, messages } from '#lib/i18n/index.js';
 	import { forSystem } from '#lib/platform.js';
 	import {
 		askText,
@@ -100,7 +100,7 @@
 	</div>
 	<p class="small">
 		{place.there
-			? m.secondPlace.there(formatDate(place.there.made), size(place.there.bytes))
+			? m.secondPlace.there(formatDateTime(place.there.made), size(place.there.bytes))
 			: m.secondPlace.noneYet}
 	</p>
 	<div class="row">

@@ -12,7 +12,9 @@ description: Export formats and provenance in Kalamu.
 
 In **New job**, under **Results**, you tick the formats that suit the kind of result. Kalamu
 writes the files beside your originals, or in a folder you choose, and writes them again after
-your corrections.
+your corrections. When a file cannot be written (subtitles for a transcript without timestamps,
+a folder that cannot be reached), the job ends *Done with errors*, and its page lists each file
+under *Some files could not be written:* with the reason.
 
 | Format | Good for |
 | --- | --- |

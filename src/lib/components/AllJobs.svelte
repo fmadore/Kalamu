@@ -384,10 +384,13 @@
 	.name {
 		overflow-wrap: break-word;
 	}
+	/* A name without spaces (a file's) breaks anywhere rather than run over the next column. */
 	.link span {
 		min-width: 0;
+		overflow-wrap: anywhere;
 	}
 	.link {
+		max-width: 100%;
 		display: inline-flex;
 		align-items: baseline;
 		gap: var(--space-2);

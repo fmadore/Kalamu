@@ -1,6 +1,7 @@
 <script lang="ts">
 	// Every project, newest change first, and a form to start one. Archived projects are kept
 	// whole and listed on request.
+	import NameCut from './NameCut.svelte';
 	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
 	import type { ProjectSummary } from '#lib/bindings/ProjectSummary.js';
@@ -177,7 +178,7 @@
 					<button class="project" onclick={() => go({ name: 'projects', projectId: project.id })}>
 						<span class="name">
 							<Icon name="project" size={16} />
-							<span class="ellipsis">{project.name}</span>
+							<NameCut name={project.name} />
 							{#if project.archived}<span class="chip">{m.projects.archived}</span>{/if}
 							{#if project.kept_here != null}
 								<span class="chip"><Icon name="lock" size={12} />{m.projects.keptBadge}</span>

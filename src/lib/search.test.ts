@@ -33,10 +33,16 @@ describe('finding words in a text', () => {
 	});
 
 	it('does not overlap, and needs two letters', () => {
-		expect(words('aaaa', 'aa')).toEqual(['aa', 'aa']);
+		expect(words('aaaaaa', 'aaa')).toEqual(['aaa', 'aaa']);
 		expect(find('a b a', 'a')).toEqual([]);
 		expect(searchable(' a ')).toBe(false);
 		expect(searchable('ab')).toBe(true);
+	});
+
+	it('finds a word of two letters standing on its own, as project search does', () => {
+		expect(words('Of the office, of course: OF.', 'of')).toEqual(['Of', 'of', 'OF']);
+		expect(words('Amadou Bâ, à Bamako', 'ba')).toEqual(['Bâ']);
+		expect(words('reçu, recueillir', 'recu')).toEqual(['reçu', 'recu']);
 	});
 
 	it('shows a match among the words around it, on one line', () => {

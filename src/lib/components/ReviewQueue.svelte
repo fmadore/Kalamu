@@ -7,6 +7,7 @@
 	// kept aside with a note; a random sample of the pages nothing flags is drawn on request and
 	// listed apart; the whole list, sample included, is exported as a review manifest. Results set
 	// aside from a scope are kept with the project, as its sample is.
+	import { tick } from 'svelte';
 	import Icon from './Icon.svelte';
 	import QueueRow from './QueueRow.svelte';
 	import QueueSample from './QueueSample.svelte';
@@ -87,6 +88,10 @@
 	/** Raised by each reading, so a slower answer for an earlier scope is dropped. */
 	let ticket = 0;
 
+	/** The item opened last, given the focus back once the list is read again (Back to the
+	 * list): where the keyboard was, not the top of the page. */
+	let returning: string | null = kept?.items[kept.at] ? itemKey(kept.items[kept.at]) : null;
+
 	async function load() {
 		const mine = ++ticket;
 		loading = true;
@@ -94,6 +99,12 @@
 		try {
 			const read = await api.reviewQueue(projectId, selectionOf(scope));
 			if (mine === ticket) view = read;
+			if (mine === ticket && returning) {
+				const key = returning;
+				returning = null;
+				await tick();
+				document.querySelector<HTMLElement>(`.queue [data-item="${CSS.escape(key)}"]`)?.focus();
+			}
 		} catch (e) {
 			if (mine === ticket) action.fail(e);
 		} finally {

@@ -171,6 +171,9 @@
 	const jobsRunning = $derived(app.jobs.some((j) => j.status === 'running'));
 	/** Clearing unused results, busy meanwhile, what went wrong said in an error toast. */
 	const clear = new Action({ report: (message) => toast(message, { kind: 'error' }) });
+	/** What the last clearing removed, kept beside the button: compacting the database can take
+	 * long enough for a toast to come and go unseen. */
+	let cleared = $state<string | null>(null);
 
 	/** Counts what would be removed first: nothing is said without asking, anything is named
 	 *  with its size in the question. */
@@ -195,7 +198,8 @@
 		await clear.run(
 			() => api.clearUnusedResults(),
 			({ results, bytes }) => {
-				toast(m.settings.clearUnusedDone(results, format(results), m.settings.size(bytes)));
+				cleared = m.settings.clearUnusedDone(results, format(results), m.settings.size(bytes));
+				toast(cleared);
 			}
 		);
 	}
@@ -393,7 +397,8 @@
 					<button class="btn sm" disabled={jobsRunning || clear.busy} onclick={clearUnused}>
 						{m.settings.clearUnused}
 					</button>
-					{#if jobsRunning}<span class="muted small">{m.settings.clearUnusedBusy}</span>{/if}
+					{#if jobsRunning}<span class="muted small">{m.settings.clearUnusedBusy}</span>
+					{:else if cleared}<span class="muted small" role="status">{cleared}</span>{/if}
 				</div>
 			</section>
 

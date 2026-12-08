@@ -52,7 +52,7 @@ export function progressOf(pieces: readonly Counted[], sources: readonly string[
 		if (p.status === 'failed') row.failed++;
 		if (p.error && row.errors.length < 3 && !row.errors.includes(p.error)) row.errors.push(p.error);
 	}
-	return { held, failed_sources: [...failed].sort(), files: [...rows.values()] };
+	return { held, failed_sources: [...failed].sort(), files: [...rows.values()], unwritten: [] };
 }
 
 const bigId = (kind: string, i: number) => `${kind}-${String(i).padStart(6, '0')}`;
@@ -121,7 +121,8 @@ export function enlarge(
 			return {
 				held: progress.held + more.held,
 				failed_sources: [...progress.failed_sources, ...more.failed_sources],
-				files: [...progress.files, ...more.files]
+				files: [...progress.files, ...more.files],
+				unwritten: progress.unwritten ?? []
 			};
 		}
 		case 'project_view': {

@@ -60,7 +60,7 @@ it is logged; the same care is needed for everything that leaves the computer in
   builds carry no debug information either way, so no file or line. On Windows the names are in
   a PDB, never in the executable, and a strip makes the linker write none: the Windows build sets
   `CARGO_PROFILE_RELEASE_STRIP=none` (`.github/actions/windows-packages`), the linker writes
-  `kalamu.pdb` with the public symbols, and the release attaches it zipped
+  `kalamu.pdb`, and the release attaches it zipped
   (`Kalamu_<version>_<arch>-symbols.zip`), checksummed and attested as the other assets. It is
   not shipped: the installers would grow by its size for a file few will need. A release asset
   rather than a workflow artifact, since artifacts expire within 90 days and a copy stays in
@@ -106,5 +106,10 @@ it is logged; the same care is needed for everything that leaves the computer in
 - That the linker writes `kalamu.pdb` with `strip = "none"` on both Windows runners, that the
   MSIX and the installer do not pick it up, and that a crash names its frames with the PDB
   beside the executable ([windows-test-pass.md](../windows-test-pass.md), G15).
+  1.13.0-rc2's PDB named Rust's own frames but none of Kalamu's: with no debug information it
+  held only public symbols, which Kalamu's functions are not, so each frame took the nearest
+  public name. The Windows build now also sets `CARGO_PROFILE_RELEASE_DEBUG=line-tables-only`,
+  whose names, files and lines go to the PDB alone; the executable is unchanged but for the
+  PDB's id. Not yet seen in a release candidate.
 - The diagnostics file from the Microsoft Store's copy and the Mac App Store's, where the logs
   and the file chosen live in each store's container.

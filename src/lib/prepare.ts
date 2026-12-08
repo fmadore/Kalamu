@@ -124,6 +124,32 @@ export function preparedPages(source: SourceFile | null | undefined): number {
 	).length;
 }
 
+/** The numbers of a source's pages that have a preparation of their own, found as the engine
+ * finds them (`SourceFile::preparation`): by each page's file and frame. */
+export function preparedPageNumbers(source: SourceFile | null | undefined): Set<number> {
+	const kept = (source?.prepared ?? []).filter(
+		(p) => p.preparation.turns % 4 !== 0 || p.preparation.crop || p.preparation.fold !== null
+	);
+	const numbers = new Set<number>();
+	if (!source || kept.length === 0) return numbers;
+	const pages = source.pages ?? [];
+	if (pages.length === 0) {
+		for (const p of kept) if (p.sha256 === source.sha256) numbers.add(p.frame);
+		return numbers;
+	}
+	let first = 1;
+	for (const page of pages) {
+		const frames = Math.max(page.frames, 1);
+		for (const p of kept) {
+			if (p.sha256 === page.sha256 && p.frame >= 1 && p.frame <= frames) {
+				numbers.add(first + p.frame - 1);
+			}
+		}
+		first += frames;
+	}
+	return numbers;
+}
+
 /** Whether a source's pages can be prepared: an image or a document of images, not text frozen
  * from an earlier result. */
 export function preparable(source: SourceFile | null | undefined): boolean {

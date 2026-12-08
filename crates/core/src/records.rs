@@ -191,8 +191,8 @@ pub fn edit(
 /// The rows are lined up with the model's by their cells, not their places, so a row removed
 /// above does not mark those below it: the longest run of rows the same in both, in the same
 /// order, are the model's; every other corrected row is the researcher's. Two rows are the
-/// same when every column holds the same value (a missing cell is empty; reasons do not
-/// count). A removed row leaves no row to mark. Rows never change order in the review, so
+/// same when every column holds the same value and the same value completed beside it (a
+/// missing cell is empty; reasons do not count), so a completed value removed marks its row. A removed row leaves no row to mark. Rows never change order in the review, so
 /// lining them up in order loses nothing.
 pub fn corrected_rows(
     schema: &AnalysisSchema,
@@ -200,14 +200,16 @@ pub fn corrected_rows(
     corrected: &[FieldAnswer],
 ) -> Vec<bool> {
     let columns = columns(schema);
-    let cells = |row: &[FieldAnswer]| -> Vec<FieldValue> {
+    let cells = |row: &[FieldAnswer]| -> Vec<(FieldValue, Option<String>)> {
         complete(columns, row)
             .into_iter()
-            .map(|a| a.value)
+            .map(|a| (a.value, a.inferred.map(|i| i.value)))
             .collect()
     };
-    let before: Vec<Vec<FieldValue>> = rows(schema, model).iter().map(|r| cells(r)).collect();
-    let after: Vec<Vec<FieldValue>> = rows(schema, corrected).iter().map(|r| cells(r)).collect();
+    let before: Vec<Vec<(FieldValue, Option<String>)>> =
+        rows(schema, model).iter().map(|r| cells(r)).collect();
+    let after: Vec<Vec<(FieldValue, Option<String>)>> =
+        rows(schema, corrected).iter().map(|r| cells(r)).collect();
     // The longest common run, as a table of its lengths from each pair of places to the end.
     let (n, m) = (after.len(), before.len());
     let mut longest = vec![vec![0usize; m + 1]; n + 1];

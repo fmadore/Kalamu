@@ -166,3 +166,31 @@ fn a_title_zotero_cut_at_100_characters_still_matches() {
     let found = matched(&references, std::slice::from_ref(&doc));
     assert_eq!(found.fits.len(), 1);
 }
+
+#[test]
+fn a_document_named_after_the_title_without_its_subtitle_matches() {
+    let mut subtitled = reference(
+        "Étrangers, logeurs et patrons : l'improvisation sociale chez les commerçants",
+        &[],
+    );
+    subtitled.short_title = Some("Étrangers, logeurs et patrons".into());
+    let colon = reference("Muslims in Mango: writing and prayer", &[]);
+    let agier = document(
+        "Étrangers, logeurs et patrons",
+        "Étrangers, logeurs et patrons.pdf",
+    );
+    let mango = document("Muslims in Mango", "Muslims in Mango.pdf");
+    let found = matched(&[subtitled, colon], &[agier.clone(), mango.clone()]);
+    let fits: Vec<_> = found
+        .fits
+        .iter()
+        .map(|f| (f.document, f.reference, f.by))
+        .collect();
+    assert_eq!(
+        fits,
+        [
+            (agier.id, 0, MatchedBy::Title),
+            (mango.id, 1, MatchedBy::Title)
+        ]
+    );
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-04",
-  "revision": 7,
+  "revision": 8,
   "latest_version": "1.12.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -994,6 +994,7 @@
         "max_request_mb": 25
       },
       "speakers": false,
+      "timestamps": false,
       "translations": {
         "fr": {
           "description": "La reconnaissance vocale actuelle d’OpenAI : précise quand les langues se mêlent, mais en texte brut, sans locuteurs ni minutage. Ne prend pas d’instructions : les noms et mots à orthographier sont envoyés avec chaque partie de l’enregistrement comme mots-clés. OpenAI documente la forme de ses codes de langue, pas une liste de langues.",

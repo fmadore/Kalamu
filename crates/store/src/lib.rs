@@ -259,6 +259,16 @@ impl JobStore for SqliteStore {
         progress::job_progress(self, job, sources)
     }
 
+    fn set_unwritten(
+        &self,
+        job: JobId,
+        setup: SetupId,
+        source: SourceId,
+        error: Option<&str>,
+    ) -> Result<(), StoreError> {
+        progress::set_unwritten(self, job, setup, source, error)
+    }
+
     fn source_pieces(
         &self,
         job: JobId,

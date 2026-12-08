@@ -565,10 +565,15 @@ export const TOAST_MS = 4000;
 export const TOAST_ACTION_MS = 12000;
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+/** The last thing a toast offered to undo, until its twelve seconds are over: Ctrl+Z still
+ * takes it when another message took the toast's place before the keyboard got there. */
+let undoable: { action: ToastAction; until: number } | null = null;
 /** What is on the toast, the pointer or the focus: while either is, it stays. */
 const toastHeld = { pointer: false, focus: false };
 
 function putToastAway() {
+	// A toast that offered to undo, gone: so has the time to undo.
+	if (app.toastAction) undoable = null;
 	app.toast = null;
 	app.toastAction = null;
 }
@@ -594,6 +599,7 @@ export function toast(
 	}
 	app.toast = message;
 	app.toastAction = options.action ?? null;
+	if (options.action) undoable = { action: options.action, until: Date.now() + TOAST_ACTION_MS };
 	timeToast();
 }
 
@@ -607,17 +613,25 @@ export function holdToast(by: 'pointer' | 'focus', held: boolean): void {
 /** Takes the toast's action, and puts the toast away. */
 export function takeToastAction(): void {
 	const action = app.toastAction;
+	undoable = null;
 	clearTimeout(toastTimer);
 	toastHeld.pointer = toastHeld.focus = false;
 	putToastAway();
 	action?.run();
 }
 
-/** Ctrl+Z (⌘Z) away from a field: undoes what the toast shown reports, when it offers to.
- * Says whether it did, so the key is taken only then. */
+/** Ctrl+Z (⌘Z) away from a field: undoes what the toast shown reports, when it offers to, or
+ * what the last toast to offer it did within its twelve seconds, though another message took
+ * its place. Says whether it did, so the key is taken only then. */
 export function undoFromToast(): boolean {
-	if (!app.toast || !app.toastAction) return false;
-	takeToastAction();
+	if (app.toast && app.toastAction) {
+		takeToastAction();
+		return true;
+	}
+	const last = undoable;
+	undoable = null;
+	if (!last || Date.now() > last.until) return false;
+	last.action.run();
 	return true;
 }
 

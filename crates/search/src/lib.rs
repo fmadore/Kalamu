@@ -100,6 +100,9 @@ pub struct SearchView {
     pub documents: Vec<DocumentHits>,
     /// Every match found.
     pub matches: u32,
+    /// Every document with a match, listed or not: `documents` holds only those whose matches
+    /// come among the first [`MAX_LISTED`].
+    pub documents_matched: u32,
     /// The matches listed, at most [`MAX_LISTED`].
     pub listed: u32,
     /// What was looked for: the phrase, or each word or quoted phrase, alternatives included.

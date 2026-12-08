@@ -53,6 +53,26 @@ describe('toasts', () => {
 		expect(app.toast).toBeNull();
 		expect(undoFromToast()).toBe(false);
 	});
+
+	it('undoes from the keyboard what a message replaced, within its twelve seconds', () => {
+		vi.useFakeTimers();
+		try {
+			const run = vi.fn();
+			toast('Region removed.', { action: { label: 'Undo', run } });
+			toast('Job finished');
+			expect(undoFromToast()).toBe(true);
+			expect(run).toHaveBeenCalledOnce();
+			expect(undoFromToast()).toBe(false);
+			// Past its time, nothing.
+			const late = vi.fn();
+			toast('Region removed.', { action: { label: 'Undo', run: late } });
+			vi.advanceTimersByTime(TOAST_ACTION_MS + 1);
+			expect(undoFromToast()).toBe(false);
+			expect(late).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });
 
 describe('live progress', () => {

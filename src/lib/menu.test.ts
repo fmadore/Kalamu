@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menuTarget } from './menu.js';
+import { keepsOwnMenu, menuTarget } from './menu.js';
 
 describe('the keys of a menu', () => {
 	it('go round with the arrows', () => {
@@ -26,5 +26,13 @@ describe('the keys of a menu', () => {
 		expect(menuTarget(3, 0, 'Enter')).toBe(-1);
 		expect(menuTarget(3, 0, 'ArrowRight')).toBe(-1);
 		expect(menuTarget(3, 0, 'a')).toBe(-1);
+	});
+});
+
+describe('the webview’s own menu', () => {
+	it('is kept on a selection and withheld where nothing is selected or written in', () => {
+		expect(keepsOwnMenu(null, 'Bamako')).toBe(true);
+		expect(keepsOwnMenu(null, '  ')).toBe(false);
+		expect(keepsOwnMenu(null, '')).toBe(false);
 	});
 });

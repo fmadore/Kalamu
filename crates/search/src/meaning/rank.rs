@@ -244,7 +244,7 @@ impl Search {
                     task: r.task,
                     preferred: r.preferred,
                     similarity: score,
-                    hit: anchor::hit(passage, row.start as usize, row.end as usize),
+                    hit: anchor::hit(passage, row.start as usize, row.end as usize, false),
                 };
                 found.push(FoundPassage::new(
                     document_id,

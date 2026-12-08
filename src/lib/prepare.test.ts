@@ -7,6 +7,7 @@ import {
 	keepsEnough,
 	photographed,
 	preparable,
+	preparedPageNumbers,
 	preparedPages,
 	rotationOf,
 	sameDraft,
@@ -81,6 +82,31 @@ describe('a source’s preparations', () => {
 				})
 			)
 		).toBe(1);
+	});
+
+	it('are found by page, in a photograph and in a document of photographs', () => {
+		const turned = { turns: 1, crop: null, fold: null };
+		const nothing = { turns: 0, crop: null, fold: null };
+		const photo = source({
+			sha256: 'p',
+			pages: [],
+			prepared: [{ sha256: 'p', frame: 1, preparation: turned }]
+		});
+		expect([...preparedPageNumbers(photo)]).toEqual([1]);
+		const document = source({
+			sha256: 'd',
+			pages: [
+				{ sha256: 'a', frames: 1 },
+				{ sha256: 'b', frames: 2 },
+				{ sha256: 'c', frames: 1 }
+			],
+			prepared: [
+				{ sha256: 'b', frame: 2, preparation: turned },
+				{ sha256: 'c', frame: 1, preparation: nothing }
+			]
+		} as unknown as Partial<SourceFile>);
+		expect([...preparedPageNumbers(document)]).toEqual([3]);
+		expect(preparedPageNumbers(null).size).toBe(0);
 	});
 
 	it('belong to images only', () => {

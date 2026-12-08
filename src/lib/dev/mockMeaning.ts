@@ -137,7 +137,8 @@ function run(space: EmbeddingSpace, state: EmbeddingRun['state'], chunks: number
 		cost_usd: space.provider === 'gemini' ? (tokens * 0.15) / 1e6 : null,
 		started_at: Date.now() - 60_000,
 		ended_at: state === 'running' ? null : Date.now(),
-		error: null
+		error: null,
+		detail: null
 	};
 }
 
@@ -388,7 +389,7 @@ function answer(a: Record<string, unknown>): ProjectAnswer {
 							{
 								passage: 1,
 								quote,
-								hit: { ...first.passage.hit, term: quote.split(' ').slice(0, 6).join(' ') }
+								hit: { ...first.passage.hit, term: quote }
 							}
 						]
 					}

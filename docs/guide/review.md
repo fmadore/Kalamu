@@ -19,7 +19,10 @@ player for a recording. The text is on the right.
 - **Search** the whole document with <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> on a
   Mac).
 - Where the model placed its text on the page (Tesseract, Mistral OCR, LightOnOCR-3), you can
-  show the regions over the scan and choose one to find its words in the text.
+  show the regions over the scan and choose one to find its words in the text. At the pane's
+  width they are blocks; zoomed past 175 % they are lines, and past 350 % words. Where Mistral
+  OCR or LightOnOCR-3 placed a block whole, Kalamu estimates its lines and words and draws them
+  dashed.
 - A title a model wrote as a Markdown heading (Mistral OCR writes "# The Daily Nebraskan") is
   shown in bold without its `#`; the text and the files keep the marks as written.
 

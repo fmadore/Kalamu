@@ -133,6 +133,18 @@ pub trait JobStore: Send + Sync {
     /// many are planned, done and failed, and the first [`crate::ERRORS_LISTED`] different
     /// reasons in the pieces' order). Only counts are read, never the pieces themselves.
     fn job_progress(&self, job: JobId, sources: &[SourceId]) -> Result<JobProgress, StoreError>;
+    /// Records why a file's results under one set-up could not all be written, or, with
+    /// `None`, that they now are; [`JobProgress::unwritten`] lists them. A store that keeps no
+    /// such record does nothing.
+    fn set_unwritten(
+        &self,
+        _job: JobId,
+        _setup: SetupId,
+        _source: SourceId,
+        _error: Option<&str>,
+    ) -> Result<(), StoreError> {
+        Ok(())
+    }
     /// One source's pieces under one set-up, in their order: what writing its files reads,
     /// without the rest of a job of thousands of sources.
     fn source_pieces(

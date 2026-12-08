@@ -149,12 +149,15 @@ runs:
     # Not stripped: on Windows a strip makes the linker write no PDB, and the PDB is where a
     # crash's frames find their names. The executable only gains the PDB's name and an id; the
     # PDB is kept with the release, not shipped (docs/decisions/2026-11-28-diagnostics-file.md).
+    # Line tables, which on Windows go to the PDB alone: without them it holds only public
+    # symbols, which Kalamu's own functions are not, and 1.13.0-rc2's PDB named none of them.
     - name: Build the app
       shell: pwsh
       env:
         ARCH: ${{ inputs.arch }}
         PROFILE: ${{ inputs.profile }}
         CARGO_PROFILE_RELEASE_STRIP: none
+        CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
       run: |
         $debug = @(if ($env:PROFILE -eq 'debug') { '--debug' })
         node node_modules/@tauri-apps/cli/tauri.js build --target $env:KALAMU_TARGET --no-bundle @debug --config "src-tauri/tauri.ffmpeg.windows-$env:ARCH.conf.json"

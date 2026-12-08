@@ -84,6 +84,10 @@ pub struct Reference {
     /// Its type as the file names it (`article-journal`, `article`, `book`…).
     pub kind: String,
     pub title: Option<String>,
+    /// Its short title (CSL JSON's `title-short`, BibTeX's `shorttitle`), which Zotero keeps
+    /// for a title with a subtitle: matched as its title is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub short_title: Option<String>,
     pub authors: Vec<Name>,
     pub editors: Vec<Name>,
     /// Its date as given: `2019`, `2019-03`, `2019-03-05`, or the text given.

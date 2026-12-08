@@ -591,7 +591,7 @@ fn the_estimate_prices_the_page_before_and_economy_sends_it_at_once() {
         .page_before
         .clone()
         .unwrap_or_else(|| panic!("what the page before adds"));
-    assert_eq!(added.tokens_per_page, 360);
+    assert_eq!(added.tokens_per_page, 2_100);
     let (Some(alone), Some(with), Some(more)) = (alone.total_usd, with.total_usd, added.usd) else {
         panic!("Hydrogen has a price");
     };

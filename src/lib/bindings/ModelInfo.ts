@@ -42,6 +42,12 @@ accepts_prompt: boolean,
  */
 speakers: boolean, 
 /**
+ * Can say when each passage of a transcription is spoken. GPT Transcribe answers in plain
+ * text and cannot, so New job does not offer timestamps for it. Older builds ignore the
+ * field.
+ */
+timestamps: boolean, 
+/**
  * Uses the languages chosen for a job. Mistral OCR reads any language and takes none.
  */
 takes_language: boolean, 

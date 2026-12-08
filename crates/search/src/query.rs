@@ -241,6 +241,7 @@ impl Search {
             .collect();
         documents.sort_by(|a, b| by_title(title(&a.0), title(&b.0)));
         let mut matches = 0usize;
+        let documents_matched = documents.len() as u32;
         let mut documents_hit = Vec::new();
         for (document_id, results) in documents {
             let mut listed = Vec::new();
@@ -263,6 +264,7 @@ impl Search {
         Ok(SearchView {
             documents: documents_hit,
             matches: matches as u32,
+            documents_matched,
             listed: matches.min(MAX_LISTED) as u32,
             terms: query.terms.into_iter().map(|t| t.typed).collect(),
             ignored: query.ignored,

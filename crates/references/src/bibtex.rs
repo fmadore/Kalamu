@@ -253,6 +253,7 @@ fn reference(entry: Entry, place: u32) -> Reference {
         key: entry.key.clone(),
         kind: entry.kind.clone(),
         title: text(&["title"]),
+        short_title: text(&["shorttitle"]),
         authors: raw(&["author"]).map(names).unwrap_or_default(),
         editors: raw(&["editor"]).map(names).unwrap_or_default(),
         date: text(&["date"]).or_else(|| {

@@ -84,6 +84,13 @@ le coût en tiennent compte.
   **Reprendre** le laisse continuer, et il n’est plus mis en pause pour cette raison. Désactivez
   ce contrôle dans **Paramètres › Dépenses** avec **Mettre en pause un traitement dont le coût
   dépasse nettement l’estimation**.
+- **Annuler arrête ce qui n’est pas encore envoyé.** Les pages déjà envoyées quand vous appuyez
+  sur **Annuler**, sur la page du traitement, se terminent d’abord, et sont payées : la page
+  indique *Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.*
+  jusqu’à la fin du traitement.
+- **Un modèle très cher est signalé dans la liste.** Dans la liste des modèles de Nouveau
+  traitement, un modèle bien plus cher que ce que la tâche demande porte *(très cher)* après son
+  nom, et une fois choisi, l’explication s’affiche sous le champ.
 
 ## Ce que vous avez dépensé, mois par mois {#ce-que-vous-avez-depense}
 

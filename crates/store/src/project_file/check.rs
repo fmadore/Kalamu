@@ -80,6 +80,7 @@ pub(super) fn readable(
     if checked != "ok" {
         return Err(ProjectFileError::Damaged(checked));
     }
+    texts_whole(&file)?;
     let applied: i64 = file
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(refused)?;
@@ -101,6 +102,41 @@ pub(super) fn readable(
     let file = Connection::open(&upgraded.0).map_err(read_err)?;
     crate::migrate(&file).map_err(ProjectFileError::Store)?;
     Ok((Some(upgraded), file, manifest))
+}
+
+/// Every text the file holds read through as text: SQLite's own check reads each page's
+/// structure, never what a value says, so bytes changed inside a job's answer pass it. A text
+/// that is no longer UTF-8 is damage no reader of the file would get past. The files carried
+/// are not texts here: their fingerprints check them.
+fn texts_whole(file: &Connection) -> Result<(), ProjectFileError> {
+    let mut stmt = file
+        .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        .map_err(refused)?;
+    let tables: Vec<String> = stmt
+        .query_map([], |row| row.get(0))
+        .map_err(refused)?
+        .collect::<Result<_, _>>()
+        .map_err(refused)?;
+    for table in tables {
+        let quoted = table.replace('"', "\"\"");
+        let mut rows = file
+            .prepare(&format!("SELECT * FROM \"{quoted}\""))
+            .map_err(refused)?;
+        let columns = rows.column_count();
+        let mut rows = rows.query([]).map_err(refused)?;
+        while let Some(row) = rows.next().map_err(refused)? {
+            for i in 0..columns {
+                if let rusqlite::types::ValueRef::Text(bytes) = row.get_ref(i).map_err(refused)?
+                    && std::str::from_utf8(bytes).is_err()
+                {
+                    return Err(ProjectFileError::Damaged(format!(
+                        "a text in {table} is not readable"
+                    )));
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn check(

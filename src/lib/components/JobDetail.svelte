@@ -33,7 +33,7 @@
 
 	let job = $state<Job | null>(null);
 	/** The drawn files' pieces counted, and the pieces held in batches. */
-	let progress = $state<JobProgress>({ held: 0, failed_sources: [], files: [] });
+	let progress = $state<JobProgress>({ held: 0, failed_sources: [], files: [], unwritten: [] });
 	/** Whether only the files with a failed piece are listed. */
 	let onlyFailed = $state(false);
 	/** The job's files with a failed piece, drawn or not, as the store last counted them. */
@@ -72,6 +72,11 @@
 	const summary = $derived(app.jobs.find((j) => j.id === jobId));
 	const live = $derived(app.live[jobId]);
 	const running = $derived(summary?.status === 'running');
+	/** Cancel pressed: the pages already sent finish before the job ends, so it says so. */
+	let cancelling = $state(false);
+	$effect(() => {
+		if (!running) cancelling = false;
+	});
 	const stopped = $derived(summary?.status === 'interrupted' || summary?.status === 'paused');
 	/** What the job has cost over all its runs: live while it runs, stored otherwise. */
 	const spent = $derived(running && live ? live.spent : (summary?.cost_usd ?? 0));
@@ -90,15 +95,28 @@
 		if (job && rulesFor(app.rules, job.task).yields_text) {
 			scores = await api.jobScores(jobId).catch(() => null);
 		}
-		// Likewise an extra, and only where several set-ups answered an analysis.
-		if (job?.task === 'analysis' && job.setups.length > 1) {
-			agreement = await api.jobAgreement(jobId).catch(() => null);
-		}
+		await readAgreement();
 		if (job) textSetup = job.setups[0]?.id ?? '';
 		if (job?.sources.some((s) => s.derived_from)) {
 			sourcesFrom = await api.derivedState(jobId).catch(() => []);
 		}
 	}
+
+	/** The agreement between set-ups: an extra like the scores, and only where several set-ups
+	 * answered an analysis. */
+	async function readAgreement() {
+		if (job?.task === 'analysis' && job.setups.length > 1) {
+			agreement = await api.jobAgreement(jobId).catch(() => agreement);
+		}
+	}
+
+	// Read again as answers come in and when the job ends, not only on opening: it stayed at
+	// "None yet" on a finished job until the page was left (1.13.0-rc2's C3).
+	$effect(() => {
+		void live?.written.length;
+		void summary?.status;
+		void readAgreement();
+	});
 
 	// The written files, read again whenever the job reports new ones.
 	$effect(() => {
@@ -248,12 +266,20 @@
 		</div>
 		<div class="actions">
 			{#if running}
-				<button class="btn" onclick={() => act(() => api.pauseJob(jobId))}>
+				<button class="btn" disabled={cancelling} onclick={() => act(() => api.pauseJob(jobId))}>
 					<Icon name="pause" size={12} />{m.jobs.pause}
 				</button>
-				<button class="btn danger" onclick={() => act(() => api.cancelJob(jobId))}>
+				<button
+					class="btn danger"
+					disabled={cancelling}
+					onclick={() => {
+						cancelling = true;
+						void act(() => api.cancelJob(jobId));
+					}}
+				>
 					{m.jobs.cancel}
 				</button>
+				{#if cancelling}<p class="muted small" role="status">{m.jobs.cancelling}</p>{/if}
 			{:else}
 				<button class="btn ghost danger" onclick={remove}>{m.jobs.delete}</button>
 				{#if summary.pieces_failed > 0}
@@ -340,6 +366,22 @@
 		</p>
 	{/if}
 
+	{#if progress.unwritten.length > 0 && !running}
+		<div class="banner" role="status">
+			<p>{m.jobs.unwrittenNotice}</p>
+			<ul>
+				{#each progress.unwritten as u (`${u.setup_id}/${u.source_id}`)}
+					<li>
+						{job?.sources.find((s) => s.id === u.source_id)?.file_name ??
+							''}{#if (job?.setups.length ?? 0) > 1}
+							({job?.setups.find((s) => s.id === u.setup_id)?.label}){/if}{m.common.colon}
+						{u.error}
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+
 	<div class="body">
 		{#if action.error}<p class="chip danger">{action.error}</p>{/if}
 
@@ -395,6 +437,13 @@
 		border-bottom: 1px solid var(--warn-border);
 		color: var(--warn-text);
 		font-size: var(--type-sm);
+	}
+	.banner p {
+		margin: 0;
+	}
+	.banner ul {
+		margin: var(--space-1) 0 0;
+		padding-left: var(--space-5);
 	}
 	.banner.calm {
 		background: var(--surface-1);

@@ -96,7 +96,9 @@ test('a complete project file names no missing text', async ({ page }) => {
 test('a project file is checked without opening it, the verdict first', async ({ page }) => {
 	await open(page, '&renamed');
 	const main = page.getByRole('main');
-	// The list is there before it is counted: a count does not wait for it.
+	// The list is there before it is counted: a count does not wait for it. The preview opens on
+	// New job for a moment, whose list items are not projects.
+	await expect(main.getByRole('heading', { level: 1, name: 'Projects' })).toBeVisible();
 	await expect(main.getByRole('listitem').first()).toBeVisible();
 	const projects = await main.getByRole('listitem').count();
 	await main.getByRole('button', { name: 'Check a project file…' }).click();

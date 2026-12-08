@@ -203,3 +203,35 @@ fn progress_is_counted_from_an_index() -> Result<(), StoreError> {
     }
     Ok(())
 }
+
+/// Files a job could not write are listed with why, until they are written, and go with the job.
+#[test]
+fn files_not_written_are_kept_until_they_are() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let job = job();
+    store.create_job(&job)?;
+    let (setup, source) = (job.setups[0].id, job.sources[0].id);
+    let why = "Could not write the subtitle file: the transcription has no timestamps";
+    store.set_unwritten(job.id, setup, source, Some(why))?;
+    store.set_unwritten(job.id, setup, source, Some(why))?;
+    let progress = store.job_progress(job.id, &[])?;
+    assert_eq!(
+        progress.unwritten,
+        [kalamu_core::UnwrittenFiles {
+            source_id: source,
+            setup_id: setup,
+            error: why.into()
+        }]
+    );
+    store.set_unwritten(job.id, setup, source, None)?;
+    assert!(store.job_progress(job.id, &[])?.unwritten.is_empty());
+
+    store.set_unwritten(job.id, setup, source, Some(why))?;
+    store.delete_job(job.id)?;
+    let left: i64 = store
+        .conn()
+        .query_row("SELECT COUNT(*) FROM unwritten_files", [], |r| r.get(0))
+        .map_err(db)?;
+    assert_eq!(left, 0);
+    Ok(())
+}

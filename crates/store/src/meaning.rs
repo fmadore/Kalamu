@@ -42,6 +42,10 @@ CREATE TABLE meaning_runs (
 CREATE INDEX meaning_runs_by_project ON meaning_runs(project_id);
 "#;
 
+/// What the provider said when a preparation failed (1.13.0-rc2's C13: Mistral's refusal was
+/// only in the log).
+pub(crate) const DETAIL: &str = "ALTER TABLE meaning_runs ADD COLUMN detail TEXT;";
+
 fn state_name(state: EmbeddingRunState) -> &'static str {
     match state {
         EmbeddingRunState::Running => "running",
@@ -125,6 +129,7 @@ fn read_run(row: &Row<'_>) -> rusqlite::Result<RunRow> {
         started_at: row.get(9)?,
         ended_at: row.get(10)?,
         error: row.get(11)?,
+        detail: row.get(12)?,
     })
 }
 
@@ -141,6 +146,7 @@ struct RunRow {
     started_at: i64,
     ended_at: Option<i64>,
     error: Option<String>,
+    detail: Option<String>,
 }
 
 impl RunRow {
@@ -160,6 +166,7 @@ impl RunRow {
             started_at: Timestamp(self.started_at),
             ended_at: self.ended_at.map(Timestamp),
             error: self.error,
+            detail: self.detail,
         })
     }
 }
@@ -272,8 +279,8 @@ impl EmbeddingLog for SqliteStore {
         let conn = self.conn();
         conn.execute(
             "INSERT INTO meaning_runs (project_id, provider, model, dimensions, state, chunks,
-             tokens, cost_usd, started_at, ended_at, error)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+             tokens, cost_usd, started_at, ended_at, error, detail)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 run.project_id.to_string(),
                 run.space.provider.as_str(),
@@ -286,6 +293,7 @@ impl EmbeddingLog for SqliteStore {
                 run.started_at.0,
                 run.ended_at.map(|t| t.0),
                 run.error,
+                run.detail,
             ],
         )
         .map_err(db)?;
@@ -307,7 +315,7 @@ impl EmbeddingLog for SqliteStore {
             .map_err(db)?;
         tx.execute(
             "UPDATE meaning_runs SET state = ?2, chunks = ?3, tokens = ?4, cost_usd = ?5,
-                 ended_at = ?6, error = ?7 WHERE id = ?1",
+                 ended_at = ?6, error = ?7, detail = ?8 WHERE id = ?1",
             params![
                 run.id,
                 state_name(run.state),
@@ -316,6 +324,7 @@ impl EmbeddingLog for SqliteStore {
                 run.cost_usd,
                 run.ended_at.map(|t| t.0),
                 run.error,
+                run.detail,
             ],
         )
         .map_err(db)?;
@@ -345,7 +354,7 @@ impl EmbeddingLog for SqliteStore {
         let mut stmt = conn
             .prepare(
                 "SELECT id, project_id, provider, model, dimensions, state, chunks, tokens,
-                 cost_usd, started_at, ended_at, error FROM meaning_runs
+                 cost_usd, started_at, ended_at, error, detail FROM meaning_runs
                  WHERE project_id = ?1 ORDER BY id DESC",
             )
             .map_err(db)?;

@@ -34,6 +34,20 @@ export function openFromClick(e: MouseEvent, open: (at: { x: number; y: number }
 	addEventListener('pointerup', () => setTimeout(() => open(at)), { once: true });
 }
 
+/**
+ * Whether a right click may open the webview's own menu: on a field that is written in, or on a
+ * selection, where it offers to cut, copy and paste. Elsewhere it offers a browser's actions
+ * (back, reload, save as, print), which a desktop app has no use for, so it is withheld; a menu
+ * of Kalamu's own has already prevented it.
+ */
+export function keepsOwnMenu(target: EventTarget | null, selected: string): boolean {
+	if (selected.trim() !== '') return true;
+	if (typeof Element === 'undefined' || !(target instanceof Element)) return false;
+	return !!target.closest(
+		'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+	);
+}
+
 /** Copies `text`; a webview that refuses the clipboard to a script still copies a selection. */
 export async function copyText(text: string): Promise<void> {
 	try {

@@ -145,6 +145,7 @@ impl Meaning {
             started_at: Timestamp::now(),
             ended_at: None,
             error: None,
+            detail: None,
         };
         run.id = self.log.start_run(&run)?;
         let total = preparation.pending.len() as u32;
@@ -218,6 +219,7 @@ impl Meaning {
         run.state = match &failure {
             Some(e) => {
                 run.error = Some(e.code().to_string());
+                run.detail = Some(e.to_string());
                 EmbeddingRunState::Failed
             }
             None if stop.is_stopped() => (*lock(&asked)).unwrap_or(EmbeddingRunState::Paused),
@@ -259,7 +261,7 @@ impl Meaning {
                 model: &ready.model.id,
                 role,
                 texts,
-                dimensions: Some(ready.choice.space.dimensions),
+                dimensions: ready.model.length_asked(ready.choice.space.dimensions),
                 stop,
             };
             let answer = ready.embedder.embed(ready.key.as_ref(), request).await;

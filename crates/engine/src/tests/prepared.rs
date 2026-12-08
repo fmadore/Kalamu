@@ -185,3 +185,65 @@ async fn a_page_is_shown_as_photographed_and_a_preparation_it_cannot_have_is_ref
     let (source, _) = inspected[0].as_ref().unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(source.prepared.len(), 1);
 }
+
+/// The 1.13.0-rc2 test pass (I4): an open book split at its fold, read beside a sideways page;
+/// the sideways page's crop widened, then the job made again. Only that page is sent, whether
+/// or not the book's spreads are marked split, which its own fold makes no matter.
+#[tokio::test]
+async fn a_photograph_left_alone_beside_one_changed_is_not_read_again() {
+    let p = pages();
+    let files = p.images(&["book.png", "side.png"]);
+    let fold = Preparation {
+        turns: 0,
+        crop: None,
+        fold: Some(4_800),
+    };
+    let crop = Preparation {
+        turns: 1,
+        crop: Some([1075, 1175, 9500, 9500]),
+        fold: None,
+    };
+    for (file, prep) in [(&files[0], fold), (&files[1], crop)] {
+        p.engine
+            .save_preparation(file, 1, prep)
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+    let job = |sources: Vec<SourceFile>| {
+        p.engine
+            .create_job(NewJob {
+                name: "Two".into(),
+                task: Task::TextExtraction,
+                sources,
+                setups: vec![SetupRequest {
+                    provider: ProviderId::new("eye"),
+                    model: "eye-1".into(),
+                    preset_id: None,
+                    label: None,
+                    options: Default::default(),
+                    merge: None,
+                }],
+                settings: Default::default(),
+                output: OutputSettings {
+                    formats: vec![ExportFormat::Txt],
+                    ..Default::default()
+                },
+            })
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+    let first = job(files.clone());
+    assert_eq!(p.run(first.id).await, JobStatus::Completed);
+    assert_eq!(calls(&p), 3, "the book's two halves and the sideways page");
+
+    let wider = Preparation {
+        crop: Some([159, 540, 9500, 9500]),
+        ..crop
+    };
+    p.engine
+        .save_preparation(&files[1], 1, wider)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let mut again = files.clone();
+    again[0].split_spreads = true;
+    let second = job(again);
+    assert_eq!(p.run(second.id).await, JobStatus::Completed);
+    assert_eq!(calls(&p), 4, "only the page whose crop changed");
+}

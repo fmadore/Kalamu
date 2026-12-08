@@ -225,8 +225,8 @@ export async function ask(
 ): Promise<boolean> {
 	if (!isTauri()) return window.confirm(message);
 	const { ask } = await import('@tauri-apps/plugin-dialog');
-	return ask(message, {
-		kind: 'warning',
-		...(labels ? { okLabel: labels.ok, cancelLabel: labels.cancel } : {})
-	});
+	// Yes and No in the interface's language: the system's would answer in its own.
+	const common = messages().common;
+	const { ok, cancel } = labels ?? { ok: common.yes, cancel: common.no };
+	return ask(message, { kind: 'warning', okLabel: ok, cancelLabel: cancel });
 }

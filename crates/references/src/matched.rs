@@ -1,5 +1,6 @@
 //! Each document of a project matched to its reference: first by an attachment's file name,
-//! then, when no file matched, by title. Names are compared folded (capitals, accents and
+//! then, when no file matched, by title (its whole title, its short title, or its title without
+//! the subtitle after a colon). Names are compared folded (capitals, accents and
 //! punctuation set aside, as [`kalamu_core::list_items::folded`] does), so the same name kept
 //! with composed accents on Windows and decomposed ones on a Mac is the same; never on a
 //! likeness short of equal. Every match is shown and confirmed by the researcher before
@@ -64,10 +65,14 @@ pub fn matched(references: &[Reference], documents: &[Document]) -> Matching {
         for file in &reference.files {
             insert(&mut by_file, folded(file), i);
         }
-        if let Some(title) = &reference.title {
+        for title in reference.title.iter().chain(&reference.short_title) {
             insert(&mut by_title, folded(title), i);
             let cut: String = title.chars().take(ZOTERO_TITLE_CUT).collect();
             insert(&mut by_title, folded(&cut), i);
+            // A title and its subtitle: the title alone, as a file is often named.
+            if let Some((main, _)) = title.split_once(':') {
+                insert(&mut by_title, folded(main), i);
+            }
         }
     }
     let mut out = Matching::default();

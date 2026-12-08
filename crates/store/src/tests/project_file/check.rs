@@ -267,3 +267,21 @@ fn names_this_system_would_change_are_said() -> Result<(), ProjectFileError> {
     assert_eq!(names, ["draft_ (2).pdf", "draft_.pdf"]);
     Ok(())
 }
+
+/// Bytes changed inside a text (a job's answer no longer UTF-8) pass SQLite's own check, but not
+/// Kalamu's: the file is refused as damaged, when checked and when opened (1.13.0-rc2, G11).
+#[test]
+fn a_text_damaged_inside_a_row_is_refused() -> Result<(), ProjectFileError> {
+    let f = fixture()?;
+    let path = f.saved(false)?;
+    edit(
+        &path,
+        "UPDATE results SET output = CAST(X'7B2274657874223A2241FF42227D' AS TEXT)",
+    )?;
+    let check = checked(&f, &path);
+    assert!(
+        matches!(check, Err(ProjectFileError::Damaged(_))),
+        "{check:?}"
+    );
+    Ok(())
+}

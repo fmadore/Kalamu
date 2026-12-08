@@ -374,6 +374,7 @@
 			{catalog}
 			{rule}
 			namesOf={choices.namesOf}
+			sample={choices.sample && choices.paged ? choices.samplePages : null}
 			play={picked}
 			onpick={(t) => {
 				picked++;
