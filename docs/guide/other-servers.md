@@ -18,7 +18,7 @@ description: Adding Ollama or a university's OpenAI-style server to Kalamu, what
 - **You want a larger model than the ones Kalamu runs itself** under
   [Offline models](offline.md), and your computer has the memory for it.
 
-When not to bother: the [offline models](offline.md) already in Kalamu need no set-up at all;
+When not to bother: the [offline models](offline.md) already in Kalamu need no set-up at all,
 and the four cloud providers read difficult scans and handwriting better than most models a
 single machine can run. Try a few of your own pages before you move a whole collection.
 
@@ -64,7 +64,7 @@ translations, but not read pages.
 ### 3. Download the model
 
 Open a terminal: on Windows, **Terminal** from the Start menu; on a Mac, **Terminal** in
-Applications › Utilities. Type `ollama pull` and the model's name, then press Enter, for
+Applications › Utilities. Type `ollama pull` and the model's name, then press <kbd>Enter</kbd>, for
 instance:
 
 ```
@@ -85,7 +85,7 @@ ollama list
 It lists the models you downloaded. If it says instead that it could not connect to Ollama,
 Ollama is not running: open it again (step 1) and retry. You can close the terminal now.
 
-### Ollama on another computer of your network
+### Ollama on another computer on your network
 
 Ollama answers only its own computer until its owner tells it otherwise. On the computer that
 runs Ollama, set `OLLAMA_HOST` to `0.0.0.0:11434`, then quit Ollama and open it again:
@@ -140,7 +140,7 @@ own computer.
 
 ### 3. More choices, if you need them
 
-You need touch none of this to start: Kalamu fills every value. Each model has its own
+You do not need to change any of this to start: Kalamu fills in every value. Each model has its own
 **More choices**:
 
 - **Reads up to**: how many tokens (pieces of words) the model reads at once, its answer
@@ -166,7 +166,7 @@ Each model then shows two lines, each **Yes** or **No**:
 | Line | Yes means |
 | --- | --- |
 | **Reads pages** | it read the number in the picture: offered for text extraction. |
-| **Fills an analysis’s form** | it filled the form correctly: offered for analyses, corrections and translations. |
+| **Fills an analysis's form** | it filled the form correctly: offered for analyses, corrections and translations. |
 
 With both, it is offered for tables of contents too. A model that did neither is not added.
 

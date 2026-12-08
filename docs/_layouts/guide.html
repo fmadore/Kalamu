@@ -26,11 +26,12 @@
   {% assign t_privacy = 'Confidentialité' %}
   {% assign t_download = 'Télécharger' %}
   {% assign t_chapters = 'Chapitres' %}
+  {% assign t_pager = 'Navigation entre les chapitres' %}
   {% assign t_before = 'Précédent' %}
   {% assign t_next = 'Suivant' %}
-  {% assign t_anchor = 'Lien vers cette section : ' %}
+  {% assign t_anchor = 'Lien vers cette section : ' %}
   {% assign t_top = 'Revenir en haut de la page' %}
-  {% assign t_issue = 'Une erreur ou un manque dans ce guide ? <a href="https://github.com/fmadore/Kalamu/issues">Signalez-le</a>.' %}
+  {% assign t_issue = 'Une erreur ou un manque dans ce guide ? <a href="https://github.com/fmadore/Kalamu/issues">Signalez-le</a>.' %}
 {% else %}
   {% assign root = '../' %}
   {% assign home = '' %}
@@ -48,7 +49,8 @@
   {% assign t_privacy = 'Privacy' %}
   {% assign t_download = 'Download' %}
   {% assign t_chapters = 'Chapters' %}
-  {% assign t_before = 'Before' %}
+  {% assign t_pager = 'Chapter navigation' %}
+  {% assign t_before = 'Previous' %}
   {% assign t_next = 'Next' %}
   {% assign t_anchor = 'Link to this section: ' %}
   {% assign t_top = 'Back to the top' %}
@@ -65,7 +67,7 @@
     <meta name="color-scheme" content="light dark" />
     <title>{{ page.title }} · {{ t_suffix }}</title>
     {% assign description = page.description | default: t_description %}
-    <meta name="description" content="{{ description }}" />
+    <meta name="description" content="{{ description | escape }}" />
     {% if page.lang == 'fr' %}{% assign en_path = page.url | replace_first: '/guide/fr/', '/guide/' %}{% assign fr_path = page.url %}{% else %}{% assign en_path = page.url %}{% assign fr_path = page.url | replace_first: '/guide/', '/guide/fr/' %}{% endif %}
     {% capture seo_title %}{{ page.title }} · {{ t_suffix }}{% endcapture %}
     {% include seo.html title=seo_title description=description lang=page.lang en=en_path fr=fr_path kind='guide' %}
@@ -83,7 +85,7 @@
         <p class="kicker">{{ t_guide }} · {% if number < 10 %}0{% endif %}{{ number }} / {% if chapters.size < 10 %}0{% endif %}{{ chapters.size }}</p>
         <h1>{{ page.title }}</h1>
         {% if page.lede %}<p class="lede">{{ page.lede }}</p>{% endif %}
-        {% if here == 0 %}<p class="byline">{% if page.lang == 'fr' %}Créée par{% else %}Made by{% endif %} <a href="https://www.frederickmadore.com/">Frédérick Madore</a>, {% if page.lang == 'fr' %}Université de Bayreuth{% else %}University of Bayreuth{% endif %}.</p>{% endif %}
+        {% if here == 0 %}<p class="byline">{% if page.lang == 'fr' %}Créé par{% else %}Made by{% endif %} <a href="https://www.frederickmadore.com/">Frédérick Madore</a>, {% if page.lang == 'fr' %}Université de Bayreuth{% else %}University of Bayreuth{% endif %}.</p>{% endif %}
       </div>
     </div>
 
@@ -92,8 +94,9 @@
         <p class="side-title">{{ t_chapters }}</p>
         <ol class="chapters">
           {% for chapter in chapters %}
+          {% assign ch_href = chapter.name | replace: '.md', '.html' %}{% if ch_href == 'index.html' %}{% assign ch_href = './' %}{% endif %}
           <li>
-            <a href="{{ chapter.name | replace: '.md', '.html' }}"{% if chapter.url == page.url %} aria-current="page"{% endif %}>{{ chapter.nav | default: chapter.title }}</a>
+            <a href="{{ ch_href }}"{% if chapter.url == page.url %} aria-current="page"{% endif %}>{{ chapter.nav | default: chapter.title }}</a>
             {% if chapter.url == page.url %}{% include sections.html html=content %}{% endif %}
           </li>
           {% endfor %}
@@ -101,10 +104,10 @@
       </nav>
       <main id="content" class="prose guide">
         {{ content }}
-        <nav class="pager" aria-label="{{ t_chapters }}">
+        <nav class="pager" aria-label="{{ t_pager }}">
           {% assign before = here | minus: 1 %}
           {% assign after = here | plus: 1 %}
-          {% if here > 0 %}<a class="prev" href="{{ chapters[before].name | replace: '.md', '.html' }}"><span>{{ t_before }}</span>{{ chapters[before].title }}</a>{% else %}<span></span>{% endif %}
+          {% if here > 0 %}{% assign prev_href = chapters[before].name | replace: '.md', '.html' %}{% if prev_href == 'index.html' %}{% assign prev_href = './' %}{% endif %}<a class="prev" href="{{ prev_href }}"><span>{{ t_before }}</span>{{ chapters[before].title }}</a>{% else %}<span></span>{% endif %}
           {% if after < chapters.size %}<a class="next" href="{{ chapters[after].name | replace: '.md', '.html' }}"><span>{{ t_next }}</span>{{ chapters[after].title }}</a>{% endif %}
         </nav>
       </main>

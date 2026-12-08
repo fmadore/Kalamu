@@ -14,11 +14,11 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="color-scheme" content="light dark" />
 		<title>
-			Kalamu : lire, transcrire et analyser vos sources avec l’IA, vérifiées ligne par ligne
+			Kalamu : lire, transcrire et analyser vos sources avec l’IA, puis vérifier chaque ligne
 		</title>
 		<meta
 			name="description"
-			content="Une application de bureau gratuite pour la recherche, sous Windows et sur Mac. Lisez des documents numérisés et manuscrits, transcrivez des entretiens, corrigez, traduisez et analysez des textes avec Gemini, OpenAI, Claude ou Mistral, ou hors ligne, et vérifiez chaque résultat face à sa source."
+			content="Application gratuite pour Windows et Mac. Lisez archives et manuscrits, transcrivez des entretiens et analysez des textes avec l’IA ou hors ligne, vérifiés ligne par ligne."
 		/>
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content="Kalamu" />
@@ -33,12 +33,13 @@
 		<link rel="alternate" hreflang="x-default" href="https://kalamu.frederickmadore.com/" />
 		<link rel="canonical" href="https://kalamu.frederickmadore.com/fr/" />
 		<meta property="og:site_name" content="Kalamu" />
+		<meta property="og:locale" content="fr_FR" />
 		<meta property="og:locale:alternate" content="en_GB" />
 		<meta property="og:image:width" content="1600" />
 		<meta property="og:image:height" content="900" />
 		<meta
 			property="og:image:alt"
-			content="Kalamu : une page numérisée à côté du texte qui en a été lu"
+			content="Kalamu : une page numérisée à côté du texte qui en a été extrait"
 		/>
 		<meta name="twitter:card" content="summary_large_image" />
 		<script type="application/ld+json">
@@ -57,10 +58,11 @@
 						"@id": "https://kalamu.frederickmadore.com/#app",
 						"name": "Kalamu",
 						"url": "https://kalamu.frederickmadore.com/fr/",
-						"description": "Une application de bureau gratuite pour la recherche, sous Windows et sur Mac : lire des documents numérisés et manuscrits, transcrire des entretiens, corriger, traduire et analyser des textes avec l’IA ou hors ligne, et vérifier chaque résultat face à sa source.",
+						"description": "Une application de bureau gratuite pour la recherche, sous Windows et sur Mac : lire des documents numérisés et manuscrits, transcrire des entretiens, corriger, traduire et analyser des textes avec l’IA ou hors ligne, et vérifier chaque résultat face à sa source.",
 						"inLanguage": "fr",
 						"applicationCategory": "ProductivityApplication",
-						"operatingSystem": "Windows 11, macOS 14",
+						"operatingSystem": "Windows 11, macOS 14+",
+						"softwareVersion": "1.13.0",
 						"isAccessibleForFree": true,
 						"offers": {
 							"@type": "Offer",
@@ -82,14 +84,13 @@
 							"url": "https://www.frederickmadore.com/",
 							"affiliation": {
 								"@type": "CollegeOrUniversity",
-								"name": "University of Bayreuth"
+								"name": "Université de Bayreuth"
 							}
 						}
 					}
 				]
 			}
 		</script>
-		<meta property="og:locale" content="fr_FR" />
 		<link rel="icon" href="../favicon.ico" sizes="16x16 32x32 48x48 256x256" />
 		<link rel="icon" href="../assets/home/mark.svg" type="image/svg+xml" />
 		<link rel="icon" href="../assets/home/icon-192.png" type="image/png" sizes="192x192" />
@@ -1315,7 +1316,7 @@
 						>
 							<img
 								src="https://get.microsoft.com/images/fr%20dark.svg"
-								alt="Obtenir sur Microsoft"
+								alt="Obtenir sur le Microsoft Store"
 								width="160"
 								height="56"
 							/>
@@ -1326,7 +1327,7 @@
 						</a>
 					</div>
 					<ul class="facts" aria-label="En bref">
-						<li>Gratuit, toutes les fonctionnalités incluses</li>
+						<li>Gratuite, toutes les fonctionnalités incluses</li>
 						<li>Windows 11, x64 et ARM64</li>
 						<li>macOS sur puce Apple</li>
 						<li>Interface en français et en anglais</li>
@@ -1359,8 +1360,8 @@
 					<h2 id="tasks-title">Sept sortes de traitements, pour les sources de vos recherches</h2>
 					<p class="lede">
 						Journaux anciens en colonnes, lettres et registres manuscrits, entretiens d’histoire
-						orale, rapports et articles : Kalamu en fait du texte que vous pouvez chercher, citer et
-						analyser, dans toutes les langues que lit le modèle choisi. L’extraction du texte, la
+						orale, rapports et articles : Kalamu en fait du texte que vous pouvez interroger, citer
+						et analyser, dans toute langue que lit le modèle choisi. L’extraction du texte, la
 						transcription des enregistrements et des vidéos YouTube et l’analyse des textes sont
 						présentées ci-dessous. La correction d’un texte existant, la traduction et la table des
 						matières détaillée le sont sous <a href="#more">Projets</a>.
@@ -1370,11 +1371,11 @@
 							<div class="body">
 								<h3>Extraire le texte</h3>
 								<p>
-									Kalamu lit les PDF et les images, imprimés ou manuscrits : journaux, rapports,
-									lettres, registres et manuscrits. Conservez les retours à la ligne tels quels pour
-									vérifier sur le scan, ou fusionnez-les en texte continu. Un dossier de
-									photographies d’une même lettre ou d’un même dossier est lu comme un seul
-									document.
+									Kalamu lit les PDF, les images et les volumes de bibliothèques numériques
+									récupérés depuis un manifeste IIIF : journaux, rapports, lettres, registres et
+									pièces d’archives. Conservez les retours à la ligne tels quels pour vérifier sur
+									le scan, ou fusionnez-les en texte continu ; tournez ou recadrez des
+									photographies, et lisez un dossier de pages comme un seul document.
 								</p>
 							</div>
 							<div class="sample" aria-hidden="true">
@@ -1440,7 +1441,7 @@
 					<p class="kicker">02 · Vérification</p>
 					<h2 id="check-title">
 						Une IA peut produire un texte fluide et pourtant faux : chaque résultat s’affiche face à
-						sa source.
+						sa source
 					</h2>
 					<p class="lede">
 						L’écran de relecture place chaque page face à son texte, et chaque enregistrement face à
@@ -1535,8 +1536,8 @@
 							<p>
 								Comparez deux modèles ou plus sur les mêmes documents : leurs divergences sont
 								surlignées dans le texte, avec les taux d’erreur calculés par rapport aux pages que
-								vous avez corrigées. La liste <em>Ce qu’il faut vérifier</em> d’un projet rassemble
-								ce qui a échoué, ce qui a été tronqué et ce qui reste à relire.
+								vous avez corrigées. La liste <em>À vérifier</em> d’un projet rassemble ce qui a
+								échoué, ce qui a été tronqué et ce qui reste à relire.
 							</p>
 							<button class="reset" type="button" id="reset" hidden>Revoir l’exemple</button>
 						</div>
@@ -1553,10 +1554,10 @@
 							<span class="mark" aria-hidden="true"></span>
 							<h3>Projets</h3>
 							<p>
-								Organisez vos documents par collections et par étiquettes. Chaque document conserve
-								tous les résultats produits à partir de lui, quel que soit le traitement, et vous
-								marquez celui qui fait référence. Décrivez chaque source comme un service
-								d’archives : dépôt, fonds, cote, référence.
+								Organisez vos documents par collections et par étiquettes, et enregistrez tout un
+								projet dans un seul fichier pour le déplacer ou le partager. Décrivez chaque source
+								comme un service d’archives (dépôt, fonds, cote, référence) ou remplissez les
+								descriptions depuis un export Zotero.
 							</p>
 						</article>
 						<article class="card">
@@ -1565,8 +1566,8 @@
 							<p>
 								Interrogez le texte corrigé de tout un projet (sans tenir compte des accents ni des
 								signes de vocalisation de l’arabe), ou décrivez un sujet dans vos propres mots pour
-								trouver les passages qui en parlent autrement. Une carte montre les documents qui se
-								rapprochent.
+								trouver les passages proches, explorer une carte des documents et rédiger une courte
+								réponse vérifiée mot pour mot.
 							</p>
 						</article>
 						<article class="card">
@@ -1593,16 +1594,17 @@
 							<p>
 								Transformez un numéro de journal ou un dossier d’archives en table des matières (une
 								entrée par article avec pages, auteurs et résumé), ou extrayez un annuaire ou un
-								registre en tableau, une ligne par entrée selon vos propres colonnes.
+								registre en tableau, en suivant au besoin les entrées qui chevauchent deux pages.
 							</p>
 						</article>
 						<article class="card">
 							<span class="mark" aria-hidden="true"></span>
-							<h3>Un dictionnaire des noms</h3>
+							<h3>Dictionnaire des noms et pseudonymes</h3>
 							<p>
-								Rassemblez les personnes, lieux et termes relevés par vos analyses en regroupant
-								leurs graphies sous le libellé de votre choix. Un modèle peut proposer des fusions
-								que vous acceptez, modifiez ou refusez.
+								Rassemblez les personnes, lieux et termes relevés par vos analyses sous votre
+								libellé de référence, avec des fusions proposées par un modèle que vous acceptez,
+								modifiez ou refusez, et exportez une copie pseudonymisée d’une transcription ou d’un
+								texte.
 							</p>
 						</article>
 						<article class="card">
@@ -1627,9 +1629,9 @@
 							<span class="mark" aria-hidden="true"></span>
 							<h3>Exporter avec traçabilité</h3>
 							<p>
-								Exportez en texte, Markdown, Word, JSON, CSV et Excel, sous-titres, PDF
-								interrogeable, ALTO XML et PAGE XML, chaque export accompagné d’un fichier
-								<code>provenance.json</code> prêt à citer dans une section de méthodologie.
+								Exportez en texte, Markdown, Word, JSON, CSV, Excel, sous-titres, PDF interrogeable,
+								ALTO XML, PAGE XML et REFI-QDA (<code>.qdpx</code>), chaque export accompagné d’un
+								fichier <code>provenance.json</code> prêt à citer dans une section de méthodologie.
 							</p>
 						</article>
 					</div>
@@ -1661,8 +1663,8 @@
 							<a class="shot shot-mac" href="../store/screenshots/macos/fr/01-comparison.png">
 								<img
 									src="../store/screenshots/macos/fr/01-comparison.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="La relecture sur Mac : une page de journal scannée à côté de son texte, avec les mots que deux modèles lisent différemment surlignés."
 								/>
@@ -1686,16 +1688,16 @@
 							<a class="shot shot-mac" href="../store/screenshots/macos/fr/03-handwriting.png">
 								<img
 									src="../store/screenshots/macos/fr/03-handwriting.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="Un rapport manuscrit à côté de sa transcription sur Mac, les lignes gardées comme sur la page."
 								/>
 							</a>
 							<h3>Lire l’écriture manuscrite ligne par ligne</h3>
 							<p>
-								Lettres et registres, gardés comme sur la page pour comparer facilement chaque ligne
-								à l’original.
+								Lettres et registres, avec les retours à la ligne conservés pour comparer facilement
+								chaque ligne à l’original.
 							</p>
 						</li>
 						<li>
@@ -1711,8 +1713,8 @@
 							<a class="shot shot-mac" href="../store/screenshots/macos/fr/06-transcript.png">
 								<img
 									src="../store/screenshots/macos/fr/06-transcript.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="La transcription d’un entretien sur Mac, avec le lecteur, les locuteurs et l’horodatage."
 								/>
@@ -1736,8 +1738,8 @@
 							<a class="shot shot-mac" href="../store/screenshots/macos/fr/09-contents.png">
 								<img
 									src="../store/screenshots/macos/fr/09-contents.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="La table des matières détaillée d’un numéro de journal sur Mac."
 								/>
@@ -1761,16 +1763,16 @@
 							<a class="shot shot-mac" href="../store/screenshots/macos/fr/02-project.png">
 								<img
 									src="../store/screenshots/macos/fr/02-project.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="Les documents d’un projet sur Mac, avec collections et étiquettes."
 								/>
 							</a>
 							<h3>Rassembler les documents d’un projet</h3>
 							<p>
-								Des collections et des étiquettes, chaque document avec tous les résultats tirés de
-								lui, quel que soit le traitement.
+								Des collections et des étiquettes, chaque document avec tous les résultats qui en
+								ont été tirés, quel que soit le traitement.
 							</p>
 						</li>
 						<li>
@@ -1786,8 +1788,8 @@
 							<a class="shot shot-mac" href="../store/screenshots/macos/fr/08-new-job.png">
 								<img
 									src="../store/screenshots/macos/fr/08-new-job.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="Nouveau traitement sur Mac, avec les fichiers, une tâche, des modèles et le coût estimé."
 								/>
@@ -1800,9 +1802,10 @@
 						</li>
 					</ol>
 					<p class="small">
-						Les captures Windows montrent la version 1.10.0, celles du Mac une version antérieure.
-						Les sources sont des journaux et des documents du domaine public et un entretien
-						synthétisé ; aucune capture ne montre une vraie clé d’API.
+						Les captures Windows montrent la version 1.10.0 (Nouveau traitement montre la 1.12.0),
+						celles du Mac la version 1.13.0. Les sources sont des journaux et des documents du
+						domaine public et un entretien synthétisé ; aucune capture ne montre une vraie clé
+						d’API.
 					</p>
 				</div>
 			</section>
@@ -1813,7 +1816,8 @@
 					<h2 id="offline-title">Votre fournisseur, votre clé, ou aucun envoi</h2>
 					<p class="lede">
 						Kalamu ne vend aucun abonnement, crédit ou accès API. Utilisez votre propre compte chez
-						un fournisseur en ligne (qui vous facture directement), ou téléchargez un modèle une
+						un fournisseur en ligne (qui vous facture directement), branchez un serveur à vous
+						(Ollama ou le service de type OpenAI d’une université), ou téléchargez un modèle une
 						seule fois pour travailler gratuitement hors ligne sur votre ordinateur.
 					</p>
 					<div class="ways">
@@ -1843,8 +1847,16 @@
 								<li>
 									<strong>Mistral</strong
 									><span
-										>Mistral OCR, qui place chaque mot sur la page, transcription, analyses avec ses
-										propres modèles et ceux de Z.ai et DeepSeek qu’il fait tourner</span
+										>Mistral OCR, qui place chaque mot sur la page, transcription, et tâches sur
+										textes, PDF et images avec ses propres modèles et ceux de Z.ai et DeepSeek qu’il
+										héberge</span
+									>
+								</li>
+								<li>
+									<strong>Autres serveurs</strong
+									><span
+										>Ollama ou le serveur de type OpenAI d’une université, chaque modèle essayé
+										avant d’être proposé</span
 									>
 								</li>
 							</ul>
@@ -1869,8 +1881,15 @@
 								<li>
 									<strong>Gemma 4 E4B, E2B</strong
 									><span
-										>Analyses, tables des matières et corrections ; plus limités que les modèles en
-										ligne, vérifiez leurs réponses</span
+										>Analyses, tables des matières, corrections et traductions ; plus limités que
+										les modèles en ligne, vérifiez leurs réponses</span
+									>
+								</li>
+								<li>
+									<strong>EmbeddingGemma 2</strong
+									><span
+										>Recherche par le sens et carte des documents, sans rien envoyer hors de votre
+										ordinateur</span
 									>
 								</li>
 							</ul>
@@ -1899,10 +1918,10 @@
 							</p>
 						</div>
 						<div class="saving">
-							<span class="figure">0,00 $</span>
+							<span class="figure">0,00&nbsp;$US</span>
 							<p>
 								Le coût d’un traitement hors ligne. Avec un modèle en ligne, Kalamu estime le coût
-								de chaque modèle avant tout envoi.
+								avant tout envoi et permet de fixer un plafond par traitement et par mois.
 							</p>
 						</div>
 					</div>
@@ -1932,11 +1951,16 @@
 							les modèles locaux n’ont besoin d’une connexion que pour le téléchargement initial.
 						</li>
 						<li>
+							<strong>Verrouillez un projet sensible sur cet ordinateur.</strong> Marquez un projet
+							<em>Garder sur cet ordinateur</em> et Kalamu refuse tout envoi en ligne ou sur le
+							réseau pour ses documents.
+						</li>
+						<li>
 							<strong
-								>Avant votre premier traitement chez un fournisseur en ligne, Kalamu indique ce qui
-								sera envoyé et vous demande confirmation.</strong
+								>Kalamu demande confirmation avant d’envoyer à un fournisseur en ligne.</strong
 							>
-							Les fichiers vont ensuite directement à ce fournisseur, sous votre propre clé et selon
+							Avant votre premier traitement chez un fournisseur, il indique ce qui sera envoyé ;
+							les fichiers vont ensuite directement à ce fournisseur, sous votre propre clé et selon
 							ses conditions.
 						</li>
 						<li>
@@ -2000,6 +2024,15 @@
 							>
 						</li>
 						<li>
+							<a href="../guide/fr/other-servers.html"
+								><strong>Autres serveurs</strong
+								><span
+									>Ollama ou le serveur de type OpenAI d’une université, chaque modèle essayé
+									d’abord.</span
+								></a
+							>
+						</li>
+						<li>
 							<a href="../guide/fr/costs.html"
 								><strong>Coûts et confidentialité</strong
 								><span
@@ -2038,10 +2071,10 @@
 									terminal avec <code>winget install 9MXT5555BZ1H -s msstore</code>.
 								</li>
 								<li>
-									Là où le Store est inaccessible, un programme d’installation depuis GitHub : il
-									n’est pas encore signé, vérifiez-le donc d’abord avec le fichier
+									Là où le Store est inaccessible, téléchargez un programme d’installation sur
+									GitHub. Il n’est pas encore signé, vérifiez-le donc d’abord avec le fichier
 									<code>SHA256SUMS</code> de la version. SmartScreen avertit ensuite au premier
-									lancement ; choisissez <strong>Informations complémentaires</strong>, puis
+									lancement ; choisissez <strong>Informations complémentaires</strong>, puis
 									<strong>Exécuter quand même</strong>.
 								</li>
 							</ul>
@@ -2180,7 +2213,7 @@
 				const link = document.createElement('a');
 				link.className = 'anchor';
 				link.href = '#' + id;
-				link.setAttribute('aria-label', 'Lien vers cette section : ' + heading.textContent.trim());
+				link.setAttribute('aria-label', 'Lien vers cette section : ' + heading.textContent.trim());
 				link.textContent = '#';
 				heading.append(' ', link);
 			}

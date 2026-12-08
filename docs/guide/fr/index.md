@@ -31,8 +31,8 @@ vérifiés. Chaque chapitre se lit seul. Si vous débutez, lisez celui-ci, puis
     sont plus lents et moins bons que les modèles en ligne. Voir
     [Travailler hors ligne](offline.md).
 
-Si votre université fait tourner des modèles pour ses membres, ou si un ordinateur de votre
-bureau fait tourner Ollama, Kalamu peut aussi s’en servir : voir
+Si votre université héberge des modèles pour ses membres, ou si un ordinateur de votre
+bureau fait tourner Ollama, Kalamu peut aussi s’en servir : voir
 [Autres serveurs](other-servers.md).
 
 L’application fonctionne sans Python, ligne de commande ni compte Kalamu.
@@ -55,24 +55,24 @@ complémentaires**, puis **Exécuter quand même**.
 **macOS.** Téléchargez `Kalamu_<version>_aarch64.dmg` sur la
 [page des versions](https://github.com/fmadore/Kalamu/releases), ouvrez-le et faites glisser
 Kalamu dans le dossier Applications. L’application est signée et vérifiée par Apple : macOS
-l’ouvre après sa question habituelle sur les applications téléchargées sur Internet.
+l’ouvre après sa question habituelle sur les applications téléchargées sur internet.
 
 ## Le premier lancement
 
 À sa première ouverture, sans clé enregistrée ni rien d’installé sur l’ordinateur, Kalamu
 s’ouvre sur **Paramètres**, avec **Bienvenue dans Kalamu**. Deux façons de commencer vous sont
-proposées, et vous pourrez ajouter l’autre plus tard :
+proposées, et vous pourrez ajouter l’autre plus tard :
 
-- **Utiliser un modèle sur cet ordinateur** : gratuit, sans compte, et rien ne quitte votre
-  ordinateur. Le modèle est téléchargé une fois ; il est plus lent qu’un modèle en ligne. Voir
+- **Utiliser un modèle sur cet ordinateur** : gratuit, sans compte, et rien ne quitte votre
+  ordinateur. Le modèle est téléchargé une fois ; il est plus lent qu’un modèle en ligne. Voir
   [Travailler hors ligne](offline.md).
-- **Ajouter la clé d’un service en ligne** : plus rapide et souvent plus juste. Vous ouvrez un
+- **Ajouter la clé d’un service en ligne** : plus rapide et souvent plus juste. Vous ouvrez un
   compte chez le fournisseur, qui facture ce que vous utilisez, et vos fichiers lui sont
   envoyés. Voir ci-dessous.
 
 Dès que l’un ou l’autre est en place, Kalamu ne s’ouvre plus sur Paramètres. **Lire le guide**,
-dans l’accueil, le Glossaire et Paramètres › À propos, ouvre ce guide dans la langue de
-l’interface.
+dans l’écran d’accueil, le **Glossaire** et **Paramètres › À propos**, ouvre ce guide dans la
+langue de l’interface.
 
 ## Ajouter une clé d’API
 
@@ -88,9 +88,9 @@ macOS, jamais dans un fichier de Kalamu, et elle n’est envoyée qu’à son fo
 vont directement de votre ordinateur à ce fournisseur. Ils ne passent jamais par un serveur de
 Kalamu, car il n’y en a pas.
 
-**Retirer**, à côté d’une clé enregistrée, demande d’abord : la clé est supprimée du Gestionnaire
-d’identification de Windows ou du Trousseau de macOS, et pour utiliser de nouveau ce fournisseur,
-il faudra coller une clé. **Annuler** la garde.
+**Retirer**, à côté d’une clé enregistrée, demande d’abord confirmation : la clé est supprimée du
+Gestionnaire d’identification de Windows ou du Trousseau de macOS, et pour utiliser de nouveau ce
+fournisseur, il faudra coller une clé. **Annuler** la garde.
 
 > **Quel fournisseur choisir ?** Tous lisent bien l’imprimé et l’écriture manuscrite. Si vous
 > n’avez pas de préférence, commencez par celui avec lequel votre établissement a déjà un accord,
@@ -109,7 +109,7 @@ Tout se trouve dans la barre latérale, à gauche :
 | **Chaînes de traitement** | Plusieurs étapes à la suite : lire le texte, le vérifier, puis l’analyser. |
 | **Traitements** | Tous les traitements que vous avez lancés, pour les retrouver, les trier, les renommer ou les supprimer. |
 | **Prompts** | Les consignes données aux modèles : celles que fournit Kalamu et les vôtres. |
-| **Paramètres** | Les clés d’API, les modèles hors ligne, les autres serveurs, la langue, l’apparence et la taille du texte. |
+| **Paramètres** | Les clés d’API, les modèles hors ligne, les autres serveurs, les dépenses, le stockage, la langue, l’apparence et la taille du texte. |
 | **Glossaire** | Des explications simples des mots qu’emploient ces outils, de l’OCR à l’hallucination. |
 
 En dessous, la barre latérale liste vos traitements : en cours, inachevés, à vérifier et

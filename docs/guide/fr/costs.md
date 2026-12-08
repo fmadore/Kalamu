@@ -22,90 +22,92 @@ durée. Quand Kalamu ne peut pas lire la durée d’un enregistrement, l’estim
 inconnue », et le coût s’affiche dans **Traitements** au fil du traitement. Une fois le traitement
 fini, vous voyez ce qui a été réellement consommé. La facture du fournisseur fait foi : les prix
 changent, et la liste de prix de Kalamu porte sa date. Au démarrage, Kalamu va chercher une liste
-plus récente sur son dépôt (**Vérifier au démarrage** dans **Paramètres**, sous **Modèles**) et la
-vérifie avant de s’en servir : si elle contient des erreurs, elle n’est pas utilisée, **Paramètres**
-l’indique sous la date de la liste, et Kalamu garde celle qu’il a.
+plus récente sur son dépôt (**Vérifier au démarrage** dans **Paramètres › Général**, sous
+**Modèles**) et la vérifie avant de s’en servir : si elle contient des erreurs, elle n’est pas
+utilisée, **Paramètres** l’indique sous la date de la liste, et Kalamu garde celle qu’il a.
 
-Une photographie ou un scan donné en image coûte plus cher sur certains modèles qu’une page de
-PDF : GPT-6 Astra lit les images à leur pleine taille, comme OpenAI le conseille pour lire du
-texte, ce qui coûte environ quatre fois ce que les autres modèles d’OpenAI facturent pour la même
+Une photographie ou un scan donné en image coûte plus cher sur certains anciens modèles qu’une
+page de PDF : l’ancien GPT-6 Astra (remplacé par GPT-6.2 Astra) lit les images à leur pleine
+taille, ce qui coûte environ quatre fois ce que les autres modèles d’OpenAI facturent pour la même
 image.
 
-Un [serveur à vous](other-servers.md) ne coûte rien, sauf si la personne qui le gère facture :
-ses traitements se lisent « sans prix », à moins que vous n’ayez donné un prix à ses modèles dans
-les Paramètres.
+Un [serveur à vous](other-servers.md) ne coûte rien, sauf si la personne qui le gère facture :
+le coût de ses traitements affiche « sans prix », à moins que vous n’ayez donné un prix à ses
+modèles dans les Paramètres.
 
 Un conseil simple : essayez d’abord le plus petit modèle sur quelques pages représentatives.
 Pour beaucoup de collections d’imprimés nets, il n’en faut pas plus.
 
 Avec Claude, deux choses peuvent faire qu’une page ne coûte pas le prix de son modèle. Quand
 Claude Fable, Opus ou Sonnet refuse une page, Anthropic la fait relire par un autre modèle
-Claude dans la même requête : le résultat nomme le modèle qui a répondu, et la part de chaque
+Claude dans la même requête : le résultat nomme le modèle qui a répondu, et la part de chaque
 modèle est comptée à son propre prix (un refus avant toute réponse est gratuit dans la plupart
-des cas ; Haiku n’a pas cette seconde lecture). Et Claude Haiku 5.5 coûte cinq fois plus cher
-pour une requête de plus de 100 000 jetons, comme l’analyse d’un long texte : l’estimation et
+des cas ; Haiku n’a pas cette seconde lecture). Et Claude Haiku 5.5 coûte cinq fois plus cher
+pour une requête de plus de 100 000 jetons, comme l’analyse d’un long texte : l’estimation et
 le coût en tiennent compte.
 
 ## Tenir un budget {#tenir-un-budget}
 
 - **Un plafond par traitement.** **Arrêter à ($US)**, au-dessus de **Lancer** dans Nouveau
-  traitement, est ce que le traitement peut coûter au plus, toutes reprises comprises. D’ici là,
+  traitement, fixe le coût maximal du traitement, toutes reprises comprises. D’ici là,
   et tant que le traitement n’est pas terminé, sa page l’indique sous **Dépensé**, par exemple
-  « Se met en pause à 2,00 $US, son plafond ». Dès que son coût l’atteint, Kalamu n’envoie plus rien et met le traitement en
-  pause : ce qui était déjà envoyé est enregistré et payé, si bien qu’un traitement qui envoie
-  plusieurs pages à la fois peut dépasser son plafond de ces pages, et qu’un lot déjà envoyé en
-  mode moins cher est payé à son retour. La page du traitement indique « Mis en pause par Kalamu » avec ce qu’il a coûté ;
-  pour continuer, saisissez un montant plus élevé sous **Nouveau plafond ($US)** et cliquez sur
-  **Reprendre avec ce plafond**, ou cliquez sur **Reprendre sans plafond**. Le plafond tient même
-  si Kalamu est relancé.
-- **Un plafond par défaut.** Dans **Paramètres**, onglet **Dépenses**, **Arrêter un traitement à
-  ($US)** remplit ce champ dans Nouveau traitement, et sert de plafond à tout traitement lancé
-  sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon, une lecture
+  « Se met en pause à 2,00 $US, son plafond ». Dès que son coût l’atteint, Kalamu n’envoie plus
+  rien et met le traitement en pause : ce qui était déjà envoyé est enregistré et payé, si bien
+  qu’un traitement qui envoie plusieurs pages à la fois peut dépasser son plafond de ces pages, et
+  qu’un lot déjà envoyé en mode moins cher est payé à son retour. La page du traitement indique
+  *Mis en pause par Kalamu* avec ce qu’il a coûté ; pour continuer, saisissez un montant plus élevé
+  sous **Nouveau plafond ($US)** et cliquez sur **Reprendre avec ce plafond**, ou cliquez sur
+  **Reprendre sans plafond**. Le plafond tient même si Kalamu est relancé.
+- **Un plafond par défaut.** Dans **Paramètres › Dépenses**, **Arrêter un traitement à ($US)**
+  remplit ce champ dans Nouveau traitement, et sert de plafond à tout traitement lancé sans
+  plafond propre : les étapes d’une chaîne de traitement, la suite d’un échantillon, une lecture
   suivie d’une analyse.
-- **Un plafond pour le mois.** Dans **Paramètres** › **Dépenses**, **Arrêter tout travail dans un
-  mois à ($US)** est le plus que tout votre travail peut coûter dans un mois du calendrier, tel que
-  le compte votre ordinateur : tous les traitements, et ce qu’a coûté la recherche par le sens,
-  comme les additionne **Ce qui a été dépensé**. Quand les dépenses du mois l’atteignent, chaque
-  traitement se met en pause avant son prochain appel payant ; ce qui était déjà envoyé est
+- **Un plafond pour le mois.** Dans **Paramètres › Dépenses**, **Arrêter tout travail dans un
+  mois à ($US)** fixe le coût maximal de l’ensemble de votre travail sur un mois du calendrier,
+  tel que le compte votre ordinateur : tous les traitements, et ce qu’a coûté la recherche par le
+  sens, comme les additionne **Ce qui a été dépensé**. Quand les dépenses du mois l’atteignent,
+  chaque traitement se met en pause avant son prochain appel payant ; ce qui était déjà envoyé est
   enregistré et payé. La page du traitement indique *Mis en pause par Kalamu* avec ce qu’a coûté
-  le mois ; tapez un montant plus élevé sous **Nouveau plafond mensuel ($US)** et appuyez sur
-  **Reprendre avec ce plafond mensuel**, ou appuyez sur **Reprendre sans plafond mensuel** : l’un
+  le mois ; tapez un montant plus élevé sous **Nouveau plafond mensuel ($US)** et appuyez sur
+  **Reprendre avec ce plafond mensuel**, ou appuyez sur **Reprendre sans plafond mensuel** : l’un
   et l’autre changent le réglage pour tous les traitements. Un traitement ainsi mis en pause peut
   aussi reprendre le mois suivant. La préparation du texte d’un projet pour la recherche par le
-  sens s’arrête entre deux lots quand le mois l’atteint, en gardant ce qu’elle a préparé :
+  sens s’arrête entre deux lots quand le mois l’atteint, en gardant ce qu’elle a préparé :
   relevez le plafond, puis appuyez sur **Mettre à jour** pour reprendre là où elle s’est arrêtée.
-  Les questions posées à la recherche par le sens, et les passages ou régions relus depuis une
-  relecture, comptent dans le mois sans être arrêtés par lui.
+  L’écriture d’une réponse à partir des passages d’une recherche par le sens s’arrête elle aussi
+  une fois le plafond mensuel atteint. Les questions posées à la recherche par le sens, et les
+  passages ou zones relus depuis une relecture, sont comptés dans le total du mois, mais ne sont
+  pas bloqués par ce plafond.
 - **Un traitement qui coûte bien plus que son estimation se met en pause.** Quand un traitement a
   coûté la moitié de plus que son estimation, et au moins dix cents de plus, Kalamu le met en
-  pause et le dit : regardez ce qu’ont coûté les pages terminées avant de continuer.
+  pause et le dit : regardez ce qu’ont coûté les pages terminées avant de continuer.
   **Reprendre** le laisse continuer, et il n’est plus mis en pause pour cette raison. Désactivez
-  ce contrôle dans **Paramètres** › **Dépenses** avec **Mettre en pause un traitement dont le coût
+  ce contrôle dans **Paramètres › Dépenses** avec **Mettre en pause un traitement dont le coût
   dépasse nettement l’estimation**.
 
 ## Ce que vous avez dépensé, mois par mois {#ce-que-vous-avez-depense}
 
-**Paramètres** › **Dépenses** › **Ce qui a été dépensé** additionne ce que votre travail a
-coûté, mois par mois, pour une année ou pour **Toutes les années** ; chaque mois s’ouvre sur ce
+**Paramètres › Dépenses › Ce qui a été dépensé** additionne ce que votre travail a
+coûté, mois par mois, pour une année ou pour **Toutes les années** ; chaque mois s’ouvre sur ce
 qu’ont coûté chaque fournisseur et chaque projet. Kalamu inscrit une ligne pour chaque appel payé
-dès sa réponse, avec sa date, le fournisseur, le modèle, le traitement, le projet, les tokens
-comptés et le prix appliqué alors : supprimer un traitement ou un projet laisse ce qu’il a coûté
+dès sa réponse, avec sa date, le fournisseur, le modèle, le traitement, le projet, les jetons
+comptés et le prix appliqué alors : supprimer un traitement ou un projet laisse ce qu’il a coûté
 dans son mois, et une liste de prix plus récente ne change rien à ce qui a été dépensé. Un moteur
 sur cet ordinateur, ou un serveur à vous sans prix, est compté à part sous **Sans prix**, jamais
-comme s’il ne coûtait rien. Une page reprise de ce que Kalamu a déjà lu ne coûte rien et n’est pas
-comptée.
+additionné comme s’il ne coûtait rien. Une page reprise de ce que Kalamu a déjà lu ne coûte rien
+et n’est pas comptée.
 
-![Paramètres › Dépenses : deux mois, l’un ouvert sur ce qu’ont coûté chaque fournisseur et chaque projet, les moteurs sur cet ordinateur comptés à part, sans prix](../images/fr/spending.png)
+![Paramètres › Dépenses : deux mois, l’un ouvert sur ce qu’ont coûté chaque fournisseur et chaque projet, les moteurs sur cet ordinateur comptés à part, sans prix](../images/fr/spending.png)
 
 **Exporter en tableur…** écrit chaque appel payé de l’année affichée en classeur Excel,
 accompagné d’un fichier CSV, pour vos comptes ou le rapport d’un financement. Les montants sont
-ceux de Kalamu, calculés d’après les prix qu’il connaît, en dollars américains : la facture du
+ceux de Kalamu, calculés d’après les prix qu’il connaît, en dollars américains : la facture du
 fournisseur fait foi.
 
-Ce que vous avez dépensé avant cette version a été compté lors de la mise à jour de Kalamu,
-d’après les traitements et projets qu’il conservait ce jour-là ; les traitements supprimés
+Ce que vous avez dépensé avant Kalamu 1.12.0 a été compté lors de la mise à jour de Kalamu,
+d’après les traitements et projets qu’il conservait ce jour-là ; les traitements supprimés
 auparavant ne sont pas comptés, et l’onglet Dépenses le dit. Ce relevé reste sur votre
-ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dans un fichier.
+ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dans un fichier.
 
 ## Trois façons de payer moins {#trois-facons-de-payer-moins}
 
@@ -117,10 +119,12 @@ ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dan
   **Moins cher** dans Nouveau traitement : le traitement part au service de traitement par lots
   du fournisseur, à moitié prix, et la réponse arrive dans la journée, souvent plus tôt. Vous
   pouvez fermer l’application entre-temps : les résultats sont récupérés à sa prochaine
-  ouverture. Deux sortes de travail partent quand même tout de suite, au prix habituel, parce
-  que Kalamu vérifie chaque réponse dans le texte dès qu’elle arrive : une analyse qui cite le
-  texte (comme le tri selon une question de recherche, ou l’analyse d’un entretien) et une
-  transcription traduite ligne par ligne avec ses horodatages. L’estimation les compte au prix
+  ouverture. Trois sortes de travail partent quand même tout de suite, au prix habituel, plutôt
+  qu’en lot : une analyse qui cite le texte (comme le tri selon une question de recherche, ou
+  l’analyse d’un entretien) et une transcription traduite ligne par ligne avec ses horodatages,
+  parce que Kalamu vérifie chaque réponse dans le texte dès qu’elle arrive ; et un registre lu
+  avec **Lire chaque page avec la page précédente**, parce que chaque page attend la réponse de
+  celle d’avant. L’estimation les compte au prix
   habituel, et sous **Rapidité et prix** Nouveau traitement dit pour quels modèles c’est le
   cas ; quand rien dans le traitement ne peut partir par lots, **Moins cher** n’est pas
   proposé. Les enregistrements transcrits avec Voxtral, de Mistral, partent eux aussi par
@@ -143,8 +147,8 @@ ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dan
 - **Vos résultats** sont gardés sur votre ordinateur, dans le dossier de données de Kalamu,
   jusqu’à ce que vous les supprimiez.
 - **Hors ligne**, rien ne quitte l’ordinateur.
-- **Un serveur à vous** reçoit vos fichiers à l’adresse que vous avez donnée : à `localhost`,
-  ils restent sur votre ordinateur ; sur le réseau, ils vont à une machine que quelqu’un fait
+- **Un serveur à vous** reçoit vos fichiers à l’adresse que vous avez donnée : à `localhost`,
+  ils restent sur votre ordinateur ; sur le réseau, ils vont à une machine que quelqu’un fait
   tourner, selon les règles de cette personne ou de cet établissement, et Kalamu vous le demande
   d’abord. Voir [Autres serveurs](other-servers.md#ce-qui-est-envoye-et-ou).
 

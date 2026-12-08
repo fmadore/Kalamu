@@ -30,13 +30,13 @@ skips silence and music. In the review, the player follows the text: choose a li
 Speakers can be given their real names once, for the whole recording.
 
 With Whisper, OpenAI's GPT Transcribe or Mistral's Voxtral, New job offers **Names and words to
-spell**: people, places and terms as you write them, one a line, or **Add the names in this
-project’s dictionary**. Whisper reads them on your computer; GPT Transcribe receives them with
+spell**: people, places and terms as you write them, one per line, or **Add the names in this
+project's dictionary**. Whisper reads them on your computer; GPT Transcribe receives them with
 each part of the recording, on OpenAI's servers, as words to listen for, and Voxtral on
 Mistral's (the first 6,000 characters or so). They are hints: the model writes a name only
-when it hears it. GPT Transcribe is sent no prompt (a plain transcript needs none); both are
-billed by the minute of recording. Left to detect the language, Voxtral now says which one it
-heard.
+when it hears it. Neither GPT Transcribe nor Voxtral takes a prompt (a plain transcript needs
+none), and both are billed by the minute of recording. Left to detect the language, Voxtral says
+which one it heard.
 
 **Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.
 Nothing is downloaded to your computer. In the review, the video plays from YouTube beside its
@@ -83,7 +83,7 @@ An interview is analysed from its transcript. In the transcript's review, choose
 text in a new job**, then **Analyse this interview**. One box asks **What is your research
 about?**: a sentence or two helps the model pick out what matters to your work, and it may be
 left empty. Tick **Keep this for my next interviews** to find it there next time. The model and
-the estimated cost are said in one line; press **Analyse**. Closed without analysing (with
+estimated cost are shown on one line; press **Analyse**. Closed without analysing (with
 **Cancel** or <kbd>Esc</kbd>), the dialog keeps what you typed until you open it again, as long
 as Kalamu stays open.
 
@@ -126,15 +126,15 @@ per entry*.
   leaves incomplete stays in its column exactly as written; the full value goes beside it as
   *Inferred*, with the words it comes from, and only when those words are found in the page
   before's entry or in another entry of the same page. An inference whose words cannot be found
-  is left out, and the review says how many were.
+  is left out, and the review says how many were left out.
 - **What it sends.** Each page goes to your model as usual, with that one entry as text: the
   model's own reading of the page before, never your corrections. Nothing of another document is
   sent: each file starts afresh.
 - **What it costs.** About 360 more tokens a page, sent and written; New job shows what that
   adds to the job's price before you start. The pages of one document are read one after
   another, so a long register takes longer, though several documents are still read side by
-  side. In **Cheaper** mode such pages are sent at once, at the usual price, since each page
-  needs the answer to the one before it.
+  side. In **Cheaper** mode, these pages are still sent immediately, one by one, at the usual
+  price rather than as a batch, since each page needs the answer to the one before it.
 - **What is read again.** A page already read with the same entry before it comes from the
   cache and costs nothing. If a page is read again (it failed the first time, say), the page
   after it is read again only when that page's last entry now reads differently; at worst, every
@@ -144,7 +144,7 @@ per entry*.
   page 3*; **Not a continuation** takes the mark away, **Mark as continuing the page before**
   puts it back. Under a cell, *Inferred* shows the full value and its words; the cross beside it
   removes it. Your changes are kept apart from the model's answer, like every correction.
-- **In the table**, each text column gets a `(inferred)` column beside the others, then
+- **In the table**, each text column gets an `(inferred)` column beside the others, then
   `inferred_from` (the column, the page and the words) and `continues` (the page whose last
   entry the row continues). A register read without the choice is exported as before.
 
@@ -162,7 +162,7 @@ an item of its own, whose pages are extracted, analysed or exported apart from t
 
 For text that a machine already read badly: the text layer of a PDF, or a text file from a
 digital library. A model corrects it page by page, keeping the spelling and wording of the
-time, and every change is shown against the original so you can accept it with open eyes.
+time, and every change is shown against the original so you can inspect every change before accepting it.
 Choose **Printed document or newspaper** for printed text, **Handwritten document or
 manuscript** for a transcription of handwriting.
 

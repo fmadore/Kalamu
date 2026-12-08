@@ -27,8 +27,8 @@ proxy qui demande un nom et un mot de passe ne peut pas encore être utilisé.
 
 Ouvrez le traitement : chaque page en échec explique la raison en langage clair. Les causes
 habituelles sont une connexion perdue, un fournisseur surchargé (Kalamu attend et réessaie tout
-seul), ou une page que le fournisseur refuse. Relancez le traitement : seul ce qui a échoué est
-renvoyé.
+seul), ou une page que le fournisseur refuse. Cliquez sur **Relancer les pages en échec** sur la
+page du traitement : seul ce qui a échoué est renvoyé.
 
 Une analyse qui renvoie une réponse vide pour un long texte n’est pas conservée : Kalamu
 réessaie avec davantage de réflexion à chaque fois quand le modèle le permet (*Moyenne*, puis
@@ -49,7 +49,7 @@ mesure que les réponses reviennent. Un tel refus ne compte pas parmi les essais
 une série de refus ne fait plus échouer des pages qu’une minute d’attente aurait lues.
 
 Si vous connaissez la limite de votre compte, indiquez-la dans **Paramètres › Clés d’API** :
-sous le fournisseur, ouvrez *Plus de choix* et remplissez *Requêtes par minute, au plus*. Elle
+sous le fournisseur, ouvrez **Plus de choix** et remplissez **Requêtes par minute, au plus**. Elle
 s’applique tout de suite, aux traitements en cours aussi, et la laisser vide la retire. Cela ne
 coûte rien et n’envoie rien.
 
@@ -60,14 +60,14 @@ tombé, l’ordinateur s’est mis en veille), Kalamu met le traitement en pause
 *Mis en pause par Kalamu*. Rien n’est perdu : les pages en cours de lecture retournent dans la
 file, et rien n’est payé deux fois. Le traitement reprend de lui-même dès que le fournisseur
 répond de nouveau ; pour le savoir, Kalamu lui demande la liste de ses modèles, au bout de
-15 secondes puis moins souvent, ce qui est gratuit et n’emporte aucun de vos fichiers. Cliquez
+15 secondes puis moins souvent, ce qui est gratuit et n’envoie aucun de vos fichiers. Cliquez
 sur **Reprendre** pour essayer tout de suite, ou sur **Mettre en pause** pour le laisser en pause jusqu’à
 ce que vous le repreniez.
 
 Pendant qu’un traitement tourne, Kalamu empêche l’ordinateur de se mettre en veille (l’écran
-peut tout de même s’éteindre). Un traitement qui attend un lot dans le mode économique ne le
-garde pas éveillé : le fournisseur fait le travail, et Kalamu recueille les réponses quand
-l’ordinateur est de retour.
+peut tout de même s’éteindre). Un traitement qui attend un lot en mode moins cher ne le garde pas
+éveillé : le fournisseur fait le travail, et Kalamu recueille les réponses quand l’ordinateur sort
+de veille.
 
 ## Le texte est coupé, ou des lignes manquent
 
@@ -82,7 +82,7 @@ l’ordinateur est de retour.
 ## Un serveur à vous ne répond pas
 
 Quand l’ajout d’Ollama ou du serveur d’une université échoue, ou qu’un de ses modèles ne marche
-plus, Kalamu dit pourquoi en une phrase ; [Autres serveurs](other-servers.md#quand-cela-ne-marche-pas)
+plus, Kalamu dit pourquoi en une phrase ; [Autres serveurs](other-servers.md#quand-cela-ne-marche-pas)
 liste chacune avec ce qu’il faut vérifier.
 
 ## Un modèle hors ligne est très lent
@@ -93,144 +93,143 @@ un modèle en ligne. Voir [Travailler hors ligne](offline.md#a-quelle-vitesse).
 
 ## Un modèle hors ligne a manqué de mémoire
 
-Une page en échec parce que l’ordinateur a manqué de mémoire, ou de mémoire graphique, a
-demandé plus de mémoire qu’il n’en restait à ce moment, ce qui peut arriver sur un Mac de 8 Go
-avec d’autres applications ouvertes. Fermez d’autres applications, puis cliquez sur **Relancer
-les pages en échec** : les pages déjà lues sont gardées. Si cela se reproduit, choisissez un
-modèle plus petit.
+Si une page échoue faute de mémoire (ou de mémoire graphique), c’est qu’elle en demandait plus
+qu’il n’en restait de libre à ce moment, ce qui peut arriver sur un Mac de 8 Go avec d’autres
+applications ouvertes. Fermez d’autres applications, puis cliquez sur **Relancer les pages en
+échec** : les pages déjà lues sont gardées. Si cela se reproduit, choisissez un modèle plus petit.
 
 ## Le coût est plus élevé que prévu
 
 Regardez ce que le traitement a réellement consommé, et le prix du modèle dans la liste.
 L’estimation compte ce que le modèle écrit et la réflexion qui lui est facturée avant d’écrire,
 au niveau choisi sous *Réflexion* (certains modèles, comme Gemini 4, réfléchissent bien plus
-que d’autres), et compte comme des pages pleines de petits caractères celles lues avec la
-consigne *Journal ou magazine* et celles d’un PDF dont la couche de texte est en petits
-caractères. Une zone relue est comptée pour la partie de la page envoyée. Les longues pages
-manuscrites, un journal numérisé en images et lu avec une autre consigne, et les analyses aux
-longues réponses peuvent encore coûter plus que les moyennes de l’estimation. Pour le lot suivant : un modèle plus petit, ou le
-[mode moins cher](costs.md#trois-facons-de-payer-moins).
+que d’autres), et compte comme des pages pleines de petits caractères celles lues avec le prompt
+*Journal ou magazine* et celles d’un PDF dont la couche de texte est en petits caractères. Une
+zone relue est comptée pour la partie de la page envoyée. Les longues pages manuscrites, un
+journal numérisé en images et lu avec un autre prompt, et les analyses aux longues réponses
+peuvent encore coûter plus que les moyennes de l’estimation. Pour le lot suivant : un modèle plus
+petit, ou le [mode moins cher](costs.md#trois-facons-de-payer-moins).
 
 ## Où sont mes résultats ?
 
 Sur votre ordinateur, dans le dossier de données de Kalamu, jusqu’à ce que vous supprimiez le
-traitement. Supprimer un traitement supprime ses corrections et sa place dans vos projets ; les
-réponses des modèles restent dans la réserve de Kalamu, pour que les mêmes pages ne soient
-jamais payées deux fois, jusqu’à ce que **Supprimer les résultats inutilisés** (Paramètres ›
-Général) les retire. Vos fichiers d’origine ne sont jamais touchés. Pour garder ou partager des
-résultats, exportez-les.
+traitement. Supprimer un traitement supprime ses corrections et sa place dans vos projets ; les
+réponses des modèles restent dans le cache de Kalamu, pour que les mêmes pages ne soient jamais
+payées deux fois, jusqu’à ce que **Supprimer les résultats inutilisés** (**Paramètres › Général**)
+les retire. Vos fichiers d’origine ne sont jamais touchés. Pour garder ou partager des résultats,
+exportez-les.
 
 Ce qui est supprimé est effacé des fichiers de Kalamu au fur et à mesure, et non laissé dans
-leur espace libre. Il reste dans les [copies de sécurité](#les-copies-de-sécurité-de-votre-travail)
+leur espace libre. Il reste dans les [copies de sécurité](#les-copies-de-securite-de-votre-travail)
 jusqu’à ce qu’elles soient remplacées, après trois jours où vous ouvrez Kalamu.
 
 ## Ce que Kalamu garde, et la place que cela prend
 
-**Paramètres › Général › Stockage** montre le dossier des données de Kalamu, avec **Afficher
+**Paramètres › Général › Stockage** montre le dossier de données de Kalamu, avec **Afficher
 dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac), et ce que prend
-chaque partie : modèles hors ligne, fichiers originaux des fichiers de projet, traitements,
+chaque partie : modèles hors ligne, fichiers originaux des fichiers de projet, traitements,
 réponses et corrections, textes figés, index de la recherche et vecteurs, copies de sécurité,
-journaux et copies de travail. Sous chacune, une ligne dit ce que coûte de la vider et où cela
-se fait : supprimer un modèle hors ligne se défait gratuitement en le téléchargeant de nouveau,
-alors que les vecteurs de la recherche par le sens ne se refont qu’en payant de nouveau leur
-calcul. **Vider les copies pour l’écoute** libère les copies d’enregistrements converties pour
-le lecteur de la relecture ; elles sont refaites, sur votre ordinateur, à la lecture. La mesure
-n’envoie rien.
+journaux et copies de travail. Sous chacune, une ligne indique ce qu’il en coûte de la vider et
+où cela se fait : supprimer un modèle hors ligne est réversible gratuitement (il suffit de le
+télécharger de nouveau), alors que les vecteurs de la recherche par le sens ne se refont qu’en
+payant de nouveau leur calcul. **Vider les copies pour l’écoute** libère les copies
+d’enregistrements converties pour le lecteur de la relecture ; elles sont refaites, sur votre
+ordinateur, à la lecture. La mesure n’envoie rien.
 
 ## Déplacer les données de Kalamu sur un autre disque
 
 Quand le disque du système est petit, ou que vous voulez vos données sur un disque chiffré,
-utilisez **Déplacer…** dans **Paramètres › Général › Stockage**. Choisissez un dossier : Kalamu
+utilisez **Déplacer…** dans **Paramètres › Général › Stockage**. Choisissez un dossier : Kalamu
 dit combien il va copier et la place libre sur ce disque, puis copie tout et relit chaque
 fichier pour le vérifier. Vous pouvez continuer à travailler pendant ce temps, ou appuyer sur
 **Arrêter**. Une fois la copie vérifiée, **Redémarrer maintenant** (ou la prochaine ouverture de
-Kalamu) passe au nouveau dossier : Kalamu y apporte ce qui a changé depuis la copie, copie la
+Kalamu) passe au nouveau dossier : Kalamu y reporte ce qui a changé depuis la copie, copie la
 base de données entière et la vérifie, et seulement alors utilise le nouveau dossier. Si quoi
 que ce soit échoue en route, Kalamu continue avec l’ancien dossier et le dit. **Annuler le
-déplacement** oublie une copie qui attend le redémarrage et la supprime.
+déplacement** abandonne une copie en attente de redémarrage et la supprime.
 
 L’ancien dossier reste tel quel, avec un court `MOVED.txt`, jusqu’à ce que vous le supprimiez.
 Vos journaux et les copies pour l’écoute ne sont pas copiés. Le déplacement attend qu’aucun
 traitement ne soit en cours.
 
 Kalamu refuse un dossier que OneDrive, Dropbox, Google Drive, iCloud Drive ou un autre service
-synchronise, pour autant qu’il puisse le savoir : un service qui copie la base de données
-pendant que Kalamu y écrit peut l’endommager. Sur un Mac, il prévient pour le Bureau et les
+synchronise, pour autant qu’il puisse le savoir : un service qui copie la base de données
+pendant que Kalamu y écrit peut l’endommager. Sur un Mac, il prévient pour les dossiers Bureau et
 Documents, qu’iCloud synchronise peut-être. Si le dossier déplacé est sur un disque qui n’est
 pas branché à l’ouverture de Kalamu, Kalamu demande s’il faut **Utiliser le dossier de cet
 ordinateur** pour cette fois ou **Quitter**, pour brancher d’abord le disque. Le Kalamu du Mac
-App Store ne peut pas déplacer son dossier des données, que macOS garde pour lui ; la copie
+App Store ne peut pas déplacer son dossier de données, que macOS garde pour lui ; la copie
 installée depuis l’image disque le peut.
 
 ## Le disque est plein
 
-Avant qu’un traitement démarre, Kalamu vérifie que le disque de ses données a au moins 1 Go
-libre, et le disque où les résultats sont écrits au moins 256 Mo. Sinon, ou si le disque se
-remplit pendant le traitement, Kalamu met le traitement en pause et le dit : *Mis en pause par
+Avant qu’un traitement démarre, Kalamu vérifie que le disque de ses données a au moins 1 Go
+libre, et le disque où les résultats sont écrits au moins 256 Mo. Sinon, ou si le disque se
+remplit pendant le traitement, Kalamu met le traitement en pause et le dit : *Mis en pause par
 Kalamu*, avec le disque plein. Les pages déjà lues sont gardées. Libérez de la place
-(Paramètres › Général › Stockage montre ce que Kalamu garde), puis appuyez sur **Reprendre**.
+(**Paramètres › Général › Stockage** montre ce que Kalamu garde), puis appuyez sur **Reprendre**.
 Une page dont la réponse est arrivée au moment où le disque s’est rempli est redemandée, et de
-nouveau payée. Un projet enregistré dans un fichier est vérifié d’abord lui aussi : le disque
-où vous l’enregistrez doit avoir la place du fichier et 256 Mo de plus, et ouvrir un fichier de
-projet demande sa place sur le disque des données de Kalamu, avec 1 Go libre après. Sinon,
+nouveau payée. L’espace disponible est aussi vérifié pour un fichier de projet : le disque de
+destination doit disposer de la taille du fichier plus 256 Mo, et l’ouverture d’un fichier de
+projet demande sa taille sur le disque des données de Kalamu, avec 1 Go libre en plus. Sinon,
 Kalamu n’écrit rien et dit combien de place est libre et combien il en faudrait. Ailleurs (un
-export, un tableau), un disque plein donne le même message qu’un traitement : libérez de la
+export, un tableau), un disque plein donne le même message qu’un traitement : libérez de la
 place et réessayez.
 
-## Les copies de sécurité de votre travail
+## Les copies de sécurité de votre travail {#les-copies-de-securite-de-votre-travail}
 
 Kalamu garde tout (vos traitements, vos corrections, vos projets et les réponses que vous avez
-payées) dans un seul fichier, sa base de données. Il copie ce fichier de lui-même : une fois
+payées) dans un seul fichier, sa base de données. Il copie ce fichier de lui-même : une fois
 chaque jour où vous ouvrez Kalamu, les trois dernières copies étant gardées, et une fois avant
 qu’une mise à jour ne le modifie. Les copies restent sur votre ordinateur. **Paramètres ›
 Général › Copies de sécurité** les liste avec leur date et leur taille, montre leur dossier
 avec **Afficher dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac), et
-**Ouvrir cette copie…** en ouvre une à la place de la base, après vous l’avoir demandé : Kalamu
-redémarre, et la base telle qu’elle était est gardée dans le même dossier, *Mise de côté* ;
+**Ouvrir cette copie…** en ouvre une à la place de la base, après vous l’avoir demandé : Kalamu
+redémarre, et la base telle qu’elle était est gardée dans le même dossier, *Mise de côté* ;
 rien n’est donc effacé. Le travail fait après la date de la copie n’apparaît pas. Ouvrir une
 copie attend qu’aucun traitement ne soit en cours.
 
-Une copie n’est pas faite s’il devait rester moins de 1 Go libre sur le disque ; les Paramètres
+Une copie n’est pas faite s’il devait rester moins de 1 Go libre sur le disque ; les Paramètres
 le disent alors. Libérez de la place, et la copie du lendemain sera faite.
 
 ### Une copie à un second endroit
 
-Ces copies sont sur votre ordinateur : s’il est perdu, volé ou en panne, elles disparaissent
+Ces copies sont sur votre ordinateur : s’il est perdu, volé ou en panne, elles disparaissent
 avec lui. Sous la liste, **Garder aussi une copie dans un autre dossier…** vous demande un
-dossier : celui que OneDrive, Google Drive, iCloud Drive, Dropbox ou Proton Drive synchronise,
+dossier : celui que OneDrive, Google Drive, iCloud Drive, Dropbox ou Proton Drive synchronise,
 ou une clé USB. Avant d’y écrire quoi que ce soit, Kalamu indique quel service synchronise ce
-dossier, quand le nom du dossier le dit, et rappelle que la copie contient tout : le texte de
+dossier, quand le nom du dossier le dit, et rappelle que la copie contient tout : le texte de
 vos sources, vos transcriptions et vos corrections, vos projets et votre dictionnaire. Dans un
 dossier synchronisé, la copie est envoyée sur les serveurs du service, comme tout fichier que
-vous y mettez ; Kalamu lui-même n’envoie rien et ne demande aucun compte. Cliquez sur
+vous y mettez ; Kalamu lui-même n’envoie rien et ne demande aucun compte. Cliquez sur
 **Garder une copie là** pour accepter.
 
 Ensuite, chaque jour où vous ouvrez Kalamu, la copie du jour la plus récente va dans un
 dossier nommé `Kalamu safety copies`, à l’intérieur du dossier choisi, et la copie que Kalamu
 y avait mise avant est supprimée une fois la nouvelle complète. Une seule copie y est gardée,
-pour ménager l’espace de votre service ; Kalamu ne touche jamais aux autres fichiers de ce
+pour ménager l’espace de votre service ; Kalamu ne touche jamais aux autres fichiers de ce
 dossier. Les Paramètres montrent le dossier, avec **Afficher dans l’Explorateur de fichiers**
 (**Afficher dans le Finder** sur un Mac), ainsi que la date et la taille de la copie présente.
 Si le dossier est inaccessible (un disque débranché, un service déconnecté), les Paramètres le
 disent, et Kalamu réessaie à sa prochaine ouverture. Aucune copie n’y va non plus si son
-disque devait garder moins de 1 Go libre en plus de la copie, comme une petite clé USB : le
-dossier reste choisi, et les Paramètres disent la place libre. **Ne plus garder de copie là** arrête
-tout ; la copie déjà présente reste jusqu’à ce que vous la supprimiez.
+disque devait garder moins de 1 Go libre en plus de la copie, comme une petite clé USB : le
+dossier reste choisi, et les Paramètres indiquent l’espace libre. **Ne plus garder de copie là**
+arrête tout ; la copie déjà présente reste jusqu’à ce que vous la supprimiez.
 
-Un projet gardé sur cet ordinateur l’empêche : une copie contient tous les projets. Kalamu
-refuse donc un second endroit tant qu’un projet est gardé sur cet ordinateur, et n’y envoie
-aucune copie tant qu’il l’est, en disant lequel.
+Si un projet est gardé sur cet ordinateur, la copie à un second endroit est bloquée : une copie
+contient tous les projets. Kalamu refuse donc un second endroit tant qu’un projet est gardé sur
+cet ordinateur, et n’y envoie aucune copie tant qu’il l’est, en disant lequel.
 
 ### Ouvrir une copie venue d’un autre dossier
 
-Sur un nouvel ordinateur, après une perte, installez Kalamu et laissez votre service ramener
-son dossier. Puis, dans Paramètres › Général › Copies de sécurité, cliquez sur **Ouvrir une
-copie venue d’un autre dossier…** et choisissez la copie (un fichier nommé comme
+Sur un nouvel ordinateur, après une perte, installez Kalamu et laissez votre service de
+synchronisation télécharger son dossier. Puis, dans **Paramètres › Général › Copies de sécurité**,
+cliquez sur **Ouvrir une copie venue d’un autre dossier…** et choisissez la copie (un fichier nommé comme
 `jobs-daily-2026-11-25-091204.sqlite`). Kalamu la copie à côté de ses propres copies et la
-vérifie d’abord : un fichier qui n’est pas une copie de la base de données de Kalamu, une copie
+vérifie d’abord : un fichier qui n’est pas une copie de la base de données de Kalamu, une copie
 faite par une version plus récente, ou une copie pas encore entièrement téléchargée est
 refusé, et rien ne change. Une fois vérifiée, la copie apparaît comme *Venue d’un autre
-dossier*, et Kalamu vous demande s’il faut l’ouvrir, comme le fait **Ouvrir cette copie…** :
+dossier*, et Kalamu vous demande s’il faut l’ouvrir, comme le fait **Ouvrir cette copie…** :
 Kalamu redémarre, et la base qu’elle remplace est gardée.
 
 ## Kalamu dit que sa base de données ne peut pas être lue
@@ -238,16 +237,16 @@ Kalamu redémarre, et la base qu’elle remplace est gardée.
 Si le fichier a été abîmé (une coupure de courant, un disque qui lâche), Kalamu le dit au
 démarrage, avant d’ouvrir sa fenêtre, et propose **Ouvrir la copie**, avec la date de la copie,
 ou, s’il n’y a pas encore de copie, **Démarrer avec une liste vide**. Dans les deux cas, le
-fichier endommagé est gardé, jamais effacé, dans le dossier des copies que le message indique ;
+fichier endommagé est gardé, jamais effacé, dans le dossier des copies que le message indique ;
 **Quitter** ne change rien. Le message indique aussi le dossier des journaux de Kalamu, à
 joindre à un [signalement](https://github.com/fmadore/Kalamu/issues).
 
 Certains dégâts n’apparaissent que lorsque Kalamu vérifie tout le fichier, peu après son
-ouverture : il vous demande alors s’il faut ouvrir à sa place la copie la plus récente, et
-Paramètres › Général › Copies de sécurité le rappelle tant que ce n’est pas fait.
+ouverture : il vous demande alors s’il faut ouvrir à sa place la copie la plus récente, et
+**Paramètres › Général › Copies de sécurité** le rappelle tant que ce n’est pas fait.
 
 Si un traitement créé par une version plus récente de Kalamu ne peut pas être lu, il n’apparaît
-pas dans la liste et il est signalé une fois au démarrage ; il est gardé tel quel.
+pas dans la liste et il est signalé une fois au démarrage ; il est gardé tel quel.
 
 ## Un écran ne fonctionne plus
 
@@ -261,19 +260,19 @@ fichier de diagnostic quand vous signalez le problème.
 
 ## Signaler un problème
 
-Paramètres › À propos propose **Signaler un problème**, qui ouvre les formulaires de GitHub
+**Paramètres › À propos** propose **Signaler un problème**, qui ouvre les formulaires de GitHub
 dans votre navigateur, et à côté **Enregistrer un fichier de diagnostic…**. Ce bouton
-rassemble dans un seul fichier zip ce qui aide à trouver un bogue : les journaux des sept
+rassemble dans un seul fichier zip ce qui aide à trouver un bogue : les journaux des sept
 derniers jours, ce que Kalamu a écrit s’il a planté (`panic.log`), les versions de Kalamu, de
 votre système, de la vue web, de FFmpeg, de llama.cpp et de Tesseract, les modèles hors ligne
-installés et le processeur graphique trouvé, et vos réglages. Avant l’enregistrement, la
-fenêtre liste chaque fichier qu’il contient et sa taille, et dit ce qui n’y est jamais : vos
-documents ni aucun texte lu dans ceux-ci, vos consignes et les réponses, vos clés d’API, votre
-nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde que
-ses deux dernières parties : un dossier à votre nom n’y apparaît pas.
+installés, le processeur graphique trouvé, et vos réglages. Avant l’enregistrement, la fenêtre
+liste chaque fichier qu’il contient et sa taille, et indique ce qui n’y figure jamais : ni vos
+documents ni aucun texte lu dans ceux-ci, ni vos consignes et les réponses, ni vos clés d’API, ni
+votre nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde
+que ses deux dernières parties : un dossier à votre nom n’y apparaît pas.
 
 Cliquez sur **Enregistrer…**, choisissez où va le fichier, puis joignez-le à votre signalement
-sur GitHub : le formulaire de bogue le demande, avec votre système (Windows x64, Windows ARM64
+sur GitHub : le formulaire de bogue le demande, avec votre système (Windows x64, Windows ARM64
 ou macOS) et la provenance de votre copie. Kalamu n’envoie rien lui-même, et enregistrer le
 fichier ne coûte rien. Vous pouvez ouvrir le zip pour voir ce qu’il contient avant de le
 joindre.
@@ -283,7 +282,7 @@ joindre.
 **Kalamu est-il vraiment gratuit ?** Oui : gratuit et libre, avec toutes ses fonctions. Vous
 ne payez que le fournisseur d’IA que vous choisissez, si vous en choisissez un.
 
-**Est-ce que Kalamu existe en français ?** L’interface est en anglais et en français. Les
+**Kalamu existe-t-il en français ?** L’interface est en anglais et en français. Les
 documents peuvent être dans n’importe quelle langue que le modèle sait lire.
 
 **Puis-je me fier au résultat ?** Autant que vous l’avez vérifié. Kalamu rend la vérification

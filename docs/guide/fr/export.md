@@ -34,9 +34,9 @@ dans la première colonne, parce que ces versions d’Excel attendent des points
 `.xlsx` n’a pas ce problème. Chaque cellule du `.xlsx` est gardée comme du texte, exactement
 comme elle a été lue ou corrigée : un numéro de téléphone, une date écrite à la manière de la
 source ou un numéro de page restent tels quels. Pour une table des matières, un registre ou un
-répertoire, le `.xlsx` est coché d’avance.
+annuaire, le `.xlsx` est coché d’avance.
 
-Dans un registre ou un répertoire, la colonne `corrected` ne marque que les lignes que vous
+Dans un registre ou un annuaire, la colonne `corrected` ne marque que les lignes que vous
 avez modifiées ou ajoutées ; `reviewed` marque toutes les lignes d’une page que vous avez
 relue. Un registre lu avec **Lire chaque page avec la page précédente** a en plus une colonne
 `(inferred)` à côté de chaque colonne de texte, puis `inferred_from` et `continues`
@@ -49,16 +49,16 @@ Une analyse dont les réponses citent le texte, comme **Analyser cet entretien**
 dans votre logiciel d’analyse qualitative. Sur la page du traitement de l’analyse, sous **Pour
 NVivo, MAXQDA ou ATLAS.ti**, **Exporter comme projet REFI-QDA…** enregistre un fichier `.qdpx`,
 le format d’échange ouvert que ces logiciels importent. Il contient le texte de chaque document
-tel que l’analyse l’a lu, et chaque citation comme un passage codé : les codes sont rangés sous
+tel que l’analyse l’a lu, et chaque citation comme un passage codé : les codes sont rangés sous
 un code au nom de l’analyse (*Kalamu: Interview analysis*, par exemple), puis le champ
-(*Thèmes*), puis le thème. Vos corrections comptent : un thème ou une citation que vous avez
+(*Thèmes*), puis le thème. Vos corrections comptent : un thème ou une citation que vous avez
 retirés n’y sont pas, et une citation ajoutée est marquée comme la vôtre. Chaque autre passage
 indique que le modèle l’a proposé, et si vous avez marqué l’analyse de ce document comme
-vérifiée : rien de ce qu’un modèle a proposé ne passe pour votre propre codage. Le fichier est
-fait à partir de ce que Kalamu garde : rien n’est envoyé ni payé.
+vérifiée : rien de ce qu’un modèle a proposé ne passe pour votre propre codage. Le fichier est
+produit à partir de ce que Kalamu garde : rien n’est envoyé ni payé.
 
-Ouvrez-le avec l’import de projet REFI-QDA de votre logiciel ; chacun en fait un nouveau projet.
-Cet export est nouveau et n’a pas encore été essayé dans chaque logiciel : si l’un place mal les
+Ouvrez-le avec l’import de projet REFI-QDA de votre logiciel ; chacun en fait un nouveau projet.
+Cet export est nouveau et n’a pas encore été essayé dans chacun de ces logiciels : si l’un place mal les
 passages ou refuse le fichier, dites-le avec **Signaler un problème**.
 
 ## Provenance
@@ -91,5 +91,7 @@ projet : elle indique quelles pages ont été tirées et combien ont été vér
 
 ## Citer Kalamu
 
-Kalamu est un logiciel libre, sous licence MIT. Citez la version que vous avez utilisée et le
-dépôt : [github.com/fmadore/Kalamu](https://github.com/fmadore/Kalamu).
+Kalamu est un logiciel libre, sous licence MIT. Citez la version que vous avez utilisée et son DOI
+([10.5281/zenodo.24730622](https://doi.org/10.5281/zenodo.24730622)), tous deux affichés dans
+**Paramètres › À propos**, ou utilisez *Cite this repository* sur
+[github.com/fmadore/Kalamu](https://github.com/fmadore/Kalamu).

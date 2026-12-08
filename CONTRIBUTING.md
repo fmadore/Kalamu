@@ -9,8 +9,8 @@ alike. Two files say how it is made, and both apply to every change, whoever wri
   checks, and how releases are made.
 
 What the app must do is in [docs/specification.md](docs/specification.md). Everyone taking part
-follows the [code of conduct](CODE_OF_CONDUCT.md). A security problem is reported privately, as
-[SECURITY.md](SECURITY.md) says, never in a public issue.
+follows the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately, as
+[SECURITY.md](SECURITY.md) explains, never in a public issue.
 
 ## Contributions that are especially welcome
 
@@ -19,7 +19,7 @@ several crates, say so in an issue first: the design may need to change before t
 
 - **A translation.** The interface's text lives in one file per language, `src/lib/i18n/en.ts`
   and `src/lib/i18n/fr.ts`; a new language is a new file beside them, registered in
-  `src/lib/i18n/index.ts`, and no component changes. The guide has a folder per language
+  `src/lib/i18n/index.ts`, without changing any component. The guide has a folder per language
   (`docs/guide/`, `docs/guide/fr/`). Corrections to the French are welcome too.
 - **A prompt.** Each default prompt is a Markdown file in `crates/prompts/defaults/`, registered
   in `crates/prompts/src/defaults.rs`. Say what material it is for and show what it gave on a
@@ -42,8 +42,7 @@ issue before a pull request, so the work is agreed first.
 
 Every pull request targets `main`. The template asks what AGENTS.md asks: whether the change
 works on both systems, what has not been tried on a real Mac, whether the guide (in English and
-French), the privacy policy and the store listing follow, and which screenshots it puts out of
-date. Before you push, run the checks in
+French), the privacy policy and the store listing follow, and which screenshots need retaking. Before you push, run the checks in
 [docs/development.md](docs/development.md#checks): `cargo fmt`, Clippy, the tests, and the
 front end's format, type, lint and test checks. CI builds and tests Windows x64, Windows ARM64
 and macOS; a change is finished when all three pass.

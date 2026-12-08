@@ -1514,7 +1514,7 @@ export const fr: Messages = {
 		lift: 'Lever le verrou',
 		keptBadge: 'Sur cet ordinateur seulement',
 		keptNotice: (date: string) =>
-			`Gardé sur cet ordinateur depuis le ${date}. Ses documents ne sont lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles de vision et d’analyse que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur. Nouveau traitement, les workflows, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent rien d’autre, et Kalamu refuse tout autre moteur.`,
+			`Gardé sur cet ordinateur depuis le ${date}. Ses documents ne sont lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles de vision et d’analyse que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur. Nouveau traitement, les chaînes de traitement, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent rien d’autre, et Kalamu refuse tout autre moteur.`,
 		liftConfirm: (name: string) =>
 			`Lever le verrou de « ${name} » ? Ses documents pourraient alors être envoyés au service d’une entreprise ou à un serveur du réseau, par vous ou par quiconque utilise cet ordinateur, dès qu’un modèle y est choisi. Ce qui a été lu sur cet ordinateur reste tel quel. Vous pouvez le garder de nouveau sur cet ordinateur à tout moment.`,
 		keptChoices:
@@ -3116,7 +3116,7 @@ export const fr: Messages = {
 		limitsTitle: 'Limites',
 		defaultCeiling: 'Arrêter un traitement à ($US)',
 		defaultCeilingHint:
-			'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’un flux de travail, la suite d’un échantillon. Vide : aucun.',
+			'Proposé au lancement dans Nouveau traitement, et appliqué à tout traitement lancé sans plafond propre : les étapes d’une chaîne de traitement, la suite d’un échantillon. Vide : aucun.',
 		monthCeiling: 'Arrêter tout travail dans un mois à ($US)',
 		monthCeilingHint:
 			'Quand ce qu’ont coûté ce mois-ci tous les traitements et la recherche par le sens atteint ce montant, chaque traitement se met en pause avant son prochain appel payant et dit pourquoi. Les appels déjà envoyés sont payés. Les mois suivent le calendrier de cet ordinateur. Vide : aucun.',
@@ -3558,7 +3558,7 @@ export const fr: Messages = {
 			panic: 'Ce que Kalamu a écrit quand il a planté'
 		},
 		never:
-			'Jamais dans le fichier : vos documents ni aucun texte lu dans ceux-ci, vos consignes et les réponses, vos clés d’API, votre nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde que ses deux dernières parties.',
+			'Jamais dans le fichier : ni vos documents ni aucun texte lu dans ceux-ci, ni vos consignes et les réponses, ni vos clés d’API, ni votre nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde que ses deux dernières parties.',
 		size: (size: string) => `Le fichier pèsera ${size}.`,
 		bytes: (bytes: number) =>
 			bytes < 1e6

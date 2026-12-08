@@ -24,7 +24,7 @@
 		<title>Kalamu: read, transcribe and analyse sources with AI, checked line by line</title>
 		<meta
 			name="description"
-			content="A free desktop app for researchers on Windows and Mac. Read scanned and handwritten documents, transcribe interviews, and correct, translate and analyse texts with Gemini, OpenAI, Claude or Mistral, or offline, and check every result against its source."
+			content="Free desktop app for Windows and Mac. Read scanned and handwritten documents, transcribe interviews and analyse texts with AI or offline, checked line by line."
 		/>
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content="Kalamu" />
@@ -64,7 +64,8 @@
 						"description": "A free desktop app for researchers on Windows and Mac: read scanned and handwritten documents, transcribe interviews, and correct, translate and analyse texts with AI or offline, and check every result against its source.",
 						"inLanguage": "en",
 						"applicationCategory": "ProductivityApplication",
-						"operatingSystem": "Windows 11, macOS 14",
+						"operatingSystem": "Windows 11, macOS 14+",
+						"softwareVersion": "1.13.0",
 						"isAccessibleForFree": true,
 						"offers": {
 							"@type": "Offer",
@@ -1324,13 +1325,13 @@
 						</a>
 						<a class="mac-button" href="https://github.com/fmadore/Kalamu/releases/latest">
 							<strong>Download for Mac</strong>
-							<span>Disk image on GitHub · Apple silicon, macOS 14+</span>
+							<span>Disk image on GitHub · Apple Silicon, macOS 14+</span>
 						</a>
 					</div>
 					<ul class="facts" aria-label="At a glance">
 						<li>Free, every feature included</li>
 						<li>Windows 11, x64 and ARM64</li>
-						<li>macOS on Apple silicon</li>
+						<li>macOS on Apple Silicon</li>
 						<li>English and French interface</li>
 					</ul>
 					<p class="name-note"><i>Kalamu</i> is Swahili for pen, from the Arabic <i>qalam</i>.</p>
@@ -1358,8 +1359,8 @@
 					<h2 id="tasks-title">Seven kinds of job, for the sources researchers work with</h2>
 					<p class="lede">
 						Old newspapers in columns, handwritten letters and registers, oral-history interviews,
-						reports, and articles: Kalamu turns them into text you can search, quote, and analyse,
-						in any language your chosen model reads. Extracting text, transcribing recordings and
+						reports and articles: Kalamu turns them into text you can search, quote and analyse, in
+						any language your chosen model reads. Extracting text, transcribing recordings and
 						YouTube videos, and analysing texts are below; correcting existing text, translating it
 						and making a detailed table of contents are under <a href="#more">Projects</a>.
 					</p>
@@ -1368,10 +1369,11 @@
 							<div class="body">
 								<h3>Extract text</h3>
 								<p>
-									Kalamu reads printed and handwritten PDFs and images: newspapers, reports,
-									letters, registers, and manuscripts. Keep line breaks as on the page to check
-									against the scan, or join them into running text. A folder of photographs from the
-									same letter or file is read as a single document.
+									Kalamu reads printed and handwritten PDFs, images and digital-library volumes
+									fetched from a IIIF manifest: newspapers, reports, letters, registers and
+									manuscripts. Keep line breaks as on the page to check against the scan, or join
+									them into running text; turn or crop photographs, and read a folder of pages as a
+									single document.
 								</p>
 							</div>
 							<div class="sample" aria-hidden="true">
@@ -1409,7 +1411,7 @@
 								<h3>Analyse texts</h3>
 								<p>
 									Define the fields as you would brief a research assistant: a summary, the people,
-									places, and organisations a document names, its tone with a justification, or
+									places and organisations a document names, its tone with a justification, or
 									themes from your own list. Built-in presets cover common research needs.
 								</p>
 							</div>
@@ -1435,12 +1437,12 @@
 				<div class="wrap">
 					<p class="kicker">02 · Checking</p>
 					<h2 id="check-title">
-						AI text can be fluent and wrong, so every result sits beside its source.
+						AI text can be fluent and wrong, so every result sits beside its source
 					</h2>
 					<p class="lede">
 						The review screen places each page beside its text, or each recording beside its
 						transcript. Run two models on the same page and every word where they disagree is
-						highlighted, showing you where to look. Try it on a line from a 1911 newspaper.
+						highlighted so you know where to look. Try it on a line from a 1911 newspaper.
 					</p>
 					<div class="compare">
 						<div
@@ -1448,7 +1450,7 @@
 							id="demo"
 							data-fixed="Hathawey"
 							data-kept="Kept"
-							data-done="The model’s text is kept; your choice is stored as a correction, as the scan reads."
+							data-done="The model's text is kept; your choice is stored as a correction."
 						>
 							<div class="label">
 								<span>Source · Page 1</span><span>The Daily Nebraskan, 1911</span>
@@ -1516,20 +1518,20 @@
 							<p>
 								Your edits live in a separate layer, and you mark each page as reviewed. Exports use
 								the corrected text; <code>provenance.json</code> records both versions along with
-								the model, prompt, and settings, so your method can be documented and reproduced.
+								the model, prompt and settings, so your method can be documented and reproduced.
 							</p>
 							<h3>See where the text sits on the page</h3>
 							<p>
 								Overlay the regions a model detected on the scan, or draw your own box around a
-								marginal note or faint line to re-read just that section, returned as a suggestion
-								you can accept or discard.
+								marginal note or faint line to re-read just that passage; the new reading appears as
+								a suggestion you can accept or discard.
 							</p>
 							<h3>Know how far to trust a model</h3>
 							<p>
 								Compare two or more models on the same documents: differences are highlighted
 								inline, with error rates calculated against your corrected pages. A project's
-								<em>What to check</em> list gathers everything that failed, was truncated, or still
-								needs review.
+								<em>To check</em> list gathers everything that failed, was truncated or still needs
+								review.
 							</p>
 							<button class="reset" type="button" id="reset" hidden>Show the example again</button>
 						</div>
@@ -1546,9 +1548,9 @@
 							<span class="mark" aria-hidden="true"></span>
 							<h3>Projects</h3>
 							<p>
-								Organise documents with collections and tags. Each document keeps every result
-								produced from it across all jobs, and you mark the one you rely on. Describe each
-								source as an archive would: repository, fonds, shelfmark, citation.
+								Organise documents with collections and tags, and save a whole project as a single
+								file to move or share. Describe each source as an archive would (repository, fonds,
+								shelfmark, citation) or fill descriptions from a Zotero export.
 							</p>
 						</article>
 						<article class="card">
@@ -1556,8 +1558,8 @@
 							<h3>Search by words or by meaning</h3>
 							<p>
 								Search your corrected text across an entire project (ignoring accents and Arabic
-								diacritics), or describe a topic in your own words to find related passages. A map
-								shows which documents cluster together.
+								diacritics), or describe a topic in your own words to find related passages, explore
+								a 2D document map and generate a short cited answer checked word for word.
 							</p>
 						</article>
 						<article class="card">
@@ -1584,16 +1586,16 @@
 							<p>
 								Turn a newspaper issue or archival file into a table of contents with one entry per
 								article (pages, authors, summary), or extract a directory or register into a
-								spreadsheet with one row per entry in your own columns.
+								spreadsheet, following entries across page breaks if you ask.
 							</p>
 						</article>
 						<article class="card">
 							<span class="mark" aria-hidden="true"></span>
-							<h3>A dictionary of names</h3>
+							<h3>A dictionary of names and pseudonyms</h3>
 							<p>
-								Gather the people, places, and terms extracted by your analyses, grouping spelling
-								variants under your canonical label. A model can suggest merges that you accept,
-								edit, or reject.
+								Gather the people, places and terms extracted by your analyses under canonical
+								labels, with merges suggested by a model that you accept, edit or reject, and export
+								a pseudonymised copy of a transcript or text.
 							</p>
 						</article>
 						<article class="card">
@@ -1618,8 +1620,8 @@
 							<h3>Export with provenance</h3>
 							<p>
 								Export to plain text, Markdown, Word, JSON, CSV, Excel, subtitles, searchable PDF,
-								ALTO XML, and PAGE XML, each accompanied by a <code>provenance.json</code> file
-								ready to cite in a methods section.
+								ALTO XML, PAGE XML and REFI-QDA (<code>.qdpx</code>), each accompanied by a
+								<code>provenance.json</code> file ready to cite in a methods section.
 							</p>
 						</article>
 					</div>
@@ -1651,8 +1653,8 @@
 							<a class="shot shot-mac" href="store/screenshots/macos/en/01-comparison.png">
 								<img
 									src="store/screenshots/macos/en/01-comparison.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="The review on a Mac: a scanned newspaper page beside its text, with the words two models read differently highlighted."
 								/>
@@ -1676,8 +1678,8 @@
 							<a class="shot shot-mac" href="store/screenshots/macos/en/03-handwriting.png">
 								<img
 									src="store/screenshots/macos/en/03-handwriting.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="A handwritten report beside its transcription on a Mac, lines kept as on the page."
 								/>
@@ -1695,14 +1697,14 @@
 									width="1920"
 									height="1080"
 									loading="lazy"
-									alt="An interview transcript on Windows: the player above, speakers given their names, timestamps, and the line being spoken highlighted."
+									alt="An interview transcript on Windows: the player above, speakers given their names, timestamps and the line being spoken highlighted."
 								/>
 							</a>
 							<a class="shot shot-mac" href="store/screenshots/macos/en/06-transcript.png">
 								<img
 									src="store/screenshots/macos/en/06-transcript.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="An interview transcript on a Mac, with the player, speakers and timestamps."
 								/>
@@ -1726,8 +1728,8 @@
 							<a class="shot shot-mac" href="store/screenshots/macos/en/09-contents.png">
 								<img
 									src="store/screenshots/macos/en/09-contents.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="A detailed table of contents of a newspaper issue on a Mac."
 								/>
@@ -1745,22 +1747,22 @@
 									width="1920"
 									height="1080"
 									loading="lazy"
-									alt="A project on Windows: its documents with collections in the side list, tags, and what each was read with and how much is reviewed."
+									alt="A project on Windows: its documents with collections in the side list, tags and what each was read with and how much is reviewed."
 								/>
 							</a>
 							<a class="shot shot-mac" href="store/screenshots/macos/en/02-project.png">
 								<img
 									src="store/screenshots/macos/en/02-project.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="A project's documents on a Mac, with collections and tags."
 								/>
 							</a>
 							<h3>Keep a project together</h3>
 							<p>
-								Collections and tags, each document with every result read from it, whatever job
-								made it.
+								Collections and tags, each document with every result produced from it, whichever
+								job made it.
 							</p>
 						</li>
 						<li>
@@ -1776,8 +1778,8 @@
 							<a class="shot shot-mac" href="store/screenshots/macos/en/08-new-job.png">
 								<img
 									src="store/screenshots/macos/en/08-new-job.png"
-									width="1440"
-									height="900"
+									width="1280"
+									height="800"
 									loading="lazy"
 									alt="New job on a Mac, with files, a task, models and the estimated cost."
 								/>
@@ -1789,9 +1791,9 @@
 						</li>
 					</ol>
 					<p class="small">
-						The Windows screenshots show version 1.10.0; the Mac ones show an earlier version. The
-						sources are public-domain newspapers and documents alongside a synthesised interview,
-						and no screenshot contains a real API key.
+						The Windows screenshots show version 1.10.0 (New job shows 1.12.0); the Mac ones show
+						version 1.13.0. The sources are public-domain newspapers and documents alongside a
+						synthesised interview, and no screenshot contains a real API key.
 					</p>
 				</div>
 			</section>
@@ -1801,9 +1803,10 @@
 					<p class="kicker">05 · Cloud or offline</p>
 					<h2 id="offline-title">Your provider, your key, or nothing sent at all</h2>
 					<p class="lede">
-						Kalamu has no subscriptions, credits, or API mark-ups. Connect your own account with a
-						cloud provider (which bills you directly), or download a local model once and work
-						offline on your own computer for free.
+						Kalamu has no subscriptions, credits or API mark-ups. Connect your own account with a
+						cloud provider (which bills you directly), point it at a server of your own (Ollama or a
+						university's OpenAI-style service), or download a local model once and work offline on
+						your computer for free.
 					</p>
 					<div class="ways">
 						<div class="way">
@@ -1824,8 +1827,15 @@
 								<li>
 									<strong>Mistral</strong
 									><span
-										>Mistral OCR with each word placed on the page, transcription, analyses with its
-										own models and the Z.ai and DeepSeek models it runs</span
+										>Mistral OCR with each word placed on the page, transcription, and text, PDF and
+										image tasks with its own models plus the Z.ai and DeepSeek models it hosts</span
+									>
+								</li>
+								<li>
+									<strong>Other servers</strong
+									><span
+										>Ollama or a university's OpenAI-style server, each model tried before it is
+										offered</span
 									>
 								</li>
 							</ul>
@@ -1833,7 +1843,7 @@
 						<div class="way offline">
 							<span class="tag">On your computer · free</span>
 							<h3>Download once, then work offline</h3>
-							<p>No account, key, or connection required; faster with a graphics processor.</p>
+							<p>No account, key or connection required; faster with a graphics processor.</p>
 							<ul class="models">
 								<li>
 									<strong>Whisper</strong><span>Transcription, skipping silence and music</span>
@@ -1849,8 +1859,14 @@
 								<li>
 									<strong>Gemma 4 E4B, E2B</strong
 									><span
-										>Analyses, tables of contents and corrections; weaker than cloud models, so
-										check their answers</span
+										>Analyses, tables of contents, corrections and translations; weaker than cloud
+										models, so check their answers</span
+									>
+								</li>
+								<li>
+									<strong>EmbeddingGemma 2</strong
+									><span
+										>Search by meaning and 2D document map, sending nothing off your computer</span
 									>
 								</li>
 							</ul>
@@ -1881,8 +1897,8 @@
 						<div class="saving">
 							<span class="figure">$0.00</span>
 							<p>
-								The cost of an offline job. With cloud models, Kalamu estimates each model's cost
-								before sending anything.
+								The cost of an offline job. With cloud models, Kalamu estimates each cost upfront
+								and lets you set per-job and monthly spending ceilings.
 							</p>
 						</div>
 					</div>
@@ -1895,7 +1911,7 @@
 						<p class="kicker">06 · Privacy</p>
 						<h2 id="privacy-title">Your sources go where you send them, and nowhere else</h2>
 						<p class="lede">
-							Kalamu sends no files, results, keys, or telemetry to the developer, who operates no
+							Kalamu sends no files, results, keys or telemetry to the developer, who operates no
 							servers or user accounts.
 						</p>
 						<div class="cta">
@@ -1904,19 +1920,22 @@
 					</div>
 					<ul class="points">
 						<li>
-							<strong>Offline, nothing leaves your computer.</strong> Whisper, Tesseract, and the
+							<strong>Offline, nothing leaves your computer.</strong> Whisper, Tesseract and the
 							local models need a connection only for the initial download.
 						</li>
 						<li>
-							<strong
-								>Before your first job with any cloud provider, Kalamu explains what will be sent
-								and asks for confirmation.</strong
-							>
-							Files then go straight to that provider under your own key and terms.
+							<strong>Lock sensitive projects to this computer.</strong> Mark a project
+							<em>Keep on this computer</em> and Kalamu refuses every cloud or network call for its
+							documents.
 						</li>
 						<li>
-							<strong>API keys stay in Windows Credential Manager or the macOS Keychain,</strong>
-							and are sent only to their provider.
+							<strong>Kalamu asks before sending to any cloud provider.</strong> Before your first
+							job with a provider, it explains what will be sent and asks for confirmation; files
+							then go straight to that provider under your own key and terms.
+						</li>
+						<li>
+							<strong>API keys stay in Windows Credential Manager or the macOS Keychain.</strong>
+							They are sent only to their provider.
 						</li>
 						<li>
 							<strong>Originals are never altered.</strong> Results are saved beside your sources,
@@ -1970,6 +1989,14 @@
 							>
 						</li>
 						<li>
+							<a href="guide/other-servers.html"
+								><strong>Other servers</strong
+								><span
+									>Ollama or a university's OpenAI-style server, each model tried first.</span
+								></a
+							>
+						</li>
+						<li>
 							<a href="guide/costs.html"
 								><strong>Costs and privacy</strong
 								><span>What a job costs, how to pay less, where files go.</span></a
@@ -2004,10 +2031,10 @@
 									<code>winget install 9MXT5555BZ1H -s msstore</code>.
 								</li>
 								<li>
-									Where the Store cannot be used, an installer from GitHub: not signed yet, so check
-									it against the release's <code>SHA256SUMS</code> first. SmartScreen then warns on
-									the first launch; choose <strong>More info</strong>, then
-									<strong>Run anyway</strong>.
+									Where the Store cannot be used, download an installer from GitHub. It is not
+									signed yet, so check it against the release's <code>SHA256SUMS</code> first;
+									SmartScreen then warns on the first launch (choose <strong>More info</strong>,
+									then <strong>Run anyway</strong>).
 								</li>
 							</ul>
 							<div class="cta">
@@ -2024,7 +2051,7 @@
 						<div class="card">
 							<h3>macOS</h3>
 							<ul>
-								<li>A Mac with Apple silicon and macOS 14 or later.</li>
+								<li>A Mac with Apple Silicon and macOS 14 or later.</li>
 								<li>A disk image signed with an Apple Developer ID and notarised by Apple.</li>
 								<li>Drag Kalamu to Applications; shortcuts use ⌘ where Windows uses Ctrl.</li>
 							</ul>

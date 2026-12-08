@@ -37,6 +37,11 @@ Kalamu does not own these components.
 - **Tesseract** (Apache License 2.0) and **Leptonica** (BSD 2-Clause), for offline text
   extraction. Tesseract's language data is downloaded on request from GitHub (Apache License
   2.0).
+- **llama.cpp** (MIT licence), run as separate bundled executables (`llama-mtmd-cli`,
+  `llama-completion` and `llama-embedding`) for offline OCR vision models (LightOnOCR-3, GLM-OCR),
+  offline small language models (Gemma 4 E4B and E2B) and the offline embedding model
+  (EmbeddingGemma 2). Those models are downloaded on request from Hugging Face under their own
+  licences.
 - **hayro** (MIT or Apache License 2.0), which draws PDF pages for offline text extraction.
 - **PDF.js** (Apache License 2.0), © Mozilla Foundation and contributors, for page previews.
 - Other open-source libraries under permissive licences (MIT, Apache 2.0, BSD and similar),
@@ -46,6 +51,6 @@ Kalamu does not own these components.
 the components above for your own use, or from reverse engineering it to debug such
 modifications.
 
-**Online services.** When you choose a cloud provider (Google, OpenAI, Anthropic or Mistral),
-your files are sent directly from your computer to that provider under your own account and its
-terms. Kalamu sends nothing to its author.
+**Online services.** When you choose a cloud provider (Google, OpenAI, Anthropic or Mistral) or a
+server of your own across a network, your files are sent directly from your computer to that
+service under your own account and its terms. Kalamu sends nothing to its author.

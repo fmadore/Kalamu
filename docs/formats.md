@@ -2,7 +2,7 @@
 
 Every result is written from the job database, with the user's corrections applied, into the
 formats chosen for the job. Each source also gets a `provenance.json`. In comparison mode, file
-names carry the set-up's label: `letter.gemini-3.8-flash.txt`. Two sources that would share a
+names carry the set-up's label: `letter.gemini-4-hydrogen.txt`. Two sources that would share a
 name in one folder (`scan.pdf` and `scan.tif`, or two `scan.pdf` sent to one folder) keep apart:
 the later ones in the job are numbered, `scan (2).txt`, regardless of case. A numbered name is
 kept too: a later `scan (2).pdf` in the same folder becomes `scan (2) (2).txt`.
@@ -18,7 +18,7 @@ stands as `[Not read: reason]` in the text formats and the CSV, with a `failed` 
 and `provenance.json` lists it under `failed`. Retrying it writes the files again.
 
 In the CSV files a cell that begins with `=`, `+`, `-`, `@`, a tab or a carriage return, and is
-not simply a number, is written with an apostrophe before it (`'- Oui`), so a spreadsheet shows
+not a plain number, is written with an apostrophe before it (`'- Oui`), so a spreadsheet shows
 it as text instead of computing it as a formula. The JSON beside it keeps the text exactly. A
 table written through an export profile is the exception: its cells are written as they are,
 since another tool's import would take the apostrophe as part of the value
@@ -261,7 +261,7 @@ and its files hold one row per entry, from the corrected rows.
   same value, a missing cell counting as empty and reasons not counting. So a row removed above
   marks none below it, a cell typed back as the model wrote it leaves its row the model's, and
   a removed row leaves no row to mark. The workbook has the same columns as the CSV.
-- **Read with the page before** (#54, the set-up's option `page_before`). The CSV and the
+- **Read with the page before** ([#54](https://github.com/fmadore/Kalamu/issues/54), the set-up's option `page_before`). The CSV and the
   workbook add, before `corrected`, one `<column> (inferred)` column for each text column (the
   value inferred beside the cell, which keeps what is written), `inferred_from` (for each value
   inferred, `<column>: page <page>, “<words>”`, separated by semicolons) and `continues` (on a
@@ -272,7 +272,7 @@ and its files hold one row per entry, from the corrected rows.
   `cut_off`; `continues`; `left_out`, the values inferred whose words were found nowhere), and
   each cell its `inferred`. A set-up read without it is written as before.
 - **Text formats** (`.txt`, `.md`, `.docx`) are not yet made for rows: each page shows only
-  its rows' first column, joined with semicolons. Use the CSV or the JSON.
+  its rows' first column, joined with semicolons. Use the Excel workbook, CSV or JSON.
 
 ## Tables of contents
 
@@ -292,7 +292,7 @@ step read on each page stays in the job, for the review.
 
 ### Items
 
-The items made from a table of contents (#50) are exported, when the researcher selects some
+The items made from a table of contents ([#50](https://github.com/fmadore/Kalamu/issues/50)) are exported, when the researcher selects some
 and chooses *Export*, into a folder they choose, never replacing a file already there (a new
 one is numbered, `(2)`):
 
@@ -354,7 +354,7 @@ any. A translation of any other text has no subtitles.
   "schema_version": 1,
   "task": "text_extraction",
   "source": { "file_name": "lettre.pdf", "sha256": "…", "size_bytes": 1024 },
-  "setup": { "label": "gemini-3.8-flash", "provider": "gemini", "model": "gemini-3.8-flash", "prompt": "Printed or typed document" },
+  "setup": { "label": "gemini-4-hydrogen", "provider": "gemini", "model": "gemini-4-hydrogen", "prompt": "Printed or typed document" },
   "parts": [
     {
       "piece": { "kind": "page", "number": 1 },
@@ -385,16 +385,18 @@ Modelled on zmo-ai-pipelines' provenance record:
 | --- | --- |
 | `generator` | `{ "name": "Kalamu", "version": "…" }` |
 | `created_at` | Milliseconds since 1970, UTC |
-| `task`, `engine` | `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction` or `translation`; `cloud` or `offline` |
-| `source` | File name, SHA-256 and size of the original; for a YouTube video, its title with the id (`<title> [<id>]`, or `youtube-<id>` when the title could not be read), the SHA-256 of its id, its `url`, `title` and `read_at`, when the provider first read it; for text frozen from an earlier result (*Use this text in a new job*, or a workflow step reading an earlier one), the frozen text's name, SHA-256 and size, and `derived_from`: that result's `job_id`, `setup_id`, `source_id` and `task`, the `original_path`, when it was frozen (`frozen_at`), how many pieces it holds and how many were `reviewed` and `corrected`, and the pieces `missing` from it; for an item's pages cut from a table of contents' source, the same with `task` `contents`, its pages as the pieces (`reviewed` counting those marked in the table of contents), and `unit`: the item's `id`, `title`, `revision` and `pages` as the original numbers them; for a document of images, the document's name, the SHA-256 of its pages' hashes in their order and their total size, and `pages`: each file in the order read, with `page` (the document's page it begins), its `id` (the same wherever the page is moved), `file_name`, `path`, `sha256`, `size_bytes`, `modified_ms`, `frames` (pages the file holds, more than one for a multi-page TIFF) and the researcher's `label`, if any |
-| `documents` | The project documents the source is, in each project whose document it is: `project_id`, `project_name`, `document_id`, `title`, and `description`, each part of the source's description as it stood when the file was written (`repository`, `fonds`, `series`, `file`, `shelfmark`, `creator`, `date`, `url`, `citation`, `rights`) as `{ "value", "from" }`, `from` being `document` or `project`; parts with no value are left out. Supplied by the researcher, never by a model. Absent for a job tied to no project |
+| `task`, `engine` | `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction` or `translation`; `cloud`, `offline` or `own` |
+| `source` | File name, SHA-256 and size of the original; for a YouTube video, its title with the id (`<title> [<id>]`, or `youtube-<id>` when the title could not be read), the SHA-256 of its id, its `url`, `title` and `read_at`, when the provider first read it; for a volume fetched from a digital library (IIIF), its manifest address (`url`) and each page's canvas and image URL (`pages`); for text frozen from an earlier result (*Use this text in a new job*, or a workflow step reading an earlier one), the frozen text's name, SHA-256 and size, and `derived_from`: that result's `job_id`, `setup_id`, `source_id` and `task`, the `original_path`, when it was frozen (`frozen_at`), how many pieces it holds and how many were `reviewed` and `corrected`, and the pieces `missing` from it; for an item's pages cut from a table of contents' source, the same with `task` `contents`, its pages as the pieces (`reviewed` counting those marked in the table of contents), and `unit`: the item's `id`, `title`, `revision` and `pages` as the original numbers them; for a document of images, the document's name, the SHA-256 of its pages' hashes in their order and their total size, and `pages`: each file in the order read, with `page` (the document's page it begins), its `id` (the same wherever the page is moved), `file_name`, `path`, `sha256`, `size_bytes`, `modified_ms`, `frames` (pages the file holds, more than one for a multi-page TIFF) and the researcher's `label`, if any |
+| `documents` | The project documents the source is, in each project whose document it is: `project_id`, `project_name`, `document_id`, `title`, `kept_here` (timestamp when the project was locked to this computer, if set), and `description`, each part of the source's description as it stood when the file was written (`repository`, `fonds`, `series`, `file`, `shelfmark`, `creator`, `date`, `url`, `citation`, `rights`) as `{ "value", "from" }`, `from` being `document` or `project`; parts with no value are left out. Supplied by the researcher, never by a model. Absent for a job tied to no project |
 | `provider`, `model` | As requested |
+| `server` | For a server of the researcher's own (`engine: "own"`), its name and address (also recorded on `merge`, `passages` and `region_readings` when they used one). Absent otherwise |
 | `model_versions` | The versions the provider reported, when they differ from `model` (including a fallback model) |
 | `request` | What the requests carried besides the prompt, each as `{ "name", "value" }` named by its path in the request (`output_config.effort`, `generationConfig.maxOutputTokens`, `beam_size`): reasoning effort, output limit, media resolution; for Whisper, `vad` (whether silences were skipped with the voice-activity model, used when it is downloaded) and `vad_model`; for Tesseract, `engine` (`Tesseract 5.5.2`), `language_data` (`tessdata_best@e12c65a`), `ocr_engine_mode` (`lstm`), `page_segmentation` (`auto`) and, for a PDF, `page_resolution` (`300 dpi`: what the page was drawn at). For pages read several at a time, `pages` names the pages that went in one call (`5-8`). Recorded with each piece's result when it was sent, so a later version of Kalamu never rewrites it; a name listed twice means pieces were read with different values. Absent for results stored by 0.4.0 and earlier |
 | `prompt` | Preset id and name, the full instructions and per-page request sent, and their SHA-256 |
 | `merge` | For a table of contents, the model and prompt that combined the pages: `provider`, `model`, `model_versions`, `request`, `prompt`, and that step's `usage` and `cost_usd`, its share of the totals below |
 | `languages`, `detected_languages` | What the user chose, and what the model reported |
-| `options` | Diarization, timestamps, speaker count, and the reasoning level chosen or suggested for the set-up (`reasoning`, absent for a model that does not reason) |
+| `options` | Diarisation, timestamps, speaker count, `page_before` (for registers read with the page before), and the reasoning level chosen or suggested for the set-up (`reasoning`, absent for a model that does not reason) |
+| `prepared` | Photographs prepared with *Turn or crop…* before reading: each prepared page's `page`, `file_name`, `sha256`, `frame` and `preparation` (turn, crop and spread split). Absent when no page was prepared |
 | `pieces`, `corrected`, `reviewed` | Number of pages or segments, and which were corrected or reviewed |
 | `failed` | Pages or segments that could not be read after their retries, marked in the files. Absent when none was |
 | `truncated` | Pages or segments whose answer stopped before its end, at the model's output limit or for another reason the provider gave, so their end may be missing; for a table of contents, the pages read and the combined entries alike. Absent when none was |
@@ -506,6 +508,19 @@ under the label it froze, a `<field> (reason)` column after each field that asks
 Cells a model wrote that a spreadsheet would read as a formula start with an apostrophe in the
 CSV.
 
+## Spending ledger and pseudonym exports
+
+- **Spending ledger** (**Settings › Spending › Export as spreadsheet…**): writes one Excel workbook
+  (`.xlsx`) and a CSV (`.csv`) beside it for the displayed year, with one row per paid call (date,
+  provider, model, job, project, tokens or minutes counted, and cost in USD; local and unpriced
+  engines listed apart).
+- **Pseudonymised copy** (**Export the pseudonymised copy…** on a document's page): writes a plain
+  text file (`.txt`) with the chosen dictionary replacements applied and any per-place exceptions
+  kept as written.
+- **Replacement table** (**Save the replacement table…** in a project's dictionary): writes an
+  Excel workbook (`.xlsx`) and a CSV (`.csv`) mapping each dictionary entry to its replacement
+  label, only when asked.
+
 ## The project file (`.kalamu`)
 
 Written by *Save to a file…* in a project, where the researcher chooses, and read by *Open a
@@ -549,8 +564,9 @@ Kalamu had), holding one project's rows only, and three tables of its own.
 
 **The job database's tables** hold, for the project:
 
-- `projects`, `collections`, `documents` and `collection_documents`: the project, its
-  collections, documents (title, file, tags, description) and memberships.
+- `projects`, `collections`, `documents` and `collection_documents`: the project (including its
+  `kept_here` lock when set), its collections, documents (title, file, tags, description) and
+  memberships.
 - `jobs`, `document_links` and `preferred_results`: the jobs that read its documents, each with
   only the sources tied to this project's documents (the dictionary's proposal jobs whole), the
   links to them and the results preferred. Each job is written with the status it reached; one
@@ -570,8 +586,9 @@ Kalamu had), holding one project's rows only, and three tables of its own.
   the dictionary's entries, pairs kept apart, proposal requests and proposals turned down.
 
 Every other table of the schema is there and empty: workflow runs, batches, the files marked
-out of date, the search by meaning's model and costs. No key, setting, prompt library or
-derived index is in the file. Opened, every identifier is given a new one and the project
+out of date, the search by meaning's model and costs, the record of spending, pseudonym
+replacements, and photographs' preparations. No key, setting, prompt library or derived index is
+in the file. Opened, every identifier is given a new one and the project
 comes in beside the others; the carried originals are written into the data folder's
 `originals/<project id>/`, a folder for each folder they shared, each under its own name made
 safe for this system (one an earlier file of its folder took, regardless of case, numbered:

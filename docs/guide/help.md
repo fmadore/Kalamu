@@ -26,7 +26,7 @@ password cannot be used yet.
 
 Open the job: each failed page explains why in plain language. The usual causes are a dropped
 connection, a busy provider (Kalamu waits and retries automatically), or a page the provider
-refused. Run the job again and only the failed pages are retried.
+refused. Click **Retry failed pages** on the job's page and only the failed pages are retried.
 
 An analysis that returns an empty answer for a long text is not saved: Kalamu retries with
 higher reasoning effort where supported (*Medium*, then *High*) and keeps the first complete
@@ -45,7 +45,7 @@ come back. Such a refusal is not counted among a page's tries, so a burst of the
 fails pages that a minute's wait would have read.
 
 If you know your account's limit, set it in **Settings › API keys**: under the provider, open
-*More choices* and fill in *Requests a minute, at most*. It applies at once, to jobs already
+**More choices** and fill in **Requests a minute, at most**. It applies at once, to jobs already
 running too, and leaving it empty removes it. It costs nothing and sends nothing.
 
 ## The connection dropped during a job
@@ -84,17 +84,17 @@ See [Working offline](offline.md#how-fast).
 ## An offline model ran short of memory
 
 A page that fails with "The computer ran short of memory, or of graphics memory, for the
-offline model" asked for more memory than was free at that moment, as can happen on a Mac with
-8 GB with other apps open. Close other apps, then click **Retry failed pages**: the pages
+offline model" asked for more memory than was free at that moment, as can happen on an 8 GB Mac
+when other apps are open. Close other apps, then click **Retry failed pages**: the pages
 already read are kept. If it happens again, choose a smaller model.
 
 ## The cost is higher than I expected
 
 Look at the job's actual usage, and at the model's price in the list. The estimate counts what
 a model writes and the thinking it is billed for before writing, at the level chosen under
-*Thinking* (some models, such as Gemini 4, think far more than others), and prices as pages
-full of small print those read with the *Newspaper or magazine* prompt and those of a PDF
-whose text layer is small print. A region read again is priced as the part of the page sent.
+*Thinking* (some models, such as Gemini 4, think far more than others), and treats pages read
+with the *Newspaper or magazine* prompt, as well as PDFs whose text layer is small print, as pages
+full of small print. A region read again is priced as the part of the page sent.
 Long handwritten pages, a newspaper scanned as images and read with another prompt, and
 analyses with long answers can still cost more than the estimate's averages. For the next batch:
 a smaller model, or the [cheaper mode](costs.md#three-ways-to-pay-less).
@@ -103,8 +103,8 @@ a smaller model, or the [cheaper mode](costs.md#three-ways-to-pay-less).
 
 On your computer, in Kalamu's data folder, until you delete the job. Deleting a job deletes
 its corrections and its place in your projects; the answers the models gave stay in Kalamu's
-store, so the same pages are never paid for twice, until **Clear unused results** (Settings ›
-General) removes them. Your original files are never touched. To keep or share results,
+store, so the same pages are never paid for twice, until **Clear unused results** (**Settings ›
+General**) removes them. Your original files are never touched. To keep or share results,
 export them.
 
 What is deleted is overwritten in Kalamu's files as it goes, not left in their free space. It
@@ -149,7 +149,7 @@ the disk image can.
 Before a job starts, Kalamu checks that the disk holding its data has at least 1 GB free, and
 the disk the results are written to at least 256 MB. If not, or if the disk fills while the
 job runs, Kalamu pauses the job and says so: *Paused by Kalamu*, with the disk that is full.
-The pages already read are kept. Free some space (Settings › General › Storage shows what
+The pages already read are kept. Free some space (**Settings › General › Storage** shows what
 Kalamu keeps), then press **Resume**. A page whose answer arrived just as the disk filled is
 asked for again, and paid for again. A project saved to a file is checked first too: the disk
 you save it to must have room for the file and 256 MB more, and opening a project file needs
@@ -193,13 +193,14 @@ when its disk would keep less than 1 GB free beyond the copy, as on a small USB 
 folder is still kept, and Settings says how much is free. **Stop keeping a copy there**
 turns it off; the copy already there stays until you delete it.
 
-A project kept on this computer holds this back: a copy holds every project, so Kalamu refuses
-a second place while one is kept, and sends no copy while one is, saying which.
+If you have a project kept on this computer, Kalamu will not use a second place, because each
+copy holds every project: it refuses to set one up and writes no copy while any project is kept
+on this computer, naming which one.
 
 ### Opening a copy from another folder
 
 On a new computer, after a loss, install Kalamu and let your service bring back its folder.
-Then, in Settings › General › Safety copies, click **Open a copy from another folder…** and
+Then, in **Settings › General › Safety copies**, click **Open a copy from another folder…** and
 choose the copy (a file named like `jobs-daily-2026-11-25-091204.sqlite`). Kalamu copies it
 next to its own copies and checks it first: a file that is not a copy of Kalamu's job
 database, one made by a newer version, or one not fully downloaded yet is refused, and nothing
@@ -215,8 +216,8 @@ copies folder the message names; **Quit** changes nothing. The message also name
 of Kalamu's logs, to send with a [report](https://github.com/fmadore/Kalamu/issues).
 
 Some damage shows only when Kalamu checks the whole file, a moment after it opens: it then
-asks whether to open the newest copy in its place, and Settings › General › Safety copies says
-so until you do.
+asks whether to open the newest copy in its place, and **Settings › General › Safety copies**
+says so until you do.
 
 If a job made by a newer version of Kalamu cannot be read, it is left out of the list and
 named once when Kalamu starts; it is kept as it is.
@@ -232,11 +233,11 @@ problem.
 
 ## Reporting a problem
 
-Settings › About has **Report a problem**, which opens GitHub's forms in your browser, and
+**Settings › About** has **Report a problem**, which opens GitHub's forms in your browser, and
 beside it **Save a diagnostics file…**. That button gathers into one zip file what helps find a
 bug: the logs of the last seven days, what Kalamu wrote if it crashed (`panic.log`), the
 versions of Kalamu, your system, the webview, FFmpeg, llama.cpp and Tesseract, the offline
-models installed and the graphics processor found, and your settings. Before you save it, the
+models installed, the graphics processor found, and your settings. Before you save it, the
 dialog lists each file it holds and its size, and says what is never in it: your documents or
 any text read from them, your prompts and the answers, your API keys, your user name, and the
 names and addresses of your own servers. Every path keeps only its last two parts, so a folder

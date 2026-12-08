@@ -27,10 +27,10 @@ ont été faites.
 - **Ajouter depuis une bibliothèque numérique (IIIF)** lit un volume numérisé depuis son manifeste
   IIIF, comme dans [Nouveau traitement](first-job.md), et
   l’ajoute comme un seul document. La fenêtre propose aussi la description du manifeste (dépôt,
-  cote, auteur ou producteur, date, droits et adresse du manifeste), chaque valeur disant
-  d’où elle vient dans le manifeste : décochez ce que vous ne voulez pas. Les valeurs cochées ne
+  cote, auteur ou producteur, date, droits et adresse du manifeste), en indiquant l’origine de
+  chaque valeur dans le manifeste : décochez ce que vous ne voulez pas. Les valeurs cochées ne
   remplissent que les parties de la description du document que vous avez laissées vides. Le
-  téléchargement est permis dans un projet gardé sur cet ordinateur : il n’envoie aucun des
+  téléchargement est permis dans un projet gardé sur cet ordinateur : il n’envoie aucun des
   documents du projet, et le volume, une fois ajouté, n’est lu que par des moteurs de cet
   ordinateur.
 - Rangez les documents dans des **collections** ; un même document peut être dans plusieurs. Les
@@ -61,7 +61,7 @@ ont été faites.
   **Retenir**. La recherche, les exports et les analyses utilisent alors celui-là.
 
 ![La question de recherche posée à dix documents, avec le modèle et le coût estimé](../images/fr/screening-dialog.png)
-*Lesquels parlent de ma question : La question, le nombre de documents à lire, et ce que cela devrait coûter.*
+*Lesquels parlent de ma question ? La question, le nombre de documents à lire, et ce que cela devrait coûter.*
 
 ![Les documents du projet filtrés sur les pertinents, chacun avec sa raison et ses passages](../../store/screenshots/windows/fr/07-screening.png)
 *Les réponses dans le tableau : la réponse de chaque document, sa raison, et les passages retrouvés dans son texte.*
@@ -83,16 +83,16 @@ université, sont refusés.
   propositions du dictionnaire et la recherche par le sens ne proposent que des moteurs sur cet
   ordinateur. La relecture aussi, quand vous demandez à un modèle de corriger un passage ou de
   relire une zone, et la page d’un échantillon, pour la suite de l’échantillon et **Comparer avec
-  un autre modèle** : elles indiquent « Le projet « … » est gardé sur cet ordinateur : seuls
-  les moteurs sur cet ordinateur sont proposés. », et, quand aucun ne peut le faire, elles le
+  un autre modèle** : elles indiquent *Le projet « … » est gardé sur cet ordinateur : seuls
+  les moteurs sur cet ordinateur sont proposés.*, et, quand aucun ne peut le faire, elles le
   disent au lieu de proposer un modèle. Une chaîne de traitement lancée depuis le projet dont une
-  étape envoie ailleurs ne peut pas y être lancée : modifiez ses étapes pour des moteurs sur cet
+  étape envoie ailleurs ne peut pas y être lancée : modifiez ses étapes pour des moteurs sur cet
   ordinateur.
-- Il en va de même des fichiers du projet choisis ailleurs : ajoutés à Nouveau traitement depuis
-  leur dossier, ou un texte lu à partir d’eux, Nouveau traitement indique « Ces fichiers sont des
-  documents de « … », un projet gardé sur cet ordinateur, ou des textes lus à partir d’eux :
-  seuls les moteurs sur cet ordinateur sont proposés. », et une chaîne de traitement à laquelle
-  on les donne ne peut pas être lancée avec des étapes qui envoient ailleurs.
+- Il en va de même si vous ajoutez des fichiers du projet à Nouveau traitement depuis leur
+  dossier, ou si vous utilisez un texte lu à partir d’eux : Nouveau traitement indique *Ces
+  fichiers sont des documents de « … », un projet gardé sur cet ordinateur, ou des textes lus à
+  partir d’eux : seuls les moteurs sur cet ordinateur sont proposés.*, et une chaîne de traitement
+  à laquelle on les donne ne peut pas être lancée avec des étapes qui envoient ailleurs.
 - Quoi qu’on choisisse, Kalamu refuse ce qui enverrait ailleurs les documents d’un projet gardé,
   et le dit : un traitement lancé, repris ou relancé, une chaîne de traitement, un passage ou une
   zone redemandés dans la relecture, la suite d’un échantillon. Il reconnaît aussi un document
@@ -116,8 +116,8 @@ choisi.
 vous, ou en garder une copie en lieu sûr. Le fichier contient le texte lu dans vos documents,
 vos corrections, ce que vous avez marqué comme vérifié, les étiquettes, les descriptions et le
 dictionnaire. Il ne contient jamais vos clés d’API. Vos numérisations et vos enregistrements
-n’y sont pas, sauf si vous cochez **Inclure les fichiers d’origine** ; Kalamu indique la
-taille du fichier avant de l’écrire.
+n’y sont pas, sauf si vous cochez **Inclure les fichiers d’origine (numérisations,
+enregistrements)** ; Kalamu indique la taille du fichier avant de l’écrire.
 
 ![Enregistrer ce projet dans un fichier : ce que le fichier contient, ce qu’il ne contient jamais, et sa taille](../images/fr/project-file.png)
 *Ce qui entre dans un fichier de projet, et ce qui n’y entre jamais.*
@@ -128,11 +128,11 @@ a lu le texte corrigé d’un résultat précédent, Kalamu a gardé ce texte te
 si l’un de ces textes ne se trouve plus dans le dossier de données de Kalamu, ou s’il a été
 modifié depuis, l’enregistrement s’arrête et indique le document et le traitement concernés.
 Rien n’est alors écrit : un fichier que vous aviez enregistré auparavant sous le même nom reste
-tel quel. Un fichier d’origine introuvable ou modifié est simplement laissé de côté, et la
+tel quel. Un fichier d’origine introuvable ou modifié est laissé de côté, et la
 fenêtre indique combien. Une fois le fichier écrit, et avant qu’il prenne son nom, Kalamu le
-relit et le vérifie, comme le fait **Vérifier un fichier de projet…** : l’enregistrement se
-termine par « Le projet est enregistré dans … et vérifié : tout ce qu’il contient peut être
-ouvert. » Un fichier qui ne passe pas la vérification n’est pas gardé, l’enregistrement indique
+relit et le vérifie, comme le fait **Vérifier un fichier de projet…** : l’enregistrement se
+termine par « Le projet est enregistré dans … et vérifié : tout ce qu’il contient peut être
+ouvert. » Un fichier qui ne passe pas la vérification n’est pas gardé, l’enregistrement indique
 qu’il n’a pas pu être écrit, et un fichier enregistré auparavant sous le même nom reste tel
 quel.
 
@@ -140,36 +140,40 @@ quel.
 
 Avant de compter sur un fichier de projet comme seule copie de votre travail, ou avant de passer
 à un nouvel ordinateur, choisissez **Vérifier un fichier de projet…** dans la liste des projets,
-puis le fichier. Kalamu le lit sur votre ordinateur, sans l’ouvrir comme projet : rien n’est
+puis le fichier. Kalamu le lit sur votre ordinateur, sans l’ouvrir comme projet : rien n’est
 envoyé, rien n’est modifié et aucun projet n’est ajouté. Il donne d’abord un avis court, par
-exemple « Ce fichier est complet : tout ce qu’il contient peut être ouvert. », puis indique :
+exemple « Ce fichier est complet : tout ce qu’il contient peut être ouvert. », puis indique :
 
 - quelle version de Kalamu l’a enregistré, et combien de documents et de traitements il
-  contient ;
-- si chaque texte corrigé lu par les traitements s’y trouve, intact ; un fichier enregistré par
+  contient ;
+- si chaque texte corrigé lu par les traitements s’y trouve, intact ; un fichier enregistré par
   Kalamu 1.10.0 peut en manquer un, et la vérification le nomme avec les traitements qui l’ont
-  lu ;
+  lu ;
 - combien de fichiers d’origine s’y trouvent, intacts, s’il a été enregistré sans eux, et
-  combien n’ont pas pu y être mis ;
+  combien n’ont pas pu y être mis ;
 - quels documents s’afficheront comme **Fichier introuvable** sur un autre ordinateur, parce que
-  leurs fichiers n’y sont pas ;
+  leurs fichiers n’y sont pas ;
 - quels fichiers d’origine prendraient un autre nom sur cet ordinateur, parce que le système
   refuse leur nom tel quel ou qu’un autre fichier le porte déjà.
 
 Si une partie du fichier ne correspond plus à ce qui a été enregistré (une copie interrompue, un
-disque abîmé), la vérification indique « Ce fichier est abîmé » et nomme cette partie :
-demandez le fichier de nouveau, ou enregistrez-le de nouveau. Un fichier enregistré par une
+disque abîmé), la vérification indique « Ce fichier est abîmé » et nomme cette partie :
+demandez-le de nouveau, ou enregistrez-le de nouveau. Un fichier enregistré par une
 version plus récente de Kalamu est refusé, comme à l’ouverture.
+
+### Ouvrir un fichier de projet
 
 Sur l’autre ordinateur, Windows ou Mac, choisissez **Ouvrir un fichier de projet…** dans la
 liste des projets. Il s’ouvre comme un nouveau projet, à côté des autres : rien de ce que
 vous avez déjà n’est modifié. Quand le fichier contient les fichiers originaux, Kalamu les
 copie dans son dossier de données, dans un dossier propre au nouveau projet. **Supprimer le
-projet** les supprime avec lui, et le dit avant que vous confirmiez ; les traitements apportés
+projet** les supprime avec lui, et le dit avant que vous confirmiez ; les traitements apportés
 par le fichier gardent leurs résultats et indiquent ces fichiers comme manquants. Les fichiers
-que vous gardez ailleurs ne sont jamais touchés. Toute personne qui a le fichier peut lire tout ce qu’il
-contient : prenez-en soin comme des documents eux-mêmes. Un fichier enregistré par Kalamu
-1.10.0 peut ne pas contenir l’un de ces textes corrigés : il s’ouvre quand même, et le message
+que vous gardez ailleurs ne sont jamais touchés.
+
+Toute personne qui a le fichier peut lire tout ce qu’il contient : prenez-en soin comme des
+documents eux-mêmes. Un fichier enregistré par Kalamu 1.10.0 peut ne pas contenir un texte corrigé
+lu par une analyse, une traduction ou une correction : il s’ouvre quand même, et le message
 affiché après l’ouverture indique chaque texte manquant et les traitements qui l’ont lu. Leurs
 résultats sont conservés, mais pas le texte qu’ils ont lu.
 
@@ -186,39 +190,39 @@ de son état de relecture ou des réponses de ses analyses.
 Seul le nom du fichier JSON vous est demandé. Si vous avez déjà un tableur ou un CSV de ce nom
 dans le dossier, Kalamu n’y touche pas : il écrit le tableau sous `nom (2).xlsx` et
 `nom (2).csv`, et vous le signale. Les fichiers d’un export précédent de Kalamu, que vous
-n’avez pas modifiés depuis, sont simplement remplacés. **Exporter tout le tableau**,
+n’avez pas modifiés depuis, sont remplacés. **Exporter tout le tableau**,
 **Exporter la liste** et l’export du dictionnaire protègent vos fichiers de la même façon.
 
 ### Remplir les descriptions depuis Zotero
 
 Si vos sources sont des articles, des chapitres ou des livres déjà rangés dans Zotero, Kalamu
-peut reprendre leurs références dans un fichier que vous exportez, au lieu que vous les
-retapiez. Rien n’est envoyé, et aucun compte Zotero n’est nécessaire : Kalamu lit le fichier
+peut reprendre leurs références dans un fichier que vous exportez, ce qui vous évite de les
+ressaisir. Rien n’est envoyé, et aucun compte Zotero n’est nécessaire : Kalamu lit le fichier
 sur votre ordinateur.
 
 1. Dans Zotero, faites un clic droit sur la collection (sur Mac, un Contrôle-clic) et
    choisissez **Exporter la collection…**. Choisissez le format **BibTeX**, cliquez sur **OK**,
-   puis enregistrez le fichier. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque
+   puis enregistrez le fichier. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque
    référence, et Kalamu retrouve le document par son nom de fichier. Le format **CSL JSON** est
-   lu aussi, mais Zotero n’y met pas le nom des PDF : Kalamu ne peut alors relier une référence
+   lu aussi, mais Zotero n’y met pas le nom des PDF : Kalamu ne peut alors relier une référence
    qu’à un document qui porte le même titre (ou à un PDF que Zotero a renommé
    *Auteur - Année - Titre*).
 2. Sur la page du projet, cliquez sur **Remplir les descriptions depuis Zotero**, puis sur
    **Choisir le fichier…**.
 3. Kalamu montre chaque document qu’il a relié à une référence, comment (**Même nom de
-   fichier** ou **Même titre**), et ce qu’il remplirait : **Auteur ou producteur** (les
+   fichier** ou **Même titre**), et ce qu’il remplirait : **Auteur ou producteur** (les
    auteurs), **Date**, **Adresse web** (l’adresse du DOI, ou l’URL), **Référence à citer**, et
    pour les pièces d’archives **Dépôt** et **Cote**. Un document qui porte encore le nom de son
    fichier prend aussi le titre de la référence. Ce que vous avez déjà écrit est gardé, et
    marqué *Gardé, c’est le vôtre*. Décochez ce que vous ne voulez pas.
-4. Cliquez sur **Remplir N descriptions**. Tant que la fenêtre est ouverte, **Revenir en
+4. Cliquez sur **Remplir *N* descriptions**. Tant que la fenêtre est ouverte, **Revenir en
    arrière** retire ce qui vient d’être rempli, sauf ce que vous avez modifié depuis. Ensuite,
    une description se modifie comme d’habitude, sur la page de son document.
 
-Sous les correspondances, Kalamu indique ce qu’il a laissé de côté, sans rien deviner : les
+Sous les correspondances, Kalamu indique ce qu’il a laissé de côté, sans rien deviner : les
 documents qui correspondent à plusieurs références (décrivez-les vous-même), les documents
 sans référence, les références sans document, et les entrées du fichier qu’il n’a pas pu lire.
-Une entrée fautive ne fait perdre qu’elle-même. La clé de citation de la référence est
+Une entrée illisible est écartée sans empêcher la lecture des autres. La clé de citation de la référence est
 affichée, mais pas encore gardée ni exportée.
 
 ## Chercher dans un projet
@@ -228,9 +232,9 @@ le texte tel que vous l’avez corrigé. Elle ne tient pas compte des majuscules
 des voyelles brèves de l’arabe. Vous pouvez demander tous les mots n’importe où sur une page, ou
 à quelques mots les uns des autres, et limiter la recherche à une collection, une étiquette, une
 tâche ou un état de relecture. Chaque résultat ouvre sa source à l’endroit voulu. Quand la case
-**Chercher aussi ce que les modèles en ont écrit : analyses et tables des matières** est
-cochée, les résultats trouvés dans ces réponses sont marqués **Écrit par un modèle**, et un nom
-que vous avez ajouté vous-même à une liste d’une analyse **Écrit par vous**.
+**Chercher aussi ce que les modèles en ont écrit : analyses et tables des matières** est
+cochée, les résultats trouvés dans ces réponses sont marqués **Écrit par un modèle**, et tout nom
+que vous avez ajouté vous-même à une liste d’analyse porte la mention **Écrit par vous**.
 
 La recherche se fait sur votre ordinateur ; rien n’est envoyé. À chaque recherche, Kalamu
 indique ce qui a été parcouru et ce qui ne l’a pas été (documents pas encore lus, pages en
@@ -281,7 +285,7 @@ envoyé avant que vous appuyiez dessus, puis sur **Écrire la réponse** ; une
 sans demande de réponse n’envoie rien de plus qu’avant.
 
 - **Ce qui est envoyé, et à qui.** Votre question et les passages les plus proches (douze au
-  plus, environ 14 000 caractères), numérotés, au modèle que vous choisissez parmi ceux qui
+  plus, jusqu’à 16 000 caractères en tout), numérotés, au modèle que vous choisissez parmi ceux qui
   analysent un texte. Aucun titre de document, nom de fichier ou nom de projet n’est envoyé. Le
   panneau nomme le fournisseur et dit combien de passages, de combien de documents, et combien
   de caractères partent. Ce fournisseur n’est pas forcément celui qui a préparé la recherche par
@@ -337,41 +341,41 @@ d’entretiens où les noms sont remplacés. Le dictionnaire peut faire ce reche
 vous, nom par nom, en vous montrant chaque endroit où il l’a fait.
 
 1. Dans le dictionnaire, cliquez sur **Pseudonymes**. Une colonne **Remplacé par** apparaît.
-   Cliquez de nouveau sur **Pseudonymes** pour la masquer ; rien de ce que vous avez saisi n’est
+   Cliquez de nouveau sur **Pseudonymes** pour la masquer ; rien de ce que vous avez saisi n’est
    perdu.
 2. Cliquez sur un nom pour en afficher le détail, saisissez son **Remplacement** (*Personne 1*,
    *Lieu 2*) et cliquez sur **Enregistrer**. **Proposer** remplit le type de nom et le prochain
-   numéro libre ; rien n’est envoyé. Toutes les graphies réunies dans l’entrée sont remplacées,
+   numéro libre ; rien n’est envoyé. Toutes les graphies réunies dans l’entrée sont remplacées,
    ainsi que son libellé. **Retirer le remplacement** l’enlève.
 3. Sur la page d’un document du projet, la carte **Copie pseudonymisée** apparaît dès que le
-   dictionnaire compte un remplacement. Cliquez sur **Afficher la copie pseudonymisée** : la copie
-   est faite à partir du texte dans lequel le projet lit le document (la lecture que vous avez
+   dictionnaire compte un remplacement. Cliquez sur **Afficher la copie pseudonymisée** : la copie
+   est faite à partir du texte retenu par le projet pour ce document (la lecture que vous avez
    retenue, avec vos corrections et les noms des personnes qui parlent), et chaque nom remplacé est
    marqué à sa place et listé sous *Ce qui a été remplacé*. Cliquez sur un nom marqué pour le
-   laisser tel quel à cet endroit (une personne appelée Rose, et une rose du jardin) ; cliquez de
+   laisser tel quel à cet endroit (une personne appelée Rose, et une rose du jardin) ; cliquez de
    nouveau pour le remplacer.
 4. Cliquez sur **Exporter la copie pseudonymisée…** pour l’enregistrer en fichier texte. Le fichier
    ne contient que le texte de la copie.
 
-Le document, son texte et vos corrections ne sont jamais modifiés : la copie est refaite chaque
+Le document, son texte et vos corrections ne sont jamais modifiés : la copie est refaite chaque
 fois que vous l’ouvrez, à partir du texte et du dictionnaire tels qu’ils sont.
 
 > **Une copie pseudonymisée n’est pas anonyme.** Kalamu remplace seulement les noms auxquels vous
 > avez donné un remplacement, et seulement là où le texte les écrit comme le dictionnaire
 > (majuscules, accents, apostrophes et retours à la ligne mis à part). Il ne trouve ni un nom écrit
 > autrement, ni un nom absent du dictionnaire, ni les détails qui désignent quelqu’un sans le
-> nommer : un métier, un village, un parent, une date. Relisez la copie en entier avant de la
-> partager. Un enregistrement garde les voix : partagé avec sa transcription, il permet de
+> nommer : un métier, un village, un parent, une date. Relisez la copie en entier avant de la
+> partager. Un enregistrement garde les voix : partagé avec sa transcription, il permet de
 > reconnaître qui parle.
 
 Les remplacements sont gardés sur cet ordinateur, dans la base de données de Kalamu. Ils ne
 figurent ni dans l’export du dictionnaire, ni dans un projet enregistré dans un fichier.
 **Enregistrer la table des remplacements…**, affiché avec les pseudonymes, les écrit à la demande
-(un classeur, et un CSV à côté) : ce fichier relie chaque pseudonyme au vrai nom, gardez-le donc à
+(un classeur Excel, et un CSV à côté) : ce fichier relie chaque pseudonyme au vrai nom, gardez-le donc à
 part des copies que vous partagez.
 
 L’envoi de la copie pseudonymisée à un modèle n’est pas encore proposé. Un projet gardé sur cet
-ordinateur le reste : sa copie peut être faite et exportée, et rien n’est envoyé.
+ordinateur le reste : sa copie peut être faite et exportée, et rien n’est envoyé.
 
 ## Ce qu’il faut vérifier {#ce-quil-faut-verifier}
 
@@ -379,8 +383,8 @@ ordinateur le reste : sa copie peut être faite et exportée, et rien n’est en
 ont besoin de vous : celles qui ont échoué ou ont été tronquées, celles que deux modèles ont lues
 différemment, les analyses faites sur un texte que vous avez corrigé depuis, et ce qui n’est pas
 encore relu. Chaque ligne ouvre sa relecture à la bonne page, sur la lecture du modèle qu’elle
-nomme : dans une comparaison, c’est elle qui s’affiche en premier, celle que vous corrigez et
-marquez comme relue, les autres comparées avec elle. Aucun modèle n’est sollicité pour
+nomme : dans une comparaison, c’est cette lecture qui s’affiche en premier, celle que vous
+corrigez et marquez comme relue, les autres étant comparées avec elle. Aucun modèle n’est sollicité pour
 construire cette liste.
 
 Pour un gros projet qu’on ne peut pas relire en entier, cliquez sur **Tirer au hasard** pour

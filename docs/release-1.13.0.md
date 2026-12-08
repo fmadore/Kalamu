@@ -53,6 +53,9 @@ the model, then for the prompt. For what 1.12.0 changed, see the
   iCloud Drive, Dropbox or Proton Drive syncs, or a USB drive. Kalamu says first what the copy
   holds and which service would receive it. **Open a copy from another folder…** brings one
   back on a new computer.
+- **A monthly spending ceiling** in **Settings › Spending**. **Stop all work in a month at (USD)**
+  pauses every job and search-by-meaning preparation once the month's total reaches that amount,
+  and lets you raise or remove the ceiling from the paused job.
 - **New job: the model, then the prompt**
   ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-02-new-job-prompt-as-its-own-step.md)).
   The prompt has a step of its own, each choice shown with a sentence saying what it does.
@@ -67,7 +70,7 @@ the model, then for the prompt. For what 1.12.0 changed, see the
   [10.5281/zenodo.24730622](https://doi.org/10.5281/zenodo.24730622).
 
 The [guide](https://kalamu.frederickmadore.com/guide/) explains each in English and French, and
-the [privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 4 December 2026)
+the [privacy policy](https://kalamu.frederickmadore.com/privacy) (effective 8 December 2026)
 says what each sends and keeps.
 
 ## Fixed
@@ -77,7 +80,7 @@ Three reviews of the whole app before this release
 [reliability](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-04-reliability-before-release.md),
 [checkpoint](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-04-checkpoint-before-1-13.md)):
 
-- **A recording heavier than a provider accepts** (a long WAV or FLAC) is converted before it
+- **A recording larger than a provider accepts** (a long WAV or FLAC) is converted before it
   is sent, instead of being refused at every attempt.
 - **An empty answer to a cited analysis** is asked again with more thinking, instead of being
   kept.
@@ -101,17 +104,17 @@ Three reviews of the whole app before this release
 Found on a Mac before this release
 ([test day](https://github.com/fmadore/Kalamu/blob/main/docs/mac-test-day/2026-12-06/results.md)):
 
-- **Menus on macOS** (a job's "…", a name's menu and its *Rename* box, the passage menu) are
+- **Menus on macOS** (a job's "…", a name's menu and its **Rename** box, the passage menu) are
   their content's height, instead of stretching down to the window's edge (#378).
 - **An offline model that is not downloaded** is no longer chosen by default. The model menus
-  mark it *(not downloaded)*, and *Start* waits with a way to Settings › Offline models. A job
+  mark it *(not downloaded)*, and **Start** waits with a way to **Settings › Offline models**. A job
   whose model is missing is paused and says which, instead of showing *Interrupted*. New job
   remembers the last offline model and Tesseract's languages (#379).
 - **An offline model short of memory** (an 8 GB Mac reading a dense page) says so: close other
-  apps, then *Retry failed pages*. Every failed page is now written to Kalamu's log (#380).
+  apps, then **Retry failed pages**. Every failed page is now written to Kalamu's log (#380).
 - **A copy in a second place**: the message says when no copy could be put there, and why. A
   disk must keep 1 GB free beyond the copy (#381).
-- **A moved data folder that cannot be found**: *Quit* is the default answer, and quitting
+- **A moved data folder that cannot be found**: **Quit** is the default answer, and quitting
   Kalamu while it asks no longer opens the folder on this computer. The same holds for the
   question about a damaged job database (#382).
 - **French**: "1 segment sur 1", "comparés", and amounts and ceilings both written in $US (#387).
@@ -150,7 +153,8 @@ an earlier version refuses it.
 ## Known limitations
 
 Those of [1.12.0](https://github.com/fmadore/Kalamu/blob/main/docs/release-1.12.0.md#known-limitations)
-still hold. What this version adds:
+still hold, except that Spending now has a ceiling per month (still none per provider). What this
+version adds:
 
 - **Turn or crop** is for images and documents made of images: a PDF's pages cannot be prepared
   yet, a page is not straightened by a small angle, and a project saved to a file does not
@@ -168,7 +172,7 @@ still hold. What this version adds:
 - **The copy in a second place** is not encrypted by Kalamu, is sent once a day at launch, and
   is refused while a project is kept on this computer.
 - **A YouTube video's review on macOS** does not play the video beside the transcript: YouTube's
-  player refuses to play inside the app there. The review says so and offers *Open on YouTube*,
+  player refuses to play inside the app there. The review says so and offers **Open on YouTube**,
   each line opening the video at its moment (#377).
 
 ## Included software

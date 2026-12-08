@@ -13,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <title>{{ page.title }} · Kalamu</title>
-    {% if page.description %}<meta name="description" content="{{ page.description }}" />{% endif %}
+    {% if page.description %}<meta name="description" content="{{ page.description | escape }}" />{% endif %}
     {% capture seo_title %}{{ page.title }} · Kalamu{% endcapture %}
     {% include seo.html title=seo_title description=page.description lang='en' kind='page' %}
     <link rel="icon" href="{{ root }}favicon.ico" sizes="16x16 32x32 48x48 256x256" />

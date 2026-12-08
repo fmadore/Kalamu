@@ -14,11 +14,11 @@ Open any job to review it. The source is on the left: the scan on a dark backgro
 player for a recording. The text is on the right.
 
 - **Move between pages** with <kbd>Page Down</kbd> and <kbd>Page Up</kbd>, or the page list.
-- **Zoom** the scan about the pointer, and drag to move it. One key fits the page to the pane's
-  width again.
+- **Zoom** the scan around the pointer, and drag to move it. <kbd>Ctrl</kbd> <kbd>0</kbd>
+  (<kbd>⌘</kbd> <kbd>0</kbd> on a Mac) or **Fit width** fits the page to the pane's width again.
 - **Search** the whole document with <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> on a
   Mac).
-- Where the model placed its text on the page (Tesseract, Mistral OCR, LightOnOCR), you can
+- Where the model placed its text on the page (Tesseract, Mistral OCR, LightOnOCR-3), you can
   show the regions over the scan and choose one to find its words in the text.
 - A title a model wrote as a Markdown heading (Mistral OCR writes "# The Daily Nebraskan") is
   shown in bold without its `#`; the text and the files keep the marks as written.
@@ -27,7 +27,7 @@ Every shortcut is listed in the **Glossary**, under *Keyboard*, written for your
 
 **Larger text.** <kbd>Ctrl</kbd> <kbd>+</kbd> and <kbd>Ctrl</kbd> <kbd>−</kbd> (<kbd>⌘</kbd>
 <kbd>+</kbd> and <kbd>⌘</kbd> <kbd>−</kbd> on a Mac) make the whole interface larger or smaller,
-from 80% to 150%, and <kbd>Ctrl</kbd> <kbd>0</kbd> goes back to 100%; in the review of a scan
+from 80% to 150%, and <kbd>Ctrl</kbd> <kbd>0</kbd> (<kbd>⌘</kbd> <kbd>0</kbd> on a Mac) goes back to 100%; in the review of a scan
 these keys zoom the scan instead. The text you check has a size of its own, on top of that one:
 **Settings › General › Text size**, *Size of the text being read*. Both are remembered on this
 computer. Nothing is sent and nothing costs anything.
@@ -45,7 +45,7 @@ long the page. Three things follow:
   text after it was made, and says so.
 
 A correction not saved is never lost unasked. Turning the page, leaving the review, closing the
-window or quitting Kalamu first asks whether to discard it: **Discard changes** goes on, **Keep
+window or quitting Kalamu first asks before discarding it: **Discard changes** goes on, **Keep
 editing** stays with your correction. On a Mac the red button only hides the window, so it does
 not ask; <kbd>⌘</kbd> <kbd>Q</kbd> does.
 
@@ -66,9 +66,9 @@ least one is wrong.
 3. Step through the differences from the keyboard, page after page.
 
 With **Compare**, the other model's text opens beside yours as **Text compared**. Right-click
-in it (or press the menu key) to **Copy** the words you selected, **Copy the whole text
-compared**, and, on a highlighted difference, **Use this reading** or **Show the readings
-here**.
+in it (Control-click on a Mac, or press the menu key on Windows) to **Copy** the words you
+selected, **Copy the whole text compared**, and, on a highlighted difference, **Use this
+reading** or **Show the readings here**.
 
 Once you have corrected some pages, Kalamu also shows each model's **error rate** against your
 corrected text, which is an honest basis for choosing the model for the rest of a collection:
@@ -80,17 +80,17 @@ measured on your documents, not on someone else's benchmark.
 ## Check an analysis
 
 An analysis is reviewed field by field beside its document. Correct an answer, and for a list
-of names, rename or remove one from its menu (a click, <kbd>Enter</kbd>, or a right click on
-the name). Each answer comes with the model's reason, which helps you judge it but is not
-evidence: go back to the text.
+of names, rename or remove one from its menu (a click, <kbd>Enter</kbd>, or a right click /
+Control-click on a Mac on the name). Each answer comes with the model's reason, which helps you
+judge it but is not evidence: go back to the text.
 
 To add a name, a keyword or a theme the model missed, use **Add** at the end of the list. What
 you add or rename is underlined as yours, and goes into exports, the dictionary and the search.
 
 In an interview's analysis, every quotation is the transcript's own words: Kalamu looks for
 each one in the text and leaves out those it does not find. To add a quotation the model
-missed, select the passage in the transcript, right-click and choose **Add as a quotation**,
-then the theme it belongs to. It is marked as added by you, in the review and in every export.
+missed, select the passage in the transcript, right-click (Control-click on a Mac) and choose
+**Add as a quotation**, then the theme it belongs to. It is marked as added by you, in the review and in every export.
 A very long interview is read in several parts and brought together; if a part could not be
 read, the review says which minutes are missing and offers **Read it again**.
 
@@ -101,12 +101,13 @@ also mark parts of the page yourself, to note what is there or to have it read a
 of this shows until the regions are shown.
 
 - **Draw a region**, then drag over the page to draw a box. Pressed a second time, it places a
-  box in the middle of the page, which the arrow keys move; <kbd>Escape</kbd> cancels.
+  box in the middle of the page, which the arrow keys move; <kbd>Esc</kbd> cancels.
 - **Move or resize** a box by dragging it, or its corners and sides. From the keyboard, the
-  arrow keys move it, with <kbd>Shift</kbd> they resize it, <kbd>Enter</kbd> saves.
-- Type **What is written here** if you like, or **Remove** the region.
-- Right-click a region, or press the menu key or <kbd>Shift</kbd>+<kbd>F10</kbd> on it, for
-  what its card offers and **Copy its text**.
+  arrow keys move it, with <kbd>Shift</kbd> (<kbd>⇧</kbd> on a Mac) they resize it,
+  <kbd>Enter</kbd> saves.
+- Type in **What is written here (optional)** if you like, or **Remove** the region.
+- Right-click a region (Control-click on a Mac; on Windows, the menu key or <kbd>Shift</kbd>
+  <kbd>F10</kbd> also works) for what its card offers and **Copy its text**.
 - When the card covers what you are reading, drag it up or down by its grip (**Move this
   card**) or its empty parts; the arrow keys move it from the grip, and a double click puts it
   back.
@@ -128,7 +129,8 @@ should cost first, or that it is free with a model on your computer. The answer 
 ## Have a model correct one passage
 
 When a few lines are badly read and the rest is fine, select them in the text and right-click
-(or use **Correct with a model…**, which appears with a selection). Choose a model and a
+(Control-click on a Mac) to choose **Correct this passage with a model…**, or use **Correct with
+a model…**, which appears with a selection. Choose a model and a
 correction prompt: **Handwritten document or manuscript** is offered first for a page read
 with the handwritten prompt, **Printed document or newspaper** otherwise. Kalamu says what is
 sent (the passage and a little of the text around it)
@@ -139,9 +141,9 @@ undo; nothing changes by itself.
 ## What can go wrong, and how Kalamu tells you
 
 - **A page failed** (the provider refused it, or the connection dropped): it is marked, and
-  running the job again retries only the failed pages.
+  pressing **Retry failed pages** retries only the failed pages.
 - **An answer was cut off** because it reached the model's output limit: the page says so. Read
   fewer pages per call, or use a model with a longer output.
 - **A model wrote text that is not on the page.** Nothing can flag this automatically, which is
   why the review exists. Small offline models do it more often than the large cloud ones.
-- **Inappropriate output** can be reported from the review.
+- **Inappropriate output** can be reported from the review with **Report a problem**.

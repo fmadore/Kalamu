@@ -1,12 +1,13 @@
 # Store listing text
 
-Paste-ready text for Kalamu's two store listings: the Microsoft Store (Partner Center) first,
-where 1.10.0 is live, 1.10.1 was submitted on 25 November, 1.11.0 on 28 November, 1.12.0's *What's new* was ready on 1 December and 1.13.0's is written, its certification notes
-below (the first version, 1.0.0, was certified on 2 November 2026), in
-[English](#english-united-states) and [French](#french-france), then the
-[Mac App Store](#mac-app-store-app-store-connect) (App Store Connect), where 1.10.1, the first
-version on the store, is in review (1.6.0 was withdrawn after 13 days there). The submission and
-update steps are in [microsoft-store.md](microsoft-store.md) and [mac-app-store.md](mac-app-store.md). Check every block against the app as packaged before
+Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
+first, where 1.12.0 is live and 1.13.0's *What's new* and certification notes are ready below
+(the first version, 1.0.0, was certified on 2 November 2026), in
+[English](#english-united-states) and [French](#french-france). The
+[Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where 1.10.1, the
+first version on the store, is still in review (1.6.0 was withdrawn after 13 days). The
+submission and update steps are in [microsoft-store.md](microsoft-store.md) and
+[mac-app-store.md](mac-app-store.md). Check every block against the app as packaged before
 pasting: a listing that promises what a reviewer cannot find fails certification.
 
 Every paragraph inside a block is one unwrapped line, because Partner Center keeps line breaks;
@@ -46,11 +47,11 @@ Verify every result beside its original source, page by page or line by line. Yo
 
 Large jobs stay safe and affordable. Results are saved piece by piece: if you close the app, lose your connection, or hit a crash, the job resumes where it stopped without sending or paying for anything twice. Long runs continue in the background from the notification area when the window is closed. For large collections, switch on cheaper mode to use your provider's batch service at roughly half the standard price (answered within 24 hours), and Kalamu collects the results when you next open it.
 
-Export to plain text, Markdown, Word, JSON, CSV, Excel workbooks, subtitles (SRT and WebVTT), and, with Tesseract, Mistral OCR, or LightOnOCR, searchable PDF, ALTO XML, and PAGE XML. Every export includes a provenance.json file recording the model, prompt, and settings so your workflow is transparent and reproducible. Save any job's setup as a pipeline to rerun in one click or export with its full prompts for a methods section, and chain pipelines into multi-step workflows (such as extraction followed by analysis) that pause for your review between steps.
+Export to plain text, Markdown, Word, JSON, CSV, Excel workbooks, subtitles (SRT and WebVTT), and, with Tesseract, Mistral OCR, or LightOnOCR-3, searchable PDF, ALTO XML, and PAGE XML. Every export includes a provenance.json file recording the model, prompt, and settings so your workflow is transparent and reproducible. Save any job's setup as a pipeline to rerun in one click or export with its full prompts for a methods section, and chain pipelines into multi-step workflows (such as extraction followed by analysis) that pause for your review between steps.
 
 Organise entire research projects in one place: group documents with collections and tags, keep every result produced from a source across all jobs, and mark your preferred version. Search corrected text across your whole project by keywords or by meaning (using a cloud embedding model or a local one on your PC) and explore similar documents on a 2D map. A project dictionary collects the people, places, and terms extracted by your analyses so you can merge spelling variants under canonical labels, separate distinct names, and review merges proposed by a model. Screen documents against your research question: a model flags relevant items, explains why, and cites verbatim passages with page numbers, while you decide what to keep or set aside. Save an entire project as a single file (with or without its originals) to move between computers or share with a colleague.
 
-Before your first job with any cloud provider, Kalamu explains what will be sent and asks for your confirmation. Files travel directly from your PC to the provider you choose; in offline mode, nothing leaves your machine. Mark a sensitive project Keep on this computer and Kalamu refuses every cloud provider for it. Set a spending ceiling for any job, and see what your work cost each month by provider and project. API keys stay in Windows Credential Manager. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions, credits, or API access. Every result is AI-generated and can sound fluent while being wrong, so always check a sample against the original source; use Report a problem in the review screen or Settings to report inappropriate output. An optional Buy Me a Coffee link supports development and does not unlock additional features.
+Before your first job with any cloud provider, Kalamu explains what will be sent and asks for your confirmation. Files travel directly from your PC to the provider you choose; in offline mode, nothing leaves your machine. Mark a sensitive project "Keep on this computer" and Kalamu refuses every cloud provider for it. Set a spending ceiling for any job or month, and see what your work cost each month by provider and project. API keys stay in Windows Credential Manager. The developer receives no files, results, keys, or telemetry, and Kalamu sells no subscriptions, credits, or API access. Every result is AI-generated and can sound fluent while being wrong, so always check a sample against the original source; use "Report a problem" in the review screen or Settings to report inappropriate output. An optional Buy Me a Coffee link supports development and does not unlock additional features.
 
 Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM64 packages). The interface and user guide are available in English and French; documents and recordings can be in any language your chosen model reads. Free and open source under the MIT licence.
 
@@ -64,7 +65,7 @@ Turn or crop a photograph before it is read, follow a register's entries over th
 
 Turn or crop…, on a photograph in New job, turns a page, crops its edges and sets where an open book is split. Kalamu remembers it for the next job; your photograph is never changed.
 
-Read each page with the page before, for registers: an entry that runs over the page is marked as continuing, and "the 14th of the said month" is completed beside what is written, with the words it comes from.
+Read each page with the page before, for registers: an entry that runs over the page is marked as continuing, and "the 14th of the said month" is completed beside what is written, showing the source words it draws from.
 
 Fill descriptions from Zotero reads a BibTeX or CSL JSON file exported from Zotero and fills each matching document's description. Nothing is sent.
 
@@ -74,7 +75,7 @@ Write an answer from these passages, under a search by meaning, asks a model for
 
 Also keep a copy in another folder…, in Settings › General › Safety copies, keeps a copy of your work in the folder your cloud service syncs, or on a USB drive.
 
-New job asks for the model, then for the prompt. Fixed: a recording heavier than a provider accepts is converted before it is sent.
+New job asks for the model, then for the prompt. Fixed: a recording larger than a provider accepts is converted before it is sent.
 ```
 
 The 1.12.0 text:
@@ -357,59 +358,59 @@ fields; the text here fits them.
 ```text
 Kalamu est une application de bureau gratuite conçue pour les chercheurs qui travaillent sur des archives numérisées, des manuscrits, des entretiens d’histoire orale et des corpus textuels. Confiez vos sources à Google Gemini, OpenAI, Anthropic Claude ou Mistral avec votre propre clé d’API (ou travaillez entièrement hors ligne), puis vérifiez chaque résultat ligne par ligne face à l’original. L’application affiche une estimation du coût avant tout envoi, et l’utilisation en ligne est facturée directement par le fournisseur choisi. Après un téléchargement unique, vous pouvez aussi transcrire des enregistrements avec Whisper, lire des pages imprimées avec Tesseract ou de petits modèles OCR, et analyser des textes avec de petits modèles de langue sur votre PC, gratuitement.
 
-Extrayez le texte de PDF et d’images, imprimés ou manuscrits : journaux, rapports d’archives, lettres, registres et manuscrits. Conservez les retours à la ligne tels quels pour vérifier sur le scan, ou fusionnez-les en texte continu pour la lecture et la recherche. Un dossier de photographies d’une même lettre, d’un registre ou d’une chemise peut être lu comme un seul document, dans l’ordre naturel des noms de fichiers ou dans le vôtre ; collez l’adresse du manifeste IIIF d’une bibliothèque numérique pour lire un volume numérisé page par page, avec les numéros de page de la bibliothèque. Avant le lancement, Kalamu inspecte vos fichiers et signale les doubles pages à séparer, les scans de trop faible résolution, les photographies floues ou en double et les enregistrements trop faibles, avec des corrections proposées. Pour un long document, testez d’abord trois pages, avec un modèle ou deux, avant de payer pour le reste.
+Extrayez le texte de PDF et d’images, imprimés ou manuscrits : journaux, rapports d’archives, lettres, registres et manuscrits. Conservez les retours à la ligne tels quels pour vérifier sur le scan, ou fusionnez-les en texte continu pour la lecture et la recherche. Un dossier de photographies d’une même lettre, d’un registre ou d’une chemise peut être lu comme un seul document, dans l’ordre naturel des noms de fichiers ou dans le vôtre ; collez l’adresse du manifeste IIIF d’une bibliothèque numérique pour lire un volume numérisé page par page, avec les numéros de page de la bibliothèque. Avant le lancement, Kalamu inspecte vos fichiers et signale les doubles pages à séparer, les scans de trop faible résolution, les photographies floues ou en double et les enregistrements trop faibles, avec des corrections proposées. Pour un long document, testez d’abord trois pages, avec un modèle ou deux, avant de payer pour le reste.
 
 Transcrivez des enregistrements audio et vidéo avec l’identification des locuteurs et l’horodatage, puis remplacez les étiquettes génériques par les vrais noms. Les longs enregistrements sont découpés automatiquement aux silences. Hors ligne, Whisper transcrit directement sur votre PC sans compte, clé ni connexion internet, en utilisant le processeur graphique lorsqu’il convient et en ignorant les silences et la musique. Indiquez-lui les noms propres et termes à orthographier correctement, ou demandez-lui de traduire les propos en anglais. L’identification des locuteurs demande un modèle en ligne. Avec Gemini, vous pouvez aussi transcrire des vidéos YouTube publiques directement à partir de leur lien, sans les télécharger.
 
-Dressez la table des matières détaillée d’un long document : numéro de journal ou de revue, dossier d’archives numérisé d’un seul tenant, livre ou rapport. Un modèle lit chaque page, puis un second modèle, moins coûteux, les assemble en une entrée par article ou par pièce avec ses pages et vos propres champs. Nettoyez page par page l’OCR bruité fourni par les bibliothèques numériques en visualisant chaque modification face à l’original, ou traduisez un texte en regard de sa source.
+Dressez la table des matières détaillée d’un long document : numéro de journal ou de revue, dossier d’archives numérisé d’un seul tenant, livre ou rapport. Un modèle lit chaque page, puis un second modèle, moins coûteux, les assemble en une entrée par article ou par pièce avec ses pages et vos propres champs. Nettoyez page par page l’OCR bruité fourni par les bibliothèques numériques en visualisant chaque modification face à l’original, ou traduisez un texte en regard de sa source.
 
-Analysez des textes à l’aide des champs que vous définissez, comme vous le feriez pour un assistant de recherche : résumé, personnes, lieux et organisations nommés dans le document, tonalité justifiée, ou thèmes issus de votre propre grille. Des analyses prêtes à l’emploi couvrent les besoins courants, notamment l’extraction de la question de recherche, de l’argument, des méthodes et des résultats d’une publication scientifique pour une revue de littérature, ou la description avec mots-clés d’une photographie, d’une affiche ou d’une carte. À partir d’une transcription d’entretien, Kalamu dégage les thèmes et les passages à citer, chacun appuyé sur des citations exactes avec le locuteur et l’horodatage ; les longs entretiens sont traités par sections et peuvent suivre votre propre grille d’entretien. Les réponses s’exportent en tableur, une colonne par champ. Hors ligne, deux petits modèles de langue de Google (Gemma 4 E4B et E2B) remplissent vos champs, dressent des tables des matières et corrigent des textes sur votre PC sans rien envoyer ; ils sont nettement plus limités que les modèles en ligne, vérifiez donc leurs réponses.
+Analysez des textes à l’aide des champs que vous définissez, comme vous le feriez pour un assistant de recherche : résumé, personnes, lieux et organisations nommés dans le document, tonalité justifiée, ou thèmes issus de votre propre grille. Des analyses prêtes à l’emploi couvrent les besoins courants, notamment l’extraction de la question de recherche, de l’argument, des méthodes et des résultats d’une publication scientifique pour une revue de littérature, ou la description avec mots-clés d’une photographie, d’une affiche ou d’une carte. À partir d’une transcription d’entretien, Kalamu dégage les thèmes et les passages à citer, chacun appuyé sur des citations exactes avec le locuteur et l’horodatage ; les longs entretiens sont traités par sections et peuvent suivre votre propre grille d’entretien. Les réponses s’exportent en tableur, une colonne par champ. Hors ligne, deux petits modèles de langue de Google (Gemma 4 E4B et E2B) remplissent vos champs, dressent des tables des matières et corrigent des textes sur votre PC sans rien envoyer ; ils sont nettement plus limités que les modèles en ligne, vérifiez donc leurs réponses.
 
-Vérifiez chaque résultat face à sa source, page par page ou ligne par ligne. Vos corrections sont enregistrées dans une couche distincte : le texte brut de l’IA n’est jamais écrasé, et vous marquez chaque page comme relue. Affichez sur le scan les zones de texte détectées, tracez votre propre cadre autour d’une note marginale ou d’une ligne pâle, et faites relire ce seul passage comme une proposition que vous acceptez ou écartez. Cherchez dans toutes les pages d’un document ou d’une transcription (corrections comprises) et accédez directement à chaque occurrence. Comparez deux modèles ou plus sur les mêmes documents avec leurs divergences surlignées et les taux d’erreur calculés sur vos pages corrigées. Un glossaire intégré explique l’OCR, les tokens, les taux d’erreur et les hallucinations pour les collègues qui découvrent ces outils.
+Vérifiez chaque résultat face à sa source, page par page ou ligne par ligne. Vos corrections sont enregistrées dans une couche distincte : le texte brut de l’IA n’est jamais écrasé, et vous marquez chaque page comme relue. Affichez sur le scan les zones de texte détectées, tracez votre propre cadre autour d’une note marginale ou d’une ligne pâle, et faites relire ce seul passage comme une proposition que vous acceptez ou écartez. Cherchez dans toutes les pages d’un document ou d’une transcription (corrections comprises) et accédez directement à chaque occurrence. Comparez deux modèles ou plus sur les mêmes documents avec leurs divergences surlignées et les taux d’erreur calculés sur vos pages corrigées. Un glossaire intégré explique l’OCR, les tokens, les taux d’erreur et les hallucinations pour les collègues qui découvrent ces outils.
 
-Les gros traitements restent sûrs et maîtrisés. Le travail est enregistré morceau par morceau : si l’application ferme, plante ou perd sa connexion, le traitement reprend là où il s’est arrêté sans rien envoyer ni payer deux fois. Les longs traitements continuent en arrière-plan depuis la zone de notification une fois la fenêtre fermée. Pour les grandes collections, activez le mode économique : le service par lots du fournisseur répond sous 24 heures pour environ la moitié du tarif habituel, et Kalamu récupère les résultats à votre prochaine ouverture.
+Les gros traitements restent sûrs et maîtrisés. Le travail est enregistré morceau par morceau : si l’application ferme, plante ou perd sa connexion, le traitement reprend là où il s’est arrêté sans rien envoyer ni payer deux fois. Les longs traitements continuent en arrière-plan depuis la zone de notification une fois la fenêtre fermée. Pour les grandes collections, activez le mode économique : le service par lots du fournisseur répond sous 24 heures pour environ la moitié du tarif habituel, et Kalamu récupère les résultats à votre prochaine ouverture.
 
-Exportez en texte brut, Markdown, Word, JSON, CSV, classeurs Excel, sous-titres (SRT et WebVTT), ainsi qu’en PDF interrogeable, ALTO XML et PAGE XML avec Tesseract, Mistral OCR ou LightOnOCR. Chaque export s’accompagne d’un fichier provenance.json consignant le modèle, le prompt et les réglages, afin que votre méthode reste transparente et reproductible. Enregistrez les réglages d’un traitement comme configuration pour relancer un lot en un clic ou l’exporter avec ses prompts complets pour une section de méthodologie, et enchaînez des configurations dans une chaîne de traitement (par exemple l’extraction suivie de l’analyse) qui s’arrête pour votre relecture entre les étapes.
+Exportez en texte brut, Markdown, Word, JSON, CSV, classeurs Excel, sous-titres (SRT et WebVTT), ainsi qu’en PDF interrogeable, ALTO XML et PAGE XML avec Tesseract, Mistral OCR ou LightOnOCR-3. Chaque export s’accompagne d’un fichier provenance.json consignant le modèle, le prompt et les réglages, afin que votre méthode reste transparente et reproductible. Enregistrez les réglages d’un traitement comme configuration pour relancer un lot en un clic ou l’exporter avec ses prompts complets pour une section de méthodologie, et enchaînez des configurations dans une chaîne de traitement (par exemple l’extraction suivie de l’analyse) qui s’arrête pour votre relecture entre les étapes.
 
-Rassemblez tout un projet de recherche au même endroit : organisez vos documents par collections et par étiquettes, conservez tous les résultats produits pour chaque source quel que soit le traitement, et marquez votre version de référence. Interrogez le texte corrigé de tout un projet par mots-clés ou par le sens (avec un modèle en ligne ou un modèle local sur votre PC) et explorez les documents proches sur une carte. Un dictionnaire de projet rassemble les personnes, lieux et termes relevés par vos analyses : fusionnez les variantes orthographiques sous votre libellé de référence, séparez les homonymes et validez les fusions proposées par un modèle. Triez vos documents selon votre question de recherche : un modèle indique lesquels sont pertinents, explique pourquoi et cite les passages exacts avec leur page, tandis que vous décidez de garder ou d’écarter chaque document. Enregistrez un projet entier dans un seul fichier (avec ou sans les originaux) pour changer d’ordinateur ou le partager avec un collègue.
+Rassemblez tout un projet de recherche au même endroit : organisez vos documents par collections et par étiquettes, conservez tous les résultats produits pour chaque source quel que soit le traitement, et marquez votre version de référence. Interrogez le texte corrigé de tout un projet par mots-clés ou par le sens (avec un modèle en ligne ou un modèle local sur votre PC) et explorez les documents proches sur une carte. Un dictionnaire de projet rassemble les personnes, lieux et termes relevés par vos analyses : fusionnez les variantes orthographiques sous votre libellé de référence, séparez les homonymes et validez les fusions proposées par un modèle. Triez vos documents selon votre question de recherche : un modèle indique lesquels sont pertinents, explique pourquoi et cite les passages exacts avec leur page, tandis que vous décidez de garder ou d’écarter chaque document. Enregistrez un projet entier dans un seul fichier (avec ou sans les originaux) pour changer d’ordinateur ou le partager avec un collègue.
 
-Avant votre premier traitement chez un fournisseur en ligne, Kalamu indique ce qui sera envoyé et vous demande confirmation. Vos fichiers vont directement de votre PC au fournisseur choisi ; hors ligne, rien ne quitte votre ordinateur. Marquez un projet sensible Garder sur cet ordinateur et Kalamu y refuse tout fournisseur en ligne. Fixez un plafond de dépense à un traitement et voyez ce qu’a coûté votre travail chaque mois, par fournisseur et par projet. Les clés d’API restent dans le Gestionnaire d’identification de Windows. Le développeur ne reçoit aucun fichier, résultat, clé ni donnée de télémétrie, et l’application ne vend aucun abonnement, crédit ou accès API. Chaque résultat est généré par le modèle d’IA choisi et peut sembler fluide tout en étant erroné : vérifiez toujours un échantillon face à l’original, et utilisez Signaler un problème (dans la relecture ou dans les Paramètres) pour signaler un résultat inapproprié. Un lien facultatif, Offrez-moi un café, soutient le développement sans débloquer aucune fonctionnalité supplémentaire.
+Avant votre premier traitement chez un fournisseur en ligne, Kalamu indique ce qui sera envoyé et vous demande confirmation. Vos fichiers vont directement de votre PC au fournisseur choisi ; hors ligne, rien ne quitte votre ordinateur. Marquez un projet sensible « Garder sur cet ordinateur » et Kalamu y refuse tout fournisseur en ligne. Fixez un plafond de dépense à un traitement ou pour le mois, et voyez ce qu’a coûté votre travail chaque mois, par fournisseur et par projet. Les clés d’API restent dans le Gestionnaire d’identification de Windows. Le développeur ne reçoit aucun fichier, résultat, clé ni donnée de télémétrie, et l’application ne vend aucun abonnement, crédit ou accès API. Chaque résultat est généré par le modèle d’IA choisi et peut sembler fluide tout en étant erroné : vérifiez toujours un échantillon face à l’original, et utilisez « Signaler un problème » (dans la relecture ou dans les Paramètres) pour signaler un résultat inapproprié. Un lien facultatif, Offrez-moi un café, soutient le développement sans débloquer de fonctionnalité supplémentaire.
 
-Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64 et ARM64). L’interface et le guide sont disponibles en français et en anglais ; les documents et enregistrements peuvent être dans toutes les langues que lit le modèle choisi. Gratuit et open source sous licence MIT.
+Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64 et ARM64). L’interface et le guide sont disponibles en français et en anglais ; les documents et enregistrements peuvent être dans toute langue que lit le modèle choisi. Gratuit et open source sous licence MIT.
 
-Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
+Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
 ### Nouveautés de cette version — 1.13.0
 
 ```text
-Tourner ou recadrer une photo avant sa lecture, suivre les entrées d’un registre d’une page à l’autre, reprendre des références de Zotero, et partager une transcription aux noms remplacés.
+Tourner ou recadrer une photo avant sa lecture, suivre les entrées d’un registre d’une page à l’autre, reprendre des références de Zotero et partager une transcription aux noms remplacés.
 
-Tourner ou recadrer…, sur une photo dans Nouveau traitement, tourne une page, coupe ses bords et place la pliure d’un livre ouvert. Kalamu s’en souvient ; votre photo n’est jamais modifiée.
+Tourner ou recadrer…, sur une photo dans Nouveau traitement, tourne une page, coupe ses bords et place la pliure d’un livre ouvert. Kalamu s’en souvient ; votre photo n’est jamais modifiée.
 
-Lire chaque page avec la page précédente, pour les registres : une entrée coupée par le changement de page est signalée comme une suite, et « le 14 dudit mois » est complété à côté de ce qui est écrit, avec les mots d’où il vient.
+Lire chaque page avec la page précédente, pour les registres : une entrée coupée par le changement de page est signalée comme une suite, et « le 14 dudit mois » est complété à côté de ce qui est écrit, avec les mots d’où il vient.
 
 Remplir les descriptions depuis Zotero lit un fichier BibTeX ou CSL JSON exporté de Zotero et remplit la description des documents correspondants. Rien n’est envoyé.
 
-Pseudonymes, dans le dictionnaire d’un projet, donne à un nom son remplacement ; Afficher la copie pseudonymisée signale chaque nom remplacé et exporte la copie. Faite sur cet ordinateur, envoyée nulle part.
+Pseudonymes, dans le dictionnaire d’un projet, donne à un nom son remplacement ; Afficher la copie pseudonymisée signale chaque nom remplacé et exporte la copie. Produite sur cet ordinateur, sans aucun envoi.
 
 Écrire une réponse à partir de ces passages, sous une recherche par le sens, demande à un modèle quelques phrases tirées des seuls passages trouvés, avec des citations vérifiées mot pour mot.
 
 Garder aussi une copie dans un autre dossier… garde une copie de votre travail dans le dossier que synchronise votre service en ligne, ou sur une clé USB.
 
-Nouveau traitement demande le modèle, puis le prompt. Corrigé : un enregistrement trop lourd pour un fournisseur est converti avant l’envoi.
+Nouveau traitement demande le modèle, puis le prompt. Corrigé : un enregistrement trop lourd pour un fournisseur est converti avant l’envoi.
 ```
 
-Le texte de 1.12.0 :
+Le texte de 1.12.0 :
 
 ```text
 Un projet qui ne quitte jamais votre PC, un plafond à ce qu’un traitement peut dépenser, et des traitements qui attendent la fin des limites d’un fournisseur ou d’une connexion perdue.
 
-Garder sur cet ordinateur, sur la page d’un projet, réserve ce projet aux moteurs de Kalamu et à un serveur à vous sur ce PC : rien n’en est envoyé au service d’une entreprise.
+Garder sur cet ordinateur, sur la page d’un projet, réserve ce projet aux moteurs de Kalamu et à un serveur à vous sur ce PC : rien n’en est envoyé au service d’une entreprise.
 
 Arrêter à (USD), à Lancer dans Nouveau traitement, met un traitement en pause quand son coût atteint votre plafond. Paramètres › Dépenses montre ce qu’a coûté votre travail par mois, fournisseur et projet, et l’exporte pour les comptes d’un financement.
 
-Quand un fournisseur demande à Kalamu de ralentir, tous ses traitements ralentissent ensemble ; une connexion perdue met le traitement en pause, et il reprend de lui-même. Le PC reste éveillé pendant un traitement.
+Quand un fournisseur demande à Kalamu de ralentir, tous ses traitements ralentissent ensemble ; une connexion perdue met le traitement en pause, et il reprend de lui-même. Le PC reste éveillé pendant un traitement.
 
 Ajouter depuis une bibliothèque numérique (IIIF) lit l’adresse du manifeste d’une bibliothèque et en récupère les pages comme un seul document.
 
@@ -418,128 +419,128 @@ Paramètres › Général › Stockage montre ce que Kalamu garde sur le disque 
 Enregistrer un fichier de diagnostic…, dans Paramètres › À propos, rassemble les journaux en un zip à joindre à un signalement, sans le texte de vos documents ni vos clés.
 ```
 
-Le texte de 1.11.0, soumis le 28 novembre :
+Le texte de 1.11.0, soumis le 28 novembre :
 
 ```text
 Un serveur à vous, des copies de sécurité de votre travail et les corrections d’une revue de toute l’application.
 
-Paramètres › Autres serveurs : ajoutez Ollama sur cet ordinateur ou dans votre bureau, ou le service de type OpenAI de votre université, par son adresse. Kalamu essaie d’abord chaque modèle et ne le propose que pour ce qu’il a su faire. Un serveur sur cet ordinateur n’envoie rien au-dehors.
+Paramètres › Autres serveurs : ajoutez Ollama sur cet ordinateur ou dans votre bureau, ou le service de type OpenAI de votre université, par son adresse. Kalamu essaie d’abord chaque modèle et ne le propose que pour ce qu’il a su faire. Un serveur sur cet ordinateur n’envoie rien au-dehors.
 
-Copies de sécurité : Kalamu copie sa base de données chaque jour et avant une mise à jour, garde les trois dernières copies et en propose une si la base est un jour endommagée, pour qu’un fichier abîmé ne vous coûte pas vos corrections.
+Copies de sécurité : Kalamu copie sa base de données chaque jour et avant une mise à jour, garde les trois dernières copies et en propose une si la base est un jour endommagée, pour qu’un fichier abîmé ne vous coûte pas vos corrections.
 
-Cherchez un modèle en tapant son nom dans la liste des modèles ; chaque modèle s’y présente en une phrase.
+Cherchez un modèle en tapant son nom dans la liste des modèles ; chaque modèle s’y présente en une phrase.
 
-Corrigé : les pages sont envoyées plusieurs à la fois dans tout un dossier de photographies ; une limite par minute n’arrête plus tout un traitement ; fermer la fenêtre demande avant de perdre des modifications non enregistrées ; l’arabe et les autres écritures de droite à gauche se lisent dans leur sens ; la recherche par le sens garde les vecteurs que vous avez payés ; supprimer un projet retire les fichiers originaux que Kalamu y avait copiés.
+Corrigé : les pages sont envoyées plusieurs à la fois dans tout un dossier de photographies ; une limite par minute n’arrête plus tout un traitement ; fermer la fenêtre demande avant de perdre des modifications non enregistrées ; l’arabe et les autres écritures de droite à gauche se lisent dans leur sens ; la recherche par le sens garde les vecteurs que vous avez payés ; supprimer un projet retire les fichiers originaux que Kalamu y avait copiés.
 ```
 
-Le texte de 1.10.1, soumis le 25 novembre :
+Le texte de 1.10.1, soumis le 25 novembre :
 
 ```text
 Corrections depuis la version 1.10.0 et nouvelle vérification d’intégrité pour les fichiers de projet.
 
-Enregistrer dans un fichier : Kalamu n’enregistre jamais un fichier de projet si le texte d’un traitement manque ; l’application nomme les documents concernés et laisse intact tout fichier déjà enregistré.
+Enregistrer dans un fichier : Kalamu n’enregistre jamais un fichier de projet si le texte d’un traitement manque ; l’application nomme les documents concernés et laisse intact tout fichier déjà enregistré.
 
-Nouveau : Vérifier un fichier de projet contrôle un projet enregistré sans l’ouvrir et confirme que tous ses fichiers et textes sont intacts avant que vous ne comptiez dessus ou ne changiez d’ordinateur.
+Nouveau : Vérifier un fichier de projet contrôle un projet enregistré sans l’ouvrir et confirme que tous ses fichiers et textes sont intacts avant que vous ne comptiez dessus ou ne changiez d’ordinateur.
 
-Les exports ne remplacent jamais un classeur Excel ou un CSV existant dans le même dossier : les nouveaux fichiers sont numérotés automatiquement et le message l’indique.
+Les exports ne remplacent jamais un classeur Excel ou un CSV existant dans le même dossier : les nouveaux fichiers sont numérotés automatiquement et le message l’indique.
 
 Les collisions de noms de fichiers sont désormais évitées dans les résultats d’un traitement et à l’ouverture d’un fichier de projet.
 
-Mode économique : l’estimation n’applique la réduction par lots qu’aux requêtes réellement envoyées en lot, et explique pourquoi un modèle n’y est pas admissible.
+Mode économique : l’estimation n’applique la réduction par lots qu’aux requêtes réellement envoyées en lot, et explique pourquoi un modèle n’y est pas admissible.
 
-Lesquels parlent de ma question : les décisions Garder et Écarter sont conservées lorsque l’interface change de langue, et les réponses produites avec un prompt modifié sont rangées séparément avec leur date.
+Lesquels parlent de ma question : les décisions Garder et Écarter sont conservées lorsque l’interface change de langue, et les réponses produites avec un prompt modifié sont rangées séparément avec leur date.
 
-Améliorations de la relecture : un clic droit sur une zone ou dans le texte comparé ouvre directement ses actions, et le panneau d’une zone peut être déplacé. Gemini 4 Neon remplace Gemini 4 Argon.
+Améliorations de la relecture : un clic droit sur une zone ou dans le texte comparé ouvre directement ses actions, et le panneau d’une zone peut être déplacé. Gemini 4 Neon remplace Gemini 4 Argon.
 ```
 
-Le texte de 1.10.0, en ligne dans le Store depuis cette mise à jour :
+Le texte de 1.10.0, en ligne dans le Store depuis cette mise à jour :
 
 ```text
-Lesquels parlent de ma question : un modèle lit les documents d’un projet au regard de votre question de recherche et dit lesquels en parlent, pourquoi et avec quels passages, chacun retrouvé mot pour mot avec sa page. Gardez ou écartez chacun.
+Lesquels parlent de ma question : un modèle lit les documents d’un projet au regard de votre question de recherche et dit lesquels en parlent, pourquoi et avec quels passages, chacun retrouvé mot pour mot avec sa page. Gardez ou écartez chacun.
 
 Enregistrez un projet dans un seul fichier et ouvrez-le sur un autre ordinateur. Essayez un long document sur trois pages d’abord, avec un modèle ou deux.
 
-Analyser cet entretien : les thèmes et les passages à citer, chacun appuyé sur des citations retrouvées mot pour mot dans la transcription. Les longs entretiens sont lus par parties, avec vos propres thèmes ou votre grille d’entretien.
+Analyser cet entretien : les thèmes et les passages à citer, chacun appuyé sur des citations retrouvées mot pour mot dans la transcription. Les longs entretiens sont lus par parties, avec vos propres thèmes ou votre grille d’entretien.
 
 Cherchez dans un projet par le sens comme par les mots, et voyez ses documents sur une carte. Dans la relecture, tracez vos propres zones sur un scan et faites relire par un modèle une zone ou un passage.
 
-Le nouveau traitement signale les photographies prises deux fois ou floues. Chaque tableau existe aussi en classeur Excel. Un accueil tant que rien n’est configuré ; les champs tout prêts et le guide en français.
+Le nouveau traitement signale les photographies prises deux fois ou floues. Chaque tableau existe aussi en classeur Excel. Un accueil tant que rien n’est configuré ; les champs tout prêts et le guide en français.
 
-Aussi : PAGE XML, des pages tirées au hasard à vérifier, l’accord entre deux modèles, GPT-6.2 et Gemini 4 Neon. Corrigé : le scan de la relecture ne change plus de taille hors plein écran.
+Aussi : PAGE XML, des pages tirées au hasard à vérifier, l’accord entre deux modèles, GPT-6.2 et Gemini 4 Neon. Corrigé : le scan de la relecture ne change plus de taille hors plein écran.
 ```
 
-Le texte de 1.9.0, préparé pour une mise à jour du Store qui n’a pas été soumise (ses changements sont dans 1.10.0) :
+Le texte de 1.9.0, préparé pour une mise à jour du Store qui n’a pas été soumise (ses changements sont dans 1.10.0) :
 
 ```text
-Analyser cet entretien : à partir d’une transcription, les thèmes et les passages à citer, chacun appuyé sur des citations que Kalamu a retrouvées mot pour mot dans le texte, avec qui parle et à quel moment. Écoutez chacune dans l’enregistrement.
+Analyser cet entretien : à partir d’une transcription, les thèmes et les passages à citer, chacun appuyé sur des citations que Kalamu a retrouvées mot pour mot dans le texte, avec qui parle et à quel moment. Écoutez chacune dans l’enregistrement.
 
 Cherchez dans un projet par le sens comme par les mots, avec un modèle que vous choisissez ou un modèle sur votre PC, et voyez ses documents sur une carte.
 
-Dans la relecture : tracez vos propres zones sur un scan, faites relire par un modèle une zone ou un passage que vous sélectionnez, et ajoutez à une liste le nom ou le mot-clé qu’un modèle a oublié.
+Dans la relecture : tracez vos propres zones sur un scan, faites relire par un modèle une zone ou un passage que vous sélectionnez, et ajoutez à une liste le nom ou le mot-clé qu’un modèle a oublié.
 
 Exportez une extraction en PAGE XML, pour Transkribus et eScriptorium. Une transcription traduite garde ses temps pour les sous-titres.
 
-À vérifier tire des pages au hasard à contrôler ; la recherche accepte OU et les mots de deux lettres ; un traitement avec deux modèles montre à quel point ils sont d’accord.
+À vérifier tire des pages au hasard à contrôler ; la recherche accepte OU et les mots de deux lettres ; un traitement avec deux modèles montre à quel point ils sont d’accord.
 
-Nouveaux modèles : GPT-6.2 Sol et Astra, Gemini 4 Neon. Le mode économique supprime les lots de Claude et envoie un gros traitement Gemini en un seul fichier.
+Nouveaux modèles : GPT-6.2 Sol et Astra, Gemini 4 Neon. Le mode économique supprime les lots de Claude et envoie un gros traitement Gemini en un seul fichier.
 
-Corrigé : le scan de la relecture ne change plus de taille sans arrêt quand la fenêtre n’est pas en plein écran.
+Corrigé : le scan de la relecture ne change plus de taille sans arrêt quand la fenêtre n’est pas en plein écran.
 ```
 
-Le texte de 1.8.1, préparé pour une mise à jour qui n’a pas été publiée (sa correction est dans 1.9.0) :
+Le texte de 1.8.1, préparé pour une mise à jour qui n’a pas été publiée (sa correction est dans 1.9.0) :
 
 ```text
-Le scan de la relecture reste immobile : quand la fenêtre n’était pas en plein écran, la page pouvait changer de taille sans arrêt, passant d’une largeur à l’autre et restant floue. Elle garde désormais une seule taille.
+Le scan de la relecture reste immobile : quand la fenêtre n’était pas en plein écran, la page pouvait changer de taille sans arrêt, passant d’une largeur à l’autre et restant floue. Elle garde désormais une seule taille.
 
-Le reste est comme dans 1.8.0 : registres, annuaires et listes lus en tableaux, une ligne par entrée ; zones de texte dessinées sur le scan ; mode économique qui supprime ce qu’un lot a laissé dans votre espace OpenAI ou Mistral ; Gemini 4 Hydrogen comme modèle Gemini par défaut.
+Le reste est comme dans 1.8.0 : registres, annuaires et listes lus en tableaux, une ligne par entrée ; zones de texte dessinées sur le scan ; mode économique qui supprime ce qu’un lot a laissé dans votre espace OpenAI ou Mistral ; Gemini 4 Hydrogen comme modèle Gemini par défaut.
 ```
 
-Le texte de 1.8.0, pour mémoire :
+Le texte de 1.8.0, pour mémoire :
 
 ```text
-Registres, annuaires et listes en tableaux : une analyse toute prête lit chaque page et relève ses entrées, une ligne par entrée, selon vos colonnes, avec le fichier, la page et la place de chacune. Corrigez une cellule, ajoutez ou supprimez une ligne à côté du scan, puis exportez un tableur (.csv) ou du JSON.
+Registres, annuaires et listes en tableaux : une analyse toute prête lit chaque page et relève ses entrées, une ligne par entrée, selon vos colonnes, avec le fichier, la page et la place de chacune. Corrigez une cellule, ajoutez ou supprimez une ligne à côté du scan, puis exportez un tableur (.csv) ou du JSON.
 
-Les zones de texte sur le scan : la relecture peut montrer où se trouve chaque bloc, ligne et mot sur la page, et en choisir un, à la souris ou avec les flèches, marque sa place dans le texte.
+Les zones de texte sur le scan : la relecture peut montrer où se trouve chaque bloc, ligne et mot sur la page, et en choisir un, à la souris ou avec les flèches, marque sa place dans le texte.
 
 Le mode économique supprime désormais ce qu’un lot a laissé dans votre espace OpenAI ou Mistral, une fois ses réponses à l’abri.
 
-Gemini 4 Hydrogen devient le modèle Gemini par défaut et remplace Gemini 3.8 Flash ; Gemini 4 Argon remplace Gemini 3.1 Pro.
+Gemini 4 Hydrogen devient le modèle Gemini par défaut et remplace Gemini 3.8 Flash ; Gemini 4 Argon remplace Gemini 3.1 Pro.
 
-Aussi : une réponse arrêtée par le filtre du fournisseur le dit ; une fenêtre qui ne peut pas s’ouvrir dit pourquoi au lancement ; des corrections pour le clavier et les lecteurs d’écran dans les sélecteurs de langue et les menus.
+Aussi : une réponse arrêtée par le filtre du fournisseur le dit ; une fenêtre qui ne peut pas s’ouvrir dit pourquoi au lancement ; des corrections pour le clavier et les lecteurs d’écran dans les sélecteurs de langue et les menus.
 ```
 
-Le texte de 1.7.0, pour mémoire :
+Le texte de 1.7.0, pour mémoire :
 
 ```text
-Traduisez un texte : un fichier texte, le texte d’un PDF ou un résultat que vous avez corrigé est mis dans la langue que vous choisissez, page par page, et montré à côté de sa source pour le vérifier. Une chaîne de traitement peut traduire une fois les pages lues et vérifiées.
+Traduisez un texte : un fichier texte, le texte d’un PDF ou un résultat que vous avez corrigé est mis dans la langue que vous choisissez, page par page, et montré à côté de sa source pour le vérifier. Une chaîne de traitement peut traduire une fois les pages lues et vérifiées.
 
 Les photographies des pages d’une même lettre, d’un registre ou d’un dossier peuvent être lues comme un seul document, dans l’ordre de leurs noms ou dans celui que vous fixez en les faisant glisser.
 
-Description d’image et mots-clés : une analyse toute prête de ce que montre une photographie, une affiche ou une carte, avec le texte écrit dessus et les noms que ce texte donne.
+Description d’image et mots-clés : une analyse toute prête de ce que montre une photographie, une affiche ou une carte, avec le texte écrit dessus et les noms que ce texte donne.
 
-Nouveau traitement classe les modèles par fournisseur ou par gamme, du plus puissant au plus léger de chaque fournisseur, et ne propose que le plus récent de chaque lignée : Claude Fable 5.2, Gemini 4 Carbon et Hydrogen, Mistral Large 4.
+Nouveau traitement classe les modèles par fournisseur ou par gamme, du plus puissant au plus léger de chaque fournisseur, et ne propose que le plus récent de chaque lignée : Claude Fable 5.2, Gemini 4 Carbon et Hydrogen, Mistral Large 4.
 
-Aussi : un traitement dont le modèle ne sait pas lire les fichiers est refusé avant tout envoi, et les gros traitements affichent leur avancement et écrivent leurs fichiers plus vite.
+Aussi : un traitement dont le modèle ne sait pas lire les fichiers est refusé avant tout envoi, et les gros traitements affichent leur avancement et écrivent leurs fichiers plus vite.
 ```
 
-Le texte de 1.6.0, pour mémoire :
+Le texte de 1.6.0, pour mémoire :
 
 ```text
-Analysez des textes hors ligne : deux petits modèles de langue de Google, Gemma 4 E4B et E2B, remplissent les champs de vos analyses, font des tables des matières et corrigent du texte sur votre PC, gratuitement et sans rien envoyer, après un téléchargement unique. Bien moins bons que les modèles en ligne, alors vérifiez leurs réponses ; plus rapides avec un processeur graphique.
+Analysez des textes hors ligne : deux petits modèles de langue de Google, Gemma 4 E4B et E2B, remplissent les champs de vos analyses, font des tables des matières et corrigent du texte sur votre PC, gratuitement et sans rien envoyer, après un téléchargement unique. Bien moins bons que les modèles en ligne, alors vérifiez leurs réponses ; plus rapides avec un processeur graphique.
 
 Whisper transcrit sur le processeur graphique de votre PC s’il en a un qui convient, et revient de lui-même au processeur en cas d’échec. Il ignore désormais les silences et la musique, et n’y écrit donc plus de lignes, et une pause arrête une transcription en quelques instants.
 
-Aussi : les longues pages manuscrites lues avec Gemini n’expirent plus.
+Aussi : les longues pages manuscrites lues avec Gemini n’expirent plus.
 ```
 
-Le texte de 1.5.0, pour mémoire :
+Le texte de 1.5.0, pour mémoire :
 
 ```text
-Lisez l’imprimé difficile hors ligne : deux petits modèles OCR, LightOnOCR-3 et GLM-OCR, lisent sur votre PC les vieux journaux en colonnes, les caractères pâlis et les tableaux, gratuitement et sans rien envoyer, après un téléchargement unique. LightOnOCR place chaque bloc sur la page, pour l’ALTO et le PDF interrogeable. Bien plus lents que Tesseract : les Paramètres et Nouveau traitement indiquent le temps que prend une page sur votre PC.
+Lisez l’imprimé difficile hors ligne : deux petits modèles OCR, LightOnOCR-3 et GLM-OCR, lisent sur votre PC les vieux journaux en colonnes, les caractères pâlis et les tableaux, gratuitement et sans rien envoyer, après un téléchargement unique. LightOnOCR place chaque bloc sur la page, pour l’ALTO et le PDF interrogeable. Bien plus lents que Tesseract : les Paramètres et Nouveau traitement indiquent le temps que prend une page sur votre PC.
 
 Whisper apprend les noms et les mots que vous lui donnez, peut écrire un enregistrement en anglais et suit un enregistrement qui change de langue, avec des lignes de sous-titres coupées là où tombent les mots.
 
-Aussi : une étape de chaîne à partir de n’importe quel prompt ; renommer un nom dans toutes les réponses d’une analyse ; Nouveau traitement nomme les fichiers qu’il ne sait pas lire et garde le nom d’un traitement accordé à ses fichiers ; les descriptions des modèles en français.
+Aussi : une étape de chaîne à partir de n’importe quel prompt ; renommer un nom dans toutes les réponses d’une analyse ; Nouveau traitement nomme les fichiers qu’il ne sait pas lire et garde le nom d’un traitement accordé à ses fichiers ; les descriptions des modèles en français.
 ```
 
 ### Fonctionnalités — une par ligne
@@ -547,23 +548,23 @@ Aussi : une étape de chaîne à partir de n’importe quel prompt ; renommer un
 ```text
 Extraire le texte de PDF et d’images imprimés ou manuscrits avec Gemini, OpenAI, Claude, Mistral ou un serveur à vous comme Ollama
 Transcrire des enregistrements audio et vidéo avec horodatage, en ligne avec les locuteurs ou hors ligne
-Travailler hors ligne gratuitement, sans compte ni clé : Whisper, Tesseract, petits modèles OCR et petits modèles de langue
+Travailler hors ligne gratuitement, sans compte ni clé : Whisper, Tesseract, petits modèles OCR et petits modèles de langue
 Transcrire des vidéos YouTube publiques directement à partir de leur lien avec Gemini, sans les télécharger
-Analyser des textes et des images avec vos propres champs ou des modèles prêts à l’emploi : personnes, lieux, tonalité, entretiens, images
+Analyser des textes et des images avec vos propres champs ou des modèles prêts à l’emploi : personnes, lieux, tonalité, entretiens, images
 Dresser la table des matières détaillée de journaux, dossiers d’archives et livres, puis extraire ou analyser chaque article à part
 Corriger page par page un texte OCR bruité en visualisant chaque modification, ou traduire un texte en regard de sa source
-Vérifier chaque résultat face à sa source, page par page ou ligne par ligne ; vos corrections n’écrasent jamais le texte de l’IA
+Vérifier chaque résultat face à sa source, page par page ou ligne par ligne ; vos corrections n’écrasent jamais le texte de l’IA
 Chercher dans un document, un enregistrement ou tout un projet par mots-clés ou par le sens (corrections comprises) et ouvrir la source
 Organiser des projets par collections et étiquettes, trier selon votre question de recherche et enregistrer tout le projet dans un fichier
 Réconcilier personnes, lieux et termes dans un dictionnaire de projet, avec des fusions proposées par un modèle et validées par vous
 Comparer deux modèles ou plus sur les mêmes documents, avec les divergences surlignées et les taux d’erreur
 Voir le coût estimé avant tout envoi, et tester un long document sur trois pages avant de lancer le reste
 Économiser environ moitié prix sur les grandes collections grâce au mode économique (service par lots sous 24 heures)
-Les traitements interrompus reprennent là où ils se sont arrêtés sans rien payer deux fois ; les longs traitements tournent fenêtre fermée
+Les traitements interrompus reprennent là où ils se sont arrêtés sans rien payer deux fois ; les longs traitements tournent fenêtre fermée
 Enregistrer les réglages d’un traitement comme configuration, ou enchaîner des étapes avec des pauses pour votre relecture
 Exporter en texte, Markdown, Word, JSON, CSV, Excel, SRT, WebVTT, PDF interrogeable, ALTO XML et PAGE XML avec provenance.json
-Vérifier vos fichiers avant envoi : doubles pages, faible résolution, photos floues ou en double et audio trop faible, avec corrections
-Clés d’API stockées dans le Gestionnaire d’identification de Windows ; fichiers envoyés directement au fournisseur choisi, sans télémétrie
+Vérifier vos fichiers avant envoi : doubles pages, faible résolution, photos floues ou en double et audio trop faible, avec corrections
+Clés d’API stockées dans le Gestionnaire d’identification de Windows ; fichiers envoyés directement au fournisseur choisi, sans télémétrie
 Thèmes clair et sombre, versions natives Windows x64 et ARM64, gratuit et open source sous licence MIT
 ```
 
@@ -588,12 +589,12 @@ documents historiques
 ### Configuration requise supplémentaire
 
 ```text
-Windows 11 avec Microsoft Edge WebView2 Runtime ; versions natives x64 et ARM64
-Fonctions en ligne : internet et votre propre compte et clé d’API Gemini, OpenAI, Anthropic ou Mistral ; le fournisseur facture l’utilisation
-Transcription hors ligne : internet une fois pour télécharger un modèle Whisper (de 60 Mo à 1,1 Go environ), puis fonctionne sur le processeur, plus vite avec un processeur graphique
-Extraction de texte hors ligne : internet une fois par langue de Tesseract (3 à 15 Mo ; 100 Mo pour les langues en lettres latines sans modèle propre), puis sur le processeur
-Modèles OCR hors ligne : internet une fois pour télécharger un modèle (1,1 ou 1,4 Go), puis sur le processeur, de quelques dizaines de secondes à plus d’une minute par page
-Modèles de langue hors ligne : internet une fois pour télécharger un modèle (4,3 ou 6,1 Go) et 5 à 8 Go de mémoire libre, puis sur le processeur, plus vite avec un processeur graphique
+Windows 11 avec Microsoft Edge WebView2 Runtime ; versions natives x64 et ARM64
+Fonctions en ligne : internet et votre propre compte et clé d’API Gemini, OpenAI, Anthropic ou Mistral ; le fournisseur facture l’utilisation
+Transcription hors ligne : internet une fois pour télécharger un modèle Whisper (de 60 Mo à 1,1 Go environ), puis fonctionne sur le processeur, plus vite avec un processeur graphique
+Extraction de texte hors ligne : internet une fois par langue de Tesseract (3 à 15 Mo ; 100 Mo pour les langues en lettres latines sans modèle propre), puis sur le processeur
+Modèles OCR hors ligne : internet une fois pour télécharger un modèle (1,1 ou 1,4 Go), puis sur le processeur, de quelques dizaines de secondes à plus d’une minute par page
+Modèles de langue hors ligne : internet une fois pour télécharger un modèle (4,3 ou 6,1 Go) et 5 à 8 Go de mémoire libre, puis sur le processeur, plus vite avec un processeur graphique
 ```
 
 ### Légendes des captures d’écran
@@ -605,15 +606,15 @@ same names as the English one; each caption goes in the screenshot's Description
 | # | Légende |
 | --- | --- |
 | 1 | Vérifiez chaque page à côté de son scan. Là où deux modèles lisent différemment, les mots sont surlignés et vous choisissez la bonne version. |
-| 2 | Gardez ensemble les documents d’un projet, en collections et en étiquettes, chacun avec tous les résultats tirés de lui, quel que soit le traitement. |
-| 3 | Lisez lettres et registres manuscrits ligne par ligne, gardées comme sur la page pour comparer facilement chaque ligne à l’original. |
-| 4 | Enchaînez des étapes : lire les pages, les vérifier, puis analyser le texte corrigé. Rien ne continue tant que vous ne l’avez pas décidé. |
-| 5 | Cherchez dans un projet par le sens : décrivez ce que vous cherchez avec vos mots et trouvez les passages qui le disent avec les leurs, chacun ouvrant sa page. |
+| 2 | Gardez ensemble les documents d’un projet, en collections et en étiquettes, chacun avec tous les résultats qui en ont été tirés, quel que soit le traitement. |
+| 3 | Lisez lettres et registres manuscrits ligne par ligne, en conservant les retours à la ligne de la page pour comparer facilement chaque ligne à l’original. |
+| 4 | Enchaînez des étapes : lire les pages, les vérifier, puis analyser le texte corrigé. Rien ne continue tant que vous ne l’avez pas décidé. |
+| 5 | Cherchez dans un projet par le sens : décrivez ce que vous cherchez avec vos mots et trouvez les passages qui le disent avec les leurs, chacun ouvrant sa page. |
 | 6 | Transcrivez des entretiens avec les locuteurs et l’horodatage, donnez aux locuteurs leur nom et cliquez sur une ligne pour l’écouter. |
-| 7 | Demandez quels documents parlent de votre question de recherche : chaque réponse vient avec sa raison et des passages retrouvés mot pour mot, et vous décidez quoi garder. |
+| 7 | Demandez quels documents parlent de votre question de recherche : chaque réponse vient avec sa raison et des passages retrouvés mot pour mot, et vous décidez quoi garder. |
 | 8 | Choisissez vos fichiers, une tâche et un modèle, et voyez le coût estimé avant que quoi que ce soit ne soit envoyé au fournisseur. |
-| 9 | Faites d’un numéro de journal ou d’un dossier d’archives une table des matières détaillée : chaque article avec ses pages, ses auteurs et son résumé. |
-| 10 | Transcrivez avec Whisper et lisez les pages imprimées avec Tesseract, hors ligne : gratuit, sans compte ni clé, et rien ne quitte votre PC. |
+| 9 | Faites d’un numéro de journal ou d’un dossier d’archives une table des matières détaillée : chaque article avec ses pages, ses auteurs et son résumé. |
+| 10 | Transcrivez avec Whisper et lisez les pages imprimées avec Tesseract, hors ligne : gratuit, sans compte ni clé, et rien ne quitte votre PC. |
 
 ## Notes for certification
 
@@ -621,16 +622,16 @@ Fill in the bracketed parts at submission. These notes are seen only by the cert
 team; a test key may be given here, never in the listing.
 
 ```text
-Product: Kalamu. Version: 1.12.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), and two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address; no such server is needed to review the app. New in 1.12.0, none needing a key: Keep on this computer, on a project's page, refuses every cloud provider for that project; Settings › Spending lists what paid jobs cost by month; Settings › General › Storage shows what Kalamu keeps on the disk and can move its data folder, only when the user chooses a destination; Settings › About › Save a diagnostics file… writes a zip of the app's logs, with document text, keys and user names removed, where the user chooses, and sends it nowhere.
+Product: Kalamu. Version: 1.13.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address; no such server is needed to review the app. New in 1.13.0, none needing a key: Turn or crop… prepares photographs before reading without altering originals; Read each page with the page before follows register entries across page breaks; Fill descriptions from Zotero reads an exported BibTeX or CSL JSON file locally; Pseudonyms creates pseudonymised copies on the PC; Write an answer from these passages checks every quotation word for word; Settings › General › Safety copies can keep a daily database copy in a second folder chosen by the user; Settings › Spending adds a monthly spending ceiling.
 
-Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.12.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
+Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.13.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
 
 Offline route, with no account or key:
-1. On a first launch, with no key and nothing installed, Kalamu opens on Settings with a welcome; choose Use a model on this computer, or the Offline tab, and under Transcription with Whisper download Whisper Base (about 60 MB; internet needed once). The download can be cancelled.
+1. On a first launch, with no key and nothing installed, Kalamu opens on Settings with a welcome; choose Use a model on this computer, or Settings › Offline models, and under Transcription with Whisper download Whisper Base (about 60 MB; internet needed once). The download can be cancelled.
 2. Choose New job, then Transcribe audio. Add interview.wav from the sample files. Under Provider, choose Whisper (on this computer), and under Model, Whisper Base. Choose Start.
 3. The job runs on the CPU and shows its progress on the job's page. When it is done, choose Review: the transcript appears beside a player; click a line to hear it. Edit a word: the correction is kept apart from the original output. Press Ctrl F and type "Mopti" to find the word in the transcript.
 4. Disconnect the network and repeat with another recording to confirm it runs offline. Results are written next to the sample file, as .txt and .docx with a provenance.json.
-5. Offline text extraction: in Settings > Offline, under Text extraction with Tesseract, download French (4 MB, once). Choose New job, then Extract text, add bulletin-page.jpg, choose Tesseract (on this computer) and French, and Start. The review shows the page beside its text; the formats include ALTO XML and a searchable PDF.
+5. Offline text extraction: in Settings › Offline models, under Text extraction with Tesseract, download French (4 MB, once). Choose New job, then Extract text, add bulletin-page.jpg, choose Tesseract (on this computer) and French, and Start. The review shows the page beside its text; the formats include ALTO XML and a searchable PDF.
 6. Optional, slower: under Text extraction with OCR models, download LightOnOCR-3 1B (1.1 GB, once) and read bulletin-page.jpg with it the same way (Provider: OCR models (on this computer)). On the processor a page takes from tens of seconds to a few minutes; Settings then shows the time it took.
 7. Optional, slower: under Analyses with language models, download Gemma 4 E2B (4.3 GB, once; about 5 GB of free memory while it runs). Choose New job, then Analyse texts, add bulletin.txt, choose Language models (on this computer), Gemma 4 E2B and People, places and organisations, and Start. On the processor it takes up to a few minutes.
 
@@ -823,8 +824,8 @@ App Store Connect's limits, checked when this text was written: name and subtitl
 characters, promotional text 170, description 4,000, keywords 100 (comma-separated, without
 spaces after the commas, and no other company's trademark, Guideline 2.3.7), review notes
 4,000. The text here fits: name 6, subtitle 25, promotional
-text 163, description 3894, keywords 100,
-review notes 3875.
+text 163, description 3961, keywords 100,
+review notes 3401.
 
 Differences from the Microsoft Store text: macOS words (the Keychain, "your Mac"); no Buy Me a
 Coffee line, since the store build hides that link (Guideline 3.1.1); the description in short
@@ -901,8 +902,8 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
 1.10.1, the first, was submitted. For the next version sent there, the Microsoft Store's
-[1.13.0 text](#whats-new-in-this-version--1130) serves with "File Explorer" nowhere in it and
-"this computer" throughout: it names nothing only Windows has, and the versions between are
+[1.13.0 text](#whats-new-in-this-version--1130) works as is: it never mentions "File Explorer",
+uses "this computer" throughout, and names nothing specific to Windows; the versions between are
 summed up by their own texts above it. Kept for the record:
 what was added since 1.6.0, the version withdrawn before 1.10.1 (Apple allows 4,000
 characters; this is 1,793):
@@ -934,7 +935,7 @@ Fixed: a project is never saved to a file without a text its jobs read; exports 
 | Field | Value |
 | --- | --- |
 | Support URL | `https://github.com/fmadore/Kalamu/issues` |
-| Marketing URL | `https://github.com/fmadore/Kalamu` |
+| Marketing URL | `https://kalamu.frederickmadore.com/` |
 | Privacy Policy URL | `https://kalamu.frederickmadore.com/privacy` |
 | Copyright | `2026 Frédérick Madore` |
 | Primary category | Productivity |
@@ -947,25 +948,25 @@ Connect asks; they are not public). Fill in the bracketed part of the notes; a t
 given here, never in the listing. Notes:
 
 ```text
-Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user sets up with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (printed text), and two small language models, Gemma 4 E4B and E2B (analyses). No sign-in: the app has no account of its own and sells nothing; provider usage is billed to the user's own account.
+Kalamu extracts text from documents, transcribes recordings and analyses texts with a cloud AI provider using the user's own API key (Gemini, OpenAI, Claude or Mistral), or offline with Whisper (transcription), Tesseract and two OCR models, LightOnOCR-3 and GLM-OCR (printed text), Gemma 4 E4B/E2B (analyses, corrections, translations), and EmbeddingGemma 2 (search by meaning). No sign-in: the app has no account and sells nothing; provider usage is billed directly to the user's own account.
 
-Sample files: https://github.com/fmadore/Kalamu/releases/download/v1.11.0/kalamu-samples.zip (interview.wav, a recording; bulletin-page.jpg, an invented newspaper page; dodington-1755.jpg, a 1755 manuscript; daily-nebraskan-1911.pdf, a 1911 newspaper page; bulletin.txt).
+Sample files: https://github.com/fmadore/Kalamu/releases/download/v1.13.0/kalamu-samples.zip (interview.wav, bulletin-page.jpg, dodington-1755.jpg, daily-nebraskan-1911.pdf, bulletin.txt).
 
-Offline route, no key needed:
-1. Settings > Offline > Transcription with Whisper: download Whisper Base (about 60 MB, once).
-2. New job > Transcribe audio, add interview.wav, Provider: Whisper (on this Mac), Model: Whisper Base. Kalamu asks for permission to save results in the file's folder: choose that folder in the panel. Start.
-3. When done, Review: the transcript beside a player; click a line to hear it, edit a word (the correction is kept apart), press Cmd F and type "Mopti".
-4. Settings > Offline > Text extraction with Tesseract: download French (4 MB). New job > Extract text, bulletin-page.jpg, Tesseract, French, Start. The formats include ALTO XML and a searchable PDF.
-5. Optional: Settings > Offline > Text extraction with OCR models: download LightOnOCR-3 1B (1.1 GB). Read bulletin-page.jpg with it the same way (Provider: OCR models (on this computer)); it runs on the Mac's graphics processor.
-6. Optional: Settings > Offline > Analyses with language models: download Gemma 4 E2B (4.3 GB). New job > Analyse texts, bulletin.txt, Provider: Language models (on this computer), Gemma 4 E2B, People, places and organisations, Start.
+Offline route (no key needed):
+1. Settings › Offline models › Transcription with Whisper: download Whisper Base (~60 MB, once).
+2. New job › Transcribe audio, add interview.wav, Provider: Whisper (on this computer), Model: Whisper Base. Grant access to the file's folder when prompted, then Start.
+3. Open Review: transcript beside player; click a line to play, edit a word (stored separately), press Cmd F and search "Mopti".
+4. Settings › Offline models › Text extraction with Tesseract: download French (4 MB). New job › Extract text, bulletin-page.jpg, Tesseract, French, Start (formats include ALTO XML and searchable PDF).
+5. Optional: Settings › Offline models › LightOnOCR-3 1B (1.1 GB) on bulletin-page.jpg (Provider: OCR models (on this computer)); runs on Apple Silicon GPU.
+6. Optional: Settings › Offline models › Gemma 4 E2B (4.3 GB). New job › Analyse texts, bulletin.txt, Provider: Language models (on this computer), Gemma 4 E2B, People, places and organisations, Start.
 
-Cloud features need the user's own key, entered in Settings and kept in the Keychain. [Either: A test Gemini key with a spending cap: <key>. Paste it in Settings under Google Gemini, then New job > Extract text on bulletin-page.jpg, or Analyse texts on bulletin.txt. Or: No test key is provided.] Before the first job sent to a provider, a dialog names the provider, says what is sent (the pages, recordings or text and any personal information in them), that it goes under the user's account and the provider's terms, and links the privacy policy; Send records consent for that provider, Cancel sends nothing (Guideline 5.1.2(i)).
+Cloud features need the user's own key, stored in the Keychain. [Either: Test Gemini key (capped): <key>. Paste in Settings › API keys › Google Gemini, then run Extract text on bulletin-page.jpg or Analyse texts on bulletin.txt. Or: No test key is provided.] Before the first job to a provider, a dialogue names it, states what is sent (including any personal data) under the user's account and provider terms, and links the privacy policy; Send records consent, Cancel sends nothing (5.1.2(i)).
 
-Downloads (2.4.5(iv), 2.5.2): Whisper models, the OCR, language and embedding models (from Hugging Face) and Tesseract language data (from GitHub) are model weights and data files, not code; the features using them are in this build and are only offered for download in Settings, each verified by SHA-256. The model catalogue refreshed at start is a JSON list of models and prices from the app's GitHub repository, not code. There is no self-updater.
+Downloads (2.4.5(iv), 2.5.2): Whisper, OCR, language and embedding models (Hugging Face) and Tesseract language data (GitHub) are weights/data files, not code; features are built in and downloads are optional in Settings, each SHA-256 verified. The model catalogue refreshed at start is a JSON price/model list from GitHub, not code. No self-updater.
 
-Sandbox: the app reads only files and folders the user picks or drops, and keeps security-scoped bookmarks so jobs resume after a restart. FFmpeg and ffprobe inside the bundle convert audio, and llama.cpp's llama-mtmd-cli and llama-completion, also inside the bundle, run the OCR models once per page and the language models once per text; all four are signed to inherit the sandbox and open no connection. Outgoing connections only: the chosen provider, Hugging Face and GitHub for downloads the user asks for, YouTube's oEmbed and privacy-enhanced player for a public video the user pastes, and a digital library's server (https only, never the local network) for the IIIF manifest address the user pastes, its thumbnails and the pages the user chooses to fetch into the app's container.
+Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe and llama.cpp executables (llama-mtmd-cli, llama-completion, llama-embedding) are signed to inherit the sandbox and make no network calls. Outgoing connections only: the user's chosen provider or server, Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube videos open in the browser rather than an embedded player), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
 
-Every result is text generated by the model the user chooses; it is always shown beside its source to be checked. Report a problem (the flag in each review and Settings > About) opens GitHub's issue forms in the browser. The developer receives no data, files, keys or telemetry.
+All outputs are AI-generated and shown beside their source for verification. Report a problem (flag in every review and Settings › About) opens GitHub issue forms in the browser. The developer receives no data, files, keys or telemetry.
 ```
 
 ## Screenshots
@@ -975,10 +976,7 @@ At least one, up to ten, 16:10, without transparency, `.png` or `.jpeg`, all one
 on a Mac, of the Mac App Store build, so the window's title bar, traffic lights and menu bar are
 macOS's: screenshots of the Windows app would not show the app as it runs (Guideline 2.3.3).
 Use the same ten scenes, captions and material as the Microsoft Store above, with "your Mac"
-for "your PC" in the tenth (the Mac set below is still 1.5.0's, with the dictionary and the
-analysis as scenes 5 and 7: all ten are taken again in both languages at the Mac day held on
-`v1.13.0-rc1`, under the new names, and this paragraph and the next then say what they show),
-and screen them the same way: App Review reads screenshots as
+for "your PC" in the tenth, and screen them the same way: App Review reads screenshots as
 metadata too, and asks that metadata suit all audiences (Guideline 2.3.8), Kalamu being rated
 4+. The step-by-step for the day on a Mac is Part F of [mac-test-day.md](mac-test-day.md). Capture the window alone with ⌘⇧4 then Space, which adds a shadow with
 transparency: hold ⌥ while clicking to leave it out, or export the image without alpha. Keep

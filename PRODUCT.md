@@ -25,9 +25,12 @@ against the sources.
 Kalamu turns recordings and scanned or handwritten documents into text (transcription,
 OCR and HTR in one "extract text" task) and analyses texts with fields the researcher defines
 (a summary, the people and places named, a tone), using the AI
-provider the researcher chooses (Google Gemini, OpenAI, Anthropic Claude, Mistral) or offline:
-Whisper for recordings, and Tesseract or small OCR models for printed pages. Success is trustworthy text the researcher has checked against the source, produced
-without losing work or paying twice.
+provider the researcher chooses (Google Gemini, OpenAI, Anthropic Claude, Mistral), a server of
+their own (Ollama or an OpenAI-style server), or offline: Whisper for recordings, Tesseract or
+small OCR vision models for printed pages, Gemma 4 small language models for analyses, tables of
+contents, corrections and translations, and EmbeddingGemma 2 for search by meaning. Success is
+trustworthy text the researcher has checked against the source, produced without losing work or
+paying twice.
 
 ## Positioning
 
@@ -47,15 +50,17 @@ without losing work or paying twice.
 - The review view is where most attention goes: a scan or player on one side, text on the other,
   page by page, with comparison of two or more models on difficult material.
 - Inputs: PDF, JPEG, PNG, TIFF, audio (MP3, M4A, WAV, …), video, plain text, Word.
-- Outputs written beside the sources: `.txt`, `.md`, `.docx`, `.json`, `.srt`, `.vtt`, `.csv`,
-  searchable PDF and ALTO XML (Tesseract, Mistral OCR or LightOnOCR), each with
-  `provenance.json`.
+- Outputs written beside the sources: `.txt`, `.md`, `.docx`, `.json`, `.xlsx`, `.csv`, `.srt`,
+  `.vtt`, searchable PDF, ALTO XML, PAGE XML (Tesseract, Mistral OCR or LightOnOCR-3) and
+  REFI-QDA (`.qdpx`), each with `provenance.json`.
 
 ## Capabilities and Constraints
 
-- Three tasks: extract text (printed and handwritten), transcribe audio or video, analyse
-  texts. Comparison mode runs several models over the same sources. A job's settings can be
-  saved as a pipeline.
+- Six tasks: extract text (printed and handwritten), transcribe audio or video (and public YouTube
+  links), analyse texts (including interview analysis, document screening and register/directory
+  tables), build detailed tables of contents, correct existing text and translate a text.
+  Comparison mode runs several models over the same sources. A job's settings can be saved as a
+  pipeline or chained into multi-step workflows.
 - Must stay friendly to researchers who are not technical: plain words, ready-made starting
   points, advanced choices folded away.
 - Interface in English and French; every visible string lives in translation files, so German

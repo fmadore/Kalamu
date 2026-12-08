@@ -24,7 +24,7 @@ Many libraries and archives (Gallica, the Bodleian, the Internet Archive and oth
 digitised volumes through IIIF. Instead of downloading the pages one by one, look on the
 volume's page for its IIIF manifest, often a link beside the IIIF logo, and copy its address.
 In New job, beside **Add files** and **Add a folder**, choose **Add from a digital library
-(IIIF)**, paste it and press **Read the address**.
+(IIIF)**, paste the address and press **Read the address**.
 
 Kalamu then shows the volume's rights, as the library states them, before anything is
 fetched: you remain responsible for using the images within the library's terms. Below come
@@ -48,7 +48,7 @@ Kalamu asks for one. The `provenance.json` beside the results records the manife
 and, for each page, the library's canvas it came from.
 
 Fetching costs nothing and sends nothing of yours. The library sees your computer's address and
-what you read, as when you visit its site. Kalamu asks only `https` addresses on the internet,
+what you read, as when you visit its site. Kalamu connects only to `https` addresses on the internet,
 never your computer or your local network, whatever the manifest names.
 
 Kalamu inspects your files before sending anything and warns you about issues that could spoil
@@ -78,9 +78,9 @@ row. It opens the photo as you took it, with what will be read drawn on it:
   (<kbd>⇧</kbd> on a Mac) to change its size. What is cut off stays visible, greyed out, so you
   never remove anything without seeing it.
 - **Two pages side by side** reads the page as two, split at the dashed line. Move it with
-  **Where the two pages meet**, by dragging the slider or with the arrow keys. A page you prepare
-  is split exactly when this box is ticked, whatever **Split double pages** says for the rest of
-  the file.
+  **Where the two pages meet**, by dragging the slider or with the arrow keys. For a page you
+  prepare, Kalamu splits it only if this box is ticked, regardless of **Split double pages** for
+  the rest of the file.
 - **As photographed** puts the page back as it was. For a document of several images,
   **Previous page** and **Next page** go through its pages, each prepared on its own.
 
@@ -104,8 +104,8 @@ PDF pages cannot be prepared yet; only images and documents made of images.
 ## 2. Choose the model
 
 Under *Which model should do the work?*, **the model** does the reading. The list shows the
-models your keys can use and the offline ones you have downloaded, with their prices, and the
-models of any [server of your own](other-servers.md). A smaller model is the sensible first
+models your keys can use (with their prices), the offline models (marking any not yet on your
+computer as *(not downloaded)*), and the models of any [server of your own](other-servers.md). A smaller model is the sensible first
 try; move up only if the result is not good enough. The list opens with a field, *Find by name
 or provider*: type part of a model's name or of its provider's (capitals and accents do not
 matter) to narrow it, then choose with the arrow keys and <kbd>Enter</kbd>. <kbd>Esc</kbd>
@@ -128,10 +128,10 @@ you left it, files included*: **Back to New job**, at the top of Prompts, brings
 the prompt showing the changes you saved. If you leave Prompts with changes not yet saved,
 Kalamu asks first.
 
-Dedicated OCR and speech models (Tesseract, Mistral OCR, Whisper) take no prompt: the step
+Dedicated OCR and speech models (such as Tesseract, Mistral OCR and Whisper) take no prompt: the step
 then says so, and there is nothing to choose.
 
-When you compare models (*Compare with another model*), they all follow the same prompt.
+When you compare models (**Compare with another model**), they all follow the same prompt.
 **Choose separately for each model** gives each its own, and **Choose once for every model**
 goes back to one.
 
@@ -142,7 +142,7 @@ know them.
 
 At the bottom, **Estimated cost** is worked out from the number of pages and the provider's
 published prices. It is an estimate; the provider's invoice is what counts, and it is usually
-close. Above **Start**, **Stop at (USD)** can hold the most the job may cost: once it reaches
+close. Above **Start**, **Stop at (USD)** lets you set the most the job may cost: once it reaches
 that, the job pauses (see [Keeping to a budget](costs.md#keeping-to-a-budget)). Leave it empty
 for no ceiling. Press **Start**.
 
@@ -159,7 +159,7 @@ the right.
 - To fix an error, edit the text directly in place. Your correction is stored separately from
   the model's output, which stays preserved underneath.
 - **Mark as reviewed** when a page is right. The job shows how many pages you have reviewed.
-- <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd>) searches the whole document.
+- <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> on a Mac) searches the whole document.
 
 [Checking results](review.md) covers the review in detail, including the best way to find
 errors quickly: reading the same pages with two models and looking only at where they differ.
@@ -180,8 +180,8 @@ as well, `letter.lightonocr-3-1b.txt`, as a comparison's do, so neither replaces
 
 - For long documents, Kalamu helps you test first: when a PDF has more than 15 pages, New job
   offers **Try on 3 pages**, sampled from across the document. On the resulting job page,
-  **Run the rest** reads the remaining pages without paying for those three again, and
-  **Compare with another model** runs the same three pages through a second model.
+  **Run the rest with …** (naming the model) reads the remaining pages without paying for those
+  three again, and **Compare with another model** runs the same three pages through a second model.
 - If the reading is good: run the rest of the collection, and consider the
   [cheaper mode](costs.md), which costs half for an answer within a day.
 - If it is not: try another prompt or a stronger model on the same pages. Because results are

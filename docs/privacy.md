@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 7 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 8 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -22,8 +22,9 @@ for each job:
   speaks like OpenAI's (a university's or computing centre's service, vLLM, LM Studio,
   OpenRouter), on your computer or elsewhere on a network; or
 - **Offline on your computer**: Whisper for transcription, Tesseract and small OCR vision models
-  (LightOnOCR-3, GLM-OCR) for reading page images, and small language models (Gemma 4 E4B and
-  E2B) for analyses, tables of contents, corrections, and translations.
+  (LightOnOCR-3, GLM-OCR) for reading page images, small language models (Gemma 4 E4B and E2B) for
+  analyses, tables of contents, corrections and translations, and EmbeddingGemma 2 for search by
+  meaning.
 
 The developer operates no server for Kalamu and receives no data from it. A server of your own
 is not the developer's: it is run by you, your institution, or whoever runs the address you
@@ -31,7 +32,9 @@ give.
 
 ## Files you choose
 
-Kalamu reads only the files and folders you add to a job, and the YouTube links you paste.
+Kalamu reads only the files and folders you add to a job, any bibliography file (BibTeX or CSL
+JSON) you pick with *Fill descriptions from Zotero* (read locally only; Zotero is never
+contacted), and the YouTube links you paste.
 
 **First-use confirmation for cloud providers.** Before sending your first job, workflow run, or
 dictionary merge request to any cloud provider, Kalamu asks once for confirmation. The prompt
@@ -70,17 +73,17 @@ text correction or translation, Kalamu sends only the extracted text (from a PDF
 text file) rather than the original file. For a detailed table of contents, each page goes to
 the page-reading provider, and the resulting page entries go as text to the merging provider
 (which may be a different provider). For a YouTube link, Gemini fetches the public video
-directly from YouTube; Kalamu does not download it. The **Names and words to spell** you write
+directly from YouTube; Kalamu does not download it. The *Names and words to spell* you write
 for a transcription (or add from a project's dictionary) go to the model with each segment when
 it takes them: to Whisper on your computer, with GPT Transcribe to OpenAI, as keywords sent
 with the recording, and with Voxtral to Mistral, as context sent with the recording (up to about
 6,000 characters); they are not sent to a model that does not use them. When a register or a list is read with
-**Read each page with the page before**, each page after the first also carries, as text, the
+*Read each page with the page before*, each page after the first also carries, as text, the
 last entry the model read on the page before in the same document (its cells as read, and any
 value an earlier page's reading inferred, marked as such); your corrections are never sent, and
 nothing crosses from one document to another. What the page was read with, the values inferred
 and the words they rest on are kept with the page's result and written into its exports and
-`provenance.json`. When you ask a model to **propose merges**
+`provenance.json`. When you use *Ask a model to propose merges*
 in a project dictionary, Kalamu sends only the extracted names and terms for the chosen field,
 the titles of up to three documents mentioning each name, and any pairs you marked to keep
 apart, never the documents themselves. This runs as its own job with a cost estimate upfront,
@@ -184,7 +187,7 @@ computed from the text. Nothing is computed until you choose a model and start p
   inputs for up to 30 days for abuse detection and does not train on them unless the account opts
   in; Google states that paid Gemini API content is not used to improve its products, whereas
   free-tier content may be used and reviewed by humans, and that it does not log calls to its
-  embedding models in the project's logs (see *Google's logs* below); for Mistral, see its
+  embedding models in the project's logs (see *Google's logs* above); for Mistral, see its
   privacy policy below. Provider terms can change, so verify them directly.
 
 ### Correcting a selected passage with a model
@@ -297,7 +300,7 @@ sent. Exporting it writes only the copy's text, where the user chooses. The repl
 never in an export of the dictionary, a `provenance.json` or a project saved to a file;
 *Save the replacement table…* writes them, with the names they replace, where the user chooses,
 and only when asked. The texts sent for proposals are kept with the frozen text below. A project only
-  refers to files where they lie on the PC: it never copies, moves or sends them, except the
+  refers to files where they lie on the computer: it never copies, moves or sends them, except the
   original files a project file carried, copied in when it is opened (below). Deleting a project, a collection or a document removes how it was organised; the
   files, the jobs and their results stay, but deleting a project also removes the original
   files copied in for it. It also keeps each **workflow run**: the workflow's
@@ -309,7 +312,7 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   date, the provider and model, the job's and the project's names as they were then, the tokens
   or minutes counted and the price applied. A line outlives its job and its project, so deleting
   either leaves what it cost in its month; it is never written into a project saved to a file,
-  and nothing of it is sent anywhere. With it, each job's ceiling (*Stop at…*), its estimate,
+  and nothing of it is sent anywhere. With it, each job's ceiling (*Stop at (USD)*), its estimate,
   and why Kalamu paused it when its cost reached either.
 - **Copies of the job database** (`backups`): a copy of `jobs.sqlite` made each day the app is
   opened, once its check has found the file whole (the three newest kept), and one made before
@@ -344,7 +347,7 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
 - **Settings** (`settings.json`): preferences such as formats, destination, theme, favourite
   languages, the last folder chosen, the cloud providers and servers on a network the user
   agreed to send files to, any limit of requests a minute set for a provider, the default
-  ceiling for a job and whether a job past its estimate pauses.
+  ceiling for a job, the monthly spending ceiling, and whether a job past its estimate pauses.
   A settings file the app cannot read is moved aside as `settings.json.bad` (with a number
   when an earlier one is there), never overwritten, and the app says where; it stays until
   the user deletes it.
@@ -372,12 +375,14 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   processor's compiled programs, so later pages need not compile them again (`ocr-models`).
 - **Offline language models**, each with its image and audio encoder, downloaded only when the
   user asks (`language-models`).
-- **The offline models' working files** (`offline-scratch`): while an offline OCR or language
-  model runs, the page image it reads, or the text, its instructions and the fields asked for,
-  are written there, and removed once it has answered. What a crash or a forced quit left is
-  removed when the app next starts.
+- **Offline embedding model**, downloaded only when the user asks (`embedding-models`), for local
+  search by meaning and the project map.
+- **The offline models' working files** (`offline-scratch`): while an offline OCR, language or
+  embedding model runs, the page image it reads, or the text, its instructions and the fields
+  asked for, are written there, and removed once it has answered. What a crash or a forced quit
+  left is removed when the app next starts.
 - **Pages fetched from a library** (`libraries`): the page images of a volume the user fetched
-  through **Add from a digital library (IIIF)**, one folder per manifest, with `volume.json`
+  through *Add from a digital library (IIIF)*, one folder per manifest, with `volume.json`
   recording each page's canvas, the address it was fetched from and its fingerprint, so a
   fetch stopped goes on where it was. They stay until the user removes them, and are never
   sent anywhere by this step.
@@ -456,7 +461,7 @@ each page, its canvas and the image address it was fetched from.
 descriptions of the project's documents, the text the models read from them, the models'
 answers, the user's corrections, review marks, tags, what they kept or set aside, the project
 dictionary (without the replacements of its pseudonymised copies) and what each request cost.
-When the user ticks *Include the original files*, it
+When the user ticks *Include the original files (scans, recordings)*, it
 also holds their scans and recordings. It never holds API keys, settings or anything from the
 user's other projects. Kalamu sends the file nowhere: it leaves the computer only when the
 user moves, copies or sends it. Whoever receives it can read everything in it, so it deserves
@@ -496,22 +501,22 @@ or Proton Drive keeps in sync, or a USB drive), says what a copy holds and, when
 path names one, which service syncs it, and asks before anything is written. From then on, the
 newest daily copy of the job database is also written into a folder named
 `Kalamu safety copies` inside the chosen folder, each day the app is opened, and the copy it put
-there before is removed; one copy is kept there. A copy before that cannot be removed yet (a
-file a sync service holds open) is tried again each time, and Settings says that the copy
-failed until it is gone. A copy holds everything the job database holds:
+there before is removed; one copy is kept there. An earlier copy that cannot yet be removed (for
+example, a file held open by a sync service) is retried at each launch, and Settings reports the
+copy as failed until it is removed. A copy holds everything the job database holds:
 the text of the sources, transcripts, corrections, projects, the dictionary and the record of
 spending. **The app sends nothing to any service itself**: it writes a file into a folder, and a
 service that syncs that folder sends it to its own servers under the user's account and that
-service's own terms, as it does any file put there. The app removes there only the file it put
-there itself, and never reads the copies there. While a project is kept on this computer, the
+service's own terms, as it does any file put there. The app removes only the copy it wrote itself,
+and never reads files from that folder. While a project is kept on this computer, the
 app refuses a second place and writes no copy there. `second-place.json`, in `backups`, holds
 the chosen folder and the name, date and size of the copy last written there; in the Mac App
 Store app the folder is also kept as a bookmark in `grants.json`. Turning it off forgets the
 folder; the copy already there stays until the user deletes it.
 
-*Open a copy from another folder…* copies a file the user picks into `backups`
-(`jobs-brought-in-…`), with the log beside it (`-wal`) when the database it came from was
-still open, folded into the copy, checks it, and offers to open it in place of the job database; a file
+*Open a copy from another folder…* copies the chosen file into `backups`
+(`jobs-brought-in-…`), folding in any accompanying `-wal` log if the source database was still
+open, checks that it is intact, and offers to open it in place of the job database; a file
 that is not a copy of the job database, or cannot be read whole, is removed from `backups` and
 nothing else changes. The newest such copy is kept; the file picked stays where it was.
 
@@ -532,9 +537,9 @@ elsewhere on a network). Removing the server removes its key. It is never writte
 
 Besides the provider the user chooses, the app connects to:
 
-- **The provider of a job paused for want of a connection**, and only it: when requests to it
-  failed in a row because no connection could be made, Kalamu pauses the job and asks the
-  provider for its list of models, with the user's key, now and then until it answers (after
+- **The provider of a job paused after losing its connection**, and only that provider: when
+  requests to it failed in a row because no connection could be made, Kalamu pauses the job and
+  asks the provider for its list of models, with the user's key, now and then until it answers (after
   15 seconds, then less often, at most every two minutes), to resume the job on its own. The
   request carries no file and no text of the user's, and providers do not charge for it. It
   stops when the job resumes, or when the user pauses, cancels or deletes it.
@@ -550,11 +555,12 @@ Besides the provider the user chooses, the app connects to:
   user follows it. Nothing more is fetched or sent for it, and the Microsoft Store and Mac App
   Store apps, which their stores keep up to date, never say it.
 - **Hugging Face** (`huggingface.co`), only when the user downloads a Whisper model, an
-  offline OCR model or an offline language model, from a fixed version of the model's repository
-  there (for the OCR models, `prithivMLmods/LightOnOCR-3-1B-GGUF` and `ggml-org/GLM-OCR-GGUF`;
-  for the language models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf` and
-  `google/gemma-4-E2B-it-qat-q4_0-gguf`). The download is checked
-  against its size and SHA-256 before use, and nothing about the user is sent.
+  offline OCR model, an offline language model or the offline embedding model, from a fixed
+  version of the model's repository there (for the OCR models,
+  `prithivMLmods/LightOnOCR-3-1B-GGUF` and `ggml-org/GLM-OCR-GGUF`; for the language models,
+  Google's `google/gemma-4-E4B-it-qat-q4_0-gguf` and `google/gemma-4-E2B-it-qat-q4_0-gguf`; for
+  search by meaning, `ggml-org/embeddinggemma-2-GGUF`). The download is checked against its size
+  and SHA-256 before use, and nothing about the user is sent.
 - **GitHub** (`raw.githubusercontent.com`), only when the user downloads Tesseract's data for a
   language, from the Tesseract project's own repository at a fixed version. The download is
   checked against its size and SHA-256 before use, and nothing about the user is sent.
@@ -563,8 +569,8 @@ Besides the provider the user chooses, the app connects to:
   (`youtube-nocookie.com`) loads inside the app; until then, opening a review contacts no one.
   On macOS, where YouTube's player does not play inside the app, it never loads: the review offers
   to open the video on YouTube in the browser instead.
-- **A library's server**, only when the user pastes the address of a IIIF manifest in **Add
-  from a digital library (IIIF)** (New job, or a project) and presses **Read the address**: the app
+- **A library's server**, only when the user pastes the address of a IIIF manifest in *Add
+  from a digital library (IIIF)* (New job, or a project) and presses *Read the address*: the app
   asks that address for the manifest, then, from the addresses the manifest gives, the
   thumbnails of the pages shown, the image service's description (`info.json`) of the first
   page, and the pages the user chooses to fetch. Nothing of the user's is sent: no file, no
@@ -574,9 +580,9 @@ Besides the provider the user chooses, the app connects to:
   `https` instead), never an address on the computer or the local network, whatever the
   manifest names (through a proxy too: a library's name is looked up on the computer before
   it is asked, and refused when it leads there), and at most three requests at a time. This is allowed in a project kept on
-  this computer, since it sends none of the project's documents. The images are sent to no one
-  but kept as described below, and the image fetched, not its address, is what a model is
-  later sent when the user starts a job on it.
+  this computer, since it sends none of the project's documents. The images are sent to no one,
+  and are kept locally as described above under *What the app keeps on the computer*, and the
+  image fetched, not its address, is what a model is later sent when the user starts a job on it.
 
 These services receive ordinary request information, such as the computer's IP address. When a
 proxy is set in the system's network settings, connections go through it; Kalamu has no proxy
@@ -659,6 +665,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **8 December 2026**: lists `embedding-models` (`EmbeddingGemma 2`, `ggml-org/embeddinggemma-2-GGUF`) among the offline models and Hugging Face downloads, notes the monthly spending ceiling in `settings.json` and local-only Zotero bibliography import, and corrects two internal cross-references.
 - **7 December 2026**: on macOS, YouTube's player no longer loads in the review, where YouTube refuses to play; the video is opened on YouTube in the browser instead.
 - **4 December 2026 (before the release)**: a server's key is sent only to the address it was saved for, forgotten when the address changes, and Settings says before connecting when it would travel unencrypted; each file a Mistral batch uploads is recorded as it is uploaded, so one left by a refused batch or a crash is deleted too; an earlier copy at the second place that could not be removed is tried again; through a proxy, a library's name is looked up on the computer first and refused when it leads to the computer or the local network; a copy brought in from another folder takes the log of a database left open; moving the data folder points the paths the job database keeps at the new folder; says that each piece sent to a cloud provider goes with a name made from the file's name, as it always has.
 - **2 December 2026 (Mistral's Voxtral)**: adds the names and words to spell sent to Mistral with each audio segment when transcribing with Voxtral, audio segments uploaded to the Mistral account's storage for a transcription in cheaper mode and deleted with the batch's other files, and the cache key (a hash) sent with analyses to Mistral.
@@ -701,4 +708,4 @@ given release is the one dated for it in the repository.
 ## Contact
 
 For privacy questions, open an issue at <https://github.com/fmadore/Kalamu/issues> or use
-the support contact shown on the Microsoft Store listing.
+the support contact shown on the Store listing.
