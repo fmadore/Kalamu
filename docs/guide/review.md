@@ -127,7 +127,11 @@ of this shows until the regions are shown.
 the model you choose, as a picture; nothing else of the document is sent. Kalamu says what it
 should cost first, or that it is free with a model on your computer. The answer is a proposal:
 **Use as this region's text**, **Replace these words in the page's text**, **Edit first**, or
-**Discard**. The ALTO, PAGE XML and searchable PDF exports include your regions.
+**Discard**. The ALTO, PAGE XML and searchable PDF exports include your regions. A box of the
+model's that you moved or resized is written where you put it, its words with it. A region of
+yours with text takes precedence over the words the model read beneath it: those exports leave
+them out, so the page's text is not there twice. Kalamu itself keeps the model's words and
+boxes as they were read.
 
 ## Have a model correct one passage
 

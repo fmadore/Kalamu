@@ -235,14 +235,14 @@ fn the_researcher_s_geometry_is_what_core_lays() {
     let kinds =
         |g: &ResearcherGeometry| -> Vec<BoxKind> { g.adjusted.iter().map(|a| a.kind).collect() };
     let first = &doc.parts[0].researcher;
-    // r1 (theirs, holding its line), r2 widened for its line, r2_l1 theirs widened to hold its
-    // first word, r2_l1_w2 theirs.
+    // r1 theirs, its line and words carried into it; r2 widened for its line; r2_l1 theirs, its
+    // words carried along; r2_l1_w2 theirs, within it.
     assert_eq!(
         kinds(first),
         [
             BoxKind::Researcher,
             BoxKind::ModelWidened,
-            BoxKind::ResearcherWidened,
+            BoxKind::Researcher,
             BoxKind::Researcher,
         ]
     );
@@ -367,4 +367,85 @@ fn a_note_of_the_researcher_s_alone_is_written_and_nothing_at_all_is_refused() {
     assert!(xml.contains("CONTENT=\"Reçu\""), "{xml}");
     doc.parts[0].researcher = ResearcherGeometry::default();
     assert!(exporter(ExportFormat::Alto).is_some_and(|e| e.export(&doc).is_err()));
+}
+
+/// A block moved by the researcher is written where they put it, its words with it: "Dakar,"
+/// starts at the box's left edge, 0.08 of the page, not where the model measured it (0.1).
+#[test]
+fn a_moved_block_is_exported_at_its_new_place_with_its_words() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let doc = notebook(&dir);
+    let xml = text(&run(ExportFormat::Alto, &doc));
+    let dakar = xml
+        .lines()
+        .find(|l| l.contains("CONTENT=\"Dakar,\""))
+        .unwrap_or_else(|| panic!("{xml}"));
+    // 0.08 of an A4 page measured at 300 dpi, 2479 pixels wide.
+    assert!(dakar.contains("HPOS=\"198\""), "{dakar}");
+    assert_eq!(doc.parts[0].regions[0].lines[0].words[0].x, 0.08);
+}
+
+/// A page whose line the model read in full, with a region the researcher drew over part of it
+/// and wrote the text in: the words beneath it are left out of every format that places text,
+/// so the region's text is read once and nothing is set twice in the text layer.
+fn written_over(dir: &tempfile::TempDir) -> ExportDocument {
+    let path = dir.path().join("lettre.pdf");
+    pdf_of_pages(&path, &[(595, 842)]);
+    let mut src = source("lettre.pdf", InputKind::Pdf);
+    src.path = path.display().to_string();
+    let model = [
+        placed(vec![line(0.1, 0.1, &["Dakar,", "le", "3", "mal", "1908"])]),
+        placed(vec![line(0.1, 0.2, &["Le", "Gouverneur"])]),
+    ];
+    // Over "le 3 mal": their centres (0.215, 0.295, 0.375) lie within it; "1908"'s (0.455) not.
+    let page = part(
+        PieceRef::page(1),
+        &model,
+        &[theirs(1, None, None, [0.17, 0.09, 0.24, 0.04], "le 3 mai")],
+        None,
+    );
+    document(Task::TextExtraction, src, vec![page])
+}
+
+#[test]
+fn a_region_with_text_takes_the_place_of_the_words_beneath_it() {
+    let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("{e}"));
+    let doc = written_over(&dir);
+
+    let alto = text(&run(ExportFormat::Alto, &doc));
+    assert!(!alto.contains("CONTENT=\"mal\""), "{alto}");
+    assert!(alto.contains("CONTENT=\"mai\""), "{alto}");
+    assert!(alto.contains("CONTENT=\"Dakar,\"") && alto.contains("CONTENT=\"1908\""));
+    assert_eq!(alto.matches("CONTENT=\"le\"").count(), 1, "{alto}");
+
+    let files = exporter(ExportFormat::PageXml)
+        .unwrap_or_else(|| panic!("no PAGE XML exporter"))
+        .export_files(&doc)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let page = text(&files[0].bytes);
+    page_xml::valid(&page);
+    assert!(!page.contains(">mal<"), "{page}");
+    assert!(page.contains("<Unicode>Dakar, 1908</Unicode>"), "{page}");
+    assert!(page.contains("its text in place of the model's words within it"));
+
+    // The text layer sets each text once: the model's line without the words beneath, then the
+    // researcher's.
+    let pages = crate::searchable_pdf::texts_by_page(&doc);
+    let texts: Vec<&str> = pages[&1].iter().map(|r| r.text.as_str()).collect();
+    assert_eq!(texts, ["Dakar, 1908", "Le Gouverneur", "le 3 mai"]);
+    let layer = crate::searchable_pdf::text_layer(&pages[&1], 595.0, 842.0);
+    assert!(!layer.contains("mal"), "{layer}");
+    let bytes = run(ExportFormat::SearchablePdf, &doc);
+    if let Some(keep) = std::env::var_os("KALAMU_KEEP_PDF") {
+        let _ = std::fs::write(keep, &bytes);
+    }
+    let out = lopdf::Document::load_mem(&bytes).unwrap_or_else(|e| panic!("{e}"));
+    let found = out.extract_text(&[1]).unwrap_or_default();
+    assert!(
+        found.contains("le 3 mai") && !found.contains("mal"),
+        "{found:?}"
+    );
+
+    // The part keeps the model's words: only the formats that place text leave them out.
+    assert_eq!(doc.parts[0].regions[0].lines[0].words.len(), 5);
 }

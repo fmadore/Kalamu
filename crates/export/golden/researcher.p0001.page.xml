@@ -19,27 +19,27 @@
     <TextRegion id="r1" custom="readingOrder {index:0;}" comments="position set by the researcher (region 6f1c2a3b-0000-4000-8000-000000000001)">
       <Coords points="198,316 1091,316 1091,456 198,456"/>
       <TextLine id="r1_l1" custom="readingOrder {index:0;}">
-        <Coords points="248,351 1016,351 1016,421 248,421"/>
+        <Coords points="198,316 1091,316 1091,456 198,456"/>
         <Word id="r1_l1_w1">
-          <Coords points="248,351 421,351 421,421 248,421"/>
+          <Coords points="198,316 400,316 400,456 198,456"/>
           <TextEquiv conf="0.90">
             <Unicode>Dakar,</Unicode>
           </TextEquiv>
         </Word>
         <Word id="r1_l1_w2">
-          <Coords points="446,351 620,351 620,421 446,421"/>
+          <Coords points="429,316 630,316 630,456 429,456"/>
           <TextEquiv conf="0.90">
             <Unicode>le</Unicode>
           </TextEquiv>
         </Word>
         <Word id="r1_l1_w3">
-          <Coords points="645,351 818,351 818,421 645,421"/>
+          <Coords points="659,316 860,316 860,456 659,456"/>
           <TextEquiv conf="0.90">
             <Unicode>3</Unicode>
           </TextEquiv>
         </Word>
         <Word id="r1_l1_w4">
-          <Coords points="843,351 1016,351 1016,421 843,421"/>
+          <Coords points="889,316 1091,316 1091,456 889,456"/>
           <TextEquiv conf="0.90">
             <Unicode>mai</Unicode>
           </TextEquiv>
@@ -54,10 +54,10 @@
     </TextRegion>
     <TextRegion id="r2" custom="readingOrder {index:1;}" comments="the model's position, widened to hold one set by the researcher (region 6f1c2a3b-0000-4000-8000-000000000002)">
       <Coords points="248,702 744,702 744,807 248,807"/>
-      <TextLine id="r2_l1" custom="readingOrder {index:0;}" comments="position set by the researcher (region 6f1c2a3b-0000-4000-8000-000000000002), widened to hold what the model placed within it">
-        <Coords points="248,702 744,702 744,807 248,807"/>
+      <TextLine id="r2_l1" custom="readingOrder {index:0;}" comments="position set by the researcher (region 6f1c2a3b-0000-4000-8000-000000000002)">
+        <Coords points="248,719 744,719 744,807 248,807"/>
         <Word id="r2_l1_w1">
-          <Coords points="248,702 421,702 421,772 248,772"/>
+          <Coords points="248,719 479,719 479,807 248,807"/>
           <TextEquiv conf="0.90">
             <Unicode>Le</Unicode>
           </TextEquiv>
@@ -76,7 +76,7 @@
         <Unicode>Le Gouverneur</Unicode>
       </TextEquiv>
     </TextRegion>
-    <TextRegion id="researcher_6f1c2a3b-0000-4000-8000-000000000004" custom="readingOrder {index:2;}" comments="region placed by the researcher (region 6f1c2a3b-0000-4000-8000-000000000004)">
+    <TextRegion id="researcher_6f1c2a3b-0000-4000-8000-000000000004" custom="readingOrder {index:2;}" comments="region placed by the researcher (region 6f1c2a3b-0000-4000-8000-000000000004), its text in place of the model's words within it">
       <Coords points="1735,351 2231,351 2231,526 1735,526"/>
       <TextLine id="researcher_6f1c2a3b-0000-4000-8000-000000000004_l1" custom="readingOrder {index:0;}" comments="position estimated within a region the researcher drew">
         <Coords points="1735,351 2107,351 2107,439 1735,439"/>

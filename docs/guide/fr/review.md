@@ -141,7 +141,11 @@ forme d’image, au modèle que vous choisissez ; rien d’autre du document n
 indique d’abord ce que cela devrait coûter, ou que c’est gratuit avec un modèle sur votre
 ordinateur. La réponse est une proposition : **En faire le texte de cette zone**, **Remplacer
 ces mots dans le texte de la page**, **Modifier d’abord**, ou **Écarter**. Les exports ALTO,
-PAGE XML et PDF interrogeable reprennent vos zones.
+PAGE XML et PDF interrogeable reprennent vos zones. Un cadre du modèle que vous avez déplacé ou
+redimensionné y est écrit là où vous l’avez mis, avec ses mots. Une zone à vous qui contient du
+texte l’emporte sur les mots que le modèle a lus en dessous : ces exports les laissent de côté,
+pour que le texte de la page n’y figure pas deux fois. Kalamu conserve quant à lui les mots et
+les cadres du modèle tels qu’ils ont été lus.
 
 ## Faire corriger un passage par un modèle
 

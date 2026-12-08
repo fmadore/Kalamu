@@ -161,8 +161,9 @@ pub struct ExportPart {
 ///
 /// How it is made is the engine's ([`crate::regions::lay_for_export`] and
 /// [`crate::regions::contain`]): a box the researcher gave a region of the model's reading of
-/// this page replaces the model's; a block or line is widened just enough to hold what lies in
-/// it; a region of theirs that adjusts nothing exported is one of their own.
+/// this page replaces the model's and takes what lies within it along; a block or line is
+/// widened just enough to hold a box of theirs put outside it; a region of theirs that adjusts
+/// nothing exported is one of their own.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ResearcherGeometry {
     /// The boxes in `regions` that are the researcher's, or widened to hold one of theirs.
@@ -214,8 +215,8 @@ pub struct AdjustedBox {
 pub enum BoxKind {
     /// The box the researcher gave the model's block, line or word.
     Researcher,
-    /// The researcher's box for a block or line, widened just enough to hold the lines or
-    /// words the model placed within it, which they did not move.
+    /// The researcher's box for a block or line, widened just enough to hold a line or word
+    /// they placed outside it.
     ResearcherWidened,
     /// The model's block or line, widened just enough to hold a box the researcher gave one of
     /// its lines or words.

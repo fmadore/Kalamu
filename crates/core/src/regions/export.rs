@@ -9,22 +9,25 @@
 //!
 //! # What lies within a box
 //!
-//! The researcher moves one box at a time, and the review draws each where they put it: a block
-//! given another box keeps its lines where the model measured them, a line its words. A format
-//! nests them, a line within its block, a word within its line. So, where the researcher had a
-//! hand in a box, the block or line holding it is widened just enough to hold what lies within it
-//! ([`contain`]), and said to be ([`BoxKind`]): the researcher's block widened to hold the lines
-//! the model measured in it, or the model's block widened to hold a line the researcher moved.
-//! Nothing is scaled or moved: a word the model measured stays where it was measured, and a box
-//! never claims a place nobody gave it. A block the model placed whole has no lines of its own:
-//! a format estimates them within whatever box the block has, so they follow the researcher's.
+//! A box the researcher gives a block or a line takes what lies within it along: its lines and
+//! words keep their places relative to it, moved by as much as the box moved and scaled as it was
+//! resized, from the model's box together with all it held, so that each stays inside. A
+//! format writes the block where the researcher put it, its words with it, and the job keeps
+//! the model's own places. A box given within a box goes after it: a block's first, then a
+//! line's, then a word's, each where the researcher put it.
+//!
+//! A format nests them, a line within its block, a word within its line. Where the researcher put
+//! a line or a word outside the box that holds it, that box is widened just enough to hold it
+//! ([`contain`]), and said to be ([`BoxKind`]): the researcher's box widened for another of
+//! theirs, or the model's widened for one of theirs. A block the model placed whole has no lines
+//! of its own: a format estimates them within whatever box the block has, so they follow the
+//! researcher's.
 //!
 //! The lines the review estimates within such a block can be given a box too. Only then are they
 //! written into the block, estimated with the page's proportions exactly as the review estimated
 //! them, so its ids name the same lines; the block is listed as estimated
 //! ([`ResearcherGeometry::estimated`]), its other lines as approximate as before. A line of
-//! those given a box takes its estimated words along into it, each keeping its share of the
-//! line, since nobody measured them anywhere else.
+//! those given a box takes its estimated words along into it, as any line does.
 
 use std::collections::BTreeSet;
 
@@ -115,17 +118,19 @@ pub fn lay_for_export(
     }
     estimated.sort_unstable();
 
-    // Lines first: a line estimated within a block placed whole carries its estimated words into
-    // the researcher's box, and a word given a box of its own is then laid over that.
-    let line_first =
-        |r: &&DrawnRegion| !target(r).is_some_and(|p| p.line.is_some() && p.word.is_none());
+    // Blocks first, then lines, then words: a box carries what lies within it along, and a box
+    // given to something within it is then laid where the researcher put it.
+    let depth = |r: &&DrawnRegion| match target(r) {
+        Some(RegionPath { line: None, .. }) => 0,
+        Some(RegionPath { word: None, .. }) => 1,
+        _ => 2,
+    };
     let mut order: Vec<&DrawnRegion> = drawn.iter().collect();
-    order.sort_by_key(line_first);
+    order.sort_by_key(depth);
     let mut boxes: Vec<(RegionPath, DrawnRegion)> = Vec::new();
     let mut own: Vec<&DrawnRegion> = Vec::new();
     for r in order {
-        let estimated_line = |p: &RegionPath| p.word.is_none() && estimated.contains(&p.block);
-        match target(r).filter(|path| set_box(&mut regions, *path, r, estimated_line(path))) {
+        match target(r).filter(|path| set_box(&mut regions, *path, r)) {
             Some(path) => {
                 boxes.retain(|(p, _)| *p != path);
                 boxes.push((path, r.clone()));
@@ -154,32 +159,47 @@ fn holds(lines: &[crate::TextLine], path: RegionPath) -> bool {
     }
 }
 
-/// Gives the block, line or word at `path` the box of `by`; false where there is none. A line
-/// whose words are `estimated` (Kalamu's, within a block placed whole) takes them along, each
-/// keeping its share of the line: they were never measured anywhere else.
-fn set_box(
-    regions: &mut [TextRegion],
-    path: RegionPath,
-    by: &DrawnRegion,
-    estimated: bool,
-) -> bool {
+/// Gives the block, line or word at `path` the box of `by`; false where there is none. A block
+/// or line takes what lies within it along (see the module's notes).
+fn set_box(regions: &mut [TextRegion], path: RegionPath, by: &DrawnRegion) -> bool {
     let Some(region) = regions.get_mut(path.block) else {
         return false;
     };
     let place = (by.x, by.y, by.width, by.height);
+    let to = edges(by.x, by.y, by.width, by.height);
     match (path.line, path.word) {
         (None, None) => {
+            let from = region
+                .lines
+                .iter()
+                .flat_map(|l| {
+                    std::iter::once(edges(l.x, l.y, l.width, l.height))
+                        .chain(l.words.iter().map(|w| edges(w.x, w.y, w.width, w.height)))
+                })
+                .fold(
+                    edges(region.x, region.y, region.width, region.height),
+                    union,
+                );
+            for line in &mut region.lines {
+                (line.x, line.y, line.width, line.height) =
+                    carried(from, to, (line.x, line.y, line.width, line.height));
+                for word in &mut line.words {
+                    (word.x, word.y, word.width, word.height) =
+                        carried(from, to, (word.x, word.y, word.width, word.height));
+                }
+            }
             (region.x, region.y, region.width, region.height) = place;
             true
         }
         (Some(l), None) => region.lines.get_mut(l).is_some_and(|line| {
-            if estimated && line.width > 0.0 {
-                let scale = by.width / line.width;
-                for word in &mut line.words {
-                    word.x = by.x + (word.x - line.x) * scale;
-                    word.width *= scale;
-                    (word.y, word.height) = (by.y, by.height);
-                }
+            let from = line
+                .words
+                .iter()
+                .map(|w| edges(w.x, w.y, w.width, w.height))
+                .fold(edges(line.x, line.y, line.width, line.height), union);
+            for word in &mut line.words {
+                (word.x, word.y, word.width, word.height) =
+                    carried(from, to, (word.x, word.y, word.width, word.height));
             }
             (line.x, line.y, line.width, line.height) = place;
             true
@@ -194,6 +214,24 @@ fn set_box(
             }),
         (None, Some(_)) => false,
     }
+}
+
+/// The box `inner` (left, top, width, height) of something within `from`, carried along when
+/// `from` became `to`: moved by as much, and scaled as it was resized. Along a side `from` has no
+/// length, it is only moved.
+fn carried(from: Edges, to: Edges, inner: (f32, f32, f32, f32)) -> (f32, f32, f32, f32) {
+    let axis = |start: f32, length: f32, from: (f32, f32), to: (f32, f32)| {
+        let (span, onto) = (from.1 - from.0, to.1 - to.0);
+        if span > 0.0 {
+            let scale = onto / span;
+            (to.0 + (start - from.0) * scale, length * scale)
+        } else {
+            (to.0 + (start - from.0), length)
+        }
+    };
+    let (x, width) = axis(inner.0, inner.2, (from.0, from.2), (to.0, to.2));
+    let (y, height) = axis(inner.1, inner.3, (from.1, from.3), (to.1, to.3));
+    (x, y, width, height)
 }
 
 /// A box as its left, top, right and bottom edges.

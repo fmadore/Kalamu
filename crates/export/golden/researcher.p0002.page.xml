@@ -59,7 +59,7 @@ les notables</Unicode>
         <Unicode>Bamako</Unicode>
       </TextEquiv>
     </TextRegion>
-    <TextRegion id="researcher_6f1c2a3b-0000-4000-8000-000000000007" custom="readingOrder {index:2;}" comments="region placed by the researcher (region 6f1c2a3b-0000-4000-8000-000000000007)">
+    <TextRegion id="researcher_6f1c2a3b-0000-4000-8000-000000000007" custom="readingOrder {index:2;}" comments="region placed by the researcher (region 6f1c2a3b-0000-4000-8000-000000000007), its text in place of the model's words within it">
       <Coords points="1859,1754 2355,1754 2355,2105 1859,2105"/>
       <TextLine id="researcher_6f1c2a3b-0000-4000-8000-000000000007_l1" custom="readingOrder {index:0;}" comments="position estimated within a region the researcher drew">
         <Coords points="1859,1754 2190,1754 2190,1929 1859,1929"/>
