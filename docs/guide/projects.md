@@ -19,7 +19,7 @@ recording) with every transcription, extraction and analysis made of it.
 ![A new project with no documents yet: Add files, Add a folder and Add an existing job](images/en/empty-project.png)
 *A new project starts by asking for its documents; the other sections fill themselves.*
 
-- **Add files** before reading them, or **add jobs** you already ran: nothing is paid again.
+- **Add files** before reading them, or use **Add an existing job** for jobs you already ran: nothing is paid again.
   You can also drag a finished job from the sidebar onto a project.
 - **Add from a digital library (IIIF)** reads a digitised volume from its IIIF manifest, as in
   [New job](first-job.md), and adds it as one document. The
@@ -85,9 +85,9 @@ network, a university's included, are refused.
   and says so: a job started, resumed or retried, a workflow, a passage or a region asked again
   in the review, the rest of a sample. It recognises a document by its file's content too, so
   the same file added to New job from elsewhere, or under another name, is refused as well. A
-  job of documents from a kept project and another project is refused. Nothing is sent when it
-  refuses.
-- What was read before you kept the project stays as it was. A job you add to the project
+  job that mixes documents from a kept project and another project is refused. Nothing is sent
+  when it refuses.
+- What was read before you locked the project stays as it was. A job you add to the project
   afterwards can no longer send anything once it is in the project.
 - A YouTube link in a kept project cannot be read, since only Gemini reads one.
 - Each result's `provenance.json` records that its project was kept, and since when. A project
@@ -102,8 +102,8 @@ service or a server on the network once a model there is chosen.
 new computer, to give it to a colleague who shares the checking, or to keep a copy somewhere
 safe. The file holds the text read from your documents, your corrections, what you marked as
 checked, the tags, the descriptions and the dictionary. It never holds your API keys. Your
-scans and recordings are left out unless you tick **Include the original files**; Kalamu
-shows how large the file will be before it writes it.
+scans and recordings are left out unless you tick **Include the original files (scans,
+recordings)**; Kalamu shows how large the file will be before it writes it.
 
 ![Save this project to a file: what the file holds, what it never holds, and its size](images/en/project-file.png)
 *What goes into a project file, and what never does.*
@@ -113,7 +113,7 @@ when it was read. When an analysis, a translation or a correction read the corre
 an earlier result, Kalamu kept that text as it was then; if one of these texts is no longer in
 Kalamu's data folder, or has changed since, the save stops and says which document and which
 job it concerns. Nothing is written in that case: a file you saved earlier under the same name
-stays as it was. An original file that cannot be found, or has changed, is simply left out, and
+stays as it was. An original file that cannot be found, or has changed, is left out, and
 the dialog says how many. Once the file is written, and before it takes its name, Kalamu reads
 it back and checks it, as **Check a project file…** does: the save ends with "The project is
 saved in … and checked: everything in it can be opened." A file that does not check is not
@@ -142,16 +142,19 @@ If a part of the file no longer matches what was saved (a copy cut short, a dama
 check says "This file is damaged" and names that part: ask for the file again, or save it again.
 A file saved by a newer version of Kalamu is refused as when opening it.
 
+### Open a project file
+
 On the other computer, Windows or Mac, choose **Open a project file…** in the list of
 projects. It opens as a new project beside the others: nothing you already have is changed.
 When the file holds the original files, Kalamu copies them into its data folder, in a folder
 of the new project's own. **Delete project** removes them with it, and says so before you
 confirm; the jobs the file brought keep their results and show those files as missing. Files
 you keep elsewhere are never touched.
-Anyone who has the file can read everything in it, so look after it as you do the documents.
-A file saved by Kalamu 1.10.0 may lack one of these corrected texts: it still opens, and the
-message shown after opening names each text missing and the jobs that read it. Their results
-are kept, but the text they read is not there.
+
+Anyone who has the file can read everything in it, so look after it as you do the documents. A
+file saved by Kalamu 1.10.0 may lack a corrected text that an analysis, translation or correction
+read: it still opens, and the message shown after opening names each text missing and the jobs
+that read it. Their results are kept, but the text they read is not there.
 
 ## Describe your sources
 
@@ -165,13 +168,13 @@ document's corrected text, review status or analysis answers.
 Only the JSON file's name is asked about. If a spreadsheet or a CSV of yours already has that
 name in the folder, Kalamu leaves it as it is, writes the table as `name (2).xlsx` and
 `name (2).csv`, and tells you so. Files from an earlier export of Kalamu that you have not
-changed since are simply replaced. **Export the whole table**, **Export the list** and the
+changed since are replaced. **Export the whole table**, **Export the list** and the
 dictionary's export keep your files in the same way.
 
 ### Fill descriptions from Zotero
 
 If your sources are articles, chapters or books already in Zotero, Kalamu can take their
-references from a file you export, instead of your typing them again. Nothing is sent anywhere,
+references from a file you export, instead of typing them again. Nothing is sent anywhere,
 and no Zotero account is needed: Kalamu reads the file on your computer.
 
 1. In Zotero, right-click the collection (on a Mac, Control-click it) and choose **Export
@@ -184,16 +187,16 @@ and no Zotero account is needed: Kalamu reads the file on your computer.
 3. Kalamu shows each document it matched, how (**Same file name** or **Same title**), and what
    it would fill: the **Creator** (the authors), the **Date**, the **Web address** (the DOI's
    address, or the URL), a **Citation**, and for archival items the **Repository** and the
-   **Shelfmark**. A document still named after its file also takes the reference's title. A part
+   **Shelfmark or call number**. A document still named after its file also takes the reference's title. A part
    you already wrote is kept, and shown as *Kept: yours*. Untick what you do not want.
-4. Press **Fill N descriptions**. Until you close the window, **Undo** takes out what was just
+4. Press **Fill *N* descriptions**. Until you close the window, **Undo** takes out what was just
    filled, except what you have changed since. Afterwards, change a description on its
    document's page as usual.
 
 Below the matches, Kalamu lists what it left alone, so nothing is guessed: documents that fit
 more than one reference (describe them by hand), documents with no reference, references with
-no document, and entries of the file it could not read. A wrong entry costs that entry only.
-The reference's citation key is shown, but not yet kept or exported.
+no document, and entries of the file it could not read. An unreadable entry is skipped on its own;
+the rest of the file is still read. The reference's citation key is shown, but not yet kept or exported.
 
 ## Search a project
 
@@ -223,7 +226,7 @@ a project once:
    costing nothing. Gemini, OpenAI, and Mistral are faster and inexpensive; before sending
    anything, Kalamu asks for confirmation and explains that the corrected text of your project's
    documents (and each search query you type afterwards) will be sent to that provider.
-2. Kalamu displays an estimated preparation cost upfront. Start preparation; you can pause at
+2. Kalamu displays an estimated preparation cost before you start. Start preparation; you can pause at
    any time and resume where you stopped.
 3. Type a question or description. Documents are ranked by their closest passage regardless of
    length, and clicking any passage opens its source at that spot.
@@ -251,7 +254,7 @@ for a few sentences that draw the passages together. Nothing is sent until you p
 before.
 
 - **What is sent, and to whom.** Your question and the passages closest to it (twelve at most,
-  about 14,000 characters), numbered, to the model you choose among those that analyse text. No
+  up to 16,000 characters in all), numbered, to the model you choose among those that analyse text. No
   document title, file name or project name is sent. The panel names the provider and says how
   many passages, from how many documents, and how many characters go. The provider may not be
   the one that prepared the search by meaning: the first time you send anything to it, Kalamu
@@ -263,8 +266,8 @@ before.
   again at no cost (*Asked before: the answer kept is shown again, at no cost.*).
 - **How to read it.** Each sentence is followed by its quotations, each opening the review on
   its words; the **Passages sent** are listed beneath, each opening the review where it begins.
-  Kalamu checks that every quotation stands word for word in its passage. A sentence none of
-  whose quotations could be found is never shown as part of the answer: it is listed apart,
+  Kalamu checks that every quotation stands word for word in its passage. A sentence whose
+  quotations could not be found is never shown as part of the answer: it is listed apart,
   under **Sentences that could not be checked**, and should not be relied on.
 - **When the passages do not answer**, the answer says *The passages found do not answer this
   question.* It does not mean the documents never speak of it: try other words, a search by
@@ -286,7 +289,7 @@ you choose.
 ![A project's dictionary of names, with proposed merges](images/en/dictionary.png)
 *The dictionary: spellings gathered into entries, with merges a model proposed.*
 
-- You can merge entries by hand, or ask a model to **propose merges**. A proposal is only ever
+- You can merge entries by hand, or use **Ask a model to propose merges**. A proposal is only ever
   a proposal: you accept it, change it or turn it down, and two names you decided to keep
   apart are not proposed again.
 - Exports can give analysis answers as the model wrote them or under your dictionary's labels.
@@ -325,7 +328,7 @@ you open it, from the text and the dictionary as they are.
 
 The replacements are kept on this computer, in Kalamu's job database. They are not in the
 dictionary's export, nor in a project saved to a file. **Save the replacement table…**, shown
-with the pseudonyms, writes them out on request (a workbook and a CSV beside it): that file links
+with the pseudonyms, writes them out on request (an Excel workbook and a CSV beside it): that file links
 every pseudonym to the real name, so keep it apart from the copies you share.
 
 Sending the pseudonymised copy to a model is not offered yet. A project kept on this computer
@@ -333,7 +336,7 @@ stays kept: its copy can be made and exported, and nothing is sent.
 
 ## What to check
 
-**What to check** is one list, across the whole project, of the pages and answers that need
+**To check** is one list, across the whole project, of the pages and answers that need
 you: those that failed or were cut off, those two models read differently, analyses read from
 a text you corrected since, and what is not yet reviewed. Each line opens its review at the
 right page, on the model's reading it names: in a comparison, that reading is the one shown

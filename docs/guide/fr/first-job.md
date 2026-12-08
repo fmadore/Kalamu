@@ -17,7 +17,7 @@ cela coûte.
 
 Ouvrez **Nouveau traitement** (<kbd>Ctrl</kbd> <kbd>N</kbd>, ou <kbd>⌘</kbd> <kbd>N</kbd> sur un
 Mac) et choisissez **Extraire le texte**. Ajoutez un PDF ou des images (JPEG, PNG, TIFF) : vous
-pouvez les choisir dans une fenêtre ou les faire glisser sur celle de Kalamu. Un dossier de pages
+pouvez les sélectionner depuis votre ordinateur ou les faire glisser dans la fenêtre de Kalamu. Un dossier de pages
 photographiées peut être lu comme un seul document, les pages étant prises dans l’ordre de leurs
 noms.
 
@@ -31,30 +31,30 @@ dossier**, choisissez **Ajouter depuis une bibliothèque numérique (IIIF)**, co
 sur **Lire l’adresse**.
 
 Kalamu montre alors les droits du volume, tels que la bibliothèque les énonce, avant tout
-téléchargement : vous restez responsable de l’usage des images dans le respect de ses
+téléchargement : vous restez responsable de l’usage des images dans le respect de ses
 conditions. Viennent ensuite les pages, avec les numéros que leur donne la bibliothèque
 (*f. 1r*, *p. 12*) et de petites vignettes. Choisissez **Toutes les pages**, ou **Pages** de
 l’une à l’autre, et appuyez sur **Télécharger** (le bouton dit combien, *Télécharger 12
-pages*). Une œuvre en plusieurs volumes montre d’abord ses volumes : choisissez-en un.
+pages*). Une œuvre en plusieurs volumes montre d’abord ses volumes : choisissez-en un.
 
-![*Alice's Adventures in Wonderland* de l’Internet Archive lu depuis son manifeste : les droits, la description proposée et les 306 pages à choisir](../images/fr/library.png)
+![*Alice's Adventures in Wonderland* de l’Internet Archive lu depuis son manifeste : les droits, la description proposée et les 306 pages à choisir](../images/fr/library.png)
 
-Les pages sont téléchargées quelques-unes à la fois, à environ 3 000 pixels sur leur grand
+Les pages sont téléchargées quelques-unes à la fois, à environ 3 000 pixels sur leur grand
 côté, et gardées dans le dossier de données de Kalamu. **Arrêter** ne demande plus aucune
-page : celles déjà demandées se terminent, et les pages téléchargées sont gardées. Rien n’est
+page : le téléchargement des pages déjà demandées se termine, et les pages téléchargées sont gardées. Rien n’est
 ajouté avant que vous appuyiez sur **Ajouter les 12 pages téléchargées** (le bouton dit
-combien) ; télécharger à nouveau le même volume, même après avoir fermé Kalamu, ne demande
+combien) ; télécharger à nouveau le même volume, même après avoir fermé Kalamu, ne demande
 que les pages qui manquent. Une page que la bibliothèque refuse est listée avec la raison, et
 vous pouvez ajouter les autres ou **Télécharger à nouveau**. Au-delà de 300 pages, le
 téléchargement attend que vous cochiez la confirmation.
 
 Les pages forment un seul document, dans l’ordre de la bibliothèque et au nom du volume, chaque
-numéro de page affiché à côté de son fichier. Choisissez un dossier pour les résultats : les
+numéro de page affiché à côté de son fichier. Choisissez un dossier pour les résultats : les
 pages étant dans le dossier de données, Kalamu en demande un. Le `provenance.json` écrit à côté
 des résultats garde l’adresse du manifeste et, pour chaque page, le canevas de la bibliothèque
 dont elle vient.
 
-Le téléchargement ne coûte rien et n’envoie rien de vous. La bibliothèque voit l’adresse de
+Le téléchargement est gratuit et n’envoie aucune de vos données. La bibliothèque voit l’adresse de
 votre ordinateur et ce que vous lisez, comme lorsque vous visitez son site. Kalamu ne demande
 que des adresses `https` sur internet, jamais votre ordinateur ni votre réseau local, quoi que
 le manifeste indique.
@@ -69,7 +69,7 @@ quand deux semblent montrer la même page prise deux fois, ou quand l’une semb
 montre côte à côte et propose la plus nette : rien n’est retiré sans votre choix, et le
 fichier reste où il est. Une photo retirée revient avec **Annuler** dans le message qui le
 dit, ou avec <kbd>Ctrl</kbd> <kbd>Z</kbd> (<kbd>⌘</kbd> <kbd>Z</kbd> sur un Mac) tant que le
-message est affiché ; il reste tant que la souris est dessus. Tous les messages qui
+message est affiché ; il reste affiché tant que le pointeur est dessus. Tous les messages qui
 proposent **Annuler** font de même.
 
 ![Deux photographies qui semblent montrer la même page, côte à côte, avec le choix de celle à garder](../images/fr/photos-twice.png)
@@ -101,8 +101,8 @@ recadrée*), et le message qui le confirme propose **Annuler**.
 
 Kalamu garde la préparation avec la photo, pas avec le traitement : la même photo ajoutée à un
 traitement suivant, seule ou dans un autre document, est lue de la même façon sans rien vous
-redemander. Seules les pages dont la préparation a changé sont relues (et payées) à nouveau ; les
-autres reprennent ce qui avait déjà été lu. Votre photo elle-même n’est jamais modifiée : Kalamu
+redemander. Seules les pages dont la préparation a changé sont relues (et facturées) une nouvelle
+fois ; les autres reprennent ce qui avait déjà été lu. Votre photo elle-même n’est jamais modifiée : Kalamu
 envoie une copie tournée ou recadrée, faite au moment de la lecture, et `provenance.json` indique
 chaque page préparée, son fichier et ce qui lui a été fait. La relecture montre chaque page telle
 qu’elle a été lue, et les exports ALTO et PAGE XML replacent le texte sur la photo telle que vous
@@ -117,36 +117,37 @@ faits d’images.
 ## 2. Choisir le modèle
 
 Sous *Quel modèle doit faire le travail ?*, **le modèle** fait la lecture. La liste montre les
-modèles auxquels vos clés donnent accès et les modèles hors ligne que vous avez téléchargés,
-avec leurs prix, ainsi que ceux de vos [autres serveurs](other-servers.md). Il est raisonnable
+modèles auxquels vos clés donnent accès (avec leurs prix), les modèles hors ligne (en indiquant
+*(non téléchargé)* pour ceux qui ne sont pas encore sur votre ordinateur), ainsi que les modèles
+de vos [autres serveurs](other-servers.md). Il est raisonnable
 d’essayer d’abord un petit modèle, et de passer à un plus puissant seulement si le résultat ne
-suffit pas. La liste s’ouvre sur un champ, *Chercher par nom ou fournisseur* : tapez une
+suffit pas. La liste s’ouvre sur un champ, *Chercher par nom ou fournisseur* : tapez une
 partie du nom d’un modèle ou de son fournisseur (majuscules et accents n’y changent rien) pour
 la réduire, puis choisissez avec les flèches et <kbd>Entrée</kbd>. <kbd>Échap</kbd> efface ce
 que vous avez tapé, et un second <kbd>Échap</kbd> ferme la liste. Certains modèles proposent
-aussi une *Réflexion* : pour un premier traitement, gardez le niveau suggéré.
+aussi une *Réflexion* : pour un premier traitement, gardez le niveau suggéré.
 
 ## 3. Choisir le prompt
 
-L’étape suivante, *Quel prompt le modèle doit-il suivre ?*, choisit **le prompt** : les
+L’étape suivante, *Quel prompt le modèle doit-il suivre ?*, choisit **le prompt** : les
 consignes envoyées avec chaque page. Kalamu fournit des prompts pour les documents courants
 (texte imprimé, écriture manuscrite, journaux en colonnes, etc.), chacun avec une phrase qui dit
-ce qu’il fait. L’un d’eux est déjà choisi : prenez le plus proche de vos documents. Pour une
+ce qu’il fait. L’un d’eux est déjà choisi : prenez le plus proche de vos documents. Pour une
 analyse, l’étape demande *Quelle analyse le modèle doit-il faire ?*, et pour une table des
 matières *De quel type de document s’agit-il ?*. Quand il y en a plus de dix, ils sont réunis
 dans un seul menu, avec la phrase de celui qui est choisi en dessous.
 
 Sous le choix, **Lire ou modifier ces consignes dans Prompts** ouvre le prompt dans
 **Prompts**, où vous pouvez lire exactement ce qui est envoyé, l’adapter ou le copier. *Ce
-formulaire reste tel que vous l’avez laissé, fichiers compris* : **Retour au nouveau
+formulaire reste tel que vous l’avez laissé, fichiers compris* : **Retour au nouveau
 traitement**, en haut de Prompts, vous y ramène, et le prompt montre les modifications que vous
 avez enregistrées. Si vous quittez Prompts avec des modifications non enregistrées, Kalamu vous
 le demande d’abord.
 
-Les modèles spécialisés dans la lecture ou la parole (Tesseract, Mistral OCR, Whisper) ne
-prennent pas de prompt : l’étape le dit, et il n’y a rien à choisir.
+Les modèles spécialisés dans la lecture ou la parole (comme Tesseract, Mistral OCR ou Whisper) ne
+prennent pas de prompt : l’étape le dit, et il n’y a rien à choisir.
 
-Quand vous comparez des modèles (*Comparer avec un autre modèle*), ils suivent tous le même
+Quand vous comparez des modèles (**Comparer avec un autre modèle**), ils suivent tous le même
 prompt. **Choisir pour chaque modèle séparément** donne à chacun le sien, et **Choisir une
 seule fois pour tous les modèles** revient à un seul.
 
@@ -157,8 +158,8 @@ orthographes anciennes si vous les connaissez.
 
 En bas, le **Coût estimé** est calculé à partir du nombre de pages et des prix publiés par le
 fournisseur. C’est une estimation : seule la facture du fournisseur fait foi, et elle en est
-généralement proche. Au-dessus de **Lancer**, **Arrêter à ($US)** peut fixer ce que le
-traitement peut coûter au plus : une fois ce montant atteint, il se met en pause (voir
+généralement proche. Au-dessus de **Lancer**, **Arrêter à ($US)** permet de fixer un coût maximal
+pour le traitement : une fois ce montant atteint, il se met en pause (voir
 [Tenir un budget](costs.md#tenir-un-budget)). Laissez vide pour n’en fixer aucun. Cliquez sur
 **Lancer**.
 
@@ -177,7 +178,7 @@ texte à droite.
   modèle a écrit, qui reste consultable.
 - Cliquez sur **Marquer comme relu** quand une page est juste. Le traitement indique combien de
   pages vous avez relues.
-- <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd>) cherche dans tout le document.
+- <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> sur un Mac) cherche dans tout le document.
 
 Le chapitre [Vérifier les résultats](review.md) présente la relecture en détail, y compris le
 moyen le plus rapide de trouver les erreurs : faire lire les mêmes pages par deux modèles et ne
@@ -192,8 +193,8 @@ s’accompagne d’un fichier `provenance.json` qui indique le modèle, le promp
 vous pouvez ainsi citer exactement la façon dont le texte a été produit. Voir
 [Exporter et citer](export.md).
 
-Les fichiers portent le nom de l’original : `lettre.txt` pour `lettre.pdf`. Quand un autre
-traitement que vous avez gardé écrit déjà des fichiers pour le même original, ceux du nouveau
+Les fichiers portent le nom de l’original : `lettre.txt` pour `lettre.pdf`. Si un autre
+traitement conservé écrit déjà des fichiers pour le même original, ceux du nouveau
 traitement portent aussi le nom de son modèle, `lettre.lightonocr-3-1b.txt`, comme ceux d’une
 comparaison, et aucun ne remplace l’autre.
 
@@ -201,14 +202,14 @@ comparaison, et aucun ne remplace l’autre.
 
 - Pour un long document, Kalamu fait ce premier essai pour vous : quand un PDF a plus de
   15 pages, Nouveau traitement propose **Essayer sur 3 pages**, prises ici et là dans le
-  document. Sur la page de ce traitement, **Lancer le reste** lit les autres pages sans faire
-  payer ces trois-là une seconde fois, et **Comparer avec un autre modèle** fait lire les
-  trois mêmes pages par un second modèle.
+  document. Sur la page de ce traitement, **Lancer le reste avec…** (en nommant le modèle) lit
+  les autres pages sans faire payer ces trois-là une seconde fois, et **Comparer avec un autre
+  modèle** fait lire les trois mêmes pages par un second modèle.
 - Si la lecture est bonne : lancez le reste de la collection, et pensez au
   [mode moins cher](costs.md), qui coûte moitié moins si vous acceptez une réponse dans la
   journée.
 - Sinon : essayez un autre prompt ou un modèle plus puissant sur les mêmes pages. Comme les
-  résultats sont gardés en mémoire, vous ne payez que ce qui change.
+  résultats sont gardés en cache, vous ne payez que ce qui change.
 - Rangez les documents dans un [projet](projects.md) pour garder ensemble tout ce qui en a été
   lu.
 

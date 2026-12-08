@@ -19,8 +19,8 @@ description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper
 | Les enregistrements | **Whisper**, en plusieurs tailles | Une bonne transcription dans de nombreuses langues. Les grandes tailles sont plus justes et plus lentes. |
 | L’imprimé net | **Tesseract** | Rapide, gratuit, chaque mot avec sa place sur la page. Les données se téléchargent langue par langue. Ne lit pas l’écriture manuscrite. |
 | L’imprimé abîmé, les colonnes, les tableaux | **LightOnOCR-3**, **GLM-OCR** | De petits modèles de vision. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
-| La recherche par le sens | **EmbeddingGemma 2** | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte). |
-| Les analyses, les tables des matières, la correction | **Gemma 4** (E4B et E2B) | De petits modèles de langue. Bien moins bons que les modèles en ligne : vérifiez leurs réponses. |
+| La recherche par le sens | **EmbeddingGemma 2** | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte). |
+| Les analyses, les tables des matières, la correction, la traduction | **Gemma 4** (E4B et E2B) | De petits modèles de langue. Bien moins bons que les modèles en ligne : vérifiez leurs réponses. |
 
 Rien n’est envoyé nulle part et rien n’est facturé. Le prix à payer, c’est le temps, et pour les
 modèles de langue, la qualité.
@@ -32,17 +32,17 @@ Ouvrez **Paramètres**, puis **Modèles hors ligne**. Chaque modèle indique sa 
 s’était arrêté. Avant de se servir d’un fichier, Kalamu vérifie qu’il correspond à l’empreinte
 publiée. Retirez un modèle au même endroit quand vous n’en avez plus besoin.
 
-Les modèles hors ligne apparaissent dans **Nouveau traitement**, à côté des modèles en ligne ;
-celui qui n’est pas encore sur votre ordinateur porte la mention *pas téléchargé* après son nom.
+Les modèles hors ligne apparaissent dans **Nouveau traitement**, à côté des modèles en ligne ;
+celui qui n’est pas encore sur votre ordinateur porte la mention *(non téléchargé)* après son nom.
 **Nouveau traitement** propose d’abord un modèle déjà téléchargé, et reprend le modèle hors ligne
 (et les langues de Tesseract) de votre dernier traitement du même genre. Si vous choisissez un
 modèle qui n’est pas téléchargé, **Lancer** reste inactif et le dit, avec **Le télécharger
-dans Paramètres** pour le récupérer. Un traitement dont le modèle a été retiré depuis attend : sa
-page indique *Mis en pause par Kalamu* et le modèle qu’il lui faut ; téléchargez-le, puis
-appuyez sur **Reprendre**.
+dans Paramètres** pour le récupérer. Si le modèle d’un traitement a été retiré depuis, le
+traitement attend : sa page indique *Mis en pause par Kalamu* et nomme le modèle qu’il lui faut ;
+téléchargez-le, puis appuyez sur **Reprendre**.
 
 Si une langue choisie pour Tesseract dans **Nouveau traitement** n’est pas encore téléchargée,
-**Le télécharger dans Paramètres** ouvre cette liste avec la langue déjà dedans
+**Le télécharger dans Paramètres** ouvre cette liste avec la langue déjà affichée
 et son bouton **Télécharger** prêt. Tesseract ne détecte pas la langue : tant que les
 langues des documents ne sont pas choisies et téléchargées, **Lancer** reste inactif et dit
 pourquoi juste en dessous.
@@ -73,7 +73,7 @@ hors ligne et relisez davantage.
 
 Les modèles hors ligne sont petits pour tourner sur la plupart des ordinateurs. Si le vôtre, ou
 un autre de votre bureau, a la mémoire pour de plus grands, Kalamu peut s’en servir par Ollama,
-ou par un service que fait tourner votre université : voir [Autres serveurs](other-servers.md).
+ou par un service que fait tourner votre université : voir [Autres serveurs](other-servers.md).
 
 Quoi que vous utilisiez, Kalamu le note : le fichier `provenance.json` d’un export indique quel
 modèle a lu le texte, en ligne ou hors ligne.

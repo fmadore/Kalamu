@@ -19,7 +19,7 @@ description: Offline transcription, OCR and analysis in Kalamu with Whisper, Tes
 | Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language. Not for handwriting. |
 | Degraded print, columns, tables | **LightOnOCR-3**, **GLM-OCR** | Small vision models. Much better than Tesseract on hard pages, much slower on a processor. Like any language model, they can write text that is not on the page. |
 | Search by meaning | **EmbeddingGemma 2** | A small model (310 MB) that prepares a project's text for the [search by meaning and the map](projects.md#search-by-meaning-and-the-map). |
-| Analyses, tables of contents, correction | **Gemma 4** (E4B and E2B) | Small language models. Far weaker than the cloud models: check their answers. |
+| Analyses, tables of contents, correction, translation | **Gemma 4** (E4B and E2B) | Small language models. Far weaker than the cloud models: check their answers. |
 
 Nothing is sent anywhere and nothing is billed. The price is time, and for the language models,
 quality.
@@ -30,12 +30,12 @@ Open **Settings**, then **Offline models**. Each model shows its size; **Downloa
 once, and an interrupted download continues where it stopped. Kalamu checks every file against
 its published fingerprint before using it. Remove a model there when you no longer need it.
 
-Offline models appear in **New job** beside the cloud ones; one not on your computer yet says
-*not downloaded* after its name. **New job** offers a model you have downloaded first, and comes
+Offline models appear in **New job** beside the cloud ones; one not on your computer yet is
+marked *(not downloaded)* after its name. **New job** offers a model you have downloaded first, and comes
 back to the offline model (and Tesseract's languages) of your last job of the same kind. If you
 choose a model that is not downloaded, **Start** stays off and says so, with **Download in Settings** to
-fetch it. A job whose model has been removed since waits: its page says *Paused by Kalamu* and
-which model it needs; download it, then press **Resume**.
+fetch it. If a job's model has since been removed, the job waits: its page says *Paused by Kalamu*
+and names the model it needs; download the model, then press **Resume**.
 
 When a language you choose for Tesseract in **New job** is not downloaded yet, **Download in
 Settings** opens this list with that language already in it and its **Download** button ready.
@@ -50,7 +50,7 @@ It depends on your computer, and above all on its graphics processor.
   are at their best.
 - **On Windows**, Whisper and the vision and language models use a graphics card through
   Vulkan when the PC has a usable one; otherwise they run on the processor, which is slower,
-  sometimes by a lot for the vision and language models.
+  sometimes much slower for the vision and language models.
 - Tesseract always runs on the processor and is fast everywhere.
 
 Try one recording or a few pages first to see what your computer manages, then leave a long job

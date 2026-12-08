@@ -19,7 +19,7 @@ body:
     attributes:
       label: Kalamu version
       description: Settings › About.
-      placeholder: "1.12.0"
+      placeholder: "1.13.0"
   - type: dropdown
     id: system
     attributes:

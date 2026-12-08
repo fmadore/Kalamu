@@ -25,18 +25,20 @@ body:
       options:
         - Extract text
         - Correct existing text
+        - Translate a text
         - Analyse texts
         - Detailed table of contents
         - Transcribe recordings
         - YouTube video
+        - Search by meaning (answer from passages)
     validations:
       required: true
   - type: input
     id: model
     attributes:
       label: Provider and model
-      description: As shown in the review, over the text (for example gemini-3.8-flash).
-      placeholder: gemini-3.8-flash
+      description: As shown in the review, over the text (for example gemini-4-hydrogen).
+      placeholder: gemini-4-hydrogen
   - type: textarea
     id: what
     attributes:

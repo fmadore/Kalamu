@@ -10,31 +10,15 @@ This follows what [Live Translation](https://github.com/fmadore/Live-translation
 the same Partner Center account (its `docs/microsoft-store.md`, `partner-center-walkthrough.md`,
 `store-updates.md` and `packaging-msix.md`); where Kalamu differs, the reason is given here.
 
-## Status (1 December 2026)
+## Status (8 December 2026)
 
-**1.12.0 is ready to submit** ([notes](release-1.12.0.md)): its `Kalamu_1.12.0.msixbundle` is on
-the [v1.12.0 release](https://github.com/fmadore/Kalamu/releases/tag/v1.12.0), tried by hand on
-Windows as `v1.12.0-rc1` to `rc3`, and its What's new (English and French), the listing's new
-lines and the certification notes are in [store-listing.md](store-listing.md). **1.11.0 was
-submitted on 28 November** ([notes](release-1.11.0.md)). If 1.11.0 is still in certification,
-wait for it, or cancel it in Partner Center, before submitting 1.12.0: a product has one
-submission in progress at a time.
-
-**Version 1.10.0 is in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
-(product ID `9MXT5555BZ1H`, package version 1.10.0.0), seen live there on 24 November 2026, as
-an update from the `Kalamu_1.10.0.msixbundle` of the
-[v1.10.0 release](https://github.com/fmadore/Kalamu/releases/tag/v1.10.0), published on GitHub
-on 22 November and tried by hand on Windows as `v1.10.0-rc1` and `rc2`
-([windows-test-pass.md](windows-test-pass.md)). It replaced 1.8.0, live since 17 November, and
-carries everything of 1.9.0 ([notes](release-1.9.0.md)), published on GitHub on 20 November and
-never submitted to the Store. **1.10.1 was submitted on 25 November** ([notes](release-1.10.1.md)): the
-eight bugs a review of the repository found on 23 November, among them a project saved to a
-file without a text its jobs had read and an export that replaced a workbook kept beside it,
-and a project file checked without opening it.
-Its `Kalamu_1.10.1.msixbundle` comes from the v1.10.1 tag, with What's new and the
-certification notes in [store-listing.md](store-listing.md). The privacy policy and website
-addresses given in Partner Center move to `kalamu.frederickmadore.com` with a submission after
-it, once that domain serves them
+**Version 1.12.0 is live in the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H)**
+(product ID `9MXT5555BZ1H`, package version 1.12.0.0); **1.13.0 is being prepared**
+([notes](release-1.13.0.md)), with its What's new (English and French) and updated certification
+notes in [store-listing.md](store-listing.md). Earlier milestones: 1.10.0 replaced 1.8.0 on
+24 November 2026 (carrying 1.9.0, which was published on GitHub on 20 November and never submitted
+to the Store), followed by 1.10.1 (25 November) and 1.11.0 (28 November). The privacy policy and
+website addresses given in Partner Center move to `kalamu.frederickmadore.com`
 ([#228](https://github.com/fmadore/Kalamu/issues/228)). Version 1.4.0 was refused on
 5 November 2026 under policy 11.5 (offensive content, found in the "metadata description"): two
 screenshots showed the 1915 masthead of *The Monitor* (Omaha), which names its readers in the
@@ -47,19 +31,21 @@ as the record of the first submission and the procedure for updates.
 ## Product and certification approach
 
 Kalamu reads scanned and handwritten documents, transcribes recordings and analyses texts
-with the AI provider the researcher chooses, under the researcher's own API key, or offline with
-Whisper, Tesseract or the OCR models. Three things shape the submission:
+with the AI provider the researcher chooses, under the researcher's own API key, a server of
+their own, or offline with Whisper, Tesseract, the OCR vision models and Gemma 4. Three things
+shape the submission:
 
-- **Most features need the user's own provider account.** Text extraction and analyses run only
-  with a Gemini, OpenAI, Claude or Mistral key, and usage is billed by that provider. The
-  listing says so in its first paragraph, and the app sells no credits, subscription or API
+- **Cloud features need the user's own provider account.** Cloud text extraction, transcription and
+  analyses run with a Gemini, OpenAI, Claude or Mistral key, and usage is billed by that provider.
+  The listing says so in its first paragraph, and the app sells no credits, subscription or API
   access. Live Translation's 1.0.3 failed certification because the reviewer pressed Start and
   nothing happened (policy 10.1.2.20), so reviewers need a route that works.
 - **The credential-free routes are offline.** After a one-time model download from Hugging
   Face, Whisper transcribes on the PC with no account, key or network; after downloading French
-  in Settings › Offline models, Tesseract extracts the text of `bulletin-page.jpg` the same way. The
-  certification notes walk through both with the sample files. Handwriting, corrections and
-  analyses still need a key; see
+  in Settings › Offline models, Tesseract extracts the text of `bulletin-page.jpg` the same way,
+  and LightOnOCR-3, GLM-OCR and Gemma 4 handle harder print, analyses, corrections and
+  translations locally. The certification notes walk through the offline routes with the sample
+  files. Handwriting still works best with a cloud key; see
   [Reviewer access to cloud features](#reviewer-access-to-cloud-features).
 - **The output is AI-generated text.** Store policy 11.16 asks apps that generate content with
   AI to say so in the listing and in Partner Center, and to give users a way to report
@@ -79,7 +65,7 @@ this repository's notes, and Microsoft renumbers them from time to time.
 | 10.8.2 Payments outside Microsoft commerce | A voluntary donation through a secure third-party provider is allowed, and must be declared in Partner Center | The Buy Me a Coffee link unlocks nothing; tick the Product declaration and explain the link in the certification notes |
 | 11.2 and 10.1 Trademarks | Other companies' names only descriptively, no logos, no implied endorsement | Providers, YouTube and Word are named to say what the app works with; a trademark line ends the description |
 | 11.16 Live generative AI content | Disclose generative AI in the listing and in Partner Center; a way to report inappropriate output | The description and the Generative AI property say so; Report a problem opens GitHub's issue forms, `output.yml` among them |
-| 11.5 Offensive content | No offensive content in the app or its metadata, screenshots included | Screenshots and sample files show screened everyday material only; 1.4.0 was refused for a 1915 masthead ([Status](#status-4-november-2026)) |
+| 11.5 Offensive content | No offensive content in the app or its metadata, screenshots included | Screenshots and sample files show screened everyday material only; 1.4.0 was refused for a 1915 masthead ([Status](#status-8-december-2026)) |
 | Licence terms | Microsoft's Standard Application License Terms forbid reverse engineering, which the LGPL (FFmpeg) must allow | Kalamu's own [licence terms](store-license-terms.md) in "Additional license terms" |
 
 ## What is done
@@ -154,8 +140,8 @@ carries these values exactly, or ingestion would fail.
 | --- | --- |
 | Package Family Name | `49346FMadore.Kalamu_6yxybgjxsxtpc` |
 | Package SID | `S-1-15-2-1774427201-507950197-2982671070-2070976297-3385481980-742066569-3207075673` |
-| Product ID | *(assigned)* |
-| Store URL | *(assigned)* |
+| Product ID | `9MXT5555BZ1H` |
+| Store URL | `https://apps.microsoft.com/detail/9MXT5555BZ1H` |
 
 ## Acceptance checklist
 
@@ -215,7 +201,7 @@ package identity changes where data is kept and how the window is drawn.
    | --- | --- |
    | Category | Productivity (subcategory none); Education is the alternative |
    | Privacy policy URL | `https://kalamu.frederickmadore.com/privacy` |
-   | Website | `https://github.com/fmadore/Kalamu` |
+   | Website | `https://kalamu.frederickmadore.com/` |
    | Support contact | `https://github.com/fmadore/Kalamu/issues` |
    | Product declarations | Tick **This product allows users to make purchases, but does not use the Microsoft Store commerce system** (the Buy Me a Coffee link, policy 10.8.2) |
    | Generative AI | Yes: every result is text generated by the AI model the user chooses, in the cloud or offline with Whisper, Tesseract or the OCR models |
@@ -239,7 +225,7 @@ package identity changes where data is kept and how the window is drawn.
    [store-listing.md](store-listing.md#notes-for-certification), with the test key if one is
    given. **Restricted capabilities**: justify `runFullTrust`:
 
-   > Win32 desktop app packaged as MSIX (Tauri/WebView2). The full-trust process reads the documents and recordings the user selects, converts audio with the bundled FFmpeg executables, runs offline Whisper transcription and Tesseract text extraction on the CPU, or Whisper on the graphics processor in a bundled helper executable, runs the offline OCR models in a bundled llama.cpp executable started once per page, keeps API keys in Windows Credential Manager, writes results next to the user's files or in a folder they choose, and keeps a job running from the notification area while its window is closed. No driver, service, auto-start task, telemetry or developer server.
+   > Win32 desktop app packaged as MSIX (Tauri/WebView2). The full-trust process reads the documents and recordings the user selects, converts audio with the bundled FFmpeg executables, runs offline Whisper transcription and Tesseract text extraction on the CPU, or Whisper on the graphics processor in a bundled helper executable, runs the offline OCR, language and embedding models in bundled llama.cpp executables (`llama-mtmd-cli`, `llama-completion`, `llama-embedding`), keeps API keys in Windows Credential Manager, writes results next to the user's files or in a folder they choose, and keeps a job running from the notification area while its window is closed. No driver, service, auto-start task, telemetry or developer server.
 
 8. **Submit**, then watch certification: an accepted upload is not a pass. Record the date and
    the result in this file's Status.

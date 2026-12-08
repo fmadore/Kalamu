@@ -36,7 +36,7 @@ a register or directory tick the `.xlsx` for you.
 
 In a register or directory, the `corrected` column marks only the rows you changed or added;
 `reviewed` marks every row of a page you reviewed. A register read with **Read each page with
-the page before** also has a `(inferred)` column beside each text column, `inferred_from` and
+the page before** also has an `(inferred)` column beside each text column, `inferred_from` and
 `continues` ([Entries that run over a page](tasks.md#entries-that-run-over-a-page)): what is
 written stays in its own column.
 
@@ -86,5 +86,7 @@ records which pages were drawn and how many were checked. See
 
 ## Citing Kalamu
 
-Kalamu is open source under the MIT licence. Cite the version you used and the repository:
+Kalamu is open source under the MIT licence. Cite the version you used and its DOI
+([10.5281/zenodo.24730622](https://doi.org/10.5281/zenodo.24730622)), both shown in **Settings ›
+About**, or use *Cite this repository* on
 [github.com/fmadore/Kalamu](https://github.com/fmadore/Kalamu).

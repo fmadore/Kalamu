@@ -3,7 +3,7 @@ layout: guide
 lang: fr
 title: Vérifier les résultats
 order: 4
-lede: "C’est dans la relecture que Kalamu montre tout son intérêt. Chaque résultat est placé à côté de sa source, vos corrections n’effacent jamais ce que le modèle a écrit, et deux modèles lus l’un contre l’autre vous montrent où regarder."
+lede: "C’est dans la relecture que Kalamu montre tout son intérêt. Chaque résultat est placé à côté de sa source, vos corrections n’effacent jamais ce que le modèle a écrit, et deux modèles confrontés l’un à l’autre vous montrent où regarder."
 description: "Relire, corriger et comparer les résultats de l’IA face à leur source dans Kalamu."
 ---
 
@@ -16,11 +16,12 @@ sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
 
 - **Passez d’une page à l’autre** avec <kbd>Pg suiv</kbd> et <kbd>Pg préc</kbd>, ou avec la
   liste des pages.
-- **Zoomez** sur le scan autour du pointeur, et faites-le glisser pour le déplacer. Une touche
-  suffit pour remettre la page à la largeur du volet.
+- **Zoomez** sur le scan autour du pointeur, et faites-le glisser pour le déplacer. <kbd>Ctrl</kbd>
+  <kbd>0</kbd> (<kbd>⌘</kbd> <kbd>0</kbd> sur un Mac) ou **Ajuster à la largeur** remet la page à
+  la largeur du volet.
 - **Cherchez** dans tout le document avec <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd>
   sur un Mac).
-- Quand le modèle a situé son texte sur la page (Tesseract, Mistral OCR, LightOnOCR), vous
+- Quand le modèle a situé son texte sur la page (Tesseract, Mistral OCR, LightOnOCR-3), vous
   pouvez afficher les zones sur le scan et en choisir une pour retrouver ses mots dans le texte.
 - Un titre qu’un modèle a écrit comme un titre Markdown (Mistral OCR écrit « # The Daily
   Nebraskan ») s’affiche en gras sans son `#` ; le texte et les fichiers gardent ces marques.
@@ -30,10 +31,11 @@ sur votre système.
 
 **Un texte plus grand.** <kbd>Ctrl</kbd> <kbd>+</kbd> et <kbd>Ctrl</kbd> <kbd>−</kbd>
 (<kbd>⌘</kbd> <kbd>+</kbd> et <kbd>⌘</kbd> <kbd>−</kbd> sur un Mac) agrandissent ou réduisent
-toute l’interface, de 80 % à 150 %, et <kbd>Ctrl</kbd> <kbd>0</kbd> revient à 100 % ; en relecture
-d’un scan, ces touches agrandissent ou réduisent plutôt le scan. Le texte que vous vérifiez a sa
-propre taille, en plus de celle-ci : **Paramètres › Général › Taille du texte**, *Taille du texte
-relu*. Les deux sont gardées sur cet ordinateur. Rien n’est envoyé et rien ne coûte.
+toute l’interface, de 80 % à 150 %, et <kbd>Ctrl</kbd> <kbd>0</kbd> (<kbd>⌘</kbd> <kbd>0</kbd>
+sur un Mac) revient à 100 % ; en relecture d’un scan, ces touches agrandissent ou réduisent plutôt
+le scan. Le texte que vous vérifiez a sa propre taille, en plus de celle-ci : **Paramètres ›
+Général › Taille du texte**, *Taille du texte relu*. Les deux sont gardées sur cet ordinateur.
+Rien n’est envoyé et cela ne coûte rien.
 
 ## Corriger le texte
 
@@ -47,11 +49,11 @@ vous le faites défiler, quelle que soit la longueur de la page. Trois choses en
 - tout ce qui a été tiré de ce texte (une analyse, une traduction) sait si vous l’avez corrigé
   après coup, et le signale.
 
-Une correction non enregistrée n’est jamais perdue sans que vous l’ayez voulu. Changer de page,
-quitter la relecture, fermer la fenêtre ou quitter Kalamu demande d’abord s’il faut l’abandonner :
-**Abandonner les modifications** continue, **Continuer à modifier** garde votre correction. Sur
-un Mac, le bouton rouge ne fait que masquer la fenêtre : il ne demande rien ; <kbd>⌘</kbd>
-<kbd>Q</kbd>, si.
+Une correction non enregistrée n’est jamais perdue sans que vous l’ayez voulu. Si vous changez de
+page, quittez la relecture, fermez la fenêtre ou quittez Kalamu, l’application demande d’abord
+s’il faut l’abandonner : **Abandonner les modifications** continue, **Continuer à modifier** garde
+votre correction. Sur un Mac, le bouton rouge ne fait que masquer la fenêtre : il ne demande
+rien ; <kbd>⌘</kbd> <kbd>Q</kbd>, si.
 
 **Marquer comme relu** indique à Kalamu, et plus tard à vous-même, qu’une page a été vérifiée
 par une personne. Un projet compte les pages relues, et sa liste de
@@ -70,9 +72,10 @@ en général justes ; quand elles diffèrent, l’une des deux au moins se tro
 3. Passez d’une différence à la suivante au clavier, page après page.
 
 Avec **Comparer**, le texte de l’autre modèle s’ouvre à côté du vôtre, sous le titre **Texte
-comparé**. Un clic droit dedans (ou la touche menu) permet de **Copier** les mots sélectionnés,
-de **Copier tout le texte comparé** et, sur une différence surlignée, de **Mettre dans le
-texte** ou d’**Afficher les versions à cet endroit**.
+comparé**. Un clic droit dans ce volet (Contrôle-clic sur un Mac, ou la touche de menu sous
+Windows) permet de **Copier** les mots sélectionnés, de **Copier tout le texte comparé** et, sur
+une différence surlignée, de **Mettre dans le texte** ou d’**Afficher les versions à cet
+endroit**.
 
 Une fois quelques pages corrigées, Kalamu affiche aussi le **taux d’erreur** de chaque modèle
 par rapport à votre texte corrigé. C’est une base honnête pour choisir le modèle du reste de la
@@ -86,7 +89,7 @@ collection : il est mesuré sur vos documents, pas sur le banc d’essai de que
 
 Une analyse se relit champ par champ, à côté de son document. Corrigez une réponse ; pour une
 liste de noms, renommez ou retirez un nom depuis son menu (un clic, <kbd>Entrée</kbd>, ou un
-clic droit sur le nom). Chaque réponse s’accompagne de la justification du modèle : elle vous
+clic droit / Contrôle-clic sur un Mac sur le nom). Chaque réponse s’accompagne de la justification du modèle : elle vous
 aide à juger, mais ce n’est pas une preuve. Revenez au texte.
 
 Pour ajouter un nom, un mot-clé ou un thème que le modèle a oublié, utilisez **Ajouter** au bout
@@ -96,7 +99,7 @@ et passe dans les exports, le dictionnaire et la recherche.
 Dans l’analyse d’un entretien, chaque citation reprend les mots mêmes de la transcription :
 Kalamu cherche chacune dans le texte et laisse de côté celles qu’il ne retrouve pas. Pour
 ajouter une citation que le modèle a manquée, sélectionnez le passage dans la transcription,
-faites un clic droit et choisissez **Ajouter comme citation**, puis le thème où elle va. Elle
+faites un clic droit (Contrôle-clic sur un Mac) et choisissez **Ajouter comme citation**, puis le thème où elle va. Elle
 est marquée comme ajoutée par vous, à l’écran et dans tous les exports. Un entretien très long
 est lu en plusieurs morceaux, puis le tout est rassemblé : si un morceau n’a pas pu être lu,
 l’écran dit quelles minutes manquent et propose **Le relire**.
@@ -109,15 +112,17 @@ s’y trouve ou les faire relire. Rien de tout cela n’apparaît tant que les z
 affichées.
 
 - **Tracer une zone**, puis faites glisser sur la page pour tracer un cadre. Un second appui
-  place un cadre au milieu de la page, que les flèches déplacent ; <kbd>Échap</kbd> annule.
-- **Déplacer ou changer la taille** d’un cadre en le faisant glisser, ou ses coins et ses côtés.
-  Au clavier, les flèches le déplacent, avec <kbd>Maj</kbd> elles changent sa taille,
-  <kbd>Entrée</kbd> enregistre.
-- Saisissez si vous le voulez **Ce qui est écrit ici**, ou **Supprimer** la zone.
-- Un clic droit sur une zone, ou la touche menu ou <kbd>Maj</kbd>+<kbd>F10</kbd> sur elle,
-  propose ce qu’offre son panneau et **Copier son texte**.
+  place un cadre au milieu de la page, que les flèches déplacent ; <kbd>Échap</kbd> annule.
+- **Déplacer ou changer la taille** d’un cadre en faisant glisser le cadre, ses coins ou ses
+  côtés. Au clavier, les flèches le déplacent, avec <kbd>Maj</kbd> (<kbd>⇧</kbd> sur un Mac) elles
+  changent sa taille, <kbd>Entrée</kbd> enregistre.
+- Saisissez si vous le voulez un texte dans **Ce qui est écrit ici (facultatif)**, ou cliquez sur
+  **Supprimer** pour retirer la zone.
+- Un clic droit sur une zone (Contrôle-clic sur un Mac ; sous Windows, la touche de menu ou
+  <kbd>Maj</kbd> <kbd>F10</kbd> fonctionnent aussi) propose les mêmes actions que son panneau,
+  ainsi que **Copier son texte**.
 - Quand le panneau cache ce que vous lisez, faites-le glisser vers le haut ou le bas par sa
-  poignée (**Déplacer ce panneau**) ou ses parties vides ; depuis la poignée, les flèches le
+  poignée (**Déplacer ce panneau**) ou ses parties vides ; depuis la poignée, les flèches le
   déplacent, et un double-clic le remet en place.
 - Un cadre tracé par le modèle peut lui aussi être déplacé ou redimensionné. Son propre cadre
   est conservé, et **Remettre le cadre du modèle** le rétablit.
@@ -125,21 +130,21 @@ affichées.
 ![Une page de journal avec les zones de texte du modèle dessinées, et une zone tracée sur un titre](../images/fr/region.png)
 *Afficher les zones de texte : les blocs trouvés par le modèle, et une zone à vous sur un titre.*
 
-![Une zone tracée sur un titre, sa fiche en dessous avec Ce qui est écrit ici et Relire cette zone](../images/fr/region-panel.png)
-*Une zone à vous, avec sa fiche : ce qui y est écrit, la déplacer, la supprimer ou la faire relire.*
+![Une zone tracée sur un titre, son panneau en dessous avec Ce qui est écrit ici (facultatif) et Relire cette zone](../images/fr/region-panel.png)
+*Une zone à vous, avec son panneau : ce qui y est écrit, la déplacer, la supprimer ou la faire relire.*
 
 **Relire cette zone…** découpe cette partie de la page dans l’original et l’envoie seule, sous
-forme d’image, au modèle que vous choisissez ; rien d’autre du document n’est envoyé. Kalamu
+forme d’image, au modèle que vous choisissez ; rien d’autre du document n’est envoyé. Kalamu
 indique d’abord ce que cela devrait coûter, ou que c’est gratuit avec un modèle sur votre
-ordinateur. La réponse est une proposition : **En faire le texte de cette zone**, **Remplacer
+ordinateur. La réponse est une proposition : **En faire le texte de cette zone**, **Remplacer
 ces mots dans le texte de la page**, **Modifier d’abord**, ou **Écarter**. Les exports ALTO,
 PAGE XML et PDF interrogeable reprennent vos zones.
 
 ## Faire corriger un passage par un modèle
 
 Quand quelques lignes sont mal lues et que le reste est bon, sélectionnez-les dans le texte et
-faites un clic droit (ou utilisez **Corriger avec un modèle…**, qui apparaît dès qu’il y a une
-sélection). Choisissez un modèle et un prompt de correction : **Document manuscrit** est
+faites un clic droit (Contrôle-clic sur un Mac) pour choisir **Corriger ce passage avec un
+modèle…**, ou utilisez **Corriger avec un modèle…**, qui apparaît dès qu’il y a une sélection. Choisissez un modèle et un prompt de correction : **Document manuscrit** est
 proposé d’abord pour une page lue avec le prompt des manuscrits, **Document imprimé ou
 journal** sinon. Kalamu vous dit ce qui sera envoyé
 (le passage et un peu du texte qui l’entoure) et ce que cela devrait coûter. La réponse du
@@ -150,11 +155,11 @@ change tout seul.
 ## Ce qui peut mal tourner, et comment Kalamu vous le dit
 
 - **Une page a échoué** (le fournisseur l’a refusée, ou la connexion a été coupée) : elle est
-  signalée, et relancer le traitement ne refait que les pages en échec.
+  signalée, et **Réessayer les pages en échec** ne refait que les pages en échec.
 - **Une réponse a été tronquée** parce qu’elle a atteint la longueur maximale que le modèle peut
   écrire : la page l’indique. Envoyez moins de pages à la fois, ou prenez un modèle qui écrit
   des réponses plus longues.
 - **Un modèle a écrit un texte qui n’est pas sur la page.** Rien ne peut le repérer
   automatiquement, et c’est justement pour cela que la relecture existe. Les petits modèles hors
   ligne le font plus souvent que les grands modèles en ligne.
-- **Un contenu inapproprié** peut être signalé depuis la relecture.
+- **Un contenu inapproprié** peut être signalé depuis la relecture avec **Signaler un problème**.

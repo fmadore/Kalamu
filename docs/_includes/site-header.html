@@ -27,7 +27,7 @@
     <ul>
       <li class="wide"><a href="{{ include.root }}{{ include.home }}">{{ include.t_home_short }}</a></li>
       <li class="keep"><a href="{{ include.root }}{{ include.guide }}"{% if include.current == 'guide' %} aria-current="page"{% endif %}>{{ include.t_guide }}</a></li>
-      <li class="wide"><a href="{{ include.root }}privacy.html"{% if include.current == 'privacy' %} aria-current="page"{% endif %}>{{ include.t_privacy }}</a></li>
+      <li class="wide"><a href="{{ include.root }}privacy.html"{% if include.current == 'privacy' %} aria-current="page"{% endif %}{% if include.other_lang == 'en' %} hreflang="en"{% endif %}>{{ include.t_privacy }}</a></li>
       <li class="wide"><a href="{{ include.root }}{{ include.home }}#download">{{ include.t_download }}</a></li>
       {% if include.other %}
       <li class="keep">

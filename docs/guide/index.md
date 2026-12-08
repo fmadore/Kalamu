@@ -64,7 +64,7 @@ other later:
   with the provider, which charges for what you use, and your files are sent to it. See below.
 
 Once either is in place, Kalamu no longer opens on Settings. **Read the guide**, in the welcome,
-the Glossary and Settings › About, opens this guide in the language of the interface.
+the **Glossary** and **Settings › About**, opens this guide in the language of the interface.
 
 ## Add an API key
 
@@ -99,11 +99,11 @@ The sidebar on the left holds everything:
 | **Workflows** | Several steps run one after another: read the text, check it, then analyse it. |
 | **Jobs** | Every job you ran, to search, sort, rename or delete. |
 | **Prompts** | The instructions models are given: the ones Kalamu ships and your own. |
-| **Settings** | API keys, offline models, other servers, language, theme and text size. |
+| **Settings** | API keys, offline models, other servers, spending, storage, language, theme and text size. |
 | **Glossary** | Plain explanations of the words these tools use, from OCR to hallucination. |
 
-Under these, the sidebar lists your jobs: running, unfinished, waiting for you to check, and
-finished. A job that was paused, or cut short because the app was closed, is offered at the
+Under these, the sidebar lists your jobs: *Running*, *Unfinished*, *For you to check*, and
+*Finished*. A job that was paused, or cut short because the app was closed, is offered at the
 foot of the sidebar with a **Resume** button.
 
 ## Three things to know before you start

@@ -19,21 +19,21 @@ the provider's published prices; a recording, from its length. When Kalamu canno
 a recording lasts, the estimate reads *length unknown*, and the cost shows in **Jobs** as the job
 runs. After it, the job shows what was actually used. The
 provider's invoice is the reference; prices change, and Kalamu's price list carries its date.
-Kalamu fetches a newer list from its repository at startup (**Check at startup** in **Settings**,
-under **Models**), and checks it before using it: a list that fails Kalamu's checks is not
+Kalamu fetches a newer list from its repository at startup (**Check at startup** in **Settings ›
+General**, under **Models**), and checks it before using it: a list that fails Kalamu's checks is not
 used, Settings says so under the list's date, and Kalamu keeps the list it has.
 
 A [server of your own](other-servers.md) costs nothing unless its owner charges: its jobs read
 *not priced* unless you gave its models a price in Settings.
 
-A photograph or a scan given as an image costs more on some models than a PDF's page: GPT-6
-Astra reads pictures at their full size, as OpenAI advises for reading text, which costs about
-four times what OpenAI's other models charge for the same picture.
+A photograph or a scan given as an image costs more on some older models than a PDF's page: the
+older GPT-6 Astra (now replaced by GPT-6.2 Astra) reads pictures at their full size, which costs
+about four times what OpenAI's other models charge for the same picture.
 
 A rule of thumb: try the smallest model first on a few typical pages. Many collections of
 clean print do not need more.
 
-With Claude, two things can make a page cost other than its model's price. When Claude Fable,
+With Claude, two things can make a page cost more or less than its model's listed price. When Claude Fable,
 Opus or Sonnet declines a page, Anthropic reads it again with another Claude model in the same
 request: the result names the model that answered, and each model's part is counted at its own
 price (a refusal before any output is free in most cases; Haiku has no such second reading).
@@ -50,10 +50,10 @@ the analysis of a long text: the estimate and the cost count it.
   it comes back. The job's page says *Paused by Kalamu* with what it cost; to go on, type a
   higher amount under **New ceiling (USD)** and press **Resume with this ceiling**, or press
   **Resume without a ceiling**. The ceiling holds across a restart of Kalamu.
-- **A default ceiling.** In **Settings**, under **Spending**, **Stop a job at (USD)** fills that
+- **A default ceiling.** In **Settings › Spending**, **Stop a job at (USD)** fills that
   field in New job, and is the ceiling of every job started without one of its own: the steps of
   a workflow, the rest of a sample, a reading with an analysis after it.
-- **A ceiling for a month.** In **Settings** › **Spending**, **Stop all work in a month at (USD)**
+- **A ceiling for a month.** In **Settings › Spending**, **Stop all work in a month at (USD)**
   is the most all your work may cost in a calendar month, as your computer counts it: every job,
   and what the search by meaning cost, as **What was spent** adds them up. Once the month's
   spending reaches it, each job pauses before its next paid call, with what was already sent
@@ -62,18 +62,19 @@ the analysis of a long text: the estimate and the cost count it.
   ceiling**, or press **Resume without a monthly ceiling**: either changes the setting for every
   job. A job paused this way can also be resumed in the next month. Preparing a project's text
   for the search by meaning stops between two batches once the month reaches it, keeping what
-  it prepared: raise the ceiling, then press **Update** to go on from there. Questions
-  for the search by meaning, and passages or regions read again from a review, count towards
-  the month but are not stopped by it.
+  it prepared: raise the ceiling, then press **Update** to go on from there. Writing an answer
+  from a search by meaning's passages is also stopped once the month's ceiling is reached.
+  Search-by-meaning queries themselves, and passages or regions read again from a review, count
+  towards the month but are not stopped by it.
 - **A job that costs far more than its estimate pauses.** When a job has cost half as much again
   as its estimate, and at least ten cents more, Kalamu pauses it and says so: look at what the
   finished pages cost before going on. **Resume** lets it go on, and it is not paused for this
-  again. Turn this off in **Settings** › **Spending** with **Pause a job whose cost runs well past
+  again. Turn this off in **Settings › Spending** with **Pause a job whose cost runs well past
   its estimate**.
 
 ## What you spent, month by month
 
-**Settings** › **Spending** › **What was spent** adds up what your work cost, month by month,
+**Settings › Spending › What was spent** adds up what your work cost, month by month,
 for one year or **Every year**; each month opens on what each provider and each project cost.
 Kalamu writes a line for every paid call as it is answered, with its date, provider, model, job,
 project, the tokens counted and the price applied then, so deleting a job or a project leaves
@@ -87,7 +88,7 @@ never as nothing. A page taken from what Kalamu already read costs nothing and i
 a CSV file beside it, for your accounts or a grant's report. The figures are Kalamu's, worked out
 from the prices it knows, in US dollars: the provider's invoice is the reference.
 
-What you spent before this version was counted when Kalamu was updated, from the jobs and
+What you spent before Kalamu 1.12.0 was counted when Kalamu was updated, from the jobs and
 projects it held that day; jobs deleted before then are not counted, and Spending says so.
 The record stays on your computer: it is never sent, nor written into a project saved to a file.
 
@@ -99,10 +100,11 @@ The record stays on your computer: it is never sent, nor written into a project 
 - **The cheaper mode.** For a large collection that is not urgent, choose **Cheaper** in New
   job: the job goes to the provider's batch service at half price and is answered within a
   day, often sooner. You can close the app in the meantime; the job is collected when you
-  open it again. Two kinds of work are still sent at once, at the usual price, because Kalamu
-  checks each answer against the text as it arrives: an analysis that quotes the text (such as
-  screening against a research question, or an interview analysis) and a transcript translated
-  line by line with its times. The estimate counts them at the usual price, and under **Speed
+  open it again. Three kinds of work are still sent immediately, at the usual price, rather than
+  as a batch: an analysis that quotes the text (such as screening against a research question, or
+  an interview analysis) and a transcript translated line by line with its times, where Kalamu
+  checks each answer against the text as it arrives; and a register read with **Read each page
+  with the page before**, where each page needs the answer to the one before it. The estimate counts them at the usual price, and under **Speed
   and price** New job says which models this applies to; when nothing in the job can go in a
   batch, **Cheaper** is not offered. Recordings transcribed with Mistral's Voxtral go in a
   batch too, but Mistral states no discount for audio: they cost their usual price, which

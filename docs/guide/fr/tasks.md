@@ -33,14 +33,14 @@ musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne 
 Vous pouvez donner leur vrai nom aux locuteurs, une seule fois pour tout l’enregistrement.
 
 Avec Whisper, GPT Transcribe d’OpenAI ou Voxtral de Mistral, Nouveau traitement propose **Noms
-et mots à orthographier** : personnes, lieux et termes tels que vous les écrivez, un par ligne,
-ou **Ajouter les noms du dictionnaire de ce projet**. Whisper les lit sur votre ordinateur ;
+et mots à orthographier** : personnes, lieux et termes tels que vous les écrivez, un par ligne,
+ou **Ajouter les noms du dictionnaire de ce projet**. Whisper les lit sur votre ordinateur ;
 GPT Transcribe les reçoit avec chaque partie de l’enregistrement, sur les serveurs d’OpenAI,
-comme mots à guetter, et Voxtral sur ceux de Mistral (les 6 000 premiers caractères environ).
-Ce sont des indications : le modèle n’écrit un nom que s’il l’entend. GPT Transcribe ne reçoit
-pas de prompt (un texte brut n’en demande pas) ; tous deux se paient à la minute
-d’enregistrement. Quand il détecte la langue lui-même, Voxtral dit désormais laquelle il a
-entendue.
+comme mots à reconnaître, et Voxtral sur ceux de Mistral (les 6 000 premiers caractères environ).
+Ce sont des indications : le modèle n’écrit un nom que s’il l’entend. Ni GPT Transcribe ni
+Voxtral ne prennent de prompt (un texte brut n’en demande pas) ; tous deux sont facturés à la
+minute d’enregistrement. Quand il détecte la langue lui-même, Voxtral indique laquelle il a
+reconnue.
 
 **Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
 Gemini. Rien n’est téléchargé sur votre ordinateur. Dans la relecture, la vidéo se lit depuis
@@ -74,12 +74,12 @@ Dans **Prompts**, l’éditeur de champs vous permet d’écrire les vôtres : 
 indiquez le type de réponse attendu (un texte, une liste, un choix dans votre propre liste) et
 décrivez ce que vous voulez.
 
-Chaque texte est envoyé en entier : il doit tenir dans ce que le modèle lit d’un coup, environ
-11 000 mots pour les modèles hors ligne Gemma 4, bien davantage pour les modèles en ligne. Un
-texte trop long est nommé au-dessus de **Lancer** dans Nouveau traitement, et Lancer reste
-désactivé tant que vous n’avez pas choisi un autre modèle ou découpé le texte, par exemple :
-*long-text.txt est trop long pour Gemma 4 E2B : environ 48 000 mots, alors qu’il en lit environ
-11 000 à la fois. Choisissez un autre modèle, ou découpez le texte en documents plus courts.*
+Chaque texte est envoyé en entier : il doit tenir dans ce que le modèle lit d’un coup, environ
+11 000 mots pour les modèles hors ligne Gemma 4, bien davantage pour les modèles en ligne. Si un
+texte est trop long, son nom s’affiche au-dessus de **Lancer** dans Nouveau traitement, et Lancer reste
+désactivé tant que vous n’avez pas choisi un autre modèle ou découpé le texte, par exemple :
+*long-text.txt est trop long pour Gemma 4 E2B : environ 48 000 mots, alors qu’il en lit environ
+11 000 à la fois. Choisissez un autre modèle, ou découpez le texte en documents plus courts.*
 Rien n’est envoyé et aucun traitement n’est créé. Un entretien, lui, est lu en plusieurs parties
 (ci-dessous).
 
@@ -90,10 +90,10 @@ Rien n’est envoyé et aucun traitement n’est créé. Un entretien, lui, est 
 
 Un entretien s’analyse à partir de sa transcription. Dans la relecture de la transcription,
 choisissez **Utiliser ce texte dans un nouveau traitement**, puis **Analyser cet entretien**.
-Une seule case demande **Sur quoi porte votre recherche ?** : une phrase ou deux aident le
+Une seule case demande **Sur quoi porte votre recherche ?** : une phrase ou deux aident le
 modèle à retenir ce qui compte pour votre travail, et vous pouvez la laisser vide. Cochez
 **Garder ce texte pour mes prochains entretiens** pour le retrouver la fois suivante. Le modèle
-et le coût estimé tiennent sur une ligne ; cliquez sur **Analyser**. Fermée sans lancer
+et le coût estimé tiennent sur une ligne ; cliquez sur **Analyser**. Fermée sans lancer
 l’analyse (avec **Annuler** ou <kbd>Échap</kbd>), la fenêtre garde ce que vous avez écrit
 jusqu’à sa prochaine ouverture, tant que Kalamu reste ouvert.
 
@@ -104,14 +104,14 @@ Sous **Plus de choix**, vous pouvez changer de modèle et saisir **Vos propres t
 guide d’entretien**, un thème par ligne. Chaque thème de la réponse dit alors s’il vient de
 votre liste ou de l’entretien, et un thème de votre liste que l’entretien n’aborde pas est
 signalé comme absent, plutôt qu’appuyé sur des citations faibles. Un entretien trop long pour
-être lu d’un coup par le modèle est lu en plusieurs morceaux, puis le tout est rassemblé ;
+être lu d’un coup par le modèle est lu en plusieurs morceaux, puis le tout est rassemblé ;
 Kalamu l’indique à côté du coût.
 
-La réponse donne un résumé, des thèmes, des mots-clés et les passages à citer, chacun avec qui
-parle et à quel moment : [Vérifier une analyse](review.md#verifier-une-analyse) explique comment
-la vérifier. À côté de la transcription, Kalamu écrit une note en Markdown (chaque citation avec
-qui parle et à quel moment), un fichier JSON et deux tableaux, chacun en tableur pour Excel
-(`.xlsx`) et en CSV : la réponse dans `.analysis.xlsx` et `.analysis.csv`, et
+La réponse donne un résumé, des thèmes, des mots-clés et les passages à citer, chacun indiquant
+qui parle et à quel moment : [Vérifier une analyse](review.md#verifier-une-analyse) explique
+comment la vérifier. À côté de la transcription, Kalamu écrit une note en Markdown (chaque
+citation indiquant qui parle et à quel moment), un fichier JSON et deux tableaux, chacun en tableur pour Excel
+(`.xlsx`) et en CSV : la réponse dans `.analysis.xlsx` et `.analysis.csv`, et
 `.analysis.quotations.xlsx` et `.analysis.quotations.csv`, une ligne par citation, avec une
 colonne qui dit si vous l’avez ajoutée. Les formats choisis dans les Paramètres sont écrits
 aussi.
@@ -126,7 +126,7 @@ d’une liste et en fait une ligne par entrée, dans les colonnes que vous défi
 adresse ; ou date, nom, lieu). Vous vérifiez et corrigez chaque ligne à côté de sa page, et vous
 exportez un seul tableau.
 
-#### Entrées sur deux pages
+#### Entrées sur deux pages {#entrees-sur-deux-pages}
 
 Chaque page est lue seule, sauf si vous demandez autre chose. Quand une entrée commence au bas
 d’une page et finit en haut de la suivante, ou qu’un greffier écrit « le 14 dudit mois » parce
@@ -134,30 +134,31 @@ que le mois figure sur la page d’avant, cochez **Lire chaque page avec la page
 sous **Entrées sur deux pages** dans Nouveau traitement. Ce choix n’est proposé que pour une
 analyse réglée sur *Une ligne par entrée*.
 
-- **Ce qu’il fait.** Chaque page après la première est envoyée avec la dernière entrée lue sur
+- **Ce que cela fait.** Chaque page après la première est envoyée avec la dernière entrée lue sur
   la page précédente. Une première ligne qui est la fin de cette entrée est signalée comme sa
-  suite. Une valeur que la page laisse incomplète reste dans sa colonne telle qu’elle est écrite ;
+  suite. Une valeur que la page laisse incomplète reste dans sa colonne telle qu’elle est écrite ;
   la valeur complète va à côté, marquée *Déduit*, avec les mots d’où elle vient, et seulement si
   ces mots se trouvent dans l’entrée de la page précédente ou dans une autre entrée de la même
-  page. Une déduction dont les mots sont introuvables est écartée, et la vérification dit
-  combien l’ont été.
-- **Ce qu’il envoie.** Chaque page part chez votre modèle comme d’habitude, avec cette seule
+  page. Une déduction dont les mots sont introuvables est écartée, et la relecture dit combien
+  l’ont été.
+- **Ce qui est envoyé.** Chaque page part chez votre modèle comme d’habitude, avec cette seule
   entrée sous forme de texte : la lecture de la page précédente par le modèle, jamais vos
   corrections. Rien d’un autre document n’est envoyé : chaque fichier repart de zéro.
-- **Ce qu’il coûte.** Environ 360 jetons de plus par page, envoyés et écrits ; Nouveau
+- **Ce que cela coûte.** Environ 360 jetons de plus par page, envoyés et écrits ; Nouveau
   traitement indique ce que cela ajoute au prix avant le lancement. Les pages d’un même document
   sont lues l’une après l’autre : un long registre prend donc plus de temps, mais plusieurs
-  documents restent lus en même temps. En mode **Moins cher**, ces pages sont envoyées tout de
-  suite, au prix habituel, car chaque page attend la réponse de celle d’avant.
+  documents continuent d’être lus en parallèle. En mode **Moins cher**, ces pages sont envoyées
+  tout de suite, une par une, au prix habituel plutôt qu’en lot, car chaque page attend la
+  réponse de celle d’avant.
 - **Ce qui est relu.** Une page déjà lue avec la même entrée avant elle vient du cache et ne
   coûte rien. Si une page est relue (parce qu’elle avait échoué, par exemple), la page suivante
-  n’est relue que si la dernière entrée de cette page se lit maintenant autrement ; au pire,
+  n’est relue que si la dernière entrée de cette page se lit maintenant autrement ; au pire,
   toutes les pages qui suivent.
-- **Dans la vérification**, une ligne au-dessus du tableau dit avec quoi la page a été lue (la
-  première page, la page précédente, ou pourquoi elle a été lue seule). Une entrée continuée
-  indique *Suite de la dernière entrée de la page 3* ; **Pas une suite** retire cette marque,
+- **Dans la relecture**, une ligne au-dessus du tableau dit avec quoi la page a été lue (la
+  première page, la page précédente, ou pourquoi elle a été lue seule). La suite d’une entrée
+  indique *Suite de la dernière entrée de la page 3* ; **Pas une suite** retire cette marque,
   **Marquer comme la suite de la page précédente** la remet. Sous une case, *Déduit* montre la
-  valeur complète et ses mots ; la croix à côté la retire. Vos changements sont gardés à part de
+  valeur complète et ses mots ; la croix à côté la retire. Vos changements sont gardés à part de
   la réponse du modèle, comme toute correction.
 - **Dans le tableau**, chaque colonne de texte reçoit une colonne `(inferred)` à côté des
   autres, puis `inferred_from` (la colonne, la page et les mots) et `continues` (la page dont la
@@ -176,7 +177,7 @@ extraites, analysées ou exportées séparément du reste.
 
 ## Corriger un texte existant
 
-Pour un texte déjà mal lu par une machine : la couche texte d’un PDF, ou un fichier texte venu
+Pour un texte qu’une machine a déjà mal lu : la couche texte d’un PDF, ou un fichier texte venu
 d’une bibliothèque numérique. Un modèle le corrige page par page en gardant l’orthographe et la
 formulation de l’époque, et chaque modification est montrée face à l’original : vous l’acceptez
 en connaissance de cause. Choisissez **Document imprimé ou journal** pour un texte imprimé,

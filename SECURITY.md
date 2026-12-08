@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Kalamu is in early development: only the latest tagged release receives fixes. Installers
+Only the latest tagged release receives security fixes. Installers
 are published per tag on the [releases page](https://github.com/fmadore/Kalamu/releases).
 
 ## Reporting a vulnerability
@@ -11,29 +11,41 @@ Report privately through
 [GitHub's private vulnerability reporting](https://github.com/fmadore/Kalamu/security/advisories/new)
 rather than opening a public issue. Expect an acknowledgement within a week.
 
-Dependabot security alerts are on, and `cargo audit` and `cargo deny` run in CI; a security
-alert takes priority over feature work.
+Dependabot security alerts are on, and `cargo audit`, `cargo deny` and `npm audit` run in CI; a
+security alert takes priority over feature work.
 
 ## How the app handles credentials
 
-- Provider API keys (Gemini, OpenAI, Anthropic, Mistral) are stored in the system's keychain
-  (Windows Credential Manager, the macOS Keychain) and read only by the Rust core, into the one request that needs them. They are never
-  written to the front end's storage, the settings, the job database, `provenance.json` or the
-  logs.
-- The interface runs under a restrictive content security policy (`connect-src 'self'`): every
-  call to a provider is made by the Rust core, not the web view. The only frame allowed is
-  YouTube's privacy-enhanced player, loaded when the user plays a video.
+- Provider API keys (Gemini, OpenAI, Anthropic, Mistral) and any API key for a server of your own
+  (**Settings › Other servers**) are stored in the system's keychain (Windows Credential Manager,
+  the macOS Keychain) and read only by the Rust core, into the request that needs them. A server's
+  key is sent only to the address it was saved for and forgotten if the address changes. Keys are
+  never written to the front end's storage, the settings, the job database, `provenance.json` or
+  the logs.
+- The interface runs under a restrictive content security policy (`connect-src 'self' ipc:
+  http://ipc.localhost`): every call to a provider or server is made by the Rust core, not the
+  webview. The only frame allowed is YouTube's privacy-enhanced player, loaded on Windows when the
+  user plays a video (on macOS, YouTube videos open in the browser instead).
 
 ## What leaves the machine
 
-Files the user adds to a job go directly to the provider the user chose, under that provider's
-terms; offline Whisper, Tesseract and the OCR models keep recordings and pages on the
-computer. User-requested downloads, Whisper models and the OCR models from Hugging Face and
-Tesseract's language data from GitHub (each at a pinned revision), are checked against their
-size and SHA-256 before use. The OCR models run in llama.cpp's program, built by this
-repository's workflow from a pinned, hash-checked source release and shipped with the app. The app also fetches
-the public model catalogue from this repository, and video titles from YouTube's oEmbed
-service. The developer receives no files, results or keys. See the
+Files the user adds to a job go directly to the provider or server the user chose, under its
+terms; offline Whisper, Tesseract, the OCR vision models (LightOnOCR-3, GLM-OCR), the small
+language models (Gemma 4 E4B and E2B) and the embedding model (EmbeddingGemma 2) keep recordings
+and documents on the computer. A project marked **Keep on this computer** is locked in the engine
+to local engines and local-address servers only. A server of your own added over plain `http://`
+on a network warns before sending anything.
+
+User-requested downloads (Whisper, OCR, language and embedding models from Hugging Face, and
+Tesseract's language data from GitHub, each at a pinned revision) are checked against their size
+and SHA-256 before use. The OCR, language and embedding models run in llama.cpp's programs, and
+Windows GPU Whisper runs in its bundled Vulkan helper, all built by this repository's workflows
+from pinned, hash-checked source releases and shipped with the app. When a user adds a digital
+library volume by IIIF manifest address, Kalamu connects only to `https` addresses on the public
+internet and refuses localhost or local-network addresses across redirects. Safety copies in a
+second folder stay on local or user-synced drives and are refused while any project is kept on
+this computer. The app also fetches the public model catalogue from this repository, and video
+titles from YouTube's oEmbed service. The developer receives no files, results or keys. See the
 [privacy policy](docs/privacy.md).
 
 ## Installer signing
