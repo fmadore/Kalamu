@@ -42,6 +42,16 @@ test('a server is added in three steps, and New job offers each model for what i
 	await expect(
 		main.getByText('Runs at ollama.com, not on this server, so it cannot be added.')
 	).toBeVisible();
+	// What the server gives about each model, beside its name.
+	await expect(
+		main.getByText('8.1 GB · 12.2B parameters · Q4_K_M · reads images, the server says')
+	).toBeVisible();
+	// A model that writes no answer is shown apart, with what it is, and has no box to tick.
+	await expect(main.getByRole('heading', { name: 'Not offered for work' })).toBeVisible();
+	await expect(main.getByRole('checkbox', { name: /embeddinggemma/ })).toHaveCount(0);
+	await expect(
+		main.getByText(/^An embedding model: it turns texts into numbers for searching\./)
+	).toBeVisible();
 
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
 	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();

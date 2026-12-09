@@ -12,6 +12,7 @@ fn model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         output_per_mtok: None,
         tried_at: Some("2026-11-26".into()),
         digest: Some("sha256:abc".into()),
+        think: None,
     }
 }
 
@@ -96,6 +97,8 @@ fn the_file_is_read_with_its_defaults_and_written_back_the_same() {
     assert!(!first.key);
     assert!(first.models[0].reads_pages && !first.models[0].fills_forms);
     assert_eq!(first.models[0].input_per_mtok, None);
+    // Saved before the server's word on thinking was kept: sent `think: false`, as it was.
+    assert_eq!(first.models[0].think, Some(false));
 
     let again = OwnServers::from_json(&read.to_json().unwrap_or_default());
     assert_eq!(again.ok(), Some(read));
@@ -340,6 +343,10 @@ fn a_servers_model_claims_nothing_the_module_does_not_do() {
     assert_eq!(tuning.reasoning, None);
     assert_eq!(tuning.max_output_tokens, Some(8_192));
     assert!(!tuning.no_prompt && !tuning.speakers && !tuning.refusal_fallback);
+    assert_eq!(
+        tuning.think, None,
+        "a model whose server did not say it thinks"
+    );
 
     // What a text may hold is measured against what it reads.
     assert_eq!(m.most_chars(), Some((32_768 - 8_192) * 4));

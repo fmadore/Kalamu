@@ -130,7 +130,13 @@
 					dialect: server.dialect,
 					asks_key: server.key
 				},
-				{ id: model.id, context: model.context, vision: there.vision, digest: there.digest },
+				{
+					id: model.id,
+					context: model.context,
+					vision: there.vision,
+					digest: there.digest,
+					think: there.think
+				},
 				null
 			);
 			wasChanged[at] = changedOnServer(model, there);

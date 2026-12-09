@@ -24,7 +24,7 @@ use crate::{
 };
 
 pub use draft::{
-    DraftError, FoundServer, FoundServerModel, ModelDraft, ModelTrial, OwnTrial, Saved,
+    Apart, DraftError, FoundServer, FoundServerModel, ModelDraft, ModelTrial, OwnTrial, Saved,
     ServerDraft, TrialModel, TrialServer, Trials,
 };
 pub use problems::ServerProblem;
@@ -70,6 +70,13 @@ fn one() -> u32 {
     1
 }
 
+/// `think` for an entry saved before the server's word on thinking was kept: `false`, as every
+/// request carried until then, so nothing an existing entry sends changes.
+#[allow(clippy::unnecessary_wraps)]
+fn think_as_before() -> Option<bool> {
+    Some(false)
+}
+
 /// A model of a server, as its trial left it and the researcher set it under *More choices*.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -103,6 +110,12 @@ pub struct OwnModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub digest: Option<String>,
+    /// The `think` its requests carry, from what the server said at its trial: `false` for a
+    /// model that thinks and takes `false`, none (written `null`) for one that does not think
+    /// or cannot be told not to. An entry saved before the field reads as `false`, as it was
+    /// sent.
+    #[serde(default = "think_as_before")]
+    pub think: Option<bool>,
 }
 
 /// What `servers.json` holds.
@@ -290,6 +303,7 @@ impl OwnModel {
             page_thinking: None,
             image_detail: None,
             image_page_tokens: None,
+            think: self.think,
             translations: Default::default(),
         })
     }

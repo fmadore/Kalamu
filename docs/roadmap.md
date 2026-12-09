@@ -126,6 +126,17 @@ order given there.
 
 ## Done
 
+- **What each Ollama model can do, read at discovery**
+  ([#368](https://github.com/fmadore/Kalamu/issues/368),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#what-each-model-can-do-read-at-discovery-368)),
+  written on 9 December: `/api/show` asked four models at a time and never for a model at
+  ollama.com; each model shown with its size, parameters and quantisation; a model that writes
+  no answer (embeddings, speech) listed apart with what it is, never ticked; `think: false`
+  sent only to a model whose server says it thinks and takes `false`, nothing to any other, and
+  provenance recording what was sent; a model the server says reads pictures shown the picture
+  even when it answered nothing to the question, and offered for reading pages only. Tested on
+  Linux against the shapes recorded from Ollama 0.40.21, in Vitest and in Playwright against
+  the sample data; not yet against a real Ollama, nor on Windows or a Mac.
 - **Ollama's answers streamed**
   ([#369](https://github.com/fmadore/Kalamu/issues/369),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#after-the-first-run-9-december-2026)),
@@ -925,7 +936,8 @@ workflows) keeps its own order after them.
    - **dependable**: discovery reads what each model can do, `think` is sent only to a
      model that thinks, models that cannot answer (embeddings, speech) are not offered for
      work, and a model that only reads pages can pass its trial
-     ([#368](https://github.com/fmadore/Kalamu/issues/368)); answers streamed, so a stop
+     ([#368](https://github.com/fmadore/Kalamu/issues/368), written on 9 December, see
+     *Done*); answers streamed, so a stop
      stops the server's work and silence rather than 15 minutes ends a request, and no
      proxy for a server on this computer
      ([#369](https://github.com/fmadore/Kalamu/issues/369), written on 9 December, see

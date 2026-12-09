@@ -141,11 +141,19 @@ l’adresse 192.168.1.20.* ou *Un serveur de type OpenAI, sur cet ordinateur.* P
 du réseau qui commence par `http://`, il prévient que vos fichiers circulent sans chiffrement
 (voir [Ce qui est envoyé, et où](#ce-qui-est-envoye-et-ou)).
 
-Sous **Modèles de ce serveur**, chaque modèle indique sa taille et ce que le serveur en dit
-(*lit les images, selon le serveur*, ou *ne lit pas les images, selon le serveur*). Cochez les
+Sous **Modèles de ce serveur**, chaque modèle indique ce que le serveur en dit : sa taille sur
+le disque, son nombre de paramètres et la façon dont ses poids sont stockés, tels qu’Ollama les
+donne (*3,4 Go · 3.9B paramètres · Q4_K_M*), puis *lit les images, selon le serveur*, ou *ne
+lit pas les images, selon le serveur*. Cochez les
 modèles à utiliser. Un modèle qui *S’exécute chez ollama.com, pas sur ce serveur : il ne peut
 donc pas être ajouté.* ne peut pas être coché : Ollama transmettrait vos pages aux serveurs
 d’une entreprise, sans que rien ne le montre derrière une adresse de votre propre ordinateur.
+
+Les modèles dont le serveur dit qu’ils n’écrivent pas de réponse sont listés à part, sous
+**Non proposés pour le travail**, avec ce qu’est chacun, par exemple *Un modèle de plongements : il
+change les textes en nombres pour la recherche.* ou *Un modèle de parole : il écoute des
+enregistrements et n’écrit pas de réponse.* Ils ne peuvent ni lire une page ni remplir un
+formulaire : ils n’ont pas de case à cocher et ne sont jamais essayés.
 
 ### 3. Plus de choix, si besoin
 
@@ -189,6 +197,17 @@ Chaque modèle affiche ensuite deux lignes, chacune **Oui** ou **Non** :
 
 Avec les deux, il est aussi proposé pour les tables des matières. Un modèle qui n’a fait ni
 l’un ni l’autre n’est pas ajouté.
+
+Certains modèles sont faits pour lire des pages, et rien d’autre : ils ne répondent rien à une
+question ordinaire. Quand le serveur dit qu’un tel modèle lit les images, Kalamu lui montre
+l’image même s’il n’a rien répondu à la question : s’il lit le nombre, il est proposé pour
+l’extraction de texte seulement, et le formulaire, qui est du texte, n’est pas essayé.
+
+Certains modèles réfléchissent avant de répondre. Quand Ollama dit qu’un modèle réfléchit et
+qu’on peut le lui défendre, Kalamu le lui défend, ce qui va plus vite ; à un modèle qui ne peut
+pas s’en empêcher, il ne demande rien, et chaque page lui prend plus de temps. Un modèle qui ne
+réfléchit pas ne reçoit rien à ce sujet. Ce qui a été envoyé figure dans le `provenance.json` de
+chaque résultat.
 
 Vous ne pouvez pas passer outre l’essai, et c’est ce qui vous protège : un modèle qui ne voit
 pas les images répondrait sinon à chaque page d’un scan de quarante pages par une lecture

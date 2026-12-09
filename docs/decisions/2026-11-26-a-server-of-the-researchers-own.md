@@ -94,7 +94,8 @@ job's cost then reads as not priced); per server, *Requests at the same time* (1
 - **Ollama is spoken at its own address**, `/api/chat`, never `/v1`. Every request carries
   `options.num_ctx` (the model's *Reads up to*), `truncate: false`, `shift: false`,
   `stream: false` (streamed since 9 December, below), `options.num_predict` (the *Longest
-  answer*) and `think: false`. An overflow
+  answer*) and `think: false` (since 9 December only to a model that thinks and takes it,
+  below). An overflow
   is then an error 400, said as: the page or text is longer than this model reads on this
   server, with where to raise it. `done_reason: "length"` keeps the text marked as cut off, as
   for every provider.
@@ -450,3 +451,55 @@ was handed to it under, echoed as text. Decided:
 Tested on Linux: the step alone (start, end, inside kept, markers alone, words that look like
 markers kept), and both ways of speaking against a stand-in, Ollama's with a stream written as
 the first run's answer looked (`ollama_stream_marker.ndjson`); not yet against a real server.
+
+### What each model can do, read at discovery ([#368](https://github.com/fmadore/Kalamu/issues/368))
+
+Discovery read only `vision`, `audio` and the trained context from `/api/show`, one model after
+the other, and every request carried `think: false`. Since #409 a model known to lack
+`completion` was left out of the list without a word. Decided, from the shapes Ollama 0.40.21
+gave on the first run (`fixtures/own/ollama_show*.json`), not from documentation:
+
+- **What is read** (`own/discover.rs`): `capabilities` (`completion`, `vision`, `thinking`,
+  `embedding`, `audio`), `thinking.values` (the `think` a model takes), `details.parameter_size`
+  and `details.quantization_level`, and `num_ctx` among `parameters` (used by #370, below). The
+  recorded thinking model (`qwen3:4b`, a thinking-only release) gives `thinking: {"values":
+  [true], "default": true}`; no recorded model lists `false` or a level among its values, so a
+  model that takes `false` is read from the field's shape, not seen. Ollama's `/api/show` also
+  gave the embedding model a `serving_context_length`; no other fixture has it, and it is not
+  read.
+- **`think` only where the server says it is taken**, a catalogue field of the model's entry
+  (`think`, written from discovery at the trial, kept in `servers.json`, handed to the provider
+  in `Tuning`), never a test on a name. A model that does not say it thinks is sent no `think`
+  (`gemma3:270m` accepts `false` and refuses `true` with an error 400; nothing is safer). A
+  model that thinks is sent `think: false`, as before, unless its `thinking.values` is given
+  and lacks `false`: such a model cannot stop (the recorded `qwen3:4b` reasoned for 4,214
+  tokens under `think: false`), and is sent nothing, so that provenance does not record a
+  `false` the model ignored. This goes one step past the rule set for the change ("a model that
+  thinks is sent `think: false` as now"), on the issue's own words, "with a value it accepts".
+  Levels are [#371](https://github.com/fmadore/Kalamu/issues/371). Provenance records `think`
+  only where it was sent. An entry saved before the field reads as `think: false`, as every
+  request carried until now, so nothing an existing server sends changes until its model is
+  tried again; a model tried since is written with `think` or `null`.
+- **A model that writes no answer is shown apart, not dropped**: discovery keeps it, the
+  catalogue says what it is (`Apart`: embeddings, speech, or another without `completion`), and
+  Settings lists it under *Not offered for work*, with no box to tick. A model whose server
+  does not say is offered, for its trial to decide. A speech model is known by `audio` without
+  `completion`, a shape no fixture holds.
+- **`/api/show` four at a time**, in the list's order, and never for a model with a
+  `remote_host` (run at ollama.com), which stays shown and greyed out.
+- **The trial, for a model that reads only pages**: where the server says the model reads
+  pictures, a failed or empty answer to the text question no longer ends the trial; the picture
+  is shown, and a model that reads it is offered for reading pages only, the form (a text) not
+  tried. Where the server does not say, the trial ends at the question as before. Still earned
+  in the trial, never declared.
+- **What the server gives about each model** is shown beside its name: size on disk, size in
+  parameters, quantisation, then what it says of pictures.
+
+Tested on Linux: discovery against the recorded fixtures (what each recorded model is read as,
+the embedding model kept with what it is, `num_ctx` read, no `/api/show` for a model at
+ollama.com, one `/api/show` per model on the server), `think` sent and recorded only from the
+catalogue's field, the trial of a model that answers only the picture, the catalogue's entry
+and `servers.json` (an old entry reads `false`, a new one writes `null`), and the list in
+Vitest and, against the sample data, in Playwright. Not against a real server: a model that
+reads only pages (`glm-ocr`, `deepseek-ocr`), a thinking model that takes `false`, and a server
+with dozens of models are for the next run by hand.

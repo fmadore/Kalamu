@@ -1602,9 +1602,12 @@ job, workflows and every dialog, under its name, usable at once without a restar
   server (vLLM, llama.cpp, LM Studio, a university's gateway, OpenRouter). Otherwise the
   failure is said in plain words: nothing answers there, something answers that is not such a
   server, or the server asks for a key or refuses the one given. The server's models are
-  listed with what it says of each. Those Ollama runs at ollama.com rather than on the server
-  are shown as not on it and cannot be chosen: an address on this computer must not send a page
-  to a company unseen.
+  listed with what it says of each: for Ollama, read from `/api/show` a few models at a time,
+  its size on disk and in parameters, its quantisation, and whether it reads images. Those
+  Ollama runs at ollama.com rather than on the server are shown as not on it and cannot be
+  chosen: an address on this computer must not send a page to a company unseen, and their
+  details are never asked for. A model the server says writes no answer (an embedding or speech
+  model, without Ollama's `completion`) is listed apart, with what it is, and cannot be chosen.
 - **Each model chosen is tried before it is offered**, with three small requests that carry
   Kalamu's own material only: a one-line question, which any answer passes; a small picture
   bundled with Kalamu that holds a number, which the answer must contain; and a form of two
@@ -1613,7 +1616,9 @@ job, workflows and every dialog, under its name, usable at once without a restar
   and for analyses, corrections and translations of text only if it filled the form; an
   analysis of images and the pages of a table of contents need both. A model that did neither
   is not added. Where Ollama says a model reads no pictures, the picture is not sent and the
-  answer is no. The researcher cannot tick an ability: trying again, after a model was updated
+  answer is no; where it says the model reads them, a model that answers nothing to the
+  question is still shown the picture, and if it reads it is offered for reading pages only.
+  The researcher cannot tick an ability: trying again, after a model was updated
   on the server, repeats the trial. The model's catalogue entry is written from its trial, so
   New job, workflows and every dialog obey it through the rules every model obeys, and a saved
   pipeline or workflow that asks it for anything else is refused before anything is sent.
@@ -1626,6 +1631,9 @@ job, workflows and every dialog, under its name, usable at once without a restar
   compared with the characters sent, and fewer than one token for eight characters is refused
   as a reading in part, since no language is written so compactly. A server that does not say
   what it read is taken at its word. OpenRouter's compression of long texts is turned off.
+  Ollama is sent `think: false` only for a model it says thinks and can be told not to, and no
+  `think` otherwise: a model without thinking refuses `think: true`, and one that cannot stop
+  ignores `false`. Provenance records what was sent.
   Thinking is kept out of the answer, and so is a picture's marker (such as `<start_of_image>`)
   a model echoes at its very start or end; one inside the text is kept as the page's own. A
   model reads one page a call. A failure names the

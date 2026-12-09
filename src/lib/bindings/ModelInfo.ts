@@ -134,6 +134,13 @@ image_detail?: string,
  */
 image_page_tokens?: number, 
 /**
+ * The value of `think` sent with each request, written for a model of a server of the
+ * researcher's own from what its server said (`false` for a model that thinks and takes
+ * `false`); `None`, nothing sent. Read only by such a server's provider; older builds
+ * ignore the field.
+ */
+think?: boolean, 
+/**
  * Its name and description in other interface languages, by language (`fr`).
  */
 translations?: { [key in string]: Translation }, };

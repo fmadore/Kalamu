@@ -24,7 +24,7 @@ pub use cost::{CostEstimate, Workload, embedding_cost};
 pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};
 pub use lineage::ModelAlias;
 pub use own::{
-    Dialect, DraftError, FoundServer, FoundServerModel, ID_PREFIX, MOST_AT_ONCE, ModelDraft,
+    Apart, Dialect, DraftError, FoundServer, FoundServerModel, ID_PREFIX, MOST_AT_ONCE, ModelDraft,
     ModelTrial, OwnInfo, OwnModel, OwnServer, OwnServers, OwnServersError, OwnTrial, Saved,
     ServerDraft, ServerProblem, TrialModel, TrialServer, Trials, is_own_id,
 };
@@ -489,6 +489,13 @@ pub struct ModelInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub image_page_tokens: Option<u32>,
+    /// The value of `think` sent with each request, written for a model of a server of the
+    /// researcher's own from what its server said (`false` for a model that thinks and takes
+    /// `false`); `None`, nothing sent. Read only by such a server's provider; older builds
+    /// ignore the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub think: Option<bool>,
     /// Its name and description in other interface languages, by language (`fr`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Translation>>")]
@@ -519,6 +526,7 @@ impl ModelInfo {
             image_detail: self.image_detail.clone(),
             two_letter_codes: self.two_letter_codes,
             language_codes: self.language_codes.clone(),
+            think: self.think,
         }
     }
 

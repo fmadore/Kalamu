@@ -171,12 +171,12 @@ impl OwnServer {
         Limits { context, answer }
     }
 
-    fn settings(&self, task: Task, limits: &Limits) -> Vec<RequestSetting> {
+    fn settings(&self, task: Task, limits: &Limits, tuning: &Tuning) -> Vec<RequestSetting> {
         if task == Task::AudioTranscription {
             return Vec::new();
         }
         match self.config.dialect {
-            Dialect::Ollama => ollama::settings(limits),
+            Dialect::Ollama => ollama::settings(limits, tuning),
             Dialect::OpenAi => chat::settings(limits),
         }
     }
@@ -347,7 +347,7 @@ impl Provider for OwnServer {
     }
 
     fn request_settings(&self, task: Task, model: &str, tuning: &Tuning) -> Vec<RequestSetting> {
-        self.settings(task, &self.limits(model, tuning))
+        self.settings(task, &self.limits(model, tuning), tuning)
     }
 
     async fn process(

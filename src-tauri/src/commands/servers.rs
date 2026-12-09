@@ -12,7 +12,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use kalamu_catalog::{
-    Catalog, DraftError, FoundServer, FoundServerModel, ModelTrial, OwnServer, OwnServers,
+    Apart, Catalog, DraftError, FoundServer, FoundServerModel, ModelTrial, OwnServer, OwnServers,
     OwnTrial, ServerDraft, TrialModel, TrialServer,
 };
 use kalamu_core::address::checked_address;
@@ -179,7 +179,8 @@ pub fn list_servers(state: State<'_, AppState>) -> Vec<OwnServer> {
 /// Asks the server at `address` what it is and what models it has, with the key typed, or the
 /// one saved for the server `id` when it is being changed and its address is the same; with no
 /// key when `asks_key` (*This server asks for a key*) is off. Each model comes with the limits
-/// Kalamu fills, and those already added with the researcher's.
+/// Kalamu fills, and those already added with the researcher's; one that writes no answer (an
+/// embedding or speech model) with what it is, to be shown apart.
 #[tauri::command]
 pub async fn find_server(
     state: State<'_, AppState>,
@@ -197,6 +198,8 @@ pub async fn find_server(
         .map(|model| {
             let (context, max_output) = own::suggested_limits(model.context);
             FoundServerModel {
+                think: model.think(),
+                apart: Apart::of(model.completion, model.embedding, model.audio),
                 id: model.id,
                 vision: model.vision,
                 audio: model.audio,
@@ -204,6 +207,8 @@ pub async fn find_server(
                 elsewhere: model.elsewhere,
                 size_bytes: model.size_bytes,
                 digest: model.digest,
+                parameter_size: model.parameter_size,
+                quantisation: model.quantisation,
                 context,
                 max_output,
                 added: false,
@@ -246,11 +251,10 @@ pub async fn try_server_model(
         context: model.context,
     };
     let http = state.http.clone();
-    let vision = model.vision;
-    let running =
-        tokio::spawn(
-            async move { own::try_model(&http, &config, &tried, vision, key.as_ref()).await },
-        );
+    let (vision, think) = (model.vision, model.think);
+    let running = tokio::spawn(async move {
+        own::try_model(&http, &config, &tried, vision, think, key.as_ref()).await
+    });
     lock(&state.trials_running).insert(trial.clone(), running.abort_handle());
     let outcome = running.await;
     lock(&state.trials_running).remove(&trial);
@@ -281,6 +285,7 @@ pub async fn try_server_model(
                     reads_pages: result.reads_pages,
                     fills_forms: result.fills_forms,
                     digest: model.digest.clone(),
+                    think: model.think,
                     tried_at: tried_at.clone(),
                 },
             );

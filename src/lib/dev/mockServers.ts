@@ -1,7 +1,8 @@
 // Servers of the researcher's own in the browser preview, as the shell keeps them
-// (`commands/servers.rs`): a list in memory, an Ollama found at any address (four models: one
+// (`commands/servers.rs`): a list in memory, an Ollama found at any address (five models: one
 // that reads pictures, one that reads only text, one run at ollama.com, one with a long name
-// whose server says nothing of pictures), each model tried after
+// whose server says nothing of pictures, and an embedding model, shown apart), each model tried
+// after
 // a moment unless stopped, saved only once tried, and merged into the catalogue as providers and
 // models the way `Catalog::with_servers` does. Development builds only.
 //
@@ -39,7 +40,13 @@ const servers: OwnServer[] = [];
 /** Trials made, by address and model. */
 const trials = new Map<
 	string,
-	{ reads_pages: boolean; fills_forms: boolean; tried_at: string; digest?: string }
+	{
+		reads_pages: boolean;
+		fills_forms: boolean;
+		tried_at: string;
+		digest?: string;
+		think: boolean | null;
+	}
 >();
 /** Trials under way, by the interface's id, to stop. */
 const running = new Map<string, () => void>();
@@ -81,19 +88,39 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		elsewhere: null,
 		size_bytes: null,
 		digest: `sha256:${id.length.toString(16).padStart(8, '0')}`,
+		think: null,
+		parameter_size: null,
+		quantisation: null,
+		apart: null,
 		context: 32_768,
 		max_output: 8_192,
 		added: false,
 		...rest
 	});
 	const models = [
-		model('gemma3:12b', { vision: true, size_bytes: 8_149_190_253 }),
-		model('llama3.1:8b', { size_bytes: 4_920_753_328 }),
+		model('gemma3:12b', {
+			vision: true,
+			size_bytes: 8_149_190_253,
+			parameter_size: '12.2B',
+			quantisation: 'Q4_K_M'
+		}),
+		model('llama3.1:8b', {
+			size_bytes: 4_920_753_328,
+			parameter_size: '8.0B',
+			quantisation: 'Q4_K_M'
+		}),
 		model('gpt-oss:120b-cloud', { elsewhere: 'https://ollama.com:443', trained_context: null }),
 		// A long name from Hugging Face, of which the server says nothing about pictures.
 		model('hf.co/bartowski/Qwen2.5-VL-7B-Instruct-GGUF:Q4_K_M', {
 			vision: null,
 			size_bytes: 4_683_074_016
+		}),
+		// Writes no answer: shown apart, never ticked.
+		model('embeddinggemma:latest', {
+			size_bytes: 621_875_917,
+			parameter_size: '307.58M',
+			quantisation: 'BF16',
+			apart: 'embeddings'
 		})
 	];
 	const server = editing
@@ -134,14 +161,17 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				const result = {
 					reads_pages: model.vision !== false,
 					fills_forms: true,
-					tried_at
+					tried_at,
+					think: model.think
 				};
 				trials.set(trialKey(address, model.id), {
 					...result,
 					...(model.digest ? { digest: model.digest } : {})
 				});
 				resolve({
-					...result,
+					reads_pages: result.reads_pages,
+					fills_forms: result.fills_forms,
+					tried_at,
 					failure: null,
 					words: null
 				});
@@ -194,7 +224,8 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			...(m.input_per_mtok != null ? { input_per_mtok: m.input_per_mtok } : {}),
 			...(m.output_per_mtok != null ? { output_per_mtok: m.output_per_mtok } : {}),
 			...(trial.tried_at ? { tried_at: trial.tried_at } : {}),
-			...(trial.digest ? { digest: trial.digest } : {})
+			...(trial.digest ? { digest: trial.digest } : {}),
+			think: trial.think
 		};
 	});
 	const server: OwnServer = {

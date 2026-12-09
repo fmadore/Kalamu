@@ -132,11 +132,17 @@ choose. It says so in one line, such as *Ollama 0.40.18, on the network at 192.1
 network, it warns that your files travel unencrypted (see
 [What is sent, and where](#what-is-sent-and-where)).
 
-Under **Models on this server**, each model shows its size and what the server says of it
-(*reads images, the server says*, or *does not read images, the server says*). Tick the models
-to use. A model that *Runs at ollama.com, not on this server, so it cannot be added.* cannot be
-ticked: Ollama would pass your pages on to a company's servers, unseen behind an address on your
-own computer.
+Under **Models on this server**, each model shows what the server says of it: its size on disk,
+its size in parameters and how its weights are stored, as Ollama gives them (*3.4 GB · 3.9B
+parameters · Q4_K_M*), then *reads images, the server says*, or *does not read images, the
+server says*. Tick the models to use. A model that *Runs at ollama.com, not on this server, so
+it cannot be added.* cannot be ticked: Ollama would pass your pages on to a company's servers,
+unseen behind an address on your own computer.
+
+Models that the server says write no answer are listed apart, under **Not offered for work**,
+with what each is, such as *An embedding model: it turns texts into numbers for searching.* or
+*A speech model: it hears recordings and writes no answer.* They can neither read a page nor
+fill a form, so they have no box to tick and are never tried.
 
 ### 3. More choices, if you need them
 
@@ -175,6 +181,16 @@ Each model then shows two lines, each **Yes** or **No**:
 | **Fills an analysis's form** | it filled the form correctly: offered for analyses, corrections and translations. |
 
 With both, it is offered for tables of contents too. A model that did neither is not added.
+
+Some models are made only to read pages, and answer nothing to an ordinary question. When the
+server says such a model reads images, Kalamu shows it the picture even though it said nothing
+to the question: if it reads the number, it is offered for text extraction only, and the form,
+being text, is not tried.
+
+Some models think before they answer. Where Ollama says a model thinks and can be told not to,
+Kalamu tells it not to, which is faster; a model that cannot stop thinking is not asked, and
+takes longer over each page. A model that does not think is sent nothing about it. What was
+sent is in each result's `provenance.json`.
 
 You cannot overrule the trial, and that protects you: a model that cannot see a picture would
 otherwise answer every page of a forty-page scan with an invented or empty reading, and look

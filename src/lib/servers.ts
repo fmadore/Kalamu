@@ -4,6 +4,7 @@
 // the draft saved, and the consent asked before files go to a server on the network. What a
 // model does is never decided here: its trial says it, and the shell keeps it.
 
+import type { Apart } from './bindings/Apart.js';
 import type { Catalog } from './bindings/Catalog.js';
 import type { Dialect } from './bindings/Dialect.js';
 import type { FoundServer } from './bindings/FoundServer.js';
@@ -95,6 +96,43 @@ export function visionWords(m: Messages, vision: boolean | null): string {
 		: vision === false
 			? m.servers.noImages
 			: m.servers.imagesUnknown;
+}
+
+/**
+ * What the server gives about a model, beside its name: its size on disk, its size in parameters,
+ * how its weights are stored, and whether it reads images; each left out where the server does
+ * not say.
+ */
+export function aboutWords(
+	m: Messages,
+	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation' | 'vision'>
+): string {
+	return [sizeWords(m, x), visionWords(m, x.vision)].filter(Boolean).join(' · ');
+}
+
+/** A model's size on disk, its size in parameters and how its weights are stored, as far as the
+ *  server says; empty when it says none. */
+export function sizeWords(
+	m: Messages,
+	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation'>
+): string {
+	return [
+		x.size_bytes !== null ? m.settings.size(x.size_bytes) : null,
+		x.parameter_size ? m.servers.parameters(x.parameter_size) : null,
+		x.quantisation
+	]
+		.filter((part): part is string => !!part)
+		.join(' · ');
+}
+
+/** What a model the server says writes no answer is, for the list of those shown apart. */
+export function apartWords(m: Messages, apart: Apart): string {
+	return m.servers.apart[apart];
+}
+
+/** A model that may be ticked and tried: on this server, and one that writes answers. */
+export function forWork(x: Pick<FoundServerModel, 'elsewhere' | 'apart'>): boolean {
+	return x.elsewhere === null && x.apart === null;
 }
 
 /** What a model is offered for, from what its trial showed; empty when it did neither. */

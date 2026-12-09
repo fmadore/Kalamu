@@ -3500,6 +3500,17 @@ export const en = {
 		noImages: 'does not read images, the server says',
 		imagesUnknown: 'the server does not say whether it reads images',
 		elsewhere: (host: string) => `Runs at ${host}, not on this server, so it cannot be added.`,
+		/** Beside a model's size on disk: its size in parameters, as the server writes it. */
+		parameters: (size: string) => `${size} parameters`,
+		/** The models the server says write no answer, listed apart and never tried. */
+		apartTitle: 'Not offered for work',
+		apartHint:
+			'The server says these models write no answer, so they can neither read a page nor fill a form.',
+		apart: {
+			embeddings: 'An embedding model: it turns texts into numbers for searching.',
+			speech: 'A speech model: it hears recordings and writes no answer.',
+			other: 'It writes no answer, the server says.'
+		},
 		added: 'Added',
 		more: 'More choices',
 		context: 'Reads up to',

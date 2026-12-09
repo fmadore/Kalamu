@@ -193,6 +193,19 @@ recorded. On the next run, also:
 - **the streams themselves**, captured to replace the written fixtures, for instance
   `curl http://localhost:11434/api/chat -d '{"model":"gemma3:4b","stream":true,"think":false,"messages":[{"role":"user","content":"Write two lines of a letter."}]}' > ollama_stream_page.ndjson`.
 
+What discovery reads of each model ([#368](https://github.com/fmadore/Kalamu/issues/368)) was
+written from the first run's `/api/show` answers alone. On the next run, also:
+
+- **a model that reads only pages** (`ollama pull glm-ocr` or another OCR model marked
+  *vision*): its trial passes on the picture, offered for text extraction only, even if it
+  answers nothing to the text question. Keep its `/api/show` answer as a fixture;
+- **a thinking model that can stop** (one whose `/api/show` lists `false` among
+  `thinking.values`; `curl http://localhost:11434/api/show -d '{"model":"<name>"}'` shows them):
+  its requests carry `think: false` and its answers come without reasoning; a thinking-only
+  model (`qwen3:4b`, `values: [true]`) is sent no `think`. Keep both answers as fixtures;
+- **an embedding model** (`embeddinggemma`) listed under *Not offered for work*, with no box;
+- **a server with many models**: Connect answers within a few seconds.
+
 ## Live checks
 
 The live check (`src-tauri/examples/live/`) runs real jobs against the providers' services, through

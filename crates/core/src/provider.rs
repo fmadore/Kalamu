@@ -126,6 +126,12 @@ pub struct Tuning {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub language_codes: Vec<String>,
+    /// The value of `think` a server of the researcher's own is sent: `false` for a model its
+    /// server says thinks and takes `false`; `None`, nothing sent, for one that does not think
+    /// or cannot be told not to. The catalogue's `think`, written from what the server said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub think: Option<bool>,
 }
 
 impl Tuning {

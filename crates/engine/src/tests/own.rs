@@ -113,6 +113,7 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         output_per_mtok: None,
         tried_at: None,
         digest: None,
+        think: None,
     }
 }
 
