@@ -1,7 +1,8 @@
 // Settings › General › Storage in the browser preview: a data folder of about 9 GB, and a move
 // that copies in a few seconds. `?storage=moved`: moved at this launch; `=failed`: a move that
 // could not be finished; `=missing`: the moved folder was not found; `=store`: the Mac App
-// Store's build, which cannot move it; `=refused`: every destination is in OneDrive.
+// Store's build, which cannot move it; `=refused`: every destination is in OneDrive; `=back`:
+// moved, and every destination is the folder the data was moved from (#382).
 
 import { emit } from '@tauri-apps/api/event';
 import type { MoveCheck } from '#lib/bindings/MoveCheck.js';
@@ -17,8 +18,9 @@ function mode(): string | null {
 
 function report(): StorageReport {
 	const m = mode();
+	const moved = m === 'moved' || m === 'back';
 	return {
-		folder: m === 'moved' ? 'E:\\Kalamu Data' : FOLDER,
+		folder: moved ? 'E:\\Kalamu Data' : FOLDER,
 		measured: {
 			parts: [
 				{ part: 'models', bytes: 6_420_000_000, files: 9 },
@@ -37,7 +39,7 @@ function report(): StorageReport {
 			unreadable: 0
 		},
 		free: 38_200_000_000,
-		previous: m === 'moved' ? FOLDER : null,
+		previous: moved ? FOLDER : null,
 		waiting,
 		copying: timer !== null,
 		failed: m === 'failed' ? 'E:\\Kalamu Data' : null,
@@ -50,6 +52,9 @@ function report(): StorageReport {
 function check(folder: string): MoveCheck {
 	if (mode() === 'refused') {
 		return { plan: null, refusal: { kind: 'synced', service: 'OneDrive' } };
+	}
+	if (mode() === 'back') {
+		return { plan: null, refusal: { kind: 'moved_from', folder: FOLDER } };
 	}
 	return {
 		plan: {

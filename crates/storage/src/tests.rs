@@ -430,6 +430,45 @@ fn moving_back_to_the_usual_folder_removes_the_pointer() {
 }
 
 #[test]
+fn the_folder_moved_from_is_refused_with_the_way_back_and_kept() {
+    let c = Computer::new();
+    let plan = plan_to(&c, &c.elsewhere);
+    copied_all(&plan);
+    c.launch(&Plain::new());
+    assert!(c.default.join(MOVED_NOTE).is_file());
+    // Back to the usual place while the old folder is there, left whole: refused, said apart
+    // from any folder that holds files (#382).
+    let left = webview();
+    let usual = c.default.parent().unwrap();
+    assert_eq!(
+        crate::plan(&c.places(&plan.to, &left), usual),
+        Err(Refusal::MovedFrom {
+            folder: c.default.clone()
+        })
+    );
+    // The old folder itself chosen, which would put the new folder inside it: the same.
+    assert_eq!(
+        crate::plan(&c.places(&plan.to, &left), &c.default),
+        Err(Refusal::MovedFrom {
+            folder: c.default.clone()
+        })
+    );
+    // Renamed aside, as the refusal says: the same place is accepted, and the move goes back.
+    let aside = usual.join("Kalamu Data (before the move)");
+    std::fs::rename(&c.default, &aside).unwrap();
+    let back = crate::plan(&c.places(&plan.to, &left), usual).unwrap();
+    assert_eq!(back.to, c.default);
+    copied_all(&back);
+    let settled = c.launch(&Plain::new());
+    assert_eq!(settled.folder, c.default);
+    assert!(!c.pointer.exists());
+    assert!(c.default.join("jobs.sqlite").is_file());
+    // The folder set aside is never touched.
+    assert!(aside.join(MOVED_NOTE).is_file());
+    assert!(aside.join("jobs.sqlite").is_file());
+}
+
+#[test]
 fn a_move_waiting_for_the_launch_can_be_cancelled() {
     let c = Computer::new();
     let plan = plan_to(&c, &c.elsewhere);

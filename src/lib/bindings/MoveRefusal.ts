@@ -3,4 +3,4 @@
 /**
  * Why a destination is refused.
  */
-export type MoveRefusal = { "kind": "not_absolute" } | { "kind": "same" } | { "kind": "inside_current" } | { "kind": "holds_current" } | { "kind": "synced", service: string | null, } | { "kind": "redirected" } | { "kind": "not_empty", folder: string, } | { "kind": "too_little_room", needed: number, free: number, } | { "kind": "unreachable", detail: string, };
+export type MoveRefusal = { "kind": "not_absolute" } | { "kind": "same" } | { "kind": "inside_current" } | { "kind": "holds_current" } | { "kind": "synced", service: string | null, } | { "kind": "redirected" } | { "kind": "moved_from", folder: string, } | { "kind": "not_empty", folder: string, } | { "kind": "too_little_room", needed: number, free: number, } | { "kind": "unreachable", detail: string, };

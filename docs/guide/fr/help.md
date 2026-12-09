@@ -152,12 +152,20 @@ L’ancien dossier reste tel quel, avec un court `MOVED.txt`, jusqu’à ce que 
 Vos journaux et les copies pour l’écoute ne sont pas copiés. Le déplacement attend qu’aucun
 traitement ne soit en cours.
 
+Pour revenir au dossier d’où les données ont été déplacées, renommez d’abord cet ancien dossier
+ou déplacez-le ailleurs, en le gardant tant que vous n’êtes pas sûr de ne plus en avoir besoin,
+puis utilisez **Déplacer…** et choisissez le dossier qui le contenait : Kalamu y copie le dossier
+des données en usage, comme pour tout déplacement. Kalamu refuse de copier par-dessus l’ancien
+dossier tant qu’il est là, car ce qui y a été fait pendant que le dossier déplacé était
+introuvable n’est que là.
+
 Kalamu refuse un dossier que OneDrive, Dropbox, Google Drive, iCloud Drive ou un autre service
 synchronise, pour autant qu’il puisse le savoir : un service qui copie la base de données
 pendant que Kalamu y écrit peut l’endommager. Sur un Mac, il prévient pour les dossiers Bureau et
 Documents, qu’iCloud synchronise peut-être. Si le dossier déplacé est sur un disque qui n’est
 pas branché à l’ouverture de Kalamu, Kalamu demande s’il faut **Utiliser le dossier de cet
-ordinateur** pour cette fois ou **Quitter**, pour brancher d’abord le disque. Le Kalamu du Mac
+ordinateur** pour cette fois ou **Quitter**, pour brancher d’abord le disque. Quitter Kalamu
+pendant cette question, ou la fermer, quitte. Le Kalamu du Mac
 App Store ne peut pas déplacer son dossier de données, que macOS garde pour lui ; la copie
 installée depuis l’image disque le peut.
 
