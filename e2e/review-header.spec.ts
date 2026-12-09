@@ -61,8 +61,9 @@ for (const locale of ['fr-FR', 'en-US']) {
 				await open(page, view);
 				const m = await measure(page);
 				expect(m.oneRow, 'one row').toBe(true);
-				// Whole, or a long one at least 16rem of it, cut at its end.
-				const enough = (whole: number) => (long ? Math.min(whole, 256) : whole);
+				// Whole, or a long one at least 16rem of it, cut at its end. Within a pixel, as
+				// `fitRow` reads it: a name 176.4px wide is 176 shown and 177 whole, and not cut.
+				const enough = (whole: number) => (long ? Math.min(whole, 256) : whole) - 1;
 				expect(m.file.shown, 'the file name').toBeGreaterThanOrEqual(enough(m.file.whole));
 				expect(m.back.shown, 'the job name').toBeGreaterThanOrEqual(enough(m.back.whole));
 				for (const b of m.buttons) {
