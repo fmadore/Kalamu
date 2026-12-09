@@ -73,6 +73,7 @@ const TABLES: &[&str] = &[
     "charges",
     "units",
     "snapshots",
+    "frozen_references",
     "passages",
     "drawn_regions",
     "region_readings",

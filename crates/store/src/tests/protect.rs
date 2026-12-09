@@ -478,7 +478,8 @@ fn damage_a_migration_meets_offers_the_copy_too() -> Result<(), StoreError> {
             "DROP TABLE region_readings; ALTER TABLE projects DROP COLUMN kept_here;
              DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
              DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
-             DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail; PRAGMA user_version = {};",
+             DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
+             DROP TABLE frozen_references; PRAGMA user_version = {};",
             migrations::before(crate::region_readings::MIGRATION)
         ))
         .map_err(db)?;

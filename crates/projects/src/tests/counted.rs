@@ -181,6 +181,15 @@ impl JobStore for Counting {
     fn snapshot(&self, id: &str) -> Result<kalamu_core::Snapshot, StoreError> {
         self.store.snapshot(id)
     }
+    fn put_reference(&self, reference: &kalamu_core::FrozenReference) -> Result<(), StoreError> {
+        self.store.put_reference(reference)
+    }
+    fn references(
+        &self,
+        job: kalamu_core::JobId,
+    ) -> Result<Vec<kalamu_core::FrozenReference>, StoreError> {
+        self.store.references(job)
+    }
 
     fn put_unit(&self, unit: &kalamu_core::DocumentUnit) -> Result<(), StoreError> {
         self.store.put_unit(unit)

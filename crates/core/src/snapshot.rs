@@ -14,7 +14,9 @@ use ts_rs::TS;
 use crate::{JobId, PieceRef, Segment, SetupId, SourceId, Task, Timestamp};
 
 pub mod forgiving;
+mod reference;
 mod turns;
+pub use reference::FrozenReference;
 pub use turns::{Turn, turn_of, turn_text};
 
 /// Where one piece's text sits in the snapshot: characters `start..end`.
@@ -236,7 +238,7 @@ pub fn plain(text: &str) -> (String, Vec<SnapshotPart>) {
 }
 
 /// Characters `start..end` of `text`, or `None` past its end.
-pub(crate) fn slice(text: &str, start: u32, end: u32) -> Option<&str> {
+pub fn slice(text: &str, start: u32, end: u32) -> Option<&str> {
     let mut indices = text.char_indices().map(|(i, _)| i).chain([text.len()]);
     let from = indices.nth(start as usize)?;
     let to = if end == start {
