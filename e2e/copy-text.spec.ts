@@ -42,7 +42,10 @@ test('the page shown is copied with its correction, and the whole document from 
 	// Reached by Tab like the search beside it.
 	const copy = main.getByRole('button', { name: 'Copy text', exact: true });
 	await main.getByRole('button', { name: 'Search', exact: true }).focus();
-	await page.keyboard.press('Tab');
+	// On macOS, WebKit's Tab stops at fields only unless the system's keyboard navigation is
+	// on, and Option+Tab at every control (see add-items.spec.ts).
+	const mac = await page.evaluate(() => /Macintosh|Mac OS X/.test(navigator.userAgent));
+	await page.keyboard.press(mac ? 'Alt+Tab' : 'Tab');
 	await expect(copy).toBeFocused();
 	await page.keyboard.press('Enter');
 	await expect(page.getByText('Text copied.')).toBeVisible();
