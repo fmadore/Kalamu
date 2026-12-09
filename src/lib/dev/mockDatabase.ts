@@ -75,13 +75,18 @@ function check(folder: string): SecondPlaceCheck {
 	};
 }
 
+/** A folder chosen: the copy sent there, or with `?small` (#381) refused, its disk too small to
+ *  keep 1 GB free beyond the copy, as a 50 MB disk image is. */
 function choose(folder: string | null): DatabaseCopies {
 	secondRead = true;
+	const small = new URLSearchParams(location.search).has('small');
 	second = folder
 		? {
 				folder: `${folder}\\Kalamu safety copies`,
-				there: { name: 'jobs-daily-2026-11-25-091204.sqlite', made: Date.now(), bytes: 48_300_000 },
-				status: { kind: 'sent' }
+				there: small
+					? null
+					: { name: 'jobs-daily-2026-11-25-091204.sqlite', made: Date.now(), bytes: 48_300_000 },
+				status: small ? { kind: 'skipped', needed: 360_000, free: 52_000_000 } : { kind: 'sent' }
 			}
 		: null;
 	return copies();

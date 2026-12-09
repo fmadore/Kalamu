@@ -3109,6 +3109,9 @@ export const en = {
 			`No copy was put there: its disk must keep 1 GB free beyond the copy (${needed}), and it has ${free} free.`,
 		failed:
 			'No copy could be put there. Kalamu’s logs say why; it tries again the next time it opens.',
+		/** The newest copy is there, but one Kalamu put there earlier could not be removed (#381). */
+		earlierLeft:
+			'An older copy Kalamu put there could not be removed yet (its sync service may still be using it). Kalamu tries again the next time it opens.',
 		heldBack: (names: string, count: number) =>
 			count === 1
 				? `No copy is put there while the project ${names} is kept on this computer. The copy already there stays: delete it yourself if it must not be kept there.`

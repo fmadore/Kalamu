@@ -219,7 +219,9 @@ pour ménager l’espace de votre service ; Kalamu ne touche jamais aux autres
 dossier. Les Paramètres montrent le dossier, avec **Afficher dans l’Explorateur de fichiers**
 (**Afficher dans le Finder** sur un Mac), ainsi que la date et la taille de la copie présente.
 Si le dossier est inaccessible (un disque débranché, un service déconnecté), les Paramètres le
-disent, et Kalamu réessaie à sa prochaine ouverture. Aucune copie n’y va non plus si son
+disent, et Kalamu réessaie à sa prochaine ouverture ; de même quand la copie mise là avant ne
+peut pas encore être supprimée, par exemple tant que son service de synchronisation l’utilise.
+Aucune copie n’y va non plus si son
 disque devait garder moins de 1 Go libre en plus de la copie, comme une petite clé USB : le
 dossier reste choisi, et les Paramètres indiquent l’espace libre. **Ne plus garder de copie là**
 arrête tout ; la copie déjà présente reste jusqu’à ce que vous la supprimiez.

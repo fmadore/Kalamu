@@ -43,6 +43,22 @@ test('off until asked for, then a folder kept with its copy, and the way back', 
 	page.off('dialog', answer);
 });
 
+test('a disk too small: the toast and the panel both say no copy went there (#381)', async ({
+	page
+}) => {
+	const main = await open(page, '&small');
+	page.on('dialog', (dialog) => void dialog.accept());
+	await main.getByRole('button', { name: 'Also keep a copy in another folder…' }).click();
+	const refusal = 'its disk must keep 1 GB free beyond the copy';
+	await expect(page.getByRole('alert').filter({ hasText: refusal })).toContainText(
+		'Kalamu will put its copies in this folder from now on.'
+	);
+	await expect(page.getByText('A copy is now kept there too.')).toHaveCount(0);
+	await expect(main.getByRole('status').filter({ hasText: refusal })).toBeVisible();
+	await expect(main).toContainText('No copy there yet');
+	await expect(main).not.toContainText('Copy there:');
+});
+
 test('a folder out of reach, or a project kept here, is said', async ({ page }) => {
 	let main = await open(page, '&second=unreachable');
 	await expect(main).toContainText('cannot be reached just now');

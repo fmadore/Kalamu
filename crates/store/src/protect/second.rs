@@ -60,9 +60,12 @@ pub enum Sending {
     /// The folder chosen is not there (a disk unplugged, a service signed out), as the system
     /// says it.
     Unreachable(String),
-    /// Writing it failed, and why; nothing was left half written. Also a copy put there
-    /// before that could still not be removed: it is tried again at the next send.
+    /// Writing it failed, and why; nothing was left half written.
     Failed(String),
+    /// The newest copy is there, sent now or before, but a copy put there earlier could not
+    /// be removed yet, and why: it is tried again at every send. Never said as a failure, so
+    /// no one is told that no copy went there when one did (#381).
+    EarlierLeft(String),
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -163,7 +166,7 @@ impl Protection {
         if record.sent.as_ref().is_some_and(|s| s.name == copy.name) {
             return match self.remove_leftover(&folder, record) {
                 Ok(()) => Sending::AlreadyThere,
-                Err(e) => Sending::Failed(e),
+                Err(e) => Sending::EarlierLeft(e),
             };
         }
         if let Err(e) = std::fs::create_dir_all(&folder) {
@@ -219,7 +222,7 @@ impl Protection {
         }
         match self.remove_leftover(&folder, record) {
             Ok(()) => Sending::Sent(sent),
-            Err(e) => Sending::Failed(e),
+            Err(e) => Sending::EarlierLeft(e),
         }
     }
 

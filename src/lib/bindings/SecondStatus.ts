@@ -3,4 +3,4 @@
 /**
  * What became of the newest copy, sent to the second place.
  */
-export type SecondStatus = { "kind": "sent" } | { "kind": "already_there" } | { "kind": "no_copy" } | { "kind": "skipped", needed: number, free: number, } | { "kind": "unreachable", detail: string, } | { "kind": "failed", detail: string, } | { "kind": "kept_here", projects: Array<string>, };
+export type SecondStatus = { "kind": "sent" } | { "kind": "already_there" } | { "kind": "no_copy" } | { "kind": "skipped", needed: number, free: number, } | { "kind": "unreachable", detail: string, } | { "kind": "failed", detail: string, } | { "kind": "earlier_left", detail: string, } | { "kind": "kept_here", projects: Array<string>, };

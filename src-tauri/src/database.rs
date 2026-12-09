@@ -160,6 +160,9 @@ pub fn send_second(app: &tauri::AppHandle) -> Option<Second> {
         Second::Sending(Sending::Failed(reason)) => {
             tracing::warn!(%reason, "no copy sent to the second place");
         }
+        Second::Sending(Sending::EarlierLeft(reason)) => {
+            tracing::warn!(%reason, "an earlier copy is left in the second place");
+        }
         Second::KeptHere(projects) => tracing::info!(
             projects = projects.len(),
             "no copy sent to the second place: a project is kept on this computer"
