@@ -7,6 +7,10 @@
 //! other answers are written from the servers' documentation (Ollama's docs.ollama.com/api/chat;
 //! OpenAI's Chat Completions and models list; vLLM's and llama.cpp's additions to the list), not
 //! captured. Replace them with recorded answers once a real server has been tried.
+//!
+//! Ollama's answers are streamed. The `ollama_stream_*.ndjson` streams are written in the shape
+//! Ollama's documentation gives for `"stream": true`, one token or so a line, their content taken
+//! from the unstreamed answers beside them. None was captured from a real server yet.
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -23,6 +27,7 @@ use kalamu_providers::own::{
     discover, host_of, on_this_computer, providers, try_model,
 };
 use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use wiremock::matchers::{body_partial_json, header, method, path};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
@@ -133,6 +138,20 @@ fn ok(body: Value) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_json(body)
 }
 
+fn stream_fixture(name: &str) -> String {
+    let path = format!("{}/tests/fixtures/own/{name}", env!("CARGO_MANIFEST_DIR"));
+    std::fs::read_to_string(path).unwrap_or_default()
+}
+
+/// Ollama's streamed answer, as it sends one: JSON lines.
+fn lines(stream: String) -> ResponseTemplate {
+    ResponseTemplate::new(200).set_body_raw(stream, "application/x-ndjson")
+}
+
+fn streamed(name: &str) -> ResponseTemplate {
+    lines(stream_fixture(name))
+}
+
 // Ollama ------------------------------------------------------------------------------------
 
 #[tokio::test]
@@ -142,13 +161,13 @@ async fn ollama_reads_a_page_asking_for_no_cut_and_no_thinking() {
         .and(path("/api/chat"))
         .and(body_partial_json(json!({
             "model": MODEL,
-            "stream": false,
+            "stream": true,
             "think": false,
             "truncate": false,
             "shift": false,
             "options": { "num_ctx": 16384, "num_predict": 4096 },
         })))
-        .respond_with(ok(fixture("ollama_page.json")))
+        .respond_with(streamed("ollama_stream_page.ndjson"))
         .expect(1)
         .mount(&mock)
         .await;
@@ -188,7 +207,7 @@ async fn ollama_fills_an_analysis_through_its_schema() {
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(body_partial_json(json!({ "format": { "type": "object" } })))
-        .respond_with(ok(fixture("ollama_analysis.json")))
+        .respond_with(streamed("ollama_stream_analysis.ndjson"))
         .expect(1)
         .mount(&mock)
         .await;
@@ -217,7 +236,7 @@ async fn ollama_marks_an_answer_cut_at_its_length() {
     let mock = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
-        .respond_with(ok(fixture("ollama_length.json")))
+        .respond_with(streamed("ollama_stream_length.ndjson"))
         .mount(&mock)
         .await;
     let input = page();
@@ -261,7 +280,8 @@ async fn ollama_refusing_a_text_too_long_is_said_plainly_and_not_retried() {
 #[tokio::test]
 async fn ollama_reasoning_written_without_an_opening_tag_is_kept_out_of_the_answer() {
     // qwen3:4b under `think: false`, as recorded: the reasoning in the content with no
-    // `<think>`, ended by a lone `</think>`, then the answer.
+    // `<think>`, ended by a lone `</think>`, then the answer. Recorded unstreamed, it is sent
+    // whole, as a proxy that holds the stream back would: read as one line.
     let recorded = fixture("ollama_unopened_thinking.json");
     let content = recorded["message"]["content"].as_str().unwrap_or_default();
     assert!(!content.contains("<think>") && content.contains("</think>"));
@@ -349,7 +369,7 @@ async fn a_saved_key_is_sent_to_a_server_behind_a_proxy() {
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(header("authorization", "Bearer proxy-key"))
-        .respond_with(ok(fixture("ollama_page.json")))
+        .respond_with(streamed("ollama_stream_page.ndjson"))
         .expect(1)
         .mount(&mock)
         .await;
@@ -369,6 +389,197 @@ async fn a_saved_key_is_sent_to_a_server_behind_a_proxy() {
         )
         .await
         .unwrap_or_else(|e| panic!("{e}"));
+}
+
+#[tokio::test]
+async fn an_error_in_the_middle_of_an_answer_is_the_failure_it_names() {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_error.ndjson"))
+        .up_to_n_times(1)
+        .mount(&mock)
+        .await;
+    let ollama = server(&mock.uri(), Dialect::Ollama);
+    let input = page();
+    // The model's runner stopped: passing, tried again, in the server's words.
+    let err = ollama
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .err();
+    let Some(ProviderError::Transient(message)) = &err else {
+        panic!("{err:?}");
+    };
+    assert!(
+        message.starts_with("Office Mac stopped in the middle of its answer: model runner"),
+        "{message}"
+    );
+
+    // A lack of memory, or a text longer than the model reads, said mid-answer as Ollama
+    // says them before one: in plain words, not tried again.
+    for (words, said) in [
+        (
+            "llama runner process has terminated: cudaMalloc failed: out of memory",
+            "has not the memory to run gemma3:12b",
+        ),
+        (
+            "the prompt is longer than the context length currently available to the model",
+            "longer than gemma3:12b reads on Office Mac",
+        ),
+    ] {
+        let mock = MockServer::start().await;
+        let head = stream_fixture("ollama_stream_page.ndjson")
+            .lines()
+            .take(3)
+            .map(|l| format!("{l}\n"))
+            .collect::<String>();
+        Mock::given(method("POST"))
+            .and(path("/api/chat"))
+            .respond_with(lines(format!("{head}{}\n", json!({ "error": words }))))
+            .mount(&mock)
+            .await;
+        let err = server(&mock.uri(), Dialect::Ollama)
+            .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+            .await
+            .err();
+        assert!(
+            matches!(&err, Some(ProviderError::InvalidRequest(m)) if m.contains(said)),
+            "{err:?}"
+        );
+        assert!(err.is_some_and(|e| !e.is_retryable()));
+    }
+}
+
+/// A stand-in Ollama that sends the head of an answer and then nothing: it says when the head
+/// is sent, and whether Kalamu then closed the connection.
+async fn half_answer(
+    head: String,
+) -> (
+    String,
+    tokio::sync::oneshot::Receiver<()>,
+    tokio::sync::oneshot::Receiver<bool>,
+) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let address = format!(
+        "http://{}",
+        listener.local_addr().unwrap_or_else(|e| panic!("{e}"))
+    );
+    let (sent, sent_rx) = tokio::sync::oneshot::channel();
+    let (closed, closed_rx) = tokio::sync::oneshot::channel();
+    tokio::spawn(async move {
+        let Ok((mut socket, _)) = listener.accept().await else {
+            return;
+        };
+        // The request, headers and body, read whole.
+        let mut request = Vec::new();
+        let mut buf = [0u8; 8192];
+        loop {
+            let Ok(n) = socket.read(&mut buf).await else {
+                return;
+            };
+            request.extend_from_slice(&buf[..n]);
+            let text = String::from_utf8_lossy(&request).to_lowercase();
+            if let Some(end) = text.find("\r\n\r\n") {
+                let length = text
+                    .lines()
+                    .find_map(|l| l.strip_prefix("content-length:"))
+                    .and_then(|v| v.trim().parse::<usize>().ok())
+                    .unwrap_or(0);
+                if request.len() >= end + 4 + length {
+                    break;
+                }
+            }
+            if n == 0 {
+                return;
+            }
+        }
+        let chunk = format!("{:x}\r\n{head}\r\n", head.len());
+        let response = format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\ntransfer-encoding: chunked\r\n\r\n{chunk}"
+        );
+        if socket.write_all(response.as_bytes()).await.is_err() {
+            return;
+        }
+        let _ = sent.send(());
+        // Nothing more is sent: the connection ends only when Kalamu closes it.
+        let ended = tokio::time::timeout(Duration::from_secs(10), socket.read(&mut buf)).await;
+        let _ = closed.send(matches!(ended, Ok(Ok(0)) | Ok(Err(_))));
+    });
+    (address, sent_rx, closed_rx)
+}
+
+#[tokio::test]
+async fn a_stop_between_two_lines_closes_the_connection_and_leaves_the_page_to_resume() {
+    let head = stream_fixture("ollama_stream_page.ndjson")
+        .lines()
+        .take(8)
+        .map(|l| format!("{l}\n"))
+        .collect::<String>();
+    let (address, sent, closed) = half_answer(head).await;
+    let ollama = server(&address, Dialect::Ollama);
+    let input = page();
+    let stop = StopSignal::default();
+    let key = no_key();
+    let asked = ollama.process(&key, request(Task::TextExtraction, &input, &stop));
+    let pause = async {
+        let _ = sent.await;
+        stop.stop();
+    };
+    let started = Instant::now();
+    let (answer, ()) = tokio::join!(asked, pause);
+    // Stopped, as any interrupted piece: done again when the job resumes, nothing kept.
+    assert_eq!(answer.err(), Some(ProviderError::Interrupted));
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert_eq!(closed.await.ok(), Some(true), "the connection was closed");
+}
+
+#[tokio::test]
+async fn a_server_on_this_computer_is_never_asked_through_a_proxy() {
+    // A proxy, as the system's settings may name one, and the server.
+    let proxy = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_page.ndjson"))
+        .mount(&proxy)
+        .await;
+    let ollama = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_page.ndjson"))
+        .mount(&ollama)
+        .await;
+    let through_proxy = reqwest::Client::builder()
+        .proxy(reqwest::Proxy::all(proxy.uri()).unwrap_or_else(|e| panic!("{e}")))
+        .build()
+        .unwrap_or_else(|e| panic!("{e}"));
+    let input = page();
+
+    // On this computer: straight to the server, the proxy never asked.
+    let local = OwnServer::new(
+        through_proxy.clone(),
+        config(&ollama.uri(), Dialect::Ollama),
+    );
+    assert_eq!(local.reach(), Reach::ThisComputer);
+    local
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(bodies(&ollama).await.len(), 1);
+    assert!(bodies(&proxy).await.is_empty(), "the proxy was asked");
+
+    // On the network: through the proxy, as the system's settings say.
+    let network = OwnServer::new(
+        through_proxy,
+        config("http://192.0.2.10:11434", Dialect::Ollama),
+    );
+    assert_eq!(network.reach(), Reach::Network);
+    network
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(bodies(&proxy).await.len(), 1);
 }
 
 // OpenAI-style ------------------------------------------------------------------------------
@@ -583,7 +794,7 @@ async fn requests_wait_for_the_server_s_turn() {
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(Noted {
-            answer: ok(fixture("ollama_page.json")).set_delay(delay),
+            answer: streamed("ollama_stream_page.ndjson").set_delay(delay),
             received: received.clone(),
         })
         .mount(&mock)
@@ -1030,13 +1241,20 @@ fn sends_form(request: &Request) -> bool {
     String::from_utf8_lossy(&request.body).contains("\"format\"")
 }
 
+/// A streamed answer of one line of content: the trial goes through the same reading as work.
 fn says(content: &str) -> ResponseTemplate {
-    ok(json!({
+    let line = json!({
         "model": MODEL,
         "message": { "role": "assistant", "content": content },
+        "done": false,
+    });
+    let last = json!({
+        "model": MODEL,
+        "message": { "role": "assistant", "content": "" },
         "done": true, "done_reason": "stop",
         "prompt_eval_count": 40, "eval_count": 5,
-    }))
+    });
+    lines(format!("{line}\n{last}\n"))
 }
 
 async fn trial_server(picture: &str, form: &str) -> MockServer {

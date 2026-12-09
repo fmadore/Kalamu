@@ -93,7 +93,8 @@ job's cost then reads as not priced); per server, *Requests at the same time* (1
 
 - **Ollama is spoken at its own address**, `/api/chat`, never `/v1`. Every request carries
   `options.num_ctx` (the model's *Reads up to*), `truncate: false`, `shift: false`,
-  `stream: false`, `options.num_predict` (the *Longest answer*) and `think: false`. An overflow
+  `stream: false` (streamed since 9 December, below), `options.num_predict` (the *Longest
+  answer*) and `think: false`. An overflow
   is then an error 400, said as: the page or text is longer than this model reads on this
   server, with where to raise it. `done_reason: "length"` keeps the text marked as cut off, as
   for every provider.
@@ -308,3 +309,68 @@ What else the run showed, and what was done:
   stops an answer that repeats itself before the longest answer; a model on this computer with
   no prices shows *not priced* rather than nothing to pay; *Reads up to* and *Longest answer*
   are not in the cache key, so a page read again after they change comes from the cache.
+
+## After the first run, 9 December 2026
+
+What the first run by hand left for issues, decided and built the same day. Nothing below has
+met a real server yet: the streamed answers are written from Ollama's documentation
+(docs.ollama.com/api/chat, `"stream": true`) and from the answers recorded unstreamed, and are
+to be captured on the next run by hand ([development.md](../development.md#a-server-of-ones-own-by-hand)).
+
+### Ollama's answers streamed ([#369](https://github.com/fmadore/Kalamu/issues/369))
+
+Asked with `stream: false` through the shared client, a request ended at the client's 15
+minutes, though a laptop without a graphics card can take longer over a page that is still
+being read; and a stop was looked at only while a request waited for its turn, so a job paused
+or cancelled left Ollama computing to the end on the researcher's own machine. Decided:
+
+- **`/api/chat` with `stream: true`**, its JSON lines read as they come (`own/stream.rs`):
+  `message.content` gathered, `message.thinking` never read, `done_reason` and the token counts
+  from the last line (`done: true`), its durations written to the log for
+  [#375](https://github.com/fmadore/Kalamu/issues/375). Thinking written into the content (a
+  leading `<think>` block, or reasoning ended by a lone `</think>`) is removed from the gathered
+  text, as before. A server that answers whole (a proxy that holds the stream back) is read as
+  one line.
+- **Silence, not total time, ends a request**: the streamed cloud providers' values, reused
+  (`STREAMED_IDLE`, ten minutes without a byte, the answer's headers included, so a model being
+  loaded has ten minutes before its first word; `STREAMED_LIMIT`, four hours in all). The time
+  a large model takes to load on a slow computer is still to be measured on the Mac
+  ([#367](https://github.com/fmadore/Kalamu/issues/367)).
+- **A stop stops the server.** The stop signal is looked at between lines, and every fifth of a
+  second while no line comes, as it already was while a request waited for its turn. On a stop
+  the response is dropped, which closes the connection, which is how Ollama is told to stop
+  computing; the piece returns *interrupted* and is read again from its start when the job
+  resumes, as any interrupted piece. Part of an answer is never kept.
+- **An `{"error": …}` line** in the middle of an answer is the failure it names, read in the
+  same words as an error Ollama answers with at once: a text longer than the model reads or a
+  lack of memory in plain words, never retried; anything else (the model's runner stopped)
+  passing, and retried. A stream that ends without its last line is passing too.
+- **The trial** goes through the same body and the same reading, as all its requests always did.
+- **A server on this computer is never asked through a proxy.** The system's proxy settings can
+  send even `localhost` through a university's proxy, which cannot reach it. Kalamu decides by
+  the address alone (`Reach::ThisComputer`): such a server's requests, its discovery and its
+  trial go through one client without a proxy, shared by every such server; a server on the
+  network keeps the shared client and the system's settings, as the network may require.
+- **One reading of streams.** Server-sent events (the cloud providers) and Ollama's lines are
+  both cut into whole records by one `Frames` (`crates/providers/src/frames.rs`), which the
+  three cloud readers now use too. `receive_streamed` is not reused for Ollama: it waits for a
+  whole message and knows no stop signal, where Ollama's reading needs both to stop and to end
+  early.
+- **The OpenAI-style way stays unstreamed.** Chat Completions' stream differs from server to
+  server: the token counts come only when `stream_options.include_usage` is asked, which some
+  servers ignore, and the check of a reading in part needs `usage.prompt_tokens`. Its requests
+  keep `stream: false`, the client's 15 minutes and a stop seen only before sending; streaming
+  them is a later question, to be decided once a university's server is tried.
+- **Where it lives**: `own/stream.rs` (the reading), `own/failure.rs` (a server's failures,
+  moved out of `own.rs`, which was near 500 lines), `frames.rs`.
+
+Tested on Linux against streams written as fixtures (`fixtures/own/ollama_stream_*.ndjson`: a
+whole answer, an answer cut at its length, an analysis, an error line), on a paused clock for a
+stream that goes silent (ended at ten minutes, not at nine) and for a stop between two lines;
+against a stand-in server that sends part of an answer and waits, to show that a stop closes the
+connection; against a stand-in proxy, to show that a server on this computer is reached directly
+and one on the network through the proxy; and in the engine, through the real provider, a page
+paused in the middle of its answer and read again on resume, nothing lost and nothing repeated.
+To try by hand: a job paused while Ollama writes (its log shows the request ended, `ollama ps`
+the model idle), a page that takes more than 15 minutes, and a computer whose system names a
+proxy.

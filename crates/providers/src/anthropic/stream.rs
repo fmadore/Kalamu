@@ -19,12 +19,13 @@ use std::time::Duration;
 use kalamu_core::ProviderError;
 use serde_json::{Value, json};
 
+use crate::frames::{EVENT, Frames};
 use crate::http::{SseCollector, account_spent};
 
 /// The events read so far, and what is left of a part-received one.
 #[derive(Default)]
 pub(super) struct Events {
-    pending: Vec<u8>,
+    pending: Frames,
     message: Option<Value>,
     stopped: bool,
 }
@@ -32,19 +33,16 @@ pub(super) struct Events {
 impl Events {
     /// Reads the bytes received, event by event; an incomplete event waits for the next bytes.
     pub(super) fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
-        // Lines may end in CR LF; JSON escapes any carriage return in its strings.
-        self.pending.extend(bytes.iter().filter(|b| **b != b'\r'));
-        while let Some(end) = self.pending.windows(2).position(|w| w == b"\n\n") {
-            let event: Vec<u8> = self.pending.drain(..end + 2).collect();
-            self.event(&String::from_utf8_lossy(&event))?;
+        self.pending.push(bytes);
+        while let Some(event) = self.pending.next(EVENT) {
+            self.event(&event)?;
         }
         Ok(())
     }
 
     /// The message once the stream has ended: an error when it ended before `message_stop`.
     pub(super) fn finish(mut self) -> Result<Value, ProviderError> {
-        if !self.pending.iter().all(u8::is_ascii_whitespace) {
-            let rest = String::from_utf8_lossy(&std::mem::take(&mut self.pending)).into_owned();
+        if let Some(rest) = self.pending.rest() {
             self.event(&rest)?;
         }
         match self.message {

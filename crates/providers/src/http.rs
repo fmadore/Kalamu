@@ -27,6 +27,18 @@ pub(crate) const STREAMED_LIMIT: Duration = Duration::from_secs(4 * 60 * 60);
 /// connection and never answers, and a batch's upload keeps its own allowance
 /// ([`upload_timeout`]).
 pub fn client() -> Client {
+    builder().build().unwrap_or_default()
+}
+
+/// A client that never goes through a proxy, for a server on this computer: the system's proxy
+/// settings may send even `localhost` through a university's proxy, which cannot reach it. A
+/// server elsewhere keeps [`client`], which follows them. Otherwise the same as [`client`].
+pub(crate) fn client_without_proxy() -> Client {
+    builder().no_proxy().build().unwrap_or_default()
+}
+
+/// What [`client`] and [`client_without_proxy`] share.
+fn builder() -> reqwest::ClientBuilder {
     Client::builder()
         .connect_timeout(Duration::from_secs(15))
         // Long handwritten pages and recordings can take minutes on the slower models, and
@@ -36,8 +48,6 @@ pub fn client() -> Client {
         .tcp_keepalive_interval(KEEPALIVE_INTERVAL)
         .tcp_keepalive_retries(KEEPALIVE_PROBES)
         .user_agent(concat!("Kalamu/", env!("CARGO_PKG_VERSION")))
-        .build()
-        .unwrap_or_default()
 }
 
 /// How long a connection may carry nothing before the system asks whether the other end is
@@ -269,7 +279,12 @@ pub(crate) struct Exchange {
 /// Sends a request and returns what came back, failed or not; a failure to reach the address
 /// is left to the caller to word.
 pub(crate) async fn exchange(request: RequestBuilder) -> Result<Exchange, reqwest::Error> {
-    let response = request.send().await?;
+    exchanged(request.send().await?).await
+}
+
+/// What came back, read whole from a response already received: for a streamed request whose
+/// answer turned out to be a failure.
+pub(crate) async fn exchanged(response: Response) -> Result<Exchange, reqwest::Error> {
     let status = response.status();
     let heard = Heard::from(&response);
     let body = response.text().await?;

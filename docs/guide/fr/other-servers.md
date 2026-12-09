@@ -221,6 +221,20 @@ s’applique pas à eux. Ils ne sont proposés ni pour transcrire des enregistre
 dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur) ni pour la
 [recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte).
 
+### Pendant la lecture d’une page
+
+Sans carte graphique, Ollama peut passer de longues minutes sur une page. Kalamu attend tant
+qu’Ollama continue d’écrire sa réponse, et n’abandonne une page qu’après dix minutes sans un mot
+de sa part ; la page est alors relancée. **Mettre en pause** ou **Annuler** sur le traitement
+arrête aussitôt le travail d’Ollama, au lieu de laisser votre ordinateur occupé à une page que
+personne ne lira ; quand vous cliquez sur **Reprendre**, cette page est relue depuis son début.
+Un serveur de type OpenAI est attendu jusqu’à 15 minutes par page, et une pause prend effet une
+fois rendue la page qu’il est en train de lire.
+
+Kalamu joint Ollama sur cet ordinateur directement, même quand les réglages réseau de votre
+ordinateur indiquent un proxy, comme ceux de certaines universités ; un serveur du réseau est
+joint par ce proxy.
+
 ## Ce qui est envoyé, et où {#ce-qui-est-envoye-et-ou}
 
 - **Sur cet ordinateur** (`localhost`), rien n’en sort, et Kalamu ne demande rien.

@@ -29,10 +29,12 @@ image.workspace = true
 kalamu-media = { workspace = true, features = ["test-support"] }
 kalamu-offline.workspace = true
 kalamu-projects.workspace = true
+# A job on Ollama through the real provider, against a stand-in server that streams its answers.
+kalamu-providers.workspace = true
 kalamu-store.workspace = true
 tempfile.workspace = true
-# Paused time, so the tests of waits and limits do not sleep.
-tokio = { workspace = true, features = ["test-util"] }
+# Paused time, so the tests of waits and limits do not sleep; the stand-in server's socket.
+tokio = { workspace = true, features = ["test-util", "net", "io-util"] }
 
 [lints]
 workspace = true

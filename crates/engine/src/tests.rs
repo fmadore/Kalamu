@@ -55,6 +55,7 @@ mod rest;
 mod snapshot;
 mod sources;
 mod spending;
+mod streamed;
 mod subtitles;
 mod turns;
 mod unread;

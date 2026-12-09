@@ -1,0 +1,6 @@
+{"model":"gemma3:12b","created_at":"2026-11-26T10:20:01.097000Z","message":{"role":"assistant","content":"Bamako"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:20:01.194000Z","message":{"role":"assistant","content":","},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:20:01.291000Z","message":{"role":"assistant","content":" le"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:20:01.388000Z","message":{"role":"assistant","content":" 3"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:20:01.485000Z","message":{"role":"assistant","content":" mai"},"done":false}
+{"error":"model runner has unexpectedly stopped, this may be due to resource limitations or an internal error, check ollama server logs for details"}

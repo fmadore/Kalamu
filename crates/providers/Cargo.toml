@@ -21,6 +21,9 @@ tracing.workspace = true
 [dev-dependencies]
 # The tests send each model what the bundled catalogue says of it, as the engine does.
 kalamu-catalog.workspace = true
+# Paused time, so a stream's silence of ten minutes takes none; a stand-in server that sends
+# part of an answer and waits, to show a stop closes the connection.
+tokio = { workspace = true, features = ["test-util", "net", "io-util"] }
 wiremock.workspace = true
 
 [lints]

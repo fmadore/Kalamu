@@ -1,0 +1,30 @@
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.097000Z","message":{"role":"assistant","content":"{"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.194000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.291000Z","message":{"role":"assistant","content":"summary"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.388000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.485000Z","message":{"role":"assistant","content":":"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.582000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.679000Z","message":{"role":"assistant","content":"Réunion"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.776000Z","message":{"role":"assistant","content":" de"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.873000Z","message":{"role":"assistant","content":" 200"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:09.970000Z","message":{"role":"assistant","content":" fidèles"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.067000Z","message":{"role":"assistant","content":" à"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.164000Z","message":{"role":"assistant","content":" Bamako"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.261000Z","message":{"role":"assistant","content":"."},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.358000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.455000Z","message":{"role":"assistant","content":","},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.552000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.649000Z","message":{"role":"assistant","content":"keywords"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.746000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.843000Z","message":{"role":"assistant","content":":"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:10.940000Z","message":{"role":"assistant","content":"["},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.037000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.134000Z","message":{"role":"assistant","content":"Bamako"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.231000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.328000Z","message":{"role":"assistant","content":","},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.425000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.522000Z","message":{"role":"assistant","content":"mosquée"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.619000Z","message":{"role":"assistant","content":"\""},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.716000Z","message":{"role":"assistant","content":"]"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.813000Z","message":{"role":"assistant","content":"}"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:11.910000Z","message":{"role":"assistant","content":""},"done":true,"done_reason":"stop","total_duration":2191566416,"load_duration":2154458,"prompt_eval_count":140,"prompt_eval_duration":201000000,"eval_count":30,"eval_duration":1900000000}

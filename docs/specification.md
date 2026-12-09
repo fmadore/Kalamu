@@ -1629,6 +1629,16 @@ job, workflows and every dialog, under its name, usable at once without a restar
   Thinking is kept out of the answer, and a model reads one page a call. A failure names the
   server by the researcher's name for it, and a server that does not answer is not blamed on
   the internet connection.
+- **Ollama's answers are streamed**, read line by line as the model writes them: a page fails
+  for silence, ten minutes without a word, never for taking long, up to four hours in all, as
+  with the streamed cloud providers. Pausing or cancelling a job closes the connection, which
+  stops Ollama's work on the machine at once; the page is read again from its start when the
+  job resumes. An error Ollama writes in the middle of an answer is read as the failure it
+  names. An OpenAI-style server's answers are not streamed: they end at 15 minutes, and a stop
+  takes effect once the page in hand is answered.
+- **A server on this computer is reached directly**, never through the proxy the system's
+  network settings may name; a server on the network goes through it, as the cloud providers
+  do.
 - **Each model's limits are filled by Kalamu and changed by the researcher**: how much it reads,
   from the model's trained context capped at 32,768 tokens (8,192 where the server does not
   say); its longest answer, 8,192 tokens or a quarter of what it reads if that is less; and a

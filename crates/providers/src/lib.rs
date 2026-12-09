@@ -12,6 +12,7 @@ mod anthropic;
 mod batch;
 mod chat_completions;
 mod embed;
+mod frames;
 mod gemini;
 mod http;
 mod mistral;

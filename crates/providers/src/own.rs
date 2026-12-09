@@ -8,14 +8,21 @@
 //! `shift: false`, so a text too long is refused rather than cut; an OpenAI-style server's
 //! count of the tokens it read is checked against the text sent. Thinking is kept out of the
 //! answer. Failures name the server by the researcher's name for it, and one that does not
-//! answer is not blamed on the internet connection.
+//! answer is not blamed on the internet connection ([`failure`]).
+//!
+//! Ollama's answers are streamed ([`stream`]): silence rather than a total time ends a request,
+//! a stop closes the connection and so stops the server's work, and an answer that repeats
+//! itself is stopped. Chat Completions' answers are not streamed yet. A server on this computer
+//! is never asked through a proxy.
 //!
 //! See `docs/decisions/2026-11-26-a-server-of-the-researchers-own.md`.
 
 mod address;
 mod chat;
 mod discover;
+mod failure;
 mod ollama;
+mod stream;
 mod trial;
 
 use std::sync::Arc;
@@ -26,13 +33,13 @@ use kalamu_core::{
     ApiKey, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, Reach,
     RequestSetting, ServerRecord, StopSignal, Task, Tuning,
 };
-use reqwest::{Client, RequestBuilder, StatusCode};
+use reqwest::{Client, RequestBuilder};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::{Semaphore, SemaphorePermit};
 
 use crate::analysis;
-use crate::http::{Exchange, error_message, exchange};
+use crate::http::exchange;
 use address::host_is;
 
 pub use address::{AddressError, checked_address, host_of, on_this_computer};
@@ -122,7 +129,10 @@ pub struct OwnServer {
 const STOP_CHECK: Duration = Duration::from_millis(200);
 
 impl OwnServer {
+    /// A server asked through `client`, or, for one on this computer, through a client that
+    /// never goes through a proxy.
     pub fn new(client: Client, config: ServerConfig) -> Self {
+        let client = address::client_for(&client, &config.address);
         let permits = Semaphore::new(config.at_once.max(1));
         Self {
             client,
@@ -215,59 +225,6 @@ impl OwnServer {
         })
     }
 
-    fn unreachable(&self, err: &reqwest::Error) -> ProviderError {
-        let (name, host) = (&self.config.name, self.host());
-        if let Some(proxy) = crate::http::proxy_refusal(err, name) {
-            return proxy;
-        }
-        // No connection made: tried again without counting, and several in a row pause the
-        // job until the server answers again.
-        if err.is_connect() {
-            return ProviderError::Unreachable(format!(
-                "{name} did not answer at {host}: check that the server is running and that \
-                 this computer can reach it"
-            ));
-        }
-        ProviderError::Transient(if err.is_timeout() {
-            format!("{name} did not answer at {host} in time")
-        } else {
-            format!("{name} at {host}: {err}")
-        })
-    }
-
-    /// A failed answer as the engine handles it: a text longer than the model reads, a model
-    /// gone from the server and a lack of memory said in plain words and never retried; the
-    /// rest as every provider's.
-    fn refused(&self, answer: &Exchange, model: Option<&str>) -> ProviderError {
-        let name = &self.config.name;
-        let message = error_message(&answer.body, answer.status, name);
-        let lower = message.to_lowercase();
-        let model = model.unwrap_or("this model");
-        if matches!(
-            answer.status,
-            StatusCode::BAD_REQUEST | StatusCode::PAYLOAD_TOO_LARGE
-        ) && overflows(&lower)
-        {
-            return ProviderError::InvalidRequest(format!(
-                "The page or text is longer than {model} reads on {name}. If the machine has \
-                 the memory for it, raise Reads up to for this model in Settings › Other \
-                 servers. ({message})"
-            ));
-        }
-        if answer.status == StatusCode::NOT_FOUND && lower.contains("model") {
-            return ProviderError::InvalidRequest(format!(
-                "{model} is no longer on {name}: it may have been removed or renamed there. \
-                 ({message})"
-            ));
-        }
-        if lower.contains("more system memory") || lower.contains("out of memory") {
-            return ProviderError::InvalidRequest(format!(
-                "{name} has not the memory to run {model}: {message}"
-            ));
-        }
-        crate::http::failed(answer.status, &answer.heard, &answer.body, name, false)
-    }
-
     async fn ask(
         &self,
         key: &ApiKey,
@@ -291,11 +248,7 @@ impl OwnServer {
             Dialect::Ollama => {
                 let body = ollama::body(request, fields, &limits, name)?;
                 let _turn = self.turn(request.stop).await?;
-                let url = format!("{}/api/chat", self.base());
-                let response = self
-                    .send(self.client.post(url).json(&body), key, Some(request.model))
-                    .await?;
-                ollama::parse(&response, name)?
+                self.chat_streamed(&body, key, request).await?
             }
             Dialect::OpenAi => {
                 let openrouter = host_is(&self.config.address, "openrouter.ai");
@@ -317,16 +270,6 @@ impl OwnServer {
             None => Ok(output),
         }
     }
-}
-
-/// Whether an error's words say the request was longer than the model's context, as Ollama
-/// ("the prompt is longer than the context length"), llama.cpp ("exceeds the available context
-/// size") and vLLM ("This model's maximum context length is …") word it.
-fn overflows(lower: &str) -> bool {
-    lower.contains("context")
-        && (lower.contains("longer than")
-            || lower.contains("exceed")
-            || lower.contains("maximum context length"))
 }
 
 /// The answer without the thinking some models write before it even when told not to think:
@@ -471,9 +414,9 @@ mod tests {
             "the request exceeds the available context size, try increasing it",
             "This model's maximum context length is 8192 tokens. However, you requested 9000",
         ] {
-            assert!(overflows(&words.to_lowercase()), "{words}");
+            assert!(failure::overflows(&words.to_lowercase()), "{words}");
         }
-        assert!(!overflows("model 'x' not found"));
+        assert!(!failure::overflows("model 'x' not found"));
     }
 
     #[test]

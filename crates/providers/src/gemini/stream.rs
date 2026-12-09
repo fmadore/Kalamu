@@ -8,12 +8,13 @@ use kalamu_core::ProviderError;
 use reqwest::StatusCode;
 use serde_json::{Value, json};
 
+use crate::frames::{EVENT, Frames};
 use crate::http::{SseCollector, status_error};
 
 /// Collects Gemini SSE chunks into one merged `GenerateContentResponse`.
 #[derive(Default)]
 pub(super) struct Events {
-    pending: Vec<u8>,
+    pending: Frames,
     parts: Vec<Value>,
     finish_reason: Option<Value>,
     prompt_feedback: Option<Value>,
@@ -24,17 +25,15 @@ pub(super) struct Events {
 
 impl Events {
     pub(super) fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError> {
-        self.pending.extend(bytes.iter().filter(|b| **b != b'\r'));
-        while let Some(end) = self.pending.windows(2).position(|w| w == b"\n\n") {
-            let event: Vec<u8> = self.pending.drain(..end + 2).collect();
-            self.event(&String::from_utf8_lossy(&event))?;
+        self.pending.push(bytes);
+        while let Some(event) = self.pending.next(EVENT) {
+            self.event(&event)?;
         }
         Ok(())
     }
 
     pub(super) fn finish(mut self) -> Result<Value, ProviderError> {
-        if !self.pending.iter().all(u8::is_ascii_whitespace) {
-            let rest = String::from_utf8_lossy(&std::mem::take(&mut self.pending)).into_owned();
+        if let Some(rest) = self.pending.rest() {
             self.event(&rest)?;
         }
         let blocked = self

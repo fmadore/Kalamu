@@ -126,6 +126,17 @@ order given there.
 
 ## Done
 
+- **Ollama's answers streamed**
+  ([#369](https://github.com/fmadore/Kalamu/issues/369),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#after-the-first-run-9-december-2026)),
+  written on 9 December: `/api/chat` asked with `stream: true` and read line by line, so
+  silence of ten minutes rather than a request of 15 ends a page, as for the streamed cloud
+  providers; a pause or a cancel closes the connection, which stops Ollama's work on the
+  researcher's machine, and the page is read again on resume; an error written in the middle of
+  an answer read as the failure it names; a server on this computer never asked through a
+  proxy. The OpenAI-style way is left unstreamed. Tested on Linux against streams written from
+  Ollama's documentation and the answers recorded unstreamed, against stand-in servers and in
+  the engine; not yet against a real Ollama, nor on Windows or a Mac.
 - **Copy text in the review**
   ([decision](decisions/2026-12-09-copy-text-is-the-text-file.md)), written on 9 December: a
   button beside the search in the text review's header copies the piece shown as plain text,
@@ -898,7 +909,8 @@ workflows) keeps its own order after them.
      ([#368](https://github.com/fmadore/Kalamu/issues/368)); answers streamed, so a stop
      stops the server's work and silence rather than 15 minutes ends a request, and no
      proxy for a server on this computer
-     ([#369](https://github.com/fmadore/Kalamu/issues/369)); a context and pictures that
+     ([#369](https://github.com/fmadore/Kalamu/issues/369), written on 9 December, see
+     *Done*); a context and pictures that
      fit the machine's memory: a small context for the trial, a safer *Reads up to*
      suggested, a largest side for the pictures sent
      ([#370](https://github.com/fmadore/Kalamu/issues/370));

@@ -11,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
 
+use super::address::client_for;
 use super::{AddressError, Dialect, checked_address, host_of};
 use crate::http::{Exchange, exchange, shortened};
 
@@ -105,8 +106,9 @@ pub async fn discover(
     key: Option<&ApiKey>,
 ) -> Result<Found, DiscoverError> {
     let address = checked_address(address)?;
+    let client = client_for(client, &address);
     let probe = Probe {
-        client,
+        client: &client,
         host: host_of(&address),
         key,
     };

@@ -168,9 +168,23 @@ without:
   long fails with an error 400 instead of being answered. Outside Kalamu, the same check:
   `curl http://localhost:11434/api/chat -d '{"model":"gemma3:270m","stream":false,"truncate":false,"shift":false,"options":{"num_ctx":256},"messages":[{"role":"user","content":"<a text of a few thousand words>"}]}'`;
 - the exact words of Ollama's error for a text too long, shown in brackets in the page's failure
-  and in Ollama's log, so `overflows` in `crates/providers/src/own.rs` reads them and the
-  fixture `crates/providers/tests/fixtures/own/ollama_overflow.json` is replaced by the real
+  and in Ollama's log, so `overflows` in `crates/providers/src/own/failure.rs` reads them and
+  the fixture `crates/providers/tests/fixtures/own/ollama_overflow.json` is replaced by the real
   answer.
+
+Since 9 December Ollama's answers are streamed
+([decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#after-the-first-run-9-december-2026)),
+and the streams in `crates/providers/tests/fixtures/own/ollama_stream_*.ndjson` are written, not
+recorded. On the next run, also:
+
+- **a stop**: pause a job while Ollama writes a page. The job pauses within a second, Ollama's
+  log shows the request ended, and `ollama ps` shows the model no longer busy; resumed, the
+  page is read again whole;
+- **a slow page**: one that takes more than 15 minutes (a large model on the processor alone)
+  ends with its answer, not with "did not answer in time";
+- **a proxy**: on a computer whose system names a proxy, Ollama on this computer still answers;
+- **the streams themselves**, captured to replace the written fixtures, for instance
+  `curl http://localhost:11434/api/chat -d '{"model":"gemma3:4b","stream":true,"think":false,"messages":[{"role":"user","content":"Write two lines of a letter."}]}' > ollama_stream_page.ndjson`.
 
 ## Live checks
 
