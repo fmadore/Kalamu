@@ -35,11 +35,13 @@
 {/if}
 {#if estimate}
 	<p class="num" data-testid={testid}>
-		<!-- A price first: a server on this computer has one where the researcher set it. -->
+		<!-- A price first: a server on this computer has one where the researcher set it, and
+		     none is nothing to pay there (#412); a server on the network without one is not
+		     priced. -->
 		{#if estimate.cached}{texts.costStored}{:else if estimate.usd !== null}{texts.costAbout(
 				formatUsd(estimate.usd)
-			)}{:else if choice.server}{m.servers
-				.noPrice}{:else if estimate.offline}{texts.costOffline}{:else}{texts.costUnknown}{/if}
+			)}{:else if estimate.offline}{texts.costOffline}{:else if choice.server}{m.servers
+				.noPrice}{:else}{texts.costUnknown}{/if}
 	</p>
 {/if}
 

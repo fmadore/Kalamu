@@ -31,7 +31,7 @@ test('Settings › Spending shows each month, by provider and project, and expor
 	await main.getByText('By provider · By project').first().click();
 	const providers = main.getByRole('list', { name: 'By provider' }).first();
 	await expect(providers).toContainText('Mistral');
-	await expect(providers).toContainText('Not priced: 38 calls');
+	await expect(providers).toContainText('On this computer, nothing to pay: 38 calls');
 	await expect(main.getByRole('list', { name: 'By project' }).first()).toContainText(
 		'Lettres de la mission'
 	);

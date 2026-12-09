@@ -15,6 +15,7 @@ const row = (provider: string, model: string, tooLong: TextTooLong[] = []): Esti
 	pages: 19,
 	estimate: { usd: 0, economy_usd: null },
 	merge: false,
+	nothing_to_pay: false,
 	...(tooLong.length ? { too_long: tooLong } : {})
 });
 

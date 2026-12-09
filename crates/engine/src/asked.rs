@@ -134,8 +134,10 @@ impl Engine {
         Ok(api_key)
     }
 
-    /// What asking would cost: `usd` at the model's prices, nothing to pay for an engine inside
-    /// Kalamu, nothing when the answer under `key` is stored already.
+    /// What asking would cost: `usd` at the model's prices; nothing to pay (`usd` none, and
+    /// `offline`) on this computer, for an engine inside Kalamu or a server of the researcher's
+    /// own given no price (#412), a price typed for such a server kept; nothing when the answer
+    /// under `key` is stored already.
     pub(crate) fn estimated(
         &self,
         provider: &ProviderId,
@@ -144,8 +146,6 @@ impl Engine {
     ) -> Result<PassageEstimate, EngineError> {
         let found = self.provider(provider)?;
         let offline = found.reach() == Reach::ThisComputer;
-        // Kalamu's own engines cost nothing; a server's price is the researcher's.
-        let free = offline && found.server().is_none();
         if self.store.cached_result(key)?.is_some() {
             return Ok(PassageEstimate {
                 usd: None,
@@ -153,8 +153,10 @@ impl Engine {
                 cached: true,
             });
         }
+        let usd = usd(&self.current_catalog());
+        let free = offline && usd.is_none_or(|u| u == 0.0);
         Ok(PassageEstimate {
-            usd: usd(&self.current_catalog()).filter(|_| !free),
+            usd: usd.filter(|_| !free),
             offline,
             cached: false,
         })

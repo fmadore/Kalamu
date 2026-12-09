@@ -62,7 +62,17 @@ impl Engine {
         gathered: &mut HashMap<SetupId, Gathered>,
         stop: &StopSignal,
     ) -> Result<BatchOutcome, EngineError> {
-        if let Some(cached) = self.store.cached_result(key)? {
+        // Kept under a key of its own when a cut-off answer is read again ([`crate::served`]):
+        // the batch's answer is stored under the piece's key.
+        let (key, cached) = self.served(
+            job.task,
+            &setup.provider,
+            &setup.model,
+            setup.options.reasoning.as_deref(),
+            key,
+        )?;
+        state.cache_key = Some(key.0.clone());
+        if let Some(cached) = cached {
             state.status = PieceStatus::Cached;
             state.error = None;
             self.save(&mut state, Some(crate::piece::preview(&cached.output.text)))?;

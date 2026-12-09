@@ -165,7 +165,9 @@ ses propres **Plus de choix** :
   place dans le champ à changer.
 - **Prix par million de jetons lus** et **Prix par million de jetons écrits** : en dollars
   américains, si votre établissement facture. Laissés vides, le coût d’un traitement affiche
-  « sans prix ».
+  « rien à payer, sur cet ordinateur » pour un serveur sur cet ordinateur, et
+  « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose. Un prix saisi
+  est toujours utilisé, sur cet ordinateur aussi.
 
 Sous les modèles, les **Plus de choix** du serveur lui-même contiennent **Requêtes
 simultanées**, de 1 à 8, une par défaut. Davantage n’accélère que si le serveur répond à
@@ -279,8 +281,21 @@ Le fichier `provenance.json` d’un export nomme le serveur et son adresse. La
 
 ## Ce que cela coûte
 
-Rien, sauf si votre établissement facture. Sans prix dans **Plus de choix**, le coût d’un
-traitement affiche « sans prix ».
+Rien, sauf si votre établissement facture. Sans prix dans **Plus de choix** :
+
+- **un serveur sur cet ordinateur** ne coûte rien. Le **Coût estimé** de Nouveau traitement
+  affiche « rien à payer, sur cet ordinateur », comme pour les moteurs de Kalamu, et le
+  coût du traitement est de 0,000 $US.
+- **un serveur sur le réseau** peut facturer, et Kalamu ne peut pas le savoir : le coût
+  affiche « sans prix ».
+
+Saisissez un prix dans **Plus de choix** et il est utilisé à la place, sur cet ordinateur aussi,
+par exemple pour compter le coût d’une machine partagée. Dans Paramètres › **Dépenses**, les
+appels qui ne coûtent rien sont comptés sous **Sur cet ordinateur**, ceux sans prix sous
+**Sans prix** ; aucun n’est ajouté à ce qui a été dépensé, si bien qu’aucun n’atteint un
+plafond de dépenses. La colonne se lit d’après l’endroit où se trouve le serveur aujourd’hui :
+un serveur supprimé, ou déplacé sur un autre ordinateur, compte ses appels antérieurs comme
+« sans prix ».
 
 ## Jamais une lecture partielle
 
@@ -297,6 +312,19 @@ Pour un modèle de votre propre serveur, elle continue : *Pour que gemma3:270m 
 augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « Ollama sur ce
 PC », Se connecter, puis Plus de choix.* L’analyse d’un entretien et *Lesquels parlent de ma
 question ?* disent la même chose d’un modèle de votre serveur.
+
+### Une page tronquée, relue avec une réponse plus longue
+
+Une page dont la réponse a atteint **Réponse la plus longue** avant sa fin est gardée, marquée
+« Tronqué ». Pour la lire en entier, augmentez la **Réponse la plus longue** de ce modèle
+dans Paramètres › Autres serveurs et lancez un nouveau traitement sur la page : une réponse
+tronquée à une limite plus petite n’est pas reprise du cache, la page est envoyée de nouveau,
+et l’estimation de Nouveau traitement la compte. La nouvelle réponse est gardée à côté de la
+première, que le traitement antérieur conserve. Une page qui a reçu une réponse entière est
+toujours reprise du cache, comme toute page quand seul **Lit jusqu’à** a changé : un texte
+trop long est refusé, jamais coupé, si bien que cette limite ne change aucune réponse donnée.
+Il en va de même pour les modèles des entreprises quand la liste des modèles de Kalamu relève
+une limite.
 
 Avec Ollama, Kalamu demande au serveur de refuser plutôt que de couper. On ne peut pas le
 demander à un serveur de type OpenAI : Kalamu compare le nombre de jetons que le serveur dit

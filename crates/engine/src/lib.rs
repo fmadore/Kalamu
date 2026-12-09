@@ -52,6 +52,7 @@ mod rules;
 mod run;
 mod sample;
 mod scores;
+mod served;
 mod setup;
 mod snapshot;
 mod spending;
@@ -172,7 +173,11 @@ pub struct Engine {
     /// Replaced whole when the researcher adds, changes or removes a server of their own
     /// ([`Engine::set_providers`]); each lookup takes the list as it is then.
     pub(crate) providers: RwLock<Arc<[Arc<dyn Provider>]>>,
-    /// Shared, so a call reads it without copying it; replaced whole when refreshed.
+    /// The catalogue as the shell gave it, replaced whole when refreshed.
+    pub(crate) listed: RwLock<Arc<Catalog>>,
+    /// The same as the engine prices work with it ([`spending::priced_here`]): made again from
+    /// `listed` and the providers whenever either is replaced. Shared, so a call reads it
+    /// without copying it.
     pub(crate) catalog: RwLock<Arc<Catalog>>,
     pub(crate) prompts: Mutex<PromptLibrary>,
     pub(crate) keys: Arc<dyn KeySource>,
@@ -225,8 +230,9 @@ impl Engine {
         let (events, _) = broadcast::channel(1024);
         Arc::new_cyclic(|me| Self {
             store,
+            catalog: RwLock::new(Arc::new(spending::priced_here(&catalog, &providers))),
+            listed: RwLock::new(Arc::new(catalog)),
             providers: RwLock::new(providers.into()),
-            catalog: RwLock::new(Arc::new(catalog)),
             prompts: Mutex::new(prompts),
             keys,
             config,
@@ -269,9 +275,14 @@ impl Engine {
         let _ = self.events.send(event);
     }
 
-    /// A copy of the catalogue in use.
+    /// A copy of the catalogue in use, as the shell gave it.
     pub fn catalog(&self) -> Catalog {
-        Catalog::clone(&self.current_catalog())
+        let listed = self
+            .listed
+            .read()
+            .map(|c| Arc::clone(&c))
+            .unwrap_or_else(|p| Arc::clone(&p.into_inner()));
+        Catalog::clone(&listed)
     }
 
     /// The catalogue in use, shared: what the engine reads several times per piece.
@@ -283,8 +294,9 @@ impl Engine {
     }
 
     pub fn set_catalog(&self, catalog: Catalog) {
-        let mut guard = self.catalog.write().unwrap_or_else(|p| p.into_inner());
-        *guard = Arc::new(catalog);
+        let priced = spending::priced_here(&catalog, &self.current_providers());
+        *self.listed.write().unwrap_or_else(|p| p.into_inner()) = Arc::new(catalog);
+        *self.catalog.write().unwrap_or_else(|p| p.into_inner()) = Arc::new(priced);
     }
 
     pub fn with_prompts<T>(&self, f: impl FnOnce(&mut PromptLibrary) -> T) -> T {
@@ -298,12 +310,14 @@ impl Engine {
     /// sent keeps the provider it was sent to; every later lookup, a running job's next piece
     /// included, finds the new list, and a provider no longer in it is an unknown provider.
     pub fn set_providers(&self, providers: Vec<Arc<dyn Provider>>) {
-        let mut guard = self.providers.write().unwrap_or_else(|p| p.into_inner());
-        *guard = providers.into();
+        let listed = self.catalog();
+        let priced = spending::priced_here(&listed, &providers);
+        *self.providers.write().unwrap_or_else(|p| p.into_inner()) = providers.into();
+        *self.catalog.write().unwrap_or_else(|p| p.into_inner()) = Arc::new(priced);
     }
 
     /// The providers in use, shared.
-    fn current_providers(&self) -> Arc<[Arc<dyn Provider>]> {
+    pub(crate) fn current_providers(&self) -> Arc<[Arc<dyn Provider>]> {
         self.providers
             .read()
             .map(|p| Arc::clone(&p))

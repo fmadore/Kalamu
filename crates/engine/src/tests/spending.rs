@@ -237,7 +237,7 @@ async fn a_deleted_jobs_cost_still_counts_in_its_month() {
         && e.model == "priced-model"));
     let report = f
         .store
-        .spending_report(None, &[])
+        .spending_report(None, &[], &[])
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(report.rows.len(), 1);
     assert_eq!(report.rows[0].month, entries[0].month);
@@ -258,7 +258,7 @@ async fn an_unpriced_model_is_counted_apart() {
     assert_eq!(f.run(job.id).await, JobStatus::Completed);
     let report = f
         .store
-        .spending_report(None, &[])
+        .spending_report(None, &[], &[])
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(report.rows.len(), 1);
     assert_eq!(report.rows[0].unpriced, 2);
@@ -358,7 +358,7 @@ async fn an_engine_inside_kalamu_is_written_without_a_cost() {
     assert!(entries.iter().all(|e| e.cost_usd.is_none()));
     let report = f
         .store
-        .spending_report(None, &[])
+        .spending_report(None, &[], &[])
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!((report.rows[0].priced, report.rows[0].unpriced), (0, 2));
 }

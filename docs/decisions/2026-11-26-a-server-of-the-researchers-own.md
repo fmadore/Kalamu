@@ -87,7 +87,8 @@ be ticked: a local address must not send a page to a company unseen.
 
 Under *More choices*, per model, each with a value Kalamu filled: *Reads up to* (tokens),
 *Longest answer* (tokens), *Price* per million tokens in and out (none by default, and the
-job's cost then reads as not priced); per server, *Requests at the same time* (1 by default).
+job's cost then reads as not priced, or as nothing to pay on this computer since 9 December,
+below); per server, *Requests at the same time* (1 by default).
 
 ### Never a reading in part
 
@@ -450,3 +451,78 @@ was handed to it under, echoed as text. Decided:
 Tested on Linux: the step alone (start, end, inside kept, markers alone, words that look like
 markers kept), and both ways of speaking against a stand-in, Ollama's with a stream written as
 the first run's answer looked (`ollama_stream_marker.ndjson`); not yet against a real server.
+
+## Nothing to pay on this computer, and a cut-off page read again, 9 December 2026
+
+Two of the points the run by hand left for issues, decided the same day.
+
+**A model on this computer given no price has nothing to pay**
+([#412](https://github.com/fmadore/Kalamu/issues/412)). New job showed `gemma3:4b` on a server on
+this computer as *not priced*, as it would a company's model whose price is unknown, and a
+researcher who chose Ollama so as not to pay was left in doubt. Now:
+
+- A model of a server whose `Provider::reach()` is `ThisComputer`, with neither price typed,
+  is priced at nothing by the engine itself: the catalogue it estimates and costs with gives
+  it a price of $0 in and out (`spending::priced_here`, made again whenever the catalogue or
+  the providers change), while `Engine::catalog()` still hands Settings the catalogue as it
+  was, so the form's fields stay empty. Never by a provider's name, never through
+  `needs_key()`.
+- New job says *nothing to pay, on this computer* for such a row (`EstimateRow.nothing_to_pay`,
+  set by the engine), and for Kalamu's own engines too, which until then showed a price of
+  $0.000: the same words for the same fact. A job's summary and `provenance.json` read a cost
+  of 0. A passage, a region or an answer from the search's passages asked of such a model reads
+  as the engines' *at no cost*.
+- Settings › Spending counts calls on this computer without a cost in a column of their own,
+  *On this computer*, beside *Not priced*, which keeps only the servers on the network given no
+  price. The ledger writes such a line without a cost, as it did for the engines, so the month's
+  ceiling and a job's own are never reached by it, and a job is never paused past an estimate
+  of nothing. Which column a line falls in is read when Spending opens, from where its server
+  is now: a server moved from this computer to the network, or removed, moves its earlier calls
+  to *Not priced*. A ledger line keeps the provider, not its reach; adding one for a column was
+  not worth a schema change.
+- A server on the network given no price keeps *not priced*: a university's or a company's
+  service may charge, and Kalamu cannot know. A price typed always wins, on this computer too.
+
+**A cut-off answer is read again when the longest answer is raised**
+([#413](https://github.com/fmadore/Kalamu/issues/413)). What the engine did: a result's cache key
+(`CacheKey::compute`) holds the pipeline's version, the task, the source's fingerprint, the
+piece, the provider, the model, the prompt, the set-up's options (temperature, reasoning,
+diarisation, timestamps, speakers, vocabulary, translation, question), the languages, the
+fixes applied and the form's schema; neither *Reads up to* nor *Longest answer*. An answer cut
+off (`truncated`) is stored like any other, under that key, and was served to a later job as
+it was; the first answer under a key is never replaced (`INSERT OR IGNORE`). A result records
+the longest answer it was asked with only among the settings its request carried
+(`StoredResult.request`, the *what was sent* of `provenance.json`), under each provider's own
+name; there is no column for it. An analysis cut off is an error and never stored. Within a
+job, nothing reads a cut-off page again: it is finished, so *Retry failed* and resuming pass it
+by.
+
+Decided:
+
+- **Neither limit enters the key.** *Reads up to* changes no answer that was given: a text too
+  long is refused, not cut, and a refusal is not a result. A key holding *Longest answer* would
+  have every paid page of every job read again after a catalogue refresh raised a model's limit.
+- **A cached answer cut off at its limit is not served when the longest answer the model would
+  be asked for now is larger than the one it was cut at**; the piece is read again. With the
+  same limit or a smaller one, the answer is served as before. The rule is the same for every
+  provider: the limit it was cut at is read from the settings its request recorded, under the
+  names providers use (`max_output_tokens`, `max_tokens`, `generationConfig.maxOutputTokens`,
+  `options.num_predict`, in `core`'s `cut_off`), and the limit now from what the provider
+  would send now (`Provider::request_settings`). A cut-off answer whose limit cannot be read
+  (one stored before requests were recorded) is read again whenever a limit would be asked; a
+  request that would name no limit is served the answer kept. An answer cut off by a
+  provider's filter is served as before: a longer answer would not change it. A model no
+  longer served is never asked again.
+- **The answer read again is kept under a key of its own**, the set-up's key followed by `+`
+  and the longest answer it was asked with (`CacheKey::longer`), so the first job keeps its
+  answer as it was, its corrections on it, and a third job with the same raised limit is served
+  the longer answer. No column and no migration: a key is a string the job database already
+  keeps, and older releases never meet one, since a key is never sent between computers.
+- New job's estimate of the rest of a project and of a comparison made from finished work counts
+  such a page as to be paid for again; resuming a job does not read a page it has finished.
+- Saying in New job or a job's page that a result came from earlier work, with an offer to read
+  it again, is left out: the job's page already marks a piece taken from the cache (*From
+  cache*), and the estimates say what is taken from it.
+
+The asks made from the review (a passage, a region) and an answer from the search's passages
+keep their own keys and stored answers, and are not covered by the rule.

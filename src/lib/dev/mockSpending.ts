@@ -19,7 +19,8 @@ function row(
 	model: string,
 	project: [string, string] | null,
 	cost: number,
-	unpriced = 0
+	unpriced = 0,
+	here = 0
 ): SpendingRow {
 	return {
 		month,
@@ -27,11 +28,12 @@ function row(
 		model,
 		project_id: project?.[0] ?? null,
 		project_name: project?.[1] ?? null,
-		priced: unpriced > 0 ? 0 : 12,
+		priced: unpriced + here > 0 ? 0 : 12,
 		unpriced,
 		input_tokens: 48_000,
 		output_tokens: 9_600,
-		cost_usd: cost
+		cost_usd: cost,
+		here
 	};
 }
 
@@ -41,7 +43,8 @@ const PRESS: [string, string] = ['project-press', 'Presse coloniale'];
 const ROWS: SpendingRow[] = [
 	row('2026-11', 'gemini', 'gemini-3.8-flash', LETTERS, 1.42),
 	row('2026-11', 'mistral', 'mistral-ocr-3', PRESS, 0.64),
-	row('2026-11', 'tesseract', 'tesseract', PRESS, 0, 38),
+	// An engine on this computer: nothing to pay (#412).
+	row('2026-11', 'tesseract', 'tesseract', PRESS, 0, 0, 38),
 	row('2026-10', 'openai', 'gpt-6.2-mini', null, 0.31),
 	row('2026-10', 'gemini', 'gemini-3.8-flash', LETTERS, 2.08),
 	row('2025-12', 'anthropic', 'claude-sonnet-5', PRESS, 0.97)

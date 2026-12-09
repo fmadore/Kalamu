@@ -255,6 +255,7 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 							model: setup?.model ?? '',
 							pages: 37,
 							merge: false,
+							nothing_to_pay: false,
 							estimate: { usd, economy_usd: null }
 						}
 					],
@@ -320,6 +321,7 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 							model: request.model,
 							pages,
 							merge: false,
+							nothing_to_pay: false,
 							estimate: { usd, economy_usd: null }
 						}
 					],

@@ -5,7 +5,7 @@
 
 use kalamu_catalog::CostEstimate;
 use kalamu_core::records::context;
-use kalamu_core::{InputKind, MergeModel, ProviderId, SourceFile, Task};
+use kalamu_core::{InputKind, MergeModel, ProviderId, Reach, SourceFile, Task};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -62,6 +62,10 @@ pub struct EstimateRow {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub page_before: Option<PageBeforeCost>,
+    /// Nothing to pay: the work stays on this computer and costs nothing, as for an engine
+    /// inside Kalamu or a server of the researcher's own there given no price (#412). New job
+    /// says so in words rather than as a price of nothing.
+    pub nothing_to_pay: bool,
 }
 
 /// What reading each page with the page before adds to a records job's price.
@@ -411,6 +415,7 @@ impl Engine {
                 parts,
                 at_once: why_at_once,
                 page_before: before_cost,
+                nothing_to_pay: false,
             });
             if let Some(estimate) = together {
                 rows.push(EstimateRow {
@@ -423,6 +428,7 @@ impl Engine {
                     parts: None,
                     at_once: None,
                     page_before: None,
+                    nothing_to_pay: false,
                 });
             }
             // A table of contents' second step, on its own model and never in a batch.
@@ -449,8 +455,15 @@ impl Engine {
                     parts: None,
                     at_once: None,
                     page_before: None,
+                    nothing_to_pay: false,
                 });
             }
+        }
+        for row in &mut rows {
+            row.nothing_to_pay = row.estimate.usd == Some(0.0)
+                && self
+                    .provider(&row.provider)
+                    .is_ok_and(|p| p.reach() == Reach::ThisComputer);
         }
         let total = |economy: bool| {
             rows.iter().try_fold(0.0, |sum, r| {

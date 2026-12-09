@@ -129,8 +129,9 @@ pub struct SpendingRow {
     pub project_name: Option<String>,
     /// Lines with a price.
     pub priced: u32,
-    /// Lines without one (an engine inside Kalamu, a server of the researcher's own given no
-    /// price), counted apart and never added in as nothing.
+    /// Lines without one, not on this computer (a server of the researcher's own on the
+    /// network given no price, a provider no longer known), counted apart and never added in
+    /// as nothing.
     pub unpriced: u32,
     #[ts(type = "number")]
     pub input_tokens: u64,
@@ -138,6 +139,9 @@ pub struct SpendingRow {
     pub output_tokens: u64,
     /// What the priced lines cost together.
     pub cost_usd: f64,
+    /// Lines without a cost on this computer, nothing to pay (an engine inside Kalamu, a server
+    /// of the researcher's own there given no price, #412), counted apart.
+    pub here: u32,
 }
 
 /// What Settings › Spending shows: the rows of one year, or of every year, and the years the

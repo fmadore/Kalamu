@@ -156,6 +156,19 @@ order given there.
   its shape and never by the model's name; one inside the text is kept as the page's own. The
   cloud providers are left alone. Tested on Linux against stand-ins; not yet against a real
   server.
+- **Nothing to pay on this computer, and a cut-off page read again**
+  ([#412](https://github.com/fmadore/Kalamu/issues/412),
+  [#413](https://github.com/fmadore/Kalamu/issues/413),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#nothing-to-pay-on-this-computer-and-a-cut-off-page-read-again-9-december-2026)),
+  written on 9 December from the run by hand: a model of a server on this computer given no
+  price costs nothing, and New job says *nothing to pay, on this computer* for it as for
+  Kalamu's own engines, the job's summary reads 0, and Settings › Spending counts its calls
+  under *On this computer*, apart from the servers on the network given no price, which stay
+  *not priced*; a price typed wins. Neither *Reads up to* nor *Longest answer* enters the cache
+  key, but a page whose cached answer was cut off at a smaller longest answer than the model
+  would be asked for now is read again, for every provider, the new answer kept beside the
+  first. Tested in the engine, Vitest and Playwright against the sample data, on Linux; the
+  shell was not compiled here, and nothing has run in the packaged app, on Windows or on a Mac.
 - **Copy text in the review**
   ([decision](decisions/2026-12-09-copy-text-is-the-text-file.md)), written on 9 December: a
   button beside the search in the text review's header copies the piece shown as plain text,
@@ -920,8 +933,12 @@ workflows) keeps its own order after them.
      ([#367](https://github.com/fmadore/Kalamu/issues/367)): run on the maintainer's
      Windows PC on 9 December, the three points settled and the fixtures replaced by real
      answers; on the processor alone a page took 80 s and one at 300 dpi looped for 14
-     minutes, with `gemma3:4b` at 3.1 GB for a 32 768-token context. Left: a Mac and a
-     server across a network;
+     minutes, with `gemma3:4b` at 3.1 GB for a 32 768-token context. Two of the points it
+     left were settled the same day (see *Done*): a model on this computer given no price has
+     nothing to pay ([#412](https://github.com/fmadore/Kalamu/issues/412)), and a page cut
+     off is read again when *Longest answer* is raised
+     ([#413](https://github.com/fmadore/Kalamu/issues/413)). Left: a Mac and a server across
+     a network;
    - **dependable**: discovery reads what each model can do, `think` is sent only to a
      model that thinks, models that cannot answer (embeddings, speech) are not offered for
      work, and a model that only reads pages can pass its trial

@@ -190,8 +190,17 @@ impl Engine {
         let mut outcomes = Vec::new();
         // Pages already answered come from the cache, as they would alone.
         let mut left = Vec::new();
-        for (state, key) in items {
-            if self.store.cached_result(&key)?.is_some() {
+        for (mut state, key) in items {
+            // Kept under a key of its own when a cut-off answer is read again ([`crate::served`]).
+            let (key, cached) = self.served(
+                job.task,
+                step.provider,
+                step.model,
+                setup.options.reasoning.as_deref(),
+                &key,
+            )?;
+            state.cache_key = Some(key.0.clone());
+            if cached.is_some() {
                 let input = Input::Open(opened.clone());
                 outcomes.push(
                     self.process_piece(job, source, step, state, key, input, spent.clone(), stop)

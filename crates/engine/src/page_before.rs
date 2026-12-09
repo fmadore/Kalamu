@@ -11,6 +11,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use kalamu_core::cut_off::base_of;
 use kalamu_core::records::context::{self, Before, PageBefore};
 use kalamu_core::{
     AnalysisSchema, CacheKey, Job, JobLimits, PieceState, PieceStatus, ProcessOutput,
@@ -159,13 +160,25 @@ impl Engine {
                 &job.settings.languages,
                 &page_fixes,
             );
-            if state.status.is_finished() && state.cache_key.as_deref() == Some(key.as_str()) {
+            // Finished under this key, or under the key of its answer read again longer.
+            if state.status.is_finished()
+                && state.cache_key.as_deref().map(base_of) == Some(key.as_str())
+            {
                 previous = Some(Previous {
+                    key: state.cache_key.clone().map(CacheKey),
                     state,
-                    key: Some(key),
                 });
                 continue;
             }
+            // The key its answer is kept under, when a cut-off answer is read again
+            // ([`crate::served`]): the next page reads its page before there.
+            let (key, _) = self.served(
+                job.task,
+                &setup.provider,
+                &setup.model,
+                setup.options.reasoning.as_deref(),
+                &key,
+            )?;
             // Past the job's ceiling or its estimate: the pages after wait for the job to
             // resume. The run checked before the chain's first call sent.
             let flying = match reserved.take() {
