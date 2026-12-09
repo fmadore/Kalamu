@@ -8,9 +8,11 @@
 	// compared text is open, with handles on the boundaries; the strip of pages at the foot. In a
 	// narrow window the panes stack. Ctrl Enter marks the piece reviewed; Page Up and Page Down,
 	// or Alt and the arrows, turn the pages, except that Page Up and Page Down scroll a pane
-	// focused to be scrolled; Ctrl F opens the search, under the masthead. On a Mac ⌘ takes
-	// Ctrl's place, as in every shortcut (`platform.ts`). The panes scroll from the keyboard in
-	// every webview (`scrollableByKeys`). Its keys are on the document, so they come before the
+	// focused to be scrolled; Ctrl F opens the search, under the masthead. The masthead keeps
+	// one row as the window narrows (`fitRow`): the job's name over the file's, then the
+	// shortcut and the labels of the buttons with an icon leave the eye, kept in their names.
+	// On a Mac ⌘ takes Ctrl's place, as in every shortcut (`platform.ts`). The panes scroll
+	// from the keyboard in every webview (`scrollableByKeys`). Its keys are on the document, so they come before the
 	// window's own: Alt and the arrows turn pages here, not go back.
 	import { tick, type Snippet } from 'svelte';
 	import Icon from './Icon.svelte';
@@ -32,6 +34,7 @@
 	import { columns, layout } from '#lib/review.svelte.js';
 	import { back, canGoBack, returnTo, shortcutsHeld, toast } from '#lib/state.svelte.js';
 	import { describeError } from '#lib/errors.js';
+	import { fitRow } from '#lib/fitRow.js';
 	import { baseName } from '#lib/paths.js';
 	import { api } from '#lib/tauri.js';
 
@@ -190,7 +193,7 @@
 {#if regions}<RegionReading {regions} {preview} page={regionPage} />{/if}
 
 <div class="review">
-	<header class="masthead">
+	<header class="masthead" {@attach fitRow}>
 		<div class="crumbs">
 			{#if canGoBack()}
 				{@const keys = backShortcut(true)}
@@ -203,11 +206,18 @@
 					<Icon name="back" size={14} />
 				</button>
 			{/if}
-			<button class="back" onclick={() => returnTo({ name: 'jobs', jobId })} title={m.review.back}>
-				{jobName ?? m.review.title}
-			</button>
-			<span class="slash" aria-hidden="true">/</span>
-			<h1 class="file mono">{fileName}</h1>
+			<!-- The job's name over the file's, so neither takes the other's room. -->
+			<div class="names">
+				<button
+					class="back"
+					onclick={() => returnTo({ name: 'jobs', jobId })}
+					title={m.review.back}
+					data-fit-title
+				>
+					{jobName ?? m.review.title}
+				</button>
+				<h1 class="file mono" title={fileName} data-fit-title>{fileName}</h1>
+			</div>
 		</div>
 		{#if pager}<div class="pager">{@render pager()}</div>{/if}
 		<div class="actions">
@@ -222,7 +232,7 @@
 							.openOriginal(jobId, file)
 							.catch((e) => toast(describeError(e, m), { kind: 'error' }))}
 				>
-					<Icon name="folder" size={14} /><span class="mono">
+					<Icon name="folder" size={14} /><span class="mono label">
 						{m.review.originalFile(baseName(file))}
 					</span>
 				</button>
@@ -244,7 +254,7 @@
 					<button
 						class="btn"
 						aria-pressed="true"
-						title={m.review.markNotReviewed}
+						title="{m.review.markNotReviewed} ({shortcut(m.review.reviewedShortcut)})"
 						onclick={onreviewed}
 					>
 						<Icon name="check" size={14} />{m.review.reviewed}<span class="kbd">
@@ -252,7 +262,12 @@
 						</span>
 					</button>
 				{:else}
-					<button class="btn primary" aria-pressed="false" onclick={onreviewed}>
+					<button
+						class="btn primary"
+						aria-pressed="false"
+						title="{m.review.markReviewed} ({shortcut(m.review.reviewedShortcut)})"
+						onclick={onreviewed}
+					>
 						<Icon name="check" size={14} />{m.review.markReviewed}<span class="kbd">
 							{shortcut(m.review.reviewedShortcut)}
 						</span>
@@ -345,32 +360,42 @@
 	.review > :global(*) {
 		flex-shrink: 0;
 	}
+	/* The crumbs take what the pager and the actions leave, never pushing them to a second
+	   row themselves; `fitRow` makes room for the names, which are cut at their end only when
+	   that is not enough. */
 	.masthead .crumbs {
-		flex: 1 1 16rem;
-		align-items: baseline;
+		flex: 1 1 0;
+		align-items: center;
 		flex-wrap: nowrap;
 		gap: var(--space-2);
 		min-width: 0;
 	}
 	.go-back {
 		flex: none;
-		align-self: center;
 		margin-left: calc(-1 * var(--space-2));
 	}
+	.names {
+		display: grid;
+		justify-items: start;
+		min-width: 0;
+		line-height: 1.3;
+	}
 	.crumbs .back {
-		font-size: var(--type-md);
+		display: block;
+		max-width: 100%;
+		font-size: var(--type-sm);
 		font-weight: 600;
 		color: var(--text-bright);
 		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 	.crumbs .back:hover {
 		text-decoration: underline;
 		text-underline-offset: 0.2em;
 	}
-	.slash {
-		color: var(--text-faint);
-	}
 	.file {
+		max-width: 100%;
 		font-size: var(--type-sm);
 		font-weight: 400;
 		letter-spacing: 0;
@@ -386,15 +411,41 @@
 		flex: none;
 	}
 	.actions {
-		flex: 1 1 16rem;
+		flex: none;
 		display: flex;
 		justify-content: flex-end;
 		gap: var(--space-2);
+	}
+	/* The steps of `fitRow`, each keeping the one before. 1: the shortcut beside "Mark as
+	   reviewed" leaves the eye (its tooltip says it). 2: so do the labels of the buttons with an
+	   icon, which keep it, and their tooltips; either stays in the button's name. 3: still too
+	   narrow, the names take a row of their own above the buttons. The attribute is set by
+	   `fitRow`, not in the markup: global, so that the rules are not pruned. */
+	.masthead:global(:is([data-fit='1'], [data-fit='2'], [data-fit='3'])) .actions .kbd,
+	.masthead:global(:is([data-fit='2'], [data-fit='3'])) .actions :global(.btn > .label) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		overflow: hidden;
+		clip: rect(0, 0, 0, 0);
+		white-space: nowrap;
+	}
+	.masthead:global(:is([data-fit='2'], [data-fit='3'])) .actions :global(.btn:has(> .label)) {
+		width: var(--control-md);
+		padding: 0;
+	}
+	.masthead:global([data-fit='3']) .crumbs {
+		flex-basis: 100%;
+	}
+	.masthead:global([data-fit='3']) .actions {
+		margin-left: auto;
 	}
 	/* Narrower than the smallest window, as the largest text size makes it: the buttons wrap
 	   rather than push the primary one past the edge. */
 	@media (max-width: 560px) {
 		.actions {
+			flex: 1 1 16rem;
 			flex-wrap: wrap;
 		}
 	}

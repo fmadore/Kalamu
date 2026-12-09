@@ -50,8 +50,12 @@
 </span>
 
 <style>
+	/* In a narrow source pane, *Draw a region* goes under the switch rather than past the pane's
+	   edge (#387). */
 	.region-tools {
 		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
 		align-items: center;
 		gap: 2px;
 		margin-left: auto;

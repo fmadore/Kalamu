@@ -39,6 +39,11 @@ sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
 Tous les raccourcis sont listés dans le **Glossaire**, sous *Clavier*, tels qu’ils s’écrivent
 sur votre système.
 
+**Une fenêtre plus étroite.** La barre du haut tient sur une ligne : d’abord le raccourci à côté
+de **Marquer comme relu** disparaît, puis **Comparer** et **Corriger** ne montrent plus que leur
+icône, et leur nom s’affiche quand on pointe dessus. Plus étroite encore, le nom du traitement et
+celui du fichier prennent une ligne à eux.
+
 **Un texte plus grand.** <kbd>Ctrl</kbd> <kbd>+</kbd> et <kbd>Ctrl</kbd> <kbd>−</kbd>
 (<kbd>⌘</kbd> <kbd>+</kbd> et <kbd>⌘</kbd> <kbd>−</kbd> sur un Mac) agrandissent ou réduisent
 toute l’interface, de 80 % à 150 %, et <kbd>Ctrl</kbd> <kbd>0</kbd> (<kbd>⌘</kbd> <kbd>0</kbd>

@@ -34,6 +34,10 @@ player for a recording. The text is on the right.
 
 Every shortcut is listed in the **Glossary**, under *Keyboard*, written for your system.
 
+**A narrower window.** The bar at the top keeps to one row: first the shortcut beside **Mark as
+reviewed** is left out, then **Compare** and **Correct** show only their icon, and pointing at one
+shows its name. Narrower still, the job's name and the file's take a row of their own.
+
 **Larger text.** <kbd>Ctrl</kbd> <kbd>+</kbd> and <kbd>Ctrl</kbd> <kbd>−</kbd> (<kbd>⌘</kbd>
 <kbd>+</kbd> and <kbd>⌘</kbd> <kbd>−</kbd> on a Mac) make the whole interface larger or smaller,
 from 80% to 150%, and <kbd>Ctrl</kbd> <kbd>0</kbd> (<kbd>⌘</kbd> <kbd>0</kbd> on a Mac) goes back to 100%; in the review of a scan

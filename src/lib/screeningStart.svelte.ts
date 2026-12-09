@@ -160,11 +160,11 @@ export class Screening {
 		}
 	}
 
-	/** The job as New job would make it from these choices. */
+	/** The job as New job would make it from these choices, named in the question's own words
+	 * rather than the interface's (#387). */
 	job(sources: SourceFile[]): NewJob {
-		const m = messages();
 		return {
-			name: m.screening.jobName(suggestedName(this.question)),
+			name: suggestedName(this.question),
 			task: 'analysis',
 			sources,
 			setups: [this.request],

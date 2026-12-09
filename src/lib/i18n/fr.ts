@@ -626,7 +626,6 @@ export const fr: Messages = {
 		more: 'Plus de choix',
 		start: 'Lancer',
 		preparing: 'Préparation des textes…',
-		jobName: (question: string) => `Ma question : ${question}`,
 		filter: 'Filtrer selon une réponse',
 		anyAnswer: 'Toutes les réponses',
 		answerCount: (answer: string, n: number) => `${answer} (${n})`,
@@ -1266,9 +1265,10 @@ export const fr: Messages = {
 				`Le ${when}, vous avez accepté d’envoyer le texte et les questions de ce projet à ${provider}.`,
 			estimate: 'Ce que la préparation va faire',
 			pieces: (n: number) => (n === 1 ? '1 page ou partie lue' : `${n} pages ou parties lues`),
-			prepared: (n: number) => `${n} déjà préparées`,
-			missing: (n: number) => `${n} pas encore préparées`,
-			changed: (n: number) => `${n} corrigées depuis leur préparation`,
+			prepared: (n: number) => (n <= 1 ? `${n} déjà préparée` : `${n} déjà préparées`),
+			missing: (n: number) => (n <= 1 ? `${n} pas encore préparée` : `${n} pas encore préparées`),
+			changed: (n: number) =>
+				n <= 1 ? `${n} corrigée depuis sa préparation` : `${n} corrigées depuis leur préparation`,
 			chunks: (n: number) => (n === 1 ? '1 passage à envoyer' : `${n} passages à envoyer`),
 			chunksLocal: (n: number) => (n === 1 ? '1 passage à préparer' : `${n} passages à préparer`),
 			chars: (n: string) => `${n} caractères`,
@@ -1291,7 +1291,8 @@ export const fr: Messages = {
 			ready: (when: string) =>
 				`Tout ce qui est lu est préparé. Dernière préparation terminée le ${when}.`,
 			readyNever: 'Tout ce qui est lu est préparé.',
-			running: (done: number, total: number) => `Préparation : ${done} passages sur ${total}…`,
+			running: (done: number, total: number) =>
+				`Préparation : ${done} ${done <= 1 ? 'passage' : 'passages'} sur ${total}…`,
 			pause: 'Pause',
 			cancel: 'Annuler',
 			runs: 'Préparations',
@@ -1333,8 +1334,12 @@ export const fr: Messages = {
 			placed: (placed: number, documents: number) =>
 				`${placed} ${documents === 1 ? 'document sur 1 placé' : `documents sur ${documents} placés`}.`,
 			unread: (n: number) => `${n} sans rien de lu pour l’instant.`,
-			notPrepared: (n: number) => `${n} pas encore préparés pour ce modèle.`,
-			changed: (n: number) => `${n} corrigés depuis leur préparation.`,
+			notPrepared: (n: number) =>
+				n <= 1
+					? `${n} pas encore préparé pour ce modèle.`
+					: `${n} pas encore préparés pour ce modèle.`,
+			changed: (n: number) =>
+				n <= 1 ? `${n} corrigé depuis sa préparation.` : `${n} corrigés depuis leur préparation.`,
 			withoutPreference: (n: number) =>
 				`${n} avec plusieurs lectures et aucune préférée : la première lecture est placée.`,
 			tooFew: (placed: number) =>
@@ -1956,7 +1961,8 @@ export const fr: Messages = {
 			servers: 'Autres serveurs',
 			noKey: (provider: string) => `Pas encore de clé ${provider} : ajoutez-en une dans Paramètres.`
 		},
-		modelLanguages: (n: number) => `Les ${n} langues qu’il prend en charge`,
+		modelLanguages: (n: number) =>
+			n === 1 ? 'La seule langue qu’il prend en charge' : `Les ${n} langues qu’il prend en charge`,
 		reasoning: {
 			title: 'Réflexion',
 			suggested: (level: string) => `${level} (suggéré)`,
@@ -2083,7 +2089,10 @@ export const fr: Messages = {
 				'Le dictionnaire de ce projet n’a pas encore de noms : ils viennent de ses analyses.'
 		},
 		sampleTitle: 'Faire d’abord un essai',
-		sample: (n: number) => `Seulement les ${n} premières pages de chaque document`,
+		sample: (n: number) =>
+			n === 1
+				? 'Seulement la première page de chaque document'
+				: `Seulement les ${n} premières pages de chaque document`,
 		trySample: {
 			title: 'Essayer d’abord sur quelques pages',
 			offer: (pages: number, n: number) =>
@@ -2095,7 +2104,10 @@ export const fr: Messages = {
 			chosenTwo: (n: number) =>
 				`Kalamu lira ${n} pages prises ici et là dans chaque document avec les deux modèles, et non les premières, qui sont souvent une couverture ou une page de titre. Comparez-les à la relecture, puis lancez le reste avec celui que vous préférez depuis la page du traitement.`,
 			every: 'Lire toutes les pages',
-			spread: (n: number) => `${n} pages prises ici et là dans chaque document`
+			spread: (n: number) =>
+				n === 1
+					? '1 page prise dans chaque document'
+					: `${n} pages prises ici et là dans chaque document`
 		},
 		outputTitle: 'Résultats',
 		formats: 'Formats',
@@ -2571,8 +2583,14 @@ export const fr: Messages = {
 		pace: 'Rapidité',
 		paceName: { fast: 'Plus rapide', economy: 'Moins cher (par lots)' },
 		sample: {
-			first: (n: number) => `Un essai : les ${n} premières pages de chaque document.`,
-			spread: (n: number) => `Un essai : ${n} pages prises ici et là dans chaque document.`,
+			first: (n: number) =>
+				n === 1
+					? 'Un essai : la première page de chaque document.'
+					: `Un essai : les ${n} premières pages de chaque document.`,
+			spread: (n: number) =>
+				n === 1
+					? 'Un essai : 1 page prise dans chaque document.'
+					: `Un essai : ${n} pages prises ici et là dans chaque document.`,
 			next: 'Une fois que vous les avez regardées, lancez le reste, ou essayez un autre modèle sur les mêmes pages.',
 			runRest: (model: string) => `Lancer le reste avec ${model}`,
 			left: (n: number) => (n <= 1 ? `${n} page restante` : `${n} pages restantes`),
@@ -2884,7 +2902,7 @@ export const fr: Messages = {
 		compareMenu: 'Que faire dans le texte comparé',
 		inUse: 'Dans le texte',
 		ownReading: 'Votre propre lecture',
-		ownReadingPlaceholder: 'Tapez ce que porte la source',
+		ownReadingPlaceholder: 'Ce que porte la source',
 		apply: 'Appliquer',
 		readingKept: 'Le texte du modèle est conservé ; votre choix est enregistré comme correction.',
 		modelText: (label: string) => `${label}, texte du modèle`,
@@ -3279,7 +3297,10 @@ export const fr: Messages = {
 		removeKeyAsk: (provider: string, keychain: string) =>
 			`Retirer la clé ${provider} ? La clé enregistrée dans ${keychain} sera supprimée. Pour utiliser de nouveau ${provider}, il faudra coller une clé.`,
 		getKey: 'Obtenir une clé',
-		testOk: (n: number) => `La clé fonctionne : ${n} modèles disponibles`,
+		testOk: (n: number) =>
+			n <= 1
+				? `La clé fonctionne : ${n} modèle disponible`
+				: `La clé fonctionne : ${n} modèles disponibles`,
 		more: 'Plus de choix',
 		perMinute: 'Requêtes par minute, au plus',
 		perMinuteNone: 'Sans limite',

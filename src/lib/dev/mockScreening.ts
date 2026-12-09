@@ -99,7 +99,7 @@ export function screeningChoices(documents: Document[]): ChoiceAnswers[] {
 		{
 			job_id: SCREENING_JOB,
 			setup_id: SCREENING_SETUP,
-			job_name: `My question: ${SCREENING_QUESTION.slice(0, 40)}…`,
+			job_name: `${SCREENING_QUESTION.slice(0, 40)}…`,
 			preset_id: 'analysis.screening',
 			question: SCREENING_QUESTION,
 			provider: 'gemini',
