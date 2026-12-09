@@ -64,6 +64,7 @@ import type { RestEstimate } from './bindings/RestEstimate.js';
 import type { CompareEstimate } from './bindings/CompareEstimate.js';
 import type { CompareRequest } from './bindings/CompareRequest.js';
 import type { ReviewedSource } from './bindings/ReviewedSource.js';
+import type { SelectionComparison } from './bindings/SelectionComparison.js';
 import type { Expanded } from './bindings/Expanded.js';
 import type { RowEdit } from './bindings/RowEdit.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
@@ -544,6 +545,10 @@ export const api = {
 	 *  out. */
 	documentSources: (project: string, documents: string[]) =>
 		invoke<DocumentSources>('document_sources', { project, documents }),
+	/** Whether the chosen documents can be compared with another model from the one job that
+	 *  read their texts (#361), and if not, why. */
+	selectionComparison: (project: string, documents: string[]) =>
+		invoke<SelectionComparison>('selection_comparison', { project, documents }),
 	listExportProfiles: () => invoke<ExportProfile[]>('list_export_profiles'),
 	saveExportProfile: (profile: ExportProfile) =>
 		invoke<ExportProfile>('save_export_profile', { profile }),

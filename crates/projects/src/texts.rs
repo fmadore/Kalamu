@@ -8,6 +8,9 @@ use kalamu_core::{
     DocumentId, InputKind, JobId, ProjectError, ProjectId, SetupId, SourceFile, SourceId, Task,
 };
 
+use serde::Serialize;
+use ts_rs::TS;
+
 use crate::{Projects, missing};
 
 /// The tasks whose text a document is read in, in the order they are tried: a correction is the
@@ -90,5 +93,78 @@ impl Projects {
                 })
             })
             .collect()
+    }
+}
+
+/// Whether a selection of a project's documents can be compared with another model at once
+/// (#361): the text each is read in (its preferred reading, or its only one) comes from one
+/// job, which a comparison is then made from, on those documents alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum SelectionComparison {
+    /// Every document chosen is read in a result of this job: compared on these of its files,
+    /// in the job's order.
+    OneJob {
+        job_id: JobId,
+        sources: Vec<SourceId>,
+    },
+    /// Their texts come from several jobs.
+    SeveralJobs,
+    /// Some were read more than once with no reading preferred, by title: the researcher
+    /// chooses one in the document first.
+    Undecided { titles: Vec<String> },
+    /// Some have nothing read into text from them, by title.
+    NoText { titles: Vec<String> },
+}
+
+impl Projects {
+    /// Whether these documents of a project can be compared with another model from the job
+    /// that read them, and if not, why: nothing read first, then no reading preferred, then
+    /// several jobs.
+    pub fn selection_comparison(
+        &self,
+        project: ProjectId,
+        ids: &[DocumentId],
+    ) -> Result<SelectionComparison, ProjectError> {
+        let texts = self.document_texts(project, ids)?;
+        let titles = |keep: fn(&TextOf) -> bool| -> Vec<String> {
+            texts
+                .iter()
+                .filter(|t| keep(&t.text))
+                .map(|t| t.title.clone())
+                .collect()
+        };
+        let none = titles(|t| matches!(t, TextOf::Nothing | TextOf::Own(_)));
+        if !none.is_empty() || texts.is_empty() {
+            return Ok(SelectionComparison::NoText { titles: none });
+        }
+        let undecided = titles(|t| matches!(t, TextOf::Undecided));
+        if !undecided.is_empty() {
+            return Ok(SelectionComparison::Undecided { titles: undecided });
+        }
+        let read: Vec<(JobId, SourceId)> = texts
+            .iter()
+            .filter_map(|t| match t.text {
+                TextOf::Result {
+                    job_id, source_id, ..
+                } => Some((job_id, source_id)),
+                _ => None,
+            })
+            .collect();
+        let Some(&(job_id, _)) = read.first() else {
+            return Ok(SelectionComparison::NoText { titles: none });
+        };
+        if read.iter().any(|(job, _)| *job != job_id) {
+            return Ok(SelectionComparison::SeveralJobs);
+        }
+        // In the job's order, each file once: two documents of the same bytes are one file.
+        let order = self.jobs.job(job_id)?.sources;
+        let sources = order
+            .iter()
+            .map(|s| s.id)
+            .filter(|id| read.iter().any(|(_, s)| s == id))
+            .collect();
+        Ok(SelectionComparison::OneJob { job_id, sources })
     }
 }

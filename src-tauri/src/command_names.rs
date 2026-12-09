@@ -191,6 +191,7 @@ pub const COMMANDS: &[&str] = &[
     "unfill_references",
     "export_answers",
     "document_sources",
+    "selection_comparison",
     "list_export_profiles",
     "save_export_profile",
     "duplicate_export_profile",

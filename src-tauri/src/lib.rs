@@ -311,6 +311,7 @@ pub fn run() {
             commands::references::unfill_references,
             commands::projects::export_answers,
             commands::projects::document_sources,
+            commands::projects::selection_comparison,
             commands::profiles::list_export_profiles,
             commands::profiles::save_export_profile,
             commands::profiles::duplicate_export_profile,

@@ -40,7 +40,7 @@ pub use manifest::{ManifestRow, ReviewManifest, SetAsideRow};
 pub use queue::{QueueItemKey, QueuePlan, QueueSelection, ResultChoice, ResultKey};
 pub use resulted::AnswerField;
 pub use tabled::{Analysed, AnalysedDocument};
-pub use texts::{DocumentText, TEXT_TASKS, TextOf};
+pub use texts::{DocumentText, SelectionComparison, TEXT_TASKS, TextOf};
 pub use views::{
     CollectionView, DocumentBrief, DocumentDetail, DocumentResult, DocumentRow, ProjectView,
     TagView, TaskBrief,

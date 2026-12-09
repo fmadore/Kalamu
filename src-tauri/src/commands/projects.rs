@@ -465,6 +465,18 @@ pub async fn document_sources(
     .await
 }
 
+/// Whether the chosen documents of a project can be compared with another model from the one
+/// job their texts were read by (#361), and if not, why. Nothing is made or sent.
+#[tauri::command]
+pub async fn selection_comparison(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    documents: Vec<DocumentId>,
+) -> CmdResult<kalamu_projects::SelectionComparison> {
+    let projects = state.projects.clone();
+    super::off_thread(move || Ok(projects.selection_comparison(project, &documents)?)).await
+}
+
 #[tauri::command]
 pub fn merge_documents(
     state: State<'_, AppState>,
