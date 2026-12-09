@@ -3,10 +3,12 @@
 // corrections kept on the pieces as the store keeps them. Development builds only.
 
 import type { Correction } from '../bindings/Correction.js';
+import type { PieceView } from '../bindings/PieceView.js';
 import SAMPLE_SCAN from './sample-scan.jpg?inline';
 import { progressOf } from './mockLarge.js';
 import { scanAnalysisListed } from './mockDrawn.js';
 import { mockRegions } from './mockRegions.js';
+import { plainText } from './mockPlainText.js';
 import {
 	analysisAgreement,
 	analysisJob,
@@ -293,6 +295,12 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			if (a.jobId === recordsJob.id) return recordsPieces;
 			if (a.jobId === videoJob.id) return videoPieces();
 			return a.jobId === audioJob.id ? audioPieces() : pieces;
+		case 'plain_text':
+			return plainText(
+				jobCommand('source_pieces', a) as PieceView[],
+				String(a.setupId),
+				a.index === null || a.index === undefined ? null : Number(a.index)
+			);
 		case 'source_text':
 			return texts[0];
 		case 'save_speaker_names':

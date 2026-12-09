@@ -35,6 +35,7 @@ mod output;
 mod page_before;
 mod passage;
 mod piece;
+mod plain_text;
 mod plan;
 mod prepared;
 mod progress;

@@ -126,6 +126,11 @@ order given there.
 
 ## Done
 
+- **Copy text in the review**
+  ([decision](decisions/2026-12-09-copy-text-is-the-text-file.md)), written on 9 December: a
+  button beside the search in the text review's header copies the piece shown as plain text,
+  and a small menu beside it the whole document, both exactly as the `.txt` export writes them
+  (corrections and speakers' names applied), under the set-up being read. Nothing is sent.
 - **A server of the researcher's own, first increment**
   ([#283](https://github.com/fmadore/Kalamu/issues/283),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md)), written on 26 November:

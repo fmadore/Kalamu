@@ -21,6 +21,13 @@ sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
   la largeur du volet.
 - **Cherchez** dans tout le document avec <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd>
   sur un Mac).
+- **Copier le texte**, le bouton aux deux feuilles à côté de la recherche, copie le texte affiché
+  en texte brut, avec vos corrections et les noms donnés aux locuteurs, tel que l’écrit le
+  fichier `.txt` du traitement. La petite flèche à côté propose **Copier le texte affiché** et
+  **Copier le texte de tout le document**, toutes les pages dans l’ordre, séparées comme dans le
+  fichier `.txt` (`--- Page 2 ---`). Le texte va seulement dans le presse-papiers. Rien n’est
+  envoyé et cela ne coûte rien. La relecture d’une analyse ou d’une table des matières n’a pas de
+  texte de page, ni ce bouton.
 - Quand le modèle a situé son texte sur la page (Tesseract, Mistral OCR, LightOnOCR-3), vous
   pouvez afficher les zones sur le scan et en choisir une pour retrouver ses mots dans le texte.
   À la largeur du panneau, ce sont des blocs ; au-delà d’un zoom de 175 %, des lignes, et

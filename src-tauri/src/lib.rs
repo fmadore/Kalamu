@@ -251,6 +251,7 @@ pub fn run() {
             commands::review::piece_as_left,
             commands::review::piece_preview,
             commands::review::page_regions,
+            commands::review::plain_text,
             commands::review::drawn_regions,
             commands::review::save_region,
             commands::review::remove_region,

@@ -118,6 +118,21 @@ pub async fn page_regions(
     off_thread(move || Ok(engine.page_regions(job_id, source_id, setup_id, index)?)).await
 }
 
+/// What the review's *Copy text* copies: the text the `.txt` export writes for piece `index`
+/// under one set-up, or for the whole document when `index` is `None`, corrections and
+/// speakers' names applied. Reads the store only.
+#[tauri::command]
+pub async fn plain_text(
+    state: State<'_, AppState>,
+    job_id: JobId,
+    setup_id: SetupId,
+    source_id: SourceId,
+    index: Option<u32>,
+) -> CmdResult<String> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.plain_text(job_id, setup_id, source_id, index)?)).await
+}
+
 /// The researcher's regions on a page that has no text piece of its own (an analysis's or a
 /// table of contents' review): those drawn there, in fractions of the page, or of the half, as
 /// the review shows it. Reads the store only.

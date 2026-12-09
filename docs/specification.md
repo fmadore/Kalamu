@@ -813,6 +813,14 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   analysis, the fields whose answers or reasons hold them, marked where they stand, and in a
   text document the words are marked and counted in the document too. Nothing is sent: the
   search runs on what the app already keeps.
+- **Copy text**, beside the search in the text review's header (extracted pages, transcripts,
+  corrections, translations): the piece shown, as plain text, under the set-up being read; and,
+  from the small menu beside it, the whole document. Both are exactly what the `.txt` export
+  writes (corrections and speakers' names applied, times and page lines as the job's options
+  set them), read from the store by Rust, so there is one plain text and not two. Not offered
+  in the analysis, table-of-contents and records reviews, which have no page text. Nothing is
+  sent: the text goes to the clipboard only
+  ([decision](decisions/2026-12-09-copy-text-is-the-text-file.md)).
 - **Report a problem**: a flag in every review's header, and a button in Settings › About,
   open GitHub's choice of issue forms in the browser: a bug or feedback first, and output that
   is offensive or harmful, which Microsoft Store policy 11.16 asks apps to let users flag. A

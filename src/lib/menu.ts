@@ -56,3 +56,20 @@ export async function copyText(text: string): Promise<void> {
 		document.execCommand('copy');
 	}
 }
+
+/**
+ * Copies a text that must first be asked for (from Rust). WebKit lets a script write to the
+ * clipboard only while the click that asked is being handled, which an answer awaited first
+ * outlasts: the clipboard is promised the text during the click and given it when it comes,
+ * in WebKit as in WebView2. Where that is not offered, the text is written once it comes.
+ * Rejects, writing nothing, when the text cannot be had or the clipboard refuses it.
+ */
+export async function copyLater(text: Promise<string>): Promise<void> {
+	const clipboard = navigator.clipboard;
+	if (typeof ClipboardItem !== 'undefined' && typeof clipboard?.write === 'function') {
+		const blob = text.then((t) => new Blob([t], { type: 'text/plain' }));
+		await clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+		return;
+	}
+	await clipboard.writeText(await text);
+}
