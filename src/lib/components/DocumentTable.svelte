@@ -3,9 +3,10 @@
 	// from it. Selected documents can be grouped, ungrouped, removed, or sent to New job, whose
 	// job is then tied to them (`DocumentSelectionBar`). When an analysis has answered a choice
 	// (whether a document speaks of the researcher's question), the table can be filtered by its
-	// answer and that analysis exported as one table; while it is, each row shows the answer, its
-	// reason and its passages under the title, with Keep and Set aside (`DocumentAnswer`). A
-	// question asked of the documents is asked again of those added since (`AskAgain`).
+	// answer and that analysis exported as one table; while it is, each document's row is followed
+	// by one that shows the answer, its reason and its passages across the row's width, from under
+	// the title, with Keep and Set aside (`DocumentAnswer`). A question asked of the documents is
+	// asked again of those added since (`AskAgain`).
 	import AnswerFilter from './AnswerFilter.svelte';
 	import AskAgain from './AskAgain.svelte';
 	import DocumentAnswer from './DocumentAnswer.svelte';
@@ -16,6 +17,7 @@
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDate, formatDateTime, listNames, messages } from '#lib/i18n/index.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
@@ -110,6 +112,21 @@
 	const chosen = $derived(selection.of(shown, (r) => r.document.id));
 	const allChosen = $derived(shown.length > 0 && chosen.length === shown.length);
 	const names = $derived(new Map(collections.map((c) => [c.collection.id, c.collection.name])));
+	/** A narrow window hides the Kind and Added columns (the style's `max-width: 760px`): the
+	 *  answer's cell then spans the three shown after the check box's, not five, which would add two
+	 *  empty columns to the table. */
+	const narrow = new MediaQuery('max-width: 760px');
+	/** Where each document's row stands among the table's rows (`aria-rowindex`), the row of its
+	 *  answer counted after it, and how many rows the table holds, whether drawn yet or not. */
+	const places = $derived.by(() => {
+		const at: number[] = [];
+		let next = rowIndex(0);
+		for (const r of shown) {
+			at.push(next);
+			next += rowAnswered?.has(r.document.id) ? 2 : 1;
+		}
+		return { at, count: next - 1 };
+	});
 
 	/** Renames the tag filtered on across the project, and keeps filtering on it. */
 	async function renameTag(e: SubmitEvent) {
@@ -229,7 +246,7 @@
 	{#if shown.length === 0}
 		<p class="muted">{m.projects.noMatch}</p>
 	{:else}
-		<table class="data-table" bind:this={table} aria-rowcount={shown.length + 1}>
+		<table class="data-table" bind:this={table} aria-rowcount={places.count}>
 			<thead>
 				<tr aria-rowindex={1}>
 					<th class="check">
@@ -251,7 +268,12 @@
 				{#each drawn as row, i (row.document.id)}
 					{@const doc = row.document}
 					{@const said = rowAnswered?.get(doc.id)}
-					<tr data-row={i} aria-rowindex={rowIndex(i)} class:chosen={selection.has(doc.id)}>
+					<tr
+						data-row={i}
+						aria-rowindex={places.at[i]}
+						class:chosen={selection.has(doc.id)}
+						class:answered={!!said}
+					>
 						<td class="check">
 							<input
 								type="checkbox"
@@ -271,15 +293,6 @@
 								{/if}
 								{#if row.same_content > 0}
 									<span class="chip warn">{m.projects.sameContent(row.same_content)}</span>
-								{/if}
-								{#if said}
-									<DocumentAnswer
-										title={doc.title}
-										answer={said}
-										decision={decisionOf(doc.tags)}
-										busy={deciding.busy}
-										ondecide={(keep) => decide(doc.id, doc.tags, keep)}
-									/>
 								{/if}
 							</div>
 						</td>
@@ -351,6 +364,27 @@
 							{formatDate(doc.created_at)}
 						</td>
 					</tr>
+					{#if said}
+						<!-- The answer has the width of the row, from under the title: the Document column
+						     alone left it a narrow strip (#385). It follows its document's row, so the
+						     keyboard and a screen reader reach it after that row's cells. -->
+						<tr
+							class="answer-row"
+							aria-rowindex={places.at[i] + 1}
+							class:chosen={selection.has(doc.id)}
+						>
+							<td class="check"></td>
+							<td colspan={narrow.current ? 3 : 5}>
+								<DocumentAnswer
+									title={doc.title}
+									answer={said}
+									decision={decisionOf(doc.tags)}
+									busy={deciding.busy}
+									ondecide={(keep) => decide(doc.id, doc.tags, keep)}
+								/>
+							</td>
+						</tr>
+					{/if}
 				{/each}
 			</tbody>
 		</table>
@@ -462,6 +496,13 @@
 	}
 	.date {
 		white-space: nowrap;
+	}
+	/* A document's row and its answer's read as one: no line between them. */
+	tr.answered td {
+		border-bottom: 0;
+	}
+	tr.answer-row td {
+		padding-top: 0;
 	}
 	@media (max-width: 760px) {
 		th:nth-child(3),

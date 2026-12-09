@@ -155,7 +155,8 @@ test('each row shows its answer, reason and passages, kept or set aside by keybo
 	await main
 		.getByRole('combobox', { name: 'Filter by an answer' })
 		.selectOption({ label: 'Relevant (1)' });
-	const row = main.locator('tbody tr').filter({ hasText: 'Bulletin, May 1957' });
+	// One document shown: its row and the row of its answer under it (#385).
+	const row = main.locator('tbody');
 	await expect(row.getByText('Relevant', { exact: true })).toBeVisible();
 	await expect(
 		row.getByText('The bulletin reports the association asking the administration')
@@ -186,6 +187,53 @@ test('each row shows its answer, reason and passages, kept or set aside by keybo
 	await expect(aside).toHaveAttribute('aria-pressed', 'false');
 });
 
+// #385: the answer was laid out inside the Document column, about 100 px wide at 1280 px, a
+// narrow strip several screens long beside an empty row.
+for (const [width, height] of [
+	[1280, 800],
+	[640, 560]
+] as const) {
+	test.describe(`at ${width} × ${height}`, () => {
+		test.use({ viewport: { width, height } });
+
+		test('the answer spans the row under its cells, from under the title (#385)', async ({
+			page
+		}) => {
+			const main = await open(page);
+			await main
+				.getByRole('combobox', { name: 'Filter by an answer' })
+				.selectOption({ label: 'Relevant (1)' });
+			const table = main.getByRole('table');
+			const answer = table.locator('tbody .answer');
+			await expect(answer).toBeVisible();
+			const box = async (l: Locator) => (await l.boundingBox())!;
+			const tableBox = await box(table);
+			const documentColumn = await box(
+				table.getByRole('columnheader', { name: 'Document', exact: true })
+			);
+			const title = await box(
+				main.getByRole('button', { name: 'Bulletin, May 1957', exact: true })
+			);
+			const said = await box(answer);
+			// Wider than the Document column, starting under the title, inside the table.
+			expect(said.width).toBeGreaterThan(documentColumn.width * 1.5);
+			expect(Math.abs(said.x - title.x)).toBeLessThan(2);
+			expect(said.x + said.width).toBeLessThanOrEqual(tableBox.x + tableBox.width + 1);
+			// Below the row's cells, not beside them.
+			const cells = await box(table.locator('tbody tr').first());
+			expect(said.y).toBeGreaterThanOrEqual(cells.y + cells.height - 1);
+			// The answer's cell adds no column the heading does not have: the last heading shown
+			// ends where the table does (a narrow window hides two columns).
+			const ends = await table
+				.locator('thead th')
+				.evaluateAll((ths) => Math.max(...ths.map((th) => th.getBoundingClientRect().right)));
+			expect(Math.abs(ends - (tableBox.x + tableBox.width))).toBeLessThan(2);
+			const cell = await box(table.locator('tr.answer-row td').last());
+			expect(Math.abs(cell.x + cell.width - ends)).toBeLessThan(2);
+		});
+	});
+}
+
 /** Changes the interface language in Settings, then comes back to the project's table. */
 async function switchLanguage(page: Page, settings: string, general: string, language: string) {
 	await page.getByRole('button', { name: settings, exact: true }).click();
@@ -201,7 +249,8 @@ test('Keep and Set aside hold when the interface language changes (#240)', async
 	await main
 		.getByRole('combobox', { name: 'Filter by an answer' })
 		.selectOption({ label: 'Relevant (1)' });
-	const row = main.locator('tbody tr').filter({ hasText: 'Bulletin, May 1957' });
+	// One document shown: its row and the row of its answer under it (#385).
+	const row = main.locator('tbody');
 	await row.getByRole('button', { name: 'Keep “Bulletin, May 1957”' }).click();
 	await expect(row.getByRole('button', { name: 'Keep “Bulletin, May 1957”' })).toHaveAttribute(
 		'aria-pressed',
