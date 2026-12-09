@@ -96,7 +96,10 @@ pub(super) fn parse(
     ) && read.saturating_mul(MAX_CHARS_PER_TOKEN) < chars as u64
     {
         return Err(ProviderError::InvalidRequest(format!(
-            "{name} read only part of the text: it counted {read} tokens for {chars} characters              sent, fewer than one token for {MAX_CHARS_PER_TOKEN} characters. The server may cut              a text longer than its model's context; send shorter pieces, or raise the model's              context on the server."
+            "{name} read only part of the text: it counted {read} tokens for {chars} \
+             characters sent, fewer than one token for {MAX_CHARS_PER_TOKEN} characters. The \
+             server may cut a text longer than its model's context; send shorter pieces, or \
+             raise the model's context on the server."
         )));
     }
     let content = chat_completions::text(response);
@@ -129,6 +132,8 @@ mod tests {
         let out = parse(&answer(json!("<think>a</think>4729"), "stop"), "Lab", None).unwrap();
         assert_eq!(out.text, "4729");
         assert!(!out.truncated);
+        let unopened = answer(json!("Reasoning first.\n</think>\n\n4729"), "stop");
+        assert_eq!(parse(&unopened, "Lab", None).unwrap().text, "4729");
         let chunks = json!([{ "type": "text", "text": "4729" }]);
         assert_eq!(
             parse(&answer(chunks, "stop"), "Lab", None).unwrap().text,
@@ -147,7 +152,8 @@ mod tests {
         assert!(parse(&answer(json!("ok"), "stop"), "Lab", Some(800)).is_ok());
         let part = parse(&answer(json!("ok"), "stop"), "Lab", Some(801));
         assert!(
-            matches!(&part, Err(ProviderError::InvalidRequest(m)) if m.contains("Lab read only part")),
+            matches!(&part, Err(ProviderError::InvalidRequest(m))
+                if m.contains("Lab read only part") && !m.contains("  ")),
             "{part:?}"
         );
         assert!(!part.as_ref().unwrap_err().is_retryable());

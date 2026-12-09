@@ -1,10 +1,12 @@
 //! A server of the researcher's own against a local mock server: Ollama at its own address and
 //! an OpenAI-style server, their discovery, and the trial of a model.
 //!
-//! The answers in `fixtures/own/` are written from the servers' documentation (Ollama's
-//! docs.ollama.com/api/chat, /api/tags and /api/show; OpenAI's Chat Completions and models list;
-//! vLLM's and llama.cpp's additions to the list), not captured. Replace them with recorded
-//! answers once a real server has been tried.
+//! Ollama's `ollama_version`, `ollama_tags`, `ollama_show*`, `ollama_overflow` and
+//! `ollama_unopened_thinking` in `fixtures/own/` were recorded from Ollama 0.40.21 on
+//! 9 December 2026 (the licence's text, the reasoning and the blobs' folder cut short). The
+//! other answers are written from the servers' documentation (Ollama's docs.ollama.com/api/chat;
+//! OpenAI's Chat Completions and models list; vLLM's and llama.cpp's additions to the list), not
+//! captured. Replace them with recorded answers once a real server has been tried.
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -249,7 +251,60 @@ async fn ollama_refusing_a_text_too_long_is_said_plainly_and_not_retried() {
         "{message}"
     );
     assert!(message.contains("Reads up to"), "{message}");
+    assert!(
+        message.contains("currently available to the model"),
+        "Ollama's own words kept: {message}"
+    );
     assert!(!err.is_retryable() && !err.is_fatal_for_job());
+}
+
+#[tokio::test]
+async fn ollama_reasoning_written_without_an_opening_tag_is_kept_out_of_the_answer() {
+    // qwen3:4b under `think: false`, as recorded: the reasoning in the content with no
+    // `<think>`, ended by a lone `</think>`, then the answer.
+    let recorded = fixture("ollama_unopened_thinking.json");
+    let content = recorded["message"]["content"].as_str().unwrap_or_default();
+    assert!(!content.contains("<think>") && content.contains("</think>"));
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .and(|r: &Request| !sends_form(r))
+        .respond_with(ok(recorded.clone()))
+        .mount(&mock)
+        .await;
+    // The same shape before a form's answer.
+    let mut form = recorded.clone();
+    let reasoning = content.split("</think>").next().unwrap_or_default();
+    form["message"]["content"] = json!(format!(
+        "{reasoning}</think>\n\n{{\"summary\":\"Réunion à Bamako.\",\"keywords\":[\"Bamako\"]}}"
+    ));
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .and(sends_form)
+        .respond_with(ok(form))
+        .mount(&mock)
+        .await;
+    let ollama = server(&mock.uri(), Dialect::Ollama);
+
+    let input = document();
+    let out = ollama
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, "Hello how are you today");
+    assert_eq!(
+        (out.usage.input_tokens, out.usage.output_tokens),
+        (16, 4214)
+    );
+
+    let out = ollama
+        .process(&no_key(), request(Task::Analysis, &input, &NEVER))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        out.fields[0].value,
+        FieldValue::Text("Réunion à Bamako.".into())
+    );
 }
 
 #[tokio::test]
@@ -634,7 +689,14 @@ async fn each_server_lists_its_models() {
     let ollama = server(&mock.uri(), Dialect::Ollama);
     assert_eq!(
         ollama.list_models(&no_key()).await,
-        Ok(vec!["gemma3:12b".into(), "gpt-oss:120b-cloud".into()])
+        Ok(vec![
+            "gemma3:4b".into(),
+            "qwen3:4b".into(),
+            "embeddinggemma:latest".into(),
+            "gemma3:270m".into(),
+            "gemma4:e2b".into(),
+            "llama3.2:3b".into(),
+        ])
     );
     let chat = server(&format!("{}/v1", mock.uri()), Dialect::OpenAi);
     assert_eq!(
@@ -711,8 +773,25 @@ fn this_computer_is_known_by_its_address_alone() {
 
 // Discovery ---------------------------------------------------------------------------------
 
-#[tokio::test]
-async fn ollama_is_found_with_what_each_model_can_do() {
+/// A model Ollama runs at ollama.com, as its documentation describes one in `/api/tags`: none
+/// was on the server recorded.
+fn cloud_tag() -> Value {
+    json!({
+        "name": "gpt-oss:120b-cloud",
+        "model": "gpt-oss:120b-cloud",
+        "remote_model": "gpt-oss:120b",
+        "remote_host": "https://ollama.com:443",
+        "modified_at": "2026-11-21T09:00:00Z",
+        "size": 384,
+        "digest": "569662207105a8bbd1fbe3e3fdf7dcdbc4d1d9ef7e2ab7d7a8b6d3d5d8b1a2c3",
+        "details": { "format": "", "family": "gptoss", "parameter_size": "116.8B",
+            "quantization_level": "MXFP4" }
+    })
+}
+
+/// An Ollama server answering discovery with `tags`, and the recorded `/api/show` of four of
+/// its models; the others' details cannot be read.
+async fn ollama_server(tags: Value) -> MockServer {
     let mock = MockServer::start().await;
     Mock::given(method("GET"))
         .and(path("/api/version"))
@@ -721,43 +800,108 @@ async fn ollama_is_found_with_what_each_model_can_do() {
         .await;
     Mock::given(method("GET"))
         .and(path("/api/tags"))
-        .respond_with(ok(fixture("ollama_tags.json")))
+        .respond_with(ok(tags))
         .mount(&mock)
         .await;
-    Mock::given(method("POST"))
-        .and(path("/api/show"))
-        .and(body_partial_json(json!({ "model": "gemma3:12b" })))
-        .respond_with(ok(fixture("ollama_show.json")))
-        .mount(&mock)
-        .await;
+    for (model, shown) in [
+        ("gemma3:4b", "ollama_show.json"),
+        ("gemma3:270m", "ollama_show_text_only.json"),
+        ("qwen3:4b", "ollama_show_thinking.json"),
+        ("embeddinggemma:latest", "ollama_show_embedding.json"),
+    ] {
+        Mock::given(method("POST"))
+            .and(path("/api/show"))
+            .and(body_partial_json(json!({ "model": model })))
+            .respond_with(ok(fixture(shown)))
+            .mount(&mock)
+            .await;
+    }
     Mock::given(method("POST"))
         .and(path("/api/show"))
         .respond_with(ResponseTemplate::new(500).set_body_json(json!({"error": "remote"})))
         .mount(&mock)
         .await;
+    mock
+}
+
+#[tokio::test]
+async fn ollama_is_found_with_what_each_model_can_do() {
+    let mut tags = fixture("ollama_tags.json");
+    if let Some(models) = tags["models"].as_array_mut() {
+        models.push(cloud_tag());
+    }
+    let mock = ollama_server(tags).await;
     let found = discover(&client(), &format!("{}/", mock.uri()), None)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(found.dialect, Dialect::Ollama);
     assert_eq!(found.address, mock.uri());
-    assert_eq!(found.version.as_deref(), Some("0.40.18"));
-    let [gemma, cloud] = found.models.as_slice() else {
+    assert_eq!(found.version.as_deref(), Some("0.40.21"));
+    // embeddinggemma:latest writes no answer: not offered.
+    let [gemma, qwen, small, gemma4, llama, cloud] = found.models.as_slice() else {
         panic!("{:?}", found.models);
     };
-    assert_eq!(gemma.id, "gemma3:12b");
+    assert_eq!(gemma.id, "gemma3:4b");
     assert_eq!(gemma.vision, Some(true));
     assert_eq!(gemma.audio, Some(false));
     assert_eq!(gemma.context, Some(131_072));
-    assert_eq!(gemma.size_bytes, Some(8_149_190_253));
+    assert_eq!(gemma.size_bytes, Some(3_350_272_403));
     assert!(
         gemma
             .digest
             .as_deref()
-            .is_some_and(|d| d.starts_with("f4031aab"))
+            .is_some_and(|d| d.starts_with("68ceab7e"))
     );
     assert_eq!(gemma.elsewhere, None);
+    assert_eq!(
+        (qwen.id.as_str(), qwen.vision, qwen.context),
+        ("qwen3:4b", Some(false), Some(262_144))
+    );
+    assert_eq!(
+        (small.id.as_str(), small.vision, small.context),
+        ("gemma3:270m", Some(false), Some(32_768))
+    );
+    // Its details unread, what the list says of it.
+    assert_eq!(
+        (
+            gemma4.id.as_str(),
+            gemma4.vision,
+            gemma4.audio,
+            gemma4.context
+        ),
+        ("gemma4:e2b", Some(true), Some(true), Some(131_072))
+    );
+    assert_eq!(llama.id, "llama3.2:3b");
     assert_eq!(cloud.elsewhere.as_deref(), Some("https://ollama.com:443"));
     assert_eq!(cloud.vision, None, "the server did not say");
+}
+
+#[tokio::test]
+async fn an_embedding_model_is_left_out_on_what_its_details_say() {
+    // The list without its capabilities: `/api/show` alone says what each model does.
+    let mut tags = fixture("ollama_tags.json");
+    for model in tags["models"].as_array_mut().into_iter().flatten() {
+        if let Some(model) = model.as_object_mut() {
+            model.remove("capabilities");
+        }
+    }
+    let mock = ollama_server(tags).await;
+    let found = discover(&client(), &mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let ids: Vec<&str> = found.models.iter().map(|m| m.id.as_str()).collect();
+    // A model whose abilities are unknown is still offered, for its trial to decide.
+    assert_eq!(
+        ids,
+        [
+            "gemma3:4b",
+            "qwen3:4b",
+            "gemma3:270m",
+            "gemma4:e2b",
+            "llama3.2:3b"
+        ]
+    );
+    assert_eq!(found.models[3].vision, None);
 }
 
 #[tokio::test]

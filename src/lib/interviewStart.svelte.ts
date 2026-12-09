@@ -19,6 +19,7 @@ import { modelNameOf, providerNameOf } from './catalogText.js';
 import { mayStart } from './dialogs.js';
 import { describeError } from './errors.js';
 import { messages, type Messages } from './i18n/index.js';
+import { raiseContext, withRaise } from './servers.js';
 import { takesLanguage } from './languages.js';
 import { jobSettings, offeredFormats, pagesPerCallOf, rulesFor } from './newJob.js';
 import { modelInfo, newDraft, toRequest, type Draft } from './newJobModels.js';
@@ -102,10 +103,13 @@ export function tooLongOf(
 	const long = row?.too_long?.[0];
 	if (!row || !long) return null;
 	const count = new Intl.NumberFormat(m.locale.tag);
-	return m.interview.tooLong(
-		modelNameOf(catalog, row.provider, row.model),
-		count.format(long.words),
-		count.format(long.most_words)
+	return withRaise(
+		m.interview.tooLong(
+			modelNameOf(catalog, row.provider, row.model),
+			count.format(long.words),
+			count.format(long.most_words)
+		),
+		raiseContext(m, catalog, row.provider, row.model)
 	);
 }
 

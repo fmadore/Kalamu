@@ -11,7 +11,8 @@
 //
 // Addresses: `nowhere` in the host answers nothing, `locked` asks for a key (and refuses
 // `wrong`), `web` is not a server Kalamu knows. `?trial-slow`: a trial takes long enough to be
-// stopped.
+// stopped. `?model-changed`: each model already added has another digest on the server than at
+// its trial, until it is tried again.
 
 import { emit } from '@tauri-apps/api/event';
 import type { Catalog } from '../bindings/Catalog.js';
@@ -36,7 +37,10 @@ const refuse = (id: string, params?: Record<string, string>): never => {
 
 const servers: OwnServer[] = [];
 /** Trials made, by address and model. */
-const trials = new Map<string, { reads_pages: boolean; fills_forms: boolean; tried_at: string }>();
+const trials = new Map<
+	string,
+	{ reads_pages: boolean; fills_forms: boolean; tried_at: string; digest?: string }
+>();
 /** Trials under way, by the interface's id, to stop. */
 const running = new Map<string, () => void>();
 
@@ -95,10 +99,18 @@ function found(address: string, key: string | null, editing: string | null): Fou
 	const server = editing
 		? servers.find((s) => s.id === editing)
 		: servers.find((s) => s.address === address);
+	// `?model-changed`: another model was put under each name already added (`ollama cp`), so
+	// the server gives another digest than the one kept at its trial until it is tried again.
+	const changed = new URLSearchParams(location.search).has('model-changed');
 	for (const m of models) {
 		const added = server?.models.find((o) => o.id === m.id);
 		if (added)
-			Object.assign(m, { added: true, context: added.context, max_output: added.max_output });
+			Object.assign(m, {
+				added: true,
+				context: added.context,
+				max_output: added.max_output,
+				...(changed ? { digest: `${m.digest}-new` } : {})
+			});
 	}
 	return {
 		dialect: 'ollama',
@@ -124,7 +136,10 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 					fills_forms: true,
 					tried_at
 				};
-				trials.set(trialKey(address, model.id), result);
+				trials.set(trialKey(address, model.id), {
+					...result,
+					...(model.digest ? { digest: model.digest } : {})
+				});
 				resolve({
 					...result,
 					failure: null,
@@ -166,6 +181,10 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 		const trial = trials.get(trialKey(address, m.id)) ?? stored;
 		if (!trial) return refuse('server.not_tried', { model: m.id });
 		if (!trial.reads_pages && !trial.fills_forms) refuse('server.did_nothing', { model: m.id });
+		// The list's own checks, as the shell makes them on saving.
+		if (m.max_output <= 0) refuse('server.no_answer_room', { server: name, model: m.id });
+		if (m.context <= m.max_output)
+			refuse('server.context_too_small', { server: name, model: m.id });
 		return {
 			id: m.id,
 			reads_pages: trial.reads_pages,
@@ -174,7 +193,8 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			max_output: m.max_output,
 			...(m.input_per_mtok != null ? { input_per_mtok: m.input_per_mtok } : {}),
 			...(m.output_per_mtok != null ? { output_per_mtok: m.output_per_mtok } : {}),
-			...(trial.tried_at ? { tried_at: trial.tried_at } : {})
+			...(trial.tried_at ? { tried_at: trial.tried_at } : {}),
+			...(trial.digest ? { digest: trial.digest } : {})
 		};
 	});
 	const server: OwnServer = {

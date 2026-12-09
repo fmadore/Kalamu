@@ -4,20 +4,26 @@
 	// lists its models, the researcher ticks those to use; Try and add tries each ticked model in
 	// turn and saves the server with those that read the trial's picture or filled its form. A
 	// model is offered only for what its trial showed, which the shell keeps; a model added before
-	// at the same address keeps its trial and is not tried again. Once saved, the form gives way
-	// to what was tried and how it went, the fields filled in gone, until Done (rc1's G8).
+	// at the same address keeps its trial and is not tried again, unless the server now has
+	// another model under its name (its digest changed), which is said and tried. A model's two
+	// limits are checked as they are typed, and Try and add with limits saving would refuse goes
+	// to the field instead of to the shell. Once saved, the form gives way to what was tried and
+	// how it went, the fields filled in gone, until Done (rc1's G8).
 	import type { FoundServer } from '#lib/bindings/FoundServer.js';
 	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
 	import type { TrialServer } from '#lib/bindings/TrialServer.js';
 	import { describeError, isAppError } from '#lib/errors.js';
-	import { messages } from '#lib/i18n/index.js';
+	import { formatDay, messages } from '#lib/i18n/index.js';
 	import { osNames } from '#lib/platform.js';
+	import { tick } from 'svelte';
 	import {
+		changedModel,
 		didSomething,
 		foundWords,
 		hostOf,
 		keptModel,
+		limitsProblem,
 		modelDraft,
 		MOST_AT_ONCE,
 		sameAddress,
@@ -62,6 +68,8 @@
 	let running = $state(false);
 	let error = $state<string | null>(null);
 	let saved = $state<OwnServer | null>(null);
+	/** Each model's *More choices*, open or not: opened on a save its limits refuse. */
+	let moreOpen = $state<Record<string, boolean>>({});
 
 	/** The saved key, which goes only to the address it was saved for. */
 	const keyKept = $derived(start?.key === true && sameAddress(start.address, address));
@@ -133,6 +141,19 @@
 		}
 	}
 
+	/** The first model ticked whose limits, as typed, saving would refuse: its *More choices*
+	 *  opened and the field at fault focused, its sentence already under the two fields. The shell
+	 *  checks again on saving. */
+	async function limitsRefused(): Promise<boolean> {
+		const faulty = chosen.find((x) => limitsProblem(choices[x.id]) !== null);
+		if (!faulty) return false;
+		moreOpen[faulty.id] = true;
+		await tick();
+		const field = limitsProblem(choices[faulty.id]) === 'no_answer_room' ? 'max' : 'context';
+		document.getElementById(`${id}-${faulty.id}-${field}`)?.focus();
+		return true;
+	}
+
 	async function tryAndAdd() {
 		const at = found;
 		if (!at) return;
@@ -141,6 +162,7 @@
 			error = describeError({ id: 'server.no_name' }, m);
 			return;
 		}
+		if (await limitsRefused()) return;
 		running = true;
 		const models = chosen;
 		const server: TrialServer = {
@@ -287,6 +309,7 @@
 				<ul class="models">
 					{#each saved ? at.models.filter((x) => trials[x.id]) : at.models as x (x.id)}
 						{@const size = sizeOf(x)}
+						{@const changed = changedModel(start, at, x.id)}
 						<li class="model" class:off={x.elsewhere !== null}>
 							<label class="tick">
 								<input
@@ -305,8 +328,15 @@
 									{size ? `${size} · ` : ''}{visionWords(m, x.vision)}
 								{/if}
 							</p>
+							{#if changed && !saved && !trials[x.id]}
+								<p class="notice small changed" role="note">
+									{s.changedSince(changed.tried_at ? formatDay(changed.tried_at) : null)}
+								</p>
+							{/if}
 							{#if ticked[x.id] && x.elsewhere === null && !saved}
-								<details class="more">
+								{@const problem = limitsProblem(choices[x.id])}
+								{@const limitsId = `${id}-${x.id}-limits`}
+								<details class="more" bind:open={moreOpen[x.id]}>
 									<summary>{s.more}</summary>
 									<div class="limits">
 										<label class="field">
@@ -316,6 +346,9 @@
 												min="1"
 												step="1"
 												bind:value={choices[x.id].context}
+												id="{id}-{x.id}-context"
+												aria-invalid={problem === 'context_too_small'}
+												aria-describedby={problem === 'context_too_small' ? limitsId : undefined}
 												disabled={locked}
 											/>
 											<small>{s.contextHint}</small>
@@ -327,10 +360,18 @@
 												min="1"
 												step="1"
 												bind:value={choices[x.id].max_output}
+												id="{id}-{x.id}-max"
+												aria-invalid={problem !== null}
+												aria-describedby={problem !== null ? limitsId : undefined}
 												disabled={locked}
 											/>
 											<small>{s.maxOutputHint}</small>
 										</label>
+										{#if problem}
+											<p class="err small wide" id={limitsId} aria-live="polite">
+												{problem === 'no_answer_room' ? s.limitsNoAnswer : s.limitsTooSmall}
+											</p>
+										{/if}
 										<label class="field">
 											<span>{s.priceIn}</span>
 											<input
@@ -496,6 +537,9 @@
 	.model > :global(details),
 	.model > :global(.trial) {
 		padding-left: calc(1rem + var(--space-2));
+	}
+	.model > .changed {
+		margin-left: calc(1rem + var(--space-2));
 	}
 	.more summary {
 		width: fit-content;

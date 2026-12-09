@@ -329,16 +329,22 @@ fn overflows(lower: &str) -> bool {
             || lower.contains("maximum context length"))
 }
 
-/// The answer without a leading `<think>…</think>` block, which some models write even when
-/// told not to think. An unclosed block is all thinking, and leaves nothing.
+/// The answer without the thinking some models write before it even when told not to think:
+/// a leading `<think>…</think>` block, or reasoning that opens with no tag and ends at a lone
+/// `</think>` (qwen3 on Ollama under `think: false`). An unclosed leading block is all
+/// thinking, and leaves nothing; a block written after the start of the answer is kept.
 pub(crate) fn without_thinking(text: &str) -> &str {
-    let start = text.trim_start();
-    match start.strip_prefix("<think>") {
-        Some(rest) => match rest.find("</think>") {
-            Some(end) => rest[end + "</think>".len()..].trim_start(),
+    const OPEN: &str = "<think>";
+    const CLOSE: &str = "</think>";
+    if let Some(rest) = text.trim_start().strip_prefix(OPEN) {
+        return match rest.find(CLOSE) {
+            Some(end) => rest[end + CLOSE.len()..].trim_start(),
             None => "",
-        },
-        None => text,
+        };
+    }
+    match text.find(CLOSE) {
+        Some(end) if !text[..end].contains(OPEN) => text[end + CLOSE.len()..].trim_start(),
+        _ => text,
     }
 }
 
@@ -444,12 +450,24 @@ mod tests {
             without_thinking("4729 <think>x</think>"),
             "4729 <think>x</think>"
         );
+        // Reasoning with no opening tag, ended by a lone closing one, as qwen3 writes it
+        // under `think: false`.
+        assert_eq!(
+            without_thinking("We need five words.\n Final answer: \"Hello\"\n</think>\n\nHello"),
+            "Hello"
+        );
+        assert_eq!(without_thinking("All thinking.\n</think>"), "");
+        assert_eq!(without_thinking("Bamako, 1957"), "Bamako, 1957");
     }
 
     #[test]
     fn overflow_is_read_in_each_server_s_words() {
         for words in [
             "the prompt is longer than the context length",
+            // Ollama 0.40.21, as recorded.
+            "the prompt is longer than the context length currently available to the model; \
+             shorten the prompt, adjust the context length in settings, or use a model with a \
+             longer context length",
             "the request exceeds the available context size, try increasing it",
             "This model's maximum context length is 8192 tokens. However, you requested 9000",
         ] {

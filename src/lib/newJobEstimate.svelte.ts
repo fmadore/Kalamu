@@ -8,13 +8,15 @@ import type { EstimateRequest } from './bindings/EstimateRequest.js';
 import type { EstimateRow } from './bindings/EstimateRow.js';
 import { modelNameOf } from './catalogText.js';
 import { messages, type Messages } from './i18n/index.js';
+import { raiseContext, withRaise } from './servers.js';
 import { api } from './tauri.js';
 
 /**
  * The sentence saying a text is too long for a model chosen, when the estimate names one: the
  * engine measured the text it would send (whole, or for an analysis that cites the text, its
  * longest passage) and would refuse the job for it (`job.text_too_long`). The first such text
- * is named, with how many others there are.
+ * is named, with how many others there are; for a model of the researcher's own server, where
+ * its *Reads up to* can be raised.
  */
 export function tooLongOf(
 	estimate: Estimate | null,
@@ -25,12 +27,15 @@ export function tooLongOf(
 	const [first, ...others] = row?.too_long ?? [];
 	if (!row || !first) return null;
 	const count = new Intl.NumberFormat(m.locale.tag);
-	return m.newJob.tooLong(
-		first.file,
-		modelNameOf(catalog, row.provider, row.model),
-		count.format(first.words),
-		count.format(first.most_words),
-		others.length
+	return withRaise(
+		m.newJob.tooLong(
+			first.file,
+			modelNameOf(catalog, row.provider, row.model),
+			count.format(first.words),
+			count.format(first.most_words),
+			others.length
+		),
+		raiseContext(m, catalog, row.provider, row.model)
 	);
 }
 

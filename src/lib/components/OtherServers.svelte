@@ -2,7 +2,9 @@
 	// Settings › Other servers: the researcher's own servers, each with where it is, whether it
 	// holds a key, and its models with what each is offered for and the day it was tried; a model
 	// tried again after it was updated on the server; a server changed or removed; and the form
-	// that adds one. Until a server is added, two sentences say what this is for.
+	// that adds one. Until a server is added, two sentences say what this is for. As the list
+	// opens, each server is asked quietly what it holds now, and a model whose digest is no longer
+	// its trial's is said to have changed, with Try again to try the model there now.
 	import { onMount } from 'svelte';
 	import type { OwnModel } from '#lib/bindings/OwnModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
@@ -11,7 +13,8 @@
 	import { describeError, isAppError } from '#lib/errors.js';
 	import { guideUrl } from '#lib/guide.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
-	import { didSomething, draftOfSaved, offeredFor } from '#lib/servers.js';
+	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
+	import { changedOnServer, didSomething, draftOfSaved, offeredFor } from '#lib/servers.js';
 	import { app, refreshKeys, toast } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import ExternalLink from './ExternalLink.svelte';
@@ -29,6 +32,11 @@
 	let again = $state<Record<string, TrialState>>({});
 	const againKey = (server: OwnServer, model: OwnModel) => JSON.stringify([server.id, model.id]);
 
+	/** What each server holds now, by server id, as it answered when the list opened. */
+	let now = $state<Record<string, FoundServerModel[]>>({});
+	/** A model tried again that had changed on the server since its trial before, by `againKey`. */
+	let wasChanged = $state<Record<string, boolean>>({});
+
 	async function reread() {
 		try {
 			servers = await api.listServers();
@@ -38,11 +46,36 @@
 			loaded = true;
 		}
 	}
-	onMount(reread);
+
+	/** Asks each server what it holds now, quietly: a server that does not answer shows nothing
+	 *  new. A model whose digest is not its trial's is then said to have changed. */
+	function lookAgain() {
+		for (const server of servers) {
+			void api
+				.findServer(server.address, null, server.id, server.key)
+				.then((found) => {
+					now[server.id] = found.models;
+				})
+				.catch(() => undefined);
+		}
+	}
+
+	/** The model under this name on the server is not the one tried. */
+	const changedNow = (server: OwnServer, model: OwnModel) =>
+		changedOnServer(
+			model,
+			now[server.id]?.find((x) => x.id === model.id)
+		);
+
+	onMount(async () => {
+		await reread();
+		lookAgain();
+	});
 
 	/** A server saved or removed: the list, and the catalogue every picker reads, read again. */
 	async function changed() {
 		await reread();
+		lookAgain();
 		await Promise.all([
 			refreshKeys().catch(() => undefined),
 			(async () => {
@@ -79,10 +112,12 @@
 		const at = againKey(server, model);
 		const trial = crypto.randomUUID();
 		again[at] = { stage: 'trying', trial };
+		wasChanged[at] = false;
 		try {
 			const found = await api.findServer(server.address, null, server.id, server.key);
-			const now = found.models.find((x) => x.id === model.id);
-			if (!now) {
+			now[server.id] = found.models;
+			const there = found.models.find((x) => x.id === model.id);
+			if (!there) {
 				again[at] = { stage: 'failed', error: s.gone(model.id) };
 				return;
 			}
@@ -95,9 +130,10 @@
 					dialect: server.dialect,
 					asks_key: server.key
 				},
-				{ id: model.id, context: model.context, vision: now.vision, digest: now.digest },
+				{ id: model.id, context: model.context, vision: there.vision, digest: there.digest },
 				null
 			);
+			wasChanged[at] = changedOnServer(model, there);
 			again[at] = { stage: 'done', result };
 			if (result.failure) return;
 			await api.saveServer(draftOfSaved(server, didSomething(result) ? [] : [model.id]), null);
@@ -173,6 +209,14 @@
 											? ` · ${s.triedOn(formatDay(model.tried_at))}`
 											: ''}
 									</p>
+									{#if changedNow(server, model) && state?.stage !== 'trying' && state?.stage !== 'done'}
+										<p class="notice" role="note">
+											{s.changedList(model.tried_at ? formatDay(model.tried_at) : null)}
+										</p>
+									{/if}
+									{#if state?.stage === 'done' && wasChanged[againKey(server, model)]}
+										<p class="small">{s.wasChanged}</p>
+									{/if}
 									{#if state}
 										<TrialLine {state} model={model.id} onstop={stop} />
 									{/if}

@@ -7,12 +7,14 @@
 import type { Catalog } from './bindings/Catalog.js';
 import type { Dialect } from './bindings/Dialect.js';
 import type { FoundServer } from './bindings/FoundServer.js';
+import type { FoundServerModel } from './bindings/FoundServerModel.js';
 import type { ModelDraft } from './bindings/ModelDraft.js';
 import type { ModelTrial } from './bindings/ModelTrial.js';
 import type { OwnInfo } from './bindings/OwnInfo.js';
+import type { OwnModel } from './bindings/OwnModel.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { ServerDraft } from './bindings/ServerDraft.js';
-import { providerNameOf } from './catalogText.js';
+import { modelNameOf, ownOf, providerNameOf } from './catalogText.js';
 import { listNames, type Messages } from './i18n/index.js';
 
 /** The most requests a server is sent at the same time, as the shell allows (`MOST_AT_ONCE`). */
@@ -118,19 +120,48 @@ export function didSomething(trial: ModelTrial): boolean {
 /**
  * Whether the trials stored with the server still hold for what was found: the server is being
  * changed, at the same address, spoken to the same way. The shell keeps them then, and a model
- * already added need not be tried again.
+ * already added need not be tried again, unless it changed on the server ({@link changedModel}).
  */
 export function storedTrialsHold(editing: OwnServer | null, found: FoundServer): boolean {
 	return editing !== null && editing.address === found.address && editing.dialect === found.dialect;
 }
 
-/** A model already added whose stored trial holds: kept as it was, not tried again. */
+/**
+ * Whether the model a server has now under a name is not the one tried: the digest kept at its
+ * trial and the one the server gives now are both known, and differ (`ollama pull` of a newer
+ * version, or `ollama cp` of another model under the name). A server that gives no digest is
+ * never said to have changed.
+ */
+export function changedOnServer(
+	stored: Pick<OwnModel, 'digest'> | undefined,
+	now: Pick<FoundServerModel, 'digest'> | undefined
+): boolean {
+	const was = stored?.digest ?? null;
+	const is = now?.digest ?? null;
+	return was !== null && is !== null && was !== is;
+}
+
+/** A model already added, at the same address, that changed on the server since its trial. */
+export function changedModel(
+	editing: OwnServer | null,
+	found: FoundServer,
+	id: string
+): OwnModel | undefined {
+	if (!storedTrialsHold(editing, found)) return undefined;
+	const stored = editing?.models.find((o) => o.id === id);
+	const now = found.models.find((x) => x.id === id);
+	return stored && changedOnServer(stored, now) ? stored : undefined;
+}
+
+/** A model already added whose stored trial holds: kept as it was, not tried again. A model
+ *  changed on the server since its trial is tried again. */
 export function keptModel(
 	editing: OwnServer | null,
 	found: FoundServer,
 	id: string
-): OwnServer['models'][number] | undefined {
-	return storedTrialsHold(editing, found) ? editing?.models.find((o) => o.id === id) : undefined;
+): OwnModel | undefined {
+	if (!storedTrialsHold(editing, found) || changedModel(editing, found, id)) return undefined;
+	return editing?.models.find((o) => o.id === id);
 }
 
 /** What *More choices* holds for a model, as typed. */
@@ -140,6 +171,30 @@ export interface ModelChoices {
 	/** Empty or none for no price. */
 	input_price: number | string | null;
 	output_price: number | string | null;
+}
+
+/** What is wrong with a model's two limits as typed, which the shell refuses on saving
+ *  (`server.no_answer_room`, `server.context_too_small`): no room for an answer, or no more read
+ *  than the longest answer. Said under the two fields as they are typed, before Save. */
+export type LimitsProblem = 'no_answer_room' | 'context_too_small';
+
+/** A number of tokens typed, as the draft rounds it; none when empty or not a number. */
+function tokensOf(typed: number | string | null | undefined): number | null {
+	if (typed === null || typed === undefined || String(typed).trim() === '') return null;
+	const n = Math.round(Number(typed));
+	return Number.isFinite(n) ? n : null;
+}
+
+/** The problem with a model's *Reads up to* and *Longest answer* as typed, or none. */
+export function limitsProblem(
+	c: Pick<ModelChoices, 'context' | 'max_output'> | undefined
+): LimitsProblem | null {
+	if (!c) return null;
+	const most = tokensOf(c.max_output);
+	if (most === null || most <= 0) return 'no_answer_room';
+	const context = tokensOf(c.context);
+	if (context === null || context <= most) return 'context_too_small';
+	return null;
 }
 
 /** A price typed: none when empty or not a number. */
@@ -201,6 +256,29 @@ export function draftOfSaved(server: OwnServer, leaveOut: string[] = []): Server
 				output_per_mtok: model.output_per_mtok ?? null
 			}))
 	};
+}
+
+/**
+ * For a model of a server of the researcher's own, the sentence added where a text is said to be
+ * too long for it: its *Reads up to* is set in Settings › Other servers and can be raised there.
+ * None for any other model, whose limit no setting changes.
+ */
+export function raiseContext(
+	m: Messages,
+	catalog: Catalog | null | undefined,
+	provider: string,
+	model: string
+): string | null {
+	if (!catalog || !ownOf(catalog, provider)) return null;
+	return m.servers.raiseContext(
+		modelNameOf(catalog, provider, model),
+		providerNameOf(catalog, provider)
+	);
+}
+
+/** A sentence, and the one added for a server's model when there is one. */
+export function withRaise(said: string, raise: string | null): string {
+	return raise ? `${said} ${raise}` : said;
 }
 
 /** The consent asked before files go to providers and servers, in words that fit the mix. */

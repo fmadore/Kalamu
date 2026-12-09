@@ -48,6 +48,44 @@ describe('a text too long for a model chosen in New job', () => {
 		);
 	});
 
+	it('says, for a model of the researcher’s server, where its Reads up to is raised', () => {
+		const withServer: Catalog = {
+			...catalog,
+			providers: [
+				...catalog.providers,
+				{
+					id: 'own-0000000a',
+					name: 'Ollama on this PC',
+					key_url: '',
+					key_prefix: null,
+					local: false,
+					own: {
+						address: 'http://localhost:11434',
+						host: 'localhost',
+						this_computer: true,
+						key: false,
+						dialect: 'ollama'
+					}
+				}
+			],
+			models: [
+				...catalog.models,
+				{ ...catalog.models[0], provider: 'own-0000000a', id: 'gemma3:270m', name: 'gemma3:270m' }
+			]
+		};
+		const said = tooLongOf(
+			estimate(row('own-0000000a', 'gemma3:270m', [long('daily-nebraskan-1911.txt')])),
+			withServer,
+			en
+		);
+		expect(said).toBe(
+			'daily-nebraskan-1911.txt is too long for gemma3:270m: about 48,000 words, where it reads about 11,000 at once. Choose another model, or split the text into shorter documents. To let gemma3:270m read more, raise its “Reads up to” in Settings › Other servers: Edit “Ollama on this PC”, Connect, then More choices.'
+		);
+		expect(
+			tooLongOf(estimate(row('local-llm', 'gemma-4-e2b', [long('a.txt')])), withServer, en)
+		).not.toContain('Reads up to');
+	});
+
 	it('counts the other texts too long after the first', () => {
 		const two = estimate(row('local-llm', 'gemma-4-e2b', [long('a.txt'), long('b.txt')]));
 		expect(tooLongOf(two, catalog, en)).toContain('at once, and so is 1 other text.');
