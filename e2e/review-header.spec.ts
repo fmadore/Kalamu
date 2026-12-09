@@ -90,7 +90,10 @@ test('a button that gives up its label keeps its name and says it on hover', asy
 	await page.setViewportSize({ width: 1600, height: 900 });
 	const correct = main.getByRole('button', { name: 'Correct', exact: true });
 	await expect(correct).toHaveText('Correct');
-	expect(await correct.evaluate((b) => b.querySelector('.label')!.clientWidth)).toBeGreaterThan(20);
+	// The header takes its steps again in the frame after its new width: waited for.
+	await expect
+		.poll(() => correct.evaluate((b) => b.querySelector('.label')!.clientWidth))
+		.toBeGreaterThan(20);
 });
 
 test.describe('in French, the review', () => {
