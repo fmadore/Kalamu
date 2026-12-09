@@ -48,6 +48,18 @@ describe('New job’s diagram', () => {
 		expect(joined([doc])).toBe(en.pipeline.extractJoinDocument);
 	});
 
+	it('says a transcript has no timestamps when the model gives none (I11)', () => {
+		const audio = (over: Partial<Diagram>) =>
+			stagesFor(diagram({ mode: 'audio_transcription', ...over }), en).at(-1)?.caption;
+		expect(audio({ models: ['Voxtral'] })).toBe('Joined into one transcript, with timestamps');
+		expect(audio({ models: ['GPT Transcribe'], untimed: ['GPT Transcribe'] })).toBe(
+			'Joined into one transcript, without timestamps'
+		);
+		expect(audio({ models: ['Voxtral', 'GPT Transcribe'], untimed: ['GPT Transcribe'] })).toBe(
+			'Joined into one transcript, with timestamps except from GPT Transcribe'
+		);
+	});
+
 	it('reads a scan page by page, and adds a searchable PDF when a model places the text', () => {
 		expect(arts(diagram({ models: ['Flash'] }))).toEqual(['stack', 'pages', 'read', 'joined']);
 		const placed = stagesFor(diagram({ models: ['Flash'], searchable: ['Flash'] }), en);

@@ -11,7 +11,7 @@
 	import type { TaskRules } from '#lib/bindings/TaskRules.js';
 	import { localiseFields, messages } from '#lib/i18n/index.js';
 	import { type Mode, offeredFormats } from '#lib/newJob.js';
-	import { type Draft, mergeInfo } from '#lib/newJobModels.js';
+	import { type Draft, givesTimestamps, mergeInfo } from '#lib/newJobModels.js';
 	import { columnsOf } from '#lib/records.js';
 
 	let {
@@ -90,6 +90,7 @@
 		models={namesOf((model) => model !== undefined)}
 		mergeModels={mergeNames}
 		searchable={searchableFrom}
+		untimed={namesOf((model) => model !== undefined && !givesTimestamps(model))}
 		{sample}
 		{play}
 	/>

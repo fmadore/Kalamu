@@ -48,7 +48,14 @@ import {
 } from './newJobModels.js';
 import { SAMPLE_PAGES } from './newJobSample.js';
 import { allRecords, readingRule } from './records.js';
-import { app, canRun, missingLanguageData, refreshOffline, toast } from './state.svelte.js';
+import {
+	app,
+	canRun,
+	missingLanguageData,
+	refreshKeys,
+	refreshOffline,
+	toast
+} from './state.svelte.js';
 import { keep, recall } from './stored.js';
 import { api } from './tauri.js';
 
@@ -262,12 +269,15 @@ export class JobChoices {
 		if (next !== this.mode) files.setAside = null;
 		this.mode = next;
 		const ticket = ++this.#taskTicket;
-		// Whether an offline model is downloaded is known once the offline status has come: the
-		// first New job after a launch waits for it, or the model last started would be taken
-		// for one not downloaded and the recommended model chosen instead (1.13.0-rc2, I12).
+		// Whether a model can run is known once the offline status and the keys have come: New
+		// job is drawn at launch before either, and the first one waits for them, or the model
+		// last started would be taken for one not downloaded (1.13.0-rc2, I12) or without its key,
+		// which an offline model is given as needing none (rc3, I12), and the recommended model
+		// chosen instead. Every provider is listed among the keys, so none listed is none read.
 		const [listed] = await Promise.all([
 			api.listPresets(this.task),
-			app.offline ? undefined : refreshOffline().catch(() => undefined)
+			app.offline ? undefined : refreshOffline().catch(() => undefined),
+			app.keys.length > 0 ? undefined : refreshKeys().catch(() => undefined)
 		]);
 		if (ticket !== this.#taskTicket) return;
 		this.presets = listed;

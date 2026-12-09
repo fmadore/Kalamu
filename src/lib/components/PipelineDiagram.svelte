@@ -39,6 +39,7 @@
 		models,
 		mergeModels = [],
 		searchable = [],
+		untimed = [],
 		sample = null,
 		play
 	}: {
@@ -56,6 +57,8 @@
 		/** Names of the chosen models that report where text sits, so a searchable PDF can be
 		 * written: none when they return text only. */
 		searchable?: string[];
+		/** Names of the chosen transcription models that give no timestamps. */
+		untimed?: string[];
 		/** Pages of each document a sample reads (*Try on a few pages first*); null for all. */
 		sample?: number | null;
 		/** Counts the times a task was chosen; each one plays the diagram again. */
@@ -71,7 +74,7 @@
 	const first = $derived(sources[0]);
 	const fieldNames = $derived(fieldNamesOf(fields, m));
 	const stages = $derived(
-		stagesFor({ mode, files, fields, records, models, mergeModels, searchable }, m)
+		stagesFor({ mode, files, fields, records, models, mergeModels, searchable, untimed }, m)
 	);
 
 	/** The pages the job reads: a sample's few, not the document's. */

@@ -2007,6 +2007,9 @@ export const en = {
 		audioCutExample: 'Cut at pauses into pieces of at most 20 min',
 		audioRead: (model: string) => `${model} transcribes each piece`,
 		audioJoin: 'Joined into one transcript, with timestamps',
+		audioJoinUntimed: 'Joined into one transcript, without timestamps',
+		audioJoinSome: (names: string) =>
+			`Joined into one transcript, with timestamps except from ${names}`,
 		audioSpeakers: 'Speaker labels may differ from one piece to the next',
 		youtubeSource: 'A public YouTube link',
 		youtubeSend: 'Only the link leaves this computer: nothing is downloaded',
