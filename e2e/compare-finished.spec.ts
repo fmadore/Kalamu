@@ -3,8 +3,8 @@
 // corrected or reviewed, the dialog offers those two first, says what it costs and that the
 // earlier model's pages cost nothing, and makes, starts and opens the comparison, whose scores
 // say what they are measured against; the same model asked the same is refused with the
-// engine's words; and a project's selection offers it when one job read the documents, and says
-// why not otherwise.
+// engine's words; a job's menu, in the sidebar and on the Jobs page, opens the same dialog; and a
+// project's selection offers it when one job read the documents, and says why not otherwise.
 
 import { expect, test, type Page } from '@playwright/test';
 
@@ -207,4 +207,66 @@ test('a document with no text read says so on the action', async ({ page }) => {
 		.getByRole('toolbar')
 		.getByRole('button', { name: 'Compare with another model' });
 	await expect(compare).toHaveAttribute('title', /^Nothing has been read into text from /);
+});
+
+test('a finished job’s menu in the sidebar opens the same comparison', async ({ page }) => {
+	await page.goto('/?mock&view=new&letters');
+	await page.waitForLoadState('networkidle');
+	await page
+		.locator('#job-list')
+		.getByRole('button', { name: new RegExp(LETTERS) })
+		.first()
+		.click({ button: 'right' });
+	const menu = page.getByRole('menu', { name: `Actions for “${LETTERS}”` });
+	await menu.getByRole('menuitem', { name: 'Compare with another model' }).click();
+	await expect(menu).toBeHidden();
+	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
+	await expect(dialog).toBeVisible();
+	await expect(
+		dialog.getByRole('radio', { name: 'Only the documents you corrected or reviewed (2)' })
+	).toBeChecked();
+	await dialog.getByRole('button', { name: 'Start' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${LETTERS} (compared)`);
+	const made = (await asked(page)).find((a) => a.cmd === 'compare_job');
+	expect((made?.args.request as { job: string }).job).toBe('00000000-0000-0000-0000-0000000000l1');
+});
+
+test('the Jobs page’s menu offers the comparison for the job it opened on, from the keyboard too', async ({
+	page
+}) => {
+	await page.goto('/?mock&view=all-jobs&letters');
+	await page.waitForLoadState('networkidle');
+	const main = page.getByRole('main');
+	const row = main.getByRole('row').filter({ hasText: LETTERS });
+	// Rows chosen together: the menu still acts on the job it was opened on.
+	await row.getByRole('checkbox').check();
+	await main
+		.getByRole('row')
+		.filter({ hasText: 'Bulletin, May 1957' })
+		.first()
+		.getByRole('checkbox')
+		.check();
+
+	await row.getByRole('cell').nth(2).click({ button: 'right' });
+	const menu = page.getByRole('menu', { name: `Actions for “${LETTERS}”` });
+	await menu.getByRole('menuitem', { name: 'Compare with another model' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
+	await expect(dialog).toContainText('Only the new model is paid for');
+	await dialog.getByRole('button', { name: 'Cancel' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(menu).toHaveCount(0);
+
+	// From the keyboard: the ⋯ button, then the item after Rename.
+	const more = row.getByRole('button', { name: `Actions for “${LETTERS}”` });
+	await more.focus();
+	await page.keyboard.press('Enter');
+	await expect(menu.getByRole('menuitem', { name: 'Rename' })).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(menu.getByRole('menuitem', { name: 'Compare with another model' })).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(dialog).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(more).toBeFocused();
 });

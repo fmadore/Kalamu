@@ -18,6 +18,7 @@
 	import type { JobProgress } from '#lib/bindings/JobProgress.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { providerNameOf } from '#lib/catalogText.js';
+	import { offersComparison } from '#lib/compareWith.js';
 	import { mayResume } from '#lib/dialogs.js';
 	import { formatDateTime, listNames, messages } from '#lib/i18n/index.js';
 	import { languageLabel } from '#lib/languages.js';
@@ -307,7 +308,7 @@
 				{:else if summary.status === 'completed' && summary.task === 'contents'}
 					<button class="btn" onclick={summarise}>{m.jobs.summarise}</button>
 				{/if}
-				{#if summary.pieces_finished > 0 && !isSample(job)}
+				{#if offersComparison(summary) && !isSample(job)}
 					<!-- A sample offers it beside its rest, in its banner. -->
 					<button class="btn" onclick={() => (comparing = true)}>{m.newJob.compareAdd}</button>
 				{/if}

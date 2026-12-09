@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { Catalog } from './bindings/Catalog.js';
 import type { CompareEstimate } from './bindings/CompareEstimate.js';
 import type { Job } from './bindings/Job.js';
+import type { JobSummary } from './bindings/JobSummary.js';
 import type { ReviewedSource } from './bindings/ReviewedSource.js';
 import {
 	chosenSources,
 	compareRequest,
 	costNotes,
 	defaultScope,
+	offersComparison,
 	referenceNote,
 	sameAsBefore,
 	selectionWhyNot,
@@ -163,5 +165,22 @@ describe('what the researcher is told', () => {
 			'Nothing has been read into text from A and B yet.'
 		);
 		expect(selectionWhyNot({ kind: 'undecided', titles: ['A'] }, en)).toMatch(/^A was read more/);
+	});
+});
+
+describe('offersComparison', () => {
+	const summary = (status: string, finished: number) =>
+		({ status, pieces_finished: finished }) as unknown as JobSummary;
+
+	it('offers a job that has read something and is not running', () => {
+		expect(offersComparison(summary('completed', 3))).toBe(true);
+		expect(offersComparison(summary('paused', 1))).toBe(true);
+		expect(offersComparison(summary('completed_with_errors', 2))).toBe(true);
+	});
+
+	it('does not offer a running job, nor one that has read nothing', () => {
+		expect(offersComparison(summary('running', 3))).toBe(false);
+		expect(offersComparison(summary('pending', 0))).toBe(false);
+		expect(offersComparison(summary('cancelled', 0))).toBe(false);
 	});
 });

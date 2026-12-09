@@ -7,11 +7,18 @@ import type { Catalog } from './bindings/Catalog.js';
 import type { CompareEstimate } from './bindings/CompareEstimate.js';
 import type { CompareRequest } from './bindings/CompareRequest.js';
 import type { Job } from './bindings/Job.js';
+import type { JobSummary } from './bindings/JobSummary.js';
 import type { ReviewedSource } from './bindings/ReviewedSource.js';
 import type { SelectionComparison } from './bindings/SelectionComparison.js';
 import { modelNameOf } from './catalogText.js';
 import { formatUsd, listNames, type Messages } from './i18n/index.js';
 import { canonicalId } from './newJobModels.js';
+
+/** Whether a job can be compared with another model: it is not running and has read something.
+ * The job's page offers it then (a sample's in its banner), and so does the job's menu. */
+export function offersComparison(job: JobSummary): boolean {
+	return job.status !== 'running' && job.pieces_finished > 0;
+}
 
 /** Which of the job's documents are compared: those with a reference, or every one. */
 export type Scope = 'reviewed' | 'all';
