@@ -168,6 +168,10 @@ comparison for that would defeat its purpose, since that set-up's pages are in t
   banner, a finished job's page (any job with a finished piece but a sample, whose banner keeps
   its entry) and a project's selection. The sample's comparison now goes through
   `compare_job` too; the `compare_sample` command stays for now, unused by the interface.
+- **A job's menu** (`JobMenu`, in the sidebar and *All jobs*, by right click, the menu key or
+  its ⋯ button) offers it under the same condition as the job's page (`offersComparison`: not
+  running, a piece finished), a sample included, for the job it opened on, whatever rows are
+  chosen. A project's document rows have no menu, so the selection bar stays their way in.
 - **The model first**, as New job picks a second one; the prompt (New job's `PromptChoice`) and
   the thinking level (`ThinkingField`, taken out of New job's set-up card) behind *Other
   settings*. The request names a prompt only when another was chosen, and options only when a

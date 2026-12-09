@@ -96,7 +96,10 @@ corrigées, sans les corriger de nouveau.
 
 1. Sur la page d’un traitement terminé, choisissez **Comparer avec un autre modèle** en haut. La
    page d’un essai propose la même chose dans son bandeau, et un projet la propose pour une
-   sélection de documents (voir [Projets](projects.md#documents-et-collections)).
+   sélection de documents (voir [Projets](projects.md#documents-et-collections)). Le menu d’un
+   traitement la propose aussi, dans la barre latérale et dans **Tous les traitements** : faites
+   un clic droit sur le traitement (Contrôle-clic sur un Mac, ou la touche de menu sous Windows)
+   ou utilisez son bouton ⋯, puis choisissez **Comparer avec un autre modèle**.
 2. Choisissez le modèle. Pour comparer un modèle avec lui-même autrement réglé, choisissez le
    même modèle, puis ouvrez **Autres réglages** et changez son **Prompt** ou sa **Réflexion**.
    Le même modèle avec le même prompt et les mêmes réglages est refusé : il serait comparé à

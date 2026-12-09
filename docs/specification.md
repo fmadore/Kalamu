@@ -920,10 +920,10 @@ results together.
   reference for all of them, a correction before a text reviewed as it stands: each set-up's
   error rates are given side by side; without one, the highlighted differences show where
   they disagree.
-- **Compare a finished job with another model.** A finished job's page offers *Compare with
-  another model*, as a sample's page and a project's selection do, one dialog for all three, on
-  every document or only some: by default, those with pages the researcher corrected or marked
-  reviewed. The prompt and the reasoning level are behind *Other settings*, so the same model
+- **Compare a finished job with another model.** A finished job's page and its menu in the job
+  lists offer *Compare with another model*, as a sample's page and a project's selection do,
+  one dialog for all of them, on every document or only some: by default, those with pages the
+  researcher corrected or marked reviewed. The prompt and the reasoning level are behind *Other settings*, so the same model
   asked otherwise can be compared. The new set-up is another model, or the same model with another prompt or
   another reasoning level; one that would ask exactly what an earlier set-up asked is refused.
   The earlier set-ups are copied as they ran and come from the cache, a model its provider no

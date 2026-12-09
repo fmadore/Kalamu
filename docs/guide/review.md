@@ -87,7 +87,9 @@ better. You can find out on the pages you already corrected, without correcting 
 
 1. On a finished job's page, choose **Compare with another model** at the top. A sample's page
    offers the same in its banner, and a project offers it for a selection of documents (see
-   [Projects](projects.md#documents-and-collections)).
+   [Projects](projects.md#documents-and-collections)). A job's menu offers it too, in the
+   sidebar and in **All jobs**: right-click the job (Control-click on a Mac, or the menu key on
+   Windows) or use its ⋯ button, then choose **Compare with another model**.
 2. Choose the model. To compare a model with itself asked otherwise, choose the same model,
    then open **Other settings** and change its **Prompt** or its **Thinking**. The same model
    with the same prompt and settings is refused, since it would be compared with itself.
