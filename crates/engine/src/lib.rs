@@ -23,6 +23,7 @@ mod estimate;
 mod gate;
 mod group;
 mod held;
+mod in_flight;
 mod kept;
 mod later;
 mod length;
@@ -203,6 +204,9 @@ pub struct Engine {
     pub(crate) awake: tokio::sync::watch::Sender<u32>,
     /// The researcher's spending choices ([`spending`]).
     pub(crate) spending: spending::Rules,
+    /// Every job's calls in flight, counted against a ceiling before another is sent
+    /// ([`in_flight`]).
+    pub(crate) in_flight: Arc<in_flight::Book>,
 }
 
 impl Engine {
@@ -237,6 +241,7 @@ impl Engine {
             holds: Mutex::default(),
             awake: tokio::sync::watch::channel(0).0,
             spending: spending::Rules::default(),
+            in_flight: Arc::default(),
         })
     }
 

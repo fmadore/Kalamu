@@ -15,6 +15,7 @@ use crate::aligned::Lines;
 use crate::batch::{BatchOutcome, Gathered};
 use crate::cited::Quotable;
 use crate::group::Unit;
+use crate::in_flight::{Costs, Reservation};
 use crate::output::OutputNames;
 use crate::piece::{Input, Outcome};
 use crate::plan::Existing;
@@ -57,11 +58,21 @@ pub(super) struct Opened<'j> {
     queue: std::vec::IntoIter<Unit>,
     /// Its units sent and not yet back.
     pub(super) running: usize,
+    /// What its calls are estimated to cost, counted while they are in flight.
+    costs: Costs,
 }
 
 impl Opened<'_> {
     pub(super) fn has_next(&self) -> bool {
         !self.queue.as_slice().is_empty()
+    }
+
+    /// What its next unit is estimated to cost.
+    pub(super) fn next_cost(&self) -> Option<f64> {
+        self.queue
+            .as_slice()
+            .first()
+            .and_then(|u| self.costs.unit(u))
     }
 
     /// Nothing of it is running, and nothing is left to send or nothing more will be.
@@ -193,6 +204,7 @@ impl Engine {
             tally.batch.merge(outcome);
         }
 
+        let costs = self.source_costs(job, source, pieces.len());
         let queue = self.units(job, source, work).into_iter();
         Ok(Prepared::Ready(Opened {
             source,
@@ -202,14 +214,17 @@ impl Engine {
             quotable,
             queue,
             running: 0,
+            costs,
         }))
     }
 
     /// Takes the next unit of `from` and returns its call, to run on its own task.
+    /// `reserved` is its estimate, counted while it is in flight and given back when it ends.
     pub(super) fn send_unit(
         self: &Arc<Self>,
         run: &Shared<'_>,
         from: &mut Opened<'_>,
+        reserved: Reservation,
     ) -> Option<impl Future<Output = Result<Outcome, EngineError>> + Send + 'static> {
         let unit = from.queue.next()?;
         from.running += 1;
@@ -227,6 +242,7 @@ impl Engine {
         Some(async move {
             match unit {
                 Unit::One((setup, state, key)) => {
+                    let _reserved = reserved;
                     let stem = crate::source_stem(&source.file_name, "page");
                     let passage = lines.as_ref().and_then(|l| l.passage(&state.piece, &stem));
                     let cite = quotable
@@ -242,6 +258,7 @@ impl Engine {
                         .await
                 }
                 Unit::Group(setup, items) => {
+                    let _reserved = reserved;
                     engine
                         .process_group(&job, &source, &setup, items, opened, spent, &stop)
                         .await
@@ -249,14 +266,7 @@ impl Engine {
                 Unit::Chain(setup, pages) => {
                     engine
                         .process_chain(
-                            &job,
-                            &source,
-                            &setup,
-                            pages,
-                            opened,
-                            spent,
-                            &stop,
-                            Some(limits),
+                            &job, &source, &setup, pages, opened, spent, &stop, &limits, reserved,
                         )
                         .await
                 }
@@ -293,8 +303,14 @@ impl Engine {
             .quotable
             .as_ref()
             .is_some_and(|text| job.setups.iter().any(|s| text.parts(s).is_some()));
-        let stopped = stopped
-            || ((contents || parts) && self.hold_if_over(job.id, run.limits, run.spent, run.stop));
+        // Counted with the calls of other sources still in flight, as a unit is.
+        let reserved = if !stopped && (contents || parts) {
+            self.wait_to_send(job.id, run.limits, run.spent, run.stop, done.costs.second())
+                .await
+        } else {
+            None
+        };
+        let stopped = stopped || ((contents || parts) && reserved.is_none());
 
         // A table of contents: combine the pages of each set-up that read them all.
         if job.task == Task::Contents && !stopped {
@@ -316,6 +332,7 @@ impl Engine {
                 settle(outcome, tally);
             }
         }
+        drop(reserved);
 
         // Write outputs for every set-up whose pieces of this source are all done.
         let setups: Vec<&Setup> = job.setups.iter().collect();

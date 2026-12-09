@@ -19,6 +19,7 @@ use kalamu_core::{
 use kalamu_media::OpenSource;
 
 use crate::check::AnswerCheck;
+use crate::in_flight::Reservation;
 use crate::piece::{Input, Outcome};
 use crate::{Engine, EngineError};
 
@@ -118,7 +119,9 @@ impl Engine {
     /// finished under the key it has now is passed over, any other is sent (or found in the
     /// cache) before the next is looked at. A page that fails leaves the next one read with its
     /// page before marked as not read; a pause, a cancel, or the job's spending limit stops the
-    /// chain, the pages after it left as they were.
+    /// chain, the pages after it left as they were. `reserved` is the first page's estimate,
+    /// counted while it is in flight; each page after waits for its own, as a unit of the
+    /// run's pool does ([`crate::in_flight`]).
     #[allow(clippy::too_many_arguments)]
     pub(crate) async fn process_chain(
         &self,
@@ -129,15 +132,18 @@ impl Engine {
         opened: Arc<OpenSource>,
         spent: Arc<Mutex<f64>>,
         stop: &StopSignal,
-        limits: Option<JobLimits>,
+        limits: &JobLimits,
+        reserved: Reservation,
     ) -> Result<Outcome, EngineError> {
+        let usd = reserved.usd();
+        let mut reserved = Some(reserved);
         let Some(schema) = setup.prompt.schema.clone() else {
             return Ok(Outcome::Failed);
         };
         let fixes = crate::output::preprocessing(source);
         let mut failed = false;
         let mut previous: Option<Previous> = None;
-        for (at, mut state) in items.into_iter().enumerate() {
+        for mut state in items {
             if stop.is_stopped() {
                 return Ok(Outcome::Interrupted);
             }
@@ -161,13 +167,14 @@ impl Engine {
                 continue;
             }
             // Past the job's ceiling or its estimate: the pages after wait for the job to
-            // resume. The run checked before the chain's first call.
-            if at > 0
-                && let Some(limits) = limits.as_ref()
-                && self.hold_if_over(job.id, limits, &spent, stop)
-            {
-                return Ok(Outcome::Interrupted);
-            }
+            // resume. The run checked before the chain's first call sent.
+            let flying = match reserved.take() {
+                Some(first) => first,
+                None => match self.wait_to_send(job.id, limits, &spent, stop, usd).await {
+                    Some(next) => next,
+                    None => return Ok(Outcome::Interrupted),
+                },
+            };
             state.status = PieceStatus::Pending;
             state.cache_key = Some(key.0.clone());
             state.error = None;
@@ -189,6 +196,7 @@ impl Engine {
                     stop,
                 )
                 .await?;
+            drop(flying);
             let read = match outcome {
                 Outcome::Finished => true,
                 Outcome::Failed => {

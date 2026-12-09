@@ -426,3 +426,108 @@ async fn a_monthly_ceiling_pauses_every_job_once_the_month_reaches_it() {
     assert_eq!(f.fake.calls(), 7, "nothing sent past the month's ceiling");
     assert!(matches!(hold(&f, third.id), Some(JobHold::Month { .. })));
 }
+
+/// What the engine estimates one page of `job`'s first source at, as a call in flight is
+/// counted.
+fn page_estimate(f: &Fixture, job: &Job) -> f64 {
+    let source = &job.sources[0];
+    let pages = source.page_count.unwrap_or(1) as usize;
+    let costs = f.engine.source_costs(job, source, pages);
+    let unit = crate::group::Unit::Chain(job.setups[0].clone(), Vec::new());
+    costs
+        .unit(&unit)
+        .unwrap_or_else(|| panic!("a page's estimate"))
+}
+
+/// #383: two pages sent together against a ceiling below one page's cost passed it together
+/// ($0.053 against $0.020 on the Mac test day). The second now waits for the first to come
+/// back, and the job pauses after one call; resumed without a ceiling, it reads the rest once.
+#[tokio::test]
+async fn pages_sent_together_do_not_pass_the_ceiling_together() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    f.fake.slow_ms.store(50, Ordering::SeqCst);
+    let job = f.new_job(vec![f.pdf("letters.pdf", 4)], &["priced-model"]);
+    let page = page_estimate(&f, &job);
+    // Below one page, as on the test day: two pages in flight are estimated past it.
+    let ceiling = 0.8 * CALL;
+    assert!(2.0 * page > ceiling, "a page is estimated at {page}");
+    f.engine
+        .set_job_ceiling(job.id, Some(ceiling))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    assert_eq!(f.fake.calls(), 1, "one call, sent alone");
+    let spent = f.store.spent(job.id).unwrap_or_default();
+    assert!((spent - CALL).abs() < 1e-12, "{spent}");
+    assert!(matches!(hold(&f, job.id), Some(JobHold::Ceiling { .. })));
+    assert_eq!(f.engine.calls_in_flight(), 0, "every estimate given back");
+
+    // Resumed without a ceiling: the three pages left, each once, two at a time again.
+    f.engine
+        .set_job_ceiling(job.id, None)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 4);
+    assert_eq!(done(&f, job.id), 4);
+    assert!((ledger_total(&f) - 4.0 * CALL).abs() < 1e-12);
+    assert_eq!(f.engine.calls_in_flight(), 0);
+}
+
+/// The month's ceiling counts the calls in flight too: below one call, a job sends one.
+#[tokio::test]
+async fn pages_sent_together_do_not_pass_the_months_ceiling_together() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    f.fake.slow_ms.store(50, Ordering::SeqCst);
+    let job = f.new_job(vec![f.pdf("letters.pdf", 4)], &["priced-model"]);
+    let page = page_estimate(&f, &job);
+    let ceiling = 0.8 * CALL;
+    assert!(2.0 * page > ceiling, "a page is estimated at {page}");
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+        month_ceiling_usd: Some(ceiling),
+    });
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    assert_eq!(f.fake.calls(), 1, "one call, sent alone");
+    assert!(matches!(hold(&f, job.id), Some(JobHold::Month { .. })));
+    assert_eq!(f.engine.calls_in_flight(), 0);
+}
+
+/// A call that fails gives its estimate back: the pages after it are sent, and the job stops
+/// at its ceiling rather than waiting for a call that will never come back.
+#[tokio::test]
+async fn a_failed_call_gives_its_estimate_back() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    f.fake.slow_ms.store(50, Ordering::SeqCst);
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+        month_ceiling_usd: None,
+    });
+    // The first page fails at every attempt, billed nothing.
+    f.fake
+        .fail(1, vec![ProviderError::Transient("busy".into()); 3]);
+    let job = f.new_job(vec![f.pdf("letters.pdf", 5)], &["priced-model"]);
+    let page = page_estimate(&f, &job);
+    // Two calls and a half: with the failed page's estimate still counted, the job would wait
+    // short of its ceiling for ever.
+    let ceiling = 2.5 * CALL;
+    assert!(2.0 * page > 0.5 * CALL, "a page is estimated at {page}");
+    f.engine
+        .set_job_ceiling(job.id, Some(ceiling))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Paused);
+    let pieces = f.store.pieces(job.id).unwrap_or_default();
+    assert_eq!(count(&pieces, PieceStatus::Failed), 1);
+    assert_eq!(
+        done(&f, job.id),
+        3,
+        "paid up to the ceiling, one call past it"
+    );
+    let spent = f.store.spent(job.id).unwrap_or_default();
+    assert!((spent - 3.0 * CALL).abs() < 1e-12, "{spent}");
+    assert!(matches!(hold(&f, job.id), Some(JobHold::Ceiling { .. })));
+    assert_eq!(f.engine.calls_in_flight(), 0);
+}

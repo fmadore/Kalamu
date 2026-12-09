@@ -52,12 +52,14 @@ le coût en tiennent compte.
   traitement, fixe le coût maximal du traitement, toutes reprises comprises. D’ici là,
   et tant que le traitement n’est pas terminé, sa page l’indique sous **Dépensé**, par exemple
   « Se met en pause à 2,00 $US, son plafond ». Dès que son coût l’atteint, Kalamu n’envoie plus
-  rien et met le traitement en pause : ce qui était déjà envoyé est enregistré et payé, si bien
-  qu’un traitement qui envoie plusieurs pages à la fois peut dépasser son plafond de ces pages, et
-  qu’un lot déjà envoyé en mode moins cher est payé à son retour. La page du traitement indique
-  *Mis en pause par Kalamu* avec ce qu’il a coûté ; pour continuer, saisissez un montant plus élevé
-  sous **Nouveau plafond ($US)** et cliquez sur **Reprendre avec ce plafond**, ou cliquez sur
-  **Reprendre sans plafond**. Le plafond tient même si Kalamu est relancé.
+  rien et met le traitement en pause : ce qui était déjà envoyé est enregistré et payé, et un lot
+  déjà envoyé en mode moins cher est payé à son retour. Près de son plafond, un traitement qui
+  envoie plusieurs pages à la fois les envoie une par une là où, ensemble, elles le
+  dépasseraient : il dépasse donc son plafond d’une page au plus, ou d’un peu plus quand une page
+  coûte plus que prévu. La page du traitement indique *Mis en pause par Kalamu* avec ce qu’il a
+  coûté ; pour continuer, saisissez un montant plus élevé sous **Nouveau
+  plafond ($US)** et cliquez sur **Reprendre avec ce plafond**, ou cliquez sur **Reprendre sans
+  plafond**. Le plafond tient même si Kalamu est relancé.
 - **Un plafond par défaut.** Dans **Paramètres › Dépenses**, **Arrêter un traitement à ($US)**
   remplit ce champ dans Nouveau traitement, et sert de plafond à tout traitement lancé sans
   plafond propre : les étapes d’une chaîne de traitement, la suite d’un échantillon, une lecture
@@ -67,8 +69,10 @@ le coût en tiennent compte.
   tel que le compte votre ordinateur : tous les traitements, et ce qu’a coûté la recherche par le
   sens, comme les additionne **Ce qui a été dépensé**. Quand les dépenses du mois l’atteignent,
   chaque traitement se met en pause avant son prochain appel payant ; ce qui était déjà envoyé est
-  enregistré et payé. La page du traitement indique *Mis en pause par Kalamu* avec ce qu’a coûté
-  le mois ; tapez un montant plus élevé sous **Nouveau plafond mensuel ($US)** et appuyez sur
+  enregistré et payé. Près de ce plafond, comme près de celui d’un traitement, les pages qui le
+  dépasseraient ensemble sont envoyées une par une. La page du traitement indique *Mis en pause
+  par Kalamu* avec ce qu’a coûté le mois ; tapez un montant plus élevé
+  sous **Nouveau plafond mensuel ($US)** et appuyez sur
   **Reprendre avec ce plafond mensuel**, ou appuyez sur **Reprendre sans plafond mensuel** : l’un
   et l’autre changent le réglage pour tous les traitements. Un traitement ainsi mis en pause peut
   aussi reprendre le mois suivant. La préparation du texte d’un projet pour la recherche par le

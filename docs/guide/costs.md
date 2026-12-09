@@ -45,11 +45,12 @@ the analysis of a long text: the estimate and the cost count it.
 - **A ceiling for a job.** **Stop at (USD)**, above **Start** in New job, is the most the job may
   cost, over all its runs. Until then, and while the job is not done, the job's page shows it
   under **Spent**, as *Pauses at $2.00, its ceiling*. Once its cost reaches it, Kalamu sends nothing more and pauses the job:
-  what was already sent is saved and paid for, so a job sending several pages at the same time
-  may pass its ceiling by those pages, and a batch already sent in the cheaper mode is paid when
-  it comes back. The job's page says *Paused by Kalamu* with what it cost; to go on, type a
-  higher amount under **New ceiling (USD)** and press **Resume with this ceiling**, or press
-  **Resume without a ceiling**. The ceiling holds across a restart of Kalamu.
+  what was already sent is saved and paid for, and a batch already sent in the cheaper mode is
+  paid when it comes back. Near its ceiling, a job that sends several pages at the same time
+  sends them one at a time where together they would pass it, so it passes its ceiling by one
+  page at most, or a little more when a page costs more than estimated. The job's page says
+  *Paused by Kalamu* with what it cost; to go on, type a higher amount under **New ceiling
+  (USD)** and press **Resume with this ceiling**, or press **Resume without a ceiling**. The ceiling holds across a restart of Kalamu.
 - **A default ceiling.** In **Settings › Spending**, **Stop a job at (USD)** fills that
   field in New job, and is the ceiling of every job started without one of its own: the steps of
   a workflow, the rest of a sample, a reading with an analysis after it.
@@ -57,7 +58,8 @@ the analysis of a long text: the estimate and the cost count it.
   is the most all your work may cost in a calendar month, as your computer counts it: every job,
   and what the search by meaning cost, as **What was spent** adds them up. Once the month's
   spending reaches it, each job pauses before its next paid call, with what was already sent
-  saved and paid for. The job's page says *Paused by Kalamu* with what the month has cost; type a
+  saved and paid for; near it, as near a job's ceiling, pages that would pass it together are
+  sent one at a time. The job's page says *Paused by Kalamu* with what the month has cost; type a
   higher amount under **New monthly ceiling (USD)** and press **Resume with this monthly
   ceiling**, or press **Resume without a monthly ceiling**: either changes the setting for every
   job. A job paused this way can also be resumed in the next month. Preparing a project's text
