@@ -203,7 +203,9 @@ pub enum ProviderError {
     /// A structured answer the model stopped writing before its end, so it cannot be read: at
     /// its output limit, or stopped by a filter or for another reason the provider gave.
     /// Asking again would stop at the same place and be billed again; `usage` is what this one
-    /// consumed, which the engine adds to the job's cost.
+    /// consumed, which the engine adds to the job's cost. Also any answer Kalamu stopped for
+    /// repeating itself ([`CutReason::Repetition`]), a page's included: nothing of it is kept,
+    /// and the researcher reads it again by hand, rather than the engine at once.
     #[error("{}", cut_off_message(*reason))]
     CutOff { usage: Usage, reason: CutReason },
     /// An offline engine whose model has not been downloaded.
@@ -247,6 +249,11 @@ fn cut_off_message(reason: CutReason) -> &'static str {
             "The provider stopped the answer before it was complete, for a reason other than \
              the output limit, so it cannot be read: try again later, or choose another model"
         }
+        CutReason::Repetition => {
+            "The model wrote the same words over and over, so Kalamu stopped its answer before \
+             the longest answer and kept nothing of it: try another model, or turn or crop the \
+             page so that it is easier to read, then click Retry failed pages"
+        }
     }
 }
 
@@ -269,6 +276,7 @@ impl ProviderError {
                 CutReason::Limit => "provider.cut_off",
                 CutReason::Filter => "provider.cut_off_filter",
                 CutReason::Other => "provider.cut_off_other",
+                CutReason::Repetition => "provider.cut_off_repetition",
             },
             Self::NotInstalled(_) => "provider.not_installed",
             Self::Retired(_) => "provider.retired",

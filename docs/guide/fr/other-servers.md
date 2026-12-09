@@ -235,6 +235,22 @@ Kalamu joint Ollama sur cet ordinateur directement, même quand les réglages r�
 ordinateur indiquent un proxy, comme ceux de certaines universités ; un serveur du réseau est
 joint par ce proxy.
 
+### Une réponse qui se répète
+
+Sur une page qu’il ne parvient pas à déchiffrer, un modèle écrit parfois quelques mots, puis le
+même court passage encore et encore jusqu’à sa réponse la plus longue : des minutes de travail
+de votre ordinateur pour rien. Avec Ollama, Kalamu surveille la réponse à mesure qu’elle arrive,
+et l’arrête dès que le même passage l’a terminée cent fois de suite sur quelque 4 000 caractères,
+bien plus que ce qu’une page répète (une colonne de « d° », des lignes vides, des points de
+conduite, des lignes tracées en restent loin). Ollama s’arrête aussitôt. La page échoue, et rien
+de la réponse n’est gardé ; son message, affiché avec le fichier sur la page du traitement,
+en anglais pour l’instant, commence par *The model wrote the same words over and over* (« le modèle
+a écrit les mêmes mots encore et encore »). Essayez un autre modèle sur cette page, ou
+faites-la d’abord pivoter ou recadrez-la pour qu’elle soit plus lisible, puis cliquez sur
+**Relancer les pages en échec**. Kalamu ne relance pas une telle page de lui-même. Un serveur de
+type OpenAI n’est pas encore surveillé : une telle réponse y va jusqu’au bout et est marquée
+comme coupée.
+
 ## Ce qui est envoyé, et où {#ce-qui-est-envoye-et-ou}
 
 - **Sur cet ordinateur** (`localhost`), rien n’en sort, et Kalamu ne demande rien.

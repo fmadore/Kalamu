@@ -8,19 +8,23 @@
 //! [`STREAMED_LIMIT`] in all, as for the streamed cloud providers. The stop signal is looked at
 //! between lines and while waiting for one; on a stop the connection is closed, which is how
 //! Ollama is told to stop computing, and the piece is left as any interrupted piece. An
-//! `{"error": …}` line is the failure it names.
+//! `{"error": …}` line is the failure it names. An answer that repeats itself
+//! ([`crate::repetition`]) is stopped the same way, and fails saying so.
 
 use std::future::Future;
 use std::time::Duration;
 
-use kalamu_core::{ApiKey, ProcessOutput, ProcessRequest, ProviderError, StopSignal};
+use kalamu_core::{
+    ApiKey, CutReason, ProcessOutput, ProcessRequest, ProviderError, StopSignal, Usage,
+};
 use reqwest::Response;
 use serde_json::Value;
 use tokio::time::Instant;
 
 use super::{OwnServer, STOP_CHECK, ollama};
 use crate::frames::{Frames, LINE};
-use crate::http::{STREAMED_IDLE, STREAMED_LIMIT, exchanged};
+use crate::http::{STREAMED_IDLE, STREAMED_LIMIT, exchanged, shortened};
+use crate::repetition::{Loop, looping};
 
 impl OwnServer {
     /// Asks Ollama's `/api/chat` with `body` and reads its streamed answer.
@@ -74,6 +78,23 @@ impl OwnServer {
             Ended::Unfinished => Err(ProviderError::Transient(format!(
                 "{name}'s answer stopped before its end"
             ))),
+            Ended::Looping { found, lines } => {
+                tracing::info!(
+                    stretch = %shortened(&found.stretch),
+                    repeats = found.repeats,
+                    lines,
+                    "an answer that repeats itself was stopped"
+                );
+                Err(ProviderError::CutOff {
+                    // What the model wrote until it was stopped: one token a line, as Ollama
+                    // sends them; what it read is not said before the last line.
+                    usage: Usage {
+                        output_tokens: lines,
+                        ..Usage::default()
+                    },
+                    reason: CutReason::Repetition,
+                })
+            }
         }
     }
 }
@@ -112,6 +133,8 @@ pub(super) enum Ended {
     Error(String),
     /// The answer ended without its last line.
     Unfinished,
+    /// The answer repeats itself; `lines` is how many lines of content had come.
+    Looping { found: Loop, lines: u64 },
 }
 
 /// What a wait gave.
@@ -204,6 +227,8 @@ async fn read_whole(
 struct Answer {
     frames: Frames,
     content: String,
+    /// Lines that brought content.
+    lines: u64,
 }
 
 impl Answer {
@@ -229,11 +254,22 @@ impl Answer {
             .pointer("/message/content")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        self.content.push_str(content);
+        if !content.is_empty() {
+            self.content.push_str(content);
+            self.lines += 1;
+        }
         if value.get("done").and_then(Value::as_bool) == Some(true) {
             return Ok(Some(Ended::Done {
                 content: std::mem::take(&mut self.content),
                 last: value,
+            }));
+        }
+        if !content.is_empty()
+            && let Some(found) = looping(&self.content)
+        {
+            return Ok(Some(Ended::Looping {
+                found,
+                lines: self.lines,
             }));
         }
         Ok(None)

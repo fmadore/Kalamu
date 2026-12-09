@@ -137,6 +137,17 @@ order given there.
   proxy. The OpenAI-style way is left unstreamed. Tested on Linux against streams written from
   Ollama's documentation and the answers recorded unstreamed, against stand-in servers and in
   the engine; not yet against a real Ollama, nor on Windows or a Mac.
+- **An answer that repeats itself, stopped**
+  ([#411](https://github.com/fmadore/Kalamu/issues/411),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#an-answer-that-repeats-itself-stopped-411)),
+  written on 9 December: while Ollama's answer streams in, the same stretch ending it a hundred
+  times in a row over 4,000 bytes stops the request, and the page fails saying that the model
+  wrote the same words over and over, with what to try (another model, the page turned or
+  cropped, then *Retry failed pages*); nothing of it is kept. The thresholds leave a page's own
+  repeats alone (ditto columns, empty rows, dotted leaders, ruled lines, refrains), each a
+  test. Nothing is asked of the server (#372 decides such settings), and the cloud providers
+  are not watched yet. Tested on Linux, with the first run's loop written as a fixture; not yet
+  against a real Ollama.
 - **Copy text in the review**
   ([decision](decisions/2026-12-09-copy-text-is-the-text-file.md)), written on 9 December: a
   button beside the search in the text review's header copies the piece shown as plain text,
@@ -910,7 +921,9 @@ workflows) keeps its own order after them.
      stops the server's work and silence rather than 15 minutes ends a request, and no
      proxy for a server on this computer
      ([#369](https://github.com/fmadore/Kalamu/issues/369), written on 9 December, see
-     *Done*); a context and pictures that
+     *Done*); an answer that repeats itself stopped rather than run to the longest answer
+     ([#411](https://github.com/fmadore/Kalamu/issues/411), written on 9 December); a context
+     and pictures that
      fit the machine's memory: a small context for the trial, a safer *Reads up to*
      suggested, a largest side for the pictures sent
      ([#370](https://github.com/fmadore/Kalamu/issues/370));

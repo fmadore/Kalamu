@@ -1424,6 +1424,7 @@ export const fr: Messages = {
 			truncated: 'Arrêté à la longueur maximale du modèle : la fin manque peut-être',
 			truncatedFilter: 'Arrêté par le filtre du fournisseur : la fin manque peut-être',
 			truncatedOther: 'Arrêté avant la fin par le fournisseur : la fin manque peut-être',
+			truncatedRepetition: 'Arrêté parce qu’il se répétait : rien de la réponse n’a été gardé',
 			disagreesWords: (labels: string, words: number) =>
 				`Lit autrement que ${labels} : ${words <= 1 ? `${words} mot` : `${words} mots`}`,
 			disagreesFields: (labels: string, fields: string) =>
@@ -2785,6 +2786,8 @@ export const fr: Messages = {
 			'Le filtre du fournisseur a arrêté ici la réponse du modèle : la fin manque peut-être. Vérifiez-la sur la source, ou corrigez-la ; un autre modèle la lira peut-être en entier.',
 		truncatedOther:
 			'Le fournisseur a arrêté ici la réponse du modèle avant la fin : la fin manque peut-être. Vérifiez-la sur la source, ou corrigez-la.',
+		truncatedRepetition:
+			'Kalamu a arrêté ici la réponse du modèle parce qu’il écrivait les mêmes mots encore et encore. Faites relire la page par un autre modèle, ou faites-la d’abord pivoter ou recadrez-la.',
 		noPreview: 'Pas d’aperçu pour ce type de fichier.',
 		notDone: 'Pas encore lu.',
 		saved: 'Enregistré ; les fichiers de résultats suivent dans quelques secondes.',
@@ -4473,6 +4476,8 @@ export const fr: Messages = {
 			'Le filtre du fournisseur a arrêté la réponse avant qu’elle soit complète, elle ne peut donc pas être lue : le fournisseur refuse d’écrire sur un passage de ce texte. Essayez un autre modèle ou un autre fournisseur.',
 		'provider.cut_off_other':
 			'Le fournisseur a arrêté la réponse avant qu’elle soit complète, pour une autre raison que la limite de sortie, elle ne peut donc pas être lue. Réessayez plus tard, ou choisissez un autre modèle.',
+		'provider.cut_off_repetition':
+			'Le modèle écrivait les mêmes mots encore et encore : Kalamu a arrêté sa réponse avant la réponse la plus longue et n’en a rien gardé. Essayez un autre modèle, ou faites pivoter ou recadrez la page pour qu’elle soit plus lisible, puis cliquez sur Relancer les pages en échec.',
 		'provider.not_installed':
 			'Ce modèle hors ligne ou ses données de langue n’ont pas encore été téléchargés. Téléchargez-les dans Paramètres.',
 		'provider.interrupted': 'Arrêté avant la fin ; il reprendra quand le traitement reprendra.',

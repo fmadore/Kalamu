@@ -1636,6 +1636,14 @@ job, workflows and every dialog, under its name, usable at once without a restar
   job resumes. An error Ollama writes in the middle of an answer is read as the failure it
   names. An OpenAI-style server's answers are not streamed: they end at 15 minutes, and a stop
   takes effect once the page in hand is answered.
+- **An answer that repeats itself is stopped.** While Ollama's answer streams in, the same short
+  stretch (a token, a word, a line of at most 400 bytes) ending it at least a hundred times in
+  a row over at least 4,000 bytes stops the request, as a pause does. The page fails, nothing
+  of it kept, saying that the model wrote the same words over and over and what to try:
+  another model, or the page turned or cropped, then *Retry failed pages*; it is not tried
+  again by itself. A page's own repeats (a column of ditto marks, empty rows, dotted leaders,
+  ruled lines, a refrain) stay well under both thresholds. Nothing is asked of the server to
+  repeat less, which would change the reading.
 - **A server on this computer is reached directly**, never through the proxy the system's
   network settings may name; a server on the network goes through it, as the cloud providers
   do.

@@ -217,6 +217,19 @@ answered.
 Kalamu reaches Ollama on this computer directly, even when your computer's network settings name
 a proxy, as some universities' do; a server on the network is reached through it.
 
+### An answer that repeats itself
+
+On a page it cannot make out, a model sometimes writes a few words, then the same short stretch
+again and again until its longest answer: minutes of your computer's work for nothing. With
+Ollama, Kalamu watches the answer as it comes, and stops it once the same stretch has ended it a
+hundred times in a row over some 4,000 characters, far more than any page repeats (a column of
+ditto marks, empty rows, dotted leaders, ruled lines all stay well short). Ollama stops at once.
+The page fails, and nothing of the answer is kept; its message, shown with the file on the
+job's page, begins *The model wrote the same words over and over*. Try another model on it, or turn
+or crop the page first so that it is easier to read, then press **Retry failed pages**. Kalamu
+does not try such a page again by itself. A server that speaks like OpenAI's is not watched yet:
+there, such an answer runs to its end and is marked cut off.
+
 ## What is sent, and where
 
 - **On this computer** (`localhost`), nothing leaves it, and Kalamu asks nothing.

@@ -374,3 +374,53 @@ paused in the middle of its answer and read again on resume, nothing lost and no
 To try by hand: a job paused while Ollama writes (its log shows the request ended, `ollama ps`
 the model idle), a page that takes more than 15 minutes, and a computer whose system names a
 proxy.
+
+### An answer that repeats itself, stopped ([#411](https://github.com/fmadore/Kalamu/issues/411))
+
+The page at 300 dpi of the first run looped on `"assais.` for 14 minutes until the longest
+answer, and was marked cut off only then. With the answer streamed, Kalamu now watches it as it
+grows. Decided:
+
+- **Noticed at the end of the answer** (`crates/providers/src/repetition.rs`, no I/O, knowing no
+  provider): the same stretch, of at most 400 bytes (a token, a word, a long line), ending the
+  answer at least 100 times in a row and over at least 4,000 bytes (in a Latin script 4,000
+  characters, about a page and a half of plain text; in Arabic about half as many). Looked for
+  after every line that brings content; the comparison stops at the first byte that breaks the
+  pattern, so it costs little.
+- **Both thresholds, chosen so that a page is never stopped for what it holds.** A page holds a
+  hundred lines or so: a register's column of *do*, *idem* or ditto marks, a ruled table's empty
+  rows, dotted leaders, lines of dashes or underscores ruling a blank form, a refrain sung many
+  times. Each repeats, but none reaches a hundred repeats of one stretch with 4,000 bytes of it
+  unbroken at the end of the answer: eighty identical empty rows of a wide table are short of
+  the repeats, five hundred dots or a hundred and fifty ditto lines short of the bytes. Each of
+  these is a test, beside the recorded loop, a word, a space and a long line repeated without
+  end, and a loop in the middle of an answer that then goes on. The cost of the margin: a loop
+  runs to about 4,000 bytes, roughly a thousand tokens, before it is stopped, a minute or two on
+  the computer of the first run instead of fourteen.
+- **Stopped as a stop is**: the connection closed, so Ollama stops computing. The piece fails,
+  never kept, not even in part: `ProviderError::CutOff` with a new reason, `CutReason::Repetition`,
+  beside `Limit`, `Filter` and `Other`, and the code `provider.cut_off_repetition`. The failure
+  says what happened and what to try: another model, or the page turned or cropped, then *Retry
+  failed pages*. Not retried at once (a cut-off answer is not), which would likely loop again on
+  the researcher's machine; *Retry failed pages* reads it again. Its usage counts the lines of
+  content received, one token each as Ollama sends them, so a priced server's cost still counts
+  what was written.
+- **No change to what is stored.** A reason is added to an enum that results keep, but no result
+  is ever kept with it: the piece fails instead, and its error is the sentence. No migration and
+  no fixture database. The interface says the reason all the same where it says the others (the
+  review's note, the queue's reason), in English and French.
+- **Not asked of the server.** Ollama's `repeat_penalty` and `repeat_last_n`, and an
+  OpenAI-style `frequency_penalty`, change the reading itself and would have to be recorded in
+  provenance; [#372](https://github.com/fmadore/Kalamu/issues/372) decides such settings with
+  temperature and seed. Nothing is sent for it.
+- **Only Ollama, for now.** The detector serves any streamed answer, but the cloud providers'
+  readers put the whole message back together before reading it, and would each need to gather
+  the text as it comes and end early; they are left out, and so is the OpenAI-style way, which
+  is not streamed. A loop there still runs to the longest answer and is marked cut off.
+
+Tested on Linux: the detector alone (the loop, the legitimate repeats above), the stream reader
+on a paused clock with the loop as a fixture (`ollama_stream_loop.ndjson`, the first run's loop
+written from what was seen, shortened: the real answer ran to 8,192 tokens and was not kept),
+the provider against a stand-in, and the engine through the real provider: the looping page
+fails with its reason, nothing of it in the files written, then is read on *Retry failed
+pages*.

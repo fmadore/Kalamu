@@ -10,7 +10,8 @@
 //!
 //! Ollama's answers are streamed. The `ollama_stream_*.ndjson` streams are written in the shape
 //! Ollama's documentation gives for `"stream": true`, one token or so a line, their content taken
-//! from the unstreamed answers beside them. None was captured from a real server yet.
+//! from the unstreamed answers beside them; the loop (`ollama_stream_loop`) is the one the first
+//! run by hand met (#411), shortened. None was captured from a real server yet.
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -448,6 +449,36 @@ async fn an_error_in_the_middle_of_an_answer_is_the_failure_it_names() {
         );
         assert!(err.is_some_and(|e| !e.is_retryable()));
     }
+}
+
+#[tokio::test]
+async fn an_answer_that_repeats_itself_is_stopped_and_kept_as_nothing() {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_loop.ndjson"))
+        .mount(&mock)
+        .await;
+    let input = page();
+    let err = server(&mock.uri(), Dialect::Ollama)
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .err()
+        .unwrap_or_else(|| panic!("a loop kept as an answer"));
+    let ProviderError::CutOff { usage, reason } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(*reason, CutReason::Repetition);
+    assert!(usage.output_tokens > 1_000, "{usage:?}");
+    assert_eq!(err.code(), "provider.cut_off_repetition");
+    let words = err.to_string();
+    assert!(words.contains("same words over and over"), "{words}");
+    assert!(
+        words.contains("another model") && words.contains("crop"),
+        "{words}"
+    );
+    // Not asked again at once, which would likely loop again; the researcher retries it.
+    assert!(!err.is_retryable() && !err.is_fatal_for_job());
 }
 
 /// A stand-in Ollama that sends the head of an answer and then nothing: it says when the head

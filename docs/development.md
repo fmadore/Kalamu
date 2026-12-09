@@ -182,6 +182,11 @@ recorded. On the next run, also:
   page is read again whole;
 - **a slow page**: one that takes more than 15 minutes (a large model on the processor alone)
   ends with its answer, not with "did not answer in time";
+- **a loop**: the page of the first run that looped (`dodington-1755.jpg` at 300 dpi, with
+  `gemma3:4b` on the processor alone) fails within a few minutes saying that the model wrote the
+  same words over and over, rather than after fourteen; *Retry failed pages* asks it again.
+  Keep the stream (Ollama's log, or `curl` as below) to replace the written
+  `ollama_stream_loop.ndjson`;
 - **a proxy**: on a computer whose system names a proxy, Ollama on this computer still answers;
 - **the streams themselves**, captured to replace the written fixtures, for instance
   `curl http://localhost:11434/api/chat -d '{"model":"gemma3:4b","stream":true,"think":false,"messages":[{"role":"user","content":"Write two lines of a letter."}]}' > ollama_stream_page.ndjson`.

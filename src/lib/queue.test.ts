@@ -89,6 +89,9 @@ describe('the review queue', () => {
 			'Stopped by the provider’s filter: the end may be missing'
 		);
 		expect(reasonText({ kind: 'truncated', reason: 'other' }, en)).not.toContain('limit');
+		expect(reasonText({ kind: 'truncated', reason: 'repetition' }, en)).toContain(
+			'repeating itself'
+		);
 		expect(reasonText({ kind: 'disagrees', with: ['pro'], words: 1, fields: [] }, en)).toBe(
 			'Reads differently from pro: 1 word'
 		);

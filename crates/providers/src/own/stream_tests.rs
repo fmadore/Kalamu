@@ -6,6 +6,7 @@ use std::collections::VecDeque;
 use kalamu_core::CutReason;
 
 use super::*;
+use crate::repetition::MIN_BYTES;
 
 fn fixture(name: &str) -> String {
     let path = format!("{}/tests/fixtures/own/{name}", env!("CARGO_MANIFEST_DIR"));
@@ -176,6 +177,32 @@ async fn a_stop_between_two_lines_ends_the_reading_at_once() {
     let started = Instant::now();
     assert!(matches!(read_all(&mut script, &stop).await, Ended::Stopped));
     assert!(started.elapsed() <= STOP_CHECK);
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_loop_of_the_first_run_is_stopped_before_its_end() {
+    let stop = StopSignal::default();
+    let stream = fixture("ollama_stream_loop.ndjson");
+    let total = stream.lines().count();
+    let mut script = Script::new(
+        stream
+            .lines()
+            .map(|l| Step::After(Duration::from_millis(100), format!("{l}\n").into_bytes())),
+        &stop,
+    );
+    let ended = read_all(&mut script, &stop).await;
+    let Ended::Looping { found, lines } = ended else {
+        panic!("{ended:?}");
+    };
+    // Found in whatever phase the last line left it.
+    assert_eq!(found.stretch.len(), 9);
+    assert!("\"assais. \"assais. ".contains(&found.stretch), "{found:?}");
+    assert!(script.asked < total, "stopped before the last line");
+    assert!(
+        lines as usize * 4 >= MIN_BYTES && (lines as usize) < total,
+        "{lines}"
+    );
+    assert!(script.steps.len() > 10, "{} lines left", script.steps.len());
 }
 
 #[tokio::test(start_paused = true)]

@@ -80,6 +80,8 @@ describe('an answer stopped before its end', () => {
 	it('has a sentence for each reason in French too', () => {
 		expect(cutOffText('filter', fr)).toContain('filtre');
 		expect(cutOffText('other', fr)).not.toContain('longueur maximale');
+		expect(cutOffText('repetition', fr)).toContain('mêmes mots');
+		expect(cutOffText('repetition', en)).toContain('same words over and over');
 		expect(cutOffText(undefined, fr)).toBe(fr.review.truncated);
 	});
 });

@@ -978,6 +978,7 @@ export const en = {
 			truncated: 'Stopped at the model’s length limit: the end may be missing',
 			truncatedFilter: 'Stopped by the provider’s filter: the end may be missing',
 			truncatedOther: 'Stopped early by the provider: the end may be missing',
+			truncatedRepetition: 'Stopped for repeating itself: nothing of the answer was kept',
 			disagreesWords: (labels: string, words: number) =>
 				`Reads differently from ${labels}: ${words === 1 ? '1 word' : `${words} words`}`,
 			disagreesFields: (labels: string, fields: string) =>
@@ -2361,6 +2362,8 @@ export const en = {
 			'The provider’s filter stopped the model’s answer here, so the end may be missing. Check it against the source, or correct it; another model may read it whole.',
 		truncatedOther:
 			'The provider stopped the model’s answer here before its end, so the end may be missing. Check it against the source, or correct it.',
+		truncatedRepetition:
+			'Kalamu stopped the model’s answer here because it wrote the same words over and over. Read the page again with another model, or turn or crop it first.',
 		noPreview: 'No preview for this file type.',
 		notDone: 'Not read yet.',
 		saved: 'Saved; the result files follow in a few seconds.',
@@ -4096,6 +4099,8 @@ export const en = {
 			'The provider’s filter stopped the answer before it was complete, so it cannot be read: the provider will not write about something in this text. Try another model or provider.',
 		'provider.cut_off_other':
 			'The provider stopped the answer before it was complete, for a reason other than the output limit, so it cannot be read. Try again later, or choose another model.',
+		'provider.cut_off_repetition':
+			'The model wrote the same words over and over, so Kalamu stopped its answer before the longest answer and kept nothing of it. Try another model, or turn or crop the page so that it is easier to read, then click Retry failed pages.',
 		'provider.not_installed':
 			'This offline model, or the language data it needs, has not been downloaded. Download it in Settings.',
 		'provider.interrupted': 'Stopped before the end; it will continue when the job resumes.',

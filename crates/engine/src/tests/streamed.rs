@@ -1,6 +1,7 @@
 //! A job on Ollama through the real provider, its answers streamed by a stand-in server on this
 //! computer: a page paused between two lines of its answer is done again on resume, nothing
-//! lost and nothing repeated.
+//! lost and nothing repeated; a page whose answer repeats itself is stopped, reported as failed
+//! with its reason, never kept, and read when its failed pages are retried.
 
 use std::sync::atomic::AtomicBool;
 
@@ -293,5 +294,51 @@ async fn a_page_paused_mid_answer_is_read_again_on_resume_nothing_lost_nothing_r
     assert!(
         !text.contains("perdue"),
         "nothing of the answer stopped: {text}"
+    );
+}
+
+#[tokio::test]
+async fn a_page_whose_answer_repeats_itself_fails_saying_so_and_is_read_on_retry() {
+    let looping = std::fs::read_to_string(format!(
+        "{}/../providers/tests/fixtures/own/ollama_stream_loop.ndjson",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap_or_else(|e| panic!("{e}"));
+    let server = stand_in(vec![
+        Answer::Whole(stream_of(&letter(1))),
+        Answer::Whole(looping),
+    ])
+    .await;
+    let b = bench(&server.address);
+    let job = b.job(2);
+    assert_eq!(b.run(job.id).await, JobStatus::CompletedWithErrors);
+    assert_eq!(
+        server.requests.load(Ordering::SeqCst),
+        2,
+        "not asked again at once"
+    );
+    let pieces = b.engine.store.pieces(job.id).unwrap_or_default();
+    let failed = pieces
+        .iter()
+        .find(|p| p.status == PieceStatus::Failed)
+        .unwrap_or_else(|| panic!("the looping page was kept: {pieces:?}"));
+    let error = failed.error.as_deref().unwrap_or_default();
+    assert!(error.contains("same words over and over"), "{error}");
+    assert!(error.contains("Retry failed pages"), "{error}");
+    let text = b.text();
+    assert!(!text.contains("assais"), "nothing of the loop kept: {text}");
+    assert!(text.contains("[Not read: "), "{text}");
+
+    // Retried, the page is read.
+    let mut events = b.engine.subscribe();
+    b.engine
+        .retry_failed(job.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(b.finished(job.id, &mut events).await, JobStatus::Completed);
+    assert_eq!(server.requests.load(Ordering::SeqCst), 3);
+    let text = b.text();
+    assert!(
+        text.contains(&letter(3)) && !text.contains("Not read"),
+        "{text}"
     );
 }
