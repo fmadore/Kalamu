@@ -414,8 +414,11 @@ once, not in a batch, since a batch's answers are not checked line by line.
   filled with the default from Settings › Spending, empty for none; a job started any other way
   (a workflow's steps, the rest of a sample) takes the default. Once the job's cost over all its
   runs reaches it, nothing more is sent nor opened: the job pauses as a pause does, the calls
-  already sent stored and paid, a batch already sent paid when it comes back. Until then the
-  job's page shows the ceiling under what it has spent; once it is reached, the page says why
+  already sent stored and paid, a batch already sent paid when it comes back. Short of it, a
+  call waits while it and the calls in flight are estimated to pass it together, so a job passes
+  its ceiling by one call sent alone at most, and by what calls cost past their estimates; the
+  margin past the estimate and the month's ceiling are counted the same way. Until the ceiling
+  is reached, the job's page shows it under what it has spent; once it is reached, the page says why
   and resumes it with a higher ceiling or none. A job whose cost passes its estimate by half as
   much again, and at least ten cents more, pauses too, and Resume lets it go on without pausing
   for it again (on by default, in Settings › Spending). The ceiling, the estimate and why the job

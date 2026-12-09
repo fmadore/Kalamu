@@ -7,7 +7,9 @@
 //! The check is made before each unit is sent, before a source is opened, before an economy
 //! batch is sent and before a table of contents is combined: calls already sent finish, are
 //! stored and are paid, as on any pause, and a batch already with the provider is paid when it
-//! comes back. An answer taken from the cache costs nothing and writes no line.
+//! comes back. Before a unit of a job's pool is sent, the calls in flight are counted at their
+//! estimates too ([`crate::in_flight`]), so calls sent together do not pass a ceiling together.
+//! An answer taken from the cache costs nothing and writes no line.
 
 use std::sync::{Mutex, RwLock};
 
@@ -65,7 +67,7 @@ impl Engine {
         }
     }
 
-    fn spending_rules(&self) -> SpendingRules {
+    pub(crate) fn spending_rules(&self) -> SpendingRules {
         self.spending
             .read()
             .map(|r| *r)
@@ -188,13 +190,16 @@ impl Engine {
     /// count at once; a ledger that cannot be read holds nothing back, and is said in the log.
     fn month_hold(&self, ceiling_usd: Option<f64>) -> Option<JobHold> {
         ceiling_usd?;
-        match self.store.spent_this_month(&self.engines_inside()) {
-            Ok(month) => month_hold(ceiling_usd, month),
-            Err(e) => {
-                tracing::warn!(error = %e, "this month's spending could not be read");
-                None
-            }
-        }
+        month_hold(ceiling_usd, self.month_spent()?)
+    }
+
+    /// The ledger's priced lines of this month; `None` when the ledger cannot be read, which is
+    /// said in the log.
+    pub(crate) fn month_spent(&self) -> Option<f64> {
+        self.store
+            .spent_this_month(&self.engines_inside())
+            .inspect_err(|e| tracing::warn!(error = %e, "this month's spending could not be read"))
+            .ok()
     }
 
     /// Writes a paid call to the ledger: its provider, model, usage and the price applied now.

@@ -134,22 +134,29 @@ impl Engine {
                     stopped = true;
                     break;
                 }
-                // At its ceiling, or past its estimate: nothing more is sent nor opened.
-                let more =
-                    open.iter().any(|o| o.has_next()) || (open.len() < limit && sources.len() > 0);
-                if more && self.hold_if_over(job_id, &limits, &spent, &stop) {
-                    stopped = true;
-                    break;
-                }
+                // At its ceiling, or past its estimate: nothing more is sent nor opened. Short
+                // of it, a unit waits while it and the calls in flight are estimated to pass it
+                // (#383).
                 if let Some(from) = open.iter_mut().find(|o| o.has_next()) {
+                    let Some(reserved) = self
+                        .wait_to_send(job_id, &limits, &spent, &stop, from.next_cost())
+                        .await
+                    else {
+                        stopped = true;
+                        break;
+                    };
                     let index = from.index;
-                    if let Some(call) = self.send_unit(&run, from) {
+                    if let Some(call) = self.send_unit(&run, from, reserved) {
                         let handle = tokio::spawn(call);
                         in_flight.push(async move { (index, handle.await) });
                     }
                     continue;
                 }
                 if open.len() >= limit {
+                    break;
+                }
+                if sources.len() > 0 && self.hold_if_over(job_id, &limits, &spent, &stop) {
+                    stopped = true;
                     break;
                 }
                 let Some((index, source)) = sources.next() else {

@@ -811,7 +811,10 @@ workflows) keeps its own order after them.
      and at least $0.10. A batch already sent is paid when it comes back, even past the
      ceiling. A job's page shows its ceiling under what it has spent until the ceiling is
      reached. A ceiling per month in Settings, written on 1 December: once the month's
-     ledger reaches it, every job pauses before its next paid call (`JobHold::Month`). Left: a
+     ledger reaches it, every job pauses before its next paid call (`JobHold::Month`). Calls
+     in flight counted at their estimates before another is sent, written on 9 December, so
+     calls sent together no longer pass a ceiling together
+     ([#383](https://github.com/fmadore/Kalamu/issues/383)). Left: a
      ceiling per provider, and the search by meaning and the review's requests stopped by the
      month's. To try: a real priced job paused and resumed, the update of a
      large real database. The job database's layout changes (migration 28, after 27 for a

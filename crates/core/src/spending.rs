@@ -185,7 +185,11 @@ pub const PAST_ESTIMATE_LEAST_USD: f64 = 0.10;
 
 /// Whether `spent` has passed `estimate` by the margin that pauses a job.
 pub fn past_estimate(spent: f64, estimate: f64) -> bool {
-    spent > (estimate * PAST_ESTIMATE_FACTOR).max(estimate + PAST_ESTIMATE_LEAST_USD)
+    spent > past_estimate_limit(estimate)
+}
+
+fn past_estimate_limit(estimate: f64) -> f64 {
+    (estimate * PAST_ESTIMATE_FACTOR).max(estimate + PAST_ESTIMATE_LEAST_USD)
 }
 
 /// What a job may spend, as the engine checks it: its terms and the researcher's choice to pause
@@ -221,6 +225,85 @@ pub fn month_hold(limit: Option<f64>, month_spent: f64) -> Option<JobHold> {
         limit_usd: limit,
         spent_usd: month_spent,
     })
+}
+
+/// Calls sent and not yet back, with what they were estimated to cost (#383): counted against a
+/// ceiling before another call is sent, so calls sent together cannot pass it together.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct InFlight {
+    pub calls: u32,
+    /// What the calls with an estimate are estimated to cost together.
+    pub usd: f64,
+    /// Of the calls, those whose cost could not be estimated (a recording whose length could
+    /// not be read): no other call is sent beside one near a ceiling.
+    pub unknown: u32,
+}
+
+impl InFlight {
+    /// Counts a call estimated at `usd`, `None` when it could not be estimated.
+    pub fn add(&mut self, usd: Option<f64>) {
+        self.calls += 1;
+        match usd {
+            Some(usd) => self.usd += usd,
+            None => self.unknown += 1,
+        }
+    }
+
+    /// Takes away a call [`InFlight::add`] counted, once it is back.
+    pub fn remove(&mut self, usd: Option<f64>) {
+        self.calls = self.calls.saturating_sub(1);
+        match usd {
+            Some(usd) => self.usd -= usd,
+            None => self.unknown = self.unknown.saturating_sub(1),
+        }
+        if self.calls == 0 {
+            // No sum left to drift.
+            self.usd = 0.0;
+            self.unknown = 0;
+        }
+    }
+
+    /// Both together.
+    pub fn and(self, other: InFlight) -> InFlight {
+        InFlight {
+            calls: self.calls + other.calls,
+            usd: self.usd + other.usd,
+            unknown: self.unknown + other.unknown,
+        }
+    }
+}
+
+/// Whether a call estimated at `next_usd` (`None` when it cannot be estimated) may be sent now
+/// against `limit`, with `spent` paid and `in_flight` sent and not yet back: when what they are
+/// all estimated to cost stays within it, or when nothing else is in flight, so that a call
+/// always goes alone below a ceiling, as one call always could. Otherwise it waits for the
+/// calls in flight to come back. Whether `spent` has reached the limit is the hold's to say
+/// ([`hold_for`], [`month_hold`]), asked first.
+pub fn may_send(
+    limit: Option<f64>,
+    spent: f64,
+    in_flight: InFlight,
+    next_usd: Option<f64>,
+) -> bool {
+    let Some(limit) = limit.filter(|l| l.is_finite()) else {
+        return true;
+    };
+    if in_flight.calls == 0 {
+        return true;
+    }
+    match next_usd {
+        Some(next) if in_flight.unknown == 0 => spent + in_flight.usd + next <= limit,
+        _ => false,
+    }
+}
+
+/// The most a job may have cost before it is paused past its estimate, as [`past_estimate`]
+/// measures it; `None` when it is never paused for it.
+pub fn estimate_limit(limits: &JobLimits, pause_past_estimate: bool) -> Option<f64> {
+    if !pause_past_estimate || limits.past_estimate {
+        return None;
+    }
+    limits.estimate_usd.map(past_estimate_limit)
 }
 
 /// The ledger's lines as a table, one row per line, for the `.xlsx` and `.csv` export.
@@ -352,6 +435,43 @@ mod tests {
             ..terms
         };
         assert_eq!(hold_for(&waived, 2.0, true), None);
+    }
+
+    /// #383: two pages of $0.025 sent together against a ceiling of $0.02 passed it together.
+    #[test]
+    fn a_call_waits_while_those_in_flight_would_pass_the_ceiling_with_it() {
+        let mut flying = InFlight::default();
+        // Nothing in flight: a call goes alone, whatever it costs.
+        assert!(may_send(Some(0.02), 0.0, flying, Some(0.025)));
+        assert!(may_send(Some(0.02), 0.0, flying, None));
+        flying.add(Some(0.025));
+        assert!(!may_send(Some(0.02), 0.0, flying, Some(0.025)));
+        assert!(may_send(None, 0.0, flying, Some(0.025)), "no ceiling");
+        // Within the ceiling together, they go together.
+        assert!(may_send(Some(0.06), 0.0, flying, Some(0.025)));
+        assert!(!may_send(Some(0.06), 0.02, flying, Some(0.025)));
+        // A call that cannot be estimated never goes beside another, nor another beside it.
+        assert!(!may_send(Some(1.0), 0.0, flying, None));
+        flying.add(None);
+        flying.remove(Some(0.025));
+        assert!(!may_send(Some(1.0), 0.0, flying, Some(0.001)));
+        flying.remove(None);
+        assert_eq!(flying, InFlight::default(), "everything back");
+        assert!(may_send(Some(1.0), 0.0, flying, Some(0.001)));
+    }
+
+    #[test]
+    fn the_estimates_limit_is_where_the_job_would_pause() {
+        let terms = limits(None, Some(1.0));
+        assert_eq!(estimate_limit(&terms, true), Some(1.5));
+        assert_eq!(estimate_limit(&terms, false), None);
+        assert_eq!(estimate_limit(&limits(None, Some(0.01)), true), Some(0.11));
+        assert_eq!(estimate_limit(&limits(None, None), true), None);
+        let waived = JobLimits {
+            past_estimate: true,
+            ..terms
+        };
+        assert_eq!(estimate_limit(&waived, true), None);
     }
 
     #[test]

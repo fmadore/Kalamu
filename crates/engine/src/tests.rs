@@ -82,6 +82,8 @@ struct Fake {
     empty_at_low: std::sync::atomic::AtomicBool,
     /// Its models are offline ones not downloaded yet, as `check_ready` says (#379).
     not_downloaded: std::sync::atomic::AtomicBool,
+    /// Milliseconds each call takes to answer, as a real provider's do (0: at once).
+    slow_ms: std::sync::atomic::AtomicU64,
 }
 
 impl Fake {
@@ -99,6 +101,7 @@ impl Fake {
             empty_lists: std::sync::atomic::AtomicBool::new(false),
             empty_at_low: std::sync::atomic::AtomicBool::new(false),
             not_downloaded: std::sync::atomic::AtomicBool::new(false),
+            slow_ms: std::sync::atomic::AtomicU64::new(0),
         })
     }
 
@@ -145,6 +148,10 @@ impl Provider for Fake {
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
+        let slow = self.slow_ms.load(Ordering::SeqCst);
+        if slow > 0 {
+            tokio::time::sleep(Duration::from_millis(slow)).await;
+        }
         self.tunings
             .lock()
             .unwrap_or_else(|p| p.into_inner())
