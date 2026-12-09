@@ -434,6 +434,15 @@ whether it was `edited` first, its cost and when it was asked and accepted; neve
 A reading that went to a drawn region is listed in every set-up's file, one that went into
 the text in that set-up's alone. Their cost is not in `usage` or `cost_usd`.
 
+Added on 9 December 2026, absent when empty: `reference`, for a comparison made from finished
+work, what its scores are measured against
+([decision](decisions/2026-12-09-compare-from-finished-work.md)). One entry per snapshot of
+the earlier job's pages frozen for this source: its `snapshot_id`, the `job_id`, `setup_id`
+and `source_id` it was taken from (the job may have been deleted since), when it was frozen
+(`frozen_at`), the `sha256` of its text, how many `pieces` it holds and how many of them were
+`corrected` (the others were marked reviewed as they stood), and the pieces `missing` from it,
+numbered from 1. The text itself is not recorded.
+
 ## The search index (`search.sqlite`)
 
 Not an output: a file in the app's data folder that project search reads, made only from the

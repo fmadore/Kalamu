@@ -758,6 +758,34 @@ fn a_deleted_job_s_batches_with_files_to_delete_are_kept_until_deleted() -> Resu
     Ok(())
 }
 
+/// A database from before comparisons kept a frozen reference (#361) opens with the table
+/// added, its jobs read as before, none with a reference.
+#[test]
+fn a_database_from_before_frozen_references_opens_without_any() -> Result<(), StoreError> {
+    let dir = tempfile::tempdir().map_err(corrupt)?;
+    let path = dir.path().join("jobs.sqlite");
+    let job = job();
+    let previous = migrations::before(frozen_references::MIGRATION) as i64;
+    {
+        let store = SqliteStore::open(&path)?;
+        store.create_job(&job)?;
+        let conn = store.conn();
+        conn.execute_batch("DROP TABLE frozen_references;")
+            .map_err(db)?;
+        conn.pragma_update(None, "user_version", previous)
+            .map_err(db)?;
+    }
+    let store = SqliteStore::open(&path)?;
+    assert_eq!(store.job(job.id)?.name, job.name);
+    assert!(store.references(job.id)?.is_empty());
+    let version: i64 = store
+        .conn()
+        .pragma_query_value(None, "user_version", |row| row.get(0))
+        .map_err(db)?;
+    assert_eq!(version as usize, migrations::MIGRATIONS.len());
+    Ok(())
+}
+
 /// A database from before batches' files were deleted opens: the table for deleted jobs'
 /// batches is added, and a batch recorded then reads with no cleanup due, so nothing it left
 /// is deleted behind the researcher's back.
@@ -779,7 +807,8 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
              DROP TABLE meaning_spaces; DROP TABLE drawn_regions; DROP TABLE region_readings;
              ALTER TABLE projects DROP COLUMN kept_here; DROP TABLE spending;
              DROP TABLE spending_began; DROP TABLE job_limits; DROP TABLE dictionary_replacements;
-             ALTER TABLE pieces DROP COLUMN alone; DROP TABLE unwritten_files;",
+             ALTER TABLE pieces DROP COLUMN alone; DROP TABLE unwritten_files;
+             DROP TABLE frozen_references;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)

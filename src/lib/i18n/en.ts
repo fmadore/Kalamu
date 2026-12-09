@@ -2043,7 +2043,21 @@ export const en = {
 		many: 'half the characters or more',
 		pages: (n: number) => (n === 1 ? 'on 1 reviewed page' : `on ${n} reviewed pages`),
 		parts: (n: number) => (n === 1 ? 'on 1 reviewed part' : `on ${n} reviewed parts`),
-		note: 'Counted against the pages you corrected or marked as reviewed, so errors you did not catch are not counted.'
+		note: 'Counted against the pages you corrected or marked as reviewed, so errors you did not catch are not counted.',
+		/** A comparison made from finished work (#361): what its scores are measured against.
+		 *  `{job}` is the earlier job's name, a link to its page. */
+		against: (date: string, amount: string, documents: string, corrected: number) =>
+			`Measured against the text you corrected or marked as reviewed in “{job}”, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
+		againstDeleted: (date: string, amount: string, documents: string, corrected: number) =>
+			`Measured against the text you corrected or marked as reviewed in a job since deleted, as it stood on ${date}: ${amount} of ${documents}, ${corrected} of them corrected.`,
+		/** The review's foot, where there is little room; the sentence above as its tooltip. */
+		againstShort: 'against your earlier corrections',
+		unscored: (_n: number, amount: string) =>
+			`${amount} of that text could not be scored: not read, or cut otherwise in a document only partly corrected.`,
+		whole: (n: number) =>
+			n === 1
+				? 'This model cut 1 document otherwise, so it was scored over the whole document.'
+				: `This model cut ${n} documents otherwise, so they were scored over each whole document.`
 	},
 	agreement: {
 		title: 'Agreement between models',
@@ -2157,6 +2171,52 @@ export const en = {
 			compareCost: (cost: string) => `About ${cost} for the new model.`,
 			/** The name of the comparison, after the sample's. */
 			compareName: (name: string) => `${name} (compared)`
+		},
+		/** Compare with another model, from a finished job, a sample or a project's selection
+		 *  (#361): the dialog, and what it says before anything is sent. */
+		compare: {
+			lede: (models: string) =>
+				`Another model reads the same documents beside ${models}. Only the new model is paid for: what was read before comes from what Kalamu kept.`,
+			other: 'Other settings',
+			otherHint:
+				'To compare a model with itself asked otherwise, choose the same model above, then another prompt or thinking level here.',
+			prompt: 'Prompt',
+			sameModel:
+				'This model has read these documents already. To compare it with itself, change its prompt or thinking under Other settings.',
+			scope: 'Documents',
+			scopeReviewed: (n: number) => `Only the documents you corrected or reviewed (${n})`,
+			scopeAll: (n: number) => `Every document (${n})`,
+			selected: (n: number) =>
+				n === 1 ? 'On the document selected.' : `On the ${n} documents selected.`,
+			scoredOn: (amount: string, documents: string) =>
+				`Scored against the ${amount} you corrected or marked as reviewed, in ${documents}.`,
+			noReference:
+				'Nothing in these documents was corrected or marked as reviewed, so the comparison will show where the models differ, but no error rates.',
+			cost: (cost: string, model: string) => `About ${cost} for ${model}.`,
+			costUnknown: (model: string) => `${model} has no published price.`,
+			free: (models: string) =>
+				`The results of ${models} cost nothing: they come from what Kalamu kept.`,
+			retired: (models: string, n: number) =>
+				`${models} ${n === 1 ? 'is' : 'are'} no longer served by ${n === 1 ? 'its provider' : 'their providers'}: ${n === 1 ? 'its' : 'their'} results come only from what Kalamu kept.`,
+			readAgain: (n: number, amount: string) =>
+				n === 1
+					? `${amount} read before is no longer kept, so it will be read again with the earlier model and paid for, on top of the price above.`
+					: `${amount} read before are no longer kept, so they will be read again with the earlier model and paid for, on top of the price above.`,
+			readAgainRetired: (n: number, amount: string) =>
+				n === 1
+					? `${amount} read before is no longer kept: a model still served reads it again, paid for on top of the price above, and a model no longer served leaves it unread.`
+					: `${amount} read before are no longer kept: a model still served reads them again, paid for on top of the price above, and a model no longer served leaves them unread.`,
+			pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+			parts: (n: number) => (n === 1 ? '1 part' : `${n} parts`),
+			documents: (n: number) => (n === 1 ? '1 document' : `${n} documents`),
+			/** Why a project's selection cannot be compared at once. */
+			whyNot: {
+				several_jobs:
+					'The texts of these documents were read by different jobs. Choose documents read by one job.',
+				undecided: (titles: string, n: number) =>
+					`${titles} ${n === 1 ? 'was' : 'were'} read more than once, with no reading preferred. Choose one in the document first.`,
+				no_text: (titles: string) => `Nothing has been read into text from ${titles} yet.`
+			}
 		},
 		empty_new: 'Start a job'
 	},
@@ -3326,7 +3386,7 @@ export const en = {
 			},
 			errorRates: {
 				word: 'Character and word error rates (CER, WER)',
-				text: 'The share of characters, or of words, that a model got wrong compared with the ground truth: those added, left out or replaced, divided by the length of the correct text. A character error rate of 2% is about one character wrong in fifty. Kalamu counts them only on the pages you reviewed, so they show the errors you caught, not the ones you missed.'
+				text: 'The share of characters, or of words, that a model got wrong compared with the ground truth: those added, left out or replaced, divided by the length of the correct text. A character error rate of 2% is about one character wrong in fifty. Kalamu counts them only on the pages you reviewed, so they show the errors you caught, not the ones you missed. A comparison made from a finished job is measured against the pages you had corrected or reviewed in that job, frozen when the comparison was made: a later correction does not change it.'
 			},
 			agreement: {
 				word: 'Agreement between models (kappa)',
@@ -3900,6 +3960,8 @@ export const en = {
 		'job.running': 'This job is already running.',
 		'job.empty': 'Add at least one file and choose a model.',
 		'job.no_language': 'Choose the language to translate into.',
+		'job.same_setup':
+			'This model is already in the job with the same prompt and settings, so it would be compared with itself. Choose another model, or change its prompt or settings.',
 		'job.mixed_reading':
 			'An analysis giving one row per entry reads page by page, so it cannot be compared with one answering once per document. Choose the same kind of analysis for every model.',
 		'job.link_needs_folder':

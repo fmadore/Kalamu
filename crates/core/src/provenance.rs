@@ -135,6 +135,52 @@ pub struct Provenance {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub workflow: Option<ProvenanceWorkflow>,
+    /// For a comparison made from finished work (#361), what its scores are measured against:
+    /// the earlier job's corrected and reviewed pages of this document, frozen when the
+    /// comparison was made, one entry for each of its set-ups the pages came from. Absent for
+    /// any other job.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<ProvenanceReference>>")]
+    pub reference: Vec<ProvenanceReference>,
+}
+
+/// The reference a comparison's scores are measured against (#361), as it was frozen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProvenanceReference {
+    pub snapshot_id: String,
+    /// The earlier job, set-up and document the pages were taken from. The job may have been
+    /// deleted since: the reference stays.
+    pub job_id: JobId,
+    pub setup_id: crate::SetupId,
+    pub source_id: SourceId,
+    pub frozen_at: Timestamp,
+    /// SHA-256 of the reference's text.
+    pub sha256: String,
+    /// Pieces in the reference, and how many of them the researcher had corrected; the others
+    /// were marked as reviewed as they stood.
+    pub pieces: u32,
+    pub corrected: u32,
+    /// The document's pieces that are no reference, neither corrected nor reviewed (numbered
+    /// from 1).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub missing: Vec<u32>,
+}
+
+impl ProvenanceReference {
+    pub fn of(snapshot: &crate::Snapshot) -> Self {
+        Self {
+            snapshot_id: snapshot.id.clone(),
+            job_id: snapshot.job_id,
+            setup_id: snapshot.setup_id,
+            source_id: snapshot.source_id,
+            frozen_at: snapshot.created_at,
+            sha256: snapshot.sha256.clone(),
+            pieces: snapshot.parts.len() as u32,
+            corrected: snapshot.parts.iter().filter(|p| p.corrected).count() as u32,
+            missing: snapshot.missing.clone(),
+        }
+    }
 }
 
 /// A page read after the researcher's preparation (#53).

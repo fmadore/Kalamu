@@ -123,6 +123,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         cost_usd: Some(0.002),
         refused: None,
         workflow: None,
+        reference: Vec::new(),
     };
     ExportDocument {
         task,

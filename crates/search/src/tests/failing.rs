@@ -174,6 +174,15 @@ impl JobStore for Failing {
     fn snapshot(&self, id: &str) -> Result<kalamu_core::Snapshot, StoreError> {
         self.0.snapshot(id)
     }
+    fn put_reference(&self, reference: &kalamu_core::FrozenReference) -> Result<(), StoreError> {
+        self.0.put_reference(reference)
+    }
+    fn references(
+        &self,
+        job: kalamu_core::JobId,
+    ) -> Result<Vec<kalamu_core::FrozenReference>, StoreError> {
+        self.0.references(job)
+    }
 
     fn put_unit(&self, unit: &kalamu_core::DocumentUnit) -> Result<(), StoreError> {
         self.0.put_unit(unit)

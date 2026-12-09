@@ -473,6 +473,14 @@ impl JobStore for SqliteStore {
         snapshots::get(self, id)
     }
 
+    fn put_reference(&self, reference: &kalamu_core::FrozenReference) -> Result<(), StoreError> {
+        frozen_references::put(self, reference)
+    }
+
+    fn references(&self, job: JobId) -> Result<Vec<kalamu_core::FrozenReference>, StoreError> {
+        frozen_references::of_job(self, job)
+    }
+
     fn put_unit(&self, unit: &kalamu_core::DocumentUnit) -> Result<(), StoreError> {
         units::put(self, unit)
     }
@@ -548,6 +556,7 @@ impl JobStore for SqliteStore {
 mod batches;
 mod checks;
 mod dictionary;
+mod frozen_references;
 mod index_file;
 mod jobs;
 mod meaning;

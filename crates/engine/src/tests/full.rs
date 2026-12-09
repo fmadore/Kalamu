@@ -176,6 +176,15 @@ impl JobStore for Filling {
     fn snapshot(&self, id: &str) -> Result<kalamu_core::Snapshot, StoreError> {
         self.inner.snapshot(id)
     }
+    fn put_reference(&self, reference: &kalamu_core::FrozenReference) -> Result<(), StoreError> {
+        self.inner.put_reference(reference)
+    }
+    fn references(
+        &self,
+        job: kalamu_core::JobId,
+    ) -> Result<Vec<kalamu_core::FrozenReference>, StoreError> {
+        self.inner.references(job)
+    }
     fn put_unit(&self, unit: &kalamu_core::DocumentUnit) -> Result<(), StoreError> {
         self.inner.put_unit(unit)
     }

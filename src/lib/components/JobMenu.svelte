@@ -1,13 +1,17 @@
 <script lang="ts">
 	// What can be done to a job from the job list, opened by its ⋯ button, a right click or the
-	// keyboard's menu key: rename it, add it to a project, delete it. At the pointer or under the
-	// button, kept inside the window; closed by Escape, a click elsewhere or a choice, the focus
-	// going back to where it was.
+	// keyboard's menu key: rename it, compare it with another model when its page offers that, add
+	// it to a project, delete it. At the pointer or under the button, kept inside the window;
+	// closed by Escape, a click elsewhere or a choice, the focus going back to where it was. The
+	// comparison's dialog outlives the menu: the list hears the menu closed once the dialog is.
+	import CompareDialog from './CompareDialog.svelte';
 	import ContextMenu from './ContextMenu.svelte';
 	import Icon from './Icon.svelte';
+	import type { Job } from '#lib/bindings/Job.js';
 	import type { JobSummary } from '#lib/bindings/JobSummary.js';
 	import type { ProjectSummary } from '#lib/bindings/ProjectSummary.js';
 	import { Action } from '#lib/action.svelte.js';
+	import { offersComparison } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { deleteJob } from '#lib/jobActions.svelte.js';
 	import { refreshProjects, toast } from '#lib/state.svelte.js';
@@ -56,13 +60,37 @@
 		});
 	}
 
+	/** The job compared, once read; and whether the menu closed to open its dialog. */
+	let compared = $state<Job | null>(null);
+	let comparing = false;
+
+	async function compare() {
+		comparing = true;
+		close();
+		const read = await action.run(async () => {
+			compared = await api.getJob(job.id);
+		}, null);
+		if (!read) onclose();
+	}
+
+	function closed() {
+		if (!comparing) onclose();
+	}
+
 	async function remove() {
 		close();
 		await action.run(() => deleteJob(job.id));
 	}
 </script>
 
-<ContextMenu bind:this={menu} {x} {y} label={m.shell.jobMenu(job.name)} width="15rem" {onclose}>
+<ContextMenu
+	bind:this={menu}
+	{x}
+	{y}
+	label={m.shell.jobMenu(job.name)}
+	width="15rem"
+	onclose={closed}
+>
 	<button
 		type="button"
 		role="menuitem"
@@ -73,6 +101,11 @@
 	>
 		<Icon name="edit" size={14} />{m.jobs.rename}
 	</button>
+	{#if offersComparison(job)}
+		<button type="button" role="menuitem" onclick={compare}>
+			<Icon name="compare" size={14} />{m.newJob.compareAdd}
+		</button>
+	{/if}
 	<div class="group" role="group" aria-label={m.shell.addToProject}>
 		<span class="label" aria-hidden="true">
 			<Icon name="project" size={14} />{m.shell.addToProject}
@@ -102,6 +135,10 @@
 		{m.jobs.delete}
 	</button>
 </ContextMenu>
+
+{#if compared}
+	<CompareDialog job={compared} {onclose} />
+{/if}
 
 <style>
 	button {

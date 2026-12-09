@@ -494,3 +494,66 @@ fn analysed_documents_say_which_the_researcher_checked() {
     assert!(analysed.documents.iter().all(|d| d.job == job.id));
     assert!(!analysed.documents[0].answers.is_empty());
 }
+
+#[test]
+fn a_selection_is_compared_from_the_one_job_that_read_it_or_says_why_not() {
+    let f = fixture();
+    let p = f.projects.create("Letters", "").unwrap();
+    let first = f.file("lettre-1.pdf", "a");
+    let second = f.file("lettre-2.pdf", "b");
+    let other = f.file("رسالة-3.pdf", "c");
+    let unread = f.file("unread.pdf", "d");
+    let docs = f
+        .projects
+        .add_documents(
+            p.id,
+            vec![first.clone(), second.clone(), other.clone(), unread],
+            None,
+        )
+        .unwrap();
+    let letters = f.job(Task::TextExtraction, vec![second.clone(), first.clone()]);
+    let later = f.job(Task::TextExtraction, vec![other]);
+    f.projects
+        .link_jobs(p.id, &[letters.id, later.id], None)
+        .unwrap();
+
+    // Chosen in any order, compared on the job's files in its order.
+    assert_eq!(
+        f.projects
+            .selection_comparison(p.id, &[docs[0], docs[1]])
+            .unwrap(),
+        SelectionComparison::OneJob {
+            job_id: letters.id,
+            sources: vec![second.id, first.id],
+        }
+    );
+    assert_eq!(
+        f.projects
+            .selection_comparison(p.id, &[docs[0], docs[2]])
+            .unwrap(),
+        SelectionComparison::SeveralJobs
+    );
+    assert_eq!(
+        f.projects
+            .selection_comparison(p.id, &[docs[0], docs[3]])
+            .unwrap(),
+        SelectionComparison::NoText {
+            titles: vec!["unread".into()]
+        }
+    );
+    // A second reading of the first letter, none preferred: the researcher chooses first.
+    let again = f.job(Task::TextExtraction, vec![first]);
+    f.projects.link_job(p.id, again.id, None).unwrap();
+    assert_eq!(
+        f.projects
+            .selection_comparison(p.id, &[docs[0], docs[1]])
+            .unwrap(),
+        SelectionComparison::Undecided {
+            titles: vec!["lettre-1".into()]
+        }
+    );
+    assert!(matches!(
+        f.projects.selection_comparison(p.id, &[DocumentId::new()]),
+        Err(ProjectError::NotFound)
+    ));
+}

@@ -284,6 +284,8 @@ pub(crate) fn delete_jobs(store: &SqliteStore, ids: &[JobId]) -> Result<(), Stor
     for id in ids {
         // What its batches left at the provider is still deleted afterwards.
         super::batches::keep_leftovers(&tx, *id)?;
+        // A comparison's reference goes with it; the earlier job's own snapshots stay.
+        super::frozen_references::forget(&tx, *id)?;
         tx.execute("DELETE FROM jobs WHERE id = ?1", [id.to_string()])
             .map_err(db)?;
     }

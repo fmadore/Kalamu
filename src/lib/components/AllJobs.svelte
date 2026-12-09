@@ -1,8 +1,9 @@
 <script lang="ts">
 	// Every job in one table, for when the sidebar lists only the most recent: found by its name
 	// or a file it read, filtered by task and status, sorted by date or name. A row opens its job;
-	// its menu (the ⋯ button or a right click) renames it, adds it to a project or deletes it, and
-	// rows chosen together can be added to a project or deleted at once.
+	// its menu (the ⋯ button or a right click) renames it, compares it with another model, adds it
+	// to a project or deletes it, and rows chosen together can be added to a project or deleted at
+	// once.
 	import Icon from './Icon.svelte';
 	import Missing from './Missing.svelte';
 	import JobMenu from './JobMenu.svelte';

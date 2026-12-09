@@ -88,6 +88,47 @@ collection : il est mesuré sur vos documents, pas sur le banc d’essai de que
 > ou un nom peu courant. Leur accord diminue le risque ; il ne remplace pas la lecture de
 > quelques pages par vous-même.
 
+### Comparer un traitement terminé avec un autre modèle {#comparer-un-traitement-termine}
+
+Quelques mois plus tard, un modèle plus récent, ou le même modèle avec plus de réflexion, lira
+peut-être mieux vos documents. Vous pouvez le vérifier sur les pages que vous avez déjà
+corrigées, sans les corriger de nouveau.
+
+1. Sur la page d’un traitement terminé, choisissez **Comparer avec un autre modèle** en haut. La
+   page d’un essai propose la même chose dans son bandeau, et un projet la propose pour une
+   sélection de documents (voir [Projets](projects.md#documents-et-collections)). Le menu d’un
+   traitement la propose aussi, dans la barre latérale et dans **Tous les traitements** : faites
+   un clic droit sur le traitement (Contrôle-clic sur un Mac, ou la touche de menu sous Windows)
+   ou utilisez son bouton ⋯, puis choisissez **Comparer avec un autre modèle**.
+2. Choisissez le modèle. Pour comparer un modèle avec lui-même autrement réglé, choisissez le
+   même modèle, puis ouvrez **Autres réglages** et changez son **Prompt** ou sa **Réflexion**.
+   Le même modèle avec le même prompt et les mêmes réglages est refusé : il serait comparé à
+   lui-même.
+3. Quand le traitement a plusieurs documents, choisissez **Seulement les documents corrigés ou
+   relus** (le choix par défaut quand il y en a) ou **Tous les documents**. Le nombre de chacun
+   est entre parenthèses.
+4. Avant **Lancer**, la fenêtre dit par rapport à quoi la comparaison est évaluée, ce que coûte
+   le nouveau modèle, et que les résultats du modèle précédent ne coûtent rien. **Lancer** crée
+   la comparaison, la démarre et ouvre sa page.
+
+Ce qui est envoyé et ce que cela coûte : seul le nouveau modèle reçoit les documents choisis,
+et seul lui est payé. Les pages du modèle précédent viennent de ce que Kalamu a conservé, sans
+frais, même quand ce modèle n’est plus proposé par son fournisseur ; la fenêtre le dit alors.
+Si Kalamu ne conserve plus certaines des pages précédentes (le cache a été vidé), la fenêtre dit
+combien : elles sont lues de nouveau avec le modèle précédent et payées en plus du prix
+affiché, et un modèle qui n’est plus proposé les laisse non lues.
+
+La comparaison est évaluée par rapport aux pages que vous aviez corrigées ou marquées comme
+relues dans le traitement précédent, telles qu’elles étaient quand vous l’avez lancée. Sa page
+le dit : *Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans « … », tel
+qu’il était le …*, avec le nombre de pages et de documents, le nom du traitement précédent
+étant un lien vers sa page. Une correction faite ensuite, dans l’un ou l’autre traitement, ne
+change pas cette référence ; supprimer le traitement précédent ne la retire pas (la ligne dit
+alors *dans un traitement supprimé depuis*). Un modèle qui a découpé un document autrement (un
+enregistrement coupé à d’autres moments, par exemple) est évalué sur le document entier, et les
+pages qui n’ont pas pu être évaluées sont comptées sous son taux. Quand rien n’a été corrigé ni
+marqué comme relu, la fenêtre dit qu’il y aura des différences, mais pas de taux d’erreur.
+
 ## Vérifier une analyse {#verifier-une-analyse}
 
 Une analyse se relit champ par champ, à côté de son document. Corrigez une réponse ; pour une

@@ -1,3 +1,15 @@
+<script lang="ts" module>
+	// Whether a pointer's button is held: on macOS and Linux a right click's `contextmenu` comes
+	// with the press, before the button is let go.
+	let pressed = false;
+	if (typeof window !== 'undefined') {
+		const held = (e: PointerEvent) => (pressed = e.buttons !== 0);
+		for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const) {
+			window.addEventListener(type, held, true);
+		}
+	}
+</script>
+
 <script lang="ts">
 	// A menu opened at the pointer or under the button that opened it, kept inside the window, in
 	// the top layer: the job list's (`JobMenu`) and an analysis name's (`ItemMenu`). The arrow
@@ -51,11 +63,27 @@
 		box?.hidePopover();
 	}
 
-	$effect(() => {
-		if (!box) return;
+	function show() {
+		if (!box?.isConnected || box.matches(':popover-open')) return;
 		box.showPopover();
 		place();
 		items()[0]?.focus();
+	}
+
+	// Opened by a right click whose button is still held, the menu waits for it to be let go:
+	// its corner is at the pointer, rounded, so the release lands outside it, and WebKit takes
+	// a release outside a popover that the press was outside of too as a click elsewhere, which
+	// closes it at once.
+	$effect(() => {
+		if (!box) return;
+		if (!pressed) return show();
+		const released = () => setTimeout(show);
+		window.addEventListener('pointerup', released, { once: true });
+		window.addEventListener('pointercancel', released, { once: true });
+		return () => {
+			window.removeEventListener('pointerup', released);
+			window.removeEventListener('pointercancel', released);
+		};
 	});
 
 	const items = () =>

@@ -3,7 +3,7 @@
 	// set-up to read every page with it, priced with the pages already read at no cost, and one
 	// to try another model on the same pages.
 	import Icon from './Icon.svelte';
-	import SampleCompareDialog from './SampleCompareDialog.svelte';
+	import CompareDialog from './CompareDialog.svelte';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { RestEstimate } from '#lib/bindings/RestEstimate.js';
 	import { modelNameOf } from '#lib/catalogText.js';
@@ -83,7 +83,7 @@
 </section>
 
 {#if comparing}
-	<SampleCompareDialog {job} kept={next.kept} onclose={() => (comparing = false)} />
+	<CompareDialog {job} kept={next.kept} onclose={() => (comparing = false)} />
 {/if}
 
 <style>

@@ -2466,7 +2466,20 @@ export const fr: Messages = {
 		many: 'la moitié des caractères ou plus',
 		pages: (n: number) => (n === 1 ? 'sur 1 page relue' : `sur ${n} pages relues`),
 		parts: (n: number) => (n === 1 ? 'sur 1 partie relue' : `sur ${n} parties relues`),
-		note: 'Calculé sur les pages que vous avez corrigées ou marquées comme relues : les erreurs qui vous ont échappé ne sont pas comptées.'
+		note: 'Calculé sur les pages que vous avez corrigées ou marquées comme relues : les erreurs qui vous ont échappé ne sont pas comptées.',
+		against: (date: string, amount: string, documents: string, corrected: number) =>
+			`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans « {job} », tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} corrigées.`,
+		againstDeleted: (date: string, amount: string, documents: string, corrected: number) =>
+			`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans un traitement supprimé depuis, tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} corrigées.`,
+		againstShort: 'par rapport à vos corrections précédentes',
+		unscored: (n: number, amount: string) =>
+			n === 1
+				? `${amount} de ce texte n’a pas pu être évaluée : non lue, ou découpée autrement dans un document corrigé en partie seulement.`
+				: `${amount} de ce texte n’ont pas pu être évaluées : non lues, ou découpées autrement dans un document corrigé en partie seulement.`,
+		whole: (n: number) =>
+			n === 1
+				? 'Ce modèle a découpé 1 document autrement : il a été évalué sur le document entier.'
+				: `Ce modèle a découpé ${n} documents autrement : ils ont été évalués chacun sur le document entier.`
 	},
 	agreement: {
 		title: 'Accord entre les modèles',
@@ -2572,6 +2585,53 @@ export const fr: Messages = {
 			compareStart: 'Lancer',
 			compareCost: (cost: string) => `Environ ${cost} pour le nouveau modèle.`,
 			compareName: (name: string) => `${name} (comparaison)`
+		},
+		compare: {
+			lede: (models: string) =>
+				`Un autre modèle lit les mêmes documents, à côté de ${models}. Seul le nouveau modèle est payé : ce qui a déjà été lu vient de ce que Kalamu a conservé.`,
+			other: 'Autres réglages',
+			otherHint:
+				'Pour comparer un modèle avec lui-même autrement réglé, choisissez le même modèle ci-dessus, puis un autre prompt ou un autre niveau de réflexion ici.',
+			prompt: 'Prompt',
+			sameModel:
+				'Ce modèle a déjà lu ces documents. Pour le comparer avec lui-même, changez son prompt ou sa réflexion sous Autres réglages.',
+			scope: 'Documents',
+			scopeReviewed: (n: number) => `Seulement les documents corrigés ou relus (${n})`,
+			scopeAll: (n: number) => `Tous les documents (${n})`,
+			selected: (n: number) =>
+				n === 1 ? 'Sur le document sélectionné.' : `Sur les ${n} documents sélectionnés.`,
+			scoredOn: (amount: string, documents: string) =>
+				`Évalué par rapport aux ${amount} que vous avez corrigées ou marquées comme relues, dans ${documents}.`,
+			noReference:
+				'Rien n’a été corrigé ni marqué comme relu dans ces documents : la comparaison montrera où les modèles diffèrent, mais pas de taux d’erreur.',
+			cost: (cost: string, model: string) => `Environ ${cost} pour ${model}.`,
+			costUnknown: (model: string) => `${model} n’a pas de prix publié.`,
+			free: (models: string) =>
+				`Les résultats de ${models} ne coûtent rien : ils viennent de ce que Kalamu a conservé.`,
+			retired: (models: string, n: number) =>
+				n === 1
+					? `${models} n’est plus proposé par son fournisseur : ses résultats viennent seulement de ce que Kalamu a conservé.`
+					: `${models} ne sont plus proposés par leurs fournisseurs : leurs résultats viennent seulement de ce que Kalamu a conservé.`,
+			readAgain: (n: number, amount: string) =>
+				n === 1
+					? `${amount} déjà lue n’est plus conservée : elle sera lue de nouveau avec le modèle précédent et payée, en plus du prix ci-dessus.`
+					: `${amount} déjà lues ne sont plus conservées : elles seront lues de nouveau avec le modèle précédent et payées, en plus du prix ci-dessus.`,
+			readAgainRetired: (n: number, amount: string) =>
+				n === 1
+					? `${amount} déjà lue n’est plus conservée : un modèle encore proposé la lit de nouveau, payée en plus du prix ci-dessus, et un modèle qui ne l’est plus la laisse non lue.`
+					: `${amount} déjà lues ne sont plus conservées : un modèle encore proposé les lit de nouveau, payées en plus du prix ci-dessus, et un modèle qui ne l’est plus les laisse non lues.`,
+			pages: (n: number) => (n === 1 ? '1 page' : `${n} pages`),
+			parts: (n: number) => (n === 1 ? '1 partie' : `${n} parties`),
+			documents: (n: number) => (n === 1 ? '1 document' : `${n} documents`),
+			whyNot: {
+				several_jobs:
+					'Les textes de ces documents ont été lus par des traitements différents. Choisissez des documents lus par un même traitement.',
+				undecided: (titles: string, n: number) =>
+					n === 1
+						? `${titles} a été lu plusieurs fois, sans lecture préférée. Choisissez-en une dans le document d’abord.`
+						: `${titles} ont été lus plusieurs fois, sans lecture préférée. Choisissez-en une dans chaque document d’abord.`,
+				no_text: (titles: string) => `Aucun texte n’a encore été lu dans ${titles}.`
+			}
 		},
 		empty_new: 'Lancer un traitement'
 	},
@@ -3722,7 +3782,7 @@ export const fr: Messages = {
 			},
 			errorRates: {
 				word: 'Taux d’erreur par caractère et par mot (CER, WER)',
-				text: 'La part des caractères, ou des mots, qu’un modèle a mal lus par rapport à la vérité terrain : ajoutés, omis ou remplacés, rapportés à la longueur du texte exact. Un taux d’erreur par caractère de 2 % correspond à environ un caractère erroné sur cinquante. Kalamu ne les calcule que sur les pages que vous avez relues : ils montrent les erreurs que vous avez repérées, pas celles qui vous ont échappé.'
+				text: 'La part des caractères, ou des mots, qu’un modèle a mal lus par rapport à la vérité terrain : ajoutés, omis ou remplacés, rapportés à la longueur du texte exact. Un taux d’erreur par caractère de 2 % correspond à environ un caractère erroné sur cinquante. Kalamu ne les calcule que sur les pages que vous avez relues : ils montrent les erreurs que vous avez repérées, pas celles qui vous ont échappé. Une comparaison faite à partir d’un traitement terminé est évaluée par rapport aux pages que vous aviez corrigées ou relues dans ce traitement, figées au moment où la comparaison a été faite : une correction ultérieure ne la change pas.'
 			},
 			agreement: {
 				word: 'Accord entre les modèles (kappa)',
@@ -4270,6 +4330,8 @@ export const fr: Messages = {
 		'job.running': 'Ce traitement est déjà en cours.',
 		'job.empty': 'Ajoutez au moins un fichier et choisissez un modèle.',
 		'job.no_language': 'Choisissez la langue dans laquelle traduire.',
+		'job.same_setup':
+			'Ce modèle figure déjà dans le traitement avec le même prompt et les mêmes réglages : il serait comparé à lui-même. Choisissez un autre modèle, ou changez son prompt ou ses réglages.',
 		'job.mixed_reading':
 			'Une analyse qui donne une ligne par entrée lit page par page : elle ne peut pas être comparée à une analyse qui répond une fois par document. Choisissez le même genre d’analyse pour chaque modèle.',
 		'job.link_needs_folder':

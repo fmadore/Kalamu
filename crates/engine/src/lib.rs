@@ -14,6 +14,7 @@ mod batched;
 mod check;
 mod cited;
 mod compare;
+mod compare_with;
 mod contents;
 mod control;
 mod disk;
@@ -40,6 +41,7 @@ mod progress;
 mod qda;
 mod realign;
 mod record;
+mod reference;
 mod region_reading;
 mod regions;
 mod rest;
@@ -48,6 +50,7 @@ mod review;
 mod rules;
 mod run;
 mod sample;
+mod scores;
 mod setup;
 mod snapshot;
 mod spending;
@@ -73,10 +76,8 @@ use tokio::sync::broadcast;
 pub use asked::PassageEstimate;
 pub use batched::AtOnce;
 pub use cited::{CitedSource, TextTooLong};
-pub use compare::{
-    ComparisonReport, DiffKind, DiffSpan, JobScores, PageComparison, SetupScore, SourceScores,
-    diff, error_rate,
-};
+pub use compare::{DiffKind, DiffSpan, diff, error_rate};
+pub use compare_with::{CompareEstimate, CompareRequest};
 pub(crate) use control::Control;
 pub use error::EngineError;
 pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};
@@ -90,9 +91,11 @@ pub use meaning::{
     MeaningProgress, MeaningStatus, ProjectAnswer, Ready,
 };
 pub use prepared::{PageToPrepare, PreparedView};
+pub use reference::{MeasuredAgainst, ReviewedSource};
 pub use rest::RestEstimate;
 pub use review::{ListedAdded, PieceAsLeft, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
+pub use scores::{ComparisonReport, JobScores, PageComparison, SetupScore, SourceScores};
 pub use setup::{ImageDocument, NewJob};
 pub use snapshot::{DerivedState, Freshness};
 pub use spending::SpendingRules;

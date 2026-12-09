@@ -3,7 +3,7 @@
 	// will carry in the review. The prompt is chosen in the step after (`PromptStep.svelte`).
 	import { modelDescription, ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { serverSummary } from '#lib/servers.js';
-	import TermLink from './TermLink.svelte';
+	import ThinkingField from './ThinkingField.svelte';
 	import Icon from './Icon.svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import { siglum } from '#lib/apparatus.js';
@@ -156,30 +156,12 @@
 		{suffix}
 	/>
 	{#if info?.reasoning}
-		{@const suggested = suggestedReasoning(rule, d)}
-		<label class="field thinking">
-			<span>{m.newJob.reasoning.title}<TermLink term="reasoning" /></span>
-			<!-- Each level once; choosing the suggested one leaves the choice to the engine. -->
-			<select
-				aria-label={m.newJob.reasoning.title}
-				value={d.reasoning && info.reasoning.levels.includes(d.reasoning)
-					? d.reasoning
-					: (suggested ?? info.reasoning.levels[0])}
-				onchange={(e) => {
-					const level = e.currentTarget.value;
-					d.reasoning = level === suggested ? null : level;
-				}}
-			>
-				{#each info.reasoning.levels as level (level)}
-					<option value={level}>
-						{level === suggested
-							? m.newJob.reasoning.suggested(m.newJob.reasoning.level(level))
-							: m.newJob.reasoning.level(level)}
-					</option>
-				{/each}
-			</select>
-			<small>{m.newJob.reasoning.hint}</small>
-		</label>
+		<ThinkingField
+			class="thinking"
+			levels={info.reasoning.levels}
+			suggested={suggestedReasoning(rule, d)}
+			bind:reasoning={d.reasoning}
+		/>
 	{/if}
 	{#if compare}
 		<label class="field">
@@ -355,17 +337,17 @@
 		min-width: min(10rem, 100%);
 	}
 	/* A level of thinking is a word and "(suggested)": on a line of its own it keeps to that. */
-	.setup > .thinking {
+	.setup > :global(.thinking) {
 		max-width: max(var(--want, 0px), 16rem);
 	}
 	/* In a comparison each column stacks its fields, so every set-up reads top to bottom. */
 	:global(.compare) > .setup > :global(*) {
 		flex-basis: 100%;
 	}
-	:global(.compare) > .setup > .thinking {
+	:global(.compare) > .setup > :global(.thinking) {
 		max-width: none;
 	}
-	.setup select,
+	.setup :global(.thinking select),
 	.setup input {
 		width: 100%;
 		min-width: 0;

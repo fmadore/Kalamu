@@ -209,6 +209,14 @@ pub enum ProviderError {
     /// An offline engine whose model has not been downloaded.
     #[error("Not installed: {0}")]
     NotInstalled(String),
+    /// A model its provider no longer serves, asked for a piece Kalamu no longer keeps the
+    /// earlier answer of (a comparison's set-up copied from finished work, its results cleared
+    /// since): nothing is sent, and the piece fails saying so. The field is the model's name.
+    #[error(
+        "{0} is no longer served by its provider, and its earlier answer for this part is no \
+         longer kept, so it cannot be read again"
+    )]
+    Retired(String),
     /// Stopped part-way because the job was paused or cancelled; the piece is done again later.
     #[error("Stopped before the end")]
     Interrupted,
@@ -263,6 +271,7 @@ impl ProviderError {
                 CutReason::Other => "provider.cut_off_other",
             },
             Self::NotInstalled(_) => "provider.not_installed",
+            Self::Retired(_) => "provider.retired",
             Self::Interrupted => "provider.interrupted",
             Self::OutOfMemory(_) => "provider.out_of_memory",
         }

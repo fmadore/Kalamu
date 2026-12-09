@@ -1,9 +1,11 @@
 // After a sample (#215), on its job's page: every page with one of its set-ups, priced with the
-// pages it read taken from the cache, and another model on the same pages. The engine makes
+// pages it read taken from the cache, and another model on the same pages; and from any finished
+// job (#361), another model on its documents (`CompareDialog`). The engine makes
 // both jobs from the sample, copying its set-ups as they ran; here the researcher agrees to what
 // is sent, as New job asks, and the job made starts and opens.
 
 import type { Catalog } from './bindings/Catalog.js';
+import type { CompareRequest } from './bindings/CompareRequest.js';
 import type { Job } from './bindings/Job.js';
 import type { KeptProject } from './bindings/KeptProject.js';
 import type { RestEstimate } from './bindings/RestEstimate.js';
@@ -14,7 +16,7 @@ import { staysHere } from './catalogText.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { inputOf, type Mode, rulesFor } from './newJob.js';
-import { type Draft, newDraft, toRequest } from './newJobModels.js';
+import { type Draft, newDraft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
 import { app, canRun, go } from './state.svelte.js';
 import { api } from './tauri.js';
@@ -130,16 +132,13 @@ export function compareDraft(job: Job, catalog: Catalog = app.catalog!): Draft {
 	return newDraft(catalog, rulesFor(app.rules, job.task), preset, canRun, used, sampleInput(job));
 }
 
-/** Another model, `draft`'s, beside the sample's on its pages, started; false when the
- * researcher declines what would be sent. Throws what the engine refuses. */
-export async function compareSample(job: Job, draft: Draft): Promise<boolean> {
-	const request = toRequest(app.catalog!, job.task, draft);
-	return makeAndStart(job, [request], () =>
-		api.compareSample(
-			job.id,
-			draft.provider,
-			draft.model,
-			messages().jobs.sample.compareName(job.name)
-		)
-	);
+/** A comparison made from `job` as `request` asks, once the researcher agrees to what its new
+ * set-up (`setup`, as New job would send it) sends, started and opened; false when they decline.
+ * Throws what the engine refuses. */
+export async function startComparison(
+	job: Job,
+	request: CompareRequest,
+	setup: SetupRequest
+): Promise<boolean> {
+	return makeAndStart(job, [setup], () => api.compareJob(request));
 }

@@ -467,6 +467,7 @@
 		compared={witnesses.length > 0}
 		correction={job?.task === 'text_correction'}
 		{corrected}
+		task={job?.task}
 	/>
 {/snippet}
 

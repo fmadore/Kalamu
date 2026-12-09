@@ -923,6 +923,27 @@ results together.
   reference for all of them, a correction before a text reviewed as it stands: each set-up's
   error rates are given side by side; without one, the highlighted differences show where
   they disagree.
+- **Compare a finished job with another model.** A finished job's page and its menu in the job
+  lists offer *Compare with another model*, as a sample's page and a project's selection do,
+  one dialog for all of them, on every document or only some: by default, those with pages the
+  researcher corrected or marked reviewed. The prompt and the reasoning level are behind *Other settings*, so the same model
+  asked otherwise can be compared. The new set-up is another model, or the same model with another prompt or
+  another reasoning level; one that would ask exactly what an earlier set-up asked is refused.
+  The earlier set-ups are copied as they ran and come from the cache, a model its provider no
+  longer serves included (a page of it the cache no longer holds is marked as not read, saying
+  why, never sent), so the estimate is the new set-up's alone. An earlier page the cache no
+  longer holds, of a model still served, is read again and paid for; the dialog says how many
+  before *Start*, beside the new model's price and that the earlier results cost nothing. The earlier job's
+  corrections and reviewed pages on those documents are frozen as the comparison's reference
+  when it is made (#47's snapshots), so it is scored at once, and a later correction or a page
+  marked reviewed in the comparison never replaces it; the comparison's own corrections serve
+  only pages the reference lacks. A set-up that cut a document otherwise is scored over the
+  whole document when the reference covers all of it, and not scored there otherwise. The
+  scores say what they are measured against (the earlier job, when the reference was frozen,
+  how many pages of how many documents, what could not be scored), the reference stays when
+  the earlier job is deleted, travels in a project file, and `provenance.json` names it
+  ([decision](decisions/2026-12-09-compare-from-finished-work.md),
+  [#361](https://github.com/fmadore/Kalamu/issues/361)).
 - **Every version is kept**, with the set-up in the file name. So is a later job of one
   set-up whose plain names another job still kept writes for one of its sources: its files take
   its set-up's label, as a comparison's do, while the first job keeps its plain names. This is
@@ -1067,6 +1088,13 @@ analysed, compared. A **project** keeps it together
   together, and those without a price yet are counted apart.
 - **Workflows on a selection**: a selection can run a workflow; every step's job is tied to
   the documents it read, and the run keeps the files it started with.
+- **A selection compared with another model**: when the text each chosen document is read in
+  (its preferred result, or its only one) comes from one job, the selection offers *Compare
+  with another model* for that job, on those documents alone, as the job's page does
+  ([#361](https://github.com/fmadore/Kalamu/issues/361)). Otherwise the action stays, unavailable,
+  and says why: read by several jobs, read more than once with none preferred, or not read into
+  text yet. The project decides this (`selection_comparison`); it never chooses a reading for
+  the researcher.
 - **What to check**: one list, for the project, a collection or a selection, of the pages and
   answers that need the researcher, each with its reason
   ([decision](decisions/2026-11-03-what-to-check.md), [#85](https://github.com/fmadore/Kalamu/issues/85)).

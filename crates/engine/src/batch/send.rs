@@ -68,6 +68,17 @@ impl Engine {
             self.save(&mut state, Some(crate::piece::preview(&cached.output.text)))?;
             return Ok(BatchOutcome::default());
         }
+        // A model no longer served is never sent a batch: the piece fails saying why
+        // ([`Engine::call`] does the same for a piece sent alone).
+        if let Some(gone) = self.retired(&setup.provider, &setup.model) {
+            state.status = PieceStatus::Failed;
+            state.error = Some(gone.to_string());
+            self.save(&mut state, None)?;
+            return Ok(BatchOutcome {
+                failed: true,
+                ..BatchOutcome::default()
+            });
+        }
         let accepted = self.accepted(job, setup.step())?;
         let most = self.most_request_bytes(&setup.provider, &setup.model);
         let prepared = {

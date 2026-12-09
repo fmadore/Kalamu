@@ -104,6 +104,8 @@ test('from a sample, the rest runs with its model, the pages read at no cost', a
 test('from a sample, another model reads the same pages beside it', async ({ page }) => {
 	await openSample(page);
 	const main = page.getByRole('main');
+	// One entry, the banner's: the header offers none for a sample.
+	await expect(page.getByRole('button', { name: 'Compare with another model' })).toHaveCount(1);
 	await main.getByRole('button', { name: 'Compare with another model' }).click();
 	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
 	await expect(dialog).toBeVisible();
@@ -113,7 +115,10 @@ test('from a sample, another model reads the same pages beside it', async ({ pag
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 		'Bulletin, January 1958 (compared)'
 	);
-	const compared = (await asked(page)).find((a) => a.cmd === 'compare_sample');
-	expect(compared?.args.job).toBe('00000000-0000-0000-0000-0000000000s1');
-	expect(compared?.args.model).not.toBe('gemini-3.8-flash');
+	// The same dialog as from any finished job: every document of the sample, its prompt kept.
+	const compared = (await asked(page)).find((a) => a.cmd === 'compare_job');
+	const request = compared?.args.request as { job: string; model: string; sources?: string[] };
+	expect(request.job).toBe('00000000-0000-0000-0000-0000000000s1');
+	expect(request.model).not.toBe('gemini-3.8-flash');
+	expect(request.sources).toBeUndefined();
 });

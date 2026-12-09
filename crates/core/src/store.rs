@@ -398,6 +398,13 @@ pub trait JobStore: Send + Sync {
     /// Keeps a snapshot of corrected text; one already kept under its id is left as it is.
     fn put_snapshot(&self, snapshot: &crate::Snapshot) -> Result<(), StoreError>;
     fn snapshot(&self, id: &str) -> Result<crate::Snapshot, StoreError>;
+    /// Keeps one snapshot of a comparison's reference (#361) with its text, both or neither;
+    /// deleting the comparison deletes the link and the text, deleting the job it was taken
+    /// from deletes neither.
+    fn put_reference(&self, reference: &crate::FrozenReference) -> Result<(), StoreError>;
+    /// A comparison's reference, every document's snapshots in the order they were kept; empty
+    /// for any other job.
+    fn references(&self, job: JobId) -> Result<Vec<crate::FrozenReference>, StoreError>;
 
     /// Inserts or replaces a document unit, by its id; deleting its job deletes it.
     fn put_unit(&self, unit: &crate::DocumentUnit) -> Result<(), StoreError>;

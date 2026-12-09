@@ -43,7 +43,7 @@ fn filter(table: &str) -> &'static str {
              AND job_id IN (SELECT value FROM json_each(:jobs))"
         }
         "pieces" | "corrections" | "speaker_names" | "charges" | "passages" | "drawn_regions"
-        | "region_readings" => {
+        | "region_readings" | "frozen_references" => {
             "WHERE (job_id, source_id) IN (SELECT value ->> 0, value ->> 1 FROM json_each(:pairs))"
         }
         "results" => {
@@ -58,7 +58,12 @@ fn filter(table: &str) -> &'static str {
             "WHERE (job_id, json_extract(data, '$.source_id')) IN
                  (SELECT value ->> 0, value ->> 1 FROM json_each(:pairs))"
         }
-        "snapshots" => "WHERE id IN (SELECT value FROM json_each(:snapshots))",
+        // The snapshots its jobs' sources read, and those of a comparison's reference.
+        "snapshots" => {
+            "WHERE id IN (SELECT value FROM json_each(:snapshots))
+             OR id IN (SELECT snapshot_id FROM frozen_references WHERE (job_id, source_id) IN
+                 (SELECT value ->> 0, value ->> 1 FROM json_each(:pairs)))"
+        }
         "review_kept" => {
             "WHERE project_id = :project AND (job_id, source_id) IN
                  (SELECT value ->> 0, value ->> 1 FROM json_each(:pairs))"
@@ -91,6 +96,7 @@ pub(super) fn plan(
         ("jobs", "data"),
         ("corrections", "text, fields"),
         ("snapshots", "data"),
+        ("frozen_references", "text"),
         ("units", "data"),
     ] {
         let sum = columns

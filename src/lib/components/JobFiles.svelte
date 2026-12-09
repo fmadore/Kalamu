@@ -15,7 +15,7 @@
 	import type { SetupScore } from '#lib/bindings/SetupScore.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { Paging } from '#lib/paging.svelte.js';
-	import { describeScore } from '#lib/scores.js';
+	import { describeScore, scoreNotes } from '#lib/scores.js';
 	import { go } from '#lib/state.svelte.js';
 
 	let {
@@ -66,7 +66,12 @@
 	/** One set-up's score on one document, in a sentence. */
 	function documentScore(sourceId: string, setupId: string): string | null {
 		const score = scored.get(key(sourceId, setupId));
-		return score ? describeScore(score, job.task, m) : null;
+		if (!score) return null;
+		// In a comparison made from finished work, a document scored whole or left unscored says so.
+		const said = describeScore(score, job.task, m);
+		const notes = scoreNotes(score, job.task, m);
+		if (notes.length === 0) return said;
+		return [said ? `${said}.` : null, ...notes].filter((s) => s !== null).join(' ');
 	}
 
 	const NONE = { total: 0, done: 0, failed: 0, errors: [] as string[] };
