@@ -1686,8 +1686,11 @@ export const en = {
 		chooseFolder: 'Choose…',
 		estimate: 'Estimated cost',
 		estimateUnknown: 'no published price',
-		/** A server's model without a price set in Settings › Other servers. */
+		/** A model of a server on the network without a price set in Settings › Other servers. */
 		estimateNotPriced: 'not priced',
+		/** A model whose work stays on this computer and costs nothing: an engine of Kalamu's, or
+		 *  a server on this computer without a price set in Settings › Other servers (#412). */
+		estimateHere: 'nothing to pay, on this computer',
 		estimateNote: 'An estimate from page counts and published prices; actual costs vary.',
 		/** A recording or video whose length Kalamu could not read, so it cannot be priced. */
 		estimateLength: 'length unknown',
@@ -2797,13 +2800,16 @@ export const en = {
 		month: 'Month',
 		cost: 'Cost',
 		notPriced: 'Not priced',
+		/** Calls on this computer without a cost: nothing to pay (#412). */
+		here: 'On this computer',
+		hereShare: 'On this computer, nothing to pay',
 		byProvider: 'By provider',
 		byProject: 'By project',
 		noProject: 'No project',
 		calls: (n: number) => (n === 1 ? '1 call' : `${n} calls`),
 		total: (amount: string) => `${amount} in all`,
 		unpricedNote:
-			'Calls to an engine on this computer, or to a server of your own given no price, are counted apart and never added in as nothing.',
+			'Calls on this computer, to an engine of Kalamu’s or to a server of your own there given no price, have nothing to pay and are counted apart. Calls to a server of your own on the network given no price are not priced: they are counted apart and never added in as nothing.',
 		earlierNote: (day: string) =>
 			`Spending before ${day} was counted from the jobs and projects Kalamu held that day; jobs deleted before then are not counted.`,
 		nothing: 'Nothing spent yet.',
@@ -3515,7 +3521,8 @@ export const en = {
 				: 'Changed on the server since its trial, so “Try and add” tries it again.',
 		priceIn: 'Price per million tokens read',
 		priceOut: 'Price per million tokens written',
-		priceHint: 'In US dollars. Left empty, a job’s cost reads as not priced.',
+		priceHint:
+			'In US dollars. Left empty, a job’s cost reads as nothing to pay for a server on this computer, and as not priced for one on the network, which may cost something.',
 		atOnce: 'Requests at the same time',
 		atOnceHint: `From 1 to 8. More is faster only if the server answers several at once.`,
 		tryAndAdd: 'Try and add',

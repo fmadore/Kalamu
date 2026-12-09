@@ -56,8 +56,9 @@ pub struct AnswerEstimate {
     pub documents: u32,
     /// The characters of the passages sent.
     pub chars: u32,
-    /// About what the call costs at the model's prices; none for a model without one, for an
-    /// engine inside Kalamu, or when the answer is stored already.
+    /// About what the call costs at the model's prices; none for a model without one, for
+    /// nothing to pay on this computer (an engine inside Kalamu, a server of the researcher's own
+    /// there given no price), or when the answer is stored already.
     pub usd: Option<f64>,
     /// Nothing leaves this computer.
     pub offline: bool,
@@ -236,13 +237,12 @@ impl Meaning {
     ) -> Result<AnswerEstimate, MeaningError> {
         let plan = self.plan(project, ask)?;
         let offline = plan.provider.reach() == Reach::ThisComputer;
-        let free = offline && plan.provider.server().is_none();
         let cached = self.engine.store.cached_result(&plan.key)?.is_some();
         let mut documents: Vec<DocumentId> = plan.found.iter().map(|f| f.document_id).collect();
         documents.sort();
         documents.dedup();
         let chars: usize = plan.found.iter().map(|f| f.text.chars().count()).sum();
-        let usd = (!cached && !free)
+        let usd = (!cached)
             .then(|| {
                 let catalog = self.engine.current_catalog();
                 let m = catalog.model(&ask.provider, &ask.model)?;
@@ -253,7 +253,10 @@ impl Meaning {
                     / 4.0;
                 Some((read * input + ANSWER_TOKENS * output) / 1_000_000.0)
             })
-            .flatten();
+            .flatten()
+            // Nothing to pay on this computer: an engine inside Kalamu, or a server of the
+            // researcher's own given no price (#412). A price typed for one is kept.
+            .filter(|usd| !(offline && *usd == 0.0));
         Ok(AnswerEstimate {
             passages: plan.found.len() as u32,
             documents: documents.len() as u32,

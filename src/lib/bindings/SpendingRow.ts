@@ -18,11 +18,17 @@ project_id: string | null, project_name: string | null,
  */
 priced: number, 
 /**
- * Lines without one (an engine inside Kalamu, a server of the researcher's own given no
- * price), counted apart and never added in as nothing.
+ * Lines without one, not on this computer (a server of the researcher's own on the
+ * network given no price, a provider no longer known), counted apart and never added in
+ * as nothing.
  */
 unpriced: number, input_tokens: number, output_tokens: number, 
 /**
  * What the priced lines cost together.
  */
-cost_usd: number, };
+cost_usd: number, 
+/**
+ * Lines without a cost on this computer, nothing to pay (an engine inside Kalamu, a server
+ * of the researcher's own there given no price, #412), counted apart.
+ */
+here: number, };

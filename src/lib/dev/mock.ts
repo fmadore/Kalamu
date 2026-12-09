@@ -45,6 +45,7 @@ import { storageCommand } from './mockStorage.js';
 import {
 	keyless,
 	serverCommand,
+	serverHere,
 	serverPrice,
 	withServerRules,
 	withServers
@@ -357,6 +358,8 @@ export function installMock(): void {
 									usd: s.provider === 'mistral' ? null : 0.42,
 									economy_usd: s.provider === 'mistral' ? null : 0.21
 								},
+					// Nothing to pay on this computer, as the engine says it (#412).
+					nothing_to_pay: serverHere(s.provider) && serverPrice(s.provider, s.model) === 0,
 					...interviewLength(request, s, catalog),
 					...screeningLength(request, s),
 					...textLength(request, s)

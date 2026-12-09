@@ -260,6 +260,12 @@ export function serverCommand(cmd: string, a: Record<string, unknown>): unknown 
 	}
 }
 
+/** Whether the server `provider` is on this computer. */
+export function serverHere(provider: string): boolean {
+	const server = servers.find((s) => s.id === provider);
+	return server !== undefined && thisComputer(hostOf(server.address));
+}
+
 /** `catalog` with the servers added, as `Catalog::with_servers` adds them: each server a
  *  provider, each model offered for what its trial showed, one page a call. */
 export function withServers(catalog: Catalog): Catalog {
@@ -376,12 +382,15 @@ export function withServerRules(rules: TaskRules[]): TaskRules[] {
 	});
 }
 
-/** A server's model, which has no batch service and costs only what the researcher set. */
+/** A server's model, which has no batch service and costs only what the researcher set: on
+ *  this computer, nothing without a price; on the network, not priced (#412). */
 export function serverPrice(provider: string, model: string): number | null | undefined {
 	const server = servers.find((s) => s.id === provider);
 	if (!server) return undefined;
 	const found = server.models.find((m) => m.id === model);
-	if (found?.input_per_mtok == null || found.output_per_mtok == null) return null;
+	if (found?.input_per_mtok == null || found.output_per_mtok == null) {
+		return thisComputer(hostOf(server.address)) ? 0 : null;
+	}
 	// 120 pages of about 1,500 tokens read and 600 written, as the sample job counts them.
 	return (120 * (1500 * found.input_per_mtok + 600 * found.output_per_mtok)) / 1e6;
 }

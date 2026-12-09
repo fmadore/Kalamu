@@ -32,9 +32,10 @@ pub async fn spending_report(
 ) -> CmdResult<SpendingReport> {
     let store = state.result_cache.clone();
     let apart = state.engine.engines_inside();
+    let here = state.engine.on_this_computer();
     super::off_thread(move || {
         store
-            .spending_report(year, &apart)
+            .spending_report(year, &apart, &here)
             .map_err(|e| AppError::new(id::INTERNAL, e))
     })
     .await

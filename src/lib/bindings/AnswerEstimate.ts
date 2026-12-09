@@ -13,8 +13,9 @@ passages: number, documents: number,
  */
 chars: number, 
 /**
- * About what the call costs at the model's prices; none for a model without one, for an
- * engine inside Kalamu, or when the answer is stored already.
+ * About what the call costs at the model's prices; none for a model without one, for
+ * nothing to pay on this computer (an engine inside Kalamu, a server of the researcher's own
+ * there given no price), or when the answer is stored already.
  */
 usd: number | null, 
 /**

@@ -2119,6 +2119,7 @@ export const fr: Messages = {
 		estimate: 'Coût estimé',
 		estimateUnknown: 'pas de prix publié',
 		estimateNotPriced: 'sans prix',
+		estimateHere: 'rien à payer, sur cet ordinateur',
 		estimateNote:
 			'Une estimation fondée sur le nombre de pages et les prix publiés ; le coût réel peut varier.',
 		estimateLength: 'durée inconnue',
@@ -3224,13 +3225,15 @@ export const fr: Messages = {
 		month: 'Mois',
 		cost: 'Coût',
 		notPriced: 'Sans prix',
+		here: 'Sur cet ordinateur',
+		hereShare: 'Sur cet ordinateur, rien à payer',
 		byProvider: 'Par fournisseur',
 		byProject: 'Par projet',
 		noProject: 'Hors projet',
 		calls: (n: number) => (n === 1 ? '1 appel' : `${n} appels`),
 		total: (amount: string) => `${amount} au total`,
 		unpricedNote:
-			'Les appels à un moteur sur cet ordinateur, ou à un serveur personnel sans prix, sont comptés à part et jamais additionnés comme s’ils ne coûtaient rien.',
+			'Les appels sur cet ordinateur, à un moteur de Kalamu ou à un serveur personnel installé là sans prix, ne coûtent rien et sont comptés à part. Les appels à un serveur personnel sur le réseau sans prix sont « sans prix » : ils sont comptés à part et jamais additionnés comme s’ils ne coûtaient rien.',
 		earlierNote: (day: string) =>
 			`Les dépenses antérieures au ${day} ont été comptées d’après les traitements et projets que Kalamu conservait ce jour-là ; les traitements supprimés auparavant ne sont pas comptés.`,
 		nothing: 'Aucune dépense pour l’instant.',
@@ -3911,7 +3914,8 @@ export const fr: Messages = {
 				: 'Modifié sur le serveur depuis son essai : « Essayer et ajouter » l’essaie donc de nouveau.',
 		priceIn: 'Prix par million de jetons lus',
 		priceOut: 'Prix par million de jetons écrits',
-		priceHint: 'En dollars américains. Laissé vide, le coût d’un traitement se lit « sans prix ».',
+		priceHint:
+			'En dollars américains. Laissé vide, le coût d’un traitement se lit « rien à payer » pour un serveur sur cet ordinateur, et « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose.',
 		atOnce: 'Requêtes simultanées',
 		atOnceHint: 'De 1 à 8. Davantage n’accélère que si le serveur répond à plusieurs à la fois.',
 		tryAndAdd: 'Essayer et ajouter',

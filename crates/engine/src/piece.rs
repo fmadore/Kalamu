@@ -168,7 +168,24 @@ impl Engine {
         spent: Arc<Mutex<f64>>,
         stop: &StopSignal,
     ) -> Result<Outcome, EngineError> {
-        if let Some(cached) = self.store.cached_result(&key)? {
+        // The set-up's options (speakers, timestamps), which the combining step shares.
+        let options = job
+            .setups
+            .iter()
+            .find(|s| s.id == state.setup_id)
+            .map(|s| s.options.clone())
+            .unwrap_or_default();
+        // An answer cut off at a smaller longest answer than the model is asked for now is read
+        // again, under a key of its own ([`crate::served`]).
+        let (key, cached) = self.served(
+            job.task,
+            step.provider,
+            step.model,
+            options.reasoning.as_deref(),
+            &key,
+        )?;
+        state.cache_key = Some(key.0.clone());
+        if let Some(cached) = cached {
             state.status = PieceStatus::Cached;
             state.error = None;
             self.save(&mut state, Some(preview(&cached.output.text)))?;
@@ -223,13 +240,6 @@ impl Engine {
             }
         };
 
-        // The set-up's options (speakers, timestamps), which the combining step shares.
-        let options = job
-            .setups
-            .iter()
-            .find(|s| s.id == state.setup_id)
-            .map(|s| s.options.clone())
-            .unwrap_or_default();
         let called = self
             .call(
                 job,

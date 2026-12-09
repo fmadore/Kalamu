@@ -75,13 +75,16 @@
 					<li>
 						<span class="mono">{row.merge ? m.newJob.mergeRow(row.model) : row.model}</span>
 						<span class="mono">
-							{cost(row) !== null
-								? formatUsd(cost(row) ?? 0)
-								: lengthUnknown
-									? m.newJob.estimateLength
-									: ownOf(app.catalog, row.provider)
-										? m.newJob.estimateNotPriced
-										: m.newJob.estimateUnknown}
+							<!-- Nothing to pay on this computer, as the engine decides it (#412). -->
+							{row.nothing_to_pay
+								? m.newJob.estimateHere
+								: cost(row) !== null
+									? formatUsd(cost(row) ?? 0)
+									: lengthUnknown
+										? m.newJob.estimateLength
+										: ownOf(app.catalog, row.provider)
+											? m.newJob.estimateNotPriced
+											: m.newJob.estimateUnknown}
 						</span>
 					</li>
 				{/each}

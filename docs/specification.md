@@ -408,8 +408,9 @@ once, not in a batch, since a batch's answers are not checked line by line.
   [Keeping models current](#keeping-models-current)). Very expensive models carry a note that
   they are most likely more than the task needs.
 - **Estimated cost before starting**, from file length and the provider's published prices; a
-  server of the researcher's own has a price only where the researcher gave its model one, and
-  its jobs otherwise read as not priced.
+  server of the researcher's own has a price only where the researcher gave its model one;
+  otherwise its jobs read as nothing to pay when it is on this computer, as Kalamu's own
+  engines do, and as not priced when it is on the network, which may charge.
 - **A ceiling, and a stop past the estimate.** *Stop at (USD)*, under the estimate at Start,
   filled with the default from Settings › Spending, empty for none; a job started any other way
   (a workflow's steps, the rest of a sample) takes the default. Once the job's cost over all its
@@ -436,8 +437,10 @@ once, not in a batch, since a batch's answers are not checked line by line.
   the job database: its date, provider, model, job and project, tokens and the price applied,
   kept after the job or project is deleted and never following a later price list. Settings ›
   Spending shows it by month, provider and project for a year or every year, what had no price
-  (an engine inside Kalamu, a server of the researcher's own given none) counted apart, and
-  exports the year's lines as an Excel workbook with a CSV file beside it. What was spent before
+  counted apart: on this computer (an engine inside Kalamu, a server of the researcher's own
+  there given none), with nothing to pay, and not priced (a server of the researcher's own on
+  the network given none), never added in as nothing; and exports the year's lines as an Excel
+  workbook with a CSV file beside it. What was spent before
   the ledger was counted at the update from the jobs and projects still held. An answer from the
   cache costs nothing and is not a line. Prices stay in US dollars, as the providers set them.
 - **Faster or cheaper.** A job runs at once, page by page, or, for large collections, through
@@ -534,7 +537,12 @@ paying twice.
   done with the same settings; changing the prompt or model reprocesses only what it affects.
   A file changed on disk since it was added to a job is refused rather than read under its
   old fingerprint, and the first answer stored for a fingerprint is kept, never replaced. A page
-  of a document of images has the fingerprint of its own file, wherever it stands.
+  of a document of images has the fingerprint of its own file, wherever it stands. What a model
+  reads at most and its longest answer are not in the fingerprint: a text too long is refused,
+  never cut, and a model list that raises a limit must not send paid pages again. Only an
+  answer cut off at its length limit is read again, by any provider, when the longest answer
+  the model would be asked for now is larger than the one it stopped at; the new answer is kept
+  beside the first, which earlier jobs keep.
 - **Batches outlive the app.** In the cheaper mode, a batch is recorded before it is sent;
   the app can be closed while the provider works, and collects the answers when it opens
   again, without sending anything twice, nor anything new: the rest of the job waits for the

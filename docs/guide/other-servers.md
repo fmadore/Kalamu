@@ -154,7 +154,9 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
   **Save**) saves nothing: it opens that model's **More choices** and puts you in the field to
   change.
 - **Price per million tokens read** and **Price per million tokens written**: in US dollars,
-  if your institution charges. Left empty, a job's cost reads as *not priced*.
+  if your institution charges. Left empty, a job's cost reads as *nothing to pay, on this
+  computer* for a server on this computer, and as *not priced* for one on the network, which may
+  cost something. A price typed is always used, on this computer too.
 
 Below the models, the server's own **More choices** holds **Requests at the same time**, from 1
 to 8, one by default. More is faster only if the server answers several at once.
@@ -227,8 +229,18 @@ An export's `provenance.json` names the server and its address. The
 
 ## What it costs
 
-Nothing, unless your institution charges. Without prices under **More choices**, the cost of a
-job reads *not priced*.
+Nothing, unless your institution charges. Without prices under **More choices**:
+
+- **a server on this computer** costs nothing. New job's **Estimated cost** says *nothing to pay,
+  on this computer*, as it does for Kalamu's own engines, and the job's cost reads $0.000.
+- **a server on the network** may charge, and Kalamu cannot know: the cost reads *not priced*.
+
+Type a price under **More choices** and it is used instead, on this computer too, for instance
+to count a shared machine's cost. In Settings › **Spending**, calls with nothing to pay are
+counted under **On this computer**, those not priced under **Not priced**; neither is added to
+what was spent, so neither reaches a spending ceiling. The column is read from where the server
+is now: a server removed, or moved to another computer, counts its earlier calls as *not
+priced*.
 
 ## Never a reading in part
 
@@ -243,6 +255,17 @@ about 2,000 words, where it reads about 130 at once.* For a model of your own se
 on: *To let gemma3:270m read more, raise its “Reads up to” in Settings › Other servers: Edit
 “Ollama on this PC”, Connect, then More choices.* The analysis of an interview and *Which of
 these speak of my question?* say the same of a model of your server.
+
+### A page cut off, read again with a longer answer
+
+A page whose answer reached **Longest answer** before its end is kept, marked *Cut off*. To read
+it whole, raise that model's **Longest answer** in Settings › Other servers and start a new job
+on the page: an answer cut off at a smaller limit is not taken from the cache, the page is sent
+again, and New job's estimate counts it. The new answer is kept beside the first, which the
+earlier job keeps. A page that was answered whole is still taken from the cache, as is any page
+when only **Reads up to** changed: a text too long is refused, never cut, so that limit changes
+no answer given. The same holds for the companies' models when Kalamu's model list raises a
+limit.
 
 With Ollama, Kalamu tells the server to refuse rather than cut. An OpenAI-style server cannot
 be told so: Kalamu compares the number of tokens the server says it read with the text sent,

@@ -361,3 +361,43 @@ test('a model changed on the server since its trial is said so, and tried again'
 	await expect(inForm('gemma3:12b').getByText(/at this address: kept as it was/)).toBeVisible();
 	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
 });
+
+test('a model on this computer given no price has nothing to pay, one on the network is not priced', async ({
+	page
+}) => {
+	// #412: the engine prices a server on this computer given no price at nothing, and New job
+	// says so; one on the network stays not priced.
+	const main = await open(page);
+	await connect(main, 'Desk', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await main.getByRole('button', { name: 'Done' }).click();
+	await connect(main, 'Lab', 'http://192.168.1.20:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await main.getByRole('button', { name: 'Done' }).click();
+
+	await page
+		.getByRole('navigation')
+		.getByRole('button', { name: /^New job/ })
+		.click();
+	await main.getByRole('button', { name: 'Add files' }).click();
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+	await setups.getByRole('button', { name: 'Tier', exact: true }).click();
+	const estimate = page.getByRole('complementary').filter({ hasText: 'Estimated cost' });
+	const pick = async (server: RegExp) => {
+		await setups.getByRole('combobox', { name: 'Model' }).first().click();
+		await page
+			.getByRole('listbox', { name: 'Model' })
+			.getByRole('group', { name: 'Other servers' })
+			.getByRole('option', { name: /^gemma3:12b/ })
+			.filter({ hasText: server })
+			.click();
+	};
+
+	await pick(/on this computer/);
+	await expect(estimate).toContainText('nothing to pay, on this computer');
+	await pick(/192\.168\.1\.20/);
+	await expect(estimate).toContainText('not priced');
+	await expect(estimate).not.toContainText('nothing to pay');
+});

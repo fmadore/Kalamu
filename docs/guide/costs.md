@@ -23,8 +23,9 @@ Kalamu fetches a newer list from its repository at startup (**Check at startup**
 General**, under **Models**), and checks it before using it: a list that fails Kalamu's checks is not
 used, Settings says so under the list's date, and Kalamu keeps the list it has.
 
-A [server of your own](other-servers.md) costs nothing unless its owner charges: its jobs read
-*not priced* unless you gave its models a price in Settings.
+A [server of your own](other-servers.md) costs nothing unless its owner charges. Unless you gave
+its models a price in Settings, its jobs read *nothing to pay, on this computer* when it runs on
+this computer, as Kalamu's own engines do, and *not priced* when it is on the network.
 
 A photograph or a scan given as an image costs more on some older models than a PDF's page: the
 older GPT-6 Astra (now replaced by GPT-6.2 Astra) reads pictures at their full size, which costs
@@ -87,8 +88,9 @@ for one year or **Every year**; each month opens on what each provider and each 
 Kalamu writes a line for every paid call as it is answered, with its date, provider, model, job,
 project, the tokens counted and the price applied then, so deleting a job or a project leaves
 what it cost in its month, and a later price list changes nothing already spent. An engine on
-this computer, or a server of your own given no price, is counted apart under **Not priced**,
-never as nothing. A page taken from what Kalamu already read costs nothing and is not counted.
+this computer, or a server of your own there given no price, is counted apart under **On this
+computer**, with nothing to pay; a server of your own on the network given no price is counted
+apart under **Not priced**, never as nothing. A page taken from what Kalamu already read costs nothing and is not counted.
 
 ![Settings › Spending: two months, one open on what each provider and each project cost, engines on this computer counted apart as not priced](images/en/spending.png)
 

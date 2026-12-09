@@ -31,9 +31,10 @@ page de PDF : l’ancien GPT-6 Astra (remplacé par GPT-6.2 Astra) lit les imag
 taille, ce qui coûte environ quatre fois ce que les autres modèles d’OpenAI facturent pour la même
 image.
 
-Un [serveur à vous](other-servers.md) ne coûte rien, sauf si la personne qui le gère facture :
-le coût de ses traitements affiche « sans prix », à moins que vous n’ayez donné un prix à ses
-modèles dans les Paramètres.
+Un [serveur à vous](other-servers.md) ne coûte rien, sauf si la personne qui le gère facture.
+À moins que vous n’ayez donné un prix à ses modèles dans les Paramètres, le coût de ses
+traitements affiche « rien à payer, sur cet ordinateur » quand il tourne sur cet ordinateur,
+comme pour les moteurs de Kalamu, et « sans prix » quand il est sur le réseau.
 
 Un conseil simple : essayez d’abord le plus petit modèle sur quelques pages représentatives.
 Pour beaucoup de collections d’imprimés nets, il n’en faut pas plus.
@@ -104,8 +105,9 @@ qu’ont coûté chaque fournisseur et chaque projet. Kalamu inscrit une ligne p
 dès sa réponse, avec sa date, le fournisseur, le modèle, le traitement, le projet, les jetons
 comptés et le prix appliqué alors : supprimer un traitement ou un projet laisse ce qu’il a coûté
 dans son mois, et une liste de prix plus récente ne change rien à ce qui a été dépensé. Un moteur
-sur cet ordinateur, ou un serveur à vous sans prix, est compté à part sous **Sans prix**, jamais
-additionné comme s’il ne coûtait rien. Une page reprise de ce que Kalamu a déjà lu ne coûte rien
+sur cet ordinateur, ou un serveur à vous installé là sans prix, est compté à part sous **Sur cet
+ordinateur**, sans rien à payer ; un serveur à vous sur le réseau sans prix est compté à part
+sous **Sans prix**, jamais additionné comme s’il ne coûtait rien. Une page reprise de ce que Kalamu a déjà lu ne coûte rien
 et n’est pas comptée.
 
 ![Paramètres › Dépenses : deux mois, l’un ouvert sur ce qu’ont coûté chaque fournisseur et chaque projet, les moteurs sur cet ordinateur comptés à part, sans prix](../images/fr/spending.png)

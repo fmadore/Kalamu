@@ -36,4 +36,10 @@ at_once?: AtOnce,
  * page sends and writes more, and their price over the job at the usual pace. Absent
  * otherwise.
  */
-page_before?: PageBeforeCost, };
+page_before?: PageBeforeCost, 
+/**
+ * Nothing to pay: the work stays on this computer and costs nothing, as for an engine
+ * inside Kalamu or a server of the researcher's own there given no price (#412). New job
+ * says so in words rather than as a price of nothing.
+ */
+nothing_to_pay: boolean, };

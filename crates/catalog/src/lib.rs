@@ -236,6 +236,26 @@ pub(crate) struct Rates {
 }
 
 impl Pricing {
+    /// No price of any kind: neither by the token, nor by the minute, nor by the page. A model
+    /// of a server of the researcher's own given none in Settings.
+    pub fn is_unset(&self) -> bool {
+        self.input_per_mtok.is_none()
+            && self.output_per_mtok.is_none()
+            && self.per_minute.is_none()
+            && self.per_page.is_none()
+            && self.long_prompt.is_none()
+    }
+
+    /// Nothing to pay, by the token: what the engine prices a model at when it has no price and
+    /// its work stays on this computer, as the engines inside Kalamu are priced in the list.
+    pub fn nothing() -> Self {
+        Self {
+            input_per_mtok: Some(0.0),
+            output_per_mtok: Some(0.0),
+            ..Self::default()
+        }
+    }
+
     /// The prices of a request whose prompt is `input_tokens` long, cached tokens included:
     /// the long prompt's past its threshold. `None` for a model not priced by the token.
     pub(crate) fn rates(&self, input_tokens: f64) -> Option<Rates> {
