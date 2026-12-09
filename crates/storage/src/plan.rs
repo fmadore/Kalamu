@@ -3,8 +3,8 @@
 //! inside the folder in use, or holding it; in a folder a cloud service syncs, whose client
 //! copying the job database mid-write gives a damaged file (#304's reason); in a place the
 //! system keeps for the app itself (the Microsoft Store's package redirects those writes into
-//! its own folder); a folder not empty; or a disk without room for the copy and a gigabyte
-//! more.
+//! its own folder); a folder not empty, the folder the data was moved from said apart; or a
+//! disk without room for the copy and a gigabyte more.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -78,6 +78,14 @@ pub enum Refusal {
     Synced { service: Option<String> },
     /// A place the system keeps for the app.
     Redirected,
+    /// The new data folder would be the folder Kalamu's data was moved from, left whole with
+    /// its `MOVED.txt` (#382): copying over it would mix the two, and lose what was done there
+    /// while the moved folder could not be found. Once the researcher renames it or moves it
+    /// aside, the same place is accepted, and moving back is a move like any other.
+    MovedFrom {
+        #[ts(type = "string")]
+        folder: PathBuf,
+    },
     /// The new data folder would be a folder that already holds files.
     NotEmpty {
         #[ts(type = "string")]
@@ -121,6 +129,16 @@ pub fn plan(places: &Places<'_>, chosen: &Path) -> Result<Plan, Refusal> {
     }
     if places.refused.iter().any(|r| target.starts_with(real(r))) {
         return Err(Refusal::Redirected);
+    }
+    // The old folder chosen as the place to go (its new folder would be inside it), or as the
+    // folder itself.
+    if let Some(old) = [chosen, to.as_path()]
+        .into_iter()
+        .find(|f| f.join(crate::MOVED_NOTE).is_file())
+    {
+        return Err(Refusal::MovedFrom {
+            folder: old.to_path_buf(),
+        });
     }
     if to.exists() && !empty(&to) {
         return Err(Refusal::NotEmpty { folder: to });

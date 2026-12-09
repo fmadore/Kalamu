@@ -3524,6 +3524,8 @@ export const fr: Messages = {
 				`${service ?? 'Un service en ligne'} synchronise ce dossier. Un dossier synchronisé peut endommager la base de données pendant que Kalamu y écrit : choisissez un dossier hors de lui.`,
 			redirected:
 				'Windows réserve ce dossier aux applications du Microsoft Store et le supprime avec elles : choisissez un dossier hors d’AppData.',
+			moved_from: (folder: string) =>
+				`${folder} est l’endroit où se trouvaient les données de Kalamu avant leur déplacement, laissé tel quel. Pour revenir à cet endroit, renommez ce dossier ou déplacez-le ailleurs (gardez-le tant que vous n’êtes pas sûr de ne plus en avoir besoin : ce qui y a été fait pendant que le dossier déplacé était introuvable n’est que là), puis choisissez de nouveau cet endroit. Kalamu y copie le dossier des données en usage et l’utilise dès sa prochaine ouverture.`,
 			not_empty: (folder: string) =>
 				`${folder} contient déjà des fichiers : choisissez un dossier vide, ou un autre endroit.`,
 			too_little_room: (needed: string, free: string) =>

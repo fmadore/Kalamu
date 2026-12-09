@@ -3118,6 +3118,8 @@ export const en = {
 				`${service ?? 'A cloud service'} syncs this folder. A synced folder can damage the job database while Kalamu writes to it: choose a folder outside it.`,
 			redirected:
 				'Windows keeps this folder for the Microsoft Store’s apps, and removes it with them: choose a folder outside AppData.',
+			moved_from: (folder: string) =>
+				`${folder} is where Kalamu’s data was before it was moved, left as it was. To come back to this place, rename that folder or move it elsewhere (keep it until you are sure you no longer need it: anything done there while the moved folder could not be found is only in it), then choose this place again. Kalamu copies the data folder in use there and uses it from the next time it opens.`,
 			not_empty: (folder: string) =>
 				`${folder} already holds files: choose an empty folder, or another place.`,
 			too_little_room: (needed: string, free: string) =>

@@ -49,6 +49,8 @@
 		switch (refusal.kind) {
 			case 'synced':
 				return r.synced(refusal.service);
+			case 'moved_from':
+				return r.moved_from(refusal.folder);
 			case 'not_empty':
 				return r.not_empty(refusal.folder);
 			case 'too_little_room':

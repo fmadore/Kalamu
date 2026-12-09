@@ -136,11 +136,18 @@ forgets a copy waiting for the restart and removes it.
 The old folder is left as it was, with a short `MOVED.txt` inside, until you delete it. Your
 logs and the copies for listening are not copied. Moving waits until no job is running.
 
+To come back to the folder the data was moved from, rename that old folder or move it elsewhere
+first, keeping it until you are sure you no longer need it, then use **Move…** and choose the
+folder that held it: Kalamu copies the data folder in use there, as for any move. Kalamu refuses
+to copy over the old folder while it is there, since work done in it when the moved folder could
+not be found is only there.
+
 Kalamu refuses a folder that OneDrive, Dropbox, Google Drive, iCloud Drive or another service
 syncs, as far as it can tell: a service copying the job database while Kalamu writes to it can
 damage it. On a Mac it warns about the Desktop and Documents, which iCloud may sync. If the
 moved folder is on a disk that is not connected when Kalamu opens, Kalamu asks whether to
 **Use the folder on this computer** for now or **Quit**, so you can connect the disk first.
+Quitting Kalamu while it asks, or closing the question, quits.
 The Mac App Store's Kalamu cannot move its data folder, which macOS keeps for it; the copy from
 the disk image can.
 
