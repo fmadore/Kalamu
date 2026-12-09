@@ -446,6 +446,33 @@ export function projectCommand(cmd: string, a: Record<string, unknown>): unknown
 		}
 		case 'export_descriptions':
 			return [];
+		// Whether the documents chosen were read into text by one job (#361), as the project
+		// finds it: by the jobs that read them, text tasks only.
+		case 'selection_comparison': {
+			const chosen = documents.filter((d) => (a.documents as string[]).includes(d.id));
+			const read = chosen.map((d) => {
+				const link = links.find(
+					([doc, jobId]) =>
+						doc === d.id &&
+						['text_extraction', 'text_correction', 'audio_transcription'].includes(
+							jobs.find((j) => j.id === jobId)?.task ?? ''
+						)
+				);
+				return { d, link };
+			});
+			const none = read.filter((r) => !r.link).map((r) => r.d.title);
+			if (none.length > 0) return { kind: 'no_text', titles: none };
+			const ids = [...new Set(read.map((r) => r.link?.[1]))];
+			if (ids.length > 1) return { kind: 'several_jobs' };
+			const job = jobs.find((j) => j.id === ids[0]);
+			return {
+				kind: 'one_job',
+				job_id: ids[0],
+				sources: (job?.sources ?? [])
+					.map((s) => s.id)
+					.filter((id) => read.some((r) => r.link?.[2] === id))
+			};
+		}
 		case 'set_preferred':
 			for (const key of [...preferred]) if (key.startsWith(`${a.document}/`)) preferred.delete(key);
 			if (a.setup) preferred.add(`${a.document}/${a.setup}`);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import MeasuredAgainst from './MeasuredAgainst.svelte';
 	import TermLink from './TermLink.svelte';
 	// A job's facts as one strip, cells divided by hairlines: its task, progress, models, pace,
 	// cost (with the ceiling it pauses at) and date, and under them, across the strip, the error
@@ -8,7 +9,7 @@
 	import type { JobScores } from '#lib/bindings/JobScores.js';
 	import type { JobSummary } from '#lib/bindings/JobSummary.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
-	import { describeScore } from '#lib/scores.js';
+	import { describeScore, scoreNotes } from '#lib/scores.js';
 	import { ceilingShown } from '#lib/spending.js';
 
 	let {
@@ -61,17 +62,24 @@
 			{/each}
 		</dd>
 	</div>
-	{#if totals.some((t) => t !== null)}
+	{#if totals.some((t) => t !== null) || scores?.against}
 		<div class="row">
 			<dt>{m.scores.title}<TermLink term="errorRates" /></dt>
 			<dd class="scores">
 				{#each totals as total, i (i)}
-					{#if total}
+					{@const notes = scores ? scoreNotes(scores.total[i], job.task, m) : []}
+					{#if total || notes.length > 0}
 						<span>
-							{#if job.setups.length > 1}<i class="siglum">{siglum(i)}</i>{/if}{total}
+							{#if job.setups.length > 1}<i class="siglum">{siglum(i)}</i>{/if}<span>
+								{total ?? ''}
+								{#each notes as note (note)}<span class="note">{note}</span>{/each}
+							</span>
 						</span>
 					{/if}
 				{/each}
+				{#if scores?.against}
+					<span class="note"><MeasuredAgainst against={scores.against} task={job.task} /></span>
+				{/if}
 				<span class="note">{m.scores.note}</span>
 			</dd>
 		</div>
@@ -156,10 +164,14 @@
 		align-items: baseline;
 		gap: var(--space-2);
 	}
-	.scores > .note {
+	.scores .note {
 		font-size: var(--type-xs);
 		font-weight: 400;
 		color: var(--text-muted);
+	}
+	/* What a comparison's score leaves out, under its sentence. */
+	.scores > span > span > .note {
+		display: block;
 	}
 	/* The ceiling ahead, quiet under the figure. */
 	dd.note {

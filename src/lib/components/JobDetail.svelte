@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import CompareDialog from './CompareDialog.svelte';
 	import Icon from './Icon.svelte';
 	import JobAgreement from './JobAgreement.svelte';
 	import JobFacts from './JobFacts.svelte';
@@ -68,6 +69,8 @@
 	let sourcesFrom = $state<DerivedState[]>([]);
 	/** The set-up whose text "Analyse this text" freezes, in a comparison. */
 	let textSetup = $state('');
+	/** Compare with another model is open (#361). */
+	let comparing = $state(false);
 
 	const summary = $derived(app.jobs.find((j) => j.id === jobId));
 	const live = $derived(app.live[jobId]);
@@ -304,6 +307,10 @@
 				{:else if summary.status === 'completed' && summary.task === 'contents'}
 					<button class="btn" onclick={summarise}>{m.jobs.summarise}</button>
 				{/if}
+				{#if summary.pieces_finished > 0 && !isSample(job)}
+					<!-- A sample offers it beside its rest, in its banner. -->
+					<button class="btn" onclick={() => (comparing = true)}>{m.newJob.compareAdd}</button>
+				{/if}
 				{#if summary.status !== 'completed'}
 					<button class="btn primary" onclick={() => act(() => resumed(api.startJob))}>
 						<Icon name="play" size={12} />{m.jobs.resume}
@@ -422,6 +429,10 @@
 			<QdaExport {job} />
 		{/if}
 	</div>
+
+	{#if comparing}
+		<CompareDialog {job} onclose={() => (comparing = false)} />
+	{/if}
 {/if}
 
 <style>

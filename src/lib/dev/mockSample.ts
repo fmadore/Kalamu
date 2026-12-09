@@ -2,11 +2,18 @@
 // it suggests trying a few first, and the job started is kept to be opened. `?sample`: a sample
 // of three pages spread through a 40-page bulletin, read by Gemini, whose page offers the rest
 // and another model; the jobs made from it are listed and opened. What was asked of the engine
-// is kept on `window.__kalamuSample` for the tests. Development builds only.
+// is kept on `window.__kalamuSample` for the tests. And *Compare with another model* from any
+// finished job (#361), with or without these: `?letters` lists a finished job of three letters,
+// two of them corrected or reviewed; `?read-again` has two of the earlier pages no longer kept
+// and `?retired` the earlier model no longer served. A comparison made is listed and opened, its
+// scores measured against the earlier corrections. Development builds only.
 
 import type { CompareRequest } from '../bindings/CompareRequest.js';
 import type { Job } from '../bindings/Job.js';
+import type { JobScores } from '../bindings/JobScores.js';
 import type { JobSummary } from '../bindings/JobSummary.js';
+import type { MeasuredAgainst } from '../bindings/MeasuredAgainst.js';
+import type { ReviewedSource } from '../bindings/ReviewedSource.js';
 import type { NewJob } from '../bindings/NewJob.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import { job, setupA, source, summaries } from './mockJobs.js';
@@ -37,6 +44,89 @@ const sampleJob: Job = {
 	setups: [setupA],
 	settings: { ...job.settings, sample_pages: 3, sample_spread: true }
 };
+
+const LETTERS_ID = '00000000-0000-0000-0000-0000000000l1';
+const letter = (n: number, name: string): SourceFile => ({
+	...source,
+	id: `00000000-0000-0000-0000-0000000000${n}e`,
+	path: `C:\\Archives\\Lettres\\${name}`,
+	file_name: name,
+	sha256: String(n).repeat(64),
+	page_count: 4
+});
+/** `?letters`: three letters read by Gemini a while ago, two of them corrected or reviewed. */
+const lettersJob: Job = {
+	...job,
+	id: LETTERS_ID,
+	name: 'Letters 1957',
+	created_at: Date.now() - 90 * 86_400_000,
+	sources: [
+		letter(1, 'lettre-1957-03-02.pdf'),
+		letter(2, 'lettre-1957-04-18.pdf'),
+		letter(3, 'lettre-1957-06-30.pdf')
+	],
+	setups: [
+		{
+			...setupA,
+			id: '00000000-0000-0000-0000-0000000000la',
+			label: 'gemini-4-hydrogen',
+			model: 'gemini-4-hydrogen'
+		}
+	]
+};
+
+/** The documents of a finished job with a reference, as the engine counts them. */
+function reviewedOf(j: Job | undefined): ReviewedSource[] {
+	if (!j) return [];
+	if (j.id === LETTERS_ID) {
+		return j.sources.slice(0, 2).map((s, i) => ({
+			source_id: s.id,
+			file_name: s.file_name,
+			pages: 4 - i,
+			corrected_pages: 2 - i,
+			of_pages: 4
+		}));
+	}
+	// The bulletin's first page is corrected; a sample's pages are not.
+	if (j.id === job.id) {
+		return [
+			{
+				source_id: source.id,
+				file_name: source.file_name,
+				pages: 1,
+				corrected_pages: 1,
+				of_pages: 3
+			}
+		];
+	}
+	return [];
+}
+
+/** Each comparison made here, by its id: what its scores are measured against. */
+const against = new Map<string, MeasuredAgainst>();
+
+/** A comparison's scores against the earlier corrections: the earlier set-ups, then the new one,
+ * which could not be scored on one page and cut one document otherwise. */
+function comparisonScores(j: Job, by: MeasuredAgainst): JobScores {
+	const total = j.setups.map((s, i) => {
+		const added = i === j.setups.length - 1;
+		return {
+			setup_id: s.id,
+			label: s.label,
+			cer: added ? 0.021 : 0.043,
+			wer: added ? 0.06 : 0.11,
+			scored_pages: added ? by.pages - 1 : by.pages,
+			cost_usd: added ? 0.04 : null,
+			unscored_pages: added ? 1 : 0,
+			whole_documents: added ? 1 : 0
+		};
+	});
+	return {
+		total,
+		sources: j.sources.slice(0, by.documents).map((s) => ({ source_id: s.id, scores: total })),
+		against: by
+	};
+}
 
 /** A job as the list shows it, `pieces` of them read. */
 function summaryOf(j: Job, pieces: number, status: JobSummary['status']): JobSummary {
@@ -74,8 +164,18 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 	const params = new URLSearchParams(location.search);
 	const sample = params.has('sample');
 	const long = params.has('long');
-	if (!sample && !long) return undefined;
+	const letters = params.has('letters');
+	const comparing = ['compare_estimate', 'reviewed_sources', 'compare_job'].includes(cmd);
+	if (!sample && !long && !letters && !comparing && made.length === 0) return undefined;
 	const mine = (id: unknown) => made.find((j) => j.id === id);
+	/** The earlier job a comparison is made from: the sample, the letters, one made here, or one
+	 * of the sample jobs. */
+	const earlier = (id: unknown): Job | undefined =>
+		id === SAMPLE_ID
+			? sampleJob
+			: id === LETTERS_ID
+				? lettersJob
+				: (mine(id) ?? (jobCommand('get_job', { id }) as Job | undefined));
 	switch (cmd) {
 		case 'inspect_files': {
 			if (!long) return undefined;
@@ -117,12 +217,25 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 			return [
 				...madeSummaries,
 				...(sample ? [summaryOf(sampleJob, 3, 'completed')] : []),
+				...(letters ? [{ ...summaryOf(lettersJob, 12, 'completed'), cost_usd: 0.05 }] : []),
 				...listed
 			];
 		}
 		case 'get_job':
 			if (sample && a.id === SAMPLE_ID) return sampleJob;
+			if (letters && a.id === LETTERS_ID) return lettersJob;
 			return mine(a.id);
+		case 'job_scores': {
+			const made = mine(a.jobId);
+			const by = against.get(String(a.jobId));
+			return made && by ? comparisonScores(made, by) : undefined;
+		}
+		case 'compare_source': {
+			const made = mine(a.jobId);
+			const by = against.get(String(a.jobId));
+			if (!made || !by) return undefined;
+			return { scores: comparisonScores(made, by).total, pages: [], against: by };
+		}
 		case 'start_job': {
 			const summary = madeSummaries.find((s) => s.id === a.id);
 			if (!summary) return undefined;
@@ -185,19 +298,27 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 				status: 'pending'
 			});
 		}
-		// From finished work (#361): the interface comes in the same pull request; until then
-		// a comparison is answered as the sample's is, with nothing corrected to score against.
+		// From finished work (#361): the new model alone priced, the earlier pages from the cache.
 		case 'compare_estimate': {
 			asked(cmd, a);
 			const request = a.request as CompareRequest;
-			const usd = request.provider === 'anthropic' ? 0.52 : 0.04;
+			const from = earlier(request.job);
+			const chosen = (from?.sources ?? []).filter(
+				(s) => !request.sources || request.sources.includes(s.id)
+			);
+			const pages = chosen.reduce(
+				(n, s) => n + (from?.settings.sample_pages ?? s.page_count ?? 1),
+				0
+			);
+			const usd = (request.provider === 'anthropic' ? 0.17 : 0.013) * pages;
+			const again = params.has('read-again') ? 2 : 0;
 			return {
 				estimate: {
 					rows: [
 						{
 							provider: request.provider,
 							model: request.model,
-							pages: 3,
+							pages,
 							merge: false,
 							estimate: { usd, economy_usd: null }
 						}
@@ -205,35 +326,57 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 					total_usd: usd,
 					total_economy_usd: usd
 				},
-				cached_pieces: 3,
-				read_again_pieces: 0,
-				retired: []
+				cached_pieces: pages * (from?.setups.length ?? 1) - again,
+				read_again_pieces: again,
+				retired: params.has('retired') ? ['Gemini 4 Hydrogen'] : []
 			};
 		}
 		case 'reviewed_sources':
 			asked(cmd, a);
-			return [];
+			return reviewedOf(earlier(a.job));
 		case 'compare_job': {
 			asked(cmd, a);
 			const request = a.request as CompareRequest;
-			const from = request.job === SAMPLE_ID ? sampleJob : mine(request.job);
+			const from = earlier(request.job);
 			if (!from) throw { id: 'job.not_found' };
+			// The same model asked the same: compared with itself, as the engine refuses it.
+			const unchanged = !request.preset_id && !request.options;
+			if (
+				unchanged &&
+				from.setups.some((s) => s.provider === request.provider && s.model === request.model)
+			) {
+				throw { id: 'job.same_setup', detail: request.model };
+			}
 			const added = {
 				...setupA,
 				id: `00000000-0000-0000-0000-00000000c${made.length}b0`,
 				label: request.model,
 				provider: request.provider,
-				model: request.model
+				model: request.model,
+				options: request.options ?? setupA.options
 			};
 			const chosen = request.sources;
-			return keep({
+			const sources = chosen ? from.sources.filter((s) => chosen.includes(s.id)) : from.sources;
+			const comparison = keep({
 				...from,
 				id: `00000000-0000-0000-0000-0000000000c${made.length}`,
 				name: request.name,
-				sources: chosen ? from.sources.filter((s) => chosen.includes(s.id)) : from.sources,
+				sources,
 				setups: [...from.setups, added],
 				status: 'pending'
 			});
+			const reference = reviewedOf(from).filter((r) => sources.some((s) => s.id === r.source_id));
+			if (reference.length > 0) {
+				against.set(comparison.id, {
+					job_id: from.id,
+					job_name: from.name,
+					frozen_at: Date.now(),
+					pages: reference.reduce((n, r) => n + r.pages, 0),
+					corrected_pages: reference.reduce((n, r) => n + r.corrected_pages, 0),
+					documents: reference.length
+				});
+			}
+			return comparison;
 		}
 		default:
 			return undefined;

@@ -118,8 +118,52 @@ test('a kept project’s sample offers neither the rest with a cloud model nor o
 	for (const name of providers) expect(name).not.toMatch(/Gemini|Anthropic|OpenAI|Mistral/);
 	await dialog.getByRole('button', { name: 'Start' }).click();
 	await expect(dialog).toHaveCount(0);
-	const compared = (await asked(page)).find((a) => a.cmd === 'compare_sample');
-	expect(['tesseract', 'local-ocr']).toContain(compared?.args.provider);
+	const compared = (await asked(page)).find((a) => a.cmd === 'compare_job');
+	expect(['tesseract', 'local-ocr']).toContain(
+		(compared?.args.request as { provider: string }).provider
+	);
+});
+
+test('a kept project’s finished job, and its selection, are compared only with engines here', async ({
+	page
+}) => {
+	// The bulletin's job read a document of the kept mission archives.
+	await page.goto('/?mock&view=project&kept');
+	await page.waitForLoadState('networkidle');
+	const main = page.getByRole('main');
+	await main
+		.getByRole('row')
+		.filter({ hasText: 'Bulletin, May 1957' })
+		.getByRole('checkbox')
+		.check();
+	await main
+		.getByRole('toolbar')
+		.getByRole('button', { name: 'Compare with another model' })
+		.click();
+	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
+	await expect(dialog).toContainText(NOTE);
+	const providers = await options(page, dialog.getByRole('combobox', { name: 'Provider' }));
+	expect(providers.length).toBeGreaterThan(0);
+	for (const name of providers) expect(name).not.toMatch(/Gemini|Anthropic|OpenAI|Mistral/);
+	await dialog.getByRole('button', { name: 'Start' }).click();
+	await expect(dialog).toHaveCount(0);
+	const compared = (await asked(page)).find((a) => a.cmd === 'compare_job');
+	expect(['tesseract', 'local-ocr']).toContain(
+		(compared?.args.request as { provider: string }).provider
+	);
+	// From the job's own page, the same.
+	await page.goto('/?mock&view=new&kept');
+	await page.waitForLoadState('networkidle');
+	await page
+		.getByRole('button', { name: /Bulletin, May 1957/ })
+		.first()
+		.click();
+	await page.getByRole('button', { name: 'Compare with another model' }).click();
+	const again = page.getByRole('dialog', { name: 'Compare with another model' });
+	await expect(again).toContainText(NOTE);
+	for (const name of await options(page, again.getByRole('combobox', { name: 'Provider' }))) {
+		expect(name).not.toMatch(/Gemini|Anthropic|OpenAI|Mistral/);
+	}
 });
 
 /** New job opened from the kept project's page, with its documents chosen. */

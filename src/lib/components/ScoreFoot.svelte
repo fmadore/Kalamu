@@ -6,8 +6,10 @@
 	import type { ComparisonReport } from '#lib/bindings/ComparisonReport.js';
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
+	import type { Task } from '#lib/bindings/Task.js';
 	import { formatPercent, messages } from '#lib/i18n/index.js';
 	import { pieceCost } from '#lib/pieces.js';
+	import { describeAgainst } from '#lib/scores.js';
 
 	let {
 		report,
@@ -16,7 +18,8 @@
 		lead,
 		compared,
 		correction,
-		corrected
+		corrected,
+		task
 	}: {
 		report: ComparisonReport | null;
 		setups: Setup[];
@@ -30,6 +33,8 @@
 		correction: boolean;
 		/** Whether the text shown holds the researcher's corrections. */
 		corrected: boolean;
+		/** The job's task, which says what a comparison's reference counts: pages or parts. */
+		task?: Task;
 	} = $props();
 	const m = messages();
 </script>
@@ -55,6 +60,15 @@
 		{#if report.scores.some((s) => s.cer !== null)}<span class="hint">
 				· {m.review.scoredPages(report.scores[0]?.scored_pages ?? 0)}
 			</span>{:else}<span class="hint">· {m.review.noReference}</span>{/if}
+		{#if report.against && task}
+			<!-- A comparison made from finished work: against the earlier corrections, frozen. -->
+			{@const said = describeAgainst(report.against, task, m).replace(
+				'{job}',
+				report.against.job_name ?? ''
+			)}
+			<span class="hint" title={said} aria-hidden="true">· {m.scores.againstShort}</span>
+			<span class="sr-only">{said}</span>
+		{/if}
 	{:else if ownScore}
 		<span title={m.scores.note}>{ownScore}</span>
 	{:else}

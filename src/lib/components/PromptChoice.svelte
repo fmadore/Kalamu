@@ -17,7 +17,8 @@
 		labelledby,
 		label,
 		task,
-		list = false
+		list = false,
+		linked = true
 	}: {
 		presets: Preset[];
 		/** The prompt chosen. */
@@ -31,6 +32,8 @@
 		task: Task;
 		/** A list whatever the number of prompts, as each set-up's own in a comparison. */
 		list?: boolean;
+		/** The way to the prompt in Prompts, the form kept meanwhile: New job's, not a dialog's. */
+		linked?: boolean;
 	} = $props();
 
 	const m = messages();
@@ -84,7 +87,7 @@
 			{filled.join(' · ')}
 		</p>
 	{/if}
-	{#if chosen}
+	{#if chosen && linked}
 		{@const id = chosen.id}
 		<p class="open">
 			<button class="link" onclick={() => go({ name: 'prompts', presetId: id })}>

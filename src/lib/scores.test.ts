@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SetupScore } from './bindings/SetupScore.js';
 import { en } from './i18n/index.js';
-import { describeScore, oneIn } from './scores.js';
+import { describeAgainst, describeScore, oneIn, scoreNotes } from './scores.js';
 
 const score = (cer: number | null, wer: number | null, pages: number): SetupScore => ({
 	setup_id: 'a',
@@ -46,5 +46,41 @@ describe('oneIn', () => {
 		expect(oneIn(0.5)).toBe(2);
 		expect(oneIn(0.6)).toBe('many');
 		expect(oneIn(1.4)).toBe('many');
+	});
+});
+
+describe('a comparison made from finished work', () => {
+	const against = {
+		job_id: 'j',
+		job_name: 'Letters 1957',
+		frozen_at: new Date(2026, 2, 12).getTime(),
+		pages: 31,
+		corrected_pages: 18,
+		documents: 12
+	};
+
+	it('says what its scores are measured against, the job’s place kept for its link', () => {
+		expect(describeAgainst(against, 'text_extraction', en)).toBe(
+			'Measured against the text you corrected or marked as reviewed in “{job}”, as it stood on Mar 12, 2026: 31 pages of 12 documents, 18 of them corrected.'
+		);
+		expect(
+			describeAgainst({ ...against, job_name: null, pages: 1 }, 'audio_transcription', en)
+		).toBe(
+			'Measured against the text you corrected or marked as reviewed in a job since deleted, as it stood on Mar 12, 2026: 1 part of 12 documents, 18 of them corrected.'
+		);
+	});
+
+	it('says what a set-up could not be scored on, and what it scored whole', () => {
+		expect(
+			scoreNotes(
+				{ ...score(0.1, 0.2, 3), unscored_pages: 2, whole_documents: 1 },
+				'text_extraction',
+				en
+			)
+		).toEqual([
+			'2 pages of that text could not be scored: not read, or cut otherwise in a document only partly corrected.',
+			'This model cut 1 document otherwise, so it was scored over the whole document.'
+		]);
+		expect(scoreNotes(score(0.1, 0.2, 3), 'text_extraction', en)).toEqual([]);
 	});
 });

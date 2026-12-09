@@ -4,13 +4,17 @@
 	// ungroup or remove them. While the table is filtered by an answer, the researcher's own
 	// decision on them, Keep or Set aside, is one click: one of two tags, the other taken off, so
 	// the model's answer is never changed.
+	import CompareDialog from './CompareDialog.svelte';
 	import Icon from './Icon.svelte';
 	import ScreeningDialog from './ScreeningDialog.svelte';
 	import TagInput from './TagInput.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
 	import type { DocumentRow } from '#lib/bindings/DocumentRow.js';
+	import type { Job } from '#lib/bindings/Job.js';
+	import type { SelectionComparison } from '#lib/bindings/SelectionComparison.js';
 	import type { TagView } from '#lib/bindings/TagView.js';
 	import type { Action } from '#lib/action.svelte.js';
+	import { selectionWhyNot } from '#lib/compareWith.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { selectionPaths, tagsOf, taskFor } from '#lib/projects.js';
 	import { decisionTags } from '#lib/screening.js';
@@ -115,6 +119,36 @@
 		await action.run(() => api.deleteDocuments(projectId, of));
 	}
 
+	/** Whether the documents chosen can be compared with another model, as the project says:
+	 * read again whenever the choice changes, the slower answer for an older choice dropped. */
+	let comparable = $state<SelectionComparison | null>(null);
+	let comparableTicket = 0;
+	$effect(() => {
+		const of = ids();
+		const mine = ++comparableTicket;
+		comparable = null;
+		void api
+			.selectionComparison(projectId, of)
+			.then((found) => {
+				if (mine === comparableTicket) comparable = found;
+			})
+			.catch(() => undefined);
+	});
+	const whyNot = $derived(comparable ? selectionWhyNot(comparable, m) : null);
+	/** The comparison's dialog, for the job that read the documents and its files chosen. */
+	let comparing = $state<{ job: Job; sources: string[] } | null>(null);
+
+	async function compare() {
+		if (comparable?.kind !== 'one_job') {
+			if (whyNot) toast(whyNot);
+			return;
+		}
+		const { job_id, sources } = comparable;
+		await action.run(async () => {
+			comparing = { job: await api.getJob(job_id), sources };
+		}, null);
+	}
+
 	function newJob() {
 		go({ name: 'new', task: taskFor(chosen), paths: selectionPaths(chosen), project });
 	}
@@ -140,6 +174,17 @@
 	>
 		<Icon name="workflow" size={14} />{m.projects.workflowWith}
 	</button>
+	<!-- Not hidden when it cannot be done: why is said on it, and in a toast when pressed. -->
+	<button
+		class="btn sm"
+		aria-disabled={comparable?.kind !== 'one_job'}
+		title={whyNot ?? undefined}
+		aria-describedby={whyNot ? 'compare-why' : undefined}
+		onclick={compare}
+	>
+		<Icon name="compare" size={14} />{m.newJob.compareAdd}
+	</button>
+	{#if whyNot}<span id="compare-why" class="sr-only">{whyNot}</span>{/if}
 	<button
 		class="btn sm"
 		onclick={() =>
@@ -183,6 +228,14 @@
 		{m.projects.removeDocuments}
 	</button>
 </div>
+
+{#if comparing}
+	<CompareDialog
+		job={comparing.job}
+		sources={comparing.sources}
+		onclose={() => (comparing = null)}
+	/>
+{/if}
 
 {#if screening}
 	<ScreeningDialog {project} documents={screening} onclose={() => (screening = null)} />
