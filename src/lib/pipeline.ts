@@ -60,6 +60,8 @@ export interface Diagram {
 	/** Names of the chosen models that report where text sits, so a searchable PDF can be
 	 * written: none when they return text only. */
 	searchable: string[];
+	/** Names of the chosen transcription models that give no timestamps (GPT Transcribe). */
+	untimed?: string[];
 }
 
 /** The files read, each with its pieces. */
@@ -90,6 +92,7 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 	const more = sources.length > 1 ? m.pipeline.moreFiles(sources.length - 1) : undefined;
 	const model = d.models.length === 1 ? d.models[0] : m.pipeline.theModel;
 	const merger = d.mergeModels.length === 1 ? d.mergeModels[0] : m.pipeline.theModel;
+	const untimed = d.untimed ?? [];
 	/** Whether a chosen model reports where text sits; the others give text only. */
 	const placed = d.searchable.length > 0;
 	/** Under the reading: that it notes where text sits (and which model, when not all do), or
@@ -167,7 +170,12 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 				{ art: 'transcribe', caption: m.pipeline.audioRead(model) },
 				{
 					art: 'transcript',
-					caption: m.pipeline.audioJoin,
+					caption:
+						untimed.length === 0
+							? m.pipeline.audioJoin
+							: untimed.length === d.models.length
+								? m.pipeline.audioJoinUntimed
+								: m.pipeline.audioJoinSome(listNames(untimed)),
 					note: pieces > 1 ? m.pipeline.audioSpeakers : more
 				}
 			];
