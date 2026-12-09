@@ -64,6 +64,8 @@ pub struct FoundServerModel {
     pub context: u32,
     /// *Longest answer*, likewise.
     pub max_output: u32,
+    /// *Largest side of a picture*, likewise.
+    pub image_max_side: u32,
     /// Already one of the server's models (the server edited, or a saved one at this address).
     pub added: bool,
 }
@@ -143,8 +145,6 @@ pub struct TrialServer {
 #[ts(export)]
 pub struct TrialModel {
     pub id: String,
-    /// *Reads up to*, the context the model is run with during its trial.
-    pub context: u32,
     /// [`FoundServerModel::vision`]: where the server says no, the picture is not sent; where
     /// it says yes, a model that does not answer the text question is still shown the picture.
     #[serde(default)]
@@ -236,6 +236,9 @@ pub struct ModelDraft {
     pub input_per_mtok: Option<f64>,
     #[serde(default)]
     pub output_per_mtok: Option<f64>,
+    /// *Largest side of a picture*; none, [`super::DEFAULT_IMAGE_SIDE`].
+    #[serde(default)]
+    pub image_max_side: Option<u32>,
 }
 
 /// Why a draft was not saved, each with a stable id and the values it names.
@@ -343,6 +346,7 @@ impl OwnModel {
             tried_at: Some(today.to_string()),
             digest,
             think: None,
+            image_max_side: super::DEFAULT_IMAGE_SIDE,
         }
     }
 
@@ -373,6 +377,7 @@ impl OwnServers {
                 model.added = true;
                 model.context = added.context;
                 model.max_output = added.max_output;
+                model.image_max_side = added.image_max_side;
             }
         }
         found
@@ -432,6 +437,7 @@ impl OwnServers {
                 input_per_mtok: model.input_per_mtok,
                 output_per_mtok: model.output_per_mtok,
                 think: trial.think,
+                image_max_side: model.image_max_side.unwrap_or(super::DEFAULT_IMAGE_SIDE),
                 ..OwnModel::tried(
                     id,
                     trial.reads_pages,

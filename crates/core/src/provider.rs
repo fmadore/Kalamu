@@ -132,6 +132,12 @@ pub struct Tuning {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub think: Option<bool>,
+    /// The longest side, in pixels, of a picture the model is sent: the engine makes a page
+    /// smaller to fit before it is sent, and the provider records it. The catalogue's
+    /// `image_max_side`; `None`, the picture as prepared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub image_max_side: Option<u32>,
 }
 
 impl Tuning {

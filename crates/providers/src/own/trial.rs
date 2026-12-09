@@ -12,7 +12,7 @@ use kalamu_core::{
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
-use super::{ModelConfig, OwnServer, ServerConfig};
+use super::{ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT};
 use crate::http::shortened;
 
 /// A small picture: "4729" in large black digits on white, and the word KALAMU.
@@ -45,7 +45,8 @@ pub struct TrialFailure {
     pub words: String,
 }
 
-/// Tries `model` on `server`. `vision` is what the server said of the model: where it says the
+/// Tries `model` on `server`, every request with a context of [`TRIAL_CONTEXT`] whatever
+/// *Reads up to* will be. `vision` is what the server said of the model: where it says the
 /// model reads no pictures, the picture is not sent and the answer is no; where it says it
 /// does, a failed text question does not end the trial. `think` is sent with each request, as
 /// the model's requests will carry it ([`crate::own::FoundModel::think`]). Each request may take
@@ -53,19 +54,22 @@ pub struct TrialFailure {
 pub async fn try_model(
     client: &Client,
     server: &ServerConfig,
-    model: &ModelConfig,
+    model: &str,
     vision: Option<bool>,
     think: Option<bool>,
     key: Option<&ApiKey>,
 ) -> TrialResult {
     let config = ServerConfig {
-        models: vec![model.clone()],
+        models: vec![ModelConfig {
+            id: model.to_string(),
+            context: TRIAL_CONTEXT,
+        }],
         at_once: 1,
         ..server.clone()
     };
     let trial = Trial {
         server: OwnServer::new(client.clone(), config),
-        model: &model.id,
+        model,
         key: key.cloned().unwrap_or_else(|| ApiKey::new("")),
         think,
     };

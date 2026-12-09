@@ -1658,12 +1658,21 @@ job, workflows and every dialog, under its name, usable at once without a restar
   network settings may name; a server on the network goes through it, as the cloud providers
   do.
 - **Each model's limits are filled by Kalamu and changed by the researcher**: how much it reads,
-  from the model's trained context capped at 32,768 tokens (8,192 where the server does not
-  say); its longest answer, 8,192 tokens or a quarter of what it reads if that is less; and a
-  price per million tokens in and out, none by default. Per server, how many requests go at
-  once, one by default and eight at most. What the model reads less its longest answer is the
-  most its catalogue entry takes, so the engine refuses or splits a longer text before anything
-  is sent.
+  from what the server already runs the model with where Ollama says (never more than the
+  model was trained on), else the model's trained context capped at 16,384 tokens (8,192 where
+  the server says neither), the trained context said beside it; its longest answer, 4,096
+  tokens or a quarter of what it reads if that is less; and a price per million tokens in and
+  out, none by default. Per server, how many requests go at once, one by default and eight at
+  most. What the model reads less its longest answer is the most its catalogue entry takes, so
+  the engine refuses or splits a longer text before anything is sent. Every request of a job
+  to a model reads in that one context. Limits saved are kept as they are when the suggestions
+  change. A model's trial asks with a context of 4,096 tokens, whatever it will read, so that
+  trying a model does not take the memory a larger context would.
+- **A largest side for the pictures a server's model is sent**, 2,048 pixels by default, set
+  per model from 512 to 7,680: a page is made smaller to fit, in its own format, before
+  anything is sent, and provenance records the side. A model saved before the setting takes
+  2,048. A page already read at its full size is served from the cache as it was read, and
+  records no side.
 - **On this computer, or on the network**, decided by the address alone. `localhost`, any
   address of `127.0.0.0/8` and `::1` are this computer: nothing leaves it and no consent is
   asked. Any other address, a doubtful one included, is the network: consent is asked once,

@@ -24,8 +24,8 @@ use kalamu_core::{
 };
 use kalamu_providers::client;
 use kalamu_providers::own::{
-    AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, ServerConfig, checked_address,
-    discover, host_of, on_this_computer, providers, try_model,
+    AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT,
+    checked_address, discover, host_of, on_this_computer, providers, try_model,
 };
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -1449,20 +1449,13 @@ async fn trial_server(picture: &str, form: &str) -> MockServer {
     mock
 }
 
-fn trial_model() -> ModelConfig {
-    ModelConfig {
-        id: MODEL.into(),
-        context: 8_192,
-    }
-}
-
 #[tokio::test]
 async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     let mock = trial_server("4729\nKALAMU", r#"{"city":"Bamako","year":"1957"}"#).await;
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(true),
         None,
         None,
@@ -1473,6 +1466,12 @@ async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     assert_eq!(result.note, None);
     let sent = bodies(&mock).await;
     assert_eq!(sent.len(), 3);
+    // Every request at the trial's context, whatever *Reads up to* will be.
+    assert!(
+        sent.iter()
+            .all(|b| b["options"]["num_ctx"] == json!(TRIAL_CONTEXT)),
+        "{sent:?}"
+    );
     // The bundled picture, as the server received it.
     let picture = sent
         .iter()
@@ -1487,7 +1486,7 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(false),
         None,
         None,
@@ -1508,7 +1507,7 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         None,
         None,
         None,
@@ -1538,7 +1537,7 @@ async fn a_model_that_does_not_answer_stops_the_trial_with_the_server_s_words() 
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(true),
         None,
         None,
@@ -1559,8 +1558,7 @@ fn a_discovery_and_a_trial_can_run_on_a_task_of_their_own() {
     fn sendable<T: Send>(_: &T) {}
     let client = client();
     let server = config("http://localhost:11434", Dialect::Ollama);
-    let model = trial_model();
     let key = no_key();
-    sendable(&try_model(&client, &server, &model, None, None, Some(&key)));
+    sendable(&try_model(&client, &server, MODEL, None, None, Some(&key)));
     sendable(&discover(&client, "http://localhost:11434", Some(&key)));
 }

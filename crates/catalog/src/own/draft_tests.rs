@@ -1,5 +1,5 @@
 use super::*;
-use crate::own::is_own_id;
+use crate::own::{DEFAULT_IMAGE_SIDE, is_own_id};
 use kalamu_core::address::AddressError;
 
 const DAY: &str = "2026-11-26";
@@ -21,6 +21,7 @@ fn model(id: &str) -> ModelDraft {
         max_output: 8_192,
         input_per_mtok: None,
         output_per_mtok: None,
+        image_max_side: None,
     }
 }
 
@@ -66,6 +67,8 @@ fn a_new_server_is_saved_under_a_new_id_each_model_doing_what_its_trial_showed()
     assert!(gemma.reads_pages && gemma.fills_forms);
     assert_eq!(gemma.tried_at.as_deref(), Some(DAY));
     assert_eq!(gemma.digest.as_deref(), Some("sha256:abc"));
+    // A draft that names no largest side of a picture takes the default.
+    assert_eq!(gemma.image_max_side, DEFAULT_IMAGE_SIDE);
     assert!(!server.models[1].reads_pages && server.models[1].fills_forms);
     assert!(list.problems().is_empty());
 }
@@ -256,6 +259,24 @@ fn a_draft_refused_leaves_the_list_as_it_was_and_says_why_with_its_values() {
         [("server", "Uni".to_string()), ("most", "8".to_string())]
     );
 
+    let huge = ModelDraft {
+        image_max_side: Some(9_000),
+        ..model("gemma3:12b")
+    };
+    let huge = list.apply(draft("Uni", "http://localhost:11434", vec![huge]), &trials);
+    let huge = huge.err().unwrap_or_else(|| panic!("saved"));
+    assert_eq!(huge.code(), "server.picture_side");
+    assert_eq!(
+        huge.params(),
+        [
+            ("server", "Uni".to_string()),
+            ("model", "gemma3:12b".to_string()),
+            ("least", "512".to_string()),
+            ("most", "7680".to_string())
+        ]
+    );
+    assert_eq!(list, before);
+
     let gone = ServerDraft {
         id: Some(ProviderId::new("own-ffffffff")),
         ..draft("Gone", "http://localhost:11434", vec![])
@@ -288,10 +309,12 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
         apart: None,
         context: 32_768,
         max_output: 8_192,
+        image_max_side: DEFAULT_IMAGE_SIDE,
         added: false,
     };
     let mut mac = server.clone();
     mac.models[0].context = 12_000;
+    mac.models[0].image_max_side = 1_600;
     let list = OwnServers {
         servers: vec![mac.clone()],
     };
@@ -309,8 +332,10 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
     ] {
         assert!(shown.models[0].added);
         assert_eq!(shown.models[0].context, 12_000);
+        assert_eq!(shown.models[0].image_max_side, 1_600);
         assert!(!shown.models[1].added);
         assert_eq!(shown.models[1].context, 32_768);
+        assert_eq!(shown.models[1].image_max_side, DEFAULT_IMAGE_SIDE);
     }
     // A new server at another address has nothing added.
     let elsewhere = FoundServer {

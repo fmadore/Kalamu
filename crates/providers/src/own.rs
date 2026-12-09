@@ -21,6 +21,7 @@ mod address;
 mod chat;
 mod discover;
 mod failure;
+mod limits;
 mod markers;
 mod ollama;
 mod stream;
@@ -42,9 +43,14 @@ use tokio::sync::{Semaphore, SemaphorePermit};
 use crate::analysis;
 use crate::http::exchange;
 use address::host_is;
+use limits::Limits;
 
 pub use address::{AddressError, checked_address, host_of, on_this_computer};
 pub use discover::{DiscoverError, Found, FoundModel, discover};
+pub use limits::{
+    DEFAULT_ANSWER, DEFAULT_CONTEXT, MAX_SUGGESTED_CONTEXT, TRIAL_CONTEXT, longest_answer,
+    suggested_limits,
+};
 pub use trial::{TrialFailure, TrialResult, try_model};
 
 /// How a server is spoken to, one type with the catalogue's stored entry.
@@ -74,38 +80,6 @@ pub struct ModelConfig {
     pub id: String,
     /// *Reads up to*, in tokens: Ollama's `num_ctx`.
     pub context: u32,
-}
-
-/// *Reads up to* where nothing better is known: an OpenAI-style server that does not say, or a
-/// model the configuration lacks.
-pub const DEFAULT_CONTEXT: u32 = 8_192;
-/// The largest *Reads up to* suggested from a model's trained context: a larger context takes
-/// memory the machine may not have.
-pub const MAX_SUGGESTED_CONTEXT: u32 = 32_768;
-/// The longest answer suggested, when the context allows it.
-pub const DEFAULT_ANSWER: u32 = 8_192;
-
-/// *Reads up to* and *Longest answer* as Kalamu fills them for a model whose trained context is
-/// `trained` (from discovery): the trained context capped at [`MAX_SUGGESTED_CONTEXT`], else
-/// [`DEFAULT_CONTEXT`]; and [`longest_answer`] of that.
-pub fn suggested_limits(trained: Option<u32>) -> (u32, u32) {
-    let context = trained
-        .filter(|c| *c > 0)
-        .map_or(DEFAULT_CONTEXT, |c| c.min(MAX_SUGGESTED_CONTEXT));
-    (context, longest_answer(context))
-}
-
-/// The longest answer for a context: [`DEFAULT_ANSWER`], or a quarter of the context if smaller.
-pub fn longest_answer(context: u32) -> u32 {
-    (context / 4).clamp(1, DEFAULT_ANSWER)
-}
-
-/// What a request is allowed: the context the server is asked to read in, and the longest
-/// answer. Decided once per request, and read both by the body and by the settings recorded.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Limits {
-    pub context: u32,
-    pub answer: u32,
 }
 
 /// The providers for the servers the researcher added, sharing one HTTP client: the
@@ -154,7 +128,9 @@ impl OwnServer {
         host_of(&self.config.address)
     }
 
-    /// The limits for `model`: its *Reads up to*, and the longest answer the engine asks for.
+    /// The limits for `model`: its *Reads up to*, from the server's configuration and never
+    /// from the piece, so that every request of a job reads in the same context; and the
+    /// longest answer the engine asks for.
     pub(crate) fn limits(&self, model: &str, tuning: &Tuning) -> Limits {
         let context = self
             .config
@@ -350,6 +326,19 @@ impl Provider for OwnServer {
         self.settings(task, &self.limits(model, tuning), tuning)
     }
 
+    /// The settings, and for a picture the largest side the engine made it fit
+    /// (`image_max_side`, the model's catalogue entry), so provenance says what was sent.
+    fn sent_settings(&self, request: &ProcessRequest<'_>, _batched: bool) -> Vec<RequestSetting> {
+        let mut settings = self.request_settings(request.task, request.model, request.tuning);
+        if let (Some(side), true) = (
+            request.tuning.image_max_side,
+            request.input.mime.starts_with("image/"),
+        ) {
+            settings.push(RequestSetting::new("image_max_side", side));
+        }
+        settings
+    }
+
     async fn process(
         &self,
         key: &ApiKey,
@@ -418,14 +407,6 @@ mod tests {
             assert!(failure::overflows(&words.to_lowercase()), "{words}");
         }
         assert!(!failure::overflows("model 'x' not found"));
-    }
-
-    #[test]
-    fn the_suggested_limits_follow_the_decision() {
-        assert_eq!(suggested_limits(Some(131_072)), (32_768, 8_192));
-        assert_eq!(suggested_limits(Some(4_096)), (4_096, 1_024));
-        assert_eq!(suggested_limits(None), (8_192, 2_048));
-        assert_eq!(longest_answer(0), 1);
     }
 
     #[test]

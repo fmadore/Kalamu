@@ -132,7 +132,6 @@
 				},
 				{
 					id: model.id,
-					context: model.context,
 					vision: there.vision,
 					digest: there.digest,
 					think: there.think

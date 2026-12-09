@@ -44,4 +44,9 @@ digest?: string,
  * or cannot be told not to. An entry saved before the field reads as `false`, as it was
  * sent.
  */
-think: boolean | null, };
+think: boolean | null, 
+/**
+ * *Largest side of a picture*, in pixels: a page is made smaller to fit before it is sent.
+ * An entry saved before the setting takes [`DEFAULT_IMAGE_SIDE`].
+ */
+image_max_side: number, };

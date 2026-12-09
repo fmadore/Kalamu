@@ -13,6 +13,7 @@ fn model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         tried_at: Some("2026-11-26".into()),
         digest: Some("sha256:abc".into()),
         think: None,
+        image_max_side: DEFAULT_IMAGE_SIDE,
     }
 }
 
@@ -99,6 +100,10 @@ fn the_file_is_read_with_its_defaults_and_written_back_the_same() {
     assert_eq!(first.models[0].input_per_mtok, None);
     // Saved before the server's word on thinking was kept: sent `think: false`, as it was.
     assert_eq!(first.models[0].think, Some(false));
+    // Saved before a picture's largest side was a setting: the default, so that provenance
+    // records the side the engine makes a page fit.
+    assert_eq!(first.models[0].image_max_side, DEFAULT_IMAGE_SIDE);
+    assert_eq!(DEFAULT_IMAGE_SIDE, 2_048);
 
     let again = OwnServers::from_json(&read.to_json().unwrap_or_default());
     assert_eq!(again.ok(), Some(read));
@@ -199,6 +204,14 @@ fn every_problem_refuses_the_file() {
     refused("not YYYY-MM-DD", |l| {
         l.servers[0].models[0].tried_at = Some("26/11/2026".into());
     });
+    for side in [0, 511, 7_681] {
+        refused(
+            "the largest side of a picture must be from 512 to 7680 pixels",
+            |l| {
+                l.servers[0].models[0].image_max_side = side;
+            },
+        );
+    }
     // HTTPS and HTTP in capitals are addresses too.
     let mut list = servers();
     list.servers[0].address = "HTTP://192.168.1.20:11434".into();
@@ -347,6 +360,12 @@ fn a_servers_model_claims_nothing_the_module_does_not_do() {
         tuning.think, None,
         "a model whose server did not say it thinks"
     );
+    // A model that reads pages is sent its pictures no larger than its side; one that reads
+    // none is sent no picture.
+    assert_eq!(m.image_max_side, Some(DEFAULT_IMAGE_SIDE));
+    assert_eq!(tuning.image_max_side, Some(DEFAULT_IMAGE_SIDE));
+    let forms = find(&merged, "own-0000abcd", "forms-only");
+    assert_eq!(forms.image_max_side, None);
 
     // What a text may hold is measured against what it reads.
     assert_eq!(m.most_chars(), Some((32_768 - 8_192) * 4));

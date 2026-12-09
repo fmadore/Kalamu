@@ -81,6 +81,7 @@ impl Engine {
         }
         let accepted = self.accepted(job, setup.step())?;
         let most = self.most_request_bytes(&setup.provider, &setup.model);
+        let side = self.image_max_side(&setup.provider, &setup.model);
         let prepared = {
             let (opened, piece, stem) = (
                 opened.clone(),
@@ -88,7 +89,9 @@ impl Engine {
                 source_stem(source_name, "page"),
             );
             tokio::task::spawn_blocking(move || {
-                opened.prepare_within(&piece, &accepted, &stem, most)
+                opened
+                    .prepare_within(&piece, &accepted, &stem, most)
+                    .and_then(|input| crate::piece::fitted(input, side))
             })
             .await
             .map_err(|e| EngineError::Output(e.to_string()))?

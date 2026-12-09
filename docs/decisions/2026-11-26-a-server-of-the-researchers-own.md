@@ -88,6 +88,8 @@ be ticked: a local address must not send a page to a company unseen.
 Under *More choices*, per model, each with a value Kalamu filled: *Reads up to* (tokens),
 *Longest answer* (tokens), *Price* per million tokens in and out (none by default, and the
 job's cost then reads as not priced); per server, *Requests at the same time* (1 by default).
+Since 9 December, per model, *Largest side of a picture* too (2,048 pixels by default;
+[#370](https://github.com/fmadore/Kalamu/issues/370), below).
 
 ### Never a reading in part
 
@@ -103,6 +105,10 @@ job's cost then reads as not priced); per server, *Requests at the same time* (1
   context takes memory the machine may not have; *Longest answer* at 8 192, or a quarter of the
   context if smaller. The catalogue entry's `max_input_tokens` is the first minus the second,
   so the engine's own checks refuse or split a long text before anything is sent.
+  **Changed on 9 December** ([#370](https://github.com/fmadore/Kalamu/issues/370), *A context
+  and pictures that fit the machine's memory*, below): *Reads up to* now starts at what the
+  server already runs the model with, else the trained context capped at 16,384; *Longest
+  answer* at 4,096; the trial asks with a context of 4,096.
 - **An OpenAI-style server** is sent `max_tokens`, and no field that only some accept. Its
   *Reads up to* is taken from the server's list where it gives one, else 8 192 until the
   researcher changes it. After each answer of a request that carried a text, the tokens the
@@ -503,3 +509,78 @@ and `servers.json` (an old entry reads `false`, a new one writes `null`), and th
 Vitest and, against the sample data, in Playwright. Not against a real server: a model that
 reads only pages (`glm-ocr`, `deepseek-ocr`), a thinking model that takes `false`, and a server
 with dozens of models are for the next run by hand.
+
+### A context and pictures that fit the machine's memory ([#370](https://github.com/fmadore/Kalamu/issues/370))
+
+Two things Kalamu sends decide whether a model fits in the machine's memory, and both were set
+without regard for it: the context (`options.num_ctx`, the *Reads up to* of every request, the
+trial's included), which Ollama's memory for a loaded model grows with, and the picture, a page
+drawn at 300 dpi sent whole to a server that set no limit. **This changes what *Never a reading
+in part* says of *Reads up to* above**: it no longer starts at the trained context capped at
+32,768, nor *Longest answer* at 8,192.
+
+The evidence is thin, and said so: two machines and one model family. On the maintainer's
+16 GB Windows ARM64 PC, processor only, `gemma3:4b` took 3.1 GB at a context of 32,768 tokens
+and a page 80 s; a page's request is about 1,400 tokens for Gemma (256 of them the picture);
+Ollama raises any context below 2,048 to 2,048. An 8 GB M1 Mac ran at 4,096. The figures below
+are to be revisited after the next run by hand, on the Mac and with another model family.
+
+Decided:
+
+- **The trial asks with a context of 4,096** (`own::TRIAL_CONTEXT`), whatever *Reads up to*
+  will be: enough for its picture and its form, so that trying a model does not fail for the
+  memory a larger context takes. `try_model` now takes the model's name alone and sets the
+  context itself; the shell no longer sends one (`TrialModel.context` is gone). Its answers
+  stay at 1,024 tokens.
+- ***Reads up to* suggested** (`own/limits.rs`): what the server already runs the model with,
+  where `/api/show`'s `parameters` give a `num_ctx`, never above the trained context; otherwise
+  the trained context capped at 16,384 (was 32,768); 8,192 where neither is known, as before.
+  The trained maximum, which Settings did not show, is now said under the field ("Trained to
+  read up to … tokens."), before the line that more takes more of the server's memory.
+- ***Longest answer* suggested**: 4,096 (was 8,192), or a quarter of *Reads up to* if that is
+  less, so it stays below *Reads up to*, which the list's checks still require.
+- **Existing saved servers keep their values**: nothing is rewritten; a model's limits change
+  only when the researcher changes them.
+- **One context for a whole job**: every request to a model carries its entry's *Reads up to*,
+  read from the server's configuration, never from the piece. A test sends a page and a text
+  with different longest answers and finds the same `num_ctx` in both bodies and both records;
+  the engine's test of a job on Ollama finds it in every page's request and result.
+- **A largest side for the pictures sent**, a field of the model's catalogue entry
+  (`image_max_side`), as the engine on this computer has one for its own models (1,536 for the
+  language models, recorded in provenance): 2,048 pixels by default for a server's models, as a
+  page's print and handwriting should stay legible there (a 300 dpi A4 page is 2,480 by 3,508).
+  The local engine makes its picture smaller inside its provider; `providers` may not depend on
+  `media`, so here the engine does it, where pieces are prepared for a request (a job's pages,
+  economy mode's, a region read again: `piece::fitted`, with `media::within_side`), before
+  anything is sent, for any model whose entry has a side. The provider records
+  `image_max_side` in the settings of each request that carried a picture, so provenance says
+  what was sent. PNG stays PNG and JPEG stays JPEG: no JPEG in this change, since nothing here
+  could judge what it loses. The picture is made smaller with a triangle filter, as a
+  photograph shown in Kalamu is (Lanczos took several times longer, and a page is rarely made
+  much smaller); a page made smaller no longer states the resolution it was drawn at, which only
+  Tesseract's ALTO reads. A researcher sets the side per model under *More choices*, beside the
+  limits (*Largest side of a picture*, 512 to 7,680 pixels; past 7,680 no page Kalamu prepares
+  is larger), and the list's checks refuse a side outside those bounds
+  (`server.picture_side`).
+- **Entries saved before the field take the default**, 2,048, rather than staying unlimited:
+  provenance records what was sent, and a picture sent at 300 dpi is what #370 was about. What
+  that does to the cache: a page's cache key holds the source, the piece, the set-up and the
+  page's preparation (`prepared` in `core`), not the picture's size, nor *Reads up to* or
+  *Longest answer* (a finding of the first run, left to its own issue). So a page read before
+  the change at its full size is served from the cache when read again with the same set-up,
+  with the settings stored with that answer, which name no `image_max_side`: nothing is
+  invalidated wrongly, and nothing is recorded as sent that was not; but a changed picture size
+  does not, by itself, make a page be read again. A region read again is keyed by the picture
+  sent, so there a changed size is a new key.
+- **"Not the memory to run"**: no fixture holds Ollama's words for a lack of memory; the
+  message (`own/failure.rs`) still reads "more system memory" and "out of memory", as written
+  from Ollama's source, and is left as it is until a real answer is recorded.
+
+Tested on Linux: the suggestions and the trial's context in `providers`, the context the same
+for every request to a model whatever the piece, a picture made to fit in `media` (PNG and JPEG
+kept, a picture that fits untouched), the field's default and bounds in `catalog` (an old entry
+takes 2,048), a job on Ollama through the real provider in `engine`, each page sent at 2,048
+pixels on its longest side with `num_ctx` and `image_max_side` in every request and record, and
+the form in Vitest and, against the sample data, in Playwright. The shell's part was written
+without compiling it here. Not against a real server: the memory a page takes at the new
+values, and whether 2,048 pixels keeps small handwriting legible, are for the next run by hand.

@@ -92,8 +92,10 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		parameter_size: null,
 		quantisation: null,
 		apart: null,
-		context: 32_768,
-		max_output: 8_192,
+		// As the shell suggests them: the trained context capped at 16,384, a quarter of it.
+		context: 16_384,
+		max_output: 4_096,
+		image_max_side: 2_048,
 		added: false,
 		...rest
 	});
@@ -136,6 +138,7 @@ function found(address: string, key: string | null, editing: string | null): Fou
 				added: true,
 				context: added.context,
 				max_output: added.max_output,
+				image_max_side: added.image_max_side,
 				...(changed ? { digest: `${m.digest}-new` } : {})
 			});
 	}
@@ -215,12 +218,21 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 		if (m.max_output <= 0) refuse('server.no_answer_room', { server: name, model: m.id });
 		if (m.context <= m.max_output)
 			refuse('server.context_too_small', { server: name, model: m.id });
+		const side = m.image_max_side ?? 2_048;
+		if (side < 512 || side > 7_680)
+			refuse('server.picture_side', {
+				server: name,
+				model: m.id,
+				least: '512',
+				most: '7680'
+			});
 		return {
 			id: m.id,
 			reads_pages: trial.reads_pages,
 			fills_forms: trial.fills_forms,
 			context: m.context,
 			max_output: m.max_output,
+			image_max_side: side,
 			...(m.input_per_mtok != null ? { input_per_mtok: m.input_per_mtok } : {}),
 			...(m.output_per_mtok != null ? { output_per_mtok: m.output_per_mtok } : {}),
 			...(trial.tried_at ? { tried_at: trial.tried_at } : {}),

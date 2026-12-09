@@ -4,4 +4,8 @@
  * A model as Settings saves it: what the researcher sets under *More choices*. What it does
  * comes from its trial.
  */
-export type ModelDraft = { id: string, context: number, max_output: number, input_per_mtok: number | null, output_per_mtok: number | null, };
+export type ModelDraft = { id: string, context: number, max_output: number, input_per_mtok: number | null, output_per_mtok: number | null, 
+/**
+ * *Largest side of a picture*; none, [`super::DEFAULT_IMAGE_SIDE`].
+ */
+image_max_side: number | null, };

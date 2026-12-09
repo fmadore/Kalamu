@@ -52,4 +52,10 @@ language_codes?: Array<string>,
  * server says thinks and takes `false`; `None`, nothing sent, for one that does not think
  * or cannot be told not to. The catalogue's `think`, written from what the server said.
  */
-think?: boolean, };
+think?: boolean, 
+/**
+ * The longest side, in pixels, of a picture the model is sent: the engine makes a page
+ * smaller to fit before it is sent, and the provider records it. The catalogue's
+ * `image_max_side`; `None`, the picture as prepared.
+ */
+image_max_side?: number, };

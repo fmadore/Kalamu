@@ -18,6 +18,7 @@ import {
 	foundWords,
 	keptModel,
 	limitsProblem,
+	modelDraft,
 	offeredFor,
 	priceOf,
 	raiseContext,
@@ -25,7 +26,9 @@ import {
 	sameAddress,
 	serverDraft,
 	serverSummary,
+	sideProblem,
 	sizeWords,
+	trainedWords,
 	typedUnencrypted,
 	unencrypted
 } from './servers.js';
@@ -83,7 +86,8 @@ const saved: OwnServer = {
 			max_output: 8192,
 			input_per_mtok: 0.1,
 			tried_at: '2026-11-26',
-			think: null
+			think: null,
+			image_max_side: 1600
 		},
 		{
 			id: 'llama3.1:8b',
@@ -91,7 +95,8 @@ const saved: OwnServer = {
 			fills_forms: true,
 			context: 16384,
 			max_output: 4096,
-			think: false
+			think: false,
+			image_max_side: 2048
 		}
 	]
 };
@@ -198,6 +203,7 @@ describe('a server saved', () => {
 			apart: null,
 			context: 32768,
 			max_output: 8192,
+			image_max_side: 2048,
 			added: true
 		});
 		const now = (digest: string | null): FoundServer => ({
@@ -246,6 +252,21 @@ describe('a server saved', () => {
 			'context_too_small'
 		);
 		expect(limitsProblem(undefined)).toBeNull();
+	});
+
+	it('finds a picture’s largest side out of what the shell takes, and saves it as typed', () => {
+		for (const ok of [512, 2048, 7680, '1600']) expect(sideProblem({ image_side: ok })).toBe(false);
+		for (const bad of [0, 511, 7681, '', 'x']) expect(sideProblem({ image_side: bad })).toBe(true);
+		expect(sideProblem(undefined)).toBe(false);
+		const choices = { context: 16384, max_output: 4096, input_price: '', output_price: null };
+		expect(modelDraft('gemma3:12b', { ...choices, image_side: '1600' }).image_max_side).toBe(1600);
+		expect(modelDraft('gemma3:12b', { ...choices, image_side: '' }).image_max_side).toBeNull();
+	});
+
+	it('says what a model was trained to read, where the server says', () => {
+		expect(trainedWords(en, 131072)).toBe('Trained to read up to 131,072 tokens.');
+		expect(trainedWords(fr, 131072)).toBe('Entraîné à lire jusqu’à 131\u202f072\u00a0jetons.');
+		expect(trainedWords(en, null)).toBeNull();
 	});
 
 	it('says where a model of the researcher’s server can be let read more, and only there', () => {
@@ -332,7 +353,8 @@ describe('a server saved', () => {
 				context: 32768,
 				max_output: 8192,
 				input_per_mtok: 0.1,
-				output_per_mtok: null
+				output_per_mtok: null,
+				image_max_side: 1600
 			}
 		]);
 	});

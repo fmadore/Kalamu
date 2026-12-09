@@ -12,8 +12,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use kalamu_catalog::{
-    Apart, Catalog, DraftError, FoundServer, FoundServerModel, ModelTrial, OwnServer, OwnServers,
-    OwnTrial, ServerDraft, TrialModel, TrialServer,
+    Apart, Catalog, DEFAULT_IMAGE_SIDE, DraftError, FoundServer, FoundServerModel, ModelTrial,
+    OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialServer,
 };
 use kalamu_core::address::checked_address;
 use kalamu_core::{ApiKey, Provider, ProviderId, Timestamp};
@@ -196,7 +196,7 @@ pub async fn find_server(
         .models
         .into_iter()
         .map(|model| {
-            let (context, max_output) = own::suggested_limits(model.context);
+            let (context, max_output) = own::suggested_limits(model.context, model.serving_context);
             FoundServerModel {
                 think: model.think(),
                 apart: Apart::of(model.completion, model.embedding, model.audio),
@@ -211,6 +211,7 @@ pub async fn find_server(
                 quantisation: model.quantisation,
                 context,
                 max_output,
+                image_max_side: DEFAULT_IMAGE_SIDE,
                 added: false,
             }
         })
@@ -246,10 +247,8 @@ pub async fn try_server_model(
         at_once: 1,
         models: Vec::new(),
     };
-    let tried = ModelConfig {
-        id: model.id.trim().to_string(),
-        context: model.context,
-    };
+    // Tried at the trial's own context, whatever *Reads up to* will be.
+    let tried = model.id.trim().to_string();
     let http = state.http.clone();
     let (vision, think) = (model.vision, model.think);
     let running = tokio::spawn(async move {

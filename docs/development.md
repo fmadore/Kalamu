@@ -206,6 +206,25 @@ written from the first run's `/api/show` answers alone. On the next run, also:
 - **an embedding model** (`embeddinggemma`) listed under *Not offered for work*, with no box;
 - **a server with many models**: Connect answers within a few seconds.
 
+The context and picture size a server's model is suggested
+([#370](https://github.com/fmadore/Kalamu/issues/370)) rest on two machines and one model
+family. On the next run, on the 8 GB Mac and the 16 GB Windows PC, also:
+
+- **the trial at 4,096 tokens**: a model added there passes its trial, and `ollama ps` shows it
+  loaded with a context of 4,096 during the trial;
+- **the memory a page takes** at the suggested *Reads up to* (16,384 for `gemma3:4b`, or the
+  server's own `num_ctx` where `OLLAMA_CONTEXT_LENGTH` or a Modelfile sets one): `ollama ps`'s
+  size and the time a page takes, written down beside the first run's 3.1 GB and 80 s at
+  32,768. A model the machine cannot hold should fail with *has not the memory to run*; keep
+  Ollama's words as a fixture, so `own/failure.rs` reads the real ones;
+- **pages at 2,048 pixels**: a page of small handwriting and a dense newspaper page read at the
+  default *Largest side of a picture* and at 3,072, compared by eye; the size in each result's
+  `provenance.json` (`image_max_side`);
+- **a context the server sets**: with `OLLAMA_CONTEXT_LENGTH=8192` set before Ollama starts,
+  Connect suggests 8,192 for *Reads up to* where `/api/show`'s `parameters` give `num_ctx`
+  (it may not: then keep the answer, so discovery reads the setting from where Ollama does say
+  it).
+
 ## Live checks
 
 The live check (`src-tauri/examples/live/`) runs real jobs against the providers' services, through

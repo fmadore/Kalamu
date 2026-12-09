@@ -219,8 +219,9 @@ impl Engine {
     ) -> Result<PreparedInput, EngineError> {
         let source = &planned.source;
         let corners = [ask.x, ask.y, ask.width, ask.height].map(f32::to_bits);
+        let side = self.image_max_side(&planned.setup.provider, &planned.setup.model);
         let label = format!(
-            "{}|{}|{}|{:?}|{corners:?}|{}",
+            "{}|{}|{}|{:?}|{corners:?}|{}|{side:?}",
             source.id,
             source.sha256,
             ask.page,
@@ -248,7 +249,9 @@ impl Engine {
         let input = tokio::task::spawn_blocking(move || {
             kalamu_media::check_unchanged(&source)?;
             let opened = OpenSource::open_with_stop(&source, ffmpeg.as_ref(), &stop)?;
-            opened.prepare_region(&piece, crop, &accepted, &stem)
+            opened
+                .prepare_region(&piece, crop, &accepted, &stem)
+                .and_then(|input| crate::piece::fitted(input, side))
         })
         .await
         .map_err(|e| EngineError::Output(e.to_string()))??;

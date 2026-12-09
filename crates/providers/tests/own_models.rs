@@ -1,11 +1,11 @@
 //! What a server of the researcher's own says of each model shaping what it is sent: `think`
 //! only where the server says the model thinks and takes it, and a model that reads only pages
-//! passing its trial on the picture. Against a local mock server; the streamed answers are of
-//! the shape `own.rs` describes.
+//! passing its trial on the picture; and every request reading in the model's one context.
+//! Against a local mock server; the streamed answers are of the shape `own.rs` describes.
 
 use kalamu_core::{
     ApiKey, LanguageChoice, PieceRef, PreparedInput, ProcessRequest, Provider, ProviderId,
-    SetupOptions, StopSignal, Task, Tuning,
+    RequestSetting, SetupOptions, StopSignal, Task, Tuning,
 };
 use kalamu_providers::client;
 use kalamu_providers::own::{Dialect, ModelConfig, OwnServer, ServerConfig, try_model};
@@ -133,11 +133,7 @@ async fn a_model_that_reads_only_pages_passes_its_trial_on_the_picture() {
         .mount(&mock)
         .await;
     let server = config(&mock.uri());
-    let model = ModelConfig {
-        id: MODEL.into(),
-        context: 16_384,
-    };
-    let result = try_model(&client(), &server, &model, Some(true), None, None).await;
+    let result = try_model(&client(), &server, MODEL, Some(true), None, None).await;
     assert_eq!(result.answers, Ok(()));
     assert!(result.reads_pages, "{result:?}");
     assert!(!result.fills_forms, "the form, a text, is not tried");
@@ -150,7 +146,7 @@ async fn a_model_that_reads_only_pages_passes_its_trial_on_the_picture() {
     assert_eq!(bodies(&mock).await.len(), 2, "the question and the picture");
 
     // A server that does not say the model reads pictures: the trial ends at the question.
-    let quiet = try_model(&client(), &server, &model, None, None, None).await;
+    let quiet = try_model(&client(), &server, MODEL, None, None, None).await;
     assert!(quiet.answers.is_err());
     assert!(!quiet.reads_pages);
     assert_eq!(bodies(&mock).await.len(), 3);
@@ -165,12 +161,82 @@ async fn the_trial_sends_think_as_the_model_s_requests_will() {
         .mount(&mock)
         .await;
     let server = config(&mock.uri());
-    let model = ModelConfig {
-        id: MODEL.into(),
-        context: 16_384,
-    };
-    try_model(&client(), &server, &model, Some(false), Some(false), None).await;
+    try_model(&client(), &server, MODEL, Some(false), Some(false), None).await;
     let sent = bodies(&mock).await;
     assert!(!sent.is_empty());
     assert!(sent.iter().all(|b| b["think"] == json!(false)), "{sent:?}");
+}
+
+/// One context for a whole job: a page and a text, asking different longest answers, are both
+/// sent the model's *Reads up to*; the picture's largest side is recorded for the page alone.
+#[tokio::test]
+async fn every_request_reads_in_the_model_s_context_and_a_picture_s_side_is_recorded() {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(says("Bamako"))
+        .mount(&mock)
+        .await;
+    let ollama = OwnServer::new(client(), config(&mock.uri()));
+    let text = PreparedInput {
+        piece: PieceRef::page(2),
+        mime: "text/plain".into(),
+        bytes: b"Bamako, 1957".to_vec(),
+        file_name: "lettre-p2.txt".into(),
+    };
+    let options = SetupOptions::default();
+    let stop = StopSignal::default();
+    let mut recorded = Vec::new();
+    for (input, answer) in [(page(), Some(2_000)), (text, None)] {
+        let tuning = Tuning {
+            max_output_tokens: answer,
+            image_max_side: Some(2_048),
+            ..Tuning::default()
+        };
+        let request = || ProcessRequest {
+            task: Task::TextExtraction,
+            model: MODEL,
+            prompt: "",
+            user_prompt: "Transcribe this page.",
+            input: &input,
+            languages: &LanguageChoice::Auto,
+            options: &options,
+            tuning: &tuning,
+            analysis: None,
+            stop: &stop,
+        };
+        recorded.push(ollama.sent_settings(&request(), false));
+        ollama
+            .process(&ApiKey::new(""), request())
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+    let sent = bodies(&mock).await;
+    assert_eq!(sent.len(), 2);
+    for body in &sent {
+        assert_eq!(body["options"]["num_ctx"], json!(16_384), "{body}");
+    }
+    assert_eq!(sent[0]["options"]["num_predict"], json!(2_000));
+    assert_ne!(sent[1]["options"]["num_predict"], json!(2_000));
+    let setting = |settings: &[RequestSetting], name: &str| {
+        settings
+            .iter()
+            .find(|s| s.name == name)
+            .map(|s| s.value.clone())
+    };
+    for settings in &recorded {
+        assert_eq!(
+            setting(settings, "options.num_ctx").as_deref(),
+            Some("16384")
+        );
+    }
+    assert_eq!(
+        setting(&recorded[0], "image_max_side").as_deref(),
+        Some("2048")
+    );
+    assert_eq!(
+        setting(&recorded[1], "image_max_side"),
+        None,
+        "a text carries no picture"
+    );
 }

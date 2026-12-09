@@ -298,11 +298,25 @@ impl Engine {
     ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
         let accepted = self.accepted(job, step)?;
         let most = self.most_request_bytes(step.provider, step.model);
+        let side = self.image_max_side(step.provider, step.model);
         let stem = crate::source_stem(&source.file_name, "page");
         let piece = state.piece.clone();
-        tokio::task::spawn_blocking(move || opened.prepare_within(&piece, &accepted, &stem, most))
-            .await
-            .map_err(|e| EngineError::Output(e.to_string()))
+        tokio::task::spawn_blocking(move || {
+            opened
+                .prepare_within(&piece, &accepted, &stem, most)
+                .and_then(|input| fitted(input, side))
+        })
+        .await
+        .map_err(|e| EngineError::Output(e.to_string()))
+    }
+
+    /// The longest side, in pixels, of a picture sent to `model`, as the catalogue's
+    /// `image_max_side` says (a model of a server of the researcher's own); none, the picture
+    /// as prepared.
+    pub(crate) fn image_max_side(&self, provider: &ProviderId, model: &str) -> Option<u32> {
+        self.current_catalog()
+            .model(provider, model)
+            .and_then(|m| m.image_max_side)
     }
 
     /// The most one request to `model` may weigh, as the catalogue's `max_request_mb` says, in
@@ -644,4 +658,13 @@ pub(crate) const UNREACHABLE_IN_A_ROW: u32 = 3;
 
 pub(crate) fn preview(text: &str) -> String {
     text.chars().take(400).collect()
+}
+
+/// `input` made no larger than `side` pixels on its longest side where the model has one
+/// ([`Engine::image_max_side`]), before anything is sent; anything but a picture, untouched.
+pub(crate) fn fitted(input: PreparedInput, side: Option<u32>) -> Result<PreparedInput, MediaError> {
+    match side {
+        Some(side) => kalamu_media::within_side(input, side),
+        None => Ok(input),
+    }
 }

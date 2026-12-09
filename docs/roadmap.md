@@ -126,6 +126,18 @@ order given there.
 
 ## Done
 
+- **A context and pictures that fit the machine's memory**
+  ([#370](https://github.com/fmadore/Kalamu/issues/370),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-context-and-pictures-that-fit-the-machines-memory-370)),
+  written on 9 December: a model's trial asked with a context of 4,096 tokens, whatever its
+  *Reads up to*; *Reads up to* suggested from what the server already runs the model with,
+  else its trained context capped at 16,384 (was 32,768), the trained maximum said under the
+  field; *Longest answer* suggested at 4,096; saved servers keep their values; a page sent to a
+  server's model no larger than its *Largest side of a picture* (2,048 pixels by default, set
+  per model under *More choices*, recorded in provenance), PNG kept. From thin evidence (two
+  machines, one model family), to be revisited after the next run by hand. Tested on Linux, in
+  the engine with a stand-in Ollama, in Vitest and in Playwright against the sample data; not
+  yet against a real Ollama, nor on Windows or a Mac.
 - **What each Ollama model can do, read at discovery**
   ([#368](https://github.com/fmadore/Kalamu/issues/368),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#what-each-model-can-do-read-at-discovery-368)),
@@ -948,7 +960,8 @@ workflows) keeps its own order after them.
      and pictures that
      fit the machine's memory: a small context for the trial, a safer *Reads up to*
      suggested, a largest side for the pictures sent
-     ([#370](https://github.com/fmadore/Kalamu/issues/370));
+     ([#370](https://github.com/fmadore/Kalamu/issues/370), written on 9 December, see
+     *Done*);
    - **first-class**: reasoning levels for the models that think, with the engine's second
      try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371)); the exact
      model in provenance (digest, quantisation, Ollama's version) with provenance per

@@ -29,12 +29,15 @@
 		foundWords,
 		sizeWords,
 		hostOf,
+		IMAGE_SIDES,
 		keptModel,
 		limitsProblem,
 		modelDraft,
 		MOST_AT_ONCE,
 		sameAddress,
 		serverDraft,
+		sideProblem,
+		trainedWords,
 		typedUnencrypted,
 		unencrypted,
 		type ModelChoices
@@ -108,7 +111,8 @@
 							context: x.context,
 							max_output: x.max_output,
 							input_price: own?.input_per_mtok ?? null,
-							output_price: own?.output_per_mtok ?? null
+							output_price: own?.output_per_mtok ?? null,
+							image_side: x.image_max_side
 						}
 					];
 				})
@@ -128,6 +132,13 @@
 		connectError = null;
 	}
 
+	/** Under *Reads up to*: what the model was trained to read, where the server says, and that
+	 *  more takes more memory. */
+	function contextHint(x: FoundServerModel): string {
+		const trained = trainedWords(m, x.trained_context);
+		return trained ? `${trained} ${s.contextHint}` : s.contextHint;
+	}
+
 	async function tryOne(server: TrialServer, x: FoundServerModel): Promise<void> {
 		const trial = crypto.randomUUID();
 		trials[x.id] = { stage: 'trying', trial };
@@ -137,7 +148,6 @@
 				server,
 				{
 					id: x.id,
-					context: Number(choices[x.id].context),
 					vision: x.vision,
 					digest: x.digest,
 					think: x.think
@@ -157,11 +167,15 @@
 	 *  opened and the field at fault focused, its sentence already under the two fields. The shell
 	 *  checks again on saving. */
 	async function limitsRefused(): Promise<boolean> {
-		const faulty = chosen.find((x) => limitsProblem(choices[x.id]) !== null);
+		const faulty = chosen.find(
+			(x) => limitsProblem(choices[x.id]) !== null || sideProblem(choices[x.id])
+		);
 		if (!faulty) return false;
 		moreOpen[faulty.id] = true;
 		await tick();
-		const field = limitsProblem(choices[faulty.id]) === 'no_answer_room' ? 'max' : 'context';
+		const problem = limitsProblem(choices[faulty.id]);
+		const field =
+			problem === 'no_answer_room' ? 'max' : problem === 'context_too_small' ? 'context' : 'side';
 		document.getElementById(`${id}-${faulty.id}-${field}`)?.focus();
 		return true;
 	}
@@ -347,6 +361,7 @@
 							{/if}
 							{#if ticked[x.id] && x.elsewhere === null && !saved}
 								{@const problem = limitsProblem(choices[x.id])}
+								{@const sideOut = sideProblem(choices[x.id])}
 								{@const limitsId = `${id}-${x.id}-limits`}
 								<details class="more" bind:open={moreOpen[x.id]}>
 									<summary>{s.more}</summary>
@@ -363,7 +378,7 @@
 												aria-describedby={problem === 'context_too_small' ? limitsId : undefined}
 												disabled={locked}
 											/>
-											<small>{s.contextHint}</small>
+											<small>{contextHint(x)}</small>
 										</label>
 										<label class="field">
 											<span>{s.maxOutput}</span>
@@ -384,6 +399,22 @@
 												{problem === 'no_answer_room' ? s.limitsNoAnswer : s.limitsTooSmall}
 											</p>
 										{/if}
+										<label class="field">
+											<span>{s.pictureSide}</span>
+											<input
+												type="number"
+												min={IMAGE_SIDES.least}
+												max={IMAGE_SIDES.most}
+												step="1"
+												bind:value={choices[x.id].image_side}
+												id="{id}-{x.id}-side"
+												aria-invalid={sideOut}
+												disabled={locked}
+											/>
+											<small class:err={sideOut} aria-live="polite">
+												{sideOut ? s.pictureSideOut : s.pictureSideHint}
+											</small>
+										</label>
 										<label class="field">
 											<span>{s.priceIn}</span>
 											<input

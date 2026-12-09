@@ -5,10 +5,6 @@
  */
 export type TrialModel = { id: string, 
 /**
- * *Reads up to*, the context the model is run with during its trial.
- */
-context: number, 
-/**
  * [`FoundServerModel::vision`]: where the server says no, the picture is not sent; where
  * it says yes, a model that does not answer the text question is still shown the picture.
  */

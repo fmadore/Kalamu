@@ -328,6 +328,38 @@ test('limits a save would refuse are said under the two fields, and Save goes to
 	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
 });
 
+test('a model is suggested a context and a picture size that fit, and a side out of bounds is said', async ({
+	page
+}) => {
+	const main = await open(page);
+	await connect(main, 'Lab', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	const gemma = main.getByRole('listitem').filter({ hasText: 'gemma3:12b' });
+	await gemma.getByText('More choices').click();
+	// Trained on 131,072 tokens, suggested 16,384, the trained maximum still said.
+	await expect(gemma.getByRole('spinbutton', { name: /^Reads up to/ })).toHaveValue('16384');
+	await expect(gemma.getByRole('spinbutton', { name: /^Longest answer/ })).toHaveValue('4096');
+	await expect(
+		gemma.getByText(
+			'Trained to read up to 131,072 tokens. In tokens, the answer included. More takes more of the server’s memory.'
+		)
+	).toBeVisible();
+	const side = gemma.getByRole('spinbutton', { name: /^Largest side of a picture/ });
+	await expect(side).toHaveValue('2048');
+	await side.fill('100');
+	await expect(side).toHaveAttribute('aria-invalid', 'true');
+	await expect(gemma.getByText('From 512 to 7,680 pixels.')).toBeVisible();
+	// Closed again, then Try and add: nothing is tried, and the field is shown.
+	await gemma.getByText('More choices').click();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(side).toBeFocused();
+	await expect(gemma.getByText(/^Trying…/)).toHaveCount(0);
+	await side.fill('1600');
+	await expect(side).toHaveAttribute('aria-invalid', 'false');
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
+});
+
 test('a model changed on the server since its trial is said so, and tried again', async ({
 	page
 }) => {

@@ -54,6 +54,10 @@ context: number,
  */
 max_output: number, 
 /**
+ * *Largest side of a picture*, likewise.
+ */
+image_max_side: number, 
+/**
  * Already one of the server's models (the server edited, or a saved one at this address).
  */
 added: boolean, };
