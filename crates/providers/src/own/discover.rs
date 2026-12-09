@@ -1,7 +1,7 @@
 //! Finding what a server is and what it has, from its address alone: `GET /api/version`
 //! answered means Ollama, whose models come from `/api/tags` and what each can do from
-//! `/api/show`; else `GET /models`, then `/v1/models`, means an OpenAI-style server. Nothing to
-//! choose by hand.
+//! `/api/show`, a model that cannot write an answer (an embedding model) left out; else
+//! `GET /models`, then `/v1/models`, means an OpenAI-style server. Nothing to choose by hand.
 
 use std::time::Duration;
 
@@ -222,17 +222,23 @@ async fn ollama_models(probe: &Probe<'_>, address: &str) -> Result<Vec<FoundMode
             .await
             .ok()
             .flatten();
-        models.push(ollama_model(id, tag, shown.as_ref()));
+        models.extend(ollama_model(id, tag, shown.as_ref()));
     }
     Ok(models)
 }
 
-fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
+/// A model as Ollama describes it; `None` for one that cannot write an answer (its
+/// capabilities known and without `completion`, as an embedding model's are): it can neither
+/// read a page nor fill a form, so it is not offered.
+fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> Option<FoundModel> {
     let capabilities = shown
         .and_then(|s| s.get("capabilities"))
         .or_else(|| tag.get("capabilities"))
         .and_then(Value::as_array);
     let can = |what: &str| capabilities.map(|c| c.iter().any(|v| v.as_str() == Some(what)));
+    if can("completion") == Some(false) {
+        return None;
+    }
     let trained = shown
         .and_then(|s| s.get("model_info"))
         .and_then(Value::as_object)
@@ -245,7 +251,7 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
             tag.pointer("/details/context_length")
                 .and_then(Value::as_u64)
         });
-    FoundModel {
+    Some(FoundModel {
         id: id.to_string(),
         vision: can("vision"),
         audio: can("audio"),
@@ -260,7 +266,7 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
             .get("digest")
             .and_then(Value::as_str)
             .map(str::to_string),
-    }
+    })
 }
 
 /// A model of an OpenAI-style list, with a context where the server gives one, in any of the

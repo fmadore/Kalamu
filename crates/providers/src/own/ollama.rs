@@ -66,7 +66,8 @@ pub(super) fn body(
     Ok(body)
 }
 
-/// The answer in `message.content`, never `message.thinking`.
+/// The answer in `message.content`, never `message.thinking` nor the reasoning a model writes
+/// into the content although `think: false` was sent ([`without_thinking`]).
 pub(super) fn parse(response: &Value, name: &str) -> Result<ProcessOutput, ProviderError> {
     let content = response
         .pointer("/message/content")
