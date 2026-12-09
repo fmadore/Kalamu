@@ -1018,17 +1018,18 @@ analysed, compared. A **project** keeps it together
   narrowed by that answer, the researcher's correction counting over the model's; each choice
   is named by the question it was asked with, or by its field and job, and its answers are
   shown in the interface language. While the table is filtered, **each row shows the answer**
-  under the document's title: the answer in the interface language, its reason, and the
-  passages quoted, each with its page, readable without opening the job (a document read in
-  parts shows what brought its parts together). The table looks as before until a filter is
-  chosen. Each row then has *Keep* and *Set aside*, buttons the keyboard reaches in the row's
-  order, the one given pressed and taken off when pressed again; the documents chosen can also
-  be **kept or set aside** in one click from the selection bar: the researcher's decision is one
-  of two tags, *Kept* or *Set aside* in the interface's language, the other taken off, so the
-  model's answer is never changed. The tags are read in every language the interface ships, so
-  a decision holds when the language changes or a project file passes between colleagues; a
-  decision given takes off every other decision tag in any language, and a document carrying
-  both is shown as a conflict that Keep or Set aside settles
+  under its cells, across the row's width from under the document's title (a line of reading
+  length, not the Document column alone): the answer in the interface language, its reason,
+  and the passages quoted, each with its page, readable without opening the job (a document
+  read in parts shows what brought its parts together). The table looks as before until a
+  filter is chosen. Each row then has *Keep* and *Set aside*, buttons the keyboard reaches in
+  the row's order, the one given pressed and taken off when pressed again; the documents chosen
+  can also be **kept or set aside** in one click from the selection bar: the researcher's
+  decision is one of two tags, *Kept* or *Set aside* in the interface's language, the other
+  taken off, so the model's answer is never changed. The tags are read in every language the
+  interface ships, so a decision holds when the language changes or a project file passes
+  between colleagues; a decision given takes off every other decision tag in any language, and
+  a document carrying both is shown as a conflict that Keep or Set aside settles
   ([decision](decisions/2026-11-23-screening-decision-any-language.md)). *Export the whole table* writes that analysis as one table, an Excel workbook and CSV:
   one row per document it read, its title and file, each field under the label the job froze
   (passages with where each stands), the job that gave the row's answer and the fingerprint of
