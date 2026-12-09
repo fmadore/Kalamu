@@ -218,13 +218,9 @@ test('a finished job’s menu in the sidebar opens the same comparison', async (
 		.first()
 		.click({ button: 'right' });
 	const menu = page.getByRole('menu', { name: `Actions for “${LETTERS}”` });
-	// Said apart, so a failure tells a menu that did not open from one without the entry.
-	try {
-		await expect(menu, 'the job’s menu opens on a right click').toBeVisible({ timeout: 10_000 });
-	} catch (e) {
-		console.log(await page.locator('body').ariaSnapshot());
-		throw e;
-	}
+	// On macOS the menu opens once the button is let go: WebKit closed one opened under a held
+	// button, its rounded corner at the pointer.
+	await expect(menu, 'the job’s menu opens on a right click').toBeVisible();
 	await menu.getByRole('menuitem', { name: 'Compare with another model' }).click();
 	await expect(menu).toBeHidden();
 	const dialog = page.getByRole('dialog', { name: 'Compare with another model' });
