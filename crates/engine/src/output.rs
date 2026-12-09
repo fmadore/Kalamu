@@ -113,6 +113,11 @@ impl Engine {
         {
             self.store.clear_outdated(&mark)?;
         }
+        // Kept for the job's page, which would otherwise end with errors and say none; cleared
+        // once every format is written.
+        let unwritten = (!problems.is_empty()).then(|| problems.join("; "));
+        self.store
+            .set_unwritten(job.id, setup_id, source_id, unwritten.as_deref())?;
         Ok((written, problems))
     }
 

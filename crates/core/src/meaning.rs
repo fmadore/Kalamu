@@ -173,6 +173,9 @@ pub struct EmbeddingRun {
     pub ended_at: Option<Timestamp>,
     /// Why it failed, as an id the interface translates.
     pub error: Option<String>,
+    /// What the provider said of it, shown beside the sentence: the reason a refusal gives.
+    #[serde(default)]
+    pub detail: Option<String>,
 }
 
 /// What the job database keeps of the search by meaning: each project's model, consent and

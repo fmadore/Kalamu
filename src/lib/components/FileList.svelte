@@ -5,6 +5,7 @@
 	import PagePrepare from './PagePrepare.svelte';
 	import PhotoNotice from './PhotoNotice.svelte';
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
+	import type { InputWarning } from '#lib/bindings/InputWarning.js';
 	import type { PreparedPage } from '#lib/bindings/PreparedPage.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { describeError } from '#lib/errors.js';
@@ -13,7 +14,7 @@
 	import { rulesFor } from '#lib/newJob.js';
 	import type { JobPhotos } from '#lib/newJobPhotos.svelte.js';
 	import { baseName } from '#lib/paths.js';
-	import { preparable, preparedPages } from '#lib/prepare.js';
+	import { preparable, preparedPageNumbers, preparedPages } from '#lib/prepare.js';
 	import { app, toast } from '#lib/state.svelte.js';
 	import { pickFiles, pickFolder } from '#lib/dialogs.js';
 
@@ -82,14 +83,20 @@
 	}
 
 	/** The warnings that matter to the task, as the engine says: double pages only where they
-	 * are split, a text layer only where it is not what the task reads. */
-	function shownWarnings(file: (typeof files)[number]) {
+	 * are split, and not on a page turned or cropped, whose preparation decides whether it is
+	 * read as two (#53); a text layer only where it is not what the task reads. */
+	function shownWarnings(file: (typeof files)[number]): InputWarning[] {
 		const rule = rulesFor(app.rules, task);
-		return file.warnings.filter(
-			(w) =>
-				(w.kind !== 'double_page_spread' || rule.splits_spreads) &&
-				(w.kind !== 'has_text_layer' || !rule.reads_text_layer)
-		);
+		const prepared = preparedPageNumbers(file.source);
+		return file.warnings.flatMap((w): InputWarning[] => {
+			if (w.kind === 'double_page_spread') {
+				if (!rule.splits_spreads) return [];
+				const pages = w.pages.filter((p) => !prepared.has(p));
+				return pages.length > 0 ? [{ ...w, pages }] : [];
+			}
+			if (w.kind === 'has_text_layer' && rule.reads_text_layer) return [];
+			return [w];
+		});
 	}
 
 	/** The file whose pages are being turned or cropped (#53), by its source's id. */

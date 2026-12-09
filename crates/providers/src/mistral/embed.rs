@@ -1,6 +1,6 @@
 //! Mistral's embeddings endpoint, in OpenAI's shape: the texts as `input`, a shorter length
-//! through `output_dimension` where a model offers one (Mistral Embed gives 1,024 numbers and
-//! no other length). Its vectors come back of length 1; Kalamu checks it. The role is not sent:
+//! through `output_dimension` where a model offers one; Mistral Embed gives 1,024 numbers, no
+//! other length, and refuses the field, which the engine leaves out for a model of one length. Its vectors come back of length 1; Kalamu checks it. The role is not sent:
 //! Mistral Embed embeds a question and a passage alike.
 
 use async_trait::async_trait;

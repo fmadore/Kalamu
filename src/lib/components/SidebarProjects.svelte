@@ -1,6 +1,7 @@
 <script lang="ts">
 	// The projects listed under Projects in the sidebar, each opening its workspace. While a
 	// finished job is dragged, each shows it can take it, and the one under the pointer is ringed.
+	import NameCut from './NameCut.svelte';
 	import type { ProjectSummary } from '#lib/bindings/ProjectSummary.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { JobDrag } from '#lib/jobDrag.svelte.js';
@@ -28,7 +29,7 @@
 				data-project={p.project.id}
 				onclick={() => go({ name: 'projects', projectId: p.project.id })}
 			>
-				<span class="ellipsis">{p.project.name}</span><span class="num">{p.documents}</span>
+				<NameCut name={p.project.name} /><span class="num">{p.documents}</span>
 			</button>
 		</li>
 	{/each}
@@ -46,8 +47,7 @@
 		max-height: 13rem;
 		overflow: hidden auto;
 	}
-	.projects-list li,
-	.project .ellipsis {
+	.projects-list li {
 		min-width: 0;
 	}
 	.project {

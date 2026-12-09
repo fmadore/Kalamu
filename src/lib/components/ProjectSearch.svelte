@@ -296,7 +296,7 @@
 				<p class="num">
 					{view.matches === 0
 						? m.search.none
-						: m.search.matches(view.matches, view.documents.length)}
+						: m.search.matches(view.matches, view.documents_matched)}
 				</p>
 				{#if view.listed < view.matches}
 					<p class="muted">{m.search.listedOnly(view.listed, view.matches)}</p>

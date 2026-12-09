@@ -112,17 +112,21 @@ fn researcher_step(doc: &ExportDocument, layout: &Layout) -> Option<String> {
     let mut described = Vec::new();
     if adjusted {
         described.push(
-            "positions set by the researcher in the review, where an element refers to this step",
+            "positions set by the researcher in the review, where an element refers to this step, \
+             a block or line moved taking its lines and words along",
         );
     }
     if widened {
-        described
-            .push("blocks and lines widened just enough to hold the lines and words within them");
+        described.push(
+            "blocks and lines widened just enough to hold a position the researcher set within \
+             them",
+        );
     }
     if drawn {
         described.push(
             "regions placed by the researcher, after the model's on their page, their line and \
-             word positions estimated within the region",
+             word positions estimated within the region, their text in place of the model's words \
+             within it",
         );
     }
     if described.is_empty() {

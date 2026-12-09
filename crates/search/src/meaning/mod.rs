@@ -158,6 +158,7 @@ impl FoundPassage {
             &self.piece,
             self.start + start as usize,
             self.start + end as usize,
+            true,
         )
     }
 }

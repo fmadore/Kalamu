@@ -7,7 +7,7 @@
 	import type { QueueItem } from '#lib/bindings/QueueItem.js';
 	import type { Signal } from '#lib/bindings/Signal.js';
 	import { formatDateTime, messages } from '#lib/i18n/index.js';
-	import { isKept, placeOf, reasonText } from '#lib/queue.js';
+	import { isKept, itemKey, placeOf, reasonText } from '#lib/queue.js';
 
 	let {
 		item,
@@ -56,6 +56,7 @@
 	<button
 		class="item"
 		class:resolved={!item.open}
+		data-item={itemKey(item)}
 		onclick={() => onopen(item)}
 		aria-label={q.open(item.document, placeOf(item, m))}
 	>

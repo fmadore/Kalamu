@@ -27,7 +27,8 @@ offline. See [Working offline](offline.md).
 **Transcribe audio** takes recordings and video files on your computer (MP3, M4A, WAV, MP4) and
 returns the text with speakers and timestamps. In the cloud, or offline with Whisper, which
 skips silence and music. In the review, the player follows the text: choose a line to hear it.
-Speakers can be given their real names once, for the whole recording.
+Speakers can be given their real names once, for the whole recording, under **Speakers** below
+the transcript in its review.
 
 With Whisper, OpenAI's GPT Transcribe or Mistral's Voxtral, New job offers **Names and words to
 spell**: people, places and terms as you write them, one per line, or **Add the names in this
@@ -37,6 +38,9 @@ Mistral's (the first 6,000 characters or so). They are hints: the model writes a
 when it hears it. Neither GPT Transcribe nor Voxtral takes a prompt (a plain transcript needs
 none), and both are billed by the minute of recording. Left to detect the language, Voxtral says
 which one it heard.
+
+GPT Transcribe returns the text without timestamps: New job leaves **Timestamps** off for it and
+says *This model cannot give timestamps*, and its transcripts cannot be exported as subtitles.
 
 **Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.
 Nothing is downloaded to your computer. In the review, the video plays from YouTube beside its
@@ -183,7 +187,9 @@ When you repeat the same chain often, save it:
   start the next batch in one click and to export for a methods section;
 - a **workflow** runs several pipelines one after another on a folder or on a selection of a
   project's documents, pausing where you asked to check the text first. Each step is a job of
-  its own, and running a workflow again pays only for the steps that changed.
+  its own, and running a workflow again pays only for the steps that changed. When a provider
+  replaces a step's model, the workflow's page marks it *(replaced)* and offers **Use …** with
+  the newer one; a model no longer served is marked *(no longer served)*.
 
 ![A workflow run stopped after its first step, with Continue, waiting for the text to be checked](../store/screenshots/windows/en/04-workflow.png)
 *A workflow: extract, check, then analyse.*

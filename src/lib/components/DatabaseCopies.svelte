@@ -3,7 +3,7 @@
 	// place of the database after asking. Quiet: nothing to do here on an ordinary day.
 	import type { DatabaseCopies } from '#lib/bindings/DatabaseCopies.js';
 	import { newestCopy, openCopy } from '#lib/databaseCopies.js';
-	import { formatDate, messages } from '#lib/i18n/index.js';
+	import { formatDateTime, messages } from '#lib/i18n/index.js';
 	import { forSystem } from '#lib/platform.js';
 	import { app } from '#lib/state.svelte.js';
 	import { api, listenWhileMounted, on, revealInFolder } from '#lib/tauri.js';
@@ -60,7 +60,7 @@
 					<li>
 						<span class="small" class:strong={copy.name === newest?.name}>
 							{m.database.line(
-								formatDate(copy.made),
+								formatDateTime(copy.made),
 								m.database.kinds[copy.kind],
 								m.settings.size(copy.bytes)
 							)}

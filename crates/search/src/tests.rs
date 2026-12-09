@@ -583,3 +583,20 @@ fn an_index_prepared_before_words_of_two_letters_is_made_again() {
         ["Le Musulman 12 | 1 | 0 | Bâ"]
     );
 }
+
+/// Past the matches listed, every document with a match is still counted (1.13.0-rc2, B3).
+#[test]
+fn documents_are_counted_past_the_matches_listed() {
+    let f = Fixture::new();
+    let many = "de ".repeat(crate::MAX_LISTED + 10);
+    let a = f.document("A", InputKind::Pdf);
+    let b = f.document("B", InputKind::Pdf);
+    let c = f.document("C", InputKind::Pdf);
+    f.extraction(&a, &[many.as_str()]);
+    f.extraction(&b, &["de Bamako"]);
+    f.extraction(&c, &["à Kaolack"]);
+    let view = f.find(&request("de"));
+    assert_eq!(view.listed as usize, crate::MAX_LISTED);
+    assert_eq!(view.documents.len(), 1, "only A's matches are listed");
+    assert_eq!(view.documents_matched, 2);
+}

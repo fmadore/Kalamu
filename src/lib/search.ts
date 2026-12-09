@@ -72,17 +72,34 @@ export function searchable(query: string): boolean {
 	return [...folded(query)].length >= 2;
 }
 
+const WORD = /[\p{L}\p{N}]/u;
+
+/** Whether the folded query is a word of two letters, which is found only standing on its own,
+ * as the project's search finds it (docs/specification.md, *Project search*): inside longer
+ * words (*of* in *office*) it would be found on nearly every line. */
+function standsAlone(needle: string): boolean {
+	const chars = [...needle];
+	return chars.length === 2 && chars.every((c) => WORD.test(c));
+}
+
 /** Every place `query` is found in `text`, in order, none overlapping. */
 export function find(text: string, query: string): Match[] {
 	const needle = folded(query);
 	if (!searchable(query)) return [];
 	const hay = fold(text);
+	const alone = standsAlone(needle);
 	const out: Match[] = [];
 	let at = hay.text.indexOf(needle);
 	while (at >= 0) {
 		const last = at + needle.length - 1;
-		out.push({ start: hay.from[at], end: hay.to[last] });
-		at = hay.text.indexOf(needle, at + needle.length);
+		const bounded =
+			!alone || (!WORD.test(hay.text[at - 1] ?? '') && !WORD.test(hay.text[last + 1] ?? ''));
+		if (bounded) {
+			out.push({ start: hay.from[at], end: hay.to[last] });
+			at = hay.text.indexOf(needle, at + needle.length);
+		} else {
+			at = hay.text.indexOf(needle, at + 1);
+		}
 	}
 	return out;
 }

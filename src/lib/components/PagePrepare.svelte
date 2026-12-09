@@ -146,6 +146,9 @@
 		if (!rect || !draft?.crop || e.button !== 0) return;
 		e.preventDefault();
 		e.stopPropagation();
+		// The default focus is prevented with the text selection: the box is given the keyboard
+		// here, so the arrows move what was just clicked.
+		(e.currentTarget as HTMLElement).closest<HTMLElement>('.frame')?.focus({ preventScroll: true });
 		held = {
 			grip,
 			from: draft.crop,

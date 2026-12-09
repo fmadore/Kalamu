@@ -61,8 +61,10 @@
 	/** A provider's models: a server's under its heading, any other's under their tiers. */
 	const groupsOf = (id: string) =>
 		ownOf(catalog, id) ? acrossProviders(models(id), catalog.providers) : byTier(models(id));
+	/** A model's name in the list: marked when it is not downloaded, or very expensive, as the
+	 * warning once it is chosen says. */
 	const nameOf = (mod: ModelInfo) =>
-		`${mod.name}${suffix(mod)}${isInstalled(mod.provider, mod.id) ? '' : ` (${m.common.notDownloaded})`}`;
+		`${mod.name}${suffix(mod)}${isInstalled(mod.provider, mod.id) ? '' : ` (${m.common.notDownloaded})`}${mod.costly ? ` (${m.common.costly})` : ''}`;
 	const isLocal = (mod: ModelInfo) =>
 		catalog.providers.some((p) => p.id === mod.provider && p.local);
 </script>

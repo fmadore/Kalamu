@@ -4,7 +4,9 @@
 
 use std::collections::HashMap;
 
-use kalamu_core::{ERRORS_LISTED, FileProgress, JobId, JobProgress, SetupId, SourceId, StoreError};
+use kalamu_core::{
+    ERRORS_LISTED, FileProgress, JobId, JobProgress, SetupId, SourceId, StoreError, UnwrittenFiles,
+};
 use rusqlite::params;
 
 use super::{SqliteStore, corrupt, db, to_json};
@@ -14,6 +16,18 @@ use super::{SqliteStore, corrupt, db, to_json};
 /// and the pieces held in batches are counted from the index alone.
 pub(crate) const MIGRATION: &str = r#"
 CREATE INDEX IF NOT EXISTS pieces_progress ON pieces(job_id, source_id, setup_id, status);
+"#;
+
+/// A file's results under one set-up that could not all be written, and why; removed once they
+/// are, and with the job.
+pub(crate) const UNWRITTEN: &str = r#"
+CREATE TABLE unwritten_files (
+    job_id TEXT NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,
+    setup_id TEXT NOT NULL,
+    source_id TEXT NOT NULL,
+    error TEXT NOT NULL,
+    PRIMARY KEY (job_id, setup_id, source_id)
+);
 "#;
 
 /// The pieces of the job a provider's batch service holds.
@@ -70,11 +84,14 @@ pub(crate) fn job_progress(
         }
         ids
     };
+    // On the connection already held: asking the store for it again would wait for ever.
+    let unwritten = unwritten(&conn, job)?;
     if sources.is_empty() {
         return Ok(JobProgress {
             held,
             failed_sources,
             files: Vec::new(),
+            unwritten,
         });
     }
     // One JSON list rather than a parameter per file, so a page of any length is one query.
@@ -137,5 +154,65 @@ pub(crate) fn job_progress(
         held,
         failed_sources,
         files,
+        unwritten,
     })
+}
+
+/// The job's files whose results could not all be written, in the order they were recorded.
+fn unwritten(conn: &rusqlite::Connection, job: JobId) -> Result<Vec<UnwrittenFiles>, StoreError> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT source_id, setup_id, error FROM unwritten_files
+             WHERE job_id = ?1 ORDER BY rowid",
+        )
+        .map_err(db)?;
+    let rows = stmt
+        .query_map([job.to_string()], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })
+        .map_err(db)?;
+    let mut out = Vec::new();
+    for row in rows {
+        let (source, setup, error) = row.map_err(db)?;
+        out.push(UnwrittenFiles {
+            source_id: source.parse().map_err(corrupt)?,
+            setup_id: setup.parse().map_err(corrupt)?,
+            error,
+        });
+    }
+    Ok(out)
+}
+
+pub(crate) fn set_unwritten(
+    store: &SqliteStore,
+    job: JobId,
+    setup: SetupId,
+    source: SourceId,
+    error: Option<&str>,
+) -> Result<(), StoreError> {
+    let conn = store.conn();
+    let ids = params![job.to_string(), setup.to_string(), source.to_string()];
+    match error {
+        Some(error) => conn.execute(
+            "INSERT INTO unwritten_files (job_id, setup_id, source_id, error)
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT (job_id, setup_id, source_id) DO UPDATE SET error = excluded.error",
+            params![
+                job.to_string(),
+                setup.to_string(),
+                source.to_string(),
+                error
+            ],
+        ),
+        None => conn.execute(
+            "DELETE FROM unwritten_files WHERE job_id = ?1 AND setup_id = ?2 AND source_id = ?3",
+            ids,
+        ),
+    }
+    .map_err(db)?;
+    Ok(())
 }

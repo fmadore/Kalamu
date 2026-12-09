@@ -146,6 +146,10 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     preparations::MIGRATION,
     // Pieces refused in a batch that must be sent on their own with server-side fallback.
     "ALTER TABLE pieces ADD COLUMN alone INTEGER NOT NULL DEFAULT 0;",
+    // A file's results that could not all be written, and why, for the job's page.
+    progress::UNWRITTEN,
+    // What the provider said when a preparation for the search by meaning failed.
+    meaning::DETAIL,
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

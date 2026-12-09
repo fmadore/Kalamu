@@ -423,4 +423,10 @@ fn the_passages_an_answer_reads_come_closest_first_with_their_words_and_open_on_
     let hit = found.passages[0].hit_at(at, at + 21);
     assert_eq!(hit.term, "gathered every Friday");
     assert_eq!(hit.nth, 0);
+    // A long one is searched for by all its words, not its first six alone (rc2's I8).
+    let long = "the community of traders, who gathered every Friday for prayer";
+    let at = MOSQUE.find("the community").unwrap() as u32;
+    let hit = found.passages[0].hit_at(at, at + long.len() as u32);
+    assert_eq!(hit.term, long);
+    assert_eq!(hit.nth, 0);
 }

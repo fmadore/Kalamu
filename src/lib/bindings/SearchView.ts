@@ -12,6 +12,11 @@ documents: Array<DocumentHits>,
  */
 matches: number, 
 /**
+ * Every document with a match, listed or not: `documents` holds only those whose matches
+ * come among the first [`MAX_LISTED`].
+ */
+documents_matched: number, 
+/**
  * The matches listed, at most [`MAX_LISTED`].
  */
 listed: number, 

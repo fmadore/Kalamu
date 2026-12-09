@@ -216,6 +216,11 @@
 								? s.update
 								: s.prepare}
 					</button>
+					{#if lastRun?.state === 'failed' && lastRun.error}
+						<p class="chip danger" role="alert">
+							{describeError({ id: lastRun.error, detail: lastRun.detail ?? undefined }, m)}
+						</p>
+					{/if}
 				</div>
 			{/if}
 		{/if}
@@ -240,7 +245,7 @@
 						<span>{s.run(run.chunks, number(run.tokens))}</span>
 						{#if run.cost_usd !== null}<span>{usdText(run.cost_usd, m)}</span>{/if}
 						{#if run.error}<span class="danger-text">
-								{describeError({ id: run.error }, m)}
+								{describeError({ id: run.error, detail: run.detail ?? undefined }, m)}
 							</span>{/if}
 					</li>
 				{/each}

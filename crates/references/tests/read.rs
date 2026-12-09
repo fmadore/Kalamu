@@ -285,3 +285,28 @@ fn a_reference_offers_its_parts_of_the_description() {
 fn read_csl() -> Vec<kalamu_references::Reference> {
     read(CSL).unwrap().references
 }
+
+#[test]
+fn zotero_s_attachments_in_csl_json_are_not_references() {
+    // Zotero's CSL JSON lists each PDF attachment as an item of its own.
+    let text = r#"[
+        {"id": "agier1981", "type": "article-journal",
+         "title": "Étrangers, logeurs et patrons : l'improvisation sociale",
+         "title-short": "Étrangers, logeurs et patrons",
+         "author": [{"family": "Agier", "given": "Michel"}]},
+        {"id": "http://zotero.org/users/1/items/QYQN5AXK", "type": "document",
+         "title": "Agier - 1981 - Étrangers, logeurs et patrons  l'improvisation so.pdf"},
+        {"id": "http://zotero.org/users/1/items/RYWITAWR", "type": "document", "title": "PDF"},
+        {"id": "http://zotero.org/users/1/items/AAAA", "type": "document",
+         "title": "A report", "author": [{"family": "Bureau"}]}
+    ]"#;
+    let read = read(text.as_bytes()).unwrap();
+    assert_eq!(read.references.len(), 2, "the attachments are passed over");
+    assert!(read.set_aside.is_empty());
+    assert_eq!(
+        read.references[0].short_title.as_deref(),
+        Some("Étrangers, logeurs et patrons")
+    );
+    // A document with an author is a reference, whatever its id.
+    assert_eq!(read.references[1].title.as_deref(), Some("A report"));
+}

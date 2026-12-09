@@ -28,6 +28,7 @@
 	} from '#lib/meaning.js';
 	import { TEXT_TASKS } from '#lib/profiles.js';
 	import { hitPlace } from '#lib/projectSearch.js';
+	import { keepSearch, keptSearch } from '#lib/meaningKept.js';
 	import { go } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -40,10 +41,20 @@
 	const REVIEW: ReviewFilter[] = ['any', 'reviewed', 'not_reviewed'];
 
 	let status = $state<MeaningStatus | null>(null);
-	let request = $state<MeaningRequest>(blankMeaningRequest());
-	let view = $state<MeaningView | null>(null);
+	// As left, when coming back from a passage's review.
+	// svelte-ignore state_referenced_locally
+	const left = keptSearch(projectId);
+	let request = $state<MeaningRequest>(left?.request ?? blankMeaningRequest());
+	let view = $state<MeaningView | null>(left?.view ?? null);
 	/** The question the results listed were found for. */
-	let searched = $state('');
+	let searched = $state(left?.searched ?? '');
+	$effect(() => {
+		keepSearch(projectId, {
+			request: $state.snapshot(request),
+			view: $state.snapshot(view),
+			searched
+		});
+	});
 	let error = $state<string | null>(null);
 	let busy = $state(false);
 	let showSetup = $state<boolean | null>(null);

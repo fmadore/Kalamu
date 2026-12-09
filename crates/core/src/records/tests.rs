@@ -351,6 +351,31 @@ fn only_the_rows_typed_into_or_added_are_corrected() {
 }
 
 #[test]
+fn a_completed_value_removed_marks_its_row() {
+    let schema = register();
+    let mut model = page();
+    // The model completed the second row's surname from the page before.
+    let FieldValue::Entries(rows) = &mut model[0].value else {
+        panic!("the page's rows are entries");
+    };
+    let surname = rows[1].iter_mut().find(|a| a.key == "surname").unwrap();
+    surname.inferred = Some(context::Inferred {
+        value: "Traoré Moussa".into(),
+        from: context::InferredFrom::PageBefore,
+        words: "Moussa".into(),
+    });
+    let dropped = edited(
+        model.clone(),
+        &[RowEdit::DropInferred {
+            row: 1,
+            key: "surname".into(),
+        }],
+    );
+    assert_eq!(corrected_rows(&schema, &model, &dropped), [false, true]);
+    assert_eq!(corrected_rows(&schema, &model, &model), [false, false]);
+}
+
+#[test]
 fn a_row_typed_to_match_another_of_the_models_is_still_corrected() {
     let schema = register();
     let model = register()

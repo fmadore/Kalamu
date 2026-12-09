@@ -19,7 +19,10 @@ player for a recording. The text is on the right.
 - **Search** the whole document with <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> on a
   Mac).
 - Where the model placed its text on the page (Tesseract, Mistral OCR, LightOnOCR-3), you can
-  show the regions over the scan and choose one to find its words in the text.
+  show the regions over the scan and choose one to find its words in the text. At the pane's
+  width they are blocks; zoomed past 175 % they are lines, and past 350 % words. Where Mistral
+  OCR or LightOnOCR-3 placed a block whole, Kalamu estimates its lines and words and draws them
+  dashed.
 - A title a model wrote as a Markdown heading (Mistral OCR writes "# The Daily Nebraskan") is
   shown in bold without its `#`; the text and the files keep the marks as written.
 
@@ -124,7 +127,11 @@ of this shows until the regions are shown.
 the model you choose, as a picture; nothing else of the document is sent. Kalamu says what it
 should cost first, or that it is free with a model on your computer. The answer is a proposal:
 **Use as this region's text**, **Replace these words in the page's text**, **Edit first**, or
-**Discard**. The ALTO, PAGE XML and searchable PDF exports include your regions.
+**Discard**. The ALTO, PAGE XML and searchable PDF exports include your regions. A box of the
+model's that you moved or resized is written where you put it, its words with it. A region of
+yours with text takes precedence over the words the model read beneath it: those exports leave
+them out, so the page's text is not there twice. Kalamu itself keeps the model's words and
+boxes as they were read.
 
 ## Have a model correct one passage
 

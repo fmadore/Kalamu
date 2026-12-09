@@ -182,8 +182,12 @@ impl Engine {
                 let (content, at) = source.cache_identity(piece);
                 // A page prepared before it is read (#53) is another piece than as
                 // photographed: its preparation enters its key, and only its key.
+                // Whether the file's spreads are split says nothing of a prepared page, which is
+                // split where its own preparation says or not at all: it is left out of its key,
+                // so ticking it for another file never sends this page again.
                 let prepared = source.preparation_fix(piece).map(|fix| {
                     let mut fixes = fixes.clone();
+                    fixes.retain(|f| f != "split_spreads");
                     fixes.push(fix);
                     fixes
                 });

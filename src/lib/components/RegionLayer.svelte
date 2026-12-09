@@ -143,6 +143,14 @@
 		const at = chosenHere;
 		void tick().then(() => {
 			regions.focusing = false;
+			// A region just drawn: what is written in it, on its card.
+			const writing = edit.writing;
+			edit.writing = false;
+			const field = writing ? document.getElementById('region-text') : null;
+			if (field) {
+				field.focus();
+				return;
+			}
 			const el = at >= 0 ? regionEl(at) : null;
 			if (el) el.focus();
 			else focusDraw();

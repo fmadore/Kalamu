@@ -2,7 +2,7 @@
 	// Merges proposed by a model for one field of the dictionary. Asking runs an ordinary job
 	// (its cost, progress and answers are in Jobs); the proposals are read back against the rows
 	// sent, and each waits for the researcher: merged as chosen, turned down, or kept apart.
-	import { providerName as providerNameOf } from '#lib/catalogText.js';
+	import { providerName as providerNameOf, staysHere } from '#lib/catalogText.js';
 	import Icon from './Icon.svelte';
 	import type { Item } from '#lib/bindings/Item.js';
 	import type { Pace } from '#lib/bindings/Pace.js';
@@ -236,7 +236,11 @@
 					</button>
 				</p>
 			{/if}
-			<p class="muted">{p.sends(providerName)}</p>
+			<p class="muted">
+				{catalog && staysHere(catalog, provider)
+					? p.sendsHere(providerName)
+					: p.sends(providerName)}
+			</p>
 			<p class="num">
 				{#if cost === null || cost.usd === null}
 					{p.costUnknown}
@@ -276,7 +280,8 @@
 		</p>
 	{/each}
 
-	{#if requests.length > 0 && open.length === 0}
+	<!-- Only once every request is answered: while one runs, its proposals are still to come. -->
+	{#if requests.length > 0 && open.length === 0 && !requests.some((r) => r.status === 'pending' || r.status === 'running')}
 		<p class="muted">{p.none}</p>
 	{/if}
 

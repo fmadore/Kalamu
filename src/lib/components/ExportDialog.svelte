@@ -22,6 +22,7 @@
 		valueKey
 	} from '#lib/profiles.js';
 	import { toast } from '#lib/state.svelte.js';
+	import { keepFor, recallFor } from '#lib/stored.js';
 	import { ask, askForFolders, pickPresetFile, pickJsonSave, tableExported } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
 	import Dialog from './Dialog.svelte';
@@ -47,7 +48,15 @@
 	let profiles = $state<ExportProfile[]>([]);
 	/** The fields this project's analyses answered, offered for an answer's column. */
 	let answerFields = $state<AnswerField[]>([]);
-	let chosen = $state(KALAMU);
+	/** Where the profile last chosen for each project is kept on this computer. */
+	const CHOSEN_KEY = 'kalamu.exportProfile';
+	// svelte-ignore state_referenced_locally
+	let chosen = $state(
+		recallFor(CHOSEN_KEY, projectId, (v) => (typeof v === 'string' ? v : null)) ?? KALAMU
+	);
+	$effect(() => {
+		keepFor(CHOSEN_KEY, projectId, chosen === KALAMU ? null : chosen, 50);
+	});
 	let draft = $state<ExportProfile | null>(null);
 	let problem = $state<ProfileError | null>(null);
 	const action = new Action();
@@ -57,6 +66,8 @@
 	async function load() {
 		try {
 			profiles = await api.listExportProfiles();
+			// A profile deleted since: Kalamu's own columns again.
+			if (!profiles.some((x) => x.id === chosen)) chosen = KALAMU;
 		} catch (e) {
 			action.fail(e);
 		}

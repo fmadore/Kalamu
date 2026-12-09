@@ -30,7 +30,8 @@ de vision faits pour l’OCR fonctionnent aussi hors ligne. Voir
 ordinateur (MP3, M4A, WAV, MP4) et rend le texte avec les locuteurs et l’horodatage. La
 transcription se fait en ligne, ou hors ligne avec Whisper, qui saute les silences et la
 musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter.
-Vous pouvez donner leur vrai nom aux locuteurs, une seule fois pour tout l’enregistrement.
+Vous pouvez donner leur vrai nom aux locuteurs, une seule fois pour tout l’enregistrement, sous
+**Locuteurs**, sous la transcription dans sa relecture.
 
 Avec Whisper, GPT Transcribe d’OpenAI ou Voxtral de Mistral, Nouveau traitement propose **Noms
 et mots à orthographier** : personnes, lieux et termes tels que vous les écrivez, un par ligne,
@@ -41,6 +42,10 @@ Ce sont des indications : le modèle n’écrit un nom que s’il l’entend. N
 Voxtral ne prennent de prompt (un texte brut n’en demande pas) ; tous deux sont facturés à la
 minute d’enregistrement. Quand il détecte la langue lui-même, Voxtral indique laquelle il a
 reconnue.
+
+GPT Transcribe rend le texte sans horodatage : Nouveau traitement laisse alors **Horodatage**
+décoché et indique *Ce modèle ne sait pas donner l’horodatage*, et ses transcriptions ne peuvent
+pas être exportées en sous-titres.
 
 **Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
 Gemini. Rien n’est téléchargé sur votre ordinateur. Dans la relecture, la vidéo se lit depuis
@@ -204,7 +209,9 @@ Quand vous refaites souvent la même suite d’opérations, enregistrez-la :
 - une **chaîne de traitement** fait passer plusieurs configurations l’une après l’autre sur un
   dossier ou sur une sélection de documents d’un projet, et s’arrête là où vous avez demandé à
   vérifier le texte d’abord. Chaque étape est un traitement à part entière, et relancer une
-  chaîne ne fait payer que les étapes qui ont changé.
+  chaîne ne fait payer que les étapes qui ont changé. Quand un fournisseur remplace le modèle
+  d’une étape, la page de la chaîne le marque *(remplacé)* et propose **Utiliser …** avec le
+  nouveau ; un modèle qui n’est plus servi est marqué *(plus servi)*.
 
 ![Une chaîne de traitement en plusieurs étapes](../../store/screenshots/windows/fr/04-workflow.png)
 *Une chaîne de traitement : extraire, vérifier, puis analyser.*

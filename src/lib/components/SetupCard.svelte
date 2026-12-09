@@ -14,6 +14,7 @@
 	import { messages, readerOrder } from '#lib/i18n/index.js';
 	import {
 		type Draft,
+		givesTimestamps,
 		labelsSpeakers,
 		mergeDefault,
 		mergeInfo,
@@ -193,8 +194,8 @@
 				{labelsSpeakers(info) ? m.newJob.diarize : m.newJob.noSpeakers}
 			</label>
 			<label class="inline">
-				<input type="checkbox" bind:checked={d.timestamps} />
-				{m.newJob.timestamps}
+				<input type="checkbox" bind:checked={d.timestamps} disabled={!givesTimestamps(info)} />
+				{givesTimestamps(info) ? m.newJob.timestamps : m.newJob.noTimestamps}
 			</label>
 			{#if translates(info, task)}
 				<label class="inline" title={m.newJob.translateHint}>

@@ -49,6 +49,9 @@ export class RegionEdit {
 	target = $state<Target | null>(null);
 	/** What was last said to a screen reader as the box moved or was kept. */
 	said = $state('');
+	/** A region just drawn: once kept, the focus goes to what is written in it, so the words
+	 * typed next are its own (and Ctrl Enter saves them, not the page as reviewed). */
+	writing = $state(false);
 	/** The box as it was when adjusting began, to put back. */
 	#from: Box | null = null;
 	/** What the layer over the page measures, for a box placed in the middle of the view. */
@@ -136,6 +139,7 @@ export class RegionEdit {
 	/** A box drawn with the pointer, on the page as read: kept at once, and chosen. */
 	async drawn(box: Box) {
 		this.reset();
+		this.writing = true;
 		await this.#save({ id: null, box, text: '', adjusts: null }, null);
 	}
 
@@ -148,6 +152,7 @@ export class RegionEdit {
 			this.#regions.focusing = true;
 			return;
 		}
+		this.writing = target.kind === 'new';
 		const kept = await this.#save(
 			target.kind === 'own'
 				? { id: target.id, box, text: target.text, adjusts: null }

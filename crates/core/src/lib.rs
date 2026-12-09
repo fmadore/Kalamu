@@ -108,7 +108,7 @@ pub use pages::PagesPerCall;
 pub use passage_correction::{PassageAsk, PassageError, PassageProposal, ProposalNote};
 pub use prepared::{Preparation, PreparationError, PreparedPage};
 pub use profile::{ExportProfile, ProfileColumn, ProfileError, ProfileStarter, ProfileValue};
-pub use progress::{ERRORS_LISTED, FileProgress, JobProgress};
+pub use progress::{ERRORS_LISTED, FileProgress, JobProgress, UnwrittenFiles};
 pub use project::{
     Collection, DescribedBy, DescriptionField, Document, DocumentLink, PreferredResult, Project,
     ProjectError, ProjectStore, SourceDescription, cleaned, same_tag, tag_name,

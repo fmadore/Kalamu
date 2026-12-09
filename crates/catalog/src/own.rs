@@ -261,6 +261,7 @@ impl OwnModel {
             provider_default_for: Vec::new(),
             accepts_prompt: true,
             speakers: false,
+            timestamps: false,
             takes_language: true,
             detects_language: true,
             language_hints: Default::default(),

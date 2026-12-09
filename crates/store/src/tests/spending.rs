@@ -211,6 +211,7 @@ fn the_search_by_meaning_writes_what_it_adds() -> Result<(), StoreError> {
         started_at: Timestamp(2),
         ended_at: None,
         error: None,
+        detail: None,
     };
     run.id = store.start_run(&run)?;
     run.tokens = 1000;
@@ -295,7 +296,8 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
         let conn = store.conn();
         conn.execute_batch(&format!(
             "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-             DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone; PRAGMA user_version = {};",
+             DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
+             DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail; PRAGMA user_version = {};",
             migrations::before(crate::spending::MIGRATION)
         ))
         .map_err(db)?;

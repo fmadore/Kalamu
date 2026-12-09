@@ -205,8 +205,13 @@ regions placed by the researcher in {}\" date=\"{}\"/>",
         let _ = writeln!(
             x,
             "    <TextRegion id=\"{id}\" custom=\"readingOrder {{index:{index};}}\" \
-comments=\"region placed by the researcher (region {})\">\n      <Coords points=\"{}\"/>",
+comments=\"region placed by the researcher (region {}){}\">\n      <Coords points=\"{}\"/>",
             esc(&drawn.id),
+            if region.text.trim().is_empty() {
+                ""
+            } else {
+                ", its text in place of the model's words within it"
+            },
             coords(region.x, region.y, region.width, region.height, laid)
         );
         if !region.text.trim().is_empty() {

@@ -128,3 +128,36 @@ pub struct EmbeddingModel {
     /// Whether its provider says it reads many languages, not English alone.
     pub multilingual: bool,
 }
+
+impl EmbeddingModel {
+    /// The length to ask the provider for: none when the model gives one length only, as a
+    /// provider may refuse to be asked (Mistral Embed refused `output_dimension`, 1.13.0-rc2's
+    /// C13); `dimensions` where it offers several.
+    pub fn length_asked(&self, dimensions: u32) -> Option<u32> {
+        (self.dimensions.len() > 1).then_some(dimensions)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn model(dimensions: Vec<u32>) -> EmbeddingModel {
+        EmbeddingModel {
+            id: "m".into(),
+            provider: ProviderId::new("p"),
+            name: "M".into(),
+            dimensions,
+            max_chars: 1000,
+            input_price: None,
+            local: false,
+            multilingual: true,
+        }
+    }
+
+    #[test]
+    fn a_length_is_asked_only_of_a_model_that_offers_several() {
+        assert_eq!(model(vec![1024]).length_asked(1024), None);
+        assert_eq!(model(vec![3072, 768]).length_asked(768), Some(768));
+    }
+}

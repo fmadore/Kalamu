@@ -272,6 +272,7 @@ fn a_projects_model_consent_questions_and_runs_are_recorded() {
         started_at: Timestamp(20),
         ended_at: None,
         error: None,
+        detail: None,
     };
     run.id = store.start_run(&run).unwrap();
     run.chunks = 40;

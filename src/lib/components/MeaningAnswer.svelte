@@ -25,6 +25,7 @@
 	import { hitPlace } from '#lib/projectSearch.js';
 	import { app, go, hasKey, toast } from '#lib/state.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
+	import { keepAnswer, keptAnswer } from '#lib/meaningKept.js';
 	import { api } from '#lib/tauri.js';
 
 	let { projectId, query }: { projectId: string; query: string } = $props();
@@ -39,12 +40,16 @@
 	const kept = app.projects.find((p) => p.project.id === projectId && p.project.kept_here != null);
 	if (kept) choice.keepTo({ id: kept.project.id, name: kept.project.name });
 
-	let open = $state(false);
-	let stage = $state<'ask' | 'waiting' | 'answer'>('ask');
+	// The answer written for this question, as left when a passage's review was opened.
+	// svelte-ignore state_referenced_locally
+	const left = keptAnswer(projectId, query);
+	let open = $state(left !== null);
+	let stage = $state<'ask' | 'waiting' | 'answer'>(left ? 'answer' : 'ask');
 	let estimate = $state<AnswerEstimate | null>(null);
 	let estimateError = $state<string | null>(null);
 	let error = $state<string | null>(null);
-	let answer = $state<ProjectAnswer | null>(null);
+	let answer = $state<ProjectAnswer | null>(left);
+	$effect(() => keepAnswer(projectId, query, $state.snapshot(answer)));
 	let stopped = $state(false);
 	let said = $state('');
 	let asking: string | null = null;

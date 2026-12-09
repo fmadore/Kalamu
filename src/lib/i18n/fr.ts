@@ -1000,6 +1000,8 @@ export const fr: Messages = {
 			prompt: 'Voir ou modifier le prompt',
 			sends: (provider: string) =>
 				`Envoyé à ${provider} avec votre clé, sous la forme d’un traitement d’analyse à part : son coût et ses réponses figurent dans Traitements. Rien n’est fusionné avant que vous l’acceptiez.`,
+			sendsHere: (provider: string) =>
+				`Lu sur cet ordinateur par ${provider}, sous la forme d’un traitement d’analyse à part : ses réponses figurent dans Traitements. Rien n’est envoyé, et rien n’est fusionné avant que vous l’acceptiez.`,
 			noKey: (provider: string) => `Ajoutez d’abord une clé pour ${provider} dans Paramètres.`,
 			economy: 'Mode économique : moitié prix, réponse dans la journée',
 			cost: (usd: string) => `Environ ${usd}.`,
@@ -2056,6 +2058,7 @@ export const fr: Messages = {
 		noProvider: 'Ajoutez une clé d’API dans Paramètres pour choisir un modèle.',
 		diarize: 'Identifier les locuteurs',
 		noSpeakers: 'Ce modèle ne sait pas identifier les locuteurs',
+		noTimestamps: 'Ce modèle ne sait pas donner l’horodatage',
 		costly:
 			'Très coûteux, et très probablement plus que ce que demande cette tâche : les modèles recommandés lisent l’imprimé, l’écriture manuscrite et la parole presque aussi bien pour une fraction du prix. Faites d’abord un essai sur un échantillon.',
 		modelReplaced: (model: string, next: string) =>
@@ -2489,6 +2492,8 @@ export const fr: Messages = {
 		resume: 'Reprendre',
 		pause: 'Mettre en pause',
 		cancel: 'Annuler',
+		cancelling:
+			'Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.',
 		save: 'Enregistrer',
 		retry: 'Relancer les pages en échec',
 		delete: 'Supprimer',
@@ -2532,6 +2537,8 @@ export const fr: Messages = {
 		interruptedNotice:
 			'Ce traitement s’est arrêté avant la fin, à la fermeture de l’application ou parce qu’une clé a cessé de fonctionner. Les segments terminés sont enregistrés : la reprise continue là où il s’était arrêté, et rien n’est envoyé ni payé deux fois.',
 		pausedNotice: 'En pause. Reprenez pour continuer là où il s’était arrêté.',
+		/** Above the files a finished job could not write, each with its reason. */
+		unwrittenNotice: 'Certains fichiers n’ont pas pu être écrits :',
 		/** A job Kalamu paused itself, after calls failed in a row for want of a connection. */
 		unreachableNotice: (provider: string) =>
 			`Mis en pause par Kalamu : ${provider} n’a pas pu être joint, donc plus rien n’a été envoyé. Le traitement reprend de lui-même dès que ${provider} répond de nouveau ; Reprendre essaie tout de suite. Les segments terminés sont enregistrés, et rien n’est envoyé ni payé deux fois.`,
@@ -3271,7 +3278,9 @@ export const fr: Messages = {
 		size: (bytes: number) =>
 			bytes >= 1e9
 				? `${new Intl.NumberFormat('fr', { maximumFractionDigits: 1, minimumFractionDigits: 1 }).format(bytes / 1e9)} Go`
-				: `${Math.round(bytes / 1e6)} Mo`,
+				: bytes > 0 && bytes < 5e5
+					? 'moins de 1 Mo'
+					: `${Math.round(bytes / 1e6)} Mo`,
 		jobsTitle: 'Traitement',
 		concurrency: 'Pages envoyées simultanément',
 		concurrencyHint:
@@ -3914,19 +3923,19 @@ export const fr: Messages = {
 			'Jamais dans le fichier : vos clés d’API, vos paramètres, ni rien de vos autres projets.',
 		originals: 'Inclure les fichiers d’origine (numérisations, enregistrements)',
 		originalsHint: (files: number, size: string) =>
-			`${files === 1 ? '1 fichier' : `${files} fichiers`}, environ ${size}. Sans eux, le fichier contient le texte et votre travail, et les pages et les enregistrements restent sur cet ordinateur.`,
+			`${files === 1 ? '1 fichier' : `${files} fichiers`}, ${size}. Sans eux, le fichier contient le texte et votre travail, et les pages et les enregistrements restent sur cet ordinateur.`,
 		noOriginals: 'Ce projet n’a aucun fichier d’origine sur cet ordinateur.',
 		originalsMissing: (n: number) =>
 			n === 1
 				? '1 fichier d’origine est introuvable sur cet ordinateur et sera laissé de côté.'
 				: `${n} fichiers d’origine sont introuvables sur cet ordinateur et seront laissés de côté.`,
-		size: (size: string) => `Le fichier fera environ ${size}.`,
+		size: (size: string) => `Le fichier fera ${size}.`,
 		bytes: (bytes: number) =>
 			bytes < 1e6
 				? 'moins de 1 Mo'
 				: bytes < 1e9
-					? `${Math.round(bytes / 1e6)} Mo`
-					: `${(bytes / 1e9).toFixed(1).replace('.', ',')} Go`,
+					? `environ ${Math.round(bytes / 1e6)} Mo`
+					: `environ ${(bytes / 1e9).toFixed(1).replace('.', ',')} Go`,
 		saveButton: 'Enregistrer…',
 		cancel: 'Annuler',
 		close: 'Fermer',
@@ -4081,6 +4090,8 @@ export const fr: Messages = {
 	},
 	common: {
 		cancel: 'Annuler',
+		yes: 'Oui',
+		no: 'Non',
 		undo: 'Annuler',
 		save: 'Enregistrer',
 		close: 'Fermer',
@@ -4097,6 +4108,7 @@ export const fr: Messages = {
 		replaced: 'remplacé',
 		retired: 'plus servi',
 		notDownloaded: 'pas téléchargé',
+		costly: 'très cher',
 		opensInBrowser: ' (s’ouvre dans votre navigateur)',
 		/** An exported record's Markdown, written under another name than the JSON's. */
 		markdownBeside: (name: string) =>

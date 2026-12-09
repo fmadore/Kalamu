@@ -1253,8 +1253,9 @@ document and opened where it stands
   look for are left out and named.
 - **How short a word may be.** Three letters or more are found anywhere, inside words too. A
   word of two letters (Ba, Sy, في) is found standing on its own, never inside a longer word,
-  where it would be listed on nearly every page. One letter, and two characters of scripts
-  written without spaces (Chinese, Japanese, Thai), are too short and named.
+  where it would be listed on nearly every page; the review's own search finds it so too. One
+  letter, and two characters of scripts written without spaces (Chinese, Japanese, Thai), are
+  too short and named.
 - **One or another.** OR, or OU, written in capitals between two words or phrases finds
   either, whatever the interface's language. In the exact phrase each run of words between
   them is one phrase; among several words they join the words on either side into one group,

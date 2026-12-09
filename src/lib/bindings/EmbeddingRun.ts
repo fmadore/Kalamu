@@ -28,4 +28,8 @@ cost_usd: number | null, started_at: Timestamp, ended_at: Timestamp | null,
 /**
  * Why it failed, as an id the interface translates.
  */
-error: string | null, };
+error: string | null, 
+/**
+ * What the provider said of it, shown beside the sentence: the reason a refusal gives.
+ */
+detail: string | null, };

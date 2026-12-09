@@ -16,6 +16,16 @@
 		)
 	);
 
+	/** Whether a job of the list runs. The question goes once the jobs it was asked about have
+	 * all finished behind it: it would say they are still running. Other work the shell counts
+	 * (a preparation for the search by meaning) keeps it, as no job was seen running. */
+	const jobRunning = $derived(app.jobs.some((j) => j.status === 'running'));
+	let sawJob = false;
+	$effect(() => {
+		if (jobRunning) sawJob = true;
+		else if (sawJob && !quitting) app.closeRequested = false;
+	});
+
 	/** Quits, waiting for the pieces sent; if the app cannot, the question is asked again. */
 	async function quit() {
 		quitting = true;

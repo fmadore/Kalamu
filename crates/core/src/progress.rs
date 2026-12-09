@@ -25,6 +25,18 @@ pub struct FileProgress {
     pub errors: Vec<String>,
 }
 
+/// A file's results under one set-up that could not all be written, and why: a format its
+/// results cannot give (subtitles from a transcription without timestamps), or a disk that
+/// refused. Kept until the files are written whole, so the job's page says why it ended with
+/// errors although every piece was read.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct UnwrittenFiles {
+    pub source_id: SourceId,
+    pub setup_id: SetupId,
+    pub error: String,
+}
+
 /// What a job's page needs of its pieces.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -36,4 +48,7 @@ pub struct JobProgress {
     pub failed_sources: Vec<SourceId>,
     /// The files asked for that have pieces, under each set-up that has some.
     pub files: Vec<FileProgress>,
+    /// Over the whole job, the files whose results could not all be written.
+    #[serde(default)]
+    pub unwritten: Vec<UnwrittenFiles>,
 }

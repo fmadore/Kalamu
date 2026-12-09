@@ -13,7 +13,10 @@ description: "Les formats d’export et la provenance dans Kalamu."
 
 Dans **Nouveau traitement**, sous **Résultats**, vous cochez les formats qui conviennent au type
 de résultat. Kalamu écrit les fichiers à côté de vos originaux, ou dans un dossier de votre
-choix, et les écrit à nouveau après vos corrections.
+choix, et les écrit à nouveau après vos corrections. Quand un fichier ne peut pas être écrit
+(des sous-titres pour une transcription sans horodatage, un dossier inaccessible), le traitement
+se termine *Terminé avec des erreurs*, et sa page liste chaque fichier sous *Certains fichiers
+n’ont pas pu être écrits :*, avec la raison.
 
 | Format | Utile pour |
 | --- | --- |

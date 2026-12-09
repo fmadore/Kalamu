@@ -593,7 +593,32 @@ fn resume(engine: &Arc<Engine>, waiting: Vec<JobId>) {
     });
 }
 
+/// Removes the daily logs last written more than [`LOG_DAYS`] days ago. The appender keeps
+/// [`LOG_DAYS`] files, one for each day Kalamu ran, so on a computer it does not run on every
+/// day they reached back further than the month Settings promises (1.13.0-rc2, A4).
+fn remove_old_logs(dir: &std::path::Path) {
+    let Some(cutoff) = std::time::SystemTime::now().checked_sub(std::time::Duration::from_secs(
+        LOG_DAYS as u64 * 24 * 60 * 60,
+    )) else {
+        return;
+    };
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let old = entry
+            .metadata()
+            .and_then(|m| m.modified())
+            .is_ok_and(|at| at < cutoff);
+        if old && name.to_string_lossy().starts_with("kalamu.log.") {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
 fn init_logging(dir: &std::path::Path) -> Option<WorkerGuard> {
+    remove_old_logs(dir);
     let filter = tracing_subscriber::EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| "kalamu=info,kalamu_lib=info,kalamu_engine=info,warn".into());
     // Release builds have no console, and long batch jobs need a record: log to a daily file

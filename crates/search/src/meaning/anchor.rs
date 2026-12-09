@@ -1,6 +1,7 @@
 //! Where a chunk begins, given as a word search's match, so the review opens there as it does
-//! for words found: the chunk's opening words as the words searched for, which of their
-//! matches in the piece's text it is, and, in a recording, when its line begins.
+//! for words found: the chunk's opening words as the words searched for (a quotation's own
+//! words, all of them), which of their matches in the piece's text it is, and, in a recording,
+//! when its line begins.
 
 use kalamu_core::{Passage, PieceRef};
 
@@ -44,6 +45,38 @@ fn opening(chars: &[char], start: usize, end: usize) -> String {
     }
 }
 
+/// A quotation's words, all of them, on one line: what the review's search holds, so it finds
+/// the quotation itself rather than its first words; empty when they fold to too little.
+fn whole(chars: &[char], start: usize, end: usize) -> String {
+    let out = chars[start..end]
+        .iter()
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let needle: Vec<char> = folded(&out).chars().collect();
+    if long_enough(&needle) {
+        out
+    } else {
+        String::new()
+    }
+}
+
+/// Which of `term`'s matches in `text` is the first at or after `start`, and how many there
+/// are; none when the term is empty.
+fn which(text: &str, term: &str, start: usize) -> (u32, usize) {
+    if term.is_empty() {
+        return (0, 0);
+    }
+    let needle: Vec<char> = folded(term).chars().collect();
+    let found = spots(&fold(text), &needle);
+    let nth = found
+        .iter()
+        .position(|s| s.span.0 >= start)
+        .unwrap_or(found.len());
+    (nth as u32, found.len())
+}
+
 /// The chunk's words shown: its first [`SHOWN`] characters, cut at a word, on one line.
 fn shown(text: &str) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -58,33 +91,36 @@ fn shown(text: &str) -> String {
     format!("{cut}…")
 }
 
-/// The chunk `[start, end)` of `passage` as a match.
-pub(crate) fn hit(passage: &Passage, start: usize, end: usize) -> Hit {
+/// The chunk `[start, end)` of `passage` as a match: searched for by its opening words, or,
+/// for a quotation (`quoted`), by all its words.
+pub(crate) fn hit(passage: &Passage, start: usize, end: usize, quoted: bool) -> Hit {
     let part = passage.parts.first();
     let text = part.map_or("", |p| p.text.as_str());
     let chars: Vec<char> = text.chars().collect();
     let end = end.min(chars.len());
     let start = start.min(end);
-    let term = opening(&chars, start, end);
-    let mut nth = 0;
+    let opening = opening(&chars, start, end);
+    let term = if quoted {
+        whole(&chars, start, end)
+    } else {
+        opening.clone()
+    };
+    let nth = which(text, &term, start).0;
+    // A recording's line, when its lines hold as many matches of the opening words as its
+    // text: a quotation may run over several lines, its first words stand on the first.
     let mut at_ms = None;
-    if !term.is_empty() {
-        let needle: Vec<char> = folded(&term).chars().collect();
-        let found = spots(&fold(text), &needle);
-        nth = found
+    if let (PieceRef::Segment { start_ms, .. }, Some(part), false) =
+        (&passage.piece, part, opening.is_empty())
+    {
+        let needle: Vec<char> = folded(&opening).chars().collect();
+        let (at, found) = which(text, &opening, start);
+        let at_lines: Vec<u64> = part
+            .lines
             .iter()
-            .position(|s| s.span.0 >= start)
-            .unwrap_or(found.len()) as u32;
-        // A recording's line, when its lines hold as many matches as its text.
-        if let (PieceRef::Segment { start_ms, .. }, Some(part)) = (&passage.piece, part) {
-            let at_lines: Vec<u64> = part
-                .lines
-                .iter()
-                .flat_map(|(at, line)| spots(&fold(line), &needle).into_iter().map(move |_| *at))
-                .collect();
-            if !at_lines.is_empty() && at_lines.len() == found.len() {
-                at_ms = at_lines.get(nth as usize).map(|at| start_ms + at);
-            }
+            .flat_map(|(at, line)| spots(&fold(line), &needle).into_iter().map(move |_| *at))
+            .collect();
+        if !at_lines.is_empty() && at_lines.len() == found {
+            at_ms = at_lines.get(at as usize).map(|at| start_ms + at);
         }
     }
     Hit {

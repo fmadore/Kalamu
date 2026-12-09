@@ -134,7 +134,7 @@ export class ReviewSearch {
 			review.compare(want.setupId);
 			return;
 		}
-		const at = this.hits.findIndex((h) => h.index === want.index && h.nth === want.nth);
+		const at = chosenHit(this.hits, want);
 		if (at >= 0) {
 			this.goToHit(at);
 		} else {
@@ -142,4 +142,15 @@ export class ReviewSearch {
 			toast(messages().search.moved);
 		}
 	}
+}
+
+/** Which of the review's matches is the one chosen: the same match of the same piece; else the
+ * first on that piece, the text having changed since; else, when the words are found once in
+ * the whole text, there, as a quotation searched for by all its words is. -1 when none is. */
+export function chosenHit(hits: Hit[], want: { index: number; nth: number }): number {
+	const same = hits.findIndex((h) => h.index === want.index && h.nth === want.nth);
+	if (same >= 0) return same;
+	const onPiece = hits.findIndex((h) => h.index === want.index);
+	if (onPiece >= 0) return onPiece;
+	return hits.length === 1 ? 0 : -1;
 }

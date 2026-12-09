@@ -135,18 +135,18 @@ test('a box drawn with the pointer is kept, with what is written there; a slip k
 	await expect(regionsOn(main)).toHaveCount(0);
 
 	// Drawn: kept at once, chosen, in the hand's blue with a heavier line, named as the
-	// researcher's.
+	// researcher's; the focus in what is written there, so the words typed next are its own.
 	await draw.click();
 	await dragOn(page, main, [0.1, 0.1], [0.5, 0.25]);
 	const mine = regionsOn(main).getByRole('button', { name: 'Your region' });
 	await expect(mine).toHaveCount(1);
 	await expect(mine).toHaveAttribute('aria-pressed', 'true');
-	await expect(mine).toBeFocused();
+	const field = note.getByRole('textbox', { name: 'What is written here (optional)' });
+	await expect(field).toBeFocused();
 	expect(await mine.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe('2px');
 	await expect(note).toContainText('Your region');
 
 	// What is written there: kept when the field is left.
-	const field = note.getByRole('textbox', { name: 'What is written here (optional)' });
 	await field.fill('Note en marge');
 	await field.press('Tab');
 	await expect(
@@ -196,11 +196,19 @@ test('a region is drawn and adjusted from the keyboard alone', async ({ page }) 
 	await expect(live).toHaveText('Taller');
 	const after = await box.boundingBox();
 	expect(after && before && after.x > before.x && after.height > before.height).toBe(true);
-	// Enter keeps it: chosen, and the focus on it.
+	// Enter keeps it, chosen, and the focus goes to what is written there: typed, then kept
+	// with Ctrl Enter (⌘ on a Mac), the page not marked reviewed.
 	await page.keyboard.press('Enter');
-	const mine = regionsOn(main).getByRole('button', { name: 'Your region' });
-	await expect(mine).toBeFocused();
+	const field = page
+		.locator('.region-note')
+		.getByRole('textbox', { name: 'What is written here (optional)' });
+	await expect(field).toBeFocused();
 	await expect(live).toHaveText('Region saved.');
+	await page.keyboard.type('Cote');
+	await page.keyboard.press((await onMac(page)) ? 'Meta+Enter' : 'Control+Enter');
+	const mine = regionsOn(main).getByRole('button', { name: 'Your region: Cote' });
+	await expect(mine).toHaveCount(1);
+	await mine.focus();
 
 	// Moved again from its card, then put back as it was with Escape.
 	const kept = await mine.boundingBox();
@@ -377,7 +385,9 @@ test('in a window of 640 by 560, the tools and the card stay within reach', asyn
 	const note = page.locator('.region-note');
 	await expect(note.getByRole('button', { name: 'Done' })).toBeInViewport();
 	await note.getByRole('button', { name: 'Done' }).click();
-	await expect(regionsOn(main).getByRole('button', { name: 'Your region' })).toBeFocused();
+	await expect(
+		note.getByRole('textbox', { name: 'What is written here (optional)' })
+	).toBeFocused();
 	for (const name of ['Move or resize', 'Remove']) {
 		await expect(note.getByRole('button', { name })).toBeVisible();
 	}

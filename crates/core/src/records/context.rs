@@ -18,10 +18,13 @@ use crate::{AnalysisSchema, Field, FieldAnswer, FieldKind, FieldValue, PieceRef}
 use super::{columns, group, rows};
 
 /// Input tokens the page before adds to a page's request, about: the instructions that frame
-/// it and one entry. The estimate prices them.
-pub const PAGE_BEFORE_INPUT_TOKENS: u32 = 300;
-/// Output tokens the values completed add to a page's answer, about.
-pub const PAGE_BEFORE_OUTPUT_TOKENS: u32 = 60;
+/// it and one entry. The estimate prices them. A register's pages read on Gemini 4 Hydrogen
+/// sent 200 to 900 more than the first page, read alone.
+pub const PAGE_BEFORE_INPUT_TOKENS: u32 = 600;
+/// Output tokens the page before adds to a page's answer, about: the values completed with the
+/// words they come from, and the model's thinking over the two pages. The same register's
+/// pages wrote 2,500 to 3,000 tokens against its first page's 1,050.
+pub const PAGE_BEFORE_OUTPUT_TOKENS: u32 = 1_500;
 
 /// What the page before gave a page's reading.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -16,9 +16,9 @@
     <Processing ID="processing_2">
       <processingCategory>contentModification</processingCategory>
       <processingDateTime>2026-10-28T10:25:27Z</processingDateTime>
-      <processingStepDescription>positions set by the researcher in the review, where an element refers to this step</processingStepDescription>
-      <processingStepDescription>blocks and lines widened just enough to hold the lines and words within them</processingStepDescription>
-      <processingStepDescription>regions placed by the researcher, after the model's on their page, their line and word positions estimated within the region</processingStepDescription>
+      <processingStepDescription>positions set by the researcher in the review, where an element refers to this step, a block or line moved taking its lines and words along</processingStepDescription>
+      <processingStepDescription>blocks and lines widened just enough to hold a position the researcher set within them</processingStepDescription>
+      <processingStepDescription>regions placed by the researcher, after the model's on their page, their line and word positions estimated within the region, their text in place of the model's words within it</processingStepDescription>
       <processingSoftware>
         <softwareName>Kalamu</softwareName>
         <softwareVersion>0.1.0</softwareVersion>
@@ -29,19 +29,19 @@
     <Page ID="page_1" PHYSICAL_IMG_NR="1" WIDTH="2479" HEIGHT="3508">
       <PrintSpace HPOS="0" VPOS="0" WIDTH="2479" HEIGHT="3508">
         <TextBlock ID="p1_b1" PROCESSINGREFS="processing_2" HPOS="198" VPOS="316" WIDTH="892" HEIGHT="140">
-          <TextLine ID="p1_b1_l1" HPOS="248" VPOS="351" WIDTH="768" HEIGHT="70">
-            <String ID="p1_b1_l1_w1" CONTENT="Dakar," HPOS="248" VPOS="351" WIDTH="174" HEIGHT="70" WC="0.90"/>
+          <TextLine ID="p1_b1_l1" HPOS="198" VPOS="316" WIDTH="892" HEIGHT="140">
+            <String ID="p1_b1_l1_w1" CONTENT="Dakar," HPOS="198" VPOS="316" WIDTH="202" HEIGHT="140" WC="0.90"/>
             <SP/>
-            <String ID="p1_b1_l1_w2" CONTENT="le" HPOS="446" VPOS="351" WIDTH="174" HEIGHT="70" WC="0.90"/>
+            <String ID="p1_b1_l1_w2" CONTENT="le" HPOS="429" VPOS="316" WIDTH="202" HEIGHT="140" WC="0.90"/>
             <SP/>
-            <String ID="p1_b1_l1_w3" CONTENT="3" HPOS="645" VPOS="351" WIDTH="174" HEIGHT="70" WC="0.90"/>
+            <String ID="p1_b1_l1_w3" CONTENT="3" HPOS="659" VPOS="316" WIDTH="202" HEIGHT="140" WC="0.90"/>
             <SP/>
-            <String ID="p1_b1_l1_w4" CONTENT="mai" HPOS="843" VPOS="351" WIDTH="174" HEIGHT="70" WC="0.90"/>
+            <String ID="p1_b1_l1_w4" CONTENT="mai" HPOS="889" VPOS="316" WIDTH="202" HEIGHT="140" WC="0.90"/>
           </TextLine>
         </TextBlock>
         <TextBlock ID="p1_b2" PROCESSINGREFS="processing_2" HPOS="248" VPOS="702" WIDTH="496" HEIGHT="105">
-          <TextLine ID="p1_b2_l1" PROCESSINGREFS="processing_2" HPOS="248" VPOS="702" WIDTH="496" HEIGHT="105">
-            <String ID="p1_b2_l1_w1" CONTENT="Le" HPOS="248" VPOS="702" WIDTH="174" HEIGHT="70" WC="0.90"/>
+          <TextLine ID="p1_b2_l1" PROCESSINGREFS="processing_2" HPOS="248" VPOS="719" WIDTH="496" HEIGHT="88">
+            <String ID="p1_b2_l1_w1" CONTENT="Le" HPOS="248" VPOS="719" WIDTH="231" HEIGHT="88" WC="0.90"/>
             <SP/>
             <String ID="p1_b2_l1_w2" CONTENT="Gouverneur" PROCESSINGREFS="processing_2" HPOS="446" VPOS="719" WIDTH="297" HEIGHT="88" WC="0.90"/>
           </TextLine>

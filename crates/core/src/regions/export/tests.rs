@@ -94,34 +94,67 @@ fn a_box_for_this_reading_replaces_the_model_s_and_any_other_is_the_researcher_s
 }
 
 #[test]
-fn a_block_moved_is_widened_to_hold_the_lines_the_model_measured_in_it() {
+fn a_block_moved_takes_its_lines_and_words_into_its_new_box() {
     let model = vec![block(0.1)];
-    // Narrower than its line, which the researcher did not move.
+    // Moved down and right, half as wide and twice as tall: what it held comes along.
     let mut laid = lay_for_export(
         &model,
         Some("k1"),
-        &[drawn("a", Some(("k1", "r1")), (0.12, 0.09, 0.1, 0.04))],
+        &[drawn("a", Some(("k1", "r1")), (0.5, 0.6, 0.125, 0.04))],
         None,
     );
     let geometry = contain(&mut laid.regions, &laid.boxes, laid.estimated, &laid.own);
     let b = &laid.regions[0];
-    assert!((b.x - 0.1).abs() < 1e-6 && (b.y - 0.09).abs() < 1e-6);
-    assert!((b.x + b.width - 0.35).abs() < 1e-6 && (b.y + b.height - 0.13).abs() < 1e-6);
-    assert_eq!(b.lines, model[0].lines, "the lines stay where measured");
+    assert_eq!((b.x, b.y, b.width, b.height), (0.5, 0.6, 0.125, 0.04));
+    let near = |a: f32, b: f32| (a - b).abs() < 1e-6;
+    let line = &b.lines[0];
+    assert!(near(line.x, 0.5) && near(line.y, 0.6), "{line:?}");
+    assert!(
+        near(line.width, 0.125) && near(line.height, 0.04),
+        "{line:?}"
+    );
+    let words: Vec<(f32, f32, f32)> = line.words.iter().map(|w| (w.x, w.y, w.width)).collect();
+    assert!(near(words[0].0, 0.5) && near(words[0].1, 0.6) && near(words[0].2, 0.05));
+    assert!(
+        near(words[1].0, 0.575) && near(words[1].2, 0.05),
+        "{words:?}"
+    );
+    assert_eq!(line.words[1].text, "mai", "the model's text kept");
+    // Nothing needed widening: the box is the researcher's as drawn.
     assert_eq!(geometry.adjusted.len(), 1);
-    assert_eq!(geometry.adjusted[0].kind, BoxKind::ResearcherWidened);
+    assert_eq!(geometry.adjusted[0].kind, BoxKind::Researcher);
+    assert_eq!(geometry.adjusted[0].updated_at, Timestamp(2));
+    // The model's own places are untouched where the JSON reads them.
+    assert_eq!(model[0].lines[0].words[0].x, 0.1);
+}
 
-    // A box that already holds its lines is written as drawn.
+#[test]
+fn a_line_moved_within_a_moved_block_is_laid_where_the_researcher_put_it() {
+    let model = vec![block(0.1)];
     let mut laid = lay_for_export(
         &model,
         Some("k1"),
-        &[drawn("a", Some(("k1", "r1")), (0.05, 0.05, 0.4, 0.1))],
+        &[
+            // The line's box made first, the block's after: the block still goes first.
+            drawn("l", Some(("k1", "r1_l1")), (0.52, 0.62, 0.1, 0.02)),
+            drawn("b", Some(("k1", "r1")), (0.5, 0.6, 0.2, 0.05)),
+        ],
         None,
     );
     let geometry = contain(&mut laid.regions, &laid.boxes, laid.estimated, &laid.own);
-    assert_eq!(laid.regions[0].x, 0.05);
-    assert_eq!(geometry.adjusted[0].kind, BoxKind::Researcher);
-    assert_eq!(geometry.adjusted[0].updated_at, Timestamp(2));
+    let line = &laid.regions[0].lines[0];
+    assert_eq!((line.x, line.y), (0.52, 0.62));
+    assert!((line.words[0].x - 0.52).abs() < 1e-6, "{line:?}");
+    assert!(
+        line.words[1].x + line.words[1].width <= 0.62 + 1e-6,
+        "{line:?}"
+    );
+    assert!(
+        geometry
+            .adjusted
+            .iter()
+            .all(|a| a.kind == BoxKind::Researcher)
+    );
 }
 
 #[test]

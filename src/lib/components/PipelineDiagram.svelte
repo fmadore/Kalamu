@@ -39,6 +39,7 @@
 		models,
 		mergeModels = [],
 		searchable = [],
+		sample = null,
 		play
 	}: {
 		mode: Mode;
@@ -55,6 +56,8 @@
 		/** Names of the chosen models that report where text sits, so a searchable PDF can be
 		 * written: none when they return text only. */
 		searchable?: string[];
+		/** Pages of each document a sample reads (*Try on a few pages first*); null for all. */
+		sample?: number | null;
 		/** Counts the times a task was chosen; each one plays the diagram again. */
 		play: number;
 	} = $props();
@@ -71,7 +74,8 @@
 		stagesFor({ mode, files, fields, records, models, mergeModels, searchable }, m)
 	);
 
-	const pages = $derived(pageCount(first));
+	/** The pages the job reads: a sample's few, not the document's. */
+	const pages = $derived(sample === null ? pageCount(first) : Math.min(pageCount(first), sample));
 	const pieces = $derived(pieceCount(first));
 	const shownPages = $derived(Math.min(pages, 3));
 	const shownPieces = $derived(Math.min(pieces, 5));

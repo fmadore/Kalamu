@@ -204,6 +204,12 @@ export function labelsSpeakers(model: ModelInfo | undefined): boolean {
 	return model?.speakers !== false;
 }
 
+/** Whether a transcription model says when each passage is spoken; a missing flag means it
+ * does. GPT Transcribe answers in plain text. */
+export function givesTimestamps(model: ModelInfo | undefined): boolean {
+	return model?.timestamps !== false;
+}
+
 /** Dedicated OCR and speech models take no prompt; a missing flag means they do. */
 export function acceptsPrompt(model: ModelInfo | undefined): boolean {
 	return model?.accepts_prompt !== false;
@@ -371,7 +377,8 @@ export function toRequest(catalog: Catalog, task: Task, d: Draft): SetupRequest 
 		options: {
 			temperature: null,
 			diarize: task === 'audio_transcription' && d.diarize && labelsSpeakers(modelInfo(catalog, d)),
-			timestamps: task === 'audio_transcription' && d.timestamps,
+			timestamps:
+				task === 'audio_transcription' && d.timestamps && givesTimestamps(modelInfo(catalog, d)),
 			speakers: null,
 			reasoning: d.reasoning ?? undefined,
 			...(vocabulary ? { vocabulary } : {}),

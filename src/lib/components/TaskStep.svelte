@@ -24,6 +24,7 @@
 		catalog,
 		rule,
 		namesOf,
+		sample,
 		play,
 		onpick
 	}: {
@@ -39,6 +40,8 @@
 		rule: TaskRules;
 		/** Distinct names of the chosen models matching a test. */
 		namesOf: (test: (model: ModelInfo | undefined) => boolean) => string[];
+		/** Pages of each document a sample reads; null for all. */
+		sample: number | null;
 		/** Times a task was picked, so its diagram plays; opening New job shows it at rest. */
 		play: number;
 		onpick: (mode: Mode) => void;
@@ -87,6 +90,7 @@
 		models={namesOf((model) => model !== undefined)}
 		mergeModels={mergeNames}
 		searchable={searchableFrom}
+		{sample}
 		{play}
 	/>
 </section>

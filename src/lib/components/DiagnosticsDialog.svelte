@@ -112,7 +112,7 @@
 		margin: 0 0 var(--space-2);
 		padding-left: var(--space-4);
 	}
-	.files li span {
+	.files li > span {
 		display: block;
 	}
 	.size {

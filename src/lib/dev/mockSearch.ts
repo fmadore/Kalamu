@@ -351,6 +351,7 @@ function search(request: SearchRequest): SearchView {
 	return {
 		documents: listed,
 		matches,
+		documents_matched: documents.filter((d) => d.results.some((r) => r.hits.length > 0)).length,
 		listed: Math.min(matches, MAX_LISTED),
 		terms: query.groups.flat().map((t) => t.typed),
 		ignored: query.ignored,
