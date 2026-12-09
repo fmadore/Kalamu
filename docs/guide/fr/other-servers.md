@@ -235,6 +235,10 @@ Kalamu joint Ollama sur cet ordinateur directement, même quand les réglages r�
 ordinateur indiquent un proxy, comme ceux de certaines universités ; un serveur du réseau est
 joint par ce proxy.
 
+Certains modèles répètent, au début ou à la fin du texte d’une page, la balise sous laquelle
+l’image leur a été remise, comme `<start_of_image>`. Kalamu l’y retire. La même balise au milieu
+du texte est gardée, car elle peut appartenir à la page elle-même.
+
 ### Une réponse qui se répète
 
 Sur une page qu’il ne parvient pas à déchiffrer, un modèle écrit parfois quelques mots, puis le

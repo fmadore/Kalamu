@@ -148,6 +148,14 @@ order given there.
   test. Nothing is asked of the server (#372 decides such settings), and the cloud providers
   are not watched yet. Tested on Linux, with the first run's loop written as a fixture; not yet
   against a real Ollama.
+- **A picture's marker left out of an answer's edges**
+  ([#410](https://github.com/fmadore/Kalamu/issues/410),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-pictures-marker-at-the-edges-of-an-answer-410)),
+  written on 9 December: a marker such as `<start_of_image>` that a model echoes at the very
+  start or end of its answer is left out, from Ollama and OpenAI-style servers alike, known by
+  its shape and never by the model's name; one inside the text is kept as the page's own. The
+  cloud providers are left alone. Tested on Linux against stand-ins; not yet against a real
+  server.
 - **Copy text in the review**
   ([decision](decisions/2026-12-09-copy-text-is-the-text-file.md)), written on 9 December: a
   button beside the search in the text review's header copies the piece shown as plain text,
@@ -922,7 +930,9 @@ workflows) keeps its own order after them.
      proxy for a server on this computer
      ([#369](https://github.com/fmadore/Kalamu/issues/369), written on 9 December, see
      *Done*); an answer that repeats itself stopped rather than run to the longest answer
-     ([#411](https://github.com/fmadore/Kalamu/issues/411), written on 9 December); a context
+     ([#411](https://github.com/fmadore/Kalamu/issues/411), written on 9 December); a
+     picture's marker echoed at an answer's edges left out
+     ([#410](https://github.com/fmadore/Kalamu/issues/410), written on 9 December); a context
      and pictures that
      fit the machine's memory: a small context for the trial, a safer *Reads up to*
      suggested, a largest side for the pictures sent

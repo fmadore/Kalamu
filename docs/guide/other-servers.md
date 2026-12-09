@@ -217,6 +217,10 @@ answered.
 Kalamu reaches Ollama on this computer directly, even when your computer's network settings name
 a proxy, as some universities' do; a server on the network is reached through it.
 
+Some models repeat, at the start or the end of a page's text, the tag their picture was handed
+to them under, such as `<start_of_image>`. Kalamu leaves it out there. The same tag inside the
+text is kept, since it may be the page's own words.
+
 ### An answer that repeats itself
 
 On a page it cannot make out, a model sometimes writes a few words, then the same short stretch

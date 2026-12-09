@@ -329,6 +329,46 @@ async fn ollama_reasoning_written_without_an_opening_tag_is_kept_out_of_the_answ
 }
 
 #[tokio::test]
+async fn ollama_a_picture_s_marker_echoed_at_the_edges_is_left_out_and_one_inside_kept() {
+    // A model that echoes the marker its picture was given under, before and after the page.
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_marker.ndjson"))
+        .up_to_n_times(1)
+        .mount(&mock)
+        .await;
+    // A page whose own text names the marker keeps it where it stands.
+    let inside = "Le texte cite <image> au milieu.";
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(says(&format!("<start_of_image>{inside}")))
+        .up_to_n_times(1)
+        .mount(&mock)
+        .await;
+    // An answer of markers alone is no answer.
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(says("<start_of_image>\n<end_of_image>"))
+        .mount(&mock)
+        .await;
+    let ollama = server(&mock.uri(), Dialect::Ollama);
+    let input = page();
+    let key = no_key();
+    let read = || ollama.process(&key, request(Task::TextExtraction, &input, &NEVER));
+
+    let out = read().await.unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, "Bamako, le 3 mai 1957\n\nMonsieur le Gouverneur,");
+    let out = read().await.unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, inside);
+    let empty = read().await;
+    assert!(
+        matches!(&empty, Err(ProviderError::Other(m)) if m.contains("returned no text")),
+        "{empty:?}"
+    );
+}
+
+#[tokio::test]
 async fn a_model_gone_from_the_server_and_a_server_that_does_not_answer_are_named() {
     let mock = MockServer::start().await;
     Mock::given(method("POST"))
@@ -698,6 +738,51 @@ async fn an_openai_style_answer_cut_at_its_length_is_marked() {
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(out.truncated);
     assert_eq!(out.cut_reason, CutReason::Limit);
+}
+
+#[tokio::test]
+async fn an_openai_style_answer_loses_a_picture_s_marker_at_its_edges_only() {
+    let answer = |content: &str| {
+        let mut body = fixture("chat_page.json");
+        body["choices"][0]["message"]["content"] = json!(content);
+        ok(body)
+    };
+    let mock = MockServer::start().await;
+    for content in [
+        "<|image|>\nBamako, le 3 mai 1957",
+        "Bamako, le 3 mai 1957\n<end_of_image>",
+        "Bamako, <image> le 3 mai 1957",
+        "<image>",
+    ] {
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .respond_with(answer(content))
+            .up_to_n_times(1)
+            .mount(&mock)
+            .await;
+    }
+    let input = page();
+    let chat = server(&mock.uri(), Dialect::OpenAi);
+    let mut texts = Vec::new();
+    for _ in 0..3 {
+        let out = chat
+            .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        texts.push(out.text);
+    }
+    assert_eq!(
+        texts,
+        [
+            "Bamako, le 3 mai 1957",
+            "Bamako, le 3 mai 1957",
+            "Bamako, <image> le 3 mai 1957",
+        ]
+    );
+    let empty = chat
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await;
+    assert!(matches!(empty, Err(ProviderError::Other(_))), "{empty:?}");
 }
 
 #[tokio::test]

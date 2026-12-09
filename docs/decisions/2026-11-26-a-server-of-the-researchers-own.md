@@ -424,3 +424,29 @@ written from what was seen, shortened: the real answer ran to 8,192 tokens and w
 the provider against a stand-in, and the engine through the real provider: the looping page
 fails with its reason, nothing of it in the files written, then is read on *Retry failed
 pages*.
+
+### A picture's marker at the edges of an answer ([#410](https://github.com/fmadore/Kalamu/issues/410))
+
+On the first run, a model's transcriptions began with `<start_of_image>`, the marker its picture
+was handed to it under, echoed as text. Decided:
+
+- **Left out at the very start and the very end only** (`crates/providers/src/own/markers.rs`),
+  after the thinking is: a marker standing alone there, with the spaces and the line break
+  after it, and any number of them in a row. Inside the text a marker is kept, as the page's
+  own words: a page about these models may well print one, and a marker in the middle of a
+  reading is a sign the researcher should see.
+- **Known by its shape, never by a model's name**: a name a model family uses for its picture
+  (`image`, `img`, `start_of_image`, `end_of_image`, `begin_of_image`, `image_start`,
+  `image_end`, `image_pad`, `vision_start`, `vision_end`, `vision_pad`) between `<` and `>`,
+  as `<|…|>` or closing as `</…>`, in any case; and `[IMG]`, `[IMG_BREAK]`, `[IMG_END]`. A
+  word between brackets that is not one of these stays.
+- **In both ways of speaking**, beside `without_thinking`: Ollama's answer gathered from its
+  stream (`own/ollama.rs`) and an OpenAI-style answer (`own/chat.rs`). An answer of markers
+  alone is no answer, and fails as an empty one does. The form an analysis fills is read after
+  the same step, so a marker before its JSON no longer breaks it.
+- **The cloud providers are left alone**: no marker has been seen in their answers, and their
+  services keep such tokens out of the text.
+
+Tested on Linux: the step alone (start, end, inside kept, markers alone, words that look like
+markers kept), and both ways of speaking against a stand-in, Ollama's with a stream written as
+the first run's answer looked (`ollama_stream_marker.ndjson`); not yet against a real server.

@@ -188,6 +188,8 @@ recorded. On the next run, also:
   Keep the stream (Ollama's log, or `curl` as below) to replace the written
   `ollama_stream_loop.ndjson`;
 - **a proxy**: on a computer whose system names a proxy, Ollama on this computer still answers;
+- **a picture's marker**: `gemma3:4b`'s transcriptions no longer begin with `<start_of_image>`;
+  if a model echoes another marker, add its name to `crates/providers/src/own/markers.rs`;
 - **the streams themselves**, captured to replace the written fixtures, for instance
   `curl http://localhost:11434/api/chat -d '{"model":"gemma3:4b","stream":true,"think":false,"messages":[{"role":"user","content":"Write two lines of a letter."}]}' > ollama_stream_page.ndjson`.
 

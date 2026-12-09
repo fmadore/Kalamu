@@ -1,0 +1,30 @@
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:58.297000Z","message":{"role":"assistant","content":"","thinking":"The"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:58.394000Z","message":{"role":"assistant","content":"","thinking":" page"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:58.491000Z","message":{"role":"assistant","content":"","thinking":" is"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:58.588000Z","message":{"role":"assistant","content":"","thinking":" a"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:58.685000Z","message":{"role":"assistant","content":"","thinking":" letter"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:58.782000Z","message":{"role":"assistant","content":"","thinking":";"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:58.879000Z","message":{"role":"assistant","content":"","thinking":" I"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:58.976000Z","message":{"role":"assistant","content":"","thinking":" should"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.073000Z","message":{"role":"assistant","content":"","thinking":" transcribe"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.170000Z","message":{"role":"assistant","content":"","thinking":" it"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.267000Z","message":{"role":"assistant","content":"","thinking":"."},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.364000Z","message":{"role":"assistant","content":"<start"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.461000Z","message":{"role":"assistant","content":"_of"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.558000Z","message":{"role":"assistant","content":"_image"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.655000Z","message":{"role":"assistant","content":">"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.752000Z","message":{"role":"assistant","content":"\n"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.849000Z","message":{"role":"assistant","content":"Bamako"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:13:59.946000Z","message":{"role":"assistant","content":","},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.043000Z","message":{"role":"assistant","content":" le"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.140000Z","message":{"role":"assistant","content":" 3"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.237000Z","message":{"role":"assistant","content":" mai"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.334000Z","message":{"role":"assistant","content":" 1957"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.431000Z","message":{"role":"assistant","content":"\n\n"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.528000Z","message":{"role":"assistant","content":"Monsieur"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.625000Z","message":{"role":"assistant","content":" le"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.722000Z","message":{"role":"assistant","content":" Gouverneur"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.819000Z","message":{"role":"assistant","content":","},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:00.916000Z","message":{"role":"assistant","content":"\n"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:01.013000Z","message":{"role":"assistant","content":"<end_of_image>"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:14:01.110000Z","message":{"role":"assistant","content":""},"done":true,"done_reason":"stop","total_duration":5191566416,"load_duration":2154458,"prompt_eval_count":812,"prompt_eval_duration":383809000,"eval_count":28,"eval_duration":4799921000}

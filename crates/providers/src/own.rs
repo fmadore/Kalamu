@@ -7,7 +7,7 @@
 //! Never a reading in part: Ollama is sent the model's context, `truncate: false` and
 //! `shift: false`, so a text too long is refused rather than cut; an OpenAI-style server's
 //! count of the tokens it read is checked against the text sent. Thinking is kept out of the
-//! answer. Failures name the server by the researcher's name for it, and one that does not
+//! answer, and so is a picture's marker a model echoes at its start or end ([`markers`]). Failures name the server by the researcher's name for it, and one that does not
 //! answer is not blamed on the internet connection ([`failure`]).
 //!
 //! Ollama's answers are streamed ([`stream`]): silence rather than a total time ends a request,
@@ -21,6 +21,7 @@ mod address;
 mod chat;
 mod discover;
 mod failure;
+mod markers;
 mod ollama;
 mod stream;
 mod trial;

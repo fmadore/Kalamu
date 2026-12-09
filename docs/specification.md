@@ -1626,7 +1626,9 @@ job, workflows and every dialog, under its name, usable at once without a restar
   compared with the characters sent, and fewer than one token for eight characters is refused
   as a reading in part, since no language is written so compactly. A server that does not say
   what it read is taken at its word. OpenRouter's compression of long texts is turned off.
-  Thinking is kept out of the answer, and a model reads one page a call. A failure names the
+  Thinking is kept out of the answer, and so is a picture's marker (such as `<start_of_image>`)
+  a model echoes at its very start or end; one inside the text is kept as the page's own. A
+  model reads one page a call. A failure names the
   server by the researcher's name for it, and a server that does not answer is not blamed on
   the internet connection.
 - **Ollama's answers are streamed**, read line by line as the model writes them: a page fails

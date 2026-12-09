@@ -10,6 +10,7 @@ use kalamu_core::{
 };
 use serde_json::{Value, json};
 
+use super::markers::without_picture_markers;
 use super::{Input, Limits, input_kind, without_thinking};
 use crate::analysis;
 use crate::http::base64;
@@ -69,14 +70,15 @@ pub(super) fn body(
 
 /// The answer gathered from the lines' `message.content`, never `message.thinking` nor the
 /// reasoning a model writes into the content although `think: false` was sent
-/// ([`without_thinking`]); `last` is the last line, which says why the answer ended and what it
-/// counted.
+/// ([`without_thinking`]), nor a picture's marker echoed at its start or end
+/// ([`without_picture_markers`]); `last` is the last line, which says why the answer ended and
+/// what it counted.
 pub(super) fn parse(
     content: &str,
     last: &Value,
     name: &str,
 ) -> Result<ProcessOutput, ProviderError> {
-    let text = without_thinking(content);
+    let text = without_picture_markers(without_thinking(content));
     let done = last.get("done_reason").and_then(Value::as_str);
     if text.trim().is_empty() {
         return Err(ProviderError::Other(format!(

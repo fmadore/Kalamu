@@ -11,6 +11,7 @@
 use kalamu_core::{AnalysisSchema, ProcessOutput, ProcessRequest, ProviderError, RequestSetting};
 use serde_json::{Value, json};
 
+use super::markers::without_picture_markers;
 use super::{Input, Limits, input_kind, without_thinking};
 use crate::analysis;
 use crate::chat_completions;
@@ -83,8 +84,8 @@ pub(super) fn body(
 }
 
 /// The answer in `choices[0].message.content` ([`chat_completions`]), never `reasoning` or
-/// `reasoning_content`, nor a `<think>` block written before it; `text_chars` as [`body`]
-/// counted them.
+/// `reasoning_content`, nor a `<think>` block written before it, nor a picture's marker echoed
+/// at its start or end ([`without_picture_markers`]); `text_chars` as [`body`] counted them.
 pub(super) fn parse(
     response: &Value,
     name: &str,
@@ -103,7 +104,7 @@ pub(super) fn parse(
         )));
     }
     let content = chat_completions::text(response);
-    let text = without_thinking(&content);
+    let text = without_picture_markers(without_thinking(&content));
     if text.trim().is_empty() {
         return Err(chat_completions::no_text(name, response));
     }
