@@ -649,10 +649,15 @@ The full-trust desktop process reads the files the user selects, converts audio 
 ## Hero image
 
 [store/hero-1920x1080.png](store/hero-1920x1080.png), 1920 × 1080, for the listing's 16:9
-hero art: newspapers, a letter and a cassette recorder whose lines settle into a clean page of
-text. It is an illustration generated with OpenAI GPT Image (`gpt-image-2.5-flare`); its prompt
-and settings are in the `.json` beside it. It shows no real document, script or person, and
-carries no text, so the Store's title and buttons can sit over its right side.
+hero art: newspapers, a letter, a notebook and a cassette recorder whose lines settle into a
+clean page of text, one line in the highlighter. It is an illustration first generated with
+OpenAI GPT Image (`gpt-image-2.5-flare`), then edited with Google's Nano Banana 3
+(`gemini-nano-banana-3`) to bring its yellow and blue to the brand's highlighter (#ffd84d) and
+ink blue (#2456d6) and to put a notebook where a laptop drew the eye
+([decision](decisions/2026-12-09-store-hero-nano-banana-3.md)); both prompts and their settings
+are in the `.json` beside it. The website's home page uses the same image at 1600 × 900
+(`assets/home/hero.jpg`). It shows no real document, script or person, and carries no text, so
+the Store's title and buttons can sit over its right side.
 
 ## Screenshots
 
