@@ -8,13 +8,17 @@ import { staysHere } from './catalogText.js';
 import { en, setLocale } from './i18n/index.js';
 import { fr } from './i18n/fr.js';
 import {
+	aboutWords,
+	apartWords,
 	changedModel,
 	changedOnServer,
 	consentMessage,
 	draftOfSaved,
+	forWork,
 	foundWords,
 	keptModel,
 	limitsProblem,
+	modelDraft,
 	offeredFor,
 	priceOf,
 	raiseContext,
@@ -22,6 +26,9 @@ import {
 	sameAddress,
 	serverDraft,
 	serverSummary,
+	sideProblem,
+	sizeWords,
+	trainedWords,
 	typedUnencrypted,
 	unencrypted
 } from './servers.js';
@@ -78,9 +85,19 @@ const saved: OwnServer = {
 			context: 32768,
 			max_output: 8192,
 			input_per_mtok: 0.1,
-			tried_at: '2026-11-26'
+			tried_at: '2026-11-26',
+			think: null,
+			image_max_side: 1600
 		},
-		{ id: 'llama3.1:8b', reads_pages: false, fills_forms: true, context: 16384, max_output: 4096 }
+		{
+			id: 'llama3.1:8b',
+			reads_pages: false,
+			fills_forms: true,
+			context: 16384,
+			max_output: 4096,
+			think: false,
+			image_max_side: 2048
+		}
 	]
 };
 
@@ -180,8 +197,13 @@ describe('a server saved', () => {
 			elsewhere: null,
 			size_bytes: null,
 			digest,
+			think: null,
+			parameter_size: null,
+			quantisation: null,
+			apart: null,
 			context: 32768,
 			max_output: 8192,
+			image_max_side: 2048,
 			added: true
 		});
 		const now = (digest: string | null): FoundServer => ({
@@ -232,6 +254,21 @@ describe('a server saved', () => {
 		expect(limitsProblem(undefined)).toBeNull();
 	});
 
+	it('finds a picture’s largest side out of what the shell takes, and saves it as typed', () => {
+		for (const ok of [512, 2048, 7680, '1600']) expect(sideProblem({ image_side: ok })).toBe(false);
+		for (const bad of [0, 511, 7681, '', 'x']) expect(sideProblem({ image_side: bad })).toBe(true);
+		expect(sideProblem(undefined)).toBe(false);
+		const choices = { context: 16384, max_output: 4096, input_price: '', output_price: null };
+		expect(modelDraft('gemma3:12b', { ...choices, image_side: '1600' }).image_max_side).toBe(1600);
+		expect(modelDraft('gemma3:12b', { ...choices, image_side: '' }).image_max_side).toBeNull();
+	});
+
+	it('says what a model was trained to read, where the server says', () => {
+		expect(trainedWords(en, 131072)).toBe('Trained to read up to 131,072 tokens.');
+		expect(trainedWords(fr, 131072)).toBe('Entraîné à lire jusqu’à 131\u202f072\u00a0jetons.');
+		expect(trainedWords(en, null)).toBeNull();
+	});
+
 	it('says where a model of the researcher’s server can be let read more, and only there', () => {
 		const withModel: Catalog = {
 			...catalog,
@@ -258,6 +295,32 @@ describe('a server saved', () => {
 			'tables of contents'
 		);
 		expect(offeredFor(en, { reads_pages: false, fills_forms: false })).toBe('');
+	});
+
+	it('says what the server gives about a model, leaving out what it does not say', () => {
+		const gemma = {
+			size_bytes: 3_350_272_403,
+			parameter_size: '3.9B',
+			quantisation: 'Q4_K_M',
+			vision: true
+		};
+		expect(aboutWords(en, gemma)).toBe(
+			'3.4 GB · 3.9B parameters · Q4_K_M · reads images, the server says'
+		);
+		expect(
+			aboutWords(en, { size_bytes: null, parameter_size: null, quantisation: null, vision: null })
+		).toBe('the server does not say whether it reads images');
+		expect(sizeWords(fr, gemma)).toBe('3,4 Go · 3.9B paramètres · Q4_K_M');
+		expect(sizeWords(en, { size_bytes: null, parameter_size: null, quantisation: null })).toBe('');
+	});
+
+	it('shows apart, never to tick, a model the server says writes no answer', () => {
+		expect(forWork({ elsewhere: null, apart: null })).toBe(true);
+		expect(forWork({ elsewhere: null, apart: 'embeddings' })).toBe(false);
+		expect(forWork({ elsewhere: 'https://ollama.com:443', apart: null })).toBe(false);
+		expect(apartWords(en, 'embeddings')).toContain('embedding model');
+		expect(apartWords(en, 'speech')).toContain('speech model');
+		expect(apartWords(fr, 'other')).toContain('selon le serveur');
 	});
 
 	it('reads a price typed, empty or not a number being none', () => {
@@ -290,7 +353,8 @@ describe('a server saved', () => {
 				context: 32768,
 				max_output: 8192,
 				input_per_mtok: 0.1,
-				output_per_mtok: null
+				output_per_mtok: null,
+				image_max_side: 1600
 			}
 		]);
 	});

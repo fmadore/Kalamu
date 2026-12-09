@@ -3901,6 +3901,15 @@ export const fr: Messages = {
 		imagesUnknown: 'le serveur ne dit pas s’il lit les images',
 		elsewhere: (host: string) =>
 			`S’exécute chez ${host}, pas sur ce serveur : il ne peut donc pas être ajouté.`,
+		parameters: (size: string) => `${size} paramètres`,
+		apartTitle: 'Non proposés pour le travail',
+		apartHint:
+			'Selon le serveur, ces modèles n’écrivent pas de réponse : ils ne peuvent ni lire une page ni remplir un formulaire.',
+		apart: {
+			embeddings: 'Un modèle de plongements : il change les textes en nombres pour la recherche.',
+			speech: 'Un modèle de parole : il écoute des enregistrements et n’écrit pas de réponse.',
+			other: 'Il n’écrit pas de réponse, selon le serveur.'
+		},
 		added: 'Ajouté',
 		more: 'Plus de choix',
 		context: 'Lit jusqu’à',
@@ -3908,6 +3917,11 @@ export const fr: Messages = {
 		tokens: 'jetons',
 		contextHint: 'En jetons, réponse comprise. Davantage prend plus de mémoire sur le serveur.',
 		maxOutputHint: 'En jetons.',
+		contextTrained: (tokens: string) => `Entraîné à lire jusqu’à ${tokens} jetons.`,
+		pictureSide: 'Plus grand côté d’une image',
+		pictureSideHint:
+			'En pixels, de 512 à 7 680. Une page est réduite à cette taille avant d’être envoyée : plus petite, elle prend moins de mémoire sur le serveur, mais une écriture fine peut se perdre.',
+		pictureSideOut: 'De 512 à 7 680 pixels.',
 		limitsNoAnswer: '« Réponse la plus longue » doit dépasser 0 jeton.',
 		limitsTooSmall:
 			'Ce modèle doit lire plus de jetons que sa réponse la plus longue : augmentez « Lit jusqu’à » ou réduisez « Réponse la plus longue ».',
@@ -4594,6 +4608,8 @@ export const fr: Messages = {
 			`Un prix de ${p.model} sur « ${p.server} » n’est pas un nombre égal ou supérieur à 0.`,
 		'server.trial_day': (p: Record<string, string>) =>
 			`Le jour où ${p.model} a été essayé sur « ${p.server} » est illisible. Essayez-le de nouveau.`,
+		'server.picture_side': (p: Record<string, string>) =>
+			`Le plus grand côté d’une image envoyée à ${p.model} sur « ${p.server} » doit être de ${p.least} à ${p.most} pixels.`,
 		'server.write': 'La liste de vos serveurs n’a pas pu être enregistrée.',
 		'server.key_elsewhere':
 			'La clé d’un serveur se règle avec le serveur, dans Paramètres › Autres serveurs.',

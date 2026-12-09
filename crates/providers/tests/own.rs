@@ -24,8 +24,8 @@ use kalamu_core::{
 };
 use kalamu_providers::client;
 use kalamu_providers::own::{
-    AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, ServerConfig, checked_address,
-    discover, host_of, on_this_computer, providers, try_model,
+    AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT,
+    checked_address, discover, host_of, on_this_computer, providers, try_model,
 };
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -156,14 +156,13 @@ fn streamed(name: &str) -> ResponseTemplate {
 // Ollama ------------------------------------------------------------------------------------
 
 #[tokio::test]
-async fn ollama_reads_a_page_asking_for_no_cut_and_no_thinking() {
+async fn ollama_reads_a_page_asking_for_no_cut() {
     let mock = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(body_partial_json(json!({
             "model": MODEL,
             "stream": true,
-            "think": false,
             "truncate": false,
             "shift": false,
             "options": { "num_ctx": 16384, "num_predict": 4096 },
@@ -189,6 +188,8 @@ async fn ollama_reads_a_page_asking_for_no_cut_and_no_thinking() {
     assert_eq!(body["messages"][1]["content"], "Transcribe this page.");
     assert_eq!(body["messages"][1]["images"][0], "iVBORyBmYWtl");
     assert!(body.get("format").is_none(), "no schema for a page");
+    // A model the catalogue says nothing of thinking for is sent no `think`.
+    assert!(body.get("think").is_none());
     // No key saved: no Authorization header.
     let received = mock.received_requests().await.unwrap_or_default();
     assert!(received[0].headers.get("authorization").is_none());
@@ -1164,14 +1165,25 @@ async fn ollama_is_found_with_what_each_model_can_do() {
     assert_eq!(found.dialect, Dialect::Ollama);
     assert_eq!(found.address, mock.uri());
     assert_eq!(found.version.as_deref(), Some("0.40.21"));
-    // embeddinggemma:latest writes no answer: not offered.
-    let [gemma, qwen, small, gemma4, llama, cloud] = found.models.as_slice() else {
+    // In the list's order; embeddinggemma:latest kept, for Settings to show apart.
+    let [gemma, qwen, embedding, small, gemma4, llama, cloud] = found.models.as_slice() else {
         panic!("{:?}", found.models);
     };
     assert_eq!(gemma.id, "gemma3:4b");
+    assert_eq!(gemma.completion, Some(true));
     assert_eq!(gemma.vision, Some(true));
     assert_eq!(gemma.audio, Some(false));
+    assert_eq!(gemma.thinking, Some(false));
+    assert_eq!(
+        gemma.think(),
+        None,
+        "a model without thinking is sent no think"
+    );
     assert_eq!(gemma.context, Some(131_072));
+    // Its parameters set no context: the server runs it with what it is asked.
+    assert_eq!(gemma.serving_context, None);
+    assert_eq!(gemma.parameter_size.as_deref(), Some("3.9B"));
+    assert_eq!(gemma.quantisation.as_deref(), Some("Q4_K_M"));
     assert_eq!(gemma.size_bytes, Some(3_350_272_403));
     assert!(
         gemma
@@ -1184,6 +1196,22 @@ async fn ollama_is_found_with_what_each_model_can_do() {
         (qwen.id.as_str(), qwen.vision, qwen.context),
         ("qwen3:4b", Some(false), Some(262_144))
     );
+    // It thinks, and its server lists `true` alone among what it takes: it cannot stop, and
+    // is sent no `think`, which it would ignore.
+    assert_eq!(qwen.thinking, Some(true));
+    assert_eq!(qwen.think_values, ["true"]);
+    assert_eq!(qwen.think(), None);
+    assert_eq!(
+        (
+            embedding.id.as_str(),
+            embedding.completion,
+            embedding.embedding
+        ),
+        ("embeddinggemma:latest", Some(false), Some(true))
+    );
+    assert_eq!(embedding.serving_context, Some(2_048));
+    assert_eq!(embedding.parameter_size.as_deref(), Some("307.58M"));
+    assert_eq!(embedding.quantisation.as_deref(), Some("BF16"));
     assert_eq!(
         (small.id.as_str(), small.vision, small.context),
         ("gemma3:270m", Some(false), Some(32_768))
@@ -1198,13 +1226,32 @@ async fn ollama_is_found_with_what_each_model_can_do() {
         ),
         ("gemma4:e2b", Some(true), Some(true), Some(131_072))
     );
+    // A model that thinks, whose details (and so what it takes) could not be read: told not to.
+    assert_eq!(gemma4.thinking, Some(true));
+    assert_eq!(gemma4.think(), Some(false));
+    assert_eq!(gemma4.quantisation.as_deref(), Some("Q4_K_M"));
     assert_eq!(llama.id, "llama3.2:3b");
     assert_eq!(cloud.elsewhere.as_deref(), Some("https://ollama.com:443"));
     assert_eq!(cloud.vision, None, "the server did not say");
+    assert_eq!(cloud.parameter_size.as_deref(), Some("116.8B"));
+    // Its details are never asked for: it cannot be ticked.
+    let asked: Vec<Value> = mock
+        .received_requests()
+        .await
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| r.url.path() == "/api/show")
+        .map(|r| r.body_json::<Value>().unwrap_or_default())
+        .collect();
+    assert!(
+        !asked.iter().any(|b| b["model"] == "gpt-oss:120b-cloud"),
+        "{asked:?}"
+    );
+    assert_eq!(asked.len(), 6, "one /api/show for each model on the server");
 }
 
 #[tokio::test]
-async fn an_embedding_model_is_left_out_on_what_its_details_say() {
+async fn an_embedding_model_is_known_on_what_its_details_say() {
     // The list without its capabilities: `/api/show` alone says what each model does.
     let mut tags = fixture("ollama_tags.json");
     for model in tags["models"].as_array_mut().into_iter().flatten() {
@@ -1216,19 +1263,25 @@ async fn an_embedding_model_is_left_out_on_what_its_details_say() {
     let found = discover(&client(), &mock.uri(), None)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
-    let ids: Vec<&str> = found.models.iter().map(|m| m.id.as_str()).collect();
+    let said: Vec<(&str, Option<bool>)> = found
+        .models
+        .iter()
+        .map(|m| (m.id.as_str(), m.completion))
+        .collect();
     // A model whose abilities are unknown is still offered, for its trial to decide.
     assert_eq!(
-        ids,
+        said,
         [
-            "gemma3:4b",
-            "qwen3:4b",
-            "gemma3:270m",
-            "gemma4:e2b",
-            "llama3.2:3b"
+            ("gemma3:4b", Some(true)),
+            ("qwen3:4b", Some(true)),
+            ("embeddinggemma:latest", Some(false)),
+            ("gemma3:270m", Some(true)),
+            ("gemma4:e2b", None),
+            ("llama3.2:3b", None)
         ]
     );
-    assert_eq!(found.models[3].vision, None);
+    assert_eq!(found.models[2].embedding, Some(true));
+    assert_eq!(found.models[4].vision, None);
 }
 
 #[tokio::test]
@@ -1396,21 +1449,15 @@ async fn trial_server(picture: &str, form: &str) -> MockServer {
     mock
 }
 
-fn trial_model() -> ModelConfig {
-    ModelConfig {
-        id: MODEL.into(),
-        context: 8_192,
-    }
-}
-
 #[tokio::test]
 async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     let mock = trial_server("4729\nKALAMU", r#"{"city":"Bamako","year":"1957"}"#).await;
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(true),
+        None,
         None,
     )
     .await;
@@ -1419,6 +1466,12 @@ async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     assert_eq!(result.note, None);
     let sent = bodies(&mock).await;
     assert_eq!(sent.len(), 3);
+    // Every request at the trial's context, whatever *Reads up to* will be.
+    assert!(
+        sent.iter()
+            .all(|b| b["options"]["num_ctx"] == json!(TRIAL_CONTEXT)),
+        "{sent:?}"
+    );
     // The bundled picture, as the server received it.
     let picture = sent
         .iter()
@@ -1433,8 +1486,9 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(false),
+        None,
         None,
     )
     .await;
@@ -1453,7 +1507,8 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
+        None,
         None,
         None,
     )
@@ -1475,14 +1530,16 @@ async fn a_model_that_does_not_answer_stops_the_trial_with_the_server_s_words() 
         .respond_with(ResponseTemplate::new(500).set_body_json(json!({
             "error": "model requires more system memory (12.4 GiB) than is available (7.1 GiB)"
         })))
-        .expect(1)
+        // The text question, then the picture, since the server said the model reads pictures.
+        .expect(2)
         .mount(&mock)
         .await;
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(true),
+        None,
         None,
     )
     .await;
@@ -1501,8 +1558,7 @@ fn a_discovery_and_a_trial_can_run_on_a_task_of_their_own() {
     fn sendable<T: Send>(_: &T) {}
     let client = client();
     let server = config("http://localhost:11434", Dialect::Ollama);
-    let model = trial_model();
     let key = no_key();
-    sendable(&try_model(&client, &server, &model, None, Some(&key)));
+    sendable(&try_model(&client, &server, MODEL, None, None, Some(&key)));
     sendable(&discover(&client, "http://localhost:11434", Some(&key)));
 }

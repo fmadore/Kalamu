@@ -2,7 +2,7 @@
 //! the providers replaced while a job runs, and the rules that offer a server's model only for
 //! what it did in its trial.
 
-use kalamu_catalog::{Catalog, Dialect, OwnModel, OwnServer, OwnServers};
+use kalamu_catalog::{Catalog, DEFAULT_IMAGE_SIDE, Dialect, OwnModel, OwnServer, OwnServers};
 use kalamu_core::{Reach, ServerRecord};
 use tokio::sync::{Notify, Semaphore};
 
@@ -113,6 +113,8 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         output_per_mtok: None,
         tried_at: None,
         digest: None,
+        think: None,
+        image_max_side: DEFAULT_IMAGE_SIDE,
     }
 }
 

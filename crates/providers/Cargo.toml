@@ -9,6 +9,8 @@ license.workspace = true
 [dependencies]
 async-trait.workspace = true
 base64.workspace = true
+# Ollama's models described a few at a time.
+futures.workspace = true
 reqwest.workspace = true
 kalamu-core.workspace = true
 serde.workspace = true

@@ -37,4 +37,16 @@ tried_at?: string,
  * The digest the server gave for the model at its trial (Ollama's), to tell a model
  * updated under the same name.
  */
-digest?: string, };
+digest?: string, 
+/**
+ * The `think` its requests carry, from what the server said at its trial: `false` for a
+ * model that thinks and takes `false`, none (written `null`) for one that does not think
+ * or cannot be told not to. An entry saved before the field reads as `false`, as it was
+ * sent.
+ */
+think: boolean | null, 
+/**
+ * *Largest side of a picture*, in pixels: a page is made smaller to fit before it is sent.
+ * An entry saved before the setting takes [`DEFAULT_IMAGE_SIDE`].
+ */
+image_max_side: number, };

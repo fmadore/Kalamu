@@ -7,7 +7,7 @@ use std::fmt;
 
 use kalamu_core::address::{AddressError, checked_address};
 
-use super::{MOST_AT_ONCE, OwnServers, is_own_id};
+use super::{IMAGE_SIDES, MOST_AT_ONCE, OwnServers, is_own_id};
 use crate::{Catalog, checks};
 
 /// One thing wrong in the list. `server` is how the server is named: its name, or its id when
@@ -60,6 +60,11 @@ pub enum ServerProblem {
         server: String,
         model: String,
     },
+    /// A largest side of a picture outside [`IMAGE_SIDES`].
+    PictureSide {
+        server: String,
+        model: String,
+    },
 }
 
 impl ServerProblem {
@@ -79,6 +84,7 @@ impl ServerProblem {
             Self::ContextTooSmall { .. } => "server.context_too_small",
             Self::Price { .. } => "server.price",
             Self::TrialDay { .. } => "server.trial_day",
+            Self::PictureSide { .. } => "server.picture_side",
         }
     }
 
@@ -104,6 +110,12 @@ impl ServerProblem {
             | Self::TrialDay { server, model } => {
                 vec![("server", server.clone()), ("model", model.clone())]
             }
+            Self::PictureSide { server, model } => vec![
+                ("server", server.clone()),
+                ("model", model.clone()),
+                ("least", IMAGE_SIDES.start().to_string()),
+                ("most", IMAGE_SIDES.end().to_string()),
+            ],
         }
     }
 }
@@ -152,6 +164,13 @@ impl fmt::Display for ServerProblem {
                 f,
                 "the server “{server}”, model “{model}”: the day of its trial is not YYYY-MM-DD"
             ),
+            Self::PictureSide { server, model } => write!(
+                f,
+                "the server “{server}”, model “{model}”: the largest side of a picture must be \
+                 from {} to {} pixels",
+                IMAGE_SIDES.start(),
+                IMAGE_SIDES.end()
+            ),
         }
     }
 }
@@ -171,7 +190,8 @@ impl OwnServers {
     /// unique and never a bundled provider's; names given and unique; addresses as
     /// `kalamu_core::address::checked_address` takes them; 1 to [`MOST_AT_ONCE`] requests at
     /// once; each server's models named once, with an answer shorter than what they read,
-    /// prices not negative, and a trial day written `YYYY-MM-DD`.
+    /// prices not negative, a trial day written `YYYY-MM-DD`, and a largest side of a picture
+    /// within [`IMAGE_SIDES`].
     pub fn problems(&self) -> Vec<ServerProblem> {
         let mut problems = Vec::new();
         let bundled: BTreeSet<String> = Catalog::read(crate::BUNDLED)
@@ -242,6 +262,10 @@ impl OwnServers {
                 {
                     let (server, model) = of();
                     problems.push(ServerProblem::TrialDay { server, model });
+                }
+                if !IMAGE_SIDES.contains(&model.image_max_side) {
+                    let (server, model) = of();
+                    problems.push(ServerProblem::PictureSide { server, model });
                 }
             }
         }

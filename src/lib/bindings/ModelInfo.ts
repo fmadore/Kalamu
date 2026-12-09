@@ -134,6 +134,19 @@ image_detail?: string,
  */
 image_page_tokens?: number, 
 /**
+ * The value of `think` sent with each request, written for a model of a server of the
+ * researcher's own from what its server said (`false` for a model that thinks and takes
+ * `false`); `None`, nothing sent. Read only by such a server's provider; older builds
+ * ignore the field.
+ */
+think?: boolean, 
+/**
+ * The longest side, in pixels, of a picture the model is sent: the engine makes a page
+ * smaller to fit before sending it. Written for a model of a server of the researcher's
+ * own; `None`, the picture as prepared. Older builds ignore the field.
+ */
+image_max_side?: number, 
+/**
  * Its name and description in other interface languages, by language (`fr`).
  */
 translations?: { [key in string]: Translation }, };

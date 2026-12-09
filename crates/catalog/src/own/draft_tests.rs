@@ -1,5 +1,5 @@
 use super::*;
-use crate::own::is_own_id;
+use crate::own::{DEFAULT_IMAGE_SIDE, is_own_id};
 use kalamu_core::address::AddressError;
 
 const DAY: &str = "2026-11-26";
@@ -9,6 +9,7 @@ fn trial(reads_pages: bool, fills_forms: bool) -> OwnTrial {
         reads_pages,
         fills_forms,
         digest: Some("sha256:abc".into()),
+        think: None,
         tried_at: DAY.into(),
     }
 }
@@ -20,6 +21,7 @@ fn model(id: &str) -> ModelDraft {
         max_output: 8_192,
         input_per_mtok: None,
         output_per_mtok: None,
+        image_max_side: None,
     }
 }
 
@@ -65,6 +67,8 @@ fn a_new_server_is_saved_under_a_new_id_each_model_doing_what_its_trial_showed()
     assert!(gemma.reads_pages && gemma.fills_forms);
     assert_eq!(gemma.tried_at.as_deref(), Some(DAY));
     assert_eq!(gemma.digest.as_deref(), Some("sha256:abc"));
+    // A draft that names no largest side of a picture takes the default.
+    assert_eq!(gemma.image_max_side, DEFAULT_IMAGE_SIDE);
     assert!(!server.models[1].reads_pages && server.models[1].fills_forms);
     assert!(list.problems().is_empty());
 }
@@ -255,6 +259,24 @@ fn a_draft_refused_leaves_the_list_as_it_was_and_says_why_with_its_values() {
         [("server", "Uni".to_string()), ("most", "8".to_string())]
     );
 
+    let huge = ModelDraft {
+        image_max_side: Some(9_000),
+        ..model("gemma3:12b")
+    };
+    let huge = list.apply(draft("Uni", "http://localhost:11434", vec![huge]), &trials);
+    let huge = huge.err().unwrap_or_else(|| panic!("saved"));
+    assert_eq!(huge.code(), "server.picture_side");
+    assert_eq!(
+        huge.params(),
+        [
+            ("server", "Uni".to_string()),
+            ("model", "gemma3:12b".to_string()),
+            ("least", "512".to_string()),
+            ("most", "7680".to_string())
+        ]
+    );
+    assert_eq!(list, before);
+
     let gone = ServerDraft {
         id: Some(ProviderId::new("own-ffffffff")),
         ..draft("Gone", "http://localhost:11434", vec![])
@@ -281,12 +303,18 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
         elsewhere: None,
         size_bytes: Some(8_000_000_000),
         digest: None,
+        think: None,
+        parameter_size: Some("12.2B".into()),
+        quantisation: Some("Q4_K_M".into()),
+        apart: None,
         context: 32_768,
         max_output: 8_192,
+        image_max_side: DEFAULT_IMAGE_SIDE,
         added: false,
     };
     let mut mac = server.clone();
     mac.models[0].context = 12_000;
+    mac.models[0].image_max_side = 1_600;
     let list = OwnServers {
         servers: vec![mac.clone()],
     };
@@ -304,8 +332,10 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
     ] {
         assert!(shown.models[0].added);
         assert_eq!(shown.models[0].context, 12_000);
+        assert_eq!(shown.models[0].image_max_side, 1_600);
         assert!(!shown.models[1].added);
         assert_eq!(shown.models[1].context, 32_768);
+        assert_eq!(shown.models[1].image_max_side, DEFAULT_IMAGE_SIDE);
     }
     // A new server at another address has nothing added.
     let elsewhere = FoundServer {
@@ -372,4 +402,74 @@ fn the_list_takes_exactly_the_addresses_kalamu_keeps() {
             assert!(with(&kept).problems().is_empty(), "{kept}");
         }
     }
+}
+
+#[test]
+fn a_model_keeps_the_think_its_trial_was_sent_and_its_entry_hands_it_on() {
+    let mut trials = Trials::default();
+    let thinks = OwnTrial {
+        think: Some(false),
+        ..trial(false, true)
+    };
+    trials.record("http://localhost:11434", "qwen3:8b", thinks);
+    trials.record("http://localhost:11434", "gemma3:12b", trial(true, true));
+    let mut list = OwnServers::default();
+    let saved = list
+        .apply(
+            draft(
+                "Mac",
+                "http://localhost:11434",
+                vec![model("qwen3:8b"), model("gemma3:12b")],
+            ),
+            &trials,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let [qwen, gemma] = saved.server.models.as_slice() else {
+        panic!("{:?}", saved.server.models);
+    };
+    assert_eq!((qwen.think, gemma.think), (Some(false), None));
+    let tuning = |m: &OwnModel| {
+        m.model_info(&saved.server.id)
+            .map(|info| info.tuning(kalamu_core::Task::Analysis, None).think)
+    };
+    assert_eq!(tuning(qwen), Some(Some(false)));
+    assert_eq!(tuning(gemma), Some(None));
+
+    // Written as `null` and read back as nothing sent, not as an entry saved before the field.
+    let json = list.to_json().unwrap_or_default();
+    assert!(json.contains("\"think\": null"), "{json}");
+    assert_eq!(OwnServers::from_json(&json).ok(), Some(list.clone()));
+
+    // Saved again without a new trial, at the same address: the stored trial's think stays.
+    let again = list
+        .apply(
+            ServerDraft {
+                id: Some(saved.server.id.clone()),
+                ..draft(
+                    "Mac",
+                    "http://localhost:11434",
+                    vec![model("qwen3:8b"), model("gemma3:12b")],
+                )
+            },
+            &Trials::default(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(again.server.models[0].think, Some(false));
+    assert_eq!(again.server.models[1].think, None);
+}
+
+#[test]
+fn a_model_that_writes_no_answer_is_shown_apart_with_what_it_is() {
+    assert_eq!(Apart::of(Some(true), None, None), None);
+    // The server does not say: its trial decides.
+    assert_eq!(Apart::of(None, Some(true), None), None);
+    assert_eq!(
+        Apart::of(Some(false), Some(true), None),
+        Some(Apart::Embeddings)
+    );
+    assert_eq!(
+        Apart::of(Some(false), None, Some(true)),
+        Some(Apart::Speech)
+    );
+    assert_eq!(Apart::of(Some(false), None, None), Some(Apart::Other));
 }

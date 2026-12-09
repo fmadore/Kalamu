@@ -1,7 +1,9 @@
 //! A model tried before it is offered, with three small requests through the same bodies and
 //! readings as real work: an answer at all; a picture bundled with Kalamu that holds a number,
 //! which the answer must contain; a form of two fields, which must come back filled. A model is
-//! then offered only for what it did.
+//! then offered only for what it did. A model its server says reads pictures is shown the
+//! picture even when it answered nothing to the text question (a model made for reading pages
+//! may answer nothing else), and is then offered for reading pages only.
 
 use kalamu_core::{
     AnalysisSchema, ApiKey, Field, FieldKind, LanguageChoice, PieceRef, PreparedInput,
@@ -10,7 +12,7 @@ use kalamu_core::{
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
-use super::{ModelConfig, OwnServer, ServerConfig};
+use super::{ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT};
 use crate::http::shortened;
 
 /// A small picture: "4729" in large black digits on white, and the word KALAMU.
@@ -43,32 +45,57 @@ pub struct TrialFailure {
     pub words: String,
 }
 
-/// Tries `model` on `server`. `vision` is what the server said of the model: where it says the
-/// model reads no pictures, the picture is not sent and the answer is no. Each request may take
+/// Tries `model` on `server`, every request with a context of [`TRIAL_CONTEXT`] whatever
+/// *Reads up to* will be. `vision` is what the server said of the model: where it says the
+/// model reads no pictures, the picture is not sent and the answer is no; where it says it
+/// does, a failed text question does not end the trial. `think` is sent with each request, as
+/// the model's requests will carry it ([`crate::own::FoundModel::think`]). Each request may take
 /// minutes, a model being loaded first; the caller shows progress.
 pub async fn try_model(
     client: &Client,
     server: &ServerConfig,
-    model: &ModelConfig,
+    model: &str,
     vision: Option<bool>,
+    think: Option<bool>,
     key: Option<&ApiKey>,
 ) -> TrialResult {
     let config = ServerConfig {
-        models: vec![model.clone()],
+        models: vec![ModelConfig {
+            id: model.to_string(),
+            context: TRIAL_CONTEXT,
+        }],
         at_once: 1,
         ..server.clone()
     };
     let trial = Trial {
         server: OwnServer::new(client.clone(), config),
-        model: &model.id,
+        model,
         key: key.cloned().unwrap_or_else(|| ApiKey::new("")),
+        think,
     };
     if let Err(e) = trial.answers().await {
+        let failure = TrialFailure {
+            code: e.code().to_string(),
+            words: shortened(&e.to_string()),
+        };
+        // A model that says it reads pictures may answer nothing but a picture: it is shown one,
+        // and offered for reading pages only if it reads it. The form, a text, is not tried.
+        if vision == Some(true)
+            && let Ok(out) = trial.reads_picture().await
+            && out.text.contains(NUMBER)
+        {
+            return TrialResult {
+                answers: Ok(()),
+                reads_pages: true,
+                fills_forms: false,
+                note: Some(format!(
+                    "It did not answer the text question ({}), but read the picture.",
+                    failure.words
+                )),
+            };
+        }
         return TrialResult {
-            answers: Err(TrialFailure {
-                code: e.code().to_string(),
-                words: shortened(&e.to_string()),
-            }),
+            answers: Err(failure),
             reads_pages: false,
             fills_forms: false,
             note: None,
@@ -129,6 +156,7 @@ struct Trial<'a> {
     server: OwnServer,
     model: &'a str,
     key: ApiKey,
+    think: Option<bool>,
 }
 
 impl Trial<'_> {
@@ -142,6 +170,7 @@ impl Trial<'_> {
     ) -> Result<ProcessOutput, ProviderError> {
         let tuning = Tuning {
             max_output_tokens: Some(ANSWER_TOKENS),
+            think: self.think,
             ..Tuning::default()
         };
         let request = ProcessRequest {

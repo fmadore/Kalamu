@@ -1,11 +1,13 @@
 //! A job on Ollama through the real provider, its answers streamed by a stand-in server on this
 //! computer: a page paused between two lines of its answer is done again on resume, nothing
 //! lost and nothing repeated; a page whose answer repeats itself is stopped, reported as failed
-//! with its reason, never kept, and read when its failed pages are retried.
+//! with its reason, never kept, and read when its failed pages are retried; every page's
+//! request reads in the model's one context, its picture no larger than the model's side.
 
 use std::sync::atomic::AtomicBool;
 
-use kalamu_catalog::Catalog;
+use base64::Engine as _;
+use kalamu_catalog::{Catalog, DEFAULT_IMAGE_SIDE};
 use kalamu_providers::own::{Dialect, ModelConfig, OwnServer, ServerConfig};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
@@ -27,6 +29,8 @@ enum Answer {
 struct StandIn {
     address: String,
     requests: Arc<AtomicUsize>,
+    /// The body of each request, in order.
+    bodies: Arc<Mutex<Vec<serde_json::Value>>>,
     /// The head of a half answer was sent.
     half_sent: Arc<Notify>,
     /// Kalamu closed the connection of a half answer.
@@ -76,15 +80,21 @@ async fn stand_in(answers: Vec<Answer>) -> StandIn {
     let s = StandIn {
         address,
         requests: Arc::new(AtomicUsize::new(0)),
+        bodies: Arc::new(Mutex::new(Vec::new())),
         half_sent: Arc::new(Notify::new()),
         closed: Arc::new(AtomicBool::new(false)),
     };
     let (requests, half_sent, closed) = (s.requests.clone(), s.half_sent.clone(), s.closed.clone());
+    let bodies = s.bodies.clone();
     tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
-            if !read_request(&mut socket).await {
+            let Some(body) = read_request(&mut socket).await else {
                 continue;
-            }
+            };
+            bodies
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .push(serde_json::from_slice(&body).unwrap_or_default());
             let n = requests.fetch_add(1, Ordering::SeqCst) + 1;
             let answer = answers
                 .get(n - 1)
@@ -119,13 +129,14 @@ async fn stand_in(answers: Vec<Answer>) -> StandIn {
     s
 }
 
-/// Reads a request whole, headers and body; `false` when the connection ended first.
-async fn read_request(socket: &mut TcpStream) -> bool {
+/// Reads a request whole, headers and body, and returns its body; none when the connection
+/// ended first.
+async fn read_request(socket: &mut TcpStream) -> Option<Vec<u8>> {
     let mut request = Vec::new();
     let mut buf = [0u8; 16 * 1024];
     loop {
         let n = match socket.read(&mut buf).await {
-            Ok(0) | Err(_) => return false,
+            Ok(0) | Err(_) => return None,
             Ok(n) => n,
         };
         request.extend_from_slice(&buf[..n]);
@@ -137,7 +148,7 @@ async fn read_request(socket: &mut TcpStream) -> bool {
                 .and_then(|v| v.trim().parse::<usize>().ok())
                 .unwrap_or(0);
             if request.len() >= end + 4 + length {
-                return true;
+                return Some(request.split_off(end + 4));
             }
         }
     }
@@ -341,4 +352,54 @@ async fn a_page_whose_answer_repeats_itself_fails_saying_so_and_is_read_on_retry
         text.contains(&letter(3)) && !text.contains("Not read"),
         "{text}"
     );
+}
+
+/// One context for a whole job, and pictures that fit: every page's request carries the
+/// model's *Reads up to* and a picture no larger than its largest side (a page drawn at
+/// 300 dpi is 2,480 by 3,508 pixels), and each result records both.
+#[tokio::test]
+async fn every_page_is_sent_in_the_model_s_context_and_no_larger_than_its_side() {
+    let server = stand_in(Vec::new()).await;
+    let b = bench(&server.address);
+    let job = b.job(3);
+    assert_eq!(b.run(job.id).await, JobStatus::Completed);
+    let bodies = server
+        .bodies
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .clone();
+    assert_eq!(bodies.len(), 3);
+    for body in &bodies {
+        assert_eq!(body["options"]["num_ctx"], serde_json::json!(16_384));
+        let picture = body["messages"][1]["images"][0]
+            .as_str()
+            .unwrap_or_default();
+        let bytes = base64::engine::general_purpose::STANDARD
+            .decode(picture)
+            .unwrap_or_else(|e| panic!("{e}"));
+        let page = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png)
+            .unwrap_or_else(|e| panic!("a PNG: {e}"));
+        assert_eq!(page.width().max(page.height()), DEFAULT_IMAGE_SIDE);
+    }
+    let pieces = b.engine.store.pieces(job.id).unwrap_or_default();
+    assert_eq!(pieces.len(), 3);
+    for piece in &pieces {
+        let key = CacheKey(piece.cache_key.clone().unwrap_or_default());
+        let result = b
+            .engine
+            .store
+            .cached_result(&key)
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| panic!("no result for piece {}", piece.index));
+        let setting = |name: &str| {
+            result
+                .request
+                .iter()
+                .find(|s| s.name == name)
+                .map(|s| s.value.clone())
+        };
+        assert_eq!(setting("options.num_ctx").as_deref(), Some("16384"));
+        assert_eq!(setting("image_max_side").as_deref(), Some("2048"));
+    }
 }

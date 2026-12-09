@@ -2,11 +2,15 @@
 //! only here can the context be set and a cut refused. Every request carries the model's
 //! context (`options.num_ctx`), the longest answer (`options.num_predict`), `truncate: false`
 //! and `shift: false`, so a text longer than the context is an error 400 rather than a reading
-//! in part, and `think: false`. A structured answer is asked for with `format`, the schema. The
+//! in part; and `think: false` only for a model whose server said it thinks and takes `false`
+//! (the catalogue's `think`, in [`Tuning`]): a model without thinking refuses `think: true`
+//! with an error 400 and needs nothing, and one that cannot stop ignores `false`, so neither is
+//! sent `think`. A structured answer is asked for with `format`, the schema. The
 //! answer is streamed (`stream: true`) and read line by line ([`super::stream`]).
 
 use kalamu_core::{
-    AnalysisSchema, CutReason, ProcessOutput, ProcessRequest, ProviderError, RequestSetting, Usage,
+    AnalysisSchema, CutReason, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
+    Tuning, Usage,
 };
 use serde_json::{Value, json};
 
@@ -16,15 +20,19 @@ use crate::analysis;
 use crate::http::base64;
 
 /// What every request carries beyond the prompt and the input, as provenance records it: the
-/// values [`body`] writes, from the same [`Limits`], each named by its path in the body.
-pub(super) fn settings(limits: &Limits) -> Vec<RequestSetting> {
-    vec![
+/// values [`body`] writes, from the same [`Limits`] and [`Tuning`], each named by its path in
+/// the body; `think` only where it is sent.
+pub(super) fn settings(limits: &Limits, tuning: &Tuning) -> Vec<RequestSetting> {
+    let mut settings = vec![
         RequestSetting::new("options.num_ctx", limits.context),
         RequestSetting::new("options.num_predict", limits.answer),
         RequestSetting::new("truncate", false),
         RequestSetting::new("shift", false),
-        RequestSetting::new("think", false),
-    ]
+    ];
+    if let Some(think) = tuning.think {
+        settings.push(RequestSetting::new("think", think));
+    }
+    settings
 }
 
 pub(super) fn body(
@@ -54,7 +62,6 @@ pub(super) fn body(
         "model": request.model,
         "messages": messages,
         "stream": true,
-        "think": false,
         "truncate": false,
         "shift": false,
         "options": {
@@ -62,6 +69,9 @@ pub(super) fn body(
             "num_predict": limits.answer,
         },
     });
+    if let Some(think) = request.tuning.think {
+        body["think"] = json!(think);
+    }
     if let Some(fields) = fields {
         body["format"] = analysis::schema(fields);
     }
@@ -69,7 +79,7 @@ pub(super) fn body(
 }
 
 /// The answer gathered from the lines' `message.content`, never `message.thinking` nor the
-/// reasoning a model writes into the content although `think: false` was sent
+/// reasoning a model writes into the content although `think: false` was sent, or none
 /// ([`without_thinking`]), nor a picture's marker echoed at its start or end
 /// ([`without_picture_markers`]); `last` is the last line, which says why the answer ended and
 /// what it counted.

@@ -8,7 +8,10 @@
 	// another model under its name (its digest changed), which is said and tried. A model's two
 	// limits are checked as they are typed, and Try and add with limits saving would refuse goes
 	// to the field instead of to the shell. Once saved, the form gives way to what was tried and
-	// how it went, the fields filled in gone, until Done (rc1's G8).
+	// how it went, the fields filled in gone, until Done (rc1's G8). Each model shows what the
+	// server gives about it (its size, parameters, quantisation, whether it reads images); a model
+	// the server says writes no answer (an embedding or speech model) is listed apart, with what it
+	// is, and never ticked.
 	import type { FoundServer } from '#lib/bindings/FoundServer.js';
 	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
@@ -18,19 +21,25 @@
 	import { osNames } from '#lib/platform.js';
 	import { tick } from 'svelte';
 	import {
+		aboutWords,
+		apartWords,
 		changedModel,
 		didSomething,
+		forWork,
 		foundWords,
+		sizeWords,
 		hostOf,
+		IMAGE_SIDES,
 		keptModel,
 		limitsProblem,
 		modelDraft,
 		MOST_AT_ONCE,
 		sameAddress,
 		serverDraft,
+		sideProblem,
+		trainedWords,
 		typedUnencrypted,
 		unencrypted,
-		visionWords,
 		type ModelChoices
 	} from '#lib/servers.js';
 	import { api } from '#lib/tauri.js';
@@ -78,7 +87,7 @@
 
 	/** The key typed, sent only while the server is said to ask for one. */
 	const typedKey = () => (asksKey && key.trim() ? key.trim() : null);
-	const chosen = $derived(found?.models.filter((x) => ticked[x.id] && !x.elsewhere) ?? []);
+	const chosen = $derived(found?.models.filter((x) => ticked[x.id] && forWork(x)) ?? []);
 	/** Models ticked that must be tried: those without a stored trial that still holds. */
 	const toTry = $derived(found ? chosen.filter((x) => !keptModel(start, found!, x.id)) : []);
 
@@ -91,7 +100,7 @@
 		try {
 			const answer = await api.findServer(address, typedKey(), start?.id ?? null, asksKey);
 			ticked = Object.fromEntries(
-				answer.models.filter((x) => x.added && !x.elsewhere).map((x) => [x.id, true])
+				answer.models.filter((x) => x.added && forWork(x)).map((x) => [x.id, true])
 			);
 			choices = Object.fromEntries(
 				answer.models.map((x) => {
@@ -102,7 +111,8 @@
 							context: x.context,
 							max_output: x.max_output,
 							input_price: own?.input_per_mtok ?? null,
-							output_price: own?.output_per_mtok ?? null
+							output_price: own?.output_per_mtok ?? null,
+							image_side: x.image_max_side
 						}
 					];
 				})
@@ -122,6 +132,13 @@
 		connectError = null;
 	}
 
+	/** Under *Reads up to*: what the model was trained to read, where the server says, and that
+	 *  more takes more memory. */
+	function contextHint(x: FoundServerModel): string {
+		const trained = trainedWords(m, x.trained_context);
+		return trained ? `${trained} ${s.contextHint}` : s.contextHint;
+	}
+
 	async function tryOne(server: TrialServer, x: FoundServerModel): Promise<void> {
 		const trial = crypto.randomUUID();
 		trials[x.id] = { stage: 'trying', trial };
@@ -129,7 +146,12 @@
 			const result = await api.tryServerModel(
 				trial,
 				server,
-				{ id: x.id, context: Number(choices[x.id].context), vision: x.vision, digest: x.digest },
+				{
+					id: x.id,
+					vision: x.vision,
+					digest: x.digest,
+					think: x.think
+				},
 				typedKey()
 			);
 			trials[x.id] = { stage: 'done', result };
@@ -145,11 +167,15 @@
 	 *  opened and the field at fault focused, its sentence already under the two fields. The shell
 	 *  checks again on saving. */
 	async function limitsRefused(): Promise<boolean> {
-		const faulty = chosen.find((x) => limitsProblem(choices[x.id]) !== null);
+		const faulty = chosen.find(
+			(x) => limitsProblem(choices[x.id]) !== null || sideProblem(choices[x.id])
+		);
 		if (!faulty) return false;
 		moreOpen[faulty.id] = true;
 		await tick();
-		const field = limitsProblem(choices[faulty.id]) === 'no_answer_room' ? 'max' : 'context';
+		const problem = limitsProblem(choices[faulty.id]);
+		const field =
+			problem === 'no_answer_room' ? 'max' : problem === 'context_too_small' ? 'context' : 'side';
 		document.getElementById(`${id}-${faulty.id}-${field}`)?.focus();
 		return true;
 	}
@@ -214,8 +240,9 @@
 		void api.cancelServerTrial(trial).catch(() => undefined);
 	}
 
-	const sizeOf = (x: FoundServerModel) =>
-		x.size_bytes !== null ? m.settings.size(x.size_bytes) : null;
+	/** The models that may be tried, and those the server says write no answer, shown apart. */
+	const offered = $derived(found?.models.filter((x) => x.apart === null) ?? []);
+	const apart = $derived(found?.models.filter((x) => x.apart !== null) ?? []);
 	const locked = $derived(running || saved !== null);
 </script>
 
@@ -302,13 +329,12 @@
 				<p class="notice" role="note">{asksKey ? s.unencryptedKey : s.unencrypted}</p>
 			{/if}
 			{#if !saved}<h4>{s.modelsTitle}</h4>{/if}
-			{#if at.models.length === 0}
+			{#if offered.length === 0}
 				<p class="muted small">{s.noModels}</p>
 			{:else}
 				{#if !saved}<p class="muted small">{s.modelsHint}</p>{/if}
 				<ul class="models">
-					{#each saved ? at.models.filter((x) => trials[x.id]) : at.models as x (x.id)}
-						{@const size = sizeOf(x)}
+					{#each saved ? offered.filter((x) => trials[x.id]) : offered as x (x.id)}
 						{@const changed = changedModel(start, at, x.id)}
 						<li class="model" class:off={x.elsewhere !== null}>
 							<label class="tick">
@@ -325,7 +351,7 @@
 								{#if x.elsewhere !== null}
 									{s.elsewhere(hostOf(x.elsewhere))}
 								{:else}
-									{size ? `${size} · ` : ''}{visionWords(m, x.vision)}
+									{aboutWords(m, x)}
 								{/if}
 							</p>
 							{#if changed && !saved && !trials[x.id]}
@@ -335,6 +361,7 @@
 							{/if}
 							{#if ticked[x.id] && x.elsewhere === null && !saved}
 								{@const problem = limitsProblem(choices[x.id])}
+								{@const sideOut = sideProblem(choices[x.id])}
 								{@const limitsId = `${id}-${x.id}-limits`}
 								<details class="more" bind:open={moreOpen[x.id]}>
 									<summary>{s.more}</summary>
@@ -351,7 +378,7 @@
 												aria-describedby={problem === 'context_too_small' ? limitsId : undefined}
 												disabled={locked}
 											/>
-											<small>{s.contextHint}</small>
+											<small>{contextHint(x)}</small>
 										</label>
 										<label class="field">
 											<span>{s.maxOutput}</span>
@@ -372,6 +399,22 @@
 												{problem === 'no_answer_room' ? s.limitsNoAnswer : s.limitsTooSmall}
 											</p>
 										{/if}
+										<label class="field">
+											<span>{s.pictureSide}</span>
+											<input
+												type="number"
+												min={IMAGE_SIDES.least}
+												max={IMAGE_SIDES.most}
+												step="1"
+												bind:value={choices[x.id].image_side}
+												id="{id}-{x.id}-side"
+												aria-invalid={sideOut}
+												disabled={locked}
+											/>
+											<small class:err={sideOut} aria-live="polite">
+												{sideOut ? s.pictureSideOut : s.pictureSideHint}
+											</small>
+										</label>
 										<label class="field">
 											<span>{s.priceIn}</span>
 											<input
@@ -419,6 +462,20 @@
 						</label>
 					</details>
 				{/if}
+			{/if}
+			{#if apart.length > 0 && !saved}
+				<h4>{s.apartTitle}</h4>
+				<p class="muted small">{s.apartHint}</p>
+				<ul class="models apart">
+					{#each apart as x (x.id)}
+						<li class="model off">
+							<span class="mono id">{x.id}</span>
+							<p class="muted small about">
+								{[x.apart ? apartWords(m, x.apart) : '', sizeWords(m, x)].filter(Boolean).join(' ')}
+							</p>
+						</li>
+					{/each}
+				</ul>
 			{/if}
 		</div>
 
@@ -537,6 +594,10 @@
 	.model > :global(details),
 	.model > :global(.trial) {
 		padding-left: calc(1rem + var(--space-2));
+	}
+	/* A model shown apart has no box to tick: what it is stands under its name. */
+	.apart .model > .about {
+		padding-left: 0;
 	}
 	.model > .changed {
 		margin-left: calc(1rem + var(--space-2));

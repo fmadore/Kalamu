@@ -132,11 +132,17 @@ choose. It says so in one line, such as *Ollama 0.40.18, on the network at 192.1
 network, it warns that your files travel unencrypted (see
 [What is sent, and where](#what-is-sent-and-where)).
 
-Under **Models on this server**, each model shows its size and what the server says of it
-(*reads images, the server says*, or *does not read images, the server says*). Tick the models
-to use. A model that *Runs at ollama.com, not on this server, so it cannot be added.* cannot be
-ticked: Ollama would pass your pages on to a company's servers, unseen behind an address on your
-own computer.
+Under **Models on this server**, each model shows what the server says of it: its size on disk,
+its size in parameters and how its weights are stored, as Ollama gives them (*3.4 GB · 3.9B
+parameters · Q4_K_M*), then *reads images, the server says*, or *does not read images, the
+server says*. Tick the models to use. A model that *Runs at ollama.com, not on this server, so
+it cannot be added.* cannot be ticked: Ollama would pass your pages on to a company's servers,
+unseen behind an address on your own computer.
+
+Models that the server says write no answer are listed apart, under **Not offered for work**,
+with what each is, such as *An embedding model: it turns texts into numbers for searching.* or
+*A speech model: it hears recordings and writes no answer.* They can neither read a page nor
+fill a form, so they have no box to tick and are never tried.
 
 ### 3. More choices, if you need them
 
@@ -144,15 +150,26 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
 **More choices**:
 
 - **Reads up to**: how many tokens (pieces of words) the model reads at once, its answer
-  included. Kalamu starts from what the model was trained for, up to 32,768. More lets it read
-  longer pages and texts, but takes more of the server's memory.
-- **Longest answer**: the most tokens it may write in one answer. It must be more than 0, and
+  included. Kalamu starts from what the server already runs the model with, where Ollama says;
+  otherwise from what the model was trained for, up to 16,384. Under the field, *Trained to read
+  up to* … *tokens.* says the most it was made for. More lets it read longer pages and texts,
+  but takes more of the server's memory: a page is about 1,500 tokens, so 4,096 is enough to
+  read pages one at a time, and long texts need more.
+- **Longest answer**: the most tokens it may write in one answer, 4,096 to start with (a
+  quarter of **Reads up to** if that is less). It must be more than 0, and
   **Reads up to** must be larger than it, since the answer is part of what the model reads.
   Kalamu checks as you type and says what is wrong right under the two fields: *This model must
   read more tokens than its longest answer: raise “Reads up to”, or lower “Longest answer”.* or
   *“Longest answer” must be more than 0 tokens.* Until it is put right, **Try and add** (or
   **Save**) saves nothing: it opens that model's **More choices** and puts you in the field to
   change.
+- **Largest side of a picture**: in pixels, from 512 to 7,680, 2,048 to start with. Each page
+  is made smaller to fit before it is sent, in its own format: a page drawn at 300 dpi is about
+  2,500 by 3,500 pixels, and a smaller picture takes less of the server's memory and time, but
+  very small writing may be lost; raise it for such pages. A value outside the bounds is said
+  under the field, *From 512 to 7,680 pixels.*, and nothing is saved until it is put right.
+  Each result's `provenance.json` records the side as `image_max_side`. A model added before
+  this setting takes 2,048.
 - **Price per million tokens read** and **Price per million tokens written**: in US dollars,
   if your institution charges. Left empty, a job's cost reads as *nothing to pay, on this
   computer* for a server on this computer, and as *not priced* for one on the network, which may
@@ -177,6 +194,21 @@ Each model then shows two lines, each **Yes** or **No**:
 | **Fills an analysis's form** | it filled the form correctly: offered for analyses, corrections and translations. |
 
 With both, it is offered for tables of contents too. A model that did neither is not added.
+
+Some models are made only to read pages, and answer nothing to an ordinary question. When the
+server says such a model reads images, Kalamu shows it the picture even though it said nothing
+to the question: if it reads the number, it is offered for text extraction only, and the form,
+being text, is not tried.
+
+The trial asks with a small context, 4,096 tokens, whatever **Reads up to** is, so that a
+model your machine can run is not refused for want of the memory a larger context takes.
+Your work then uses **Reads up to**: if the machine cannot hold that much, the first page says
+so, and a smaller **Reads up to** is the remedy.
+
+Some models think before they answer. Where Ollama says a model thinks and can be told not to,
+Kalamu tells it not to, which is faster; a model that cannot stop thinking is not asked, and
+takes longer over each page. A model that does not think is sent nothing about it. What was
+sent is in each result's `provenance.json`.
 
 You cannot overrule the trial, and that protects you: a model that cannot see a picture would
 otherwise answer every page of a forty-page scan with an invented or empty reading, and look
