@@ -1,0 +1,348 @@
+//! *Compare with another model*, from finished work (#361): the earlier set-ups come from the
+//! cache, a retired model's included, only the new one is paid, and the scores are measured
+//! at once against the earlier job's corrections, frozen when the comparison was made.
+
+use kalamu_core::{Correction, FrozenReference, PieceRef, SetupOptions, Timestamp};
+
+use super::rest::CALL;
+use super::*;
+use crate::compare::Tally;
+use crate::{CompareRequest, JobScores};
+
+/// A letter corrected in French on its first page, a register in Arabic on its first page.
+const LETTRE: &str = "Lettre de l'imam à Ségou, le 3 mai 1957";
+const REGISTRE: &str = "قال الإمام: السلام عليكم";
+
+/// A comparison of `earlier` with `model` of the fake provider, on `sources` (all by default).
+fn asked(earlier: &Job, model: &str, sources: Option<Vec<SourceId>>) -> CompareRequest {
+    CompareRequest {
+        job: earlier.id,
+        provider: ProviderId::new("fake"),
+        model: model.into(),
+        preset_id: None,
+        options: None,
+        sources,
+        name: "Deux modèles".into(),
+    }
+}
+
+impl Fixture {
+    fn mark(&self, job: &Job, setup: usize, source: SourceId, index: u32, text: Option<&str>) {
+        self.engine
+            .save_correction(Correction {
+                job_id: job.id,
+                setup_id: job.setups[setup].id,
+                source_id: source,
+                index,
+                text: text.map(Into::into),
+                fields: None,
+                reviewed: true,
+                updated_at: Timestamp::now(),
+            })
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    fn scores(&self, job: JobId) -> JobScores {
+        self.engine
+            .job_scores(job)
+            .unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    /// A finished job of two documents read by `model`, with a letter of three pages (its
+    /// first corrected in French, its second reviewed as it stands) and a register of two (its
+    /// first corrected in Arabic).
+    async fn corrected_job(&self, model: &str) -> (Job, SourceFile, SourceFile) {
+        let (letter, register) = (self.pdf("lettre.pdf", 3), self.pdf("registre.pdf", 2));
+        let job = self.new_job(vec![letter.clone(), register.clone()], &[model]);
+        assert_eq!(self.run(job.id).await, JobStatus::Completed);
+        self.mark(&job, 0, letter.id, 0, Some(LETTRE));
+        self.mark(&job, 0, letter.id, 1, None);
+        self.mark(&job, 0, register.id, 0, Some(REGISTRE));
+        (job, letter, register)
+    }
+}
+
+/// Edits and lengths as scoring counts them, over pairs of (hypothesis, reference).
+fn tally(pairs: &[(&str, &str)]) -> Tally {
+    let mut tally = Tally::default();
+    for (hypothesis, reference) in pairs {
+        tally.add(hypothesis, reference);
+    }
+    tally
+}
+
+#[tokio::test]
+async fn a_finished_job_compared_pays_only_the_new_model_and_is_scored_against_its_corrections() {
+    let f = fixture();
+    f.priced();
+    let (earlier, letter, register) = f.corrected_job("fake-model").await;
+    assert_eq!(f.fake.calls(), 5);
+
+    // The documents a comparison is scored on, offered first.
+    let offered = f
+        .engine
+        .reviewed_sources(earlier.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let counts: Vec<(SourceId, u32, u32, u32)> = offered
+        .iter()
+        .map(|s| (s.source_id, s.pages, s.corrected_pages, s.of_pages))
+        .collect();
+    assert_eq!(counts, [(letter.id, 2, 1, 3), (register.id, 1, 1, 2)]);
+
+    // The estimate prices the new model alone; the earlier pages come from the cache.
+    let estimate = f
+        .engine
+        .compare_estimate(&asked(&earlier, "priced-model", None))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(estimate.estimate.rows.len(), 1);
+    assert_eq!(estimate.estimate.rows[0].model, "priced-model");
+    assert_eq!(estimate.estimate.rows[0].pages, 5);
+    assert_eq!((estimate.cached_pieces, estimate.read_again_pieces), (5, 0));
+    assert!(estimate.retired.is_empty());
+
+    let compared = f
+        .engine
+        .compare_job(asked(&earlier, "priced-model", None))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(compared.settings, earlier.settings, "a job, not a sample");
+    assert_eq!(compared.setups.len(), 2);
+    assert_eq!(compared.setups[0].prompt, earlier.setups[0].prompt);
+    assert_ne!(compared.setups[0].id, earlier.setups[0].id);
+
+    // Measured against the earlier corrections as soon as it is made, nothing corrected again.
+    let expected_old = tally(&[
+        ("fake-model page 1", LETTRE),
+        ("fake-model page 2", "fake-model page 2"),
+        ("fake-model page 1", REGISTRE),
+    ]);
+    let before = f.scores(compared.id);
+    let against = before
+        .against
+        .clone()
+        .unwrap_or_else(|| panic!("measured against the earlier job"));
+    assert_eq!(against.job_id, earlier.id);
+    assert_eq!(against.job_name.as_deref(), Some("Test"));
+    assert_eq!(
+        (against.pages, against.corrected_pages, against.documents),
+        (3, 2, 2)
+    );
+
+    assert_eq!(f.run(compared.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls(), 10, "only the new model read the five pages");
+    let pieces = f.store.pieces(compared.id).unwrap_or_default();
+    let copied = compared.setups[0].id;
+    assert!(
+        pieces
+            .iter()
+            .filter(|p| p.setup_id == copied)
+            .all(|p| p.status == PieceStatus::Cached),
+        "the earlier set-up comes from the cache"
+    );
+    let spent = f.store.spent(compared.id).unwrap_or_default();
+    assert!((spent - 5.0 * CALL).abs() < 1e-9, "{spent}");
+
+    let scores = f.scores(compared.id);
+    let expected_new = tally(&[
+        ("priced-model page 1", LETTRE),
+        ("priced-model page 2", "fake-model page 2"),
+        ("priced-model page 1", REGISTRE),
+    ]);
+    for (score, expected) in scores.total.iter().zip([expected_old, expected_new]) {
+        assert_eq!(score.scored_pages, 3);
+        assert_eq!(score.unscored_pages, Some(0));
+        assert_eq!(score.whole_documents, Some(0));
+        assert!(
+            score
+                .cer
+                .is_some_and(|c| (c - expected.cer()).abs() < 1e-12),
+            "{score:?}"
+        );
+        assert!(
+            score
+                .wer
+                .is_some_and(|w| (w - expected.wer()).abs() < 1e-12)
+        );
+    }
+    // Before the run the reference is there, nothing of the comparison read against it yet.
+    assert!(before.total.iter().all(|s| s.cer.is_none()));
+    assert_eq!(before.total[0].unscored_pages, Some(3));
+    assert_eq!(scores.sources.len(), 2);
+
+    // A correction made in the earlier job afterwards changes nothing here.
+    f.mark(&earlier, 0, letter.id, 2, Some("Une autre page"));
+    f.mark(&earlier, 0, letter.id, 0, Some("Une autre lecture"));
+    assert_eq!(f.scores(compared.id), scores);
+
+    // A page marked reviewed in the comparison, where the copied set-up shows the model's own
+    // text, does not replace the page the researcher corrected earlier.
+    f.mark(&compared, 0, letter.id, 0, None);
+    assert_eq!(f.scores(compared.id), scores);
+    // The comparison's own review serves the pages the reference does not cover.
+    f.mark(&compared, 1, register.id, 1, None);
+    assert_eq!(f.scores(compared.id).total[1].scored_pages, 4);
+
+    // Provenance names the reference, its origin and fingerprint.
+    let provenance = f
+        .engine
+        .export_document(&compared, compared.setups[1].id, letter.id)
+        .unwrap_or_else(|e| panic!("{e}"))
+        .provenance;
+    let references = f.store.references(compared.id).unwrap_or_default();
+    let frozen: Vec<&FrozenReference> = references
+        .iter()
+        .filter(|r| r.source_id == letter.id)
+        .collect();
+    assert_eq!(frozen.len(), 1);
+    assert_eq!(provenance.reference.len(), 1);
+    let named = &provenance.reference[0];
+    assert_eq!(named.job_id, earlier.id);
+    assert_eq!(named.setup_id, earlier.setups[0].id);
+    assert_eq!((named.pieces, named.corrected), (2, 1));
+    assert_eq!(named.missing, [3]);
+    assert_eq!(
+        named.sha256,
+        kalamu_core::fingerprint::sha256_hex(frozen[0].text.as_bytes())
+    );
+    let json = serde_json::to_string(&provenance).unwrap_or_default();
+    assert!(json.contains("\"reference\""), "{json}");
+
+    // The earlier job deleted: the reference stays, and says it is gone.
+    let kept = f.scores(compared.id);
+    f.engine
+        .delete_job(earlier.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let after = f.scores(compared.id);
+    assert_eq!((&after.total, &after.sources), (&kept.total, &kept.sources));
+    let gone = after.against.unwrap_or_else(|| panic!("still measured"));
+    assert_eq!((gone.job_id, gone.job_name), (earlier.id, None));
+    // An ordinary job says nothing of a reference.
+    let plain = f.new_job(vec![f.pdf("autre.pdf", 1)], &["fake-model"]);
+    let plain_scores = f.scores(plain.id);
+    assert!(plain_scores.against.is_none());
+    assert!(plain_scores.total[0].unscored_pages.is_none());
+}
+
+#[tokio::test]
+async fn a_comparison_reads_the_documents_chosen_and_another_setting_of_the_same_model() {
+    let f = fixture();
+    let (earlier, letter, register) = f.corrected_job("fake-model").await;
+
+    // The same model asked the same thing would be compared with itself.
+    assert!(matches!(
+        f.engine.compare_job(asked(&earlier, "fake-model", None)),
+        Err(e @ EngineError::SameSetup(_)) if e.code() == "job.same_setup"
+    ));
+    // A document the earlier job did not read, and none at all, are refused.
+    assert!(matches!(
+        f.engine
+            .compare_job(asked(&earlier, "pro", Some(vec![SourceId::new()]))),
+        Err(EngineError::Store(StoreError::NotFound))
+    ));
+    assert!(matches!(
+        f.engine
+            .compare_job(asked(&earlier, "pro", Some(Vec::new()))),
+        Err(EngineError::EmptyJob)
+    ));
+
+    // The same model thinking more, on the letter alone.
+    let mut more = asked(&earlier, "fake-model", Some(vec![letter.id]));
+    more.options = Some(SetupOptions {
+        reasoning: Some("high".into()),
+        ..SetupOptions::default()
+    });
+    let compared = f.engine.compare_job(more).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(compared.sources.len(), 1);
+    assert_eq!(compared.sources[0].id, letter.id);
+    assert_eq!(compared.setups[1].model, "fake-model");
+    assert_eq!(
+        compared.setups[1].options.reasoning.as_deref(),
+        Some("high")
+    );
+    assert_ne!(compared.setups[0].label, compared.setups[1].label);
+    let references = f.store.references(compared.id).unwrap_or_default();
+    assert!(references.iter().all(|r| r.source_id == letter.id));
+    let before = f.fake.calls();
+    assert_eq!(f.run(compared.id).await, JobStatus::Completed);
+    assert_eq!(f.fake.calls() - before, 3, "the letter's three pages, once");
+    let against = f
+        .scores(compared.id)
+        .against
+        .unwrap_or_else(|| panic!("measured"));
+    assert_eq!((against.pages, against.documents), (2, 1));
+
+    // The same model with another prompt, on the register.
+    let other = f.engine.with_prompts(|p| {
+        p.list(Some(Task::TextExtraction))
+            .into_iter()
+            .map(|preset| preset.id)
+            .find(|id| Some(id) != earlier.setups[0].prompt.preset_id.as_ref())
+    });
+    let mut prompt = asked(&earlier, "fake-model", Some(vec![register.id]));
+    prompt.preset_id = other.clone();
+    let compared = f
+        .engine
+        .compare_job(prompt)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(compared.setups[1].prompt.preset_id, other);
+}
+
+#[tokio::test]
+async fn a_retired_model_is_copied_from_the_cache_and_never_asked_again() {
+    let f = fixture();
+    f.priced();
+    // Page 2 refused by the provider: its answer was never kept.
+    f.fake.fail(2, vec![ProviderError::blocked("refused")]);
+    let earlier = f.new_job(vec![f.pdf("lettre.pdf", 2)], &["priced-model"]);
+    f.run(earlier.id).await;
+    let calls = f.fake.calls();
+    // Since then, its provider stopped serving the model.
+    let mut catalog = f.engine.catalog();
+    for model in catalog.models.iter_mut().filter(|m| m.id == "priced-model") {
+        model.retired = true;
+    }
+    f.engine.set_catalog(catalog);
+    let name = f
+        .engine
+        .catalog()
+        .models
+        .iter()
+        .find(|m| m.id == "priced-model")
+        .map(|m| m.name.clone())
+        .unwrap_or_default();
+
+    // Not offered as the new model, as New job would refuse it.
+    assert!(matches!(
+        f.engine.compare_job(asked(&earlier, "priced-model", None)),
+        Err(EngineError::RetiredModel(_))
+    ));
+    let estimate = f
+        .engine
+        .compare_estimate(&asked(&earlier, "fake-model", None))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(estimate.retired, std::slice::from_ref(&name));
+    assert_eq!((estimate.cached_pieces, estimate.read_again_pieces), (1, 1));
+
+    // But copied: its first page from the cache, its second failed, saying why, never sent.
+    let compared = f
+        .engine
+        .compare_job(asked(&earlier, "fake-model", None))
+        .unwrap_or_else(|e| panic!("{e}"));
+    f.run(compared.id).await;
+    assert_eq!(f.fake.calls() - calls, 2, "only the new model was asked");
+    let copied: Vec<kalamu_core::PieceState> = f
+        .store
+        .pieces(compared.id)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| p.setup_id == compared.setups[0].id)
+        .collect();
+    let first = copied.iter().find(|p| p.piece == PieceRef::page(1));
+    let second = copied.iter().find(|p| p.piece == PieceRef::page(2));
+    assert_eq!(first.map(|p| p.status), Some(PieceStatus::Cached));
+    assert_eq!(second.map(|p| p.status), Some(PieceStatus::Failed));
+    let said = second.and_then(|p| p.error.clone()).unwrap_or_default();
+    assert!(
+        said.contains(&name) && said.contains("no longer served"),
+        "{said}"
+    );
+}

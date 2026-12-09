@@ -373,6 +373,7 @@ impl Engine {
             cost_usd: cost,
             refused: self.refused(job, setup_id, source_id)?,
             workflow: self.workflow_provenance(job.id)?,
+            reference: self.reference_provenance(job.id, source_id)?,
         };
         Ok(ExportDocument {
             task: job.task,

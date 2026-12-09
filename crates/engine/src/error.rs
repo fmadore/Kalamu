@@ -117,6 +117,13 @@ pub enum EngineError {
          Choose an engine on this computer, or lift the lock in the project"
     )]
     KeptHere { project: String, provider: String },
+    /// A comparison whose new set-up asks the same model the same thing as one it copies: it
+    /// would compare a model with itself. The new set-up's label.
+    #[error(
+        "{0} is already in the job with this prompt and these settings: choose another model, \
+         or change its prompt or settings"
+    )]
+    SameSetup(String),
     /// A file Kalamu writes that the disk had no room for: the folder it was written into.
     #[error("The disk is full: {0} could not be written. Free some space, then try again")]
     DiskFull(String),
@@ -195,6 +202,7 @@ impl EngineError {
             Self::TextTooLong { .. } => "job.text_too_long",
             Self::Cited(e) => e.code(),
             Self::KeptHere { .. } => "project.kept_here",
+            Self::SameSetup(_) => "job.same_setup",
         }
     }
 }

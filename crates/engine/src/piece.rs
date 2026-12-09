@@ -135,6 +135,15 @@ impl Engine {
             })
     }
 
+    /// The failure of a piece asked of a model the catalogue marks as no longer served by its
+    /// provider; `None` for any other model.
+    pub(crate) fn retired(&self, provider: &ProviderId, model: &str) -> Option<ProviderError> {
+        self.current_catalog()
+            .model(provider, model)
+            .filter(|m| m.retired)
+            .map(|m| ProviderError::Retired(m.name.clone()))
+    }
+
     /// What a set-up's model is sent: [`accepted_inputs`].
     pub(crate) fn accepted(
         &self,
@@ -368,6 +377,12 @@ impl Engine {
         stop: &StopSignal,
         check: Option<&dyn AnswerCheck>,
     ) -> Result<Called, EngineError> {
+        // A model its provider no longer serves is never sent anything: a comparison copies it
+        // for the answers the cache keeps, and a piece whose answer is no longer there fails,
+        // saying why, rather than ask a model that is gone.
+        if let Some(gone) = self.retired(step.provider, step.model) {
+            return Ok(Called::Failed(Some(gone)));
+        }
         // The check's fields, when it asks for its own, replace the set-up's.
         let check_schema = check.and_then(|c| c.schema());
         let analysis = check_schema.as_ref().or(step.prompt.schema.as_ref());

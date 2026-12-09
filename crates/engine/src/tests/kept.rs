@@ -481,6 +481,37 @@ async fn the_rest_of_a_sample_and_a_comparison_on_a_kept_project_are_refused() {
     ));
 }
 
+#[tokio::test]
+async fn a_finished_job_of_a_kept_project_is_compared_with_no_cloud_model() {
+    let k = kept();
+    let scan = k.f.pdf("lettre.pdf", 2);
+    let earlier =
+        k.f.engine
+            .create_job(cloud_job(Task::TextExtraction, vec![scan.clone()]))
+            .unwrap_or_else(|e| panic!("{e}"));
+    k.link(earlier.id);
+    assert_eq!(k.f.run(earlier.id).await, JobStatus::Completed);
+    let request = crate::CompareRequest {
+        job: earlier.id,
+        provider: ProviderId::new("fake"),
+        model: "pro".into(),
+        preset_id: None,
+        options: None,
+        sources: Some(vec![scan.id]),
+        name: "Comparaison".into(),
+    };
+    // Open, it may be compared.
+    assert!(k.f.engine.compare_estimate(&request).is_ok());
+    k.keep(true);
+    let said = refused(k.f.engine.compare_job(request));
+    assert!(said.contains("fake"), "{said}");
+    assert_eq!(
+        k.f.store.list_jobs().unwrap_or_default().len(),
+        1,
+        "nothing made"
+    );
+}
+
 /// An engine whose providers are the fake service and a server of the researcher's own at
 /// `address`, with its projects given, and one kept project holding a scan.
 struct Own2 {

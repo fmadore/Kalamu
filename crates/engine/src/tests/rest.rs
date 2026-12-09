@@ -5,11 +5,11 @@ use super::*;
 
 /// Each call of the priced model reads 1,000 tokens and writes 100, at Gemini 3.8 Flash's
 /// prices: $0.001125.
-const CALL: f64 = 0.001_125;
+pub(super) const CALL: f64 = 0.001_125;
 
 impl Fixture {
     /// The fake provider's priced model, as Gemini 3.8 Flash is priced.
-    fn priced(&self) {
+    pub(super) fn priced(&self) {
         let mut catalog = self.engine.catalog();
         let mut priced = catalog
             .models
@@ -54,7 +54,7 @@ impl Fixture {
     }
 
     /// The pages read for `job`, in order, and how many came from the cache.
-    fn pages_read(&self, job: JobId) -> (Vec<u32>, usize) {
+    pub(super) fn pages_read(&self, job: JobId) -> (Vec<u32>, usize) {
         let pieces = self.store.pieces(job).unwrap_or_default();
         let mut pages: Vec<u32> = pieces
             .iter()
