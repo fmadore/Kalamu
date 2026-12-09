@@ -32,6 +32,16 @@ impl Correction {
             c.setup_id == piece.setup_id && c.source_id == piece.source_id && c.index == piece.index
         })
     }
+
+    /// The text the correction puts in place of the model's: an analysis's corrected answers
+    /// set out again by its `schema`, else the corrected text; none for a piece only marked as
+    /// reviewed. What the exports and the job page's latest result read.
+    pub fn text_left(&self, schema: Option<&crate::AnalysisSchema>) -> Option<String> {
+        match (&self.fields, schema) {
+            (Some(answers), Some(schema)) => Some(schema.render(answers)),
+            _ => self.text.clone(),
+        }
+    }
 }
 
 /// A source's files under one set-up that are older than what is stored: a correction or

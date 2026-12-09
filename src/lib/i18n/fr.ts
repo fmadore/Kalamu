@@ -2529,6 +2529,7 @@ export const fr: Messages = {
 				? `${n} fichier en échec affiché sur ${total}`
 				: `${n} fichiers en échec affichés sur ${total}`,
 		livePreview: 'Dernier résultat',
+		livePreviewCorrected: 'Tel que corrigé dans la relecture',
 		outputs: 'Écrits',
 		created: 'Créé',
 		task: 'Tâche',

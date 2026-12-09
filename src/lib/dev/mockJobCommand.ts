@@ -322,6 +322,12 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 			return a.jobId === analysisJob.id ? analysisAgreement() : { fields: [] };
 		case 'diff_texts':
 			return wordDiff(String(a.left ?? ''), String(a.right ?? ''));
+		case 'piece_as_left': {
+			// The engine's reading, simplified: the correction kept, else the model's text.
+			const piece = keptPiece(String(a.setupId), String(a.sourceId), Number(a.index));
+			const text = piece?.corrected_text ?? piece?.ai_text;
+			return text ? { text: text.slice(0, 400), corrected: !!piece?.corrected_text } : null;
+		}
 		case 'save_correction':
 			keepCorrection(a.correction as Correction);
 			return null;

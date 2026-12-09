@@ -15,6 +15,7 @@
 	import type { JobScores } from '#lib/bindings/JobScores.js';
 	import type { JobAgreement as Agreement } from '#lib/bindings/JobAgreement.js';
 	import type { JobProgress } from '#lib/bindings/JobProgress.js';
+	import type { PieceAsLeft } from '#lib/bindings/PieceAsLeft.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { providerNameOf } from '#lib/catalogText.js';
 	import { mayResume } from '#lib/dialogs.js';
@@ -116,6 +117,36 @@
 		void live?.written.length;
 		void summary?.status;
 		void readAgreement();
+	});
+
+	/** The latest result as the researcher left it, read from the engine for the piece the
+	 * job last reported, and the piece it is of: a correction saved in the review shows here,
+	 * not the model's text the event carried (#386). */
+	let asLeft = $state<{ key: string; piece: PieceAsLeft | null } | null>(null);
+	const previewKey = $derived(
+		live?.previewOf
+			? `${live.previewOf.setupId}/${live.previewOf.sourceId}/${live.previewOf.index}`
+			: ''
+	);
+	/** What *Latest result* shows: the piece as left once read, the event's text until then. */
+	const latest = $derived(
+		asLeft?.key === previewKey && asLeft.piece
+			? asLeft.piece
+			: live?.preview
+				? { text: live.preview, corrected: false }
+				: null
+	);
+	$effect(() => {
+		const of = live?.previewOf;
+		const key = previewKey;
+		void live?.preview;
+		if (!of) return;
+		void api
+			.pieceAsLeft(jobId, of.setupId, of.sourceId, of.index)
+			.then((piece) => {
+				if (key === previewKey) asLeft = { key, piece };
+			})
+			.catch(() => undefined);
 	});
 
 	// The written files, read again whenever the job reports new ones.
@@ -408,10 +439,13 @@
 			<JobAgreement {agreement} setups={job.setups} />
 		{/if}
 
-		{#if live?.preview}
+		{#if latest}
 			<section aria-labelledby="preview-head" class="files">
 				<h2 id="preview-head">{m.jobs.livePreview}</h2>
-				<pre class="preview own-direction">{live.preview}</pre>
+				{#if latest.corrected}
+					<p class="muted said">{m.jobs.livePreviewCorrected}</p>
+				{/if}
+				<pre class="preview own-direction">{latest.text}</pre>
 			</section>
 		{/if}
 
@@ -458,6 +492,10 @@
 	.files {
 		display: grid;
 		gap: var(--space-3);
+	}
+	.said {
+		margin: 0;
+		font-size: var(--type-sm);
 	}
 	.preview {
 		margin: 0;

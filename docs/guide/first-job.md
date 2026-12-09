@@ -149,6 +149,10 @@ for no ceiling. Press **Start**.
 The job appears in the sidebar under *Running*, page by page. You can keep working, start
 another job, or close the app: what is done is saved, and the job resumes when you come back.
 
+While it runs, the job's page shows the start of the page read last under **Latest result**.
+Once you correct that page in the review, the job's page shows your correction instead of the
+model's text, headed *As corrected in the review*.
+
 ## 5. Check the text against the scan
 
 When the job ends it moves to *For you to check*. Open it: the scan is on the left, the text on

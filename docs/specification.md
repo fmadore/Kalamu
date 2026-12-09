@@ -931,7 +931,8 @@ results together.
 
 The user always sees what the app is doing, how far it is, and what it costs (the job's own
 calls over all its runs, not only the current one, answers billed but refused included): a list of jobs
-with their status, a bar per file and set-up, a live preview of the text as pieces arrive,
+with their status, a bar per file and set-up, a live preview of the text as pieces arrive
+(read as the researcher left it: once corrected in the review, it shows the correction),
 pause and cancel that keep everything finished, progress on the taskbar or Dock icon, and a
 notification when a job finishes or needs attention. A job waiting for a batch says how many
 pieces the provider holds and when they are due.

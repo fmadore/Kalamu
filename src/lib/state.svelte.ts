@@ -136,7 +136,10 @@ export interface LivePiece {
 export interface LiveJob {
 	pieces: Record<string, LivePiece>;
 	spent: number;
+	/** The start of the latest piece's text as the engine reported it: the model's. */
 	preview: string | null;
+	/** That piece, for the job page to read it again as the researcher left it (#386). */
+	previewOf: { setupId: string; sourceId: string; index: number } | null;
 	written: string[];
 	problems: string[];
 	/** Batches with the provider in economy mode, by set-up: size, answers so far, due time. */
@@ -481,6 +484,7 @@ export function liveJob(id: string): LiveJob {
 			pieces: {},
 			spent: 0,
 			preview: null,
+			previewOf: null,
 			written: [],
 			problems: [],
 			batches: {}
@@ -520,7 +524,14 @@ export function applyProgress(event: ProgressEvent): void {
 				status: event.status,
 				error: event.error
 			};
-			if (event.preview) live.preview = event.preview;
+			if (event.preview) {
+				live.preview = event.preview;
+				live.previewOf = {
+					setupId: event.setup_id,
+					sourceId: event.source_id,
+					index: event.index
+				};
+			}
 			if (event.status === 'failed' && event.error) live.problems.push(event.error);
 			scheduleRefresh();
 			break;

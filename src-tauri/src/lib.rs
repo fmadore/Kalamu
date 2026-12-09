@@ -245,6 +245,7 @@ pub fn run() {
             commands::jobs::open_original,
             commands::jobs::rename_job,
             commands::review::source_pieces,
+            commands::review::piece_as_left,
             commands::review::piece_preview,
             commands::review::page_regions,
             commands::review::drawn_regions,

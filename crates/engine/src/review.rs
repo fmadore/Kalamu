@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use kalamu_core::list_items::{add_items, holds_item, rename_item, split_items};
-use kalamu_core::speakers::{labels, rename_segments, rename_text};
+use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
 use kalamu_core::timed::timed_lines;
 use kalamu_core::{
     Correction, CutReason, FieldAnswer, FieldKind, JobId, PieceRef, PieceStatus, RowEdit, SetupId,
@@ -55,6 +55,17 @@ pub struct PieceView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub original_file: Option<String>,
+}
+
+/// The start of one piece's text as the researcher left it, for the job page's *Latest result*
+/// (#386): the correction over the model's text, speakers renamed, as the review and the
+/// exports read it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PieceAsLeft {
+    pub text: String,
+    /// The researcher corrected the piece: the text is theirs, not the model's.
+    pub corrected: bool,
 }
 
 /// What adding items to a list answer did: the set-ups' corrections as they stood, to put back
@@ -164,6 +175,53 @@ impl Engine {
         }
         out.sort_by_key(|p| (p.index, p.setup_id));
         Ok(out)
+    }
+
+    /// The start of one piece's text as the researcher left it ([`PieceAsLeft`]): what the job
+    /// page shows as its latest result, read again each time the page opens, so a correction
+    /// saved in the review shows there. None for a piece with neither an answer nor a
+    /// correction.
+    pub fn piece_as_left(
+        &self,
+        job_id: JobId,
+        setup_id: SetupId,
+        source_id: SourceId,
+        index: u32,
+    ) -> Result<Option<PieceAsLeft>, EngineError> {
+        let job = self.store.job(job_id)?;
+        let setup = job
+            .setups
+            .iter()
+            .find(|s| s.id == setup_id)
+            .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
+        let pieces = self.store.source_pieces(job_id, setup_id, source_id)?;
+        let Some(piece) = pieces.iter().find(|p| p.index == index) else {
+            return Ok(None);
+        };
+        let corrections = self.store.source_corrections(job_id, setup_id, source_id)?;
+        let corrected = Correction::of(&corrections, piece)
+            .and_then(|c| c.text_left(setup.prompt.schema.as_ref()));
+        // The model's answer is read only when no correction replaces it.
+        let model = match corrected {
+            Some(_) => None,
+            None => match self.store.finished_result(piece)? {
+                Some(result) => Some(result.output.text),
+                None => return Ok(None),
+            },
+        };
+        let speakers = kalamu_core::SpeakerIndex::new(
+            self.store
+                .source_speaker_names(job_id, setup_id, source_id)?,
+        );
+        let text = text_as_left(
+            corrected.as_deref(),
+            model.as_deref().unwrap_or_default(),
+            speakers.of(setup_id, source_id),
+        );
+        Ok(Some(PieceAsLeft {
+            text: crate::piece::preview(&text),
+            corrected: corrected.is_some(),
+        }))
     }
 
     /// Renames a name an analysis listed in field `key`, or takes it out when `to` is none or
