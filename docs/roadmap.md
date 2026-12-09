@@ -849,6 +849,20 @@ workflows) keeps its own order after them.
    screening; translations and workflow runs, and the benchmark exported. To design in a
    decision first, with an architecture checkpoint: it is the first time one job's researcher
    layer is read by another.
+   - **Compare with another model, from finished work** (the first increment,
+     [decision](decisions/2026-12-09-compare-from-finished-work.md)): written in the engine,
+     the store and the shell on 9 December. `Engine::compare_job` makes a comparison from any
+     job that read something, on all of its documents or some, with another model or the same
+     model asked otherwise, the earlier set-ups copied from the cache (a retired model's
+     included, never called again) and only the new one checked and priced
+     (`compare_estimate`); `compare_sample` is the same path. The earlier corrections and
+     reviewed pages are frozen as the reference (#47's snapshots, linked in a new
+     `frozen_references` table that travels in a project file and outlives the earlier job),
+     text tasks are scored against it at once, the scores say what they are measured against,
+     and `provenance.json` names it. Commands `compare_job`, `compare_estimate` and
+     `reviewed_sources`. Left: the interface, in the same pull request (a finished job's and a
+     project selection's button, the scope offered, the estimate, the scores' reference). The
+     schema changes: the next release adds its database to the fixtures.
 6. **Ollama, dependable and then a first-class way to work**, after benchmarking and
    before the directions below. The first increment of a server of the researcher's own
    ([#283](https://github.com/fmadore/Kalamu/issues/283), see *Done*) has never met a real
