@@ -2430,7 +2430,7 @@ export const fr: Messages = {
 		audioCutExample: 'Coupé aux pauses en segments de 20 min au plus',
 		audioRead: (model: string) => `${model} transcrit chaque segment`,
 		audioJoin: 'Réuni en une transcription horodatée',
-		audioJoinUntimed: 'Réuni en une transcription, sans horodatage',
+		audioJoinUntimed: 'Réuni en une transcription',
 		audioJoinSome: (names: string) => `Réuni en une transcription horodatée, sauf pour ${names}`,
 		audioSpeakers: 'L’identification des locuteurs peut varier d’un segment à l’autre',
 		youtubeSource: 'Un lien YouTube public',

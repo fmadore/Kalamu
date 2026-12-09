@@ -53,7 +53,7 @@ describe('New job’s diagram', () => {
 			stagesFor(diagram({ mode: 'audio_transcription', ...over }), en).at(-1)?.caption;
 		expect(audio({ models: ['Voxtral'] })).toBe('Joined into one transcript, with timestamps');
 		expect(audio({ models: ['GPT Transcribe'], untimed: ['GPT Transcribe'] })).toBe(
-			'Joined into one transcript, without timestamps'
+			'Joined into one transcript'
 		);
 		expect(audio({ models: ['Voxtral', 'GPT Transcribe'], untimed: ['GPT Transcribe'] })).toBe(
 			'Joined into one transcript, with timestamps except from GPT Transcribe'
