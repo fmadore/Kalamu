@@ -3523,6 +3523,8 @@ export const fr: Messages = {
 			`Aucune copie n’y a été mise : son disque doit garder 1 Go libre en plus de la copie (${needed}), et n’a que ${free} libres.`,
 		failed:
 			'Aucune copie n’a pu y être mise. Le journal de Kalamu en donne la raison ; il réessaiera à sa prochaine ouverture.',
+		earlierLeft:
+			'Une copie plus ancienne que Kalamu y avait mise n’a pas encore pu être supprimée (son service de synchronisation l’utilise peut-être encore). Kalamu réessaiera à sa prochaine ouverture.',
 		heldBack: (names: string, count: number) =>
 			count === 1
 				? `Aucune copie n’y est mise tant que le projet ${names} est gardé sur cet ordinateur. La copie déjà présente reste : supprimez-la vous-même si elle ne doit pas être gardée là.`

@@ -55,6 +55,8 @@ export function statusText(
 			return s.skipped(size(status.needed), size(status.free));
 		case 'failed':
 			return s.failed;
+		case 'earlier_left':
+			return s.earlierLeft;
 		case 'kept_here':
 			return s.heldBack(projects(status.projects, m), status.projects.length);
 		case 'sent':
@@ -65,8 +67,9 @@ export function statusText(
 }
 
 /** The toast once a folder is chosen, from what became of the copy sent to it at once: that a
- *  copy is kept there only when one is (#381); otherwise that the folder is kept, and why no copy
- *  is there yet, as an error when the researcher has something to do about it. */
+ *  copy is kept there only when one is (#381), with an earlier copy still to remove when there is
+ *  one; otherwise that the folder is kept, and why no copy is there yet, as an error when the
+ *  researcher has something to do about it. */
 export function chosenText(
 	status: SecondStatus | null,
 	size: (bytes: number) => string,
@@ -75,6 +78,7 @@ export function chosenText(
 	const s = m.secondPlace;
 	if (status?.kind === 'sent' || status?.kind === 'already_there')
 		return { text: s.done, error: false };
+	if (status?.kind === 'earlier_left') return { text: `${s.done} ${s.earlierLeft}`, error: false };
 	const why = statusText(status, size, m);
 	return { text: s.chosenNoCopy(why ?? s.noneYet), error: why !== null };
 }

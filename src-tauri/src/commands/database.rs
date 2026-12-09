@@ -88,6 +88,10 @@ pub enum SecondStatus {
     Failed {
         detail: String,
     },
+    /// The newest copy is there, but one put there earlier could not be removed yet.
+    EarlierLeft {
+        detail: String,
+    },
     /// Held back by these projects, kept on this computer.
     KeptHere {
         projects: Vec<String>,
@@ -112,6 +116,9 @@ impl From<&Second> for SecondStatus {
                     detail: detail.clone(),
                 },
                 Sending::Failed(detail) => Self::Failed {
+                    detail: detail.clone(),
+                },
+                Sending::EarlierLeft(detail) => Self::EarlierLeft {
                     detail: detail.clone(),
                 },
             },

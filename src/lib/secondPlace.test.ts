@@ -93,6 +93,11 @@ describe('the toast once a folder is chosen', () => {
 
 		expect(chosenText({ kind: 'unreachable', detail: 'gone' }, size).text).toContain(s.unreachable);
 		expect(chosenText({ kind: 'failed', detail: 'denied' }, size).error).toBe(true);
+		// The copy went there, an earlier one is still to remove: never said as no copy.
+		const left = chosenText({ kind: 'earlier_left', detail: 'held' }, size);
+		expect(left).toEqual({ text: `${s.done} ${s.earlierLeft}`, error: false });
+		expect(left.text).not.toContain(s.failed);
+		expect(statusText({ kind: 'earlier_left', detail: 'held' }, size)).toBe(s.earlierLeft);
 		const none = chosenText({ kind: 'no_copy' }, size);
 		expect(none).toEqual({ text: s.chosenNoCopy(s.noneYet), error: false });
 		expect(chosenText(null, size).text).not.toBe(s.done);

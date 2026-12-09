@@ -132,7 +132,7 @@ fn the_newest_daily_copy_goes_there_and_one_is_kept() -> Result<(), StoreError> 
 }
 
 /// The copy before cannot be removed (held by a sync client): the new one is there, the send
-/// says the old one is left, and every later send tries again until it is gone, so one copy is
+/// says the old one is left (not that the copy failed, #381), and every later send tries again until it is gone, so one copy is
 /// kept there rather than an older one forgotten beside it.
 #[test]
 fn a_copy_before_that_cannot_be_removed_is_tried_again() -> Result<(), StoreError> {
@@ -152,7 +152,7 @@ fn a_copy_before_that_cannot_be_removed_is_tried_again() -> Result<(), StoreErro
     place.copied("Maps", day(1))?;
     let sent = protection.send_at(day(1));
     assert!(
-        matches!(&sent, Some(Sending::Failed(why)) if why.contains(&first.name)),
+        matches!(&sent, Some(Sending::EarlierLeft(why)) if why.contains(&first.name)),
         "{sent:?}"
     );
     let second = protection
@@ -161,10 +161,11 @@ fn a_copy_before_that_cannot_be_removed_is_tried_again() -> Result<(), StoreErro
         .unwrap_or_else(|| panic!("the new copy is recorded"));
     assert_ne!(second.name, first.name);
     assert!(place.there().join(&second.name).is_file());
-    // Already there, yet the one before is still to remove: not done.
+    // Already there, yet the one before is still to remove: not done, and never said as a
+    // copy that did not go there (#381).
     assert!(matches!(
         protection.send_at(day(1)),
-        Some(Sending::Failed(_))
+        Some(Sending::EarlierLeft(_))
     ));
 
     // Let go of: the next send removes it.
