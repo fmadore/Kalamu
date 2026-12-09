@@ -155,17 +155,13 @@ impl Engine {
                 detected.insert(lang.clone());
             }
             let correction = kalamu_core::Correction::of(&corrections, state);
-            let corrected_text = correction.and_then(|c| c.text.clone());
             // An analysis's corrected answers replace the model's, and its text is set out from
             // them again.
+            let corrected_text = correction.and_then(|c| c.text_left(setup.prompt.schema.as_ref()));
             let corrected_fields = correction.and_then(|c| c.fields.clone());
             let fields = corrected_fields
                 .clone()
                 .unwrap_or_else(|| result.output.fields.clone());
-            let corrected_text = match (&corrected_fields, &setup.prompt.schema) {
-                (Some(answers), Some(schema)) => Some(schema.render(answers)),
-                _ => corrected_text,
-            };
             let is_reviewed = correction.is_some_and(|c| c.reviewed);
             // Records: which of the page's rows the researcher typed into or added.
             let rows_corrected = match (&corrected_fields, &setup.prompt.schema) {

@@ -91,7 +91,7 @@ pub use meaning::{
 };
 pub use prepared::{PageToPrepare, PreparedView};
 pub use rest::RestEstimate;
-pub use review::{ListedAdded, PieceView};
+pub use review::{ListedAdded, PieceAsLeft, PieceView};
 pub use rules::{ModelRef, PageReading, TaskRules, task_rules};
 pub use setup::{ImageDocument, NewJob};
 pub use snapshot::{DerivedState, Freshness};

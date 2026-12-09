@@ -2105,6 +2105,7 @@ export const en = {
 		failedListed: (n: number, total: number) =>
 			`${n === 1 ? '1 file' : `${n} files`} with failures listed, of ${total}`,
 		livePreview: 'Latest result',
+		livePreviewCorrected: 'As corrected in the review',
 		outputs: 'Written',
 		created: 'Created',
 		task: 'Task',

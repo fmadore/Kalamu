@@ -34,6 +34,7 @@ mod images;
 mod kept;
 mod large;
 mod later;
+mod latest;
 mod limit;
 mod missing_model;
 mod names;

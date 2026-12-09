@@ -83,4 +83,20 @@ describe('live progress', () => {
 		applyProgress({ type: 'job_finished', job_id: 'job', status: 'completed' });
 		await vi.waitFor(() => expect(app.offline).toEqual(released));
 	});
+
+	it('keeps which piece the latest result is, for the job page to read it as corrected', () => {
+		applyProgress({
+			type: 'piece_updated',
+			job_id: 'latest',
+			setup_id: 'setup',
+			source_id: 'source',
+			index: 4,
+			piece: { kind: 'page', number: 5 },
+			status: 'done',
+			error: null,
+			preview: 'tattitude'
+		});
+		expect(app.live.latest.preview).toBe('tattitude');
+		expect(app.live.latest.previewOf).toEqual({ setupId: 'setup', sourceId: 'source', index: 4 });
+	});
 });

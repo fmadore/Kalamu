@@ -167,6 +167,10 @@ Le traitement apparaît dans la barre latérale, sous *En cours*, et avance page
 pouvez continuer à travailler, lancer un autre traitement ou fermer l’application : ce qui est
 fait est enregistré, et le traitement reprend à votre retour.
 
+Pendant qu’il avance, sa page montre le début de la dernière page lue sous **Dernier résultat**.
+Une fois cette page corrigée dans la relecture, la page du traitement montre votre correction à
+la place du texte du modèle, avec la mention *Tel que corrigé dans la relecture*.
+
 ## 5. Vérifier le texte face au scan
 
 Une fois terminé, le traitement passe sous *À vérifier*. Ouvrez-le : le scan est à gauche, le

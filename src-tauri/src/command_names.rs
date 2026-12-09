@@ -125,6 +125,7 @@ pub const COMMANDS: &[&str] = &[
     "open_original",
     "rename_job",
     "source_pieces",
+    "piece_as_left",
     "piece_preview",
     "page_regions",
     "drawn_regions",

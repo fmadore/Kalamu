@@ -86,6 +86,7 @@ import type { PageHalf } from './bindings/PageHalf.js';
 import type { DrawnRegion } from './bindings/DrawnRegion.js';
 import type { RegionDraft } from './bindings/RegionDraft.js';
 import type { PieceAudio } from './bindings/PieceAudio.js';
+import type { PieceAsLeft } from './bindings/PieceAsLeft.js';
 import type { PieceView } from './bindings/PieceView.js';
 import type { Preset } from './bindings/Preset.js';
 import type { Project } from './bindings/Project.js';
@@ -375,6 +376,9 @@ export const api = {
 	openOriginal: (id: string, path: string) => invoke<void>('open_original', { id, path }),
 	sourcePieces: (jobId: string, sourceId: string) =>
 		invoke<PieceView[]>('source_pieces', { jobId, sourceId }),
+	/** The start of one piece's text as the researcher left it, for the job page's latest result. */
+	pieceAsLeft: (jobId: string, setupId: string, sourceId: string, index: number) =>
+		invoke<PieceAsLeft | null>('piece_as_left', { jobId, setupId, sourceId, index }),
 	piecePreview: (jobId: string, sourceId: string, index: number) =>
 		invoke<PagePreview>('piece_preview', { jobId, sourceId, index }),
 	/** Where the text of a piece sits on it, under one set-up, placed in the text shown. */

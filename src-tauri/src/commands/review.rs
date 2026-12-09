@@ -9,8 +9,8 @@ use kalamu_core::{
     SpeakerNames,
 };
 use kalamu_engine::{
-    CitedSource, ComparisonReport, DiffSpan, JobAgreement, JobScores, ListedAdded, PieceAudio,
-    PieceView,
+    CitedSource, ComparisonReport, DiffSpan, JobAgreement, JobScores, ListedAdded, PieceAsLeft,
+    PieceAudio, PieceView,
 };
 use kalamu_media::OpenSource;
 use tauri::{AppHandle, Manager, State};
@@ -26,6 +26,20 @@ pub async fn source_pieces(
 ) -> CmdResult<Vec<PieceView>> {
     let engine = state.engine.clone();
     off_thread(move || Ok(engine.source_pieces(job_id, source_id)?)).await
+}
+
+/// The start of one piece's text as the researcher left it, for the job page's latest result:
+/// read again when the page opens, so a correction saved in the review shows there (#386).
+#[tauri::command]
+pub async fn piece_as_left(
+    state: State<'_, AppState>,
+    job_id: JobId,
+    setup_id: SetupId,
+    source_id: SourceId,
+    index: u32,
+) -> CmdResult<Option<PieceAsLeft>> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.piece_as_left(job_id, setup_id, source_id, index)?)).await
 }
 
 /// Where to hear one piece of a recording in the review view. The file is served to the player

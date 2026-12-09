@@ -134,6 +134,7 @@
     "allow-open-original",
     "allow-rename-job",
     "allow-source-pieces",
+    "allow-piece-as-left",
     "allow-piece-preview",
     "allow-page-regions",
     "allow-piece-thumbnail",
