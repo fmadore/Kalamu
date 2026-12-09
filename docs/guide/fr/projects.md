@@ -59,6 +59,15 @@ ont été faites.
   fois le » suivie de la date.
 - Quand un document a été lu plusieurs fois, choisissez le résultat auquel vous vous fiez avec
   **Retenir**. La recherche, les exports et les analyses utilisent alors celui-là.
+- **Comparez une sélection avec un autre modèle** : cochez des documents et choisissez
+  **Comparer avec un autre modèle**. Cela fonctionne quand leur texte (le résultat retenu, ou le
+  seul) a été lu par un même traitement : la comparaison est faite à partir de ce traitement,
+  sur les documents cochés, comme depuis la page du traitement
+  ([Comparer un traitement terminé avec un autre modèle](review.md#comparer-un-traitement-termine)).
+  Seul le nouveau modèle reçoit les documents et est payé. Quand les documents ont été lus par
+  des traitements différents, lus plusieurs fois sans résultat retenu, ou pas encore lus en
+  texte, le bouton reste dans la barre, estompé, et dit pourquoi quand vous le pointez ou
+  l’activez.
 
 ![La question de recherche posée à dix documents, avec le modèle et le coût estimé](../images/fr/screening-dialog.png)
 *Lesquels parlent de ma question ? La question, le nombre de documents à lire, et ce que cela devrait coûter.*
@@ -82,8 +91,9 @@ université, sont refusés.
 - Nouveau traitement ouvert depuis le projet, **Lesquels parlent de ma question ?**, les
   propositions du dictionnaire et la recherche par le sens ne proposent que des moteurs sur cet
   ordinateur. La relecture aussi, quand vous demandez à un modèle de corriger un passage ou de
-  relire une zone, et la page d’un échantillon, pour la suite de l’échantillon et **Comparer avec
-  un autre modèle** : elles indiquent *Le projet « … » est gardé sur cet ordinateur : seuls
+  relire une zone, la page d’un échantillon, pour la suite de l’échantillon, et **Comparer avec
+  un autre modèle**, depuis la page d’un traitement ou une sélection : elles indiquent
+  *Le projet « … » est gardé sur cet ordinateur : seuls
   les moteurs sur cet ordinateur sont proposés.*, et, quand aucun ne peut le faire, elles le
   disent au lieu de proposer un modèle. Une chaîne de traitement lancée depuis le projet dont une
   étape envoie ailleurs ne peut pas y être lancée : modifiez ses étapes pour des moteurs sur cet

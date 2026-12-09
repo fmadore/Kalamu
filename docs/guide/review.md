@@ -80,6 +80,40 @@ measured on your documents, not on someone else's benchmark.
 > **A caution.** Two models can share a mistake, especially on a faded word or an unusual
 > name. Agreement lowers the risk; it does not replace reading a sample yourself.
 
+### Compare a finished job with another model
+
+Months later, a newer model, or the same model with more thinking, may read your documents
+better. You can find out on the pages you already corrected, without correcting them again.
+
+1. On a finished job's page, choose **Compare with another model** at the top. A sample's page
+   offers the same in its banner, and a project offers it for a selection of documents (see
+   [Projects](projects.md#documents-and-collections)).
+2. Choose the model. To compare a model with itself asked otherwise, choose the same model,
+   then open **Other settings** and change its **Prompt** or its **Thinking**. The same model
+   with the same prompt and settings is refused, since it would be compared with itself.
+3. When the job has several documents, choose **Only the documents you corrected or reviewed**
+   (the default when there are any) or **Every document**. The number of each is in brackets.
+4. Before **Start**, the dialog says what the comparison is scored against, what the new model
+   costs, and that the earlier model's results cost nothing. **Start** makes the comparison,
+   starts it and opens its page.
+
+What it sends and costs: only the new model is sent the documents chosen, and only it is paid
+for. The earlier model's pages come from what Kalamu kept, at no cost, even when that model is
+no longer served by its provider; the dialog then says so. If Kalamu no longer keeps some of
+the earlier pages (the cache was cleared), the dialog says how many: they are read again with
+the earlier model and paid for on top of the price shown, and a model no longer served leaves
+them unread.
+
+The comparison is scored against the pages you had corrected or marked as reviewed in the
+earlier job, as they stood when you started it. Its page says so: *Measured against the text
+you corrected or marked as reviewed in “…”, as it stood on …*, with how many pages and
+documents, the earlier job's name a link to its page. A correction you make later, in either
+job, does not change that reference; deleting the earlier job does not remove it (the line then
+says *in a job since deleted*). A model that cut a document into pages otherwise (a recording
+split at other times, say) is scored over the whole document, and pages that could not be scored
+are counted under its score. When nothing was corrected or marked as reviewed, the dialog says
+there will be differences but no error rates.
+
 ## Check an analysis
 
 An analysis is reviewed field by field beside its document. Correct an answer, and for a list

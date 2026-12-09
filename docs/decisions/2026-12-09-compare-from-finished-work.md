@@ -135,6 +135,15 @@ comparison for that would defeat its purpose, since that set-up's pages are in t
 
 ## Proved by
 
+- `crates/projects/src/tests/screened.rs`: a selection compared from the one job that read it,
+  in the job's order; refused with its reason when read by several jobs, read twice with none
+  preferred, or not read; a document of another project refused.
+- `src/lib/compareWith.test.ts` and `src/lib/scores.test.ts`: the request, the documents, what
+  the dialog says, and the scores' reference in words. `e2e/compare-finished.spec.ts` drives the
+  dialog from a finished job and a project's selection, the same set-up refused and asked
+  otherwise, and the reference on the comparison's page; `e2e/kept-choices.spec.ts` a kept
+  project's job and selection.
+
 - `crates/engine/src/tests/compare_with.rs`: from a finished job (not a sample) with
   corrections in French and Arabic, the comparison calls only the new model, the earlier
   set-up's pieces are all `Cached`, and the scores equal the error rates computed by hand at
@@ -153,10 +162,36 @@ comparison for that would defeat its purpose, since that set-up's pages are in t
   carries the reference (French and Arabic), identifiers remapped; deleting the earlier job
   keeps it, deleting the comparison removes it.
 
+## The interface
+
+- **One dialog** (`CompareDialog.svelte`, generalised from the sample's) opens from a sample's
+  banner, a finished job's page (any job with a finished piece but a sample, whose banner keeps
+  its entry) and a project's selection. The sample's comparison now goes through
+  `compare_job` too; the `compare_sample` command stays for now, unused by the interface.
+- **The model first**, as New job picks a second one; the prompt (New job's `PromptChoice`) and
+  the thinking level (`ThinkingField`, taken out of New job's set-up card) behind *Other
+  settings*. The request names a prompt only when another was chosen, and options only when a
+  thinking level was, so the engine's defaults hold otherwise. The same model asked the same is
+  said before *Start* and refused by the engine with `job.same_setup`.
+- **The documents.** With several, *Only the documents you corrected or reviewed (N)* first when
+  N > 0, from `reviewed_sources`, or *Every document (M)*; from a selection, the documents
+  selected. What is scored against, or that nothing was corrected and there will be no error
+  rates, is said for tasks that are scored.
+- **Before Start**: the new model's price (at the job's pace), that the earlier models' results
+  cost nothing, a model no longer served, and the earlier pages the cache no longer holds,
+  which `compare_estimate` counts but does not price: they are said to be paid on top of the
+  price shown. Consent and a kept project are asked as a sample's comparison asks them.
+- **A selection** is compared when `selection_comparison` (in `kalamu-projects`, beside
+  `document_texts`, which it reads) finds one job behind every document's text; otherwise the
+  button stays, `aria-disabled`, its reason in its title, read to screen readers and shown in a
+  toast when pressed.
+- **The scores' reference** (`MeasuredAgainst`) is said under the job's error rates, the earlier
+  job's name a link while it is listed; what could not be scored and the documents scored whole
+  under each set-up's sentence and each document's; in the review's foot, a short *against your
+  earlier corrections* with the whole sentence as its tooltip and for screen readers.
+
 ## Left for later
 
-- The interface: the button on a finished job and a project's selection, the scope offered,
-  the estimate, the scores' *measured against*. In the same pull request.
 - The reference shown in the review as a read-only witness; the benchmark kept with the
   project, reopened and extended (the next increments of #361).
 - Speaker labels: a transcript is scored on its text, as before.

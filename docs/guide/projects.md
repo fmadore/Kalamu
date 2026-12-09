@@ -51,6 +51,14 @@ recording) with every transcription, extraction and analysis made of it.
   runs in the filter with their "first asked" date.
 - When a document has been read several times, **mark the result you rely on** as preferred.
   Search, exports and analyses then use that one.
+- **Compare a selection with another model**: tick documents and choose **Compare with another
+  model**. It works when their text (the result you marked as preferred, or the only one) was
+  read by one job: the comparison is made from that job, on the documents you ticked, as from
+  the job's page
+  ([Compare a finished job with another model](review.md#compare-a-finished-job-with-another-model)).
+  Only the new model is sent the documents and paid for. When the documents were read by
+  different jobs, read more than once with none preferred, or not read into text yet, the
+  button stays in the bar, dimmed, and says why when you point at it or press it.
 
 ![The research question asked of ten documents, with the model and the estimated cost](images/en/screening-dialog.png)
 *Which of these speak of my question? The question, how many documents will be read, and what it should cost.*
@@ -72,8 +80,8 @@ network, a university's included, are refused.
   projects reads **On this computer only**.
 - New job opened from the project, **Which of these speak of my question?**, the dictionary's
   proposals and the search by meaning offer only engines on this computer. So do the review, when
-  you ask a model to correct a passage or read a region again, and a sample's page, for the rest
-  of the sample and **Compare with another model**: they say *The project “…” is kept on this
+  you ask a model to correct a passage or read a region again, a sample's page, for the rest
+  of the sample, and **Compare with another model**, from a job's page or a selection: they say *The project “…” is kept on this
   computer: only engines on this computer are offered.*, and when none of them can do it, they say
   so instead of offering a model. A workflow started from the project whose steps send elsewhere
   cannot be started there: change its steps to engines on this computer.

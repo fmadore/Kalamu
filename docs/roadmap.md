@@ -860,9 +860,17 @@ workflows) keeps its own order after them.
      `frozen_references` table that travels in a project file and outlives the earlier job),
      text tasks are scored against it at once, the scores say what they are measured against,
      and `provenance.json` names it. Commands `compare_job`, `compare_estimate` and
-     `reviewed_sources`. Left: the interface, in the same pull request (a finished job's and a
-     project selection's button, the scope offered, the estimate, the scores' reference). The
-     schema changes: the next release adds its database to the fixtures.
+     `reviewed_sources`. The interface in the same pull request: *Compare with another model*
+     on a finished job's page and a project's selection (offered when one job read the
+     documents' texts, otherwise dimmed and saying why, `selection_comparison`), one dialog with
+     a sample's page; the model, then the prompt and thinking under *Other settings*; the
+     documents corrected or reviewed by default, or every one; the new model's price, the
+     earlier results at no cost, a retired model and pages to read again said before *Start*;
+     the scores' reference said on the job's page, each document's scores and the review's foot.
+     The schema changes: the next release adds its database to the fixtures. Left of #361:
+     the benchmark kept with the project, the reference as a witness in the review (2);
+     analyses scored (3); tables of contents, records and screening (4); translations,
+     workflow runs and the benchmark exported (5).
 6. **Ollama, dependable and then a first-class way to work**, after benchmarking and
    before the directions below. The first increment of a server of the researcher's own
    ([#283](https://github.com/fmadore/Kalamu/issues/283), see *Done*) has never met a real
