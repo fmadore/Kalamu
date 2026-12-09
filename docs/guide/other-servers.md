@@ -146,7 +146,13 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
 - **Reads up to**: how many tokens (pieces of words) the model reads at once, its answer
   included. Kalamu starts from what the model was trained for, up to 32,768. More lets it read
   longer pages and texts, but takes more of the server's memory.
-- **Longest answer**: the most tokens it may write in one answer.
+- **Longest answer**: the most tokens it may write in one answer. It must be more than 0, and
+  **Reads up to** must be larger than it, since the answer is part of what the model reads.
+  Kalamu checks as you type and says what is wrong right under the two fields: *This model must
+  read more tokens than its longest answer: raise “Reads up to”, or lower “Longest answer”.* or
+  *“Longest answer” must be more than 0 tokens.* Until it is put right, **Try and add** (or
+  **Save**) saves nothing: it opens that model's **More choices** and puts you in the field to
+  change.
 - **Price per million tokens read** and **Price per million tokens written**: in US dollars,
   if your institution charges. Left empty, a job's cost reads as *not priced*.
 
@@ -177,6 +183,15 @@ just as confident doing it.
 - The first trial can take **a few minutes** while the server loads the model; **Stop** ends it,
   and the model is not added.
 - Updated a model on the server? **Try again**, beside it in **Your servers**, repeats its trial.
+  Kalamu also notices by itself when the model under a name is no longer the one it tried
+  (after `ollama pull` brought a newer version, or another model was copied under that name):
+  each time **Your servers** opens, it asks each server what it holds, and says under such a
+  model *Changed on the server since it was tried on* (the day)*: the model under this name is
+  not the one tried. Choose “Try again” before using it.* Its result then begins *The model
+  under this name had changed on the server since its last trial: this trial is of the model
+  there now.* A server that does not answer at that moment shows nothing new. With Ollama this
+  works for every model; a server that does not say which version of a model it holds is never
+  said to have changed.
 - **"No" for Reads pages** usually means a model that reads only text; choose one that reads
   images. **"No" for the form** usually means a model too small to keep to a form; choose a
   larger one.
@@ -222,6 +237,13 @@ silence. The page fails with a message that begins *The page or text is longer t
 *reads on* the server. Two remedies: raise **Reads up to** for that model, if the machine has
 the memory; or choose a model that reads more.
 
+New job usually says so before you start. A text too long for the model chosen turns
+**Start** off, with a sentence such as *daily-nebraskan-1911.txt is too long for gemma3:270m:
+about 2,000 words, where it reads about 130 at once.* For a model of your own server it goes
+on: *To let gemma3:270m read more, raise its “Reads up to” in Settings › Other servers: Edit
+“Ollama on this PC”, Connect, then More choices.* The analysis of an interview and *Which of
+these speak of my question?* say the same of a model of your server.
+
 With Ollama, Kalamu tells the server to refuse rather than cut. An OpenAI-style server cannot
 be told so: Kalamu compares the number of tokens the server says it read with the text sent,
 and refuses an answer that read only part of it. A server that does not say how much it read
@@ -230,7 +252,8 @@ is trusted on its word.
 ## Change or remove a server
 
 In **Your servers**, **Edit** opens the same three steps; a model already tried at the same
-address keeps its trial. **Remove** asks first, and says what goes with it: its jobs and
+address keeps its trial, unless the server now holds another model under its name: that one
+says *Changed on the server since its trial on* (the day)*, so “Try and add” tries it again.* **Remove** asks first, and says what goes with it: its jobs and
 results stay, but a job paused or interrupted on it cannot be finished, and saved pipelines and
 workflows that use it will fail. A server added again is a new server, whose models are chosen
 again. A server's address cannot be changed, nor the server removed, while a job is running on

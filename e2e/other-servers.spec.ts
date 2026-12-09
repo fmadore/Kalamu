@@ -273,3 +273,91 @@ test('a server a running job uses cannot be moved or removed until the job is pa
 	await move(main, 'Lab Ollama', 'http://10.0.0.5:11434');
 	await expect(main.getByRole('alert')).toHaveText(busy);
 });
+
+test('limits a save would refuse are said under the two fields, and Save goes to them', async ({
+	page
+}) => {
+	const main = await open(page);
+	await connect(main, 'Lab', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	const gemma = main.getByRole('listitem').filter({ hasText: 'gemma3:12b' });
+	const more = gemma.getByText('More choices');
+	await more.click();
+	const context = gemma.getByRole('spinbutton', { name: /^Reads up to/ });
+	const longest = gemma.getByRole('spinbutton', { name: /^Longest answer/ });
+	await context.fill('400');
+	const tooSmall =
+		'This model must read more tokens than its longest answer: raise “Reads up to”, or lower “Longest answer”.';
+	await expect(gemma.getByText(tooSmall)).toBeVisible();
+	await expect(context).toHaveAttribute('aria-invalid', 'true');
+	await expect(context).toHaveAccessibleDescription(tooSmall);
+	// Closed again, then Try and add: nothing is tried, and the field at fault is shown.
+	await more.click();
+	await expect(context).toBeHidden();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(context).toBeFocused();
+	await expect(gemma.getByText(/^Trying…/)).toHaveCount(0);
+	await expect(main.getByText(/is saved/)).toHaveCount(0);
+
+	// No room for an answer: said too, and Longest answer is the field shown.
+	await context.fill('32768');
+	await longest.fill('0');
+	const noRoom = '“Longest answer” must be more than 0 tokens.';
+	await expect(gemma.getByText(noRoom)).toBeVisible();
+	await context.focus();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(longest).toBeFocused();
+	await longest.fill('');
+	await expect(gemma.getByText(noRoom)).toBeVisible();
+
+	await longest.fill('8192');
+	await expect(gemma.getByText(tooSmall)).toHaveCount(0);
+	await expect(gemma.getByText(noRoom)).toHaveCount(0);
+	await expect(context).toHaveAttribute('aria-invalid', 'false');
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
+});
+
+test('a model changed on the server since its trial is said so, and tried again', async ({
+	page
+}) => {
+	// The sample server gives another digest for each model once it is added.
+	const main = await open(page, '&model-changed');
+	await connect(main, 'Lab', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await main.getByRole('button', { name: 'Done' }).click();
+
+	const listed = main
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('heading', { name: 'Lab' }) });
+	const inList = (model: string) => listed.getByRole('listitem').filter({ hasText: model });
+	const changed =
+		/^Changed on the server since it was tried on .+: the model under this name is not the one tried\. Choose “Try again” before using it\.$/;
+	await expect(inList('gemma3:12b').getByText(changed)).toBeVisible();
+	await expect(inList('llama3.1:8b').getByText(changed)).toBeVisible();
+
+	await inList('gemma3:12b').getByRole('button', { name: 'Try gemma3:12b again' }).click();
+	await expect(
+		inList('gemma3:12b').getByText(
+			'The model under this name had changed on the server since its last trial: this trial is of the model there now.'
+		)
+	).toBeVisible();
+	await expect(inList('gemma3:12b').getByText(changed)).toHaveCount(0);
+
+	// In the form: the model not tried again is tried on Try and add, the other kept.
+	await listed.getByRole('button', { name: 'Edit' }).click();
+	await main.getByRole('button', { name: 'Connect' }).click();
+	const form = main.getByRole('region', { name: 'Change “Lab”' });
+	const inForm = (model: string) => form.getByRole('listitem').filter({ hasText: model });
+	await expect(
+		inForm('llama3.1:8b').getByText(
+			/^Changed on the server since its trial on .+, so “Try and add” tries it again\.$/
+		)
+	).toBeVisible();
+	await expect(inForm('gemma3:12b').getByText(/^Changed on the server/)).toHaveCount(0);
+	await form.getByRole('button', { name: 'Try and add' }).click();
+	await expect(inForm('gemma3:12b').getByText(/at this address: kept as it was/)).toBeVisible();
+	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
+});

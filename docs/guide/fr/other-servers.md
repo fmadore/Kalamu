@@ -156,6 +156,13 @@ ses propres **Plus de choix** :
   comprise. Kalamu part de ce pour quoi le modèle a été entraîné, jusqu’à 32 768. Davantage lui
   permet de lire des pages et des textes plus longs, mais prend plus de mémoire sur le serveur.
 - **Réponse la plus longue** : le nombre maximal de jetons qu’il peut écrire en une réponse.
+  Elle doit dépasser 0, et **Lit jusqu’à** doit être plus grand qu’elle, puisque la réponse
+  fait partie de ce que le modèle lit. Kalamu vérifie pendant la saisie et dit ce qui ne va pas
+  juste sous les deux champs : *Ce modèle doit lire plus de jetons que sa réponse la plus
+  longue : augmentez « Lit jusqu’à » ou réduisez « Réponse la plus longue ».* ou *« Réponse la
+  plus longue » doit dépasser 0 jeton.* Tant que ce n’est pas corrigé, **Essayer et ajouter**
+  (ou **Enregistrer**) n’enregistre rien : il ouvre les **Plus de choix** de ce modèle et vous
+  place dans le champ à changer.
 - **Prix par million de jetons lus** et **Prix par million de jetons écrits** : en dollars
   américains, si votre établissement facture. Laissés vides, le coût d’un traitement affiche
   « sans prix ».
@@ -190,7 +197,17 @@ inventée ou vide, avec la même assurance.
 - Le premier essai peut prendre **quelques minutes**, le temps que le serveur charge le
   modèle ; **Arrêter** l’interrompt, et le modèle n’est pas ajouté.
 - Un modèle a été mis à jour sur le serveur ? **Essayer de nouveau**, à côté de lui dans
-  **Vos serveurs**, refait son essai.
+  **Vos serveurs**, refait son essai. Kalamu remarque aussi de lui-même quand le modèle qui
+  porte un nom n’est plus celui qu’il a essayé (après un `ollama pull` qui a apporté une
+  version plus récente, ou un autre modèle copié sous ce nom) : chaque fois que **Vos
+  serveurs** s’ouvre, il demande à chaque serveur ce qu’il contient, et indique sous un tel
+  modèle *Modifié sur le serveur depuis son essai du* (le jour) *: le modèle sous ce nom n’est
+  plus celui qui a été essayé. Choisissez « Essayer de nouveau » avant de l’utiliser.* Son
+  résultat commence alors par *Le modèle sous ce nom avait changé sur le serveur depuis son
+  dernier essai : cet essai porte sur le modèle qui s’y trouve maintenant.* Un serveur qui ne
+  répond pas à ce moment-là n’affiche rien de nouveau. Avec Ollama, cela vaut pour chaque
+  modèle ; un serveur qui ne dit pas quelle version d’un modèle il contient n’est jamais dit
+  modifié.
 - **« Non » pour Lit les pages** signifie le plus souvent un modèle qui ne lit que du
   texte : choisissez-en un qui lit les images. **« Non » pour le formulaire** signifie le plus
   souvent un modèle trop petit pour s’en tenir à un formulaire : choisissez-en un plus grand.
@@ -239,6 +256,14 @@ coupé en silence. La page échoue avec un message, en anglais pour l’instant,
 serveur »). Deux remèdes : augmenter **Lit jusqu’à** pour ce modèle, si la machine a
 la mémoire nécessaire ; ou choisir un modèle qui lit davantage.
 
+Nouveau traitement le dit d’ordinaire avant que vous ne lanciez quoi que ce soit. Un texte trop
+long pour le modèle choisi désactive **Lancer**, avec une phrase comme *daily-nebraskan-1911.txt
+est trop long pour gemma3:270m : environ 2 000 mots, alors qu’il en lit environ 130 à la fois.*
+Pour un modèle de votre propre serveur, elle continue : *Pour que gemma3:270m lise davantage,
+augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « Ollama sur ce
+PC », Se connecter, puis Plus de choix.* L’analyse d’un entretien et *Lesquels parlent de ma
+question ?* disent la même chose d’un modèle de votre serveur.
+
 Avec Ollama, Kalamu demande au serveur de refuser plutôt que de couper. On ne peut pas le
 demander à un serveur de type OpenAI : Kalamu compare le nombre de jetons que le serveur dit
 avoir lus avec le texte envoyé, et refuse une réponse qui n’en a lu qu’une partie. Un serveur
@@ -247,7 +272,9 @@ qui ne dit pas combien il a lu est cru sur parole.
 ## Modifier ou retirer un serveur
 
 Dans **Vos serveurs**, **Modifier** rouvre les trois mêmes étapes ; un modèle déjà essayé à la
-même adresse garde son essai. **Retirer** demande d’abord confirmation et indique ce qui part avec lui : ses
+même adresse garde son essai, sauf si le serveur contient maintenant un autre modèle sous son
+nom : celui-là indique *Modifié sur le serveur depuis son essai du* (le jour) *: « Essayer et
+ajouter » l’essaie donc de nouveau.* **Retirer** demande d’abord confirmation et indique ce qui part avec lui : ses
 traitements et leurs résultats restent, mais un traitement en pause ou interrompu sur ce serveur
 ne pourra pas être terminé, et les configurations et chaînes de traitement enregistrées qui
 l’utilisent échoueront. Un serveur ajouté de nouveau est un nouveau serveur, dont on choisit de

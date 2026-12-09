@@ -3501,6 +3501,15 @@ export const en = {
 		tokens: 'tokens',
 		contextHint: 'In tokens, the answer included. More takes more of the server’s memory.',
 		maxOutputHint: 'In tokens.',
+		/** Under a model's two limits, as they are typed: what saving would refuse. */
+		limitsNoAnswer: '“Longest answer” must be more than 0 tokens.',
+		limitsTooSmall:
+			'This model must read more tokens than its longest answer: raise “Reads up to”, or lower “Longest answer”.',
+		/** In the form, under a model added before whose digest on the server is not its trial's. */
+		changedSince: (day: string | null) =>
+			day
+				? `Changed on the server since its trial on ${day}, so “Try and add” tries it again.`
+				: 'Changed on the server since its trial, so “Try and add” tries it again.',
 		priceIn: 'Price per million tokens read',
 		priceOut: 'Price per million tokens written',
 		priceHint: 'In US dollars. Left empty, a job’s cost reads as not priced.',
@@ -3550,6 +3559,17 @@ export const en = {
 			`Remove the server “${name}”? Its jobs and results stay. A job paused or interrupted on it cannot be finished, and saved pipelines and workflows that use it will fail: a server added again is a new server, whose models are chosen again.`,
 		removed: (name: string) => `“${name}” removed.`,
 		gone: (model: string) => `${model} is no longer on this server, so it was not tried.`,
+		/** In the list, under a model whose digest on the server is not its trial's. */
+		changedList: (day: string | null) =>
+			day
+				? `Changed on the server since it was tried on ${day}: the model under this name is not the one tried. Choose “Try again” before using it.`
+				: 'Changed on the server since it was tried: the model under this name is not the one tried. Choose “Try again” before using it.',
+		/** Above the result of Try again on such a model. */
+		wasChanged:
+			'The model under this name had changed on the server since its last trial: this trial is of the model there now.',
+		/** Added where a text is said to be too long for a model of the researcher's server. */
+		raiseContext: (model: string, server: string) =>
+			`To let ${model} read more, raise its “Reads up to” in Settings › Other servers: Edit “${server}”, Connect, then More choices.`,
 		/** A server's model in the model lists, which give it no description. */
 		summaryOllama: (where: string) => `Ollama ${where}`,
 		summaryOpenAi: (where: string) => `An OpenAI-style server ${where}`,

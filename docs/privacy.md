@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 8 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 9 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -546,7 +546,10 @@ Besides the provider the user chooses, the app connects to:
 
 - **A server of the user's own**, at the address the user gave and nowhere else, when the user
   adds or changes it in Settings (to learn what it is, list its models and try those chosen, as
-  described above) and when work is sent to it.
+  described above), when work is sent to it, and each time Settings › Other servers opens:
+  Kalamu then asks each saved server again which models it has, with the key saved for it if
+  there is one, to tell whether the model under a name is still the one tried. These requests
+  carry none of the user's material.
 
 - **GitHub** (`raw.githubusercontent.com`), at startup, to check for a newer catalogue of
   models and prices. It downloads a public file and sends nothing about the user. The same
@@ -665,6 +668,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **9 December 2026**: adds the request each saved server of the user's own is sent when Settings › Other servers opens (its list of models, with its saved key if any, none of the user's material), to tell a model changed on the server since its trial.
 - **8 December 2026**: lists `embedding-models` (`EmbeddingGemma 2`, `ggml-org/embeddinggemma-2-GGUF`) among the offline models and Hugging Face downloads, notes the monthly spending ceiling in `settings.json` and local-only Zotero bibliography import, and corrects two internal cross-references.
 - **7 December 2026**: on macOS, YouTube's player no longer loads in the review, where YouTube refuses to play; the video is opened on YouTube in the browser instead.
 - **4 December 2026 (before the release)**: a server's key is sent only to the address it was saved for, forgotten when the address changes, and Settings says before connecting when it would travel unencrypted; each file a Mistral batch uploads is recorded as it is uploaded, so one left by a refused batch or a crash is deleted too; an earlier copy at the second place that could not be removed is tried again; through a proxy, a library's name is looked up on the computer first and refused when it leads to the computer or the local network; a copy brought in from another folder takes the log of a database left open; moving the data folder points the paths the job database keeps at the new folder; says that each piece sent to a cloud provider goes with a name made from the file's name, as it always has.

@@ -8,12 +8,17 @@ import { staysHere } from './catalogText.js';
 import { en, setLocale } from './i18n/index.js';
 import { fr } from './i18n/fr.js';
 import {
+	changedModel,
+	changedOnServer,
 	consentMessage,
 	draftOfSaved,
 	foundWords,
 	keptModel,
+	limitsProblem,
 	offeredFor,
 	priceOf,
+	raiseContext,
+	withRaise,
 	sameAddress,
 	serverDraft,
 	serverSummary,
@@ -160,6 +165,88 @@ describe('a server saved', () => {
 			keptModel(saved, { ...found, address: 'http://192.168.1.21:11434' }, 'gemma3:12b')
 		).toBeUndefined();
 		expect(keptModel(saved, { ...found, dialect: 'open_ai' }, 'gemma3:12b')).toBeUndefined();
+	});
+
+	it('tries again a model whose digest on the server is not its trial’s', () => {
+		const withDigest: OwnServer = {
+			...saved,
+			models: saved.models.map((o) => ({ ...o, digest: `sha256:${o.id}` }))
+		};
+		const model = (id: string, digest: string | null): FoundServer['models'][number] => ({
+			id,
+			vision: null,
+			audio: null,
+			trained_context: null,
+			elsewhere: null,
+			size_bytes: null,
+			digest,
+			context: 32768,
+			max_output: 8192,
+			added: true
+		});
+		const now = (digest: string | null): FoundServer => ({
+			...found,
+			models: [model('gemma3:12b', digest), model('llama3.1:8b', 'sha256:llama3.1:8b')]
+		});
+		// The same model: kept.
+		expect(keptModel(withDigest, now('sha256:gemma3:12b'), 'gemma3:12b')).toBeDefined();
+		expect(changedModel(withDigest, now('sha256:gemma3:12b'), 'gemma3:12b')).toBeUndefined();
+		// Another model under the name: not kept, and said to have changed since its trial.
+		expect(keptModel(withDigest, now('sha256:other'), 'gemma3:12b')).toBeUndefined();
+		expect(changedModel(withDigest, now('sha256:other'), 'gemma3:12b')?.tried_at).toBe(
+			'2026-11-26'
+		);
+		expect(keptModel(withDigest, now('sha256:other'), 'llama3.1:8b')).toBeDefined();
+		// A digest unknown on either side says nothing of a change.
+		expect(keptModel(withDigest, now(null), 'gemma3:12b')).toBeDefined();
+		expect(keptModel(saved, now('sha256:other'), 'gemma3:12b')).toBeDefined();
+		expect(changedOnServer({ digest: 'a' }, { digest: 'b' })).toBe(true);
+		expect(changedOnServer({ digest: 'a' }, { digest: 'a' })).toBe(false);
+		expect(changedOnServer({}, { digest: 'b' })).toBe(false);
+		expect(changedOnServer({ digest: 'a' }, undefined)).toBe(false);
+		// Elsewhere, the stored trials do not hold at all.
+		expect(
+			changedModel(
+				withDigest,
+				{ ...now('sha256:other'), address: 'http://192.168.1.21:11434' },
+				'gemma3:12b'
+			)
+		).toBeUndefined();
+	});
+
+	it('finds what saving would refuse in a model’s limits as typed', () => {
+		expect(limitsProblem({ context: 32768, max_output: 8192 })).toBeNull();
+		expect(limitsProblem({ context: 400, max_output: 8192 })).toBe('context_too_small');
+		expect(limitsProblem({ context: 8192, max_output: 8192 })).toBe('context_too_small');
+		expect(limitsProblem({ context: 8192.4, max_output: 8192 })).toBe('context_too_small');
+		expect(limitsProblem({ context: 32768, max_output: 0 })).toBe('no_answer_room');
+		expect(limitsProblem({ context: 32768, max_output: null as unknown as number })).toBe(
+			'no_answer_room'
+		);
+		expect(limitsProblem({ context: 32768, max_output: '' as unknown as number })).toBe(
+			'no_answer_room'
+		);
+		expect(limitsProblem({ context: null as unknown as number, max_output: 8192 })).toBe(
+			'context_too_small'
+		);
+		expect(limitsProblem(undefined)).toBeNull();
+	});
+
+	it('says where a model of the researcher’s server can be let read more, and only there', () => {
+		const withModel: Catalog = {
+			...catalog,
+			models: [
+				...catalog.models,
+				{ ...catalog.models[0], provider: 'own-0000000b', id: 'gemma3:270m', name: 'gemma3:270m' }
+			]
+		};
+		expect(raiseContext(en, withModel, 'own-0000000b', 'gemma3:270m')).toBe(
+			'To let gemma3:270m read more, raise its “Reads up to” in Settings › Other servers: Edit “Lab”, Connect, then More choices.'
+		);
+		expect(raiseContext(en, withModel, 'anthropic', 'claude-x')).toBeNull();
+		expect(raiseContext(en, null, 'own-0000000b', 'gemma3:270m')).toBeNull();
+		expect(withRaise('Too long.', null)).toBe('Too long.');
+		expect(withRaise('Too long.', 'Raise it.')).toBe('Too long. Raise it.');
 	});
 
 	it('says what a model is offered for from its trial', () => {

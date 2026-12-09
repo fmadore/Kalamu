@@ -3900,6 +3900,13 @@ export const fr: Messages = {
 		tokens: 'jetons',
 		contextHint: 'En jetons, réponse comprise. Davantage prend plus de mémoire sur le serveur.',
 		maxOutputHint: 'En jetons.',
+		limitsNoAnswer: '« Réponse la plus longue » doit dépasser 0 jeton.',
+		limitsTooSmall:
+			'Ce modèle doit lire plus de jetons que sa réponse la plus longue : augmentez « Lit jusqu’à » ou réduisez « Réponse la plus longue ».',
+		changedSince: (day: string | null) =>
+			day
+				? `Modifié sur le serveur depuis son essai du ${day} : « Essayer et ajouter » l’essaie donc de nouveau.`
+				: 'Modifié sur le serveur depuis son essai : « Essayer et ajouter » l’essaie donc de nouveau.',
 		priceIn: 'Prix par million de jetons lus',
 		priceOut: 'Prix par million de jetons écrits',
 		priceHint: 'En dollars américains. Laissé vide, le coût d’un traitement se lit « sans prix ».',
@@ -3947,6 +3954,14 @@ export const fr: Messages = {
 			`Retirer le serveur « ${name} » ? Ses traitements et leurs résultats restent. Un traitement en pause ou interrompu sur ce serveur ne pourra pas être terminé, et les configurations et chaînes de traitement enregistrées qui l’utilisent échoueront : un serveur ajouté de nouveau est un nouveau serveur, dont on choisit de nouveau les modèles.`,
 		removed: (name: string) => `« ${name} » retiré.`,
 		gone: (model: string) => `${model} n’est plus sur ce serveur : il n’a donc pas été essayé.`,
+		changedList: (day: string | null) =>
+			day
+				? `Modifié sur le serveur depuis son essai du ${day} : le modèle sous ce nom n’est plus celui qui a été essayé. Choisissez « Essayer de nouveau » avant de l’utiliser.`
+				: 'Modifié sur le serveur depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé. Choisissez « Essayer de nouveau » avant de l’utiliser.',
+		wasChanged:
+			'Le modèle sous ce nom avait changé sur le serveur depuis son dernier essai : cet essai porte sur le modèle qui s’y trouve maintenant.',
+		raiseContext: (model: string, server: string) =>
+			`Pour que ${model} lise davantage, augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « ${server} », Se connecter, puis Plus de choix.`,
 		summaryOllama: (where: string) => `Ollama ${where}`,
 		summaryOpenAi: (where: string) => `Un serveur de type OpenAI ${where}`,
 		noPrice: 'Sans prix : aucun prix n’est indiqué pour ce modèle.'

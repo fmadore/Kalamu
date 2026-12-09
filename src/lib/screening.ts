@@ -17,6 +17,7 @@ import {
 	localiseFields,
 	type Messages
 } from './i18n/index.js';
+import { raiseContext, withRaise } from './servers.js';
 
 /** The ready-made prompt that reads a document against the researcher's question. */
 export const SCREENING_PRESET = 'analysis.screening';
@@ -42,10 +43,13 @@ export function tooLongOf(
 	if (!row || long.length === 0) return null;
 	return {
 		sources: long.map((l) => l.source),
-		said: m.screening.tooLong(
-			listNames(long.map((l) => l.file)),
-			modelNameOf(catalog, row.provider, row.model),
-			long.length
+		said: withRaise(
+			m.screening.tooLong(
+				listNames(long.map((l) => l.file)),
+				modelNameOf(catalog, row.provider, row.model),
+				long.length
+			),
+			raiseContext(m, catalog, row.provider, row.model)
 		)
 	};
 }
