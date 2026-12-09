@@ -161,13 +161,12 @@ order given there.
   the shell's checks were compiled outside the repository against the real crates and a
   stand-in for Tauri, and run nowhere yet.
   Still to do, the Ollama part now item 6 of *Next*:
-  - **by hand, with Ollama** ([#367](https://github.com/fmadore/Kalamu/issues/367)), on the
-    maintainer's Windows PC first, then on a Mac, writing down what fails: a job of pages and an analysis,
-    with Ollama on this computer and across a network; a model too small for its page; a model
-    updated on the server between two runs. The first run settles three points the answers were
-    written without: that a model without thinking accepts `think: false`, that `/api/chat`
-    reads `truncate` and `shift` at the top level of the request, and the exact words of
-    Ollama's error for a text too long ([development.md](development.md#a-server-of-ones-own-by-hand));
+  - **by hand, with Ollama** ([#367](https://github.com/fmadore/Kalamu/issues/367)): run on
+    the maintainer's Windows PC on 9 December (Ollama 0.40.21), which settled the three points
+    the answers were written without and replaced the fixtures with real answers; what it found
+    and what was fixed is in the
+    [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#tried-by-hand-9-december-2026).
+    Left: the same on a Mac, and across a network with the consent that names the host;
   - **an OpenAI-style server**, a university's or OpenRouter, which no run has reached;
   - **the stand-in speaking both ways**, so the app driven in CI
     ([#277](https://github.com/fmadore/Kalamu/issues/277)) reaches its packaged forms by adding
@@ -888,10 +887,11 @@ workflows) keeps its own order after them.
    cut, each task earned in a trial, the form asked as a schema, what leaves the computer
    decided by the address, models at ollama.com refused. In order:
    - **tried on a real server first**
-     ([#367](https://github.com/fmadore/Kalamu/issues/367)): the run by hand, on the
-     maintainer's Windows PC where Ollama is installed, then on a Mac and across a network;
-     the three points the answers were written without settled, the fixtures replaced by
-     real answers, and memory, time and a page's weight measured for what follows;
+     ([#367](https://github.com/fmadore/Kalamu/issues/367)): run on the maintainer's
+     Windows PC on 9 December, the three points settled and the fixtures replaced by real
+     answers; on the processor alone a page took 80 s and one at 300 dpi looped for 14
+     minutes, with `gemma3:4b` at 3.1 GB for a 32 768-token context. Left: a Mac and a
+     server across a network;
    - **dependable**: discovery reads what each model can do, `think` is sent only to a
      model that thinks, models that cannot answer (embeddings, speech) are not offered for
      work, and a model that only reads pages can pass its trial

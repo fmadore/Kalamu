@@ -109,7 +109,9 @@ job's cost then reads as not priced); per server, *Requests at the same time* (1
   compactly. An answer without `usage` is accepted, and the guide says that such a server is
   trusted on its word. Requests to `openrouter.ai` turn its compression off.
 - Thinking is kept out of the answer: `message.thinking`, `reasoning` and `reasoning_content`
-  are never read, and a leading `<think>…</think>` is removed. No reasoning level is offered
+  are never read, and a leading `<think>…</think>` is removed, as is reasoning that opens with
+  no tag and ends at a lone `</think>` (qwen3 on Ollama under `think: false`, found on
+  9 December). No reasoning level is offered
   for these models in this increment.
 - A model reads one page a call.
 
@@ -255,3 +257,54 @@ Built differently from the decision above, as found when the documents were writ
   consent is given by `consent_providers` alone and withdrawn only by a server's change of
   address or removal. This holds for the four providers too: saving settings can neither add
   nor remove an agreement any more.
+
+## Tried by hand, 9 December 2026
+
+The first run against a real server ([#367](https://github.com/fmadore/Kalamu/issues/367)), on
+the maintainer's Windows ARM64 PC (Snapdragon X Elite, 16 GB, Adreno graphics) with Ollama
+0.40.21 and Kalamu 1.13.0; every model ran on the processor alone. Across a network is left for
+the Mac.
+
+The three points the answers were written without:
+
+- **`think: false` on a model without thinking** is accepted (`gemma3:270m`, HTTP 200);
+  `think: true` there is refused with HTTP 400, `"gemma3:270m" does not support thinking`. On a
+  model that thinks (`qwen3:4b`), `think: false` does not stop it: it reasoned for 4,214 tokens
+  and wrote them into `message.content`, with no opening tag and a lone `</think>` before the
+  answer. Kalamu now removes that too (above).
+- **`truncate` and `shift` at the top level** are read: with both `false`, a text longer than
+  the context is refused with HTTP 400; with neither, Ollama cuts the prompt silently (4,810
+  tokens to 131) and answers with HTTP 200.
+- **Ollama's words for a text too long**: "the prompt is longer than the context length
+  currently available to the model; shorten the prompt, adjust the context length in settings,
+  or use a model with a longer context length", which `overflows` recognises.
+
+The recorded answers replace the written fixtures in `crates/providers/tests/fixtures/own/`.
+
+What else the run showed, and what was done:
+
+- **Trials** gave what was expected: `gemma3:4b` reads pages and fills the form (about 54 s,
+  most of it loading the model and reading the picture), `gemma3:270m` fills the form only
+  (2 s). An embedding model (`embeddinggemma`) was offered to tick like the others; discovery
+  now leaves out a model whose capabilities are known and lack `completion`.
+- **A page at 300 dpi** looped for 14 minutes at about 10 tokens a second until the longest
+  answer (8,192), and was marked cut off, not passed as whole. A smaller page took 80 s.
+- **A model too small for its page cannot happen with Ollama and a page**: Ollama raises a
+  context below 2,048 tokens to 2,048 (`n_ctx_slot = 2048` for a *Reads up to* of 400), and a
+  page's request is about 1,400 tokens (instructions and 256 of picture). With a longest
+  answer of 200 the pages came back cut off and said so. A text too long is refused in New job
+  before anything is sent; the sentence now adds, for a model of a server of the researcher's
+  own, that *Reads up to* can be raised in Settings › Other servers.
+- **A *Reads up to* no larger than the longest answer** was refused on saving, but the message
+  stood at the foot of the form while the field kept its new value. The form now checks the two
+  limits as they are typed and says so under them.
+- **A model changed on the server** (`ollama cp` of another model under the name) kept its
+  cached answers, as decided above; a page not read before failed with "returned no text", and
+  nothing said why. Settings › Other servers now asks each saved server for its models when it
+  opens and says, under a model whose digest is not its trial's, that it changed and should be
+  tried again; the server form tries such a model again rather than keeping its trial. A job
+  still does not compare digests ([#372](https://github.com/fmadore/Kalamu/issues/372)).
+- Left for issues: Gemma 3's `<start_of_image>` at the start of its transcriptions; nothing
+  stops an answer that repeats itself before the longest answer; a model on this computer with
+  no prices shows *not priced* rather than nothing to pay; *Reads up to* and *Longest answer*
+  are not in the cache key, so a page read again after they change comes from the cache.
