@@ -216,8 +216,8 @@
 			{m.units.tab}
 		</button>
 		{#if !itemsShown}
-			<button class="btn" onclick={startEditing}>
-				<Icon name="edit" size={14} />{m.review.editEntries}
+			<button class="btn" title={m.review.editEntries} onclick={startEditing}>
+				<Icon name="edit" size={14} /><span class="label">{m.review.editEntries}</span>
 			</button>
 		{/if}
 	{/if}

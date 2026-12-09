@@ -189,7 +189,6 @@ export const en = {
 		more: 'More choices',
 		start: 'Start',
 		preparing: 'Getting the texts ready…',
-		jobName: (question: string) => `My question: ${question}`,
 		/** The filter of a project's documents by what an analysis answered. */
 		filter: 'Filter by an answer',
 		anyAnswer: 'Any answer',
@@ -830,7 +829,8 @@ export const en = {
 			pieces: (n: number) => (n === 1 ? '1 page or part read' : `${n} pages or parts read`),
 			prepared: (n: number) => `${n} already prepared`,
 			missing: (n: number) => `${n} not prepared yet`,
-			changed: (n: number) => `${n} corrected since they were prepared`,
+			changed: (n: number) =>
+				n === 1 ? '1 corrected since it was prepared' : `${n} corrected since they were prepared`,
 			chunks: (n: number) => (n === 1 ? '1 passage to send' : `${n} passages to send`),
 			chunksLocal: (n: number) => (n === 1 ? '1 passage to prepare' : `${n} passages to prepare`),
 			chars: (n: string) => `${n} characters`,
@@ -851,7 +851,8 @@ export const en = {
 			resume: 'Continue',
 			ready: (when: string) => `Everything read is prepared. Last finished on ${when}.`,
 			readyNever: 'Everything read is prepared.',
-			running: (done: number, total: number) => `Preparing: ${done} of ${total} passages…`,
+			running: (done: number, total: number) =>
+				`Preparing: ${done} of ${total} ${total === 1 ? 'passage' : 'passages'}…`,
 			pause: 'Pause',
 			cancel: 'Cancel',
 			runs: 'Preparations',
@@ -894,7 +895,8 @@ export const en = {
 				`${placed} of ${documents === 1 ? '1 document' : `${documents} documents`} placed.`,
 			unread: (n: number) => `${n} with nothing read yet.`,
 			notPrepared: (n: number) => `${n} not prepared for this model yet.`,
-			changed: (n: number) => `${n} corrected since they were prepared.`,
+			changed: (n: number) =>
+				n === 1 ? '1 corrected since it was prepared.' : `${n} corrected since they were prepared.`,
 			withoutPreference: (n: number) =>
 				`${n} with several readings and none preferred: the first reading is placed.`,
 			tooFew: (placed: number) =>
@@ -1527,7 +1529,8 @@ export const en = {
 			noKey: (provider: string) => `No ${provider} key yet: add one in Settings.`
 		},
 		/** Under a model that documents its languages: opens the list. */
-		modelLanguages: (n: number) => `The ${n} languages it supports`,
+		modelLanguages: (n: number) =>
+			n === 1 ? 'The only language it supports' : `The ${n} languages it supports`,
 		reasoning: {
 			title: 'Thinking',
 			suggested: (level: string) => `${level} (suggested)`,
@@ -1654,7 +1657,10 @@ export const en = {
 			noProjectNames: 'This project’s dictionary has no names yet: they come from its analyses.'
 		},
 		sampleTitle: 'Try a sample first',
-		sample: (n: number) => `Only the first ${n} pages of each document`,
+		sample: (n: number) =>
+			n === 1
+				? 'Only the first page of each document'
+				: `Only the first ${n} pages of each document`,
 		/** New job's suggestion for a long document: a few pages first, then the rest (#215). */
 		trySample: {
 			title: 'Try on a few pages first',
@@ -1668,7 +1674,8 @@ export const en = {
 				`Kalamu will read ${n} pages spread through each document with both models, not the first ones, which are often a cover or a title page. Compare them in the review, then run the rest with the one you prefer from the job’s page.`,
 			every: 'Read every page',
 			/** The sample in the results step, when its pages are spread through each document. */
-			spread: (n: number) => `${n} pages spread through each document`
+			spread: (n: number) =>
+				n === 1 ? '1 page from each document' : `${n} pages spread through each document`
 		},
 		outputTitle: 'Results',
 		formats: 'Formats',
@@ -2153,8 +2160,14 @@ export const en = {
 		paceName: { fast: 'Faster', economy: 'Cheaper (batch)' },
 		/** A sample's page: the rest of its documents, or another model on its pages (#215). */
 		sample: {
-			first: (n: number) => `A sample: the first ${n} pages of each document.`,
-			spread: (n: number) => `A sample: ${n} pages spread through each document.`,
+			first: (n: number) =>
+				n === 1
+					? 'A sample: the first page of each document.'
+					: `A sample: the first ${n} pages of each document.`,
+			spread: (n: number) =>
+				n === 1
+					? 'A sample: 1 page from each document.'
+					: `A sample: ${n} pages spread through each document.`,
 			next: 'Once you have looked at them, run the rest, or try another model on the same pages.',
 			runRest: (model: string) => `Run the rest with ${model}`,
 			left: (n: number) => (n === 1 ? '1 page left' : `${n} pages left`),
@@ -2864,7 +2877,8 @@ export const en = {
 		removeKeyAsk: (provider: string, keychain: string) =>
 			`Remove the ${provider} key? The key saved in ${keychain} is deleted. To use ${provider} again, you will need to paste a key.`,
 		getKey: 'Get a key',
-		testOk: (n: number) => `Key works: ${n} models available`,
+		testOk: (n: number) =>
+			n === 1 ? 'Key works: 1 model available' : `Key works: ${n} models available`,
 		more: 'More choices',
 		perMinute: 'Requests a minute, at most',
 		perMinuteNone: 'No limit',

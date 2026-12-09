@@ -221,8 +221,8 @@
 {#snippet actions()}
 	{#if lead && setups[0] && lead.status !== 'failed' && !editing}
 		{@const first = setups[0]}
-		<button class="btn" onclick={() => startEditing(first)}>
-			<Icon name="edit" size={14} />{m.review.edit}
+		<button class="btn" title={m.review.edit} onclick={() => startEditing(first)}>
+			<Icon name="edit" size={14} /><span class="label">{m.review.edit}</span>
 		</button>
 	{/if}
 {/snippet}

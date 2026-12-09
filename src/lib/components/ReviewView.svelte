@@ -367,12 +367,14 @@
 		<CopyText {jobId} setupId={lead.setup_id} {sourceId} {index} whole={indices.length > 1} />
 	{/if}
 	{#if witnesses.length > 0}
+		<!-- Labels in `.label`, which the masthead hides first when the window narrows. -->
 		<button
 			class="btn toggle"
 			aria-pressed={comparison.open}
+			title={m.review.compare}
 			onclick={() => layout.toggleCompare()}
 		>
-			<Icon name="compare" size={14} />{m.review.compare}
+			<Icon name="compare" size={14} /><span class="label">{m.review.compare}</span>
 		</button>
 	{/if}
 	{#if chosen && offerPassage}
@@ -384,13 +386,13 @@
 			onmousedown={(e) => e.preventDefault()}
 			onclick={() => passage?.correct(at)}
 		>
-			<Icon name="text_correction" size={14} />{m.passage.button}
+			<Icon name="text_correction" size={14} /><span class="label">{m.passage.button}</span>
 		</button>
 	{/if}
 	{#if lead && lead.ai_text !== null && setups[0] && !editing}
 		{@const first = setups[0]}
-		<button class="btn" onclick={() => correctHere(first.id)}>
-			<Icon name="edit" size={14} />{m.review.edit}
+		<button class="btn" title={m.review.edit} onclick={() => correctHere(first.id)}>
+			<Icon name="edit" size={14} /><span class="label">{m.review.edit}</span>
 		</button>
 	{/if}
 {/snippet}

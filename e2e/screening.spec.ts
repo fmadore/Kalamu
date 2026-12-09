@@ -55,7 +55,8 @@ test('the dialog asks one question, leaves out what has no text, and starts the 
 	await expect(dialog).toBeHidden();
 	const created = await page.evaluate(() => window.__kalamuCreated as NewJob | undefined);
 	expect(created?.task).toBe('analysis');
-	expect(created?.name).toMatch(/^My question: How associations/);
+	// Named in the question's own words, whatever the interface's language (#387).
+	expect(created?.name).toMatch(/^How associations dealt/);
 	expect(created?.setups[0].preset_id).toBe('analysis.screening');
 	expect(created?.setups[0].options.question).toBe(
 		'How associations dealt with the colonial administration'
