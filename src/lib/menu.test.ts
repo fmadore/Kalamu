@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { keepsOwnMenu, menuTarget } from './menu.js';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { copyLater, keepsOwnMenu, menuTarget } from './menu.js';
 
 describe('the keys of a menu', () => {
 	it('go round with the arrows', () => {
@@ -34,5 +34,52 @@ describe('the webview’s own menu', () => {
 		expect(keepsOwnMenu(null, 'Bamako')).toBe(true);
 		expect(keepsOwnMenu(null, '  ')).toBe(false);
 		expect(keepsOwnMenu(null, '')).toBe(false);
+	});
+});
+
+describe('a text copied once it is asked for', () => {
+	afterEach(() => vi.unstubAllGlobals());
+
+	/** A clipboard that keeps what it is given, as an item promised or as text. */
+	function clipboard(items: boolean) {
+		const kept: { text: string | null } = { text: null };
+		const write = async (list: { parts: Record<string, Promise<Blob>> }[]) => {
+			kept.text = await (await list[0].parts['text/plain']).text();
+		};
+		vi.stubGlobal('navigator', {
+			clipboard: {
+				...(items ? { write } : {}),
+				writeText: async (t: string) => {
+					kept.text = t;
+				}
+			}
+		});
+		if (items)
+			vi.stubGlobal(
+				'ClipboardItem',
+				class {
+					constructor(public parts: Record<string, Promise<Blob>>) {}
+				}
+			);
+		else vi.stubGlobal('ClipboardItem', undefined);
+		return kept;
+	}
+
+	it('is promised to the clipboard at once and given when it comes', async () => {
+		const kept = clipboard(true);
+		await copyLater(Promise.resolve('Page 1\n\nPage 2'));
+		expect(kept.text).toBe('Page 1\n\nPage 2');
+	});
+
+	it('is written as text where the clipboard takes no promise', async () => {
+		const kept = clipboard(false);
+		await copyLater(Promise.resolve('texte'));
+		expect(kept.text).toBe('texte');
+	});
+
+	it('writes nothing when the text cannot be had', async () => {
+		const kept = clipboard(false);
+		await expect(copyLater(Promise.reject(new Error('gone')))).rejects.toThrow('gone');
+		expect(kept.text).toBeNull();
 	});
 });

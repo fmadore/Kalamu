@@ -18,6 +18,12 @@ player for a recording. The text is on the right.
   (<kbd>⌘</kbd> <kbd>0</kbd> on a Mac) or **Fit width** fits the page to the pane's width again.
 - **Search** the whole document with <kbd>Ctrl</kbd> <kbd>F</kbd> (<kbd>⌘</kbd> <kbd>F</kbd> on a
   Mac).
+- **Copy text**, the button with two pages beside the search, copies the text shown as plain
+  text, with your corrections and the names you gave the speakers, exactly as the job's `.txt`
+  file has it. The small arrow beside it offers **Copy the text shown** and **Copy the whole
+  document’s text**: every page in order, separated as in the `.txt` file (`--- Page 2 ---`).
+  The text goes to the clipboard only. Nothing is sent and nothing costs anything. The review of
+  an analysis or of a table of contents has no page text, and no such button.
 - Where the model placed its text on the page (Tesseract, Mistral OCR, LightOnOCR-3), you can
   show the regions over the scan and choose one to find its words in the text. At the pane's
   width they are blocks; zoomed past 175 % they are lines, and past 350 % words. Where Mistral

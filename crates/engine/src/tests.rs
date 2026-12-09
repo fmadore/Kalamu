@@ -43,6 +43,7 @@ mod pace;
 mod page_before;
 mod pages;
 mod passages;
+mod plain_text;
 mod prepared;
 mod reading;
 mod records;

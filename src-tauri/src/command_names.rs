@@ -127,6 +127,7 @@ pub const COMMANDS: &[&str] = &[
     "source_pieces",
     "piece_preview",
     "page_regions",
+    "plain_text",
     "drawn_regions",
     "save_region",
     "remove_region",

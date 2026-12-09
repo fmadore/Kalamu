@@ -7,11 +7,13 @@
 	// shown, corrections included, and goes to each match (a recording plays from its line).
 	// A recording's transcript is shown once, as this text: the player's pane holds the turns to
 	// listen from, and the passage being heard is marked here and followed while it plays.
+	// *Copy text* copies the text shown, or the whole document, as the `.txt` file has it.
 	import { onMount, tick, untrack } from 'svelte';
 	import AudioPane from './AudioPane.svelte';
 	import CompareBar from './CompareBar.svelte';
 	import CompareMenu from './CompareMenu.svelte';
 	import ComparePane from './ComparePane.svelte';
+	import CopyText from './CopyText.svelte';
 	import CorrectionEditor from './CorrectionEditor.svelte';
 	import Icon from './Icon.svelte';
 	import MarkedText from './MarkedText.svelte';
@@ -361,6 +363,9 @@
 {/snippet}
 
 {#snippet actions()}
+	{#if lead && lead.ai_text !== null && lead.status !== 'failed' && !editing}
+		<CopyText {jobId} setupId={lead.setup_id} {sourceId} {index} whole={indices.length > 1} />
+	{/if}
 	{#if witnesses.length > 0}
 		<button
 			class="btn toggle"

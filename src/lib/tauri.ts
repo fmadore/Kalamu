@@ -380,6 +380,10 @@ export const api = {
 	/** Where the text of a piece sits on it, under one set-up, placed in the text shown. */
 	pageRegions: (jobId: string, sourceId: string, setupId: string, index: number) =>
 		invoke<PageRegions>('page_regions', { jobId, sourceId, setupId, index }),
+	/** The text the `.txt` export writes for piece `index` under one set-up, or for the whole
+	 * document when `index` is null: what the review's *Copy text* copies. */
+	plainText: (jobId: string, setupId: string, sourceId: string, index: number | null) =>
+		invoke<string>('plain_text', { jobId, setupId, sourceId, index }),
 	/** The researcher's regions on a page with no text piece of its own (an analysis's or a
 	 * table of contents' review), by the page's number and half. */
 	drawnRegions: (jobId: string, sourceId: string, page: number, half: PageHalf | null) =>
