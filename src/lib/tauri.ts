@@ -61,6 +61,9 @@ import type { DiffSpan } from './bindings/DiffSpan.js';
 import type { EstimateRequest } from './bindings/EstimateRequest.js';
 import type { Estimate } from './bindings/Estimate.js';
 import type { RestEstimate } from './bindings/RestEstimate.js';
+import type { CompareEstimate } from './bindings/CompareEstimate.js';
+import type { CompareRequest } from './bindings/CompareRequest.js';
+import type { ReviewedSource } from './bindings/ReviewedSource.js';
 import type { Expanded } from './bindings/Expanded.js';
 import type { RowEdit } from './bindings/RowEdit.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
@@ -337,6 +340,15 @@ export const api = {
 		invoke<Job>('rest_of_sample', { job, setup, name }),
 	compareSample: (job: string, provider: string, model: string, name: string) =>
 		invoke<Job>('compare_sample', { job, provider, model, name }),
+	/** From any finished job (#361): another model, or the same one asked otherwise, on its
+	 * documents or some of them, its set-ups copied from the cache and its corrections frozen
+	 * as the reference. Made, not started. */
+	compareJob: (request: CompareRequest) => invoke<Job>('compare_job', { request }),
+	/** The new set-up's price alone, and the earlier set-ups' pieces the cache holds. */
+	compareEstimate: (request: CompareRequest) =>
+		invoke<CompareEstimate>('compare_estimate', { request }),
+	/** The documents of a finished job with a page corrected or reviewed: a comparison's scope. */
+	reviewedSources: (job: string) => invoke<ReviewedSource[]>('reviewed_sources', { job }),
 	pauseJob: (id: string) => invoke<void>('pause_job', { id }),
 	cancelJob: (id: string) => invoke<void>('cancel_job', { id }),
 	retryFailed: (id: string) => invoke<void>('retry_failed', { id }),

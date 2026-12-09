@@ -4,6 +4,7 @@
 // and another model; the jobs made from it are listed and opened. What was asked of the engine
 // is kept on `window.__kalamuSample` for the tests. Development builds only.
 
+import type { CompareRequest } from '../bindings/CompareRequest.js';
 import type { Job } from '../bindings/Job.js';
 import type { JobSummary } from '../bindings/JobSummary.js';
 import type { NewJob } from '../bindings/NewJob.js';
@@ -180,6 +181,56 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 				...from,
 				id: `00000000-0000-0000-0000-0000000000c${made.length}`,
 				name: String(a.name),
+				setups: [...from.setups, added],
+				status: 'pending'
+			});
+		}
+		// From finished work (#361): the interface comes in the same pull request; until then
+		// a comparison is answered as the sample's is, with nothing corrected to score against.
+		case 'compare_estimate': {
+			asked(cmd, a);
+			const request = a.request as CompareRequest;
+			const usd = request.provider === 'anthropic' ? 0.52 : 0.04;
+			return {
+				estimate: {
+					rows: [
+						{
+							provider: request.provider,
+							model: request.model,
+							pages: 3,
+							merge: false,
+							estimate: { usd, economy_usd: null }
+						}
+					],
+					total_usd: usd,
+					total_economy_usd: usd
+				},
+				cached_pieces: 3,
+				read_again_pieces: 0,
+				retired: []
+			};
+		}
+		case 'reviewed_sources':
+			asked(cmd, a);
+			return [];
+		case 'compare_job': {
+			asked(cmd, a);
+			const request = a.request as CompareRequest;
+			const from = request.job === SAMPLE_ID ? sampleJob : mine(request.job);
+			if (!from) throw { id: 'job.not_found' };
+			const added = {
+				...setupA,
+				id: `00000000-0000-0000-0000-00000000c${made.length}b0`,
+				label: request.model,
+				provider: request.provider,
+				model: request.model
+			};
+			const chosen = request.sources;
+			return keep({
+				...from,
+				id: `00000000-0000-0000-0000-0000000000c${made.length}`,
+				name: request.name,
+				sources: chosen ? from.sources.filter((s) => chosen.includes(s.id)) : from.sources,
 				setups: [...from.setups, added],
 				status: 'pending'
 			});

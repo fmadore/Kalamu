@@ -3897,6 +3897,8 @@ export const en = {
 		'job.running': 'This job is already running.',
 		'job.empty': 'Add at least one file and choose a model.',
 		'job.no_language': 'Choose the language to translate into.',
+		'job.same_setup':
+			'This model is already in the job with the same prompt and settings, so it would be compared with itself. Choose another model, or change its prompt or settings.',
 		'job.mixed_reading':
 			'An analysis giving one row per entry reads page by page, so it cannot be compared with one answering once per document. Choose the same kind of analysis for every model.',
 		'job.link_needs_folder':

@@ -9,6 +9,7 @@ import type { ProvenanceMerge } from "./ProvenanceMerge";
 import type { ProvenancePassage } from "./ProvenancePassage";
 import type { ProvenancePrepared } from "./ProvenancePrepared";
 import type { ProvenancePrompt } from "./ProvenancePrompt";
+import type { ProvenanceReference } from "./ProvenanceReference";
 import type { ProvenanceRefused } from "./ProvenanceRefused";
 import type { ProvenanceRegion } from "./ProvenanceRegion";
 import type { ProvenanceRegionReading } from "./ProvenanceRegionReading";
@@ -152,4 +153,11 @@ refused?: ProvenanceRefused,
 /**
  * The workflow step this result was read by, when a workflow ran it.
  */
-workflow?: ProvenanceWorkflow, };
+workflow?: ProvenanceWorkflow, 
+/**
+ * For a comparison made from finished work (#361), what its scores are measured against:
+ * the earlier job's corrected and reviewed pages of this document, frozen when the
+ * comparison was made, one entry for each of its set-ups the pages came from. Absent for
+ * any other job.
+ */
+reference?: Array<ProvenanceReference>, };

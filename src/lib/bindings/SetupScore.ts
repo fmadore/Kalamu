@@ -17,4 +17,16 @@ wer: number | null,
 /**
  * Pages (or parts of a recording) with a reference that were scored.
  */
-scored_pages: number, cost_usd: number | null, };
+scored_pages: number, cost_usd: number | null, 
+/**
+ * For a comparison made from finished work: the pages of the frozen reference this set-up
+ * could not be scored on (not read, or cut otherwise in a document the reference does not
+ * cover whole). Absent for any other job.
+ */
+unscored_pages?: number, 
+/**
+ * For a comparison made from finished work: the documents this set-up cut otherwise than
+ * the reference, scored over their whole text rather than page by page. Absent for any
+ * other job.
+ */
+whole_documents?: number, };

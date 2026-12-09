@@ -4267,6 +4267,8 @@ export const fr: Messages = {
 		'job.running': 'Ce traitement est déjà en cours.',
 		'job.empty': 'Ajoutez au moins un fichier et choisissez un modèle.',
 		'job.no_language': 'Choisissez la langue dans laquelle traduire.',
+		'job.same_setup':
+			'Ce modèle figure déjà dans le traitement avec le même prompt et les mêmes réglages : il serait comparé à lui-même. Choisissez un autre modèle, ou changez son prompt ou ses réglages.',
 		'job.mixed_reading':
 			'Une analyse qui donne une ligne par entrée lit page par page : elle ne peut pas être comparée à une analyse qui répond une fois par document. Choisissez le même genre d’analyse pour chaque modèle.',
 		'job.link_needs_folder':
