@@ -9,6 +9,8 @@ import { en, setLocale } from './i18n/index.js';
 import { fr } from './i18n/fr.js';
 import {
 	aboutWords,
+	didSomething,
+	embedsOnly,
 	apartWords,
 	changedModel,
 	changedOnServer,
@@ -20,6 +22,7 @@ import {
 	limitsProblem,
 	modelDraft,
 	offeredFor,
+	trialModel,
 	priceOf,
 	raiseContext,
 	withRaise,
@@ -198,6 +201,9 @@ describe('a server saved', () => {
 			size_bytes: null,
 			digest,
 			think: null,
+			think_values: [],
+			embeds: false,
+			vector_length: null,
 			parameter_size: null,
 			quantisation: null,
 			apart: null,
@@ -295,6 +301,60 @@ describe('a server saved', () => {
 			'tables of contents'
 		);
 		expect(offeredFor(en, { reads_pages: false, fills_forms: false })).toBe('');
+		// An embedding model, offered for the search by meaning only (#373).
+		expect(offeredFor(en, { reads_pages: false, fills_forms: false, embeds: 768 })).toBe(
+			'the search by meaning'
+		);
+		expect(offeredFor(fr, { reads_pages: false, fills_forms: false, embeds: 768 })).toBe(
+			'la recherche par le sens'
+		);
+	});
+
+	it('tries an embedding model for the search by meaning and saves it from its vector', () => {
+		const gemma = {
+			id: 'embeddinggemma:latest',
+			vision: null,
+			audio: null,
+			trained_context: 2048,
+			elsewhere: null,
+			size_bytes: 621_875_917,
+			digest: 'sha256:85462619ee72',
+			think: null,
+			think_values: [],
+			parameter_size: '307.58M',
+			quantisation: 'BF16',
+			apart: null,
+			embeds: true,
+			vector_length: 768,
+			context: 2048,
+			max_output: 512,
+			image_max_side: 2048,
+			added: false
+		};
+		expect(forWork(gemma)).toBe(true);
+		expect(embedsOnly(gemma)).toBe(true);
+		expect(trialModel(gemma)).toEqual({
+			id: 'embeddinggemma:latest',
+			vision: null,
+			digest: 'sha256:85462619ee72',
+			think: null,
+			think_values: [],
+			embeds: true,
+			vector_length: 768
+		});
+		expect(aboutWords(en, gemma)).toBe(
+			'622 MB · 307.58M parameters · BF16 · An embedding model: it turns texts into 768 numbers, the server says. Tried for the search by meaning only.'
+		);
+		const trial = {
+			reads_pages: false,
+			fills_forms: false,
+			embeds: 768,
+			failure: null,
+			words: null,
+			tried_at: '2026-12-10'
+		};
+		expect(didSomething(trial)).toBe(true);
+		expect(didSomething({ ...trial, embeds: null })).toBe(false);
 	});
 
 	it('says what the server gives about a model, leaving out what it does not say', () => {

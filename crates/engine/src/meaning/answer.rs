@@ -390,6 +390,7 @@ impl Meaning {
             cost_usd: cost,
             duration_ms: started.elapsed().as_millis() as u64,
             created_at: Timestamp::now(),
+            read_on: None,
         })?;
         self.engine.record_project_spending(
             SpendingKind::Answer,

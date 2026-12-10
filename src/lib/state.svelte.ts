@@ -10,6 +10,7 @@ import type { KeyStatus } from './bindings/KeyStatus.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import type { ProjectSummary } from './bindings/ProjectSummary.js';
 import type { PieceStatus } from './bindings/PieceStatus.js';
+import type { ModelLoad } from './bindings/ModelLoad.js';
 import type { QueueItem } from './bindings/QueueItem.js';
 import type { Release } from './bindings/Release.js';
 import type { ProgressEvent } from './bindings/ProgressEvent.js';
@@ -144,6 +145,9 @@ export interface LiveJob {
 	problems: string[];
 	/** Batches with the provider in economy mode, by set-up: size, answers so far, due time. */
 	batches: Record<string, { pieces: number; finished: number; dueBy: number }>;
+	/** How each model of a server is running, as the server said once it was loaded (#375),
+	 * by `provider/model`. */
+	loads: Record<string, ModelLoad>;
 }
 
 export const app = $state({
@@ -487,7 +491,8 @@ export function liveJob(id: string): LiveJob {
 			previewOf: null,
 			written: [],
 			problems: [],
-			batches: {}
+			batches: {},
+			loads: {}
 		};
 	}
 	return app.live[id];
@@ -550,6 +555,9 @@ export function applyProgress(event: ProgressEvent): void {
 				finished: event.finished,
 				dueBy: event.due_by
 			};
+			break;
+		case 'model_loaded':
+			live.loads[`${event.provider}/${event.model}`] = event.load;
 			break;
 		// The notification it sends is the app's own (`activity.rs`), like the tray's line.
 		case 'job_finished':

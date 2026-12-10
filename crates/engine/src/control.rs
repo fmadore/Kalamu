@@ -132,6 +132,8 @@ impl Engine {
             };
             let _ = engine.store.set_job_status(id, status);
             lock(&engine.running).remove(&id);
+            engine.forget_identities(id);
+            engine.forget_loads(id);
             // Paused by Kalamu: said why, and watched for the moment it can go on.
             let hold = lock(&control).hold.take();
             if let Some(hold) = hold

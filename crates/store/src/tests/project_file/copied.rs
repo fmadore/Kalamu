@@ -166,7 +166,7 @@ fn an_older_file_is_brought_up_to_date_in_the_working_folder() -> Result<(), Pro
         "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
          DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
              DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
-             DROP TABLE frozen_references; PRAGMA user_version = {};",
+             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on; PRAGMA user_version = {};",
         crate::migrations::before(crate::spending::MIGRATION)
     ))
     .map_err(db)?;

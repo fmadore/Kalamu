@@ -217,6 +217,7 @@ impl Engine {
                         cost_usd: cost,
                         duration_ms: waited,
                         created_at: Timestamp::now(),
+                        read_on: self.read_on(job.id, &setup.provider, &setup.model),
                     })?;
                     // Paid when collected, at the batch's price.
                     let paid = crate::spending::Paid {

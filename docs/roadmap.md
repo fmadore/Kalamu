@@ -126,6 +126,97 @@ order given there.
 
 ## Done
 
+- **Why a model is slow, how long a page takes, and a model kept loaded**
+  ([#375](https://github.com/fmadore/Kalamu/issues/375),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#why-a-model-is-slow-how-long-a-page-takes-and-a-model-kept-loaded-10-december-2026)),
+  written on 10 December: a provider may say how a model runs; Ollama's `/api/ps` is asked
+  after a trial and once in each run of a job, and Settings › Other servers and the job's page
+  say in one sentence whether the model is wholly in the graphics memory, partly (with what
+  helps: a smaller model, a lower *Reads up to*) or on the processor, said as what it is on a
+  computer without a graphics card. Each answer keeps the durations Ollama gives, inside the
+  result's stored output (no migration), summed in `provenance.json`, and New job says *about N
+  s a page on this server* for a model that has read pages there, the loading apart. A job's
+  requests to a server on this computer carry `keep_alive` of fifteen minutes, so the model
+  stays loaded through its pauses; a server on the network keeps its own setting, and Kalamu
+  never unloads a model. The engine read two set-ups on one server alternately, page by page
+  for photographs: now a provider says that changing models is costly and such a job is read
+  model by model, resumable as before, its results the same; a workflow's steps left as they
+  were. The diagnostics file says each saved server's Ollama version and the models it holds in
+  memory, without its name or address. Tested on Linux against answers written from Ollama's
+  documentation, in the engine with stand-ins, Vitest and Playwright against the sample data;
+  the shell's part not compiled here; not yet against a real Ollama, nor on Windows or a Mac.
+- **Ollama without a terminal**
+  ([#374](https://github.com/fmadore/Kalamu/issues/374),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#ollama-without-a-terminal-10-december-2026)),
+  written on 10 December: Settings › *Other servers* asks Ollama's usual address on this
+  computer (`http://localhost:11434/api/version`) once when it opens, briefly and without a
+  proxy, never searching the network; when it answers and no saved server is at that address
+  (`127.0.0.1` and `localhost` the same, `core::address::same_server`), *Ollama is running on
+  this computer.* and *Add it* fill the form and connect through the usual path, and when it
+  does not, only a link to the guide shows. For Ollama on this computer only, refused in the
+  providers crate and in the shell for any other address, the form then offers a short list
+  shipped with the app (`crates/catalog/ollama_suggested.json`, never the downloaded
+  catalogue): Gemma 4 by the computer's memory (`gemma4:e2b` for 8 GB, `gemma4:12b` for 16 GB,
+  `gemma4:26b` for 32 GB), `qwen4:35b-a3b` for a powerful computer of 64 GB or more, `qwen3:4b`
+  for analyses and `embeddinggemma` (for 8 GB, on the processor alone), by what each is for, its
+  download size and the memory of a computer it is suggested for (a recommendation; no run by
+  hand has yet read a page with Gemma 4 or Qwen 4), less those the server has, as the
+  maintainer chose on 10 December. *Download* asks Ollama (`POST /api/pull`, streamed) after checking the room on the
+  disk where Ollama keeps its models by default; its progress read line by line and sent as
+  events, *Stop* closing the connection (Ollama keeps what came down and goes on from there
+  when asked again), an error line said in Ollama's words, and the model tried at once through
+  the usual trial. The download is Ollama's, from ollama.com, and the interface, the guide and
+  the privacy policy say so. The computer's memory is not read: nothing in Kalamu reads it yet.
+  The streams are written from Ollama's documentation and the shell's commands were not
+  compiled where they were written; both are for the next run by hand, on Windows and a Mac.
+- **A server's embedding models for the search by meaning**
+  ([#373](https://github.com/fmadore/Kalamu/issues/373),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026)),
+  written on 10 December: an Ollama model with the `embedding` capability is no longer set
+  apart but offered for the search by meaning, the documents' neighbours and their map, and
+  for nothing else; the length of its vectors read from `/api/show`, earned in a trial of one
+  short text (a vector of that length, finite and not all zeros), never declared; several
+  passages a call to `/api/embed`, a passage too long refused rather than cut; offered at once
+  when the server is added, a project whose model is unticked or whose server is removed
+  keeping its vectors and asked to choose another; a model pulled again under its name told
+  apart by its digest, carried in the space's model (`name@digest`) so that no stored format
+  changed, and the text prepared again; consent naming the server and its host on the network,
+  withdrawn for every project when the address changes, none on this computer, where it has
+  nothing to pay and is allowed for a project kept there. An OpenAI-style server's
+  `/v1/embeddings` left out. Architecture checkpoint written in the decision. Tested on Linux
+  against answers written from Ollama's documentation, in the engine with a stand-in embedder,
+  and in Vitest; the shell's part not compiled here; not yet against a real Ollama, nor on
+  Windows or a Mac.
+- **The exact model behind a name, and a model changed on its server said**
+  ([#372](https://github.com/fmadore/Kalamu/issues/372),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#the-exact-model-behind-a-name-10-december-2026)),
+  written on 10 December: at the start of each run a provider may say what exact model it
+  serves under a name (on Ollama the digest, quantisation and size, the temperature its
+  settings state and Ollama's version; on an OpenAI-style server what its list of models says),
+  kept with each result with the server as it stood, a new column of the job database, and
+  listed page by page in `provenance.json` (`read_on`): the provenance per piece owed since 26
+  November. A changed digest is another model for the cache: its pages are read again and kept
+  beside the first answers, in the same walk as a cut-off answer read again longer; an answer
+  read before, which names no digest, is still served. Before a job starts, resumes or retries,
+  and above a job whose pages failed, a model whose digest is no longer its trial's is said with
+  the offer to try it again; never refused. A trial's reasons are said on screen, and a model
+  *Try again* leaves out is said under its server. The temperature is sent only when a set-up
+  gives one, none does yet, and each answer records the server's default applied; no seed,
+  with the reason recorded; whether a low temperature helps pages is left to the next run by
+  hand. Tested on Linux against stand-ins and recorded answers, in the engine, Vitest and
+  Playwright against the sample data; the shell's lines were not compiled here, and nothing has
+  run against a real server, in the packaged app, on Windows or on a Mac.
+- **Reasoning levels for Ollama's models that think**
+  ([#371](https://github.com/fmadore/Kalamu/issues/371),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#reasoning-levels-for-the-models-that-think-10-december-2026)),
+  written on 10 December: the values of `think` Ollama gives at a model's trial become its
+  reasoning levels (`false` as *None*, a named level by its name, `true` alone as *High*), so
+  New job offers *Thinking* for it as for any model and an analysis left empty is asked again
+  with more thought; every task starts at the lowest level, off where the model can stop, to be
+  revisited after runs by hand; a model that cannot stop is offered only what it takes and sent
+  it. A model tried before keeps what it was sent until tried again; an OpenAI-style server is
+  left out. Tested on Linux against stand-ins; only the shape `[true]` has been seen on a real
+  Ollama, and nothing has run in the packaged app, on Windows or on a Mac.
 - **A context and pictures that fit the machine's memory**
   ([#370](https://github.com/fmadore/Kalamu/issues/370),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-context-and-pictures-that-fit-the-machines-memory-370)),
@@ -239,7 +330,8 @@ order given there.
     the stand-in as a server;
   - **provenance per piece**: the server's name and address are recorded as they stand when the
     files are written, not as each piece was read, which needs a stored field per result and a
-    migration ([#372](https://github.com/fmadore/Kalamu/issues/372));
+    migration ([#372](https://github.com/fmadore/Kalamu/issues/372), written on 10 December,
+    see above);
   - **later, each with its own entry**: transcription through such a server, embeddings for the
     search by meaning ([#373](https://github.com/fmadore/Kalamu/issues/373)), reasoning levels
     ([#371](https://github.com/fmadore/Kalamu/issues/371)), Ollama's ollama.com models with
@@ -980,18 +1072,26 @@ workflows) keeps its own order after them.
      ([#370](https://github.com/fmadore/Kalamu/issues/370), written on 9 December, see
      *Done*);
    - **first-class**: reasoning levels for the models that think, with the engine's second
-     try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371)); the exact
+     try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371), written on
+     10 December, see *Done*); the exact
      model in provenance (digest, quantisation, Ollama's version) with provenance per
      piece, a model changed on the server said, temperature and seed decided
-     ([#372](https://github.com/fmadore/Kalamu/issues/372)), which benchmarking's
+     ([#372](https://github.com/fmadore/Kalamu/issues/372), written on 10 December, see
+     *Done*), which benchmarking's
      comparisons of models rest on; embedding models through `/api/embed` for the search by
-     meaning and the map ([#373](https://github.com/fmadore/Kalamu/issues/373));
+     meaning and the map ([#373](https://github.com/fmadore/Kalamu/issues/373), written on
+     10 December, see *Done*; its answers written from Ollama's documentation, to be recorded
+     at the next run by hand);
    - **without a terminal**: Ollama found on this computer and added in one click, then a
      suggested model downloaded from Kalamu, on this computer only
-     ([#374](https://github.com/fmadore/Kalamu/issues/374)); why a model is slow
+     ([#374](https://github.com/fmadore/Kalamu/issues/374), written on 10 December, see
+     *Done*; its downloads written from Ollama's documentation, to be recorded at the next run
+     by hand); why a model is slow
      (`/api/ps`), how long a page takes, a model kept loaded through a job and set-ups not
      alternating between two models
-     ([#375](https://github.com/fmadore/Kalamu/issues/375)).
+     ([#375](https://github.com/fmadore/Kalamu/issues/375), written on 10 December, see
+     *Done*; `/api/ps` written from Ollama's documentation, to be recorded at the next run by
+     hand; a workflow's steps on one server still run side by side).
 
    Left out on purpose: removing a model from Kalamu (`/api/delete`), a context that
    changes from page to page (the model is loaded again each time), recordings through

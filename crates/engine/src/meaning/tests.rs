@@ -208,6 +208,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
                 cost_usd: None,
                 duration_ms: 1,
                 created_at: Timestamp(1),
+                read_on: None,
             })
             .unwrap();
         store

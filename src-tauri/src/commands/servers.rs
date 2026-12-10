@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use kalamu_catalog::{
     Apart, Catalog, DEFAULT_IMAGE_SIDE, DraftError, FoundServer, FoundServerModel, ModelTrial,
-    OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialServer,
+    OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialReason, TrialServer,
 };
 use kalamu_core::address::checked_address;
 use kalamu_core::{ApiKey, Provider, ProviderId, Timestamp};
@@ -68,6 +68,8 @@ pub(crate) fn catalogue(list: &Catalog, servers: &OwnServers) -> Catalog {
 pub(crate) fn use_catalog(state: &AppState, list: &Catalog) -> Catalog {
     let merged = catalogue(list, &lock(&state.servers));
     state.engine.set_catalog(merged.clone());
+    // The search by meaning's models with it: a server's embedding models come and go too.
+    state.meaning.set_models(merged.embedding_models().to_vec());
     merged
 }
 
@@ -82,8 +84,16 @@ pub(crate) fn providers(
     all
 }
 
+/// The search by meaning's embedders of the servers, one per server that can embed (#373).
+pub(crate) fn embedders(
+    http: &reqwest::Client,
+    servers: &OwnServers,
+) -> Vec<Arc<dyn kalamu_core::Embedder>> {
+    own::embedders(http.clone(), &configs(servers))
+}
+
 /// The researcher's stored entries as the providers take them.
-fn configs(servers: &OwnServers) -> Vec<ServerConfig> {
+pub(crate) fn configs(servers: &OwnServers) -> Vec<ServerConfig> {
     servers
         .servers
         .iter()
@@ -114,6 +124,9 @@ fn hand_over(app: &AppHandle, state: &AppState) {
     state
         .engine
         .set_providers(providers(&state.fixed_providers, &state.http, &servers));
+    state
+        .meaning
+        .set_server_embedders(embedders(&state.http, &servers));
     use_catalog(state, &state.engine.catalog());
     let _ = app.emit(CATALOG_CHANGED_EVENT, ());
 }
@@ -154,6 +167,8 @@ async fn key_for(
 /// Withdraws the consent given to send files to `provider`, a server whose address changed or
 /// that was removed: it is asked again before anything is sent there.
 fn forget_consent(state: &AppState, provider: &ProviderId) -> CmdResult<()> {
+    // Each project's consent to send its text there for the search by meaning, too.
+    state.meaning.forget_consent(provider)?;
     let mut settings = lock(&state.settings);
     if settings.ai_consent.contains(provider) {
         settings.ai_consent.retain(|p| p != provider);
@@ -162,6 +177,14 @@ fn forget_consent(state: &AppState, provider: &ProviderId) -> CmdResult<()> {
             .map_err(|e| AppError::new(id::SETTINGS, e))?;
     }
     Ok(())
+}
+
+/// The models of `provider` running work uses: a job's or workflow run's, and a preparation
+/// for the search by meaning embedding with one (#373).
+fn models_in_use(state: &AppState, provider: &ProviderId) -> CmdResult<Vec<String>> {
+    let mut models = state.engine.models_in_use(provider)?;
+    models.extend(state.meaning.models_in_use(provider));
+    Ok(models)
 }
 
 /// A server changed or removed under running work: refused, naming it by the researcher's name
@@ -199,7 +222,11 @@ pub async fn find_server(
             let (context, max_output) = own::suggested_limits(model.context, model.serving_context);
             FoundServerModel {
                 think: model.think(),
+                think_values: model.think_values.clone(),
                 apart: Apart::of(model.completion, model.embedding, model.audio),
+                // An embedding model is offered for the search by meaning alone (#373).
+                embeds: model.embedding == Some(true) && model.completion != Some(true),
+                vector_length: model.vector_length,
                 id: model.id,
                 vision: model.vision,
                 audio: model.audio,
@@ -251,8 +278,14 @@ pub async fn try_server_model(
     let tried = model.id.trim().to_string();
     let http = state.http.clone();
     let (vision, think) = (model.vision, model.think);
+    let (embeds, said) = (model.embeds, model.vector_length);
     let running = tokio::spawn(async move {
-        own::try_model(&http, &config, &tried, vision, think, key.as_ref()).await
+        if embeds {
+            // An embedding model earns the search by meaning alone: one vector (#373).
+            let trial = own::try_embedding(&http, &config, &tried, said, key.as_ref()).await;
+            return Tried::Embeds(trial.embeds);
+        }
+        Tried::Answers(own::try_model(&http, &config, &tried, vision, think, key.as_ref()).await)
     });
     lock(&state.trials_running).insert(trial.clone(), running.abort_handle());
     let outcome = running.await;
@@ -268,8 +301,14 @@ pub async fn try_server_model(
         Err(e) => return Err(AppError::new(id::INTERNAL, e)),
     };
     let tried_at = Timestamp::now().utc_date();
-    // What went wrong in the picture or the form goes to the log, for a report; Settings
-    // shows only what the model was found to do.
+    let result = match result {
+        Tried::Answers(result) => result,
+        Tried::Embeds(embeds) => {
+            return Ok(embedding_trial(&state, &address, &model, embeds, tried_at));
+        }
+    };
+    // What went wrong in the picture or the form goes to the log, for a report, and to
+    // Settings by its reasons' codes, which the interface words (#372).
     if let Some(note) = &result.note {
         tracing::info!(model = %model.id, "model trial: {note}");
     }
@@ -283,8 +322,10 @@ pub async fn try_server_model(
                 OwnTrial {
                     reads_pages: result.reads_pages,
                     fills_forms: result.fills_forms,
+                    embeds: None,
                     digest: model.digest.clone(),
                     think: model.think,
+                    think_values: Some(model.think_values.clone()),
                     tried_at: tried_at.clone(),
                 },
             );
@@ -293,12 +334,71 @@ pub async fn try_server_model(
         Err(failed) => (Some(failed.code), Some(failed.words)),
     };
     Ok(ModelTrial {
+        load: result.load,
         reads_pages: result.reads_pages,
         fills_forms: result.fills_forms,
+        embeds: None,
         failure,
         words,
         tried_at,
+        reasons: result
+            .reasons
+            .into_iter()
+            .map(|r| TrialReason {
+                code: r.code,
+                words: r.words,
+            })
+            .collect(),
     })
+}
+
+/// What a trial did: a model that writes answers, or one that embeds.
+enum Tried {
+    Answers(own::TrialResult),
+    Embeds(Result<u32, own::TrialFailure>),
+}
+
+/// An embedding model's trial: the length of the vector it gave, kept until the server is
+/// saved; one that gave none leaves its earlier trial as it was, as for a model that answers.
+fn embedding_trial(
+    state: &AppState,
+    address: &str,
+    model: &TrialModel,
+    embeds: Result<u32, own::TrialFailure>,
+    tried_at: String,
+) -> ModelTrial {
+    let (embeds, failure, words) = match embeds {
+        Ok(length) => {
+            lock(&state.trials).record(
+                address,
+                &model.id,
+                OwnTrial {
+                    reads_pages: false,
+                    fills_forms: false,
+                    embeds: Some(length),
+                    digest: model.digest.clone(),
+                    // An embedding model has no reasoning to choose: none sent, none kept.
+                    think: None,
+                    think_values: None,
+                    tried_at: tried_at.clone(),
+                },
+            );
+            (Some(length), None, None)
+        }
+        Err(failed) => (None, Some(failed.code), Some(failed.words)),
+    };
+    ModelTrial {
+        load: None,
+        reads_pages: false,
+        fills_forms: false,
+        embeds,
+        failure,
+        words,
+        tried_at,
+        // An embedding model is tried for one thing: where it gives no vector, `failure` and
+        // `words` say why, as for a model that does not answer at all.
+        reasons: Vec::new(),
+    }
 }
 
 /// Stops the trial `trial`; the trial's command then fails as stopped.
@@ -335,7 +435,7 @@ pub async fn save_server(
     // A job running on the server keeps sending to it page after page: its address, its way
     // of speaking and the models it uses stay until the job is paused or ends.
     if let Some(previous) = &saved.previous
-        && saved.changes_under(&state.engine.models_in_use(&provider)?)
+        && saved.changes_under(&models_in_use(&state, &provider)?)
     {
         return Err(in_use(previous));
     }
@@ -386,7 +486,7 @@ pub async fn remove_server(
     let Some(removed) = next.remove(&id) else {
         return Err(DraftError::NotFound { id: id.to_string() }.into());
     };
-    if !state.engine.models_in_use(&id)?.is_empty() {
+    if !models_in_use(&state, &id)?.is_empty() {
         return Err(in_use(&removed));
     }
     write(&state, &next)?;

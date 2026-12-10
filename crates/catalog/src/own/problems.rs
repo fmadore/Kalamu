@@ -239,11 +239,13 @@ impl OwnServers {
                     let (server, model) = of();
                     problems.push(ServerProblem::ModelTwice { server, model });
                 }
-                if model.max_output == 0 {
+                // A model that only embeds writes no answer: its context alone is read.
+                let answers = !model.embeds_only();
+                if answers && model.max_output == 0 {
                     let (server, model) = of();
                     problems.push(ServerProblem::NoAnswer { server, model });
                 }
-                if model.context <= model.max_output {
+                if answers && model.context <= model.max_output {
                     let (server, model) = of();
                     problems.push(ServerProblem::ContextTooSmall { server, model });
                 }

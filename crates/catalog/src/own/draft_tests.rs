@@ -8,8 +8,10 @@ fn trial(reads_pages: bool, fills_forms: bool) -> OwnTrial {
     OwnTrial {
         reads_pages,
         fills_forms,
+        embeds: None,
         digest: Some("sha256:abc".into()),
         think: None,
+        think_values: None,
         tried_at: DAY.into(),
     }
 }
@@ -304,9 +306,12 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
         size_bytes: Some(8_000_000_000),
         digest: None,
         think: None,
+        think_values: Vec::new(),
         parameter_size: Some("12.2B".into()),
         quantisation: Some("Q4_K_M".into()),
         apart: None,
+        embeds: false,
+        vector_length: None,
         context: 32_768,
         max_output: 8_192,
         image_max_side: DEFAULT_IMAGE_SIDE,
@@ -459,17 +464,168 @@ fn a_model_keeps_the_think_its_trial_was_sent_and_its_entry_hands_it_on() {
 }
 
 #[test]
+fn a_thinking_model_s_levels_come_from_its_trial_and_survive_a_save_without_one() {
+    let mut trials = Trials::default();
+    let on_off = OwnTrial {
+        think: Some(false),
+        think_values: Some(vec!["true".into(), "false".into()]),
+        ..trial(false, true)
+    };
+    let only_on = OwnTrial {
+        think: None,
+        think_values: Some(vec!["true".into()]),
+        ..trial(true, true)
+    };
+    trials.record("http://localhost:11434", "qwen3:8b", on_off);
+    trials.record("http://localhost:11434", "qwen3:4b", only_on);
+    let mut list = OwnServers::default();
+    let saved = list
+        .apply(
+            draft(
+                "Mac",
+                "http://localhost:11434",
+                vec![model("qwen3:8b"), model("qwen3:4b")],
+            ),
+            &trials,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let info = |m: &OwnModel| {
+        m.model_info(&saved.server.id)
+            .unwrap_or_else(|| panic!("{} is offered", m.id))
+    };
+    let [eight, four] = saved.server.models.as_slice() else {
+        panic!("{:?}", saved.server.models);
+    };
+    let eight = info(eight);
+    let levels = eight.reasoning.as_ref().map(|r| r.levels.clone());
+    assert_eq!(levels, Some(vec!["none".to_string(), "high".to_string()]));
+    // Off by default, for an analysis as for a page; the level chosen is what is sent.
+    let tuning = eight.tuning(kalamu_core::Task::Analysis, None);
+    assert_eq!(
+        (
+            tuning.reasoning.as_deref(),
+            tuning.think,
+            tuning.think_levels
+        ),
+        (Some("none"), None, false)
+    );
+    assert_eq!(
+        eight
+            .tuning(kalamu_core::Task::Analysis, Some("high"))
+            .reasoning
+            .as_deref(),
+        Some("high")
+    );
+    // One that cannot stop: its one level, for pages too.
+    let four = info(four);
+    assert_eq!(
+        four.tuning(kalamu_core::Task::TextExtraction, None)
+            .reasoning
+            .as_deref(),
+        Some("high")
+    );
+
+    // Saved again without a new trial: the stored trial's values stay, in the file too.
+    let again = list
+        .apply(
+            ServerDraft {
+                id: Some(saved.server.id.clone()),
+                ..draft(
+                    "Mac",
+                    "http://localhost:11434",
+                    vec![model("qwen3:8b"), model("qwen3:4b")],
+                )
+            },
+            &Trials::default(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        again.server.models[1].think_values,
+        Some(vec!["true".to_string()])
+    );
+    let json = list.to_json().unwrap_or_default();
+    assert_eq!(OwnServers::from_json(&json).ok(), Some(list));
+}
+
+#[test]
 fn a_model_that_writes_no_answer_is_shown_apart_with_what_it_is() {
     assert_eq!(Apart::of(Some(true), None, None), None);
     // The server does not say: its trial decides.
     assert_eq!(Apart::of(None, Some(true), None), None);
-    assert_eq!(
-        Apart::of(Some(false), Some(true), None),
-        Some(Apart::Embeddings)
-    );
+    // An embedding model is tried for the search by meaning instead (#373).
+    assert_eq!(Apart::of(Some(false), Some(true), None), None);
     assert_eq!(
         Apart::of(Some(false), None, Some(true)),
         Some(Apart::Speech)
     );
     assert_eq!(Apart::of(Some(false), None, None), Some(Apart::Other));
+}
+
+#[test]
+fn an_embedding_model_is_saved_from_its_trial_alone() {
+    let mut list = OwnServers::default();
+    let mut trials = Trials::default();
+    let address = "http://localhost:11434";
+    let draft = |models: Vec<ModelDraft>| ServerDraft {
+        id: None,
+        name: "This PC".into(),
+        address: address.into(),
+        dialect: Dialect::Ollama,
+        asks_key: false,
+        at_once: 1,
+        models,
+    };
+    let embedding = ModelDraft {
+        max_output: 0,
+        ..model("embeddinggemma:latest")
+    };
+    // Not tried: refused. Tried and no vector: it did nothing.
+    assert!(matches!(
+        list.apply(draft(vec![embedding.clone()]), &trials),
+        Err(DraftError::NotTried { .. })
+    ));
+    trials.record(address, "embeddinggemma:latest", trial(false, false));
+    assert!(matches!(
+        list.apply(draft(vec![embedding.clone()]), &trials),
+        Err(DraftError::DidNothing { .. })
+    ));
+    trials.record(
+        address,
+        "embeddinggemma:latest",
+        OwnTrial {
+            embeds: Some(768),
+            ..trial(false, false)
+        },
+    );
+    let saved = list
+        .apply(draft(vec![embedding]), &trials)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let model = &saved.server.models[0];
+    assert_eq!(model.embeds, Some(768));
+    assert!(model.embeds_only());
+    // Saved again without a new trial, it keeps what the stored one showed.
+    let again = list
+        .apply(
+            ServerDraft {
+                id: Some(saved.server.id.clone()),
+                ..draft(vec![ModelDraft {
+                    max_output: 0,
+                    ..model_draft_of(model)
+                }])
+            },
+            &Trials::default(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(again.server.models[0].embeds, Some(768));
+}
+
+fn model_draft_of(model: &OwnModel) -> ModelDraft {
+    ModelDraft {
+        id: model.id.clone(),
+        context: model.context,
+        max_output: model.max_output,
+        input_per_mtok: None,
+        output_per_mtok: None,
+        image_max_side: None,
+    }
 }

@@ -6,7 +6,7 @@
 //! may answer nothing else), and is then offered for reading pages only.
 
 use kalamu_core::{
-    AnalysisSchema, ApiKey, Field, FieldKind, LanguageChoice, PieceRef, PreparedInput,
+    AnalysisSchema, ApiKey, Field, FieldKind, LanguageChoice, ModelLoad, PieceRef, PreparedInput,
     ProcessOutput, ProcessRequest, Provider, ProviderError, SetupOptions, StopSignal, Task, Tuning,
 };
 use reqwest::Client;
@@ -32,8 +32,34 @@ pub struct TrialResult {
     pub reads_pages: bool,
     /// It filled the form: offered for analyses, contents, corrections and translations.
     pub fills_forms: bool,
-    /// What went wrong in the second or third request, for the researcher.
+    /// What went wrong in the second or third request, for the log.
     pub note: Option<String>,
+    /// The same, for the screen: each reason by a code the interface words, with the model's
+    /// or the server's own words where there are some (#372).
+    pub reasons: Vec<TrialReason>,
+    /// How the model runs on the server once the trial loaded it (`/api/ps`, #375): its size
+    /// and the share of it in the graphics memory. `None` where the server does not say.
+    pub load: Option<ModelLoad>,
+}
+
+/// Why a model was not found to do what its trial asked, or did it only in part: `no_pictures`
+/// (its server says it reads none), `picture_misread` and `picture_failed` (the picture's
+/// number not read, or no answer), `form_wrong` and `form_failed` (the form not filled right,
+/// or no answer), `text_failed` (no answer to the text question, the picture read all the
+/// same).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TrialReason {
+    pub code: String,
+    pub words: Option<String>,
+}
+
+impl TrialReason {
+    fn new(code: &str, words: Option<String>) -> Self {
+        Self {
+            code: code.to_string(),
+            words,
+        }
+    }
 }
 
 /// Why a model did not answer its trial's first request: the failure's id, as every
@@ -67,12 +93,25 @@ pub async fn try_model(
         at_once: 1,
         ..server.clone()
     };
+    let mut own = OwnServer::new(client.clone(), config);
+    // A trial leaves the model to the server's own time: only a job keeps it loaded.
+    own.keep_loaded = false;
     let trial = Trial {
-        server: OwnServer::new(client.clone(), config),
+        server: own,
         model,
         key: key.cloned().unwrap_or_else(|| ApiKey::new("")),
         think,
     };
+    let mut result = tried(&trial, &server.name, vision).await;
+    // How the model runs, now that the trial loaded it (#375): asked once it answered.
+    if result.answers.is_ok() {
+        result.load = trial.server.load_of(&trial.key, model).await;
+    }
+    result
+}
+
+/// What the trial's requests showed.
+async fn tried(trial: &Trial<'_>, name: &str, vision: Option<bool>) -> TrialResult {
     if let Err(e) = trial.answers().await {
         let failure = TrialFailure {
             code: e.code().to_string(),
@@ -92,6 +131,8 @@ pub async fn try_model(
                     "It did not answer the text question ({}), but read the picture.",
                     failure.words
                 )),
+                reasons: vec![TrialReason::new("text_failed", Some(failure.words))],
+                load: None,
             };
         }
         return TrialResult {
@@ -99,30 +140,31 @@ pub async fn try_model(
             reads_pages: false,
             fills_forms: false,
             note: None,
+            reasons: Vec::new(),
+            load: None,
         };
     }
     let mut notes = Vec::new();
+    let mut reasons = Vec::new();
     let reads_pages = if vision == Some(false) {
-        notes.push(format!(
-            "{} says this model reads no pictures.",
-            server.name
-        ));
+        notes.push(format!("{name} says this model reads no pictures."));
+        reasons.push(TrialReason::new("no_pictures", None));
         false
     } else {
         match trial.reads_picture().await {
             Ok(out) if out.text.contains(NUMBER) => true,
             Ok(out) => {
+                let words = shortened(out.text.trim());
                 notes.push(format!(
-                    "It did not read the number in the picture; it answered: {}",
-                    shortened(out.text.trim())
+                    "It did not read the number in the picture; it answered: {words}"
                 ));
+                reasons.push(TrialReason::new("picture_misread", Some(words)));
                 false
             }
             Err(e) => {
-                notes.push(format!(
-                    "It could not read the picture: {}",
-                    shortened(&e.to_string())
-                ));
+                let words = shortened(&e.to_string());
+                notes.push(format!("It could not read the picture: {words}"));
+                reasons.push(TrialReason::new("picture_failed", Some(words)));
                 false
             }
         }
@@ -130,17 +172,17 @@ pub async fn try_model(
     let fills_forms = match trial.fills_form().await {
         Ok(out) if form_filled(&out) => true,
         Ok(out) => {
+            let words = shortened(out.text.trim());
             notes.push(format!(
-                "It did not fill the form right; it answered: {}",
-                shortened(out.text.trim())
+                "It did not fill the form right; it answered: {words}"
             ));
+            reasons.push(TrialReason::new("form_wrong", Some(words)));
             false
         }
         Err(e) => {
-            notes.push(format!(
-                "It could not fill the form: {}",
-                shortened(&e.to_string())
-            ));
+            let words = shortened(&e.to_string());
+            notes.push(format!("It could not fill the form: {words}"));
+            reasons.push(TrialReason::new("form_failed", Some(words)));
             false
         }
     };
@@ -149,6 +191,8 @@ pub async fn try_model(
         reads_pages,
         fills_forms,
         note: (!notes.is_empty()).then(|| notes.join(" ")),
+        reasons,
+        load: None,
     }
 }
 

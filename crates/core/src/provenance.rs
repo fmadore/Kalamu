@@ -31,8 +31,9 @@ pub struct Provenance {
     /// Kalamu) or `own` (a server of the researcher's own, named in `server`).
     pub engine: String,
     pub provider: ProviderId,
-    /// For a server of the researcher's own, its name and address as they stood when these
-    /// files were written. Absent for a company's service, an engine inside Kalamu, and in
+    /// For a server of the researcher's own, its name and address as they stand when these
+    /// files are written; [`Provenance::read_on`] gives them as they stood when each piece
+    /// was read. Absent for a company's service, an engine inside Kalamu, and in
     /// files written before servers of one's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -41,11 +42,27 @@ pub struct Provenance {
     /// The versions the provider reported, when they differ from `model`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub model_versions: Vec<String>,
+    /// Where each piece was read and by what exact model, as kept with its result when it was
+    /// read (#372): the server's name and address then, and what its provider said of the model
+    /// at the start of that run (a digest, quantisation, size, the program's version, the
+    /// temperature the server applies when a request names none). Pieces read alike are
+    /// grouped; pieces whose results keep nothing (a company's service, an engine inside
+    /// Kalamu, results read before this was kept) are not listed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::ProvenanceReadOn>>")]
+    pub read_on: Vec<crate::ProvenanceReadOn>,
     /// What the requests carried besides the prompt (reasoning effort, output limit, media
     /// resolution), as recorded with each piece's result. A name listed twice means pieces were
     /// read with different values; results stored before these were kept add nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub request: Vec<RequestSetting>,
+    /// Where the pages' time went, as each answer said and its result kept (#375): loading the
+    /// model, reading, writing, summed over the pieces that say, and how many loaded the model
+    /// first. Absent where no answer said (every company's service, every engine inside Kalamu,
+    /// answers kept before it was).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub timing: Option<crate::ProvenanceTiming>,
     pub prompt: ProvenancePrompt,
     /// For a table of contents, the model and prompt that combined the pages' readings; the
     /// fields above are those that read each page.
@@ -445,6 +462,11 @@ pub struct ProvenanceMerge {
     pub model: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub model_versions: Vec<String>,
+    /// Where the pieces' readings were combined and by what exact model, as for the
+    /// document's [`Provenance::read_on`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub read_on: Option<crate::ReadOn>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub request: Vec<RequestSetting>,
     pub prompt: ProvenancePrompt,

@@ -9,6 +9,7 @@ use async_trait::async_trait;
 
 use crate::{
     ApiKey, EmbedLimits, EmbedRequest, EmbedRole, Embedded, Embedder, ProviderError, ProviderId,
+    Reach,
 };
 
 /// A call made, as the fake saw it.
@@ -32,6 +33,10 @@ pub struct FakeEmbedder {
     after_call: Mutex<Option<Hook>>,
     /// What `check_ready` answers for a model not yet downloaded.
     missing: Mutex<bool>,
+    /// Where its texts go, when not where `local` says (a server of one's own on the network).
+    reach: Mutex<Option<Reach>>,
+    /// The version `version` answers, as a server gives a model's digest.
+    version: Mutex<Option<String>>,
 }
 
 impl FakeEmbedder {
@@ -54,7 +59,20 @@ impl FakeEmbedder {
             calls: Mutex::default(),
             after_call: Mutex::new(None),
             missing: Mutex::new(false),
+            reach: Mutex::new(None),
+            version: Mutex::new(None),
         }
+    }
+
+    /// Sends its texts to `reach`, whatever its key says: a server of one's own, on this
+    /// computer or on the network.
+    pub fn set_reach(&self, reach: Reach) {
+        *lock(&self.reach) = Some(reach);
+    }
+
+    /// Gives its model this version from now on, as a server does a model pulled again.
+    pub fn set_version(&self, version: Option<&str>) {
+        *lock(&self.version) = version.map(str::to_string);
     }
 
     /// Answers the next calls with these errors, one each, before answering again.
@@ -146,6 +164,22 @@ impl Embedder for FakeEmbedder {
 
     fn needs_key(&self) -> bool {
         !self.local
+    }
+
+    fn reach(&self) -> Reach {
+        (*lock(&self.reach)).unwrap_or(if self.local {
+            Reach::ThisComputer
+        } else {
+            Reach::Cloud
+        })
+    }
+
+    async fn version(
+        &self,
+        _key: Option<&ApiKey>,
+        _model: &str,
+    ) -> Result<Option<String>, ProviderError> {
+        Ok(lock(&self.version).clone())
     }
 
     fn check_ready(&self, model: &str) -> Result<(), ProviderError> {

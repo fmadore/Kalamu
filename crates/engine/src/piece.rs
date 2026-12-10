@@ -175,14 +175,16 @@ impl Engine {
             .find(|s| s.id == state.setup_id)
             .map(|s| s.options.clone())
             .unwrap_or_default();
-        // An answer cut off at a smaller longest answer than the model is asked for now is read
-        // again, under a key of its own ([`crate::served`]).
+        // An answer cut off at a smaller longest answer than the model is asked for now, or read
+        // by another model under the same name, is read again, under a key of its own
+        // ([`crate::served`]).
         let (key, cached) = self.served(
             job.task,
             step.provider,
             step.model,
             options.reasoning.as_deref(),
             &key,
+            self.digest_of(job.id, step.provider, step.model).as_deref(),
         )?;
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {
@@ -355,6 +357,7 @@ impl Engine {
             .model(step.provider, step.model)
             .and_then(|m| catalog.actual_cost(m, &output.usage));
         let usage = output.usage.clone();
+        let timed = output.timing.is_some();
         self.store.put_result(&StoredResult {
             cache_key: key.0.clone(),
             provider: step.provider.clone(),
@@ -364,8 +367,13 @@ impl Engine {
             cost_usd: cost,
             duration_ms,
             created_at: Timestamp::now(),
+            read_on: self.read_on(paid.job, step.provider, step.model),
         })?;
         self.record_spending(paid, step.provider, step.model, &usage, cost)?;
+        if timed {
+            self.pace_changed(step.provider, step.model);
+        }
+        self.after_answer(paid.job, step.provider, step.model);
         Ok(cost)
     }
 

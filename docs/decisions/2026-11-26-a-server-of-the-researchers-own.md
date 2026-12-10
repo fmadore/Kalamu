@@ -205,7 +205,9 @@ increment; `Addresses` stays for the test build, which redirects the four provid
   so no fixture database is owed.
 - Two servers' models under the same name are apart in the cache, their providers' ids
   differing. A model updated on the server under its old name keeps its cached answers, as an
-  alias at a cloud provider does; provenance records the digest Ollama gives.
+  alias at a cloud provider does; provenance records the digest Ollama gives. *Superseded on
+  10 December 2026 (*The exact model behind a name*, below): a changed digest is another model
+  for the cache, and its pages are read again.*
 - To try by hand, and to write down with what failed: a job of pages and an analysis against
   Ollama on a Mac, on this computer and across a network; a model too small for its page; a
   model updated between two runs. The OpenAI-style way is written from documentation and
@@ -223,11 +225,14 @@ Built differently from the decision above, as found when the documents were writ
   it is left for later. Until then, a server renamed or moved between reading the pages and
   writing the files is named in `provenance.json` by its new name and address. A server no
   longer registered when the files are written (removed) leaves `engine` as `cloud` and no
-  `server`, as for any provider the engine does not know.
+  `server`, as for any provider the engine does not know. *Since 10 December 2026 each result
+  also keeps the server as it stood when it was read, and provenance lists it per piece
+  (`read_on`, below).*
 - **The digest Ollama gives is not in provenance.** `/api/chat`'s answer carries none, so a
   page read by Ollama records no model version; the digest `/api/tags` gave at the trial is
   kept with the model in `servers.json` (`OwnModel::digest`), where it tells a model updated
-  under the same name, not in the files.
+  under the same name, not in the files. *Since 10 December 2026 the digest `/api/tags` gives at
+  each run's start is kept with each result and is in provenance (below).*
 - **A model's catalogue entry lists `TextExtraction` and `Analysis` only.** Contents,
   corrections and translations follow from `Analysis` through `Task::request_task`, as for
   every model, which is how a table of contents comes to need both abilities (*Decision* above
@@ -312,7 +317,8 @@ What else the run showed, and what was done:
   nothing said why. Settings › Other servers now asks each saved server for its models when it
   opens and says, under a model whose digest is not its trial's, that it changed and should be
   tried again; the server form tries such a model again rather than keeping its trial. A job
-  still does not compare digests ([#372](https://github.com/fmadore/Kalamu/issues/372)).
+  still does not compare digests ([#372](https://github.com/fmadore/Kalamu/issues/372); it does
+  since 10 December, below).
 - Left for issues: Gemma 3's `<start_of_image>` at the start of its transcriptions; nothing
   stops an answer that repeats itself before the longest answer; a model on this computer with
   no prices shows *not priced* rather than nothing to pay; *Reads up to* and *Longest answer*
@@ -660,3 +666,511 @@ Decided:
 
 The asks made from the review (a passage, a region) and an answer from the search's passages
 keep their own keys and stored answers, and are not covered by the rule.
+
+## Reasoning levels for the models that think, 10 December 2026
+
+[#371](https://github.com/fmadore/Kalamu/issues/371). A model of a server of the researcher's
+own had `reasoning: None`, so New job offered no level, and the engine's second try at more
+thought (`more_thought`, `engine/src/piece.rs`) never applied to it. **This changes the line of
+*Never a reading in part* above that offers no reasoning level, and the rule of 9 December that
+sends `think: false` to a model that thinks and takes it**: such a model now gets the level
+chosen. Decided:
+
+- **The values `/api/show` gives become the entry's `reasoning`**, in the catalogue's words
+  (`crates/catalog/src/own/thinking.rs`): `false` is `none`; a level the server names (`low`,
+  `medium`, `high`, and `minimal` or `xhigh` should one appear) is kept by its name and sent by
+  it; a model that takes only `true` has one level above `none`, `high`, as Mistral's models that
+  think or do not (`none` and `high`), and is sent `true` for it. A word the scale does not know
+  is left out, never sent. A thinking model whose server lists nothing is read as taking `false`
+  (its trial was sent it) and `true`. Which way a level goes is a catalogue field, `think_levels`
+  (the server takes names), handed to the provider in `Tuning`, never a test on a model's name.
+  New job offers the levels through the same `ThinkingField` as for every model, and the engine
+  asks again at the next level up to `high` when an analysis comes back empty, with no rule of
+  its own for these models.
+- **Off by default for every task where the model accepts off**: a new field of `Reasoning`,
+  `lowest_first`, makes the lowest level the suggestion for analyses and tables of contents too
+  (the bundled models keep `low` there). No run by hand has yet compared levels on these models;
+  the default for analyses is **to be revisited after the next runs by hand**. A model that
+  cannot stop thinking is offered only its levels, its lowest by default, for pages too, and is
+  sent it (`think: true` for `qwen3:4b`, whose `/api/show` gives `[true]`): until now it was sent
+  nothing, so that provenance recorded no `false` it ignored; it now records the `true` it gets.
+- **Only the shape `[true]` was seen on a real server** (`fixtures/own/ollama_show_thinking.json`,
+  Ollama 0.40.21). `[true, false]` and named levels are handled by rule, from Ollama's
+  documentation, and tested only against answers written for the tests.
+- **`message.thinking` stays out of the answer.** Its time is in the durations Ollama gives for
+  the answer (`eval_duration`, logged since 9 December) and its tokens, as far as Ollama's
+  documentation says, in `eval_count`, which Kalamu counts as tokens written; to be checked on
+  the next run by hand. The answer that repeats itself is still looked for in the content only:
+  thinking that loops runs to the longest answer.
+- **An entry saved before this keeps working as it was.** `servers.json` gains `think_values`
+  per model (absent before), written at each trial from what discovery read; an entry without it
+  has no levels and is sent its `think`, as before. Levels are not inferred from `think`: until
+  9 December every entry was saved or read as `think: false`, thinking or not, so `false` there
+  says nothing of thinking. Such a model gains its levels when it is tried again (*Try again*).
+- **An OpenAI-style server**: out of scope, as the issue says. Its models have no levels and are
+  sent nothing about thinking.
+
+Tested on Linux: the levels read from each shape and the suggestion for every task
+(`catalog`), a trial's values kept through a save and an older `servers.json` read without them,
+and the `think` sent and recorded for each kind of level against a stand-in server
+(`providers`). Not against a real server: a model that takes `false` or names its levels, and
+whether thinking's tokens are in `eval_count`.
+
+## The exact model behind a name, 10 December 2026
+
+[#372](https://github.com/fmadore/Kalamu/issues/372). A name on a server of the researcher's own
+(`gemma3:12b`, or `kalamu-test` made with `ollama create`) can be pulled again or copied over
+and become another model; on the Mac test day of 6 December, `kalamu-test` re-created over a
+model that reads no pictures failed every page with a temporary problem, and *Try again* then
+removed it saying why only in `kalamu.log`. **This supersedes the consequence of 26 November
+that a model updated under its old name keeps its cached answers, and the two points of
+*Built differently* that put the server in provenance as it stands when the files are written
+and the digest nowhere in the files.** Decided:
+
+- **A provider may say what it serves under a model's name.** `Provider::identity` (in `core`,
+  `None` by default) is asked once for each set-up's model at the start of each run: a job
+  started, resumed or its failed pages retried (`engine/src/identity.rs`). A server of the
+  researcher's own answers through `providers/src/own/identity.rs`: on Ollama, the model's
+  `digest`, quantisation and size in parameters (`/api/tags`), the temperature its settings
+  state (`/api/show`'s `parameters`) and Ollama's version (`/api/version`), three requests at
+  once, each with ten seconds, each left unsaid when it fails; on an OpenAI-style server, what
+  its list of models (`/models`) says of the model, scalar values in its own words and one level
+  down by a dotted name (llama.cpp's `meta.n_params`), at most sixteen, and nothing more, since
+  such servers share no form for it. A company's service says nothing (its answers name their
+  versions in `model_version`), nor does an engine inside Kalamu. No test on a provider's name.
+- **Each result keeps where it was read** (`StoredResult::read_on`: the server's name and
+  address as they stood, and the model's identity as said at that run's start), in a new
+  column of the job database's `results`, written as JSON, empty for every result before it and
+  for every provider that says nothing. Provenance lists the pieces read alike under `read_on`
+  (and a table of contents' combining step under `merge.read_on`), so a page read after the
+  server was renamed or its model pulled says so; `server` stays the server as it stands when
+  the files are written. This is the provenance per piece the roadmap owed.
+- **A changed digest is another model for the cache.** Rather than a second mechanism beside
+  the rule of 9 December for answers cut off, the two are one walk over the keys a piece's
+  answers may be kept under (`engine/src/served.rs`), all made from the set-up's key, its root:
+  the root itself, holding the first answer for the piece whatever model gave it; the root
+  followed by `@` and the digest (`CacheKey::identified`), holding the answer of a model whose
+  digest differs from the first answer's; and either followed by `+` and a longest answer
+  (`CacheKey::longer`), holding an answer read again longer. An answer whose record names a
+  digest other than the one said at the run's start is never served; the piece is read again
+  and kept beside it, each model then served its own answers, the cut-off rule applying to
+  each. The digest is not in the cache key itself, so that nothing already read is thrown away:
+  **an answer whose record names no digest** (read before this, or by a provider that cannot
+  tell) **is served whatever the digest now**, and a run whose provider gave no digest is
+  served any answer. An unknown model is never taken for another one, and no key read before
+  changes. A new key holds no separator the root uses (only letters and digits of a digest are
+  kept), and a piece that holds such a key finds the root again with `identity::root_of`.
+- **Before a job starts, resumes or retries its failed pages**, the interface asks each server
+  of the researcher's own the job uses what it holds now (as Settings › Other servers does when
+  it opens), and a model whose digest is no longer its trial's is said, with *Try again first*,
+  which opens Settings › Other servers, or *Start anyway*. The job is never refused for it, and
+  a server that does not answer says nothing: the job's first page will say it if it matters.
+  Above a job whose pages failed, the same comparison: a changed model may be why, and *Open
+  Other servers* is offered. Ollama's own failures (its crash on a picture sent to a model that
+  reads none) are not diagnosed.
+- **A trial says its reasons on screen.** The trial gives each reason a model was not found to
+  read pages or fill forms by a code (`no_pictures`, `picture_misread`, `picture_failed`,
+  `form_wrong`, `form_failed`, `text_failed`) with the model's or the server's words, and the
+  interface words them under the trial's results, in English and French. A model *Try again*
+  leaves out is said under its server's list with what the trial found, since its own line is
+  gone. The log keeps its sentence as before.
+- **The temperature is sent only when the set-up gives one.** No set-up gives one today (the
+  interface sends none, and no provider sent it): a server of the researcher's own is sent
+  `options.temperature` (Ollama) or `temperature` (OpenAI-style) when it does, and each answer
+  records it. Otherwise nothing is sent, the answer's record says `temperature: not sent: the
+  server's default for the model applies`, and the value the server applies is in `read_on`'s
+  model where `/api/show`'s `parameters` state one (`0.6` for `qwen3:4b`). **No low temperature
+  is forced for reading pages**: nothing has yet measured what it does to a reading, or to the
+  answers that repeat themselves ([#411](https://github.com/fmadore/Kalamu/issues/411)); this is
+  **open for the next run by hand**.
+- **No seed is sent**, and each answer's record says so with the reason: a fixed seed gives the
+  same answer again on one machine, not across machines, so it would promise a researcher more
+  than it keeps.
+
+Consequences:
+
+- The job database's schema changes (`ALTER TABLE results ADD COLUMN read_on TEXT`): older
+  databases migrate, every fixture of `crates/store/fixtures/` with them, and the release that
+  ships it adds its own fixture (`make.sh <tag>`). A project file carries the column with its
+  results, as it carries every column; one from before migrates on opening.
+- Each run on a server of the researcher's own makes up to four small requests before its
+  first page (`/api/version`, `/api/tags`, `/api/show`, or `/models`), to the server the job is
+  sent to and with nothing of the researcher's in them; the interface makes the same requests
+  Settings › Other servers makes before a job starts.
+- Tested on Linux: the identity read from Ollama's and OpenAI-style servers' recorded answers
+  (`providers`), the column written and read and every fixture migrating (`store`), and in the
+  engine the same digest served, a changed digest read again and kept beside the first, an
+  answer with no digest served, a cut-off answer and a changed digest together, and each page
+  keeping its server and digest across a retry after the server was renamed and its model
+  pulled (`engine/src/tests/identity.rs`). Not against a real server: the three requests on a
+  real Ollama, and a model pulled between two runs.
+
+## A server's embedding models for the search by meaning, 10 December 2026
+
+[#373](https://github.com/fmadore/Kalamu/issues/373): until now a model that only embeds was
+listed under *Not offered for work* (#368, above), and the search by meaning, the documents'
+neighbours and their map had only the companies' embedding models and Kalamu's own on this
+computer. Ollama embeds through `POST /api/embed`. Decided:
+
+- **Offered for the search by meaning only.** A model whose `/api/show` lists `embedding`
+  among its capabilities and not `completion` is found as an embedding model
+  (`FoundServerModel.embeds`), leaves *Not offered for work*, and can be ticked; Settings says
+  beside its name what the server says of it ("An embedding model: it turns texts into 768
+  numbers, the server says. Tried for the search by meaning only."), and its *More choices*
+  hold *Reads up to* alone. The length of its vectors is read from `/api/show`'s `model_info`,
+  the key ending in `.embedding_length` (`gemma3.embedding_length: 768` in the recorded
+  `ollama_show_embedding.json`); its context as for any model, *Reads up to* suggested the same
+  way. It is offered for nothing else: a job, a workflow step, a passage asked never see it.
+- **Earned in a trial, never declared.** Its trial is one `/api/embed` request with a short
+  text at the trial's context (4,096): one vector must come back, of the length the server
+  said where it said one, every number finite and not all zeros, read with the checks every
+  embedder shares (`providers/src/embed.rs`). What came back is kept: `servers.json` records
+  the length in the model's entry (`embeds`), and only a model with it is offered. A server
+  whose only models embed is saved. The interface's words for it: *For the search by meaning*,
+  "turned the trial's text into 768 numbers".
+- **The catalogue** (`catalog/src/own/embedding.rs`) lists such a model among its embedding
+  models (`Catalog::with_servers`, so through the shell's one `use_catalog`): one length of
+  vector, its trial's; its longest text from *Reads up to* by the rule every embedder counts
+  with (two tokens a character); no price; `local` set by the address alone, as everything a
+  server sends; its languages not claimed, since the server does not say.
+- **The embedder** (`providers/src/own/embed.rs`) is the server's provider seen as an
+  `Embedder`, one per server speaking Ollama's way: eight texts a call
+  (`own::TEXTS_PER_CALL`), the model's *Reads up to* as `options.num_ctx`, `truncate: false`,
+  so a passage longer than the model reads is refused ("A passage is longer than … reads on …:
+  nothing of it was embedded.") rather than embedded in part; other refusals read with the chat
+  way's failures; the tokens read (`prompt_eval_count`) counted; the client without a proxy for
+  a server on this computer; a stop closes the connection, as for answers. Its pace is its own:
+  the embedder is a second instance of the server's provider, so a preparation and a job on the
+  same server each keep *At once* rather than sharing it. Left so, since a preparation is
+  started by hand and rarely runs beside a job on the same small server.
+- **No answer of `/api/embed` was recorded.** The run by hand of 9 December recorded
+  `/api/show` for an embedding model and never asked it to embed, so
+  `fixtures/own/ollama_embed.json` is written from Ollama's documentation (its fields; the
+  vectors made up), and `ollama_embed_overflow.json` from Ollama's source (the embed handler's
+  words, "the input length exceeds the context length", with status 400). Both are to be
+  replaced by real answers at the next run by hand.
+- **A model pulled again is another space.** A name on a server (`embeddinggemma:latest`) can
+  later stand for another model, whose numbers cannot be compared with the old. An embedder now
+  says what version of a model it serves (`Embedder::version`, none by default: a company's or
+  Kalamu's own names stand for one model); a server's is the digest `/api/tags` lists for the
+  model, asked before each preparation and each question. The version is carried in the
+  space's model, as `embeddinggemma:latest@85462619ee72` (the id, `@`, the digest's first 12
+  hexadecimal digits, as `ollama list` shows them: `EmbeddingSpace::versioned`, read back by
+  `model_id`). So **no stored format changed**: the job database's `meaning_spaces` and
+  `embedding_runs` and the vector index file keep the space's model as the string they kept,
+  and no release needs a new fixture; the spending ledger's line names the model without its
+  version. Where the digest differs from the project's space, the preparation moves the
+  project to the new space and prepares it there, the consent given standing (it was given to
+  the server, which is the same); the old vectors stay apart in their own space, listed with
+  the others and removable as today. A question asked before that is refused with
+  `meaning.model_changed` ("The model changed on its server since this project's text was
+  prepared…"), as an outdated preparation is said. A model removed from the server fails the
+  preparation with its name. A model changed on the server during a preparation is not seen
+  until the next: the digest is asked once a run, not once a call.
+- **Replaced while the app runs.** The search by meaning's models and its servers' embedders
+  are handed in whenever the engine's providers and catalogue are (`Meaning::set_models`,
+  `Meaning::set_server_embedders`, from the shell's `hand_over` and `use_catalog`), so a server
+  added in Settings is offered at once. A model unticked or a server removed while a project's
+  vectors were made with it does what a company's model retired does: the project keeps its
+  vectors, its map and its neighbours, and is asked to choose another model before preparing
+  or searching. A server's address changed, or the server removed, is refused while a
+  preparation embeds with one of its models, as for a job (`Meaning::models_in_use` added to
+  the engine's), and otherwise withdraws every project's consent to send its text there
+  (`EmbeddingLog::withdraw_consent`), besides the consent its jobs had.
+- **Consent and a project kept on this computer.** Whether the project's text needs consent is
+  now asked of the embedder's `reach()`, not of the model's `local`. A server on this computer
+  asks none and is offered for a project kept on this computer; one on the network asks consent
+  naming the server and its host ("Send this project's text to … at …?"), and is refused for a
+  kept project in the engine, for a preparation and for a question (`tests/kept.rs`).
+- **Cost**, by #412's rule: such a model on this computer reads as nothing to pay and nothing
+  billed, one on the network as not priced ("The price of this model is not known.").
+  `spending::priced_here` is not called: it prices `Catalog.models`, a job's models, while an
+  embedding model carries the same rule as its `local` flag and its empty price, which the
+  search by meaning already read that way.
+- **An OpenAI-style server's `/v1/embeddings` is left out.** Its `/v1/models` does not say
+  which models embed, so each would have to be tried as a chat model is; the cloud OpenAI
+  embedder's request asks for a key and a length of vector the model may not take; and its
+  answer's count of tokens cannot be held to the text sent as `prompt_eval_count` is. Its own
+  issue, if a researcher asks. `Apart::Embeddings` is no longer given (an embedding model is
+  not apart) and is kept for the interface's type.
+
+### Architecture checkpoint: the first embedder whose models are not in the downloaded list
+
+Reviewed against AGENTS.md before writing:
+
+- **Dependencies still point inwards.** `providers` gained the embedder and its trial in two
+  new modules, `catalog` the embedding model in one, `engine` what changes under the search by
+  meaning in one (`meaning/servers.rs`); the shell wires them in two places. No crate gained an
+  internal dependency.
+- **`Embedder` held**, with one addition: `version()`, defaulted, so the cloud and local
+  embedders are untouched. `reach()` was already on the trait and is now what consent asks,
+  as for jobs. The engine never matches on a provider's or model's name.
+- **What was fixed at launch is not any more.** The search by meaning took its embedders and
+  models once, at start-up; a server's come and go, so the engine's `Meaning` holds the fixed
+  embedders and, apart, the servers' and the models, replaced as `Engine::set_providers` and
+  `set_catalog` are. The rule *the shell hands the engine its catalogue in one place* holds:
+  `use_catalog` now hands the search by meaning its models too.
+- **The space's identity was the provider, the model's name and the length.** A name is not a
+  model on a server of the researcher's own; the version joins the name rather than becoming a
+  column, which kept every stored format and every reader of a space. A space is compared
+  whole (`==`), and a model matched by `is_model`, which reads past the version.
+- **Duplication**: none new. The embedder reuses the shared checks of `providers/src/embed.rs`,
+  the server's client, failures and stop; the trial reuses the trial's context and failures.
+  `local` and `reach()` say the same thing of a server's model from two places (the catalogue
+  and the provider), both from the address; they cannot disagree, but the engine now asks only
+  `reach()`.
+- **Resume, cache, progress and provenance**: a preparation on a server is recorded, resumed,
+  paused and costed as any other; the version is decided before it starts, so a run resumed
+  after a model was pulled again moves to the new space rather than mixing.
+
+Tested on Linux: the embedder against the written fixtures and a stand-in server (several texts
+a call, `truncate` and `num_ctx` sent, a passage too long refused, a stop, the digest read), the
+trial (length, zeros, a length other than said), discovery, the catalogue's entry and its
+checks, the store's consent withdrawn, and in the engine a server added while running, consent
+asked on the network and withdrawn, a model pulled again prepared apart and its question
+refused, a preparation holding its model, and the kept project's rule; the interface in Vitest
+and type checks. The shell's part (`commands/servers.rs`, `setup.rs`) was written without
+compiling it here. Not against a real server: an embedding model's answers, its refusal of a
+passage too long, the speed of a preparation on a processor alone, and Windows and a Mac.
+
+## Ollama without a terminal, 10 December 2026
+
+[#374](https://github.com/fmadore/Kalamu/issues/374): Ollama's set-up asked two commands in a
+terminal (`ollama pull`, `ollama list`) and an address typed by hand. A researcher who installed
+Ollama should be able to add it and get a model from Kalamu. Decided:
+
+- **Found, not searched for.** When Settings › *Other servers* opens, one request asks
+  `http://localhost:11434/api/version` (`own::OLLAMA_HERE`, `own::ollama_here`), through the
+  client without a proxy for this computer, for two seconds at most; a server that answers
+  without a `version` is not Ollama. No other port, host or address is asked, and the network
+  is never searched: an Ollama elsewhere is added by its address, as before. If it answers and
+  no saved server is at that address, *Ollama is running on this computer.* and *Add it*
+  (`OllamaFound.svelte`) fill the form with *Ollama on this computer* and the address and
+  connect through the usual find-and-try path (`ServerForm`'s `prefill`); nothing is declared,
+  every task is still earned in a trial. If nothing answers, only a link to the guide shows.
+- **One rule for "the same server".** Whether a saved server is at Ollama's address is asked of
+  `core::address::same_server`: both addresses checked by `checked_address`, the same scheme,
+  port (the scheme's default where none is written) and path, and the same host or two names of
+  this computer (`localhost`, `127.0.0.0/8`, `::1`), so a server saved at
+  `http://127.0.0.1:11434/` hides the line. `OwnServers::ollama_here` in the catalogue crate
+  decides from the version and the saved servers; the shell's command (`ollama_here`,
+  `commands/ollama_here.rs`) only asks and hands over.
+- **A suggested model downloaded by Ollama, on this computer only.** The form shows *Download a
+  model* (`OllamaDownload.svelte`) for Ollama at an address of this computer, before the server
+  is saved. *Download* asks Ollama with `POST /api/pull`, `{"model": …, "stream": true}`
+  (`own::pull`), refused in the providers crate for any address not of this computer
+  (`ollama.pull_not_here`), and again in the shell before the disk is looked at. The stream is
+  read line by line with the reader the answers use (`own/frames.rs`, `watched` in
+  `own/stream.rs`): `pulling manifest` is *Starting*, `pulling <digest>` with `total` and
+  `completed` is *Downloading*, the bytes summed over the files, `verifying sha256 digest` is
+  *Checking*, `writing manifest` and `removing any unused layers` *Finishing*, `success` *Done*
+  (`core::pull`). Progress is told only when the stage or the thousandths change, and goes to
+  the interface as the event `ollama-pull`, as the offline downloads' progress does. A line
+  `{"error": …}` is the failure in Ollama's words (`ollama.pull_refused`, the words as its
+  detail), as is an HTTP error; ten minutes of silence (`STREAMED_IDLE`) ends it; a stream that
+  stops before `success` is unfinished; the request has 24 hours in all, a download's length
+  not being a failure. One download at a time (`ollama.pull_busy`). Once done, the form asks
+  the server again for its models and ticks and tries the new one through the usual trial.
+- **Stop closes the connection.** *Stop* ends the request, as a job's pause does. What Ollama
+  then does is its documentation's to say, and it says, of `/api/pull`: "Cancelled pulls are
+  resumed from where they left off, and multiple calls will share the same download progress"
+  (docs/api.md in Ollama's repository). The interface says that Ollama keeps what came down and
+  that *Download* again goes on from there; nothing more is claimed.
+- **The suggested list** is a file shipped with the app, `crates/catalog/ollama_suggested.json`,
+  read by `catalog::ollama_suggested` and never by the downloaded catalogue, whose checks refuse
+  a server; a model already on the server (its name compared with `:latest` added to a name
+  without a tag, case ignored) is not offered again, and the shell refuses a model not on it
+  (`ollama.pull_not_suggested`). Its content was first decided here from the models the runs
+  by hand used (`gemma3:4b`, `qwen3:4b`, `embeddinggemma:latest`, each with the least memory of
+  a computer it was seen running on); **on 10 December the maintainer chose Gemma 4 instead of
+  Gemma 3, kept `qwen3:4b`**, and the list became the one the guide already recommended by
+  memory; **the same day the maintainer added Qwen 4 for a powerful laptop or computer
+  (`qwen4:35b-a3b`, for 64 GB or more) and gave `embeddinggemma:latest` a memory figure**. Each model now says the memory of a computer it is suggested for (`for_memory_gb`,
+  renamed from `seen_on_memory_gb`, which these figures would have made false):
+
+  | Model | Suggested for | Download | For a computer with | Source |
+  | --- | --- | --- | --- | --- |
+  | `gemma4:e2b` | reading pages, analyses | 4,587,156,505 bytes | 8 GB or more | size: the sum of its layers in Ollama's registry manifest (registry.ollama.ai, read on 10 December), equal, to the byte, to the size Ollama 0.40.21 listed on 9 December (`fixtures/own/ollama_tags.json`); memory: the guide's table extended to 8 GB |
+  | `gemma4:12b` | reading pages, analyses | 8,021,618,941 bytes | 16 GB or more | size: the registry manifest, 10 December; memory: the guide's table (16 GB) |
+  | `gemma4:26b` | reading pages, analyses | 18,731,025,629 bytes | 32 GB or more | size: the registry manifest, 10 December (the guide said about 17 GB, now about 18.7 GB); memory: the guide's table (32 GB, before Qwen 4 took 64 GB or more) |
+  | `qwen4:35b-a3b` | reading pages, analyses | 36,981,025,364 bytes | 64 GB or more | size: the sum of the layers and config in Ollama's registry manifest for `qwen4:35b-a3b` (registry.ollama.ai, read on 10 December; `qwen4:latest` is the same manifest), which Ollama's library page lists as "36GB - 37GB", with text and image input, a context of a million tokens, thinking and tools, published in early December 2026; tasks: what the library page lists (image input); memory: a recommendation from the size of the download, about 37 GB, with room for the context, never run with Kalamu |
+  | `qwen3:4b` | analyses (it thinks) | 2,497,293,931 bytes | 8 GB or more | size: `ollama_tags.json`; memory: a recommendation from its 2.5 GB download, though it was seen running only on the 16 GB Windows PC on 9 December (above); its trial's form is not recorded, so *analyses* rests on its having answered, to be checked |
+  | `embeddinggemma:latest` | the search by meaning | 621,875,917 bytes | 8 GB or more | size: the registry manifest, equal, to the byte, to `ollama_tags.json`'s; memory: the maintainer's statement of 10 December that this 0.62 GB model runs on the processor alone, without a graphics card, on 8 GB, not a run timed by Kalamu |
+
+  **The memory figures are recommendations, not measurements.** No run by hand has yet read a
+  page with a Gemma 4 model: the runs of 6 and 9 December used `gemma3:4b`, `gemma3:270m` and
+  `qwen3:4b`. `gemma4:e2b` is only listed by the real Ollama of 9 December, not tried, and
+  `qwen4:35b-a3b` has never been run with Kalamu. Gemma 4's
+  tasks are suggested from what Ollama lists for `gemma4:e2b` (`vision`, `thinking`), and each
+  is earned in its trial once downloaded. Ollama lists `thinking` for `gemma4:e2b`, but no
+  recorded `/api/show` of a Gemma 4 model says whether its thinking can be turned off (only
+  `qwen3:4b`'s, `values: [true]`, `fixtures/own/ollama_show_thinking.json`): its `thinks`, which
+  says that a model cannot be told not to think, is left false as not known, and `qwen3:4b`'s
+  stays true. `gemma3:4b` is no longer suggested; the pull's fixtures, written with its files'
+  names, still stand in for any model, the providers' pull taking any name. Qwen 4 is treated
+  as Gemma 4: Ollama's library lists thinking among its capabilities, no recorded `/api/show`
+  says whether it can be turned off, so its `thinks` is false as not known. Its tag is the
+  named size, not `latest`, so that the name keeps meaning the same model; its context of a
+  million tokens is what it was trained for, not what Kalamu asks (*Reads up to* is suggested
+  at 16,384 at most, above). `qwen3:4b` stays, the small Qwen for analyses. The guide's 8 GB row
+  named `qwen3-vl:4b` or `gemma3:4b`; it names `gemma4:e2b`, and `qwen3:4b`, which reads no
+  pictures, is in the suggested list only. Its *32 GB or more* row became *32 GB*, and a *64 GB
+  or more* row names `qwen4:35b-a3b`. A download of 37 GB is the largest yet: its size is a
+  `u64` in Rust and a `number` in the interface, exact far past it (2^53), and is said "37.0 GB
+  to download".
+- **The computer's memory is not read.** Nothing in Kalamu reads it (the offline engines'
+  downloads do not), and reading it would be a new platform item for each system. The list is
+  shown whole; each model says the memory of a computer it is suggested for, and the form says
+  where the system shows the memory (`os.about`: Settings › System › About, Apple menu › About
+  This Mac).
+- **The room on the disk, checked where it can be.** Before asking Ollama, the shell checks, as
+  the offline engines' downloads do (`storage::room_at`, `disk::room_to_write`: the size and a
+  quarter of a gigabyte), the disk of Ollama's models folder: the folder `OLLAMA_MODELS` names in
+  Kalamu's own environment, or else Ollama's default, `.ollama/models` in the user's folder on
+  both systems (Ollama's FAQ) (`own::ollama_models_folder`). Ollama started with another
+  `OLLAMA_MODELS` (set for the Ollama app alone, or a service) cannot be known from Kalamu: the
+  check then measures the wrong disk, and a full disk is said by Ollama's own failure. In the
+  Mac App Store build the user's folder Kalamu is given is presumably its sandbox's container,
+  where no `.ollama` folder exists: the nearest folder above it that exists is measured, as for
+  any folder not made yet, which on an ordinary Mac is the same disk as Ollama's; a disk that
+  cannot say lets the download go. Not tried on a Mac.
+- **Privacy.** The download is Ollama's, from ollama.com, under Ollama's terms; Kalamu sends
+  Ollama on this computer only the model's name. The form, the guide and the privacy policy
+  (new entry of 10 December) say so; the request at Settings' opening is in *Other
+  connections*.
+- **The Mac App Store build.** `src-tauri/appstore/Entitlements.plist` grants
+  `com.apple.security.network.client`, which covers outgoing connections, `localhost` included;
+  Kalamu listens on no port, so no server entitlement is needed. The requests are made by
+  `reqwest` in the shell, not by the webview, so App Transport Security's rules for the
+  webview's `http://` are not in the way, as far as can be told without a Mac. Nothing was
+  changed: the sandbox could not be tried here.
+- **Left out**, as the issue says: removing a model (`/api/delete`; `ollama rm` in a terminal,
+  the guide says), any server on the network, and models that run at ollama.com, still refused.
+
+### Architecture checkpoint
+
+- **Dependencies still point inwards**, and no crate gained an internal one. `core` gained the
+  download's progress (`pull`) and `same_server` beside the one address rule; `providers` two
+  modules (`own/here.rs`, `own/pull.rs`), sharing the stream's reader with the answers (two
+  items of `own/stream.rs` made visible to their parent module); `catalog` two
+  (`own/here.rs`, `own/suggested.rs`) and the list's file; the shell two command modules
+  (`commands/ollama_here.rs`, `commands/ollama_pull.rs`) and one event, kept apart from
+  `commands/servers.rs`, which is past 500 lines.
+- **The trial still decides.** Nothing found or downloaded declares a task: the suggested list
+  says what a model is suggested for, and the trial what it is offered for.
+- **Not through the engine.** A download is not work on the researcher's material, sends none
+  of it, costs nothing, and is Ollama's to resume: like the offline engines' downloads, it is
+  the shell's, not a job, and nothing is cached or recorded in the job database.
+- **Duplication**: none new. The interface's new parts are two components, `ServerForm` gaining
+  only a prefill and the call that tries a downloaded model.
+
+Tested on Linux: `same_server`, the version read against the recorded `ollama_version.json` and
+a stand-in (a web page, a closed port), the stream against fixtures **written from Ollama's
+documentation of `/api/pull`, not recorded** (`fixtures/own/ollama_pull*.ndjson`: the digests
+are `gemma3:4b`'s from `ollama_show.json`, how its 3,350,272,403 bytes split between its files
+is made up, and the error's words are not Ollama's recorded ones), in chunks of every size,
+resumed, throttled, an error line, a stop between lines and in silence, silence and a stream cut
+short; the request against a stand-in (the body sent, an HTTP error, a network address refused,
+a closed port, a stop that closes the connection); the list and its comparisons; the interface
+in Vitest and Playwright against the sample data (found, added, a download with its progress
+and the model tried, a stop, nothing for a network address). The shell's part
+(`commands/ollama_here.rs`, `commands/ollama_pull.rs`, their registration and the event) was
+written without compiling it here. Not against a real Ollama, nor on Windows or a Mac
+([development.md](../development.md#a-server-of-ones-own-by-hand)).
+
+## Why a model is slow, how long a page takes, and a model kept loaded, 10 December 2026
+
+[#375](https://github.com/fmadore/Kalamu/issues/375). In the run of 9 December on the
+maintainer's Windows ARM64 PC, Ollama ran every model on the processor (the PC has no graphics
+card Ollama can use) and a page took minutes; nothing in Kalamu said why, nor how long the next
+job would take, and a model left unused for Ollama's five minutes was unloaded and loaded again
+at the next page. Each point is a comfort, none a failure; decided:
+
+- **A provider may say how a model is running.** `Provider::loaded` (in `core`, `None` by
+  default) gives what the server holds in memory, each as a `ModelLoad`: the model, its size in
+  memory, the part of it in the graphics memory, the context it was loaded with and when it will
+  be unloaded; where it runs (`LoadPlace`: wholly in the graphics memory, partly, or on the
+  processor) is worked out in `core` from the two sizes, so every reader says the same. A server
+  of the researcher's own answers through `providers/src/own/loaded.rs`: Ollama's `GET /api/ps`,
+  with ten seconds, nothing said when it fails; an OpenAI-style server says nothing, since such
+  servers share no form for it. A company's service and an engine inside Kalamu say nothing. No
+  test on a provider's name.
+- **Asked after a trial, and once in each run of a job**, never on a timer that would add load:
+  the trial's result keeps what the server said of the model (`ModelTrial.load`, shown, never
+  saved with the server); a job asks after the first answer of each server and model in a run,
+  when the model is surely loaded (`engine/src/loaded.rs`), and reports it as a progress event
+  (`model_loaded`) and in `kalamu.log`, without the server's name. The interface says it in one
+  sentence after the trial in Settings › Other servers and on the running job's page: a model
+  partly out of the graphics memory is set apart as a warning with what helps (a smaller model,
+  a lower *Reads up to*); a model on the processor is said as what it is on a computer without a
+  graphics card, not as a fault; a model wholly in the graphics memory plainly.
+- **The fixture is written from Ollama's documentation**, not recorded:
+  `providers/tests/fixtures/own/ollama_ps.json` follows the shape of *List Running Models* in
+  Ollama's API reference (`models[]` with `name`, `model`, `size`, `size_vram`,
+  `context_length`, `expires_at`). No real server was reachable where this was written.
+- **Each answer keeps its durations.** Ollama's last streamed line already carried
+  `total_duration`, `load_duration`, `prompt_eval_duration` and `eval_duration` in nanoseconds;
+  they are kept in milliseconds as the answer's `timing` (`AnswerTiming`), inside the result's
+  stored output, the JSON every result already keeps: **no column and no migration**, only an
+  optional field in a stored record, in the same unreleased version as `read_on`. A result from
+  before, or from a provider that gives none, has none. A document's `provenance.json` sums its
+  pieces' durations (`timing`: pieces, pieces whose model was loaded first, and the four sums).
+- **New job says how long a page takes** on a server, for a model that has read pages there for
+  the same task: *about N s a page on this server*, from its last twenty answers
+  (`JobStore::answer_timings`, read from `results` through `pieces` and `jobs`), the loading of
+  the model left out of the seconds and said apart when one of those answers loaded it
+  (`PagePace`; an answer counts as loading the model when it spent more than a second on it).
+  It is asked once per model and kept until an answer with durations is stored. New job said no
+  time for any engine before; the offline models keep their words in Settings › Offline models.
+- **A model on this computer is kept loaded through a job's pauses.** Each request of a job to
+  a server **on this computer** carries `keep_alive: "15m"` (Ollama's own value for how long a
+  model stays loaded after a request), and each answer's record lists it among what was sent. A
+  server **on the network keeps its own setting**: it is shared, and a model held there for one
+  researcher holds memory others may need. A trial sends none, so trying a model leaves the
+  server's setting as it is. **Kalamu never unloads a model**: it leaves when its time runs out.
+  This is **the provider's own knowledge, not a catalogue field or a value in `Tuning`**: where a
+  server is follows from its address, which only the provider holds and from which it already
+  answers `reach()`; a catalogue field would be the same for every server that serves the model,
+  and the engine may not ask which provider it is talking to.
+- **Models on one server, read one after the other.** Found before deciding: the engine opened a
+  job's sources a few at a time and read each source's pieces set-up by set-up, so a job with
+  two set-ups on one server alternated its two models at every source, which for photographs is
+  every page; a table of contents alternated its page model and its combining model at every
+  document. Ollama, short of memory, unloads one model to load the other. Now a provider says
+  that changing models is costly (`Provider::changing_model_is_costly`, `false` by default,
+  `true` for a server of the researcher's own), and the engine runs such a job in passes
+  (`engine/src/run/passes.rs`): one pass for each model of such a provider, every source read in
+  each, the set-ups of other providers going with the first. Every set-up's pieces are recorded
+  before the first pass, so the job's totals and progress say what they said; a pass skips what
+  is stored, so a job paused or stopped in its second pass resumes there, and *Retry failed
+  pages* reads only the pages that failed. A table of contents whose combining model is another
+  model on such a server is combined after the last pass. Results are keyed by piece and set-up
+  as before, so a comparison's results are the same; only the order in which pages are read
+  changes. **Left as it is: a workflow's steps** that read the same sources start together as
+  jobs of their own, and the engine does not order one job's requests against another's.
+- **The diagnostics file says what the servers hold.** `about.json` gains
+  `own_servers_running`: for each saved server that answers, matched to `own_servers` by its
+  place in the list, Ollama's version and the models in memory with their size, the part in the
+  graphics memory and the context. The shell asks the servers (`commands/servers_running.rs`)
+  and hands `kalamu_diagnostics` plain values, which it cuts down as every line: no name,
+  address or key.
+
+Consequences:
+
+- The job database's schema does not change. A result's stored output and a document's
+  `provenance.json` gain an optional field each; `EstimateRow`, `ModelTrial` and the progress
+  events gain one each for the interface.
+- Each run of a job on an Ollama server makes one more small request (`/api/ps`) per model, the
+  trial one more, and saving the diagnostics file one per saved server (with the ten seconds of
+  each, so a server that does not answer can hold the file that long).
+- Tested on Linux: the fixture read, `keep_alive` sent to a server on this computer and not to
+  one on the network nor by a trial, the durations kept (`providers`); the durations read back
+  for a model and task (`store`); in the engine, two set-ups on one server read model by model
+  with their files written as before, the same job on a provider that says nothing reading as
+  before, the model's place reported once, provenance's sums, New job's seconds, and a page of
+  the second pass that failed read again alone (`engine/src/tests/model_by_model.rs`); the
+  diagnostics file's new part cut down (`diagnostics`); the sentences in Vitest and against the
+  sample data in Playwright. The shell's part (`commands/servers_running.rs`, `diagnostics.rs`,
+  `servers.rs`) was written without compiling it here. Not against a real server: `/api/ps` on
+  Ollama, a model partly in the graphics memory, a job across a pause longer than five minutes,
+  and Windows and a Mac.

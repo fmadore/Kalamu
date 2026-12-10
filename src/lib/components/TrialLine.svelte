@@ -18,8 +18,10 @@
 	// One model's trial as it goes: waiting its turn, trying (with a Stop, since a model can take
 	// minutes to load), then its two results, *Reads pages* and *Fills an analysis's form*, each
 	// yes or no with what follows from it; or why there was no answer, with the server's own words.
+	import ModelLoadLine from './ModelLoadLine.svelte';
 	import { describeError } from '#lib/errors.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
+	import { trialReasons } from '#lib/servers.js';
 
 	let {
 		state,
@@ -36,7 +38,24 @@
 	const s = m.servers;
 </script>
 
-{#snippet results(does: { reads_pages: boolean; fills_forms: boolean })}
+{#snippet results(does: { reads_pages: boolean; fills_forms: boolean; embeds?: number | null })}
+	{#if (does.embeds ?? null) !== null && !does.reads_pages && !does.fills_forms}
+		<!-- An embedding model's one result: the vector it gave (#373). -->
+		<dl class="results">
+			<div>
+				<dt>{s.embeds}</dt>
+				<dd>
+					<span class="chip ok">{s.yes}</span>
+					<span class="muted">{s.embedsYes(does.embeds ?? 0)}</span>
+				</dd>
+			</div>
+		</dl>
+	{:else}
+		{@render work(does)}
+	{/if}
+{/snippet}
+
+{#snippet work(does: { reads_pages: boolean; fills_forms: boolean })}
 	<dl class="results">
 		<div>
 			<dt>{s.readsPages}</dt>
@@ -95,6 +114,12 @@
 		{/if}
 	{:else}
 		{@render results(state.result)}
+		<!-- Why it was not found to do something, as the trial saw it (#372). -->
+		{#each trialReasons(m, state.result) as reason, i (i)}
+			<p class="muted small reason">{reason}</p>
+		{/each}
+		<!-- How it runs on the server, as the server said after the trial (#375). -->
+		{#if state.result.load}<ModelLoadLine load={state.result.load} />{/if}
 	{/if}
 </div>
 
@@ -109,6 +134,9 @@
 	}
 	.small {
 		font-size: var(--type-sm);
+	}
+	.reason {
+		overflow-wrap: anywhere;
 	}
 	.trying {
 		display: flex;

@@ -13,7 +13,9 @@ fn model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         tried_at: Some("2026-11-26".into()),
         digest: Some("sha256:abc".into()),
         think: None,
+        think_values: None,
         image_max_side: DEFAULT_IMAGE_SIDE,
+        embeds: None,
     }
 }
 
@@ -100,6 +102,14 @@ fn the_file_is_read_with_its_defaults_and_written_back_the_same() {
     assert_eq!(first.models[0].input_per_mtok, None);
     // Saved before the server's word on thinking was kept: sent `think: false`, as it was.
     assert_eq!(first.models[0].think, Some(false));
+    // …and before the values of `think` were kept: no levels until it is tried again, and the
+    // same `think` sent as before.
+    assert_eq!(first.models[0].think_values, None);
+    let info = first.models[0]
+        .model_info(&first.id)
+        .unwrap_or_else(|| panic!("offered"));
+    assert_eq!(info.reasoning, None);
+    assert_eq!(info.tuning(Task::TextExtraction, None).think, Some(false));
     // Saved before a picture's largest side was a setting: the default, so that provenance
     // records the side the engine makes a page fit.
     assert_eq!(first.models[0].image_max_side, DEFAULT_IMAGE_SIDE);

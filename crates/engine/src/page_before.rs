@@ -11,7 +11,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use kalamu_core::cut_off::base_of;
+use kalamu_core::identity::root_of;
 use kalamu_core::records::context::{self, Before, PageBefore};
 use kalamu_core::{
     AnalysisSchema, CacheKey, Job, JobLimits, PieceState, PieceStatus, ProcessOutput,
@@ -162,7 +162,7 @@ impl Engine {
             );
             // Finished under this key, or under the key of its answer read again longer.
             if state.status.is_finished()
-                && state.cache_key.as_deref().map(base_of) == Some(key.as_str())
+                && state.cache_key.as_deref().map(root_of) == Some(key.as_str())
             {
                 previous = Some(Previous {
                     key: state.cache_key.clone().map(CacheKey),
@@ -178,6 +178,8 @@ impl Engine {
                 &setup.model,
                 setup.options.reasoning.as_deref(),
                 &key,
+                self.digest_of(job.id, &setup.provider, &setup.model)
+                    .as_deref(),
             )?;
             // Past the job's ceiling or its estimate: the pages after wait for the job to
             // resume. The run checked before the chain's first call sent.

@@ -57,6 +57,9 @@ pub struct FoundModel {
     pub audio: Option<bool>,
     /// Turns texts into vectors (Ollama's `embedding`).
     pub embedding: Option<bool>,
+    /// The length of the vectors it gives, as the server says (`*.embedding_length` among
+    /// `/api/show`'s `model_info`), for an embedding model's trial (#373).
+    pub vector_length: Option<u32>,
     /// Thinks before it answers (Ollama's `thinking`).
     pub thinking: Option<bool>,
     /// The values of `think` the model takes, as `/api/show`'s `thinking.values` lists them
@@ -339,6 +342,7 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
         vision: can("vision"),
         audio: can("audio"),
         embedding: can("embedding"),
+        vector_length: super::embed_trial::vector_length(shown),
         thinking: can("thinking"),
         think_values,
         context: trained.map(tokens),
@@ -387,6 +391,7 @@ fn openai_model(model: &Value) -> Option<FoundModel> {
         vision: takes("image"),
         audio: takes("audio"),
         embedding: None,
+        vector_length: None,
         thinking: None,
         think_values: Vec::new(),
         context: context.map(tokens),
@@ -427,6 +432,7 @@ mod tests {
             vision: None,
             audio: None,
             embedding: None,
+            vector_length: None,
             thinking,
             think_values: values.iter().map(|v| v.to_string()).collect(),
             context: None,

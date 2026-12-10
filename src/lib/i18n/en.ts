@@ -811,6 +811,9 @@ export const en = {
 			chooseModel: 'Choose a model…',
 			local: 'On this computer: nothing is sent',
 			cloud: (provider: string) => `Sent to ${provider}`,
+			/** A model of a server of the researcher's own (#373). */
+			serverHere: (server: string) => `On this computer, through ${server}: nothing leaves it`,
+			serverAway: (server: string, host: string) => `Sent to ${server}, a server at ${host}`,
 			price: (usd: string) => `${usd} per million tokens`,
 			languages: { many: 'many languages', english: 'mainly English' },
 			gone: 'The model chosen for this project is no longer offered. Choose another: what the old one prepared is kept until you remove it below.',
@@ -822,6 +825,12 @@ export const en = {
 			consentTitle: (provider: string) => `Send this project’s text to ${provider}?`,
 			consentBody: (provider: string) =>
 				`To prepare the search by meaning, Kalamu sends the corrected text of this project’s documents to ${provider}, which turns it into numbers. Afterwards, each question you type in the search by meaning is sent to ${provider} too. What ${provider} keeps is set by its own terms. Nothing is sent until you start preparing.`,
+			consentServerTitle: (server: string, host: string) =>
+				`Send this project’s text to ${server} at ${host}?`,
+			consentServerBody: (server: string, host: string) =>
+				`To prepare the search by meaning, Kalamu sends the corrected text of this project’s documents to ${server}, a server at ${host}, which turns it into numbers. Afterwards, each question you type in the search by meaning is sent there too. The server is run by whoever set it up, under their rules, not by a company under your account. If its address changes, you are asked again. Nothing is sent until you start preparing.`,
+			consentedServer: (server: string, host: string, when: string) =>
+				`On ${when} you agreed to send this project’s text and questions to ${server} at ${host}.`,
 			consent: 'Agree to send it',
 			consented: (provider: string, when: string) =>
 				`On ${when} you agreed to send this project’s text and questions to ${provider}.`,
@@ -3585,11 +3594,23 @@ export const en = {
 		fillsFormsNo: 'not offered for analyses, corrections and translations',
 		both: 'With both, it is offered for tables of contents too.',
 		neither: 'Not offered: it did neither.',
+		/** The result of an embedding model's trial (#373). */
+		embeds: 'For the search by meaning',
+		embedsYes: (n: number) =>
+			`turned the trial’s text into ${n} numbers: offered for the search by meaning, the documents’ neighbours and their map, and for nothing else`,
+		/** Beside an embedding model's name, before its trial. */
+		embedsAbout: (n: number | null) =>
+			n
+				? `An embedding model: it turns texts into ${n} numbers, the server says. Tried for the search by meaning only.`
+				: 'An embedding model: it turns texts into numbers. Tried for the search by meaning only.',
+		/** Under an embedding model's *Reads up to*. */
+		embedsContextHint:
+			'In tokens: the longest passage it is sent at once. Kalamu cuts the text to fit, counting two tokens a character.',
 		noAnswer: (reason: string) => `No answer from the model. ${reason}`,
 		said: 'The server said:',
 		kept: (day: string) => `Tried on ${day} at this address: kept as it was.`,
 		notSaved:
-			'The server is not saved: none of its models read the trial’s picture or filled its form. Tick other models, or check them on the server, then try again.',
+			'The server is not saved: none of its models read the trial’s picture, filled its form or turned its text into numbers. Tick other models, or check them on the server, then try again.',
 		saved: (name: string) =>
 			`“${name}” is saved. Its models are offered in New job for what they did in their trial.`,
 		done: 'Done',
@@ -3601,7 +3622,8 @@ export const en = {
 		offered: {
 			pages: 'text extraction',
 			forms: 'analyses, corrections and translations',
-			both: 'text extraction, analyses, tables of contents, corrections and translations'
+			both: 'text extraction, analyses, tables of contents, corrections and translations',
+			meaning: 'the search by meaning'
 		},
 		offeredFor: (what: string) => `Offered for ${what}`,
 		triedOn: (day: string) => `tried on ${day}`,
@@ -3621,6 +3643,32 @@ export const en = {
 		/** Above the result of Try again on such a model. */
 		wasChanged:
 			'The model under this name had changed on the server since its last trial: this trial is of the model there now.',
+		/** Under a trial's results: why the model was not found to do what was asked, from the
+		 *  trial's reasons (#372). `words` are the model's or the server's own, shortened. */
+		reasons: {
+			no_pictures: () => 'Its server says this model reads no pictures.',
+			picture_misread: (words: string) =>
+				`It did not read the number in the picture; it answered: “${words}”`,
+			picture_failed: (words: string) => `It could not read the picture: ${words}`,
+			form_wrong: (words: string) => `It did not fill the form right; it answered: “${words}”`,
+			form_failed: (words: string) => `It could not fill the form: ${words}`,
+			text_failed: (words: string) =>
+				`It did not answer the text question (${words}), but read the picture.`
+		},
+		/** Where a model was in the list, once Try again has left it out. */
+		removedAfterTrial: (model: string) =>
+			`${model} was taken off this server’s list after trying it again. What the trial found:`,
+		/** Before a job starts or goes on with a model changed on the server since its trial. */
+		changedBeforeJob: (models: string, count: number) =>
+			`${models} changed on the server since ${count === 1 ? 'its trial' : 'their trials'}: the model under ${count === 1 ? 'this name is' : 'these names is'} not the one tried, and may not read pages or fill forms as the trial found. Try ${count === 1 ? 'it' : 'them'} again in Settings › Other servers first, or start anyway.`,
+		startAnyway: 'Start anyway',
+		tryFirst: 'Try again first',
+		/** Above a job whose pages failed, its model changed on the server since its trial. */
+		changedFailed: (models: string, count: number) =>
+			`${models} changed on the server since ${count === 1 ? 'its trial' : 'their trials'}: the model under ${count === 1 ? 'this name is' : 'these names is'} not the one tried, which may be why pages failed. Try ${count === 1 ? 'it' : 'them'} again in Settings › Other servers before retrying.`,
+		openServers: 'Open Other servers',
+		/** A model and its server, in the two sentences above. */
+		modelOn: (model: string, server: string) => `“${model}” on “${server}”`,
 		/** Added where a text is said to be too long for a model of the researcher's server. */
 		raiseContext: (model: string, server: string) =>
 			`To let ${model} read more, raise its “Reads up to” in Settings › Other servers: Edit “${server}”, Connect, then More choices.`,
@@ -3807,13 +3855,56 @@ export const en = {
 		windows: {
 			keychain: 'Windows Credential Manager',
 			tray: 'the notification area next to the clock',
-			reopen: 'the notification area'
+			reopen: 'the notification area',
+			about: 'see Settings › System › About'
 		},
 		macos: {
 			keychain: 'the macOS Keychain',
 			tray: 'the menu bar',
-			reopen: 'the menu bar or the Dock'
+			reopen: 'the menu bar or the Dock',
+			about: 'see Apple menu › About This Mac'
 		}
+	},
+	/** Settings › Other servers: Ollama found on this computer, and a model downloaded there (#374). */
+	ollamaHere: {
+		running: 'Ollama is running on this computer.',
+		add: 'Add it',
+		/** The name the form is filled with; the researcher may change it. */
+		name: 'Ollama on this computer',
+		install: 'Ollama on this computer: how to install it',
+		/** The guide's section on installing Ollama, as the guide in this language names it. */
+		installSection: 'before-you-start',
+		downloadTitle: 'Download a model',
+		downloadIntro:
+			'Models Kalamu suggests, by how much memory the computer has. Ollama downloads the model from ollama.com, not Kalamu, and keeps it on this computer; Kalamu then tries it, as any model.',
+		/** `about` is where the system shows its memory: `os.about`. */
+		memory: (about: string) =>
+			`Kalamu does not know how much memory this computer has: ${about}. Choose a model that leaves room to spare.`,
+		allThere: 'Every model Kalamu suggests is already on this computer.',
+		/** What a model is suggested for; `list` joins the tasks below. */
+		forTasks: (list: string) => `Suggested for ${list}`,
+		tasks: {
+			read_pages: 'reading pages',
+			analyse: 'analyses, corrections and translations',
+			search_by_meaning: 'the search by meaning'
+		},
+		downloadSize: (size: string) => `${size} to download`,
+		forMemory: (gb: number) => `for a computer with ${gb} GB of memory or more`,
+		thinks: 'thinks before it answers, so it is slower',
+		download: 'Download',
+		downloadLabel: (model: string) => `Download ${model}`,
+		stop: 'Stop',
+		stage: {
+			starting: 'Asking ollama.com for the model…',
+			downloading: (done: string, total: string) => `Downloading… ${done} of ${total}`,
+			checking: 'Ollama is checking what it downloaded…',
+			finishing: 'Ollama is finishing…',
+			done: 'Downloaded.'
+		},
+		stopped:
+			'Stopped. Ollama keeps what it downloaded: Download again goes on from where it stopped.',
+		/** Once downloaded, before its trial in the list above. */
+		pulled: (model: string) => `${model} is on this computer. Kalamu tries it now.`
 	},
 	/** Key names in shortcuts; on a Mac the modifier is written ⌘. */
 	keys: {
@@ -3838,6 +3929,24 @@ export const en = {
 		 * are placeholders, to be kept as they are. */
 		runningOne: (percent: string) => `1 job running · ${percent}%`,
 		runningMany: (jobs: string, percent: string) => `${jobs} jobs running · ${percent}%`
+	},
+	/** How a model runs on its server, as the server says once it is loaded (#375): after a
+	 * model's trial in Settings › Other servers, and on a running job's page; and how long a page
+	 * took there, under New job's estimate. Sizes and times come formatted. */
+	modelLoad: {
+		graphics: (model: string, size: string) =>
+			`${model} is wholly in the graphics memory (${size}): the fastest way this server can run it.`,
+		partly: (model: string, percent: string, size: string) =>
+			`Only ${percent} of ${model} (${size}) fits in the graphics memory; the rest runs on the processor, which slows every page. A smaller model, or a lower “Reads up to”, lets it fit.`,
+		processor: (model: string, size: string) =>
+			`${model} runs on the processor (${size}), with no graphics memory: as on a computer without a graphics card. Pages take longer than on one with it, and nothing is wrong; a smaller model reads faster.`,
+		gigabytes: (size: string) => `${size} GB`,
+		megabytes: (size: string) => `${size} MB`,
+		context: (tokens: string) => `reads up to ${tokens} tokens`,
+		until: (time: string) => `stays loaded until ${time}`,
+		pace: (seconds: string) => `about ${seconds} s a page on this server`,
+		paceLoading: (seconds: string, loading: string) =>
+			`about ${seconds} s a page on this server, and ${loading} s more for the first while the model loads`
 	},
 	/** Records read with the page before (#54): New job's choice, what the review shows of it. */
 	pageBefore: {
@@ -3969,6 +4078,8 @@ export const en = {
 		'meaning.no_consent':
 			'Agree first to send this project’s text to the model’s provider: nothing has been sent.',
 		'meaning.running': 'The project’s text is already being prepared.',
+		'meaning.model_changed':
+			'The model changed on its server since this project’s text was prepared: another model now answers under its name, and its numbers cannot be compared with the old ones. Prepare the text again. What the old model prepared is kept until you remove it.',
 		'meaning.empty_query': 'Type a question or a description.',
 		'meaning.search_first': 'Search for this question again, then ask for an answer.',
 		'meaning.cannot_answer': 'This model cannot write an answer from text. Choose another model.',
@@ -4169,6 +4280,18 @@ export const en = {
 			'The disk is full. Free some space, then try again: Settings › General › Storage shows what Kalamu keeps.',
 		'disk.short': (p: Record<string, string>) =>
 			`Not enough room on the disk: ${diskSize(p.free)} free, where this needs about ${diskSize(p.needed)}. Nothing was written. Free some space or choose another disk, then try again.`,
+		'ollama.pull_not_here': (p: Record<string, string>) =>
+			`Kalamu downloads a model only to Ollama on this computer, never to a server at ${p.host}.`,
+		'ollama.pull_nothing_answers': (p: Record<string, string>) =>
+			`Nothing answers at ${p.host}: check that Ollama is running, then try again.`,
+		'ollama.pull_refused': (p: Record<string, string>) => `Ollama could not download ${p.model}.`,
+		'ollama.pull_silent': (p: Record<string, string>) =>
+			`Ollama sent nothing for ten minutes while downloading ${p.model}. Download again: it goes on from where it stopped.`,
+		'ollama.pull_unfinished': (p: Record<string, string>) =>
+			`The download of ${p.model} ended before the model was whole. Download again: it goes on from where it stopped.`,
+		'ollama.pull_not_suggested': (p: Record<string, string>) =>
+			`${p.model} is not among the models Kalamu suggests: download it with Ollama itself.`,
+		'ollama.pull_busy': 'A model is already being downloaded: wait for it, or stop it.',
 		'storage.refused': 'This folder cannot take Kalamu’s data: choose another.',
 		'storage.busy': 'A move of the data folder is already under way.',
 		'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',
@@ -4234,7 +4357,7 @@ export const en = {
 		'server.not_tried': (p: Record<string, string>) =>
 			`${p.model} has not been tried at this address. Try it first.`,
 		'server.did_nothing': (p: Record<string, string>) =>
-			`${p.model} neither read the trial’s picture nor filled its form, so it is left out.`,
+			`${p.model} neither read the trial’s picture, filled its form nor turned its text into numbers, so it is left out.`,
 		'server.key_missing': (p: Record<string, string>) =>
 			`“${p.server}” asks for a key: type it, or untick “This server asks for a key”.`,
 		'server.bad_id': (p: Record<string, string>) =>
@@ -4264,7 +4387,7 @@ export const en = {
 		'server.key_elsewhere': 'A server’s key is set with the server, in Settings › Other servers.',
 		'server.trial_stopped': (p: Record<string, string>) => `The trial of ${p.model} was stopped.`,
 		'server.in_use': (p: Record<string, string>) =>
-			`“${p.server}” is in use by a running job. Pause the job, or let it finish, then change or remove the server.`,
+			`“${p.server}” is in use by a running job, or a preparation for the search by meaning. Pause it, or let it finish, then change or remove the server.`,
 		'server.removed':
 			'This uses a server that was removed in Settings › Other servers. Add the server again, then start a new job with it: a server added again is a new server, which earlier jobs do not name.'
 	}

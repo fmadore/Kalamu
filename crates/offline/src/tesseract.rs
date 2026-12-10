@@ -486,6 +486,7 @@ impl Provider for Tesseract {
             regions,
             truncated: false,
             cut_reason: kalamu_core::CutReason::Limit,
+            timing: None,
         })
     }
 

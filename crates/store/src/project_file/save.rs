@@ -92,7 +92,7 @@ pub(super) fn plan(
     let args: Vec<(&str, &dyn ToSql)> = args.iter().map(|(n, v)| (*n, v as &dyn ToSql)).collect();
     let mut results_bytes: u64 = 64 << 10;
     for (table, columns) in [
-        ("results", "output, request"),
+        ("results", "output, request, read_on"),
         ("jobs", "data"),
         ("corrections", "text, fields"),
         ("snapshots", "data"),

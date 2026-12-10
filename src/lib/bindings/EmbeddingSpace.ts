@@ -4,4 +4,12 @@ import type { ProviderId } from "./ProviderId";
 /**
  * One model at one length of vector: the vectors that can be compared with each other.
  */
-export type EmbeddingSpace = { provider: ProviderId, model: string, dimensions: number, };
+export type EmbeddingSpace = { provider: ProviderId, 
+/**
+ * The model's id; for a model whose provider gives a version (a server of the
+ * researcher's own, whose names a model pulled again keeps), the id, `@` and the version's
+ * [`VERSION_LENGTH`] hexadecimal digits ([`EmbeddingSpace::versioned`]), so that the
+ * vectors of a model and of the one that replaced it under its name are never compared.
+ * Kept as one string, so the job database and the vector index store it as before.
+ */
+model: string, dimensions: number, };

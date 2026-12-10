@@ -447,6 +447,7 @@ impl Provider for Vision {
             regions,
             truncated,
             cut_reason: kalamu_core::CutReason::Limit,
+            timing: None,
         })
     }
 

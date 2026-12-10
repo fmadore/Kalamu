@@ -11,6 +11,7 @@ import type { JobSummary } from '../bindings/JobSummary.js';
 import type { NewJob } from '../bindings/NewJob.js';
 import type { OwnServer } from '../bindings/OwnServer.js';
 import { job, setupA, summaries } from './mockJobs.js';
+import { loadedForJob } from './mockLoads.js';
 
 /** The servers agreed to, by id, at the address they had then. */
 const agreed = new Set<string>();
@@ -119,6 +120,8 @@ export function serverJobCommand(
 			if (!mine) return undefined;
 			refuseUnagreed(mine);
 			Object.assign(summary(), { status: 'running', pieces_finished: 2 });
+			for (const s of mine.setups)
+				if (server(s.provider)) loadedForJob(mine.id, s.provider, s.model);
 			return null;
 		case 'pause_job':
 			if (!mine) return undefined;

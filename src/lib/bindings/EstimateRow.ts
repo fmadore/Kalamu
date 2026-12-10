@@ -2,6 +2,7 @@
 import type { AtOnce } from "./AtOnce";
 import type { CostEstimate } from "./CostEstimate";
 import type { PageBeforeCost } from "./PageBeforeCost";
+import type { PagePace } from "./PagePace";
 import type { ProviderId } from "./ProviderId";
 import type { TextTooLong } from "./TextTooLong";
 
@@ -42,4 +43,10 @@ page_before?: PageBeforeCost,
  * inside Kalamu or a server of the researcher's own there given no price (#412). New job
  * says so in words rather than as a price of nothing.
  */
-nothing_to_pay: boolean, };
+nothing_to_pay: boolean, 
+/**
+ * How long a page took this model, from the newest pages it read for this task, where its
+ * answers say (a server of the researcher's own on Ollama, #375): New job says "about N s
+ * a page". Absent before it read any, and for every other provider.
+ */
+pace?: PagePace, };

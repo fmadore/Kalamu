@@ -46,11 +46,13 @@ test('a server is added in three steps, and New job offers each model for what i
 	await expect(
 		main.getByText('8.1 GB · 12.2B parameters · Q4_K_M · reads images, the server says')
 	).toBeVisible();
-	// A model that writes no answer is shown apart, with what it is, and has no box to tick.
-	await expect(main.getByRole('heading', { name: 'Not offered for work' })).toBeVisible();
-	await expect(main.getByRole('checkbox', { name: /embeddinggemma/ })).toHaveCount(0);
+	// An embedding model is not set apart: it can be ticked, for the search by meaning only.
+	await expect(main.getByRole('heading', { name: 'Not offered for work' })).toHaveCount(0);
+	await expect(main.getByRole('checkbox', { name: /embeddinggemma/ })).toBeEnabled();
 	await expect(
-		main.getByText(/^An embedding model: it turns texts into numbers for searching\./)
+		main.getByText(
+			/An embedding model: it turns texts into 768 numbers, the server says\. Tried for the search by meaning only\./
+		)
 	).toBeVisible();
 
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
@@ -266,7 +268,7 @@ test('a server a running job uses cannot be moved or removed until the job is pa
 	await addServer(page, main, 'Lab Ollama', 'http://192.168.1.20:11434');
 	await startOnServer(page, main, 'Lab Ollama', '192.168.1.20');
 	const busy =
-		'“Lab Ollama” is in use by a running job. Pause the job, or let it finish, then change or remove the server.';
+		'“Lab Ollama” is in use by a running job, or a preparation for the search by meaning. Pause it, or let it finish, then change or remove the server.';
 
 	await toServers(page, main);
 	const listed = main
@@ -442,4 +444,109 @@ test('a model on this computer given no price has nothing to pay, one on the net
 	await pick(/192\.168\.1\.20/);
 	await expect(estimate).toContainText('not priced');
 	await expect(estimate).not.toContainText('nothing to pay');
+});
+
+test('a model Try again leaves out is said why, on screen', async ({ page }) => {
+	// #372: the sample server's models, tried again, now neither read nor fill.
+	const main = await open(page, '&trial-neither');
+	await connect(main, 'Lab', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await main.getByRole('button', { name: 'Done' }).click();
+
+	const listed = main
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('heading', { name: 'Lab' }) });
+	await listed.getByRole('button', { name: 'Try gemma3:12b again' }).click();
+	await expect(
+		listed.getByText(
+			'gemma3:12b was taken off this server’s list after trying it again. What the trial found:'
+		)
+	).toBeVisible();
+	await expect(listed.getByText('Its server says this model reads no pictures.')).toBeVisible();
+	await expect(
+		listed.getByText('It did not fill the form right; it answered: “Bamako, 1957”')
+	).toBeVisible();
+	await expect(listed.getByRole('button', { name: 'Try gemma3:12b again' })).toHaveCount(0);
+	await expect(listed.getByRole('button', { name: 'Try llama3.1:8b again' })).toBeVisible();
+});
+
+test('a job on a model changed since its trial offers the trial first, and may start anyway', async ({
+	page
+}) => {
+	// #372: the sample server gives another digest for each model once it is added.
+	const main = await open(page, '&model-changed');
+	await addServer(page, main, 'Lab Ollama', 'http://192.168.1.20:11434');
+	const newJob = async () => {
+		await page
+			.getByRole('navigation')
+			.getByRole('button', { name: /^New job/ })
+			.click();
+		await main.getByRole('button', { name: 'Add files' }).click();
+		const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+		await setups.getByRole('button', { name: 'Tier', exact: true }).click();
+		await setups.getByRole('combobox', { name: 'Model' }).first().click();
+		await page
+			.getByRole('listbox', { name: 'Model' })
+			.getByRole('group', { name: 'Other servers' })
+			.getByRole('option', { name: /^gemma3:12b/ })
+			.click();
+	};
+	const changed =
+		/^“gemma3:12b” on “Lab Ollama” changed on the server since its trial: the model under this name is not the one tried/;
+
+	// Tried first: Settings › Other servers opens, and nothing starts.
+	await newJob();
+	let asked: string[] = [];
+	page.once('dialog', (dialog) => {
+		asked.push(dialog.message());
+		void dialog.dismiss();
+	});
+	await page.getByRole('button', { name: /^Start(?! over)/ }).click();
+	await expect(main.getByRole('tab', { name: 'Other servers' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	expect(asked).toHaveLength(1);
+	expect(asked[0]).toMatch(changed);
+
+	// Started anyway: then asked, as always, to send the files to the server.
+	await newJob();
+	asked = [];
+	page.on('dialog', (dialog) => {
+		asked.push(dialog.message());
+		void dialog.accept();
+	});
+	await page.getByRole('button', { name: /^Start(?! over)/ }).click();
+	await expect(main.getByRole('button', { name: 'Pause' })).toBeVisible();
+	expect(asked).toHaveLength(2);
+	expect(asked[0]).toMatch(changed);
+	expect(asked[1]).toContain('the server “Lab Ollama” at 192.168.1.20');
+});
+
+test('an embedding model is tried for the search by meaning alone, and saved on its own', async ({
+	page
+}) => {
+	// #373: one vector earns it the search by meaning, its trial saying for what and for what not.
+	const main = await open(page);
+	await connect(main, 'Lab', 'http://192.168.1.20:11434');
+	await main.getByRole('checkbox', { name: /embeddinggemma/ }).check();
+	const embedding = main.getByRole('listitem').filter({ hasText: 'embeddinggemma' });
+	await embedding.getByText('More choices').click();
+	// Its longest passage alone: it writes no answer and reads no picture.
+	await expect(embedding.getByRole('spinbutton', { name: /^Reads up to/ })).toHaveValue('2048');
+	await expect(embedding.getByRole('spinbutton', { name: /^Longest answer/ })).toHaveCount(0);
+	await expect(
+		embedding.getByRole('spinbutton', { name: /^Largest side of a picture/ })
+	).toHaveCount(0);
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
+	await expect(embedding.getByText('For the search by meaning', { exact: true })).toBeVisible();
+	await expect(
+		embedding.getByText(
+			'turned the trial’s text into 768 numbers: offered for the search by meaning, the documents’ neighbours and their map, and for nothing else'
+		)
+	).toBeVisible();
+	await expect(embedding.getByText('Reads pages')).toHaveCount(0);
 });

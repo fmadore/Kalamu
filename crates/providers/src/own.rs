@@ -15,15 +15,29 @@
 //! itself is stopped. Chat Completions' answers are not streamed yet. A server on this computer
 //! is never asked through a proxy.
 //!
+//! Its embedding models serve the search by meaning ([`embed`], #373): Ollama's `/api/embed`,
+//! a text too long refused, each model tried before it is offered ([`embed_trial`]), and the
+//! model's digest asked before each preparation and question.
+//!
+//! Ollama on this computer is found without a terminal ([`here`], #374), and a model is
+//! downloaded there from Kalamu, never to a server on the network ([`pull`]).
+//!
 //! See `docs/decisions/2026-11-26-a-server-of-the-researchers-own.md`.
 
 mod address;
 mod chat;
 mod discover;
+mod embed;
+mod embed_trial;
 mod failure;
+mod here;
+mod identity;
 mod limits;
+mod loaded;
 mod markers;
 mod ollama;
+mod pull;
+mod sampling;
 mod stream;
 mod trial;
 
@@ -32,8 +46,8 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, Reach,
-    RequestSetting, ServerRecord, StopSignal, Task, Tuning,
+    ApiKey, ModelIdentity, ModelLoad, ProcessOutput, ProcessRequest, Provider, ProviderError,
+    ProviderId, Reach, RequestSetting, ServerRecord, StopSignal, Task, Tuning,
 };
 use reqwest::{Client, RequestBuilder};
 use serde::{Deserialize, Serialize};
@@ -47,11 +61,16 @@ use limits::Limits;
 
 pub use address::{AddressError, checked_address, host_of, on_this_computer};
 pub use discover::{DiscoverError, Found, FoundModel, discover};
+pub use embed::{TEXTS_PER_CALL, embedders};
+pub use embed_trial::{EmbeddingTrial, try_embedding};
+pub use here::{OLLAMA_HERE, ollama_here};
 pub use limits::{
     DEFAULT_ANSWER, DEFAULT_CONTEXT, MAX_SUGGESTED_CONTEXT, TRIAL_CONTEXT, longest_answer,
     suggested_limits,
 };
-pub use trial::{TrialFailure, TrialResult, try_model};
+pub use loaded::{KEEP_ALIVE, ServerState};
+pub use pull::{PullError, ollama_models_folder, pull};
+pub use trial::{TrialFailure, TrialReason, TrialResult, try_model};
 
 /// How a server is spoken to, one type with the catalogue's stored entry.
 pub use kalamu_core::Dialect;
@@ -98,6 +117,9 @@ pub struct OwnServer {
     /// Its own limit on requests at the same time, so a request does not run out its time
     /// waiting in the server's queue.
     permits: Semaphore,
+    /// A job's requests to a server on this computer keep the model loaded through the job's
+    /// pauses ([`loaded`]); a trial's do not.
+    pub(crate) keep_loaded: bool,
 }
 
 /// How often a request waiting for its turn looks whether the job was stopped.
@@ -113,6 +135,7 @@ impl OwnServer {
             client,
             config,
             permits,
+            keep_loaded: true,
         }
     }
 
@@ -152,7 +175,7 @@ impl OwnServer {
             return Vec::new();
         }
         match self.config.dialect {
-            Dialect::Ollama => ollama::settings(limits, tuning),
+            Dialect::Ollama => ollama::settings(limits, tuning, self.keep_alive()),
             Dialect::OpenAi => chat::settings(limits),
         }
     }
@@ -223,13 +246,15 @@ impl OwnServer {
         let name = self.config.name.as_str();
         let output = match self.config.dialect {
             Dialect::Ollama => {
-                let body = ollama::body(request, fields, &limits, name)?;
+                let mut body = ollama::body(request, fields, &limits, name, self.keep_alive())?;
+                sampling::apply(&mut body, Dialect::Ollama, request.options);
                 let _turn = self.turn(request.stop).await?;
                 self.chat_streamed(&body, key, request).await?
             }
             Dialect::OpenAi => {
                 let openrouter = host_is(&self.config.address, "openrouter.ai");
-                let sent = chat::body(request, fields, &limits, openrouter, name)?;
+                let mut sent = chat::body(request, fields, &limits, openrouter, name)?;
+                sampling::apply(&mut sent.body, Dialect::OpenAi, request.options);
                 let _turn = self.turn(request.stop).await?;
                 let url = format!("{}/chat/completions", self.base());
                 let response = self
@@ -309,6 +334,21 @@ impl Provider for OwnServer {
         })
     }
 
+    async fn identity(&self, key: &ApiKey, model: &str) -> Option<ModelIdentity> {
+        self.identity_of(key, model).await
+    }
+
+    async fn loaded(&self, key: &ApiKey) -> Option<Vec<ModelLoad>> {
+        self.loaded_now(key).await
+    }
+
+    /// Such a server loads a model in memory for its requests and, short of memory, unloads
+    /// another to make room: Ollama, llama.cpp's server, LM Studio. A job's pieces are sent to
+    /// it model by model.
+    fn changing_model_is_costly(&self) -> bool {
+        true
+    }
+
     /// Every type such a server may read; each model's catalogue entry, written from its trial,
     /// narrows it.
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
@@ -335,6 +375,10 @@ impl Provider for OwnServer {
             request.input.mime.starts_with("image/"),
         ) {
             settings.push(RequestSetting::new("image_max_side", side));
+        }
+        // The temperature sent, or left to the server, and the seed never sent ([`sampling`]).
+        if request.task != Task::AudioTranscription {
+            settings.extend(sampling::recorded(self.config.dialect, request.options));
         }
         settings
     }

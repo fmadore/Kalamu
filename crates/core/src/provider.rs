@@ -126,12 +126,20 @@ pub struct Tuning {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub language_codes: Vec<String>,
-    /// The value of `think` a server of the researcher's own is sent: `false` for a model its
-    /// server says thinks and takes `false`; `None`, nothing sent, for one that does not think
-    /// or cannot be told not to. The catalogue's `think`, written from what the server said.
+    /// The value of `think` a server of the researcher's own is sent for a model without
+    /// reasoning levels (one tried before they were read): `false` for a model its server says
+    /// thinks and takes `false`; `None`, nothing sent, for one that does not think or cannot be
+    /// told not to. The catalogue's `think`, written from what the server said. A model with
+    /// levels is sent the one in [`Self::reasoning`] instead.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub think: Option<bool>,
+    /// The server takes the reasoning level's own name as `think` (`low`, `medium`, `high`);
+    /// otherwise `none` is sent as `false` and any other level as `true`. The catalogue's
+    /// `think_levels`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub think_levels: bool,
     /// The longest side, in pixels, of a picture the model is sent: the engine makes a page
     /// smaller to fit before it is sent, and the provider records it. The catalogue's
     /// `image_max_side`; `None`, the picture as prepared.
@@ -408,6 +416,35 @@ pub trait Provider: Send + Sync {
     /// company's service and for an engine inside Kalamu.
     fn server(&self) -> Option<ServerRecord> {
         None
+    }
+
+    /// What the provider can say of the exact model it serves as `model`: asked once at a job's
+    /// start and at each resume, recorded with each result read in that run, and its digest
+    /// part of what the cache serves ([`crate::identity`]). `None` by default: a company's
+    /// service names its versions in its answers (`model_version`), and an engine inside Kalamu
+    /// in its own.
+    async fn identity(&self, key: &ApiKey, model: &str) -> Option<crate::ModelIdentity> {
+        let _ = (key, model);
+        None
+    }
+
+    /// The models the provider's server holds in memory now, and how each runs there
+    /// ([`crate::ModelLoad`]: its size, the share of it in the graphics memory, its context,
+    /// when it will be unloaded), asked after a model's first answer of a run (#375). `None` by
+    /// default, and wherever the server cannot be asked: a company's service and an engine
+    /// inside Kalamu say nothing of it.
+    async fn loaded(&self, key: &ApiKey) -> Option<Vec<crate::ModelLoad>> {
+        let _ = key;
+        None
+    }
+
+    /// Whether changing from one model to another is costly here, as on a server that holds
+    /// one model at a time in memory and loads the next in its place (gigabytes read from the
+    /// disk): the engine then sends a job's pieces for this provider model by model rather
+    /// than alternating between its set-ups (#375). `false` by default: a company's service
+    /// serves every model at once.
+    fn changing_model_is_costly(&self) -> bool {
+        false
     }
 
     /// Whether `model` can run now on the job's `languages`: an offline engine checks that its

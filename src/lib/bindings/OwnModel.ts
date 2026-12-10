@@ -46,7 +46,19 @@ digest?: string,
  */
 think: boolean | null, 
 /**
+ * The values of `think` its server listed at its trial (`true`, `false`, `low`…), from
+ * which its reasoning levels are written; empty where the server listed none. Absent for
+ * an entry tried before they were kept, which has no levels and is sent its `think` until
+ * it is tried again.
+ */
+think_values?: Array<string>, 
+/**
  * *Largest side of a picture*, in pixels: a page is made smaller to fit before it is sent.
  * An entry saved before the setting takes [`DEFAULT_IMAGE_SIDE`].
  */
-image_max_side: number, };
+image_max_side: number, 
+/**
+ * The length of the vector it gave in its trial, an embedding model's: offered for the
+ * search by meaning, at that length (#373). None for a model that does not embed.
+ */
+embeds?: number, };

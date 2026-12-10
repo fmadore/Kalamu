@@ -31,8 +31,10 @@ whoever runs it which models read images, then go to
 [Add a server, step by step](#add-a-server-step-by-step).
 
 **Ollama** is free and runs on Windows 10 or 11 and on macOS 14 or later. It is a program that
-runs models on your own computer; Kalamu then talks to it. Setting it up takes four steps, and
-the only typing is two short commands.
+runs models on your own computer; Kalamu then talks to it. Install it (step 1), and Kalamu can
+do the rest without a terminal: it finds Ollama, adds it, and asks it to download a model (see
+[Add Ollama on this computer](#add-ollama-on-this-computer)). Steps 2 to 4 below are the same
+by hand, for those who prefer a terminal or want a model Kalamu does not suggest.
 
 ### 1. Install Ollama
 
@@ -50,13 +52,14 @@ Windows, or **Apple menu › About This Mac** on a Mac, then pick:
 
 | Your computer's memory | A model to start with | Download |
 | --- | --- | --- |
-| 8 GB | `qwen3-vl:4b` or `gemma3:4b` | about 3.5 GB |
+| 8 GB | `gemma4:e2b` | about 4.6 GB |
 | 16 GB | `gemma4:12b` | about 8 GB |
-| 32 GB or more | `gemma4:26b` | about 17 GB |
+| 32 GB | `gemma4:26b` | about 18.7 GB |
+| 64 GB or more | `qwen4:35b-a3b` | about 37 GB |
 
 A larger model reads better and more slowly. A graphics card (NVIDIA or AMD) on Windows, or any
 Mac with Apple Silicon, makes it much faster; without one, a page can take minutes. These names
-were current in November 2026 and change often: if one is gone, look for a model marked
+were current in December 2026 and change often: if one is gone, look for a model marked
 *vision* in [Ollama's model library](https://ollama.com/search?c=vision), of about the same
 download size. A model that reads only text can still do analyses, corrections and
 translations, but not read pages.
@@ -102,18 +105,67 @@ it, on private networks only. In Kalamu, the address is then
 
 ## Add Ollama on this computer
 
-Once Ollama runs and has a model:
+Once Ollama is installed and running (step 1 above):
 
-1. Open **Settings**, then **Other servers**, and choose **Add a server**. Give it a **Name**
-   of your own (it is shown wherever a provider's name is) and the **Address**
-   `http://localhost:11434`. Leave **This server asks for a key** unticked. Press **Connect**.
+1. Open **Settings**, then **Other servers**. Kalamu asks Ollama's usual address on this
+   computer, `http://localhost:11434`, once, and nothing else: it never searches your network
+   or tries other addresses. If Ollama answers, Kalamu says *Ollama is running on this
+   computer.* Press **Add it**: Kalamu fills the **Name** (*Ollama on this computer*, which you
+   can change) and the **Address**, and connects. If Ollama does not answer, there is only a
+   link, *Ollama on this computer: how to install it*, back to this page.
 2. Kalamu says what it found, such as *Ollama 0.40.18, on this computer.*, and lists the
    **Models on this server**. Tick the ones to use.
-3. Press **Try and add**. Kalamu tries each model, shows what it can do, and saves the server.
+3. No model yet, or not the one you want? Under **Download a model**, Kalamu suggests a few (see
+   below). Press **Download** beside one; once Ollama has it, Kalamu ticks it and tries it at
+   once.
+4. Press **Try and add**. Kalamu tries each model, shows what it can do, and saves the server.
    Its models are now in **New job**.
+
+If Ollama runs under another address, or Kalamu does not find it, choose **Add a server**
+instead, give it a **Name** of your own (it is shown wherever a provider's name is) and the
+**Address** `http://localhost:11434`, leave **This server asks for a key** unticked, and press
+**Connect**: the steps are then the same.
 
 The rest of this page explains each step, what the trial decides, and what to do when it does
 not work.
+
+### Download a model from Kalamu
+
+**Download a model** shows only for Ollama on this computer, never for a server on the network.
+It lists the models Kalamu suggests, less those Ollama already has, each with what it is
+suggested for, its download size and the memory of a computer it suits, said before anything
+starts:
+
+| Model | Suggested for | Download | For a computer with |
+| --- | --- | --- | --- |
+| `gemma4:e2b` | reading pages; analyses, corrections and translations | about 4.6 GB | 8 GB of memory or more |
+| `gemma4:12b` | reading pages; analyses, corrections and translations | about 8 GB | 16 GB of memory or more |
+| `gemma4:26b` | reading pages; analyses, corrections and translations | about 18.7 GB | 32 GB of memory or more |
+| `qwen4:35b-a3b` | reading pages; analyses, corrections and translations | about 37 GB | 64 GB of memory or more |
+| `qwen3:4b` | analyses, corrections and translations (it thinks before it answers, so it is slower) | about 2.5 GB | 8 GB of memory or more |
+| `embeddinggemma:latest` | the search by meaning | about 620 MB | 8 GB of memory or more |
+
+The memory is a suggestion, as in step 2, not a measurement: Kalamu's own tests have not yet
+timed a Gemma 4 or Qwen 4 model reading pages. `embeddinggemma:latest` is small enough to run on
+the processor alone, without a graphics card, though preparing a large project for the search
+by meaning is then slower. Kalamu does not know how much memory your computer has: find it
+under **Settings › System › About** on Windows, or **Apple menu › About This Mac** on a Mac
+(step 2 above), and choose a model that leaves room to spare. For a model not on the list, use
+the terminal (step 3 above).
+
+- **Who downloads it.** Ollama does, from ollama.com, as `ollama pull` would; Kalamu only asks
+  Ollama on this computer for the model by its name and shows the progress. The model is
+  Ollama's, kept where Ollama keeps its models.
+- **Room on the disk.** Before asking, Kalamu checks that the disk where Ollama keeps its
+  models has room for the model and a quarter of a gigabyte more: by default the `.ollama\models`
+  folder in your user folder on Windows, `~/.ollama/models` on a Mac, or the folder
+  `OLLAMA_MODELS` names if Kalamu can see it. If Ollama was told to keep its models elsewhere,
+  Kalamu cannot know: Ollama then stops with its own message when the disk is full.
+- **Stop.** **Stop** ends the download. Ollama keeps what came down: **Download** again goes on
+  from where it stopped, as Ollama's documentation says.
+- **One at a time.** The other **Download** buttons wait until the first download has ended
+  or been stopped.
+- **Removing a model** is not done from Kalamu: in a terminal, `ollama rm` and the model's name.
 
 ## Add a server, step by step
 
@@ -140,9 +192,13 @@ it cannot be added.* cannot be ticked: Ollama would pass your pages on to a comp
 unseen behind an address on your own computer.
 
 Models that the server says write no answer are listed apart, under **Not offered for work**,
-with what each is, such as *An embedding model: it turns texts into numbers for searching.* or
-*A speech model: it hears recordings and writes no answer.* They can neither read a page nor
-fill a form, so they have no box to tick and are never tried.
+with what each is, such as *A speech model: it hears recordings and writes no answer.* They
+can neither read a page nor fill a form, so they have no box to tick and are never tried.
+
+An embedding model (Ollama's `embeddinggemma` or `nomic-embed-text`, for instance) is not set
+apart: it can be ticked, for the [search by meaning](#for-the-search-by-meaning) alone. Beside
+its name, Kalamu says what the server says of it: *An embedding model: it turns texts into 768
+numbers, the server says. Tried for the search by meaning only.*
 
 ### 3. More choices, if you need them
 
@@ -175,6 +231,9 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
   computer* for a server on this computer, and as *not priced* for one on the network, which may
   cost something. A price typed is always used, on this computer too.
 
+An embedding model's **More choices** hold **Reads up to** alone, in tokens: *the longest
+passage it is sent at once. Kalamu cuts the text to fit, counting two tokens a character.*
+
 Below the models, the server's own **More choices** holds **Requests at the same time**, from 1
 to 8, one by default. More is faster only if the server answers several at once.
 
@@ -205,9 +264,9 @@ model your machine can run is not refused for want of the memory a larger contex
 Your work then uses **Reads up to**: if the machine cannot hold that much, the first page says
 so, and a smaller **Reads up to** is the remedy.
 
-Some models think before they answer. Where Ollama says a model thinks and can be told not to,
-Kalamu tells it not to, which is faster; a model that cannot stop thinking is not asked, and
-takes longer over each page. A model that does not think is sent nothing about it. What was
+Some models think before they answer. The trial keeps what Ollama says each one takes, and New
+job then offers its levels under **Thinking**, as it does for the companies' models (see
+[Thinking](#thinking) below). A model that does not think is sent nothing about it. What was
 sent is in each result's `provenance.json`.
 
 You cannot overrule the trial, and that protects you: a model that cannot see a picture would
@@ -225,7 +284,19 @@ just as confident doing it.
   under this name had changed on the server since its last trial: this trial is of the model
   there now.* A server that does not answer at that moment shows nothing new. With Ollama this
   works for every model; a server that does not say which version of a model it holds is never
-  said to have changed.
+  said to have changed. A model changed on the server is also said before a job uses it (see
+  [A model changed on the server](#a-model-changed-on-the-server) below).
+- A model **Try again** finds doing neither is taken off the list, and Kalamu says so under the
+  server: *gemma3:12b was taken off this server’s list after trying it again. What the trial
+  found:*, then the trial's two lines and why.
+- Under the two lines, the trial says why a model was not found to do something, in sentences
+  such as *Its server says this model reads no pictures.* or *It did not fill the form right; it
+  answered:* followed by its answer.
+- **An embedding model** is tried with one short sentence instead, which it must turn into as
+  many numbers as the server said, none of them missing and not all zero. Its one line reads
+  **For the search by meaning** **Yes**, *turned the trial's text into 768 numbers: offered for
+  the search by meaning, the documents' neighbours and their map, and for nothing else*. A
+  server whose only models embed can be saved.
 - **"No" for Reads pages** usually means a model that reads only text; choose one that reads
   images. **"No" for the form** usually means a model too small to keep to a form; choose a
   larger one.
@@ -235,8 +306,57 @@ just as confident doing it.
 In **New job**, the server's models sit under their own heading, **Other servers**, each named
 with the name you gave the server, and only for the tasks its trial showed. They read one page
 at a time. The cheaper mode does not apply to them. They are not offered for transcribing
-recordings (Whisper, under [Offline models](offline.md), does that on your computer) nor for
-the [search by meaning](projects.md#search-by-meaning-and-the-map).
+recordings (Whisper, under [Offline models](offline.md), does that on your computer).
+
+### For the search by meaning
+
+An embedding model that passed its trial is offered in the project's **Search** › **Meaning**,
+among the [search by meaning](projects.md#search-by-meaning-and-the-map)'s models, under its
+name on the server; Kalamu's own and the companies' are still there. Beside it, Kalamu says
+where the text goes: *On this computer, through* (the server)*: nothing leaves it*, or *Sent to*
+(the server)*, a server at* (its host).
+
+- **On this computer**, nothing is asked and nothing is paid, and the model is offered for a
+  project kept on this computer.
+- **On the network**, Kalamu asks first, for each project, naming the server and its host
+  (*Send this project's text to* … *at* …*?*), then **Agree to send it**. It asks again if the
+  server's address changes, or after the server is removed and added again. A project kept on
+  this computer is not offered it. The cost reads *The price of this model is not known.*
+- Kalamu sends a few passages at a time. A passage longer than **Reads up to** is refused, never
+  cut: the preparation stops with *A passage is longer than* (the model) *reads on* (the
+  server)*: nothing of it was embedded.* Raise **Reads up to**, or choose another model.
+- **A model pulled again** under the same name (after `ollama pull`) is another model: its
+  numbers cannot be compared with the old. Kalamu asks the server before each preparation and
+  each question; a question then says *The model changed on its server since this project's
+  text was prepared…*, and preparing again makes new numbers beside the old, which are kept
+  until you remove them.
+- **A model unticked, or its server removed**, leaves the project's numbers, map and
+  neighbours as they were; the search says *The model chosen for this project is no longer
+  offered.* and asks you to choose another. While a preparation runs on a server, its address
+  cannot be changed, nor the model unticked, nor the server removed.
+
+### Thinking
+
+A model that thinks before it answers, on Ollama, has a **Thinking** choice in New job, as the
+companies' models do. Its levels are those Ollama says the model takes:
+
+- a model that can think or not: **None** and **High**. **High** turns its thinking on; Ollama
+  has no finer level for it.
+- a model that names its levels: those levels, with **None** where it can stop.
+- a model that cannot stop thinking (`qwen3:4b`, for one): only what it takes, so New job offers
+  no **None**.
+
+Each starts at its lowest level, for pages as for analyses: thinking off where the model can
+stop, which is faster. Raise it for an analysis or a table of contents if the answers are poor;
+no run has yet shown which level suits these models best. When an analysis comes back with every
+field empty, Kalamu asks again with more thinking, as it does for every model. What the model
+thinks is never part of the answer; it takes time and tokens all the same, which count in how
+long the page took and in the tokens written. Each result's `provenance.json` records the
+`think` sent.
+
+A model added before 10 December 2026 has no levels until you choose **Try again** beside it in
+**Your servers**; meanwhile it is sent what it was sent before. A server that speaks like
+OpenAI's is not asked to think or not: such servers do not agree on how it is asked.
 
 ### While a page is read
 
@@ -268,9 +388,38 @@ or crop the page first so that it is easier to read, then press **Retry failed p
 does not try such a page again by itself. A server that speaks like OpenAI's is not watched yet:
 there, such an answer runs to its end and is marked cut off.
 
+### How fast, and why
+
+A model is quickest when all of it fits in the graphics card's memory. After a model's trial,
+and on a job's page once its first page has been read, Kalamu asks Ollama where the model is
+and says it in one sentence, with how much it reads and when Ollama will unload it:
+
+- *… is wholly in the graphics memory*: the fastest way this server can run it.
+- *Only 62% of … fits in the graphics memory; the rest runs on the processor, which slows every
+  page.* Choose a smaller model, or lower its **Reads up to** in **More choices**: a smaller
+  context takes less memory, and the model may then fit.
+- *… runs on the processor, with no graphics memory*: what a computer without a graphics card
+  does, as many laptops and Windows ARM64 PCs are. Nothing is wrong; pages simply take longer,
+  and a smaller model reads faster.
+
+Once a model has read pages on a server, **New job** says under its line in the estimate
+*about N s a page on this server*, from the last pages it read for the same kind of work, and
+apart the seconds Ollama took to load the model for the first one. It is a measure of what
+happened, not a promise: a page with more text takes longer.
+
+On a server on this computer, Kalamu asks Ollama to keep the model loaded for fifteen minutes
+after each page, so a pause in a job does not make it load the model again; a server on the
+network keeps its own setting, since others may share it. Kalamu never unloads a model: Ollama
+does when that time runs out. A job that compares two models on one server reads every page
+with the first, then every page with the second, rather than changing model at every page,
+which would make Ollama load each again and again.
+
 ## What is sent, and where
 
 - **On this computer** (`localhost`), nothing leaves it, and Kalamu asks nothing.
+- **For the search by meaning**, a project's corrected text and each question go to the server
+  only once you choose one of its embedding models for that project, and, on the network,
+  agree for that project ([above](#for-the-search-by-meaning)).
 - **On the network**, your files go to a machine someone runs, under that person's or
   institution's rules, not to a company under your account. Before the first job, Kalamu asks
   once, naming the server and its host (*Send your files to another server?*), and asks again
@@ -288,6 +437,14 @@ there, such an answer runs to its end and is marked cut off.
 
 An export's `provenance.json` names the server and its address. The
 [privacy policy](../privacy.md) says the same in full.
+
+At the start of each job, and each time it is resumed or its failed pages retried, Kalamu asks
+the server which model it holds under the name (on Ollama, its version and its list of models,
+and the model's settings), to record it with each page (see
+[The exact model, page by page](#the-exact-model-page-by-page)). Before the job starts, the
+interface asks the server what it holds, as **Your servers** does when it opens. On Ollama,
+Kalamu also asks which models it holds in memory after a trial and once in each job (see
+[How fast, and why](#how-fast-and-why)). None of your files is in these requests.
 
 ## What it costs
 
@@ -333,6 +490,41 @@ With Ollama, Kalamu tells the server to refuse rather than cut. An OpenAI-style 
 be told so: Kalamu compares the number of tokens the server says it read with the text sent,
 and refuses an answer that read only part of it. A server that does not say how much it read
 is trusted on its word.
+
+## A model changed on the server
+
+A name on a server can come to hold another model: `ollama pull` brings a newer version, or
+another model is copied under the name. Kalamu treats it as another model.
+
+- **Before a job starts**, is resumed or its failed pages retried, Kalamu asks each server the
+  job uses what it holds now. If a model is no longer the one tried, it says so: *“gemma3:12b”
+  on “Lab Ollama” changed on the server since its trial: the model under this name is not the
+  one tried, and may not read pages or fill forms as the trial found. Try it again in Settings ›
+  Other servers first, or start anyway.* **Try again first** opens Settings › **Other servers**,
+  where **Try again** is beside the model; **Start anyway** goes on. The job is never refused for
+  it, and a server that does not answer at that moment is not asked about.
+- **Pages already read by the earlier model are read again**, not taken from the cache: the new
+  answers are kept beside the first, which the earlier jobs keep, and a job on the earlier model
+  again is served its own answers. A page read before 10 December 2026 records no model, and is
+  still taken from the cache.
+- **Above a job whose pages failed**, when the model changed since its trial, the job's page says
+  that this may be why (*… changed on the server since its trial: the model under this name is
+  not the one tried, which may be why pages failed.*), with **Open Other servers**. Kalamu does not diagnose the server's own
+  failures: the server's log says what happened there.
+
+## The exact model, page by page
+
+A document's `provenance.json` lists under `read_on`, page by page, the server as it stood when
+the page was read (its name and address) and the model that read it, as the server described it at the start
+of that job's run: on Ollama, its `digest` (which changes when the model does), quantisation,
+size in parameters, Ollama's version, and the temperature the model's own settings give, where
+they give one. A server that speaks like OpenAI's is described by what its list of models says
+of the model, and no more. `server`, at the top of the file, is the server as it is when the
+file is written: a server renamed between two runs of a job shows both.
+
+Kalamu sends no temperature unless a set-up gives one, and none does yet: the server's own
+default for the model applies, and each page's record says so. No seed is sent either, and the
+record says why: a fixed seed gives the same answer again on one machine, not on another.
 
 ## Change or remove a server
 

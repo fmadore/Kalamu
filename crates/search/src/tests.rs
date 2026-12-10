@@ -199,6 +199,7 @@ impl Fixture {
                             cost_usd: None,
                             duration_ms: 1,
                             created_at: Timestamp::now(),
+                            read_on: None,
                         })
                         .unwrap();
                 }

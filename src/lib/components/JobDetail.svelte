@@ -6,6 +6,8 @@
 	import JobFacts from './JobFacts.svelte';
 	import JobFiles from './JobFiles.svelte';
 	import JobOutputs from './JobOutputs.svelte';
+	import ModelChanged from './ModelChanged.svelte';
+	import ModelLoadLine from './ModelLoadLine.svelte';
 	import QdaExport from './QdaExport.svelte';
 	import SampleBanner from './SampleBanner.svelte';
 	import SpendingHold from './SpendingHold.svelte';
@@ -353,6 +355,18 @@
 	</header>
 
 	<StepBanner {jobId} />
+
+	{#if job && !running}
+		<ModelChanged setups={job.setups} failed={summary.pieces_failed} />
+	{/if}
+
+	<!-- How each model runs on its server, as the server said once the first page loaded it
+	     (#375). -->
+	{#if running && live}
+		{#each Object.entries(live.loads) as [key, load] (key)}
+			<ModelLoadLine {load} />
+		{/each}
+	{/if}
 
 	{#each sourcesFrom.filter((d) => d.freshness !== 'current') as d (d.source_id)}
 		<p class="banner" role="status">

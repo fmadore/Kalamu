@@ -133,9 +133,53 @@ pub fn on_this_computer(address: &str) -> bool {
     false
 }
 
+/// Whether two addresses lead to the same server: both taken by [`checked_address`], with the
+/// same scheme, port (the scheme's own where none is written) and path, and the same host, or
+/// hosts that are both this computer ([`on_this_computer`]), so that `http://127.0.0.1:11434`
+/// is the Ollama `http://localhost:11434` names (#374). An address Kalamu would not keep leads
+/// to no server.
+pub fn same_server(a: &str, b: &str) -> bool {
+    let (Ok(a), Ok(b)) = (checked_address(a), checked_address(b)) else {
+        return false;
+    };
+    let (Ok(url_a), Ok(url_b)) = (Url::parse(&a), Url::parse(&b)) else {
+        return false;
+    };
+    let hosts = host_of(&a) == host_of(&b) || (on_this_computer(&a) && on_this_computer(&b));
+    hosts
+        && url_a.scheme() == url_b.scheme()
+        && url_a.port_or_known_default() == url_b.port_or_known_default()
+        && url_a.path().trim_end_matches('/') == url_b.path().trim_end_matches('/')
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_same_server_is_known_through_another_spelling_of_this_computer() {
+        for (a, b) in [
+            ("http://localhost:11434", "http://127.0.0.1:11434"),
+            ("http://localhost:11434/", "HTTP://LOCALHOST:11434"),
+            ("http://[::1]:11434", "http://localhost:11434"),
+            ("http://127.1:11434", "http://localhost:11434"),
+            ("https://gpu.example.edu", "https://gpu.example.edu:443/"),
+            ("http://localhost", "http://127.0.0.1:80"),
+        ] {
+            assert!(same_server(a, b), "{a} and {b}");
+        }
+        for (a, b) in [
+            ("http://localhost:11434", "http://localhost:11435"),
+            ("http://localhost:11434", "https://localhost:11434"),
+            ("http://localhost:11434", "http://localhost:11434/v1"),
+            ("http://localhost:11434", "http://192.168.1.20:11434"),
+            ("http://a.lan:11434", "http://b.lan:11434"),
+            ("http://localhost:11434", "localhost:11434"),
+            ("", ""),
+        ] {
+            assert!(!same_server(a, b), "{a} and {b}");
+        }
+    }
 
     #[test]
     fn an_address_is_kept_trimmed_without_its_last_slash_and_as_requests_read_it() {

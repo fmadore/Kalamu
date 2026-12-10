@@ -27,6 +27,14 @@ pub enum MeaningError {
     /// A call that failed after its retries, or that cannot succeed (a refused key).
     #[error("{0}")]
     Provider(ProviderError),
+    /// The project's model was pulled again on its server since the text was prepared: its
+    /// vectors cannot be compared with the old ones, and the project's text is to be prepared
+    /// again.
+    #[error(
+        "{0} changed on its server since this project's text was prepared: prepare the text \
+         again to search it"
+    )]
+    ModelChanged(String),
     #[error("The project's text is already being prepared")]
     AlreadyRunning,
     /// The question is empty.
@@ -73,6 +81,7 @@ impl MeaningError {
             Self::MissingKey(_) => "provider.missing_key",
             Self::NotReady(e) | Self::Provider(e) => e.code(),
             Self::AlreadyRunning => "meaning.running",
+            Self::ModelChanged(_) => "meaning.model_changed",
             Self::EmptyQuery => "meaning.empty_query",
             Self::BadAnswer => "provider.other",
             Self::KeptHere { .. } => "project.kept_here",

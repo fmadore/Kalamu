@@ -357,6 +357,12 @@ pub struct ProcessOutput {
     /// limit, so results written before it was kept read the same.
     #[serde(default, skip_serializing_if = "CutReason::is_limit")]
     pub cut_reason: CutReason,
+    /// Where the answer's time went, as the provider measured it (Ollama's durations, #375):
+    /// loading the model, reading, writing. Absent for a provider that does not say, and in
+    /// answers kept before it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub timing: Option<crate::AnswerTiming>,
 }
 
 /// A cached result, keyed by [`crate::CacheKey`].
@@ -376,6 +382,13 @@ pub struct StoredResult {
     #[ts(type = "number")]
     pub duration_ms: u64,
     pub created_at: Timestamp,
+    /// Where it was read and by what exact model, as they stood then: a server of the
+    /// researcher's own by its name and address, and what the provider said of the model at the
+    /// start of that run ([`crate::identity`]). `None` for a company's service, an engine inside
+    /// Kalamu, and results stored before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub read_on: Option<crate::ReadOn>,
 }
 
 /// A call the provider billed though nothing could be kept from it: an analysis answer that

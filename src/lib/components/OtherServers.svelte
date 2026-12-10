@@ -4,9 +4,11 @@
 	// tried again after it was updated on the server; a server changed or removed; and the form
 	// that adds one. Until a server is added, two sentences say what this is for. As the list
 	// opens, each server is asked quietly what it holds now, and a model whose digest is no longer
-	// its trial's is said to have changed, with Try again to try the model there now.
+	// its trial's is said to have changed, with Try again to try the model there now. A model Try
+	// again leaves out is said under the list, with what its trial found.
 	import { onMount } from 'svelte';
 	import TermLink from './TermLink.svelte';
+	import type { ModelTrial } from '#lib/bindings/ModelTrial.js';
 	import type { OwnModel } from '#lib/bindings/OwnModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
 	import { ownOf } from '#lib/catalogText.js';
@@ -15,10 +17,18 @@
 	import { guideUrl } from '#lib/guide.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
 	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
-	import { changedOnServer, didSomething, draftOfSaved, offeredFor } from '#lib/servers.js';
+	import {
+		changedOnServer,
+		didSomething,
+		draftOfSaved,
+		offeredFor,
+		trialModel
+	} from '#lib/servers.js';
 	import { app, refreshKeys, toast } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
+	import type { OllamaHere } from '#lib/bindings/OllamaHere.js';
 	import ExternalLink from './ExternalLink.svelte';
+	import OllamaFound from './OllamaFound.svelte';
 	import ServerForm from './ServerForm.svelte';
 	import TrialLine, { type TrialState } from './TrialLine.svelte';
 
@@ -37,6 +47,24 @@
 	let now = $state<Record<string, FoundServerModel[]>>({});
 	/** A model tried again that had changed on the server since its trial before, by `againKey`. */
 	let wasChanged = $state<Record<string, boolean>>({});
+	/** Models Try again left out, by server id, with the trial that did: said under the list,
+	 *  since the model's own line is gone (#372). */
+	let leftOut = $state<Record<string, { model: string; result: ModelTrial }[]>>({});
+
+	/** Ollama answering on this computer and not added yet (#374), and whether the shell said. */
+	let here = $state<OllamaHere | null>(null);
+	let hereAsked = $state(false);
+	/** The form's name and address, filled from Ollama found here. */
+	let prefill = $state<{ name: string; address: string } | null>(null);
+
+	/** Asks once whether Ollama answers at its usual address on this computer. */
+	function askHere() {
+		void api
+			.ollamaHere()
+			.then((found) => (here = found))
+			.catch(() => (here = null))
+			.finally(() => (hereAsked = true));
+	}
 
 	async function reread() {
 		try {
@@ -69,6 +97,7 @@
 		);
 
 	onMount(async () => {
+		askHere();
 		await reread();
 		lookAgain();
 	});
@@ -77,6 +106,7 @@
 	async function changed() {
 		await reread();
 		lookAgain();
+		askHere();
 		await Promise.all([
 			refreshKeys().catch(() => undefined),
 			(async () => {
@@ -131,17 +161,18 @@
 					dialect: server.dialect,
 					asks_key: server.key
 				},
-				{
-					id: model.id,
-					vision: there.vision,
-					digest: there.digest,
-					think: there.think
-				},
+				trialModel(there),
 				null
 			);
 			wasChanged[at] = changedOnServer(model, there);
 			again[at] = { stage: 'done', result };
 			if (result.failure) return;
+			if (!didSomething(result)) {
+				leftOut[server.id] = [
+					...(leftOut[server.id] ?? []).filter((x) => x.model !== model.id),
+					{ model: model.id, result }
+				];
+			}
 			await api.saveServer(draftOfSaved(server, didSomething(result) ? [] : [model.id]), null);
 			await changed();
 		} catch (e) {
@@ -169,6 +200,18 @@
 
 	{#if loaded && servers.length === 0 && form === null}
 		<p class="small">{s.empty}</p>
+	{/if}
+
+	{#if form === null}
+		<OllamaFound
+			{here}
+			asked={hereAsked && loaded}
+			empty={servers.length === 0}
+			onadd={(name, address) => {
+				prefill = { name, address };
+				form = 'new';
+			}}
+		/>
 	{/if}
 
 	{#if servers.length > 0}
@@ -229,6 +272,16 @@
 								</li>
 							{/each}
 						</ul>
+						{#each leftOut[server.id] ?? [] as gone (gone.model)}
+							<div class="left-out">
+								<p class="small">{s.removedAfterTrial(gone.model)}</p>
+								<TrialLine
+									state={{ stage: 'done', result: gone.result }}
+									model={gone.model}
+									onstop={stop}
+								/>
+							</div>
+						{/each}
 						<div class="actions">
 							<button
 								type="button"
@@ -254,14 +307,24 @@
 	{/if}
 
 	{#if form === 'new'}
-		<ServerForm onsaved={() => void changed()} onclose={() => (form = null)} />
+		<ServerForm
+			{prefill}
+			onsaved={() => void changed()}
+			onclose={() => {
+				form = null;
+				prefill = null;
+			}}
+		/>
 	{:else if form === null}
 		<div>
 			<button
 				type="button"
 				class="btn"
-				class:primary={servers.length === 0}
-				onclick={() => (form = 'new')}
+				class:primary={servers.length === 0 && here === null}
+				onclick={() => {
+					prefill = null;
+					form = 'new';
+				}}
 			>
 				{s.add}
 			</button>
@@ -321,6 +384,11 @@
 	}
 	.host {
 		overflow-wrap: anywhere;
+	}
+	.left-out {
+		display: grid;
+		gap: var(--space-1);
+		max-width: 44rem;
 	}
 	.models {
 		display: grid;

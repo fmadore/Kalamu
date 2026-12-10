@@ -313,6 +313,7 @@ impl Anthropic {
             // refusal (its filter) was turned away above.
             truncated: matches!(stop, "max_tokens" | "model_context_window_exceeded"),
             cut_reason: CutReason::Limit,
+            timing: None,
         })
     }
 

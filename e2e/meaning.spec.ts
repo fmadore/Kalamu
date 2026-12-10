@@ -85,6 +85,24 @@ test('a model on this computer not yet downloaded points to Offline models', asy
 	await expect(page.getByRole('main')).toContainText('Offline models');
 });
 
+test('a server’s embedding model on the network is offered, asking first with the server and its host', async ({
+	page
+}) => {
+	// #373: `server-embeds` has a server at 192.168.1.20 saved with an embedding model.
+	await open(page, 'view=search&server-embeds');
+	const main = await meaning(page);
+	const setup = main.getByRole('region', { name: 'Set-up' });
+	await setup
+		.getByRole('combobox', { name: 'Model' })
+		.selectOption({ label: 'embeddinggemma:latest' });
+	await expect(setup).toContainText('Sent to Lab Ollama, a server at 192.168.1.20');
+	await expect(setup).toContainText('Send this project’s text to Lab Ollama at 192.168.1.20?');
+	await setup.getByRole('button', { name: 'Agree to send it' }).click();
+	await expect(setup).toContainText('to Lab Ollama at 192.168.1.20.');
+	await expect(setup).toContainText('The price of this model is not known.');
+	await expect(setup.getByRole('button', { name: 'Prepare the text' })).toBeVisible();
+});
+
 test('the map’s list and points are reached by keyboard, each showing its nearest documents', async ({
 	page
 }) => {

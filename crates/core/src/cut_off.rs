@@ -95,6 +95,7 @@ mod tests {
             cost_usd: None,
             duration_ms: 0,
             created_at: Timestamp(0),
+            read_on: None,
         }
     }
 

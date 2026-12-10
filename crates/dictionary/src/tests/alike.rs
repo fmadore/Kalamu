@@ -525,6 +525,7 @@ fn a_proposal_two_groups_reach_is_listed_once() {
                 cost_usd: Some(0.01),
                 duration_ms: 1,
                 created_at: Timestamp::now(),
+                read_on: None,
             })
             .unwrap();
         f.store

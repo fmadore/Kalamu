@@ -25,6 +25,7 @@ import type { ProjectAnswer } from '../bindings/ProjectAnswer.js';
 import type { SpaceChoice } from '../bindings/SpaceChoice.js';
 import { folded } from '../search.js';
 import { audioJob, audioPieces, job, pieces } from './mockJobs.js';
+import { serverEmbeddingModels } from './mockServers.js';
 import { DOCUMENT_ID, PROJECT_ID, documentsIn } from './mockProjects.js';
 
 const INTERVIEW_ID = '00000000-0000-0000-0000-0000000000d2';
@@ -51,6 +52,10 @@ const MODELS: EmbeddingModel[] = [
 		multilingual: true
 	}
 ];
+
+/** The models offered: the two above, and those of the servers added in Settings › Other
+ *  servers, offered as soon as they are saved. */
+const offered = (): EmbeddingModel[] => [...MODELS, ...serverEmbeddingModels()];
 
 const spaceOf = (m: EmbeddingModel): EmbeddingSpace => ({
 	provider: m.provider,
@@ -143,7 +148,9 @@ function run(space: EmbeddingSpace, state: EmbeddingRun['state'], chunks: number
 }
 
 function model(): EmbeddingModel | null {
-	return choice ? (MODELS.find((m) => keyOf(spaceOf(m)) === keyOf(choice!.space)) ?? null) : null;
+	return choice
+		? (offered().find((m) => keyOf(spaceOf(m)) === keyOf(choice!.space)) ?? null)
+		: null;
 }
 
 function status(): MeaningStatus {
@@ -173,10 +180,11 @@ function status(): MeaningStatus {
 	const chars = left * 820;
 	const spent = runs.reduce((n, r) => n + (r.cost_usd ?? 0), 0) + (choice?.query_cost_usd ?? 0);
 	return {
-		models: MODELS,
+		models: offered(),
 		choice: choice ? { ...choice, consented_at: consented.get(keyOf(choice.space)) ?? null } : null,
 		model: mod,
-		blocked: mod?.local ? 'provider.not_installed' : null,
+		// Kalamu's own model is not downloaded in the preview; a server's needs nothing.
+		blocked: mod?.provider === 'llamacpp' ? 'provider.not_installed' : null,
 		counts: choice
 			? {
 					pieces: total,
@@ -189,7 +197,10 @@ function status(): MeaningStatus {
 					skipped: left > 0 ? 1 : 0
 				}
 			: null,
-		estimated_cost_usd: mod && !mod.local ? (Math.ceil(chars / 4) * 0.15) / 1e6 : null,
+		estimated_cost_usd:
+			mod && !mod.local && mod.input_price !== null
+				? (Math.ceil(chars / 4) * mod.input_price) / 1e6
+				: null,
 		running: running
 			? {
 					project_id: PROJECT_ID,
@@ -203,7 +214,7 @@ function status(): MeaningStatus {
 		spaces: [...prepared]
 			.filter(([, n]) => n > 0)
 			.map(([key, n]) => {
-				const m = MODELS.find((x) => keyOf(spaceOf(x)) === key) ?? MODELS[0];
+				const m = offered().find((x) => keyOf(spaceOf(x)) === key) ?? MODELS[0];
 				return { space: spaceOf(m), chunks: n, bytes: n * m.dimensions[0] * 4 };
 			}),
 		spent_usd: spent > 0 ? spent : null
@@ -472,7 +483,7 @@ export function meaningCommand(
 		case 'meaning_status':
 			return status();
 		case 'choose_meaning_model': {
-			const m = MODELS.find((x) => x.provider === a.provider && x.id === a.model);
+			const m = offered().find((x) => x.provider === a.provider && x.id === a.model);
 			if (!m) throw { id: 'meaning.unknown_model' };
 			const space = spaceOf(m);
 			choice = {

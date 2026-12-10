@@ -1,10 +1,10 @@
 // Servers of the researcher's own in the browser preview, as the shell keeps them
 // (`commands/servers.rs`): a list in memory, an Ollama found at any address (five models: one
 // that reads pictures, one that reads only text, one run at ollama.com, one with a long name
-// whose server says nothing of pictures, and an embedding model, shown apart), each model tried
-// after
-// a moment unless stopped, saved only once tried, and merged into the catalogue as providers and
-// models the way `Catalog::with_servers` does. Development builds only.
+// whose server says nothing of pictures, and an embedding model, tried for the search by meaning
+// only), each model tried after a moment unless stopped, saved only once tried, and merged into
+// the catalogue as providers and models the way `Catalog::with_servers` does; an embedding model
+// saved is offered by the search by meaning (`mockMeaning.ts`). Development builds only.
 //
 // Consent to a server on the network, and the jobs New job makes with a server's model, are
 // kept in `mockServerJobs.ts`: a server whose address changes is asked about again, and one
@@ -13,10 +13,13 @@
 // Addresses: `nowhere` in the host answers nothing, `locked` asks for a key (and refuses
 // `wrong`), `web` is not a server Kalamu knows. `?trial-slow`: a trial takes long enough to be
 // stopped. `?model-changed`: each model already added has another digest on the server than at
-// its trial, until it is tried again.
+// its trial, until it is tried again. `?trial-neither`: a model already added, tried again, now
+// neither reads the picture nor fills the form, and the trial says why.
 
 import { emit } from '@tauri-apps/api/event';
+import { pulledHere, suggestedBytes } from './mockOllama.js';
 import type { Catalog } from '../bindings/Catalog.js';
+import type { EmbeddingModel } from '../bindings/EmbeddingModel.js';
 import type { FoundServer } from '../bindings/FoundServer.js';
 import type { FoundServerModel } from '../bindings/FoundServerModel.js';
 import type { ModelInfo } from '../bindings/ModelInfo.js';
@@ -29,6 +32,7 @@ import type { TaskRules } from '../bindings/TaskRules.js';
 import type { Task } from '../bindings/Task.js';
 import type { TrialModel } from '../bindings/TrialModel.js';
 import type { TrialServer } from '../bindings/TrialServer.js';
+import { loadOf } from './mockLoads.js';
 import { modelsInUse, serverJobCommand, withdraw } from './mockServerJobs.js';
 
 /** Refuses with the shell's error `id` and the values its sentence names. */
@@ -37,6 +41,29 @@ const refuse = (id: string, params?: Record<string, string>): never => {
 };
 
 const servers: OwnServer[] = [];
+// `?server-embeds`: a server on the network already saved with an embedding model, for the
+// search by meaning's specs, which open on a project rather than in Settings (#373).
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('server-embeds'))
+	servers.push({
+		id: 'own-0000beef',
+		name: 'Lab Ollama',
+		address: 'http://192.168.1.20:11434',
+		dialect: 'ollama',
+		key: false,
+		at_once: 1,
+		models: [
+			{
+				id: 'embeddinggemma:latest',
+				reads_pages: false,
+				fills_forms: false,
+				context: 2_048,
+				max_output: 0,
+				image_max_side: 2_048,
+				embeds: 768,
+				think: null
+			}
+		]
+	});
 /** Trials made, by address and model. */
 const trials = new Map<
 	string,
@@ -46,6 +73,8 @@ const trials = new Map<
 		tried_at: string;
 		digest?: string;
 		think: boolean | null;
+		embeds?: number;
+		think_values?: string[];
 	}
 >();
 /** Trials under way, by the interface's id, to stop. */
@@ -89,9 +118,12 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		size_bytes: null,
 		digest: `sha256:${id.length.toString(16).padStart(8, '0')}`,
 		think: null,
+		think_values: [],
 		parameter_size: null,
 		quantisation: null,
 		apart: null,
+		embeds: false,
+		vector_length: null,
 		// As the shell suggests them: the trained context capped at 16,384, a quarter of it.
 		context: 16_384,
 		max_output: 4_096,
@@ -117,14 +149,26 @@ function found(address: string, key: string | null, editing: string | null): Fou
 			vision: null,
 			size_bytes: 4_683_074_016
 		}),
-		// Writes no answer: shown apart, never ticked.
+		// Writes no answer but turns texts into vectors: tried for the search by meaning only.
 		model('embeddinggemma:latest', {
 			size_bytes: 621_875_917,
 			parameter_size: '307.58M',
 			quantisation: 'BF16',
-			apart: 'embeddings'
+			trained_context: 2_048,
+			context: 2_048,
+			max_output: 512,
+			embeds: true,
+			vector_length: 768
 		})
 	];
+	// What Kalamu asked Ollama on this computer to download (#374, `mockOllama.ts`). Every Gemma
+	// and Qwen 4 reads pictures, as Ollama lists them; `qwen3:4b` does not.
+	if (thisComputer(host))
+		for (const id of pulledHere())
+			if (!models.some((m) => m.id === id))
+				models.push(
+					model(id, { vision: /^(gemma|qwen4)/.test(id), size_bytes: suggestedBytes(id) })
+				);
 	const server = editing
 		? servers.find((s) => s.id === editing)
 		: servers.find((s) => s.address === address);
@@ -155,17 +199,25 @@ function found(address: string, key: string | null, editing: string | null): Fou
 function tryModel(trial: string, server: TrialServer, model: TrialModel): Promise<ModelTrial> {
 	const address = checked(server.address);
 	const slow = new URLSearchParams(location.search).has('trial-slow');
+	// Tried again with `?trial-neither`: the model there now does neither.
+	const neither =
+		new URLSearchParams(location.search).has('trial-neither') &&
+		servers.some((s) => s.address === address && s.models.some((o) => o.id === model.id));
 	return new Promise((resolve, reject) => {
 		const timer = setTimeout(
 			() => {
 				running.delete(trial);
 				const tried_at = new Date().toISOString().slice(0, 10);
-				// The text-only model fills the form; the one that reads pictures does both.
+				// The text-only model fills the form; the one that reads pictures does both; an
+				// embedding model gives a vector of the length its server said, and does nothing else.
+				const embeds = model.embeds ? (model.vector_length ?? 768) : undefined;
 				const result = {
-					reads_pages: model.vision !== false,
-					fills_forms: true,
+					reads_pages: !model.embeds && !neither && model.vision !== false,
+					fills_forms: !model.embeds && !neither,
 					tried_at,
-					think: model.think
+					think: model.think,
+					think_values: [...(model.think_values ?? [])],
+					...(embeds ? { embeds } : {})
 				};
 				trials.set(trialKey(address, model.id), {
 					...result,
@@ -174,9 +226,20 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				resolve({
 					reads_pages: result.reads_pages,
 					fills_forms: result.fills_forms,
+					embeds: embeds ?? null,
 					tried_at,
+					// What the server said of a model that read the page, once loaded (#375).
+					...(result.reads_pages ? { load: loadOf(model.id) } : {}),
 					failure: null,
-					words: null
+					words: null,
+					// An embedding model is tried for a vector alone, and given no reasons (#373).
+					reasons:
+						neither && !model.embeds
+							? [
+									{ code: 'no_pictures', words: null },
+									{ code: 'form_wrong', words: 'Bamako, 1957' }
+								]
+							: []
 				});
 			},
 			slow ? 8000 : 1200
@@ -213,10 +276,14 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			earlier?.address === address ? earlier.models.find((o) => o.id === m.id) : undefined;
 		const trial = trials.get(trialKey(address, m.id)) ?? stored;
 		if (!trial) return refuse('server.not_tried', { model: m.id });
-		if (!trial.reads_pages && !trial.fills_forms) refuse('server.did_nothing', { model: m.id });
-		// The list's own checks, as the shell makes them on saving.
-		if (m.max_output <= 0) refuse('server.no_answer_room', { server: name, model: m.id });
-		if (m.context <= m.max_output)
+		const embedsOnly = trial.embeds !== undefined && !trial.reads_pages && !trial.fills_forms;
+		if (!trial.reads_pages && !trial.fills_forms && !embedsOnly)
+			refuse('server.did_nothing', { model: m.id });
+		// The list's own checks, as the shell makes them on saving; a model that only embeds
+		// writes no answer.
+		if (!embedsOnly && m.max_output <= 0)
+			refuse('server.no_answer_room', { server: name, model: m.id });
+		if (!embedsOnly && m.context <= m.max_output)
 			refuse('server.context_too_small', { server: name, model: m.id });
 		const side = m.image_max_side ?? 2_048;
 		if (side < 512 || side > 7_680)
@@ -237,6 +304,8 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			...(m.output_per_mtok != null ? { output_per_mtok: m.output_per_mtok } : {}),
 			...(trial.tried_at ? { tried_at: trial.tried_at } : {}),
 			...(trial.digest ? { digest: trial.digest } : {}),
+			...(trial.embeds !== undefined ? { embeds: trial.embeds } : {}),
+			...(trial.think_values ? { think_values: trial.think_values } : {}),
 			think: trial.think
 		};
 	});
@@ -381,6 +450,25 @@ export function withServers(catalog: Catalog): Catalog {
 		providers: [...catalog.providers, ...providers],
 		models: [...catalog.models, ...models]
 	};
+}
+
+/** The servers' embedding models, as `Catalog::with_servers` lists them for the search by
+ *  meaning: at the length their trial gave; on this computer, nothing is sent. */
+export function serverEmbeddingModels(): EmbeddingModel[] {
+	return servers.flatMap((s) =>
+		s.models
+			.filter((m) => m.embeds !== undefined)
+			.map((m) => ({
+				id: m.id,
+				provider: s.id,
+				name: m.id,
+				dimensions: [m.embeds ?? 768],
+				max_chars: Math.max(100, Math.floor(m.context / 2)),
+				input_price: null,
+				local: thisComputer(hostOf(s.address)),
+				multilingual: false
+			}))
+	);
 }
 
 /** Whether `provider` is a server that asks for no key: always usable, as the shell says. */

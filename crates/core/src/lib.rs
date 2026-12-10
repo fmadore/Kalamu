@@ -21,6 +21,7 @@ pub mod event;
 pub mod export;
 pub mod file_names;
 pub mod fingerprint;
+pub mod identity;
 pub mod ids;
 pub mod job;
 pub mod kept;
@@ -28,6 +29,7 @@ pub mod language;
 pub mod library;
 pub mod list_items;
 pub mod meaning;
+pub mod model_load;
 pub mod ordered;
 pub mod page_sample;
 pub mod pages;
@@ -42,6 +44,7 @@ pub mod proposal;
 pub mod provenance;
 pub mod provider;
 pub mod pseudonym;
+pub mod pull;
 pub mod qda;
 pub mod records;
 pub mod region_reading;
@@ -88,6 +91,7 @@ pub use export::{
     Exporter, Table,
 };
 pub use fingerprint::CacheKey;
+pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
 pub use ids::{
     CollectionId, DocumentId, EntryId, JobId, ProjectId, ProviderId, RunId, SetupId, SourceId,
     Timestamp, UnitId,
@@ -103,6 +107,7 @@ pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
     SpaceChoice, SpaceSize, VectorIndex,
 };
+pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
 pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
 pub use page_sample::PageSample;
 pub use pages::PagesPerCall;

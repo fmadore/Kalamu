@@ -202,8 +202,9 @@ written from the first run's `/api/show` answers alone. On the next run, also:
 - **a thinking model that can stop** (one whose `/api/show` lists `false` among
   `thinking.values`; `curl http://localhost:11434/api/show -d '{"model":"<name>"}'` shows them):
   its requests carry `think: false` and its answers come without reasoning; a thinking-only
-  model (`qwen3:4b`, `values: [true]`) is sent no `think`. Keep both answers as fixtures;
-- **an embedding model** (`embeddinggemma`) listed under *Not offered for work*, with no box;
+  model (`qwen3:4b`, `values: [true]`) is sent `think: true` since #371 (below). Keep both
+  answers as fixtures;
+- **an embedding model** (`embeddinggemma`) offered for the search by meaning alone (below);
 - **a server with many models**: Connect answers within a few seconds.
 
 The context and picture size a server's model is suggested
@@ -224,6 +225,142 @@ family. On the next run, on the 8 GB Mac and the 16 GB Windows PC, also:
   Connect suggests 8,192 for *Reads up to* where `/api/show`'s `parameters` give `num_ctx`
   (it may not: then keep the answer, so discovery reads the setting from where Ollama does say
   it).
+
+Reasoning levels ([#371](https://github.com/fmadore/Kalamu/issues/371)) were written from the
+one shape seen, `qwen3:4b`'s `[true]`. On the next run, also:
+
+- **a model that thinks and can stop**: tried again, New job offers *Thinking* with *None* and
+  *High*, *None* suggested for pages and analyses; a page at *None* comes back without
+  reasoning, an analysis at *High* with `think: true` in its `provenance.json`;
+- **a model that names its levels**, if Ollama has one (`gpt-oss` was documented so): its
+  `/api/show` kept as a fixture, its levels offered by name and sent so;
+- **the tokens thinking takes**: an analysis at *High*, its `eval_count` (Ollama's log, or a
+  `curl` of `/api/chat` with `"think": true`) compared with the answer's own length, to confirm
+  that the thinking is counted among the tokens written;
+- **levels and the analysis default**: the same analysis at each level, compared, to decide
+  whether analyses should start above *None*.
+
+The exact model behind a name ([#372](https://github.com/fmadore/Kalamu/issues/372)) was
+written against recorded answers and stand-ins. On the next run, also:
+
+- **the identity at a run's start**: a job of two pages, then its `provenance.json`: `read_on`
+  names the server, the model's `digest` (`ollama list` shows its start), its quantisation and size,
+  Ollama's version and, for `qwen3:4b`, `temperature` `0.6`; each answer's record says
+  `temperature: not sent…` and `seed: not sent…`. The three requests (`/api/version`,
+  `/api/tags`, `/api/show`) appear in Ollama's log before the first page;
+- **a model pulled between two runs**: `ollama cp` of another model over a name already tried,
+  then a new job on the same pages: New job says the model changed, *Try again first* opens
+  Settings › Other servers, *Start anyway* reads every page again (none *From cache*), and the
+  first job keeps its text. Copied back, a third job is served the first answers;
+- **a page failing on a changed model**: as on the test day of 6 December, a model that reads
+  no pictures copied over one that did: the job's page says the model changed above its failed
+  pages; *Try again* in Settings leaves it out and says why on screen (*Its server says this
+  model reads no pictures.*);
+- **a server renamed between a job's pause and its resume**: `read_on` lists the pages read
+  before under the old name and those after under the new;
+- **an OpenAI-style server** (llama.cpp's `llama-server`, vLLM): `read_on`'s `model.listed`
+  holds what `/models` says of the model, and nothing when it says nothing;
+- **temperature**: the same pages read at the server's default and, with a set-up that gives
+  one (none can yet from the interface), at a low temperature, compared for the reading and for
+  answers that repeat themselves ([#411](https://github.com/fmadore/Kalamu/issues/411)), to
+  decide whether pages should be sent one.
+
+A server's embedding models for the search by meaning
+([#373](https://github.com/fmadore/Kalamu/issues/373),
+[decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026))
+were written from Ollama's documentation: `fixtures/own/ollama_embed.json` and
+`ollama_embed_overflow.json` are not recorded. With `ollama pull embeddinggemma` (and, for a
+second family, `nomic-embed-text`), on the next run:
+
+- **the trial**: the model is listed with its vector length (*turns texts into 768 numbers*),
+  can be ticked, and its trial passes; keep `curl http://localhost:11434/api/embed -d
+  '{"model":"embeddinggemma","input":["Réunion à Bamako."],"truncate":false}'` as
+  `ollama_embed.json`;
+- **a passage too long**: set its *Reads up to* to 256 and prepare a project with long
+  paragraphs: the preparation stops saying *A passage is longer than*… and nothing of it is
+  embedded; keep Ollama's answer as `ollama_embed_overflow.json` (or a `curl` with a long input
+  and `"options":{"num_ctx":256}`), so `overflows` reads its real words;
+- **a preparation**: a project of a few hundred pages prepared on the processor alone, the time
+  written down, then a search, its neighbours and its map; *Pause* during a call stops within a
+  second and `ollama ps` shows the model no longer busy;
+- **a model pulled again**: `ollama cp nomic-embed-text embeddinggemma` (or a pull of a newer
+  version) after a preparation: a question says the model changed, preparing again makes a
+  second set of numbers listed beside the first;
+- **across a network**: the consent names the server and its host, is asked again after the
+  address changes, and a project kept on this computer does not offer the model.
+
+Ollama without a terminal ([#374](https://github.com/fmadore/Kalamu/issues/374),
+[decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#ollama-without-a-terminal-10-december-2026))
+was written from Ollama's documentation of `/api/version` and `/api/pull`: the streams in
+`fixtures/own/ollama_pull*.ndjson` are not recorded, and the shell's commands
+(`commands/ollama_here.rs`, `commands/ollama_pull.rs`) were not compiled where they were
+written. On the next run, on the Windows PC and on the Mac (and in the Mac App Store build), with
+no server saved at `http://localhost:11434`:
+
+- **found**: with Ollama running, Settings › *Other servers* says *Ollama is running on this
+  computer.* within a second or two; *Add it* fills the name and the address and lists the
+  models. With Ollama quit, only the link to the guide shows, and the tab opens as quickly. With
+  a server saved at `http://127.0.0.1:11434`, nothing is said;
+- **a download**: on a computer where `qwen3:4b` is not there, *Download* beside it shows the
+  stages and the bytes; Ollama's log shows the pull. Keep the stream, to replace the written
+  `ollama_pull.ndjson`: `curl http://localhost:11434/api/pull -d '{"model":"qwen3:4b"}' >
+  ollama_pull.ndjson`. Once downloaded, the model is ticked and tried;
+- **a stop and a resume**: *Stop* halfway; Ollama's log shows the request ended and `ollama
+  list` does not list the model; *Download* again starts from about where it stopped (the bytes
+  shown begin there), as Ollama's documentation says. Keep that stream as
+  `ollama_pull_resumed.ndjson`;
+- **a refusal**: a name Ollama does not know, asked with `curl` as above, to keep its error line
+  as `ollama_pull_error.ndjson` (Kalamu itself only asks for the names it suggests);
+- **a full disk**: on a disk with less room than the model and a quarter of a gigabyte, Kalamu
+  refuses before asking Ollama, saying the room free and the room needed. With `OLLAMA_MODELS`
+  set for Ollama only (not where Kalamu sees it) on a fuller disk, Ollama's own failure is shown
+  in its words: keep them;
+- **the suggested list**: the sizes said match what `ollama list` gives once downloaded, and
+  each model's trial gives what the list suggests it for (`qwen3:4b` filling the form has not
+  been seen yet);
+- **Gemma 4**, which no run by hand has yet read a page with (the list's memory figures are the
+  guide's recommendations, not measurements): each suggested Gemma 4 model's trial (whether it
+  reads the page and fills the form); the time and the memory a page takes with `gemma4:12b`
+  (and `gemma4:e2b`) on the 16 GB PC and with `gemma4:e2b` on the 8 GB Mac; whether
+  `gemma4:e2b` is usable on 8 GB at all; and whether Gemma 4's thinking can be turned off: keep
+  `curl http://localhost:11434/api/show -d '{"model":"gemma4:e2b"}'` as a fixture, to read its
+  `thinking.values` (the list's `thinks` is false for Gemma 4 only because it is not known);
+- **Qwen 4**, never run with Kalamu (its 64 GB is a recommendation from its 37 GB download): on
+  a computer with 64 GB, `qwen4:35b-a3b`'s trial (whether it reads the page and fills the form),
+  the time and the memory a page takes, and what
+  `curl http://localhost:11434/api/show -d '{"model":"qwen4:35b-a3b"}'` says of its thinking
+  (keep it as a fixture; its `thinks` is false only because it is not known);
+- **`embeddinggemma` on the processor alone**: the time a preparation for the search by meaning
+  takes with `embeddinggemma:latest` on a computer without a graphics card (its 8 GB and "on the
+  processor alone" are the maintainer's statement, not a run timed by Kalamu).
+
+Why a model is slow, how long a page takes, and a model kept loaded
+([#375](https://github.com/fmadore/Kalamu/issues/375),
+[decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#why-a-model-is-slow-how-long-a-page-takes-and-a-model-kept-loaded-10-december-2026))
+were written from Ollama's documentation: `fixtures/own/ollama_ps.json` is not recorded. On the
+next run:
+
+- **`/api/ps` kept**: with a model loaded, `curl http://localhost:11434/api/ps` kept as
+  `ollama_ps.json`, so the fixture holds a real answer;
+- **a model partly in the graphics memory**: on a computer with a graphics card, a model larger
+  than its memory (or *Reads up to* raised until `ollama ps` shows a split such as `40%/60%
+  CPU/GPU`): its trial and the job's page say *Only N% of…*, with the same share as `ollama ps`;
+  lowered *Reads up to*, or a smaller model, says it is wholly in the graphics memory. On the
+  Windows ARM64 PC, where `ollama ps` says `100% CPU`, the sentence says it runs on the processor,
+  not as a fault;
+- **a job across a pause longer than five minutes**: a job on a server on this computer paused
+  for six minutes: `ollama ps` still lists the model (until about fifteen minutes after the last
+  page), and the first page after *Resume* says no long loading in its record's `timing`; each
+  answer's record lists `keep_alive` `15m`. The same with the server on the network: nothing
+  sent, the model unloaded after Ollama's own five minutes;
+- **two set-ups on one server**: a comparison of two models on one Ollama over a few photographs:
+  Ollama's log shows every page read by the first model, then every page by the second (one
+  model loaded once each), and New job, opened again, says *about N s a page on this server* for
+  each, the loading apart;
+- **the diagnostics file**: saved with a server added, its `about.json`'s `own_servers_running`
+  holds Ollama's version and the models in memory; read the whole zip for anything that names
+  the machine (the computer's name, the server's name or address, the user name) and remove it
+  if found.
 
 ## Live checks
 

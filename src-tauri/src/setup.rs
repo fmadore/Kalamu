@@ -423,6 +423,8 @@ fn assemble(
         embedders,
         embedding_models,
     );
+    // The servers' embedders, handed in again whenever the servers change (#373).
+    meaning.set_server_embedders(commands::servers::embedders(&http, &servers));
     match meaning.recover() {
         Ok(0) => {}
         Ok(n) => tracing::info!(

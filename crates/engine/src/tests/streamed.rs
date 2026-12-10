@@ -88,9 +88,20 @@ async fn stand_in(answers: Vec<Answer>) -> StandIn {
     let bodies = s.bodies.clone();
     tokio::spawn(async move {
         while let Ok((mut socket, _)) = listener.accept().await {
-            let Some(body) = read_request(&mut socket).await else {
+            let Some((line, body)) = read_request(&mut socket).await else {
                 continue;
             };
+            // What the engine asks of the model at a run's start (#372) is not known here:
+            // only the pages' requests are answered and counted.
+            if !line.contains("/api/chat") {
+                let _ = socket
+                    .write_all(
+                        b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
+                    )
+                    .await;
+                let _ = socket.shutdown().await;
+                continue;
+            }
             bodies
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
@@ -129,9 +140,9 @@ async fn stand_in(answers: Vec<Answer>) -> StandIn {
     s
 }
 
-/// Reads a request whole, headers and body, and returns its body; none when the connection
-/// ended first.
-async fn read_request(socket: &mut TcpStream) -> Option<Vec<u8>> {
+/// Reads a request whole, headers and body, and returns its first line and its body; none when
+/// the connection ended first.
+async fn read_request(socket: &mut TcpStream) -> Option<(String, Vec<u8>)> {
     let mut request = Vec::new();
     let mut buf = [0u8; 16 * 1024];
     loop {
@@ -148,7 +159,8 @@ async fn read_request(socket: &mut TcpStream) -> Option<Vec<u8>> {
                 .and_then(|v| v.trim().parse::<usize>().ok())
                 .unwrap_or(0);
             if request.len() >= end + 4 + length {
-                return Some(request.split_off(end + 4));
+                let line = text.lines().next().unwrap_or_default().to_string();
+                return Some((line, request.split_off(end + 4)));
             }
         }
     }

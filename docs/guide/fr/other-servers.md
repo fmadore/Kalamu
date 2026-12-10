@@ -35,8 +35,11 @@ passez à [Ajouter un serveur, étape par étape](#ajouter-un-serveur-etape-par-
 
 **Ollama** est gratuit et fonctionne sous Windows 10 ou 11 et sous macOS 14 ou plus récent.
 C’est un programme qui fait tourner des modèles sur votre propre ordinateur ; Kalamu
-s’adresse ensuite à lui. Il s’installe en quatre étapes, et il n’y a que deux courtes
-commandes à taper.
+s’adresse ensuite à lui. Installez-le (étape 1), et Kalamu peut faire le reste sans
+terminal : il trouve Ollama, l’ajoute et lui demande de télécharger un modèle (voir
+[Ajouter Ollama sur cet ordinateur](#ajouter-ollama-sur-cet-ordinateur)). Les étapes 2 à 4
+ci-dessous font la même chose à la main, pour qui préfère un terminal ou veut un modèle que
+Kalamu ne propose pas.
 
 ### 1. Installer Ollama
 
@@ -55,13 +58,14 @@ Windows, ou **menu Pomme › À propos de ce Mac** sur un Mac. Choisissez ensuit
 
 | Mémoire de votre ordinateur | Un modèle pour commencer | Téléchargement |
 | --- | --- | --- |
-| 8 Go | `qwen3-vl:4b` ou `gemma3:4b` | environ 3,5 Go |
+| 8 Go | `gemma4:e2b` | environ 4,6 Go |
 | 16 Go | `gemma4:12b` | environ 8 Go |
-| 32 Go ou plus | `gemma4:26b` | environ 17 Go |
+| 32 Go | `gemma4:26b` | environ 18,7 Go |
+| 64 Go ou plus | `qwen4:35b-a3b` | environ 37 Go |
 
 Un modèle plus grand lit mieux, et plus lentement. Une carte graphique (NVIDIA ou AMD) sous
 Windows, ou n’importe quel Mac à puce Apple, le rend beaucoup plus rapide ; sans elle, une page
-peut prendre plusieurs minutes. Ces noms étaient valables en novembre 2026 et changent
+peut prendre plusieurs minutes. Ces noms étaient valables en décembre 2026 et changent
 souvent : si l’un a disparu, cherchez un modèle marqué *vision* d’une taille de téléchargement
 voisine dans la [bibliothèque de modèles d’Ollama](https://ollama.com/search?c=vision). Un
 modèle qui ne lit que du texte peut quand même faire des analyses, des corrections et des
@@ -110,19 +114,72 @@ l’adresse est alors `http://<nom ou adresse de cet ordinateur>:11434`.
 
 ## Ajouter Ollama sur cet ordinateur
 
-Une fois qu’Ollama tourne et dispose d’un modèle :
+Une fois Ollama installé et lancé (étape 1 ci-dessus) :
 
-1. Ouvrez **Paramètres**, puis **Autres serveurs**, et choisissez **Ajouter un serveur**.
-   Donnez-lui un **Nom** de votre choix (il s’affiche partout où figure le nom d’un
-   fournisseur) et l’**Adresse** `http://localhost:11434`. Laissez **Ce serveur demande une
-   clé** décoché. Cliquez sur **Se connecter**.
+1. Ouvrez **Paramètres**, puis **Autres serveurs**. Kalamu interroge une fois l’adresse
+   habituelle d’Ollama sur cet ordinateur, `http://localhost:11434`, et rien d’autre : il ne
+   cherche jamais sur votre réseau et n’essaie pas d’autres adresses. Si Ollama répond, Kalamu
+   indique *Ollama fonctionne sur cet ordinateur.* Cliquez sur **L’ajouter** : Kalamu
+   remplit le **Nom** (*Ollama sur cet ordinateur*, que vous pouvez changer) et l’**Adresse**,
+   puis se connecte. Si Ollama ne répond pas, il n’y a qu’un lien, *Ollama sur cet
+   ordinateur : comment l’installer*, qui ramène à ce chapitre.
 2. Kalamu indique ce qu’il a trouvé, par exemple *Ollama 0.40.18, sur cet ordinateur.*, et
    liste les **Modèles de ce serveur**. Cochez ceux que vous voulez utiliser.
-3. Cliquez sur **Essayer et ajouter**. Kalamu essaie chaque modèle, montre ce qu’il sait faire
+3. Pas encore de modèle, ou pas celui que vous voulez ? Sous **Télécharger un modèle**, Kalamu
+   en propose quelques-uns (voir ci-dessous). Cliquez sur **Télécharger** à côté de l’un
+   d’eux ; une fois qu’Ollama l’a, Kalamu le coche et l’essaie aussitôt.
+4. Cliquez sur **Essayer et ajouter**. Kalamu essaie chaque modèle, montre ce qu’il sait faire
    et enregistre le serveur. Ses modèles sont désormais dans **Nouveau traitement**.
+
+Si Ollama répond à une autre adresse, ou si Kalamu ne le trouve pas, choisissez plutôt
+**Ajouter un serveur**, donnez-lui un **Nom** de votre choix (il s’affiche partout où figure le
+nom d’un fournisseur) et l’**Adresse** `http://localhost:11434`, laissez **Ce serveur demande
+une clé** décoché et cliquez sur **Se connecter** : la suite est la même.
 
 La suite de ce chapitre détaille chaque étape, ce que décide l’essai et ce qu’il faut faire quand
 quelque chose ne fonctionne pas.
+
+### Télécharger un modèle depuis Kalamu
+
+**Télécharger un modèle** n’apparaît que pour Ollama sur cet ordinateur, jamais pour un serveur
+du réseau. La liste reprend les modèles que Kalamu propose, moins ceux qu’Ollama a déjà, chacun
+avec ce pour quoi il est proposé, sa taille de téléchargement et la mémoire de l’ordinateur
+auquel il convient, indiquées avant que rien ne commence :
+
+| Modèle | Proposé pour | Téléchargement | Pour un ordinateur de |
+| --- | --- | --- | --- |
+| `gemma4:e2b` | la lecture des pages ; les analyses, corrections et traductions | environ 4,6 Go | 8 Go de mémoire ou plus |
+| `gemma4:12b` | la lecture des pages ; les analyses, corrections et traductions | environ 8 Go | 16 Go de mémoire ou plus |
+| `gemma4:26b` | la lecture des pages ; les analyses, corrections et traductions | environ 18,7 Go | 32 Go de mémoire ou plus |
+| `qwen4:35b-a3b` | la lecture des pages ; les analyses, corrections et traductions | environ 37 Go | 64 Go de mémoire ou plus |
+| `qwen3:4b` | les analyses, corrections et traductions (il réfléchit avant de répondre, donc plus lentement) | environ 2,5 Go | 8 Go de mémoire ou plus |
+| `embeddinggemma:latest` | la recherche par le sens | environ 620 Mo | 8 Go de mémoire ou plus |
+
+La mémoire est une suggestion, comme à l’étape 2, et non une mesure : les essais de Kalamu
+n’ont pas encore chronométré un modèle Gemma 4 ou Qwen 4 lisant des pages. `embeddinggemma:latest`
+est assez petit pour fonctionner sur le seul processeur, sans carte graphique, mais la
+préparation d’un grand projet pour la recherche par le sens est alors plus lente. Kalamu ne sait
+pas combien de mémoire a votre ordinateur : elle est indiquée dans **Paramètres › Système ›
+Informations système** sous Windows, ou **menu Pomme › À propos de ce Mac** sur un Mac (étape 2
+ci-dessus) ; choisissez un modèle qui laisse de la marge. Pour un modèle absent de la liste,
+passez par le terminal (étape 3 ci-dessus).
+
+- **Qui télécharge.** Ollama, depuis ollama.com, comme le ferait `ollama pull` ; Kalamu ne
+  fait que demander le modèle par son nom à Ollama sur cet ordinateur et en montrer la
+  progression. Le modèle est celui d’Ollama, rangé là où Ollama range ses modèles.
+- **La place sur le disque.** Avant de demander, Kalamu vérifie que le disque où Ollama range
+  ses modèles a de la place pour le modèle et un quart de gigaoctet de plus : par défaut le
+  dossier `.ollama\models` de votre dossier personnel sous Windows, `~/.ollama/models` sur un
+  Mac, ou le dossier que nomme `OLLAMA_MODELS` si Kalamu le voit. Si Ollama a été réglé pour
+  ranger ses modèles ailleurs, Kalamu ne peut pas le savoir : Ollama s’arrête alors avec son
+  propre message quand le disque est plein.
+- **Arrêter.** **Arrêter** interrompt le téléchargement. Ollama garde ce qui est arrivé :
+  **Télécharger** à nouveau reprend là où il s’est arrêté, comme le dit la documentation
+  d’Ollama.
+- **Un à la fois.** Les autres boutons **Télécharger** attendent que le premier téléchargement
+  soit terminé ou arrêté.
+- **Retirer un modèle** ne se fait pas depuis Kalamu : dans un terminal, `ollama rm` suivi
+  du nom du modèle.
 
 ## Ajouter un serveur, étape par étape {#ajouter-un-serveur-etape-par-etape}
 
@@ -150,10 +207,15 @@ donc pas être ajouté.* ne peut pas être coché : Ollama transmettrait vos pa
 d’une entreprise, sans que rien ne le montre derrière une adresse de votre propre ordinateur.
 
 Les modèles dont le serveur dit qu’ils n’écrivent pas de réponse sont listés à part, sous
-**Non proposés pour le travail**, avec ce qu’est chacun, par exemple *Un modèle de plongements : il
-change les textes en nombres pour la recherche.* ou *Un modèle de parole : il écoute des
-enregistrements et n’écrit pas de réponse.* Ils ne peuvent ni lire une page ni remplir un
-formulaire : ils n’ont pas de case à cocher et ne sont jamais essayés.
+**Non proposés pour le travail**, avec ce qu’est chacun, par exemple *Un modèle de parole : il
+écoute des enregistrements et n’écrit pas de réponse.* Ils ne peuvent ni lire une page ni
+remplir un formulaire : ils n’ont pas de case à cocher et ne sont jamais essayés.
+
+Un modèle de plongements (`embeddinggemma` ou `nomic-embed-text` d’Ollama, par exemple) n’est
+pas mis à part : il peut être coché, pour la seule
+[recherche par le sens](#pour-la-recherche-par-le-sens). À côté de son nom, Kalamu dit ce
+qu’en dit le serveur : *Un modèle de plongements : il transforme les textes en 768 nombres, dit
+le serveur. Essayé pour la recherche par le sens seulement.*
 
 ### 3. Plus de choix, si besoin
 
@@ -189,6 +251,10 @@ ses propres **Plus de choix** :
   « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose. Un prix saisi
   est toujours utilisé, sur cet ordinateur aussi.
 
+Les **Plus de choix** d’un modèle de plongements ne contiennent que **Lit jusqu’à**, *en
+jetons : le plus long passage qui lui est envoyé d’un coup. Kalamu découpe le texte en
+conséquence, en comptant deux jetons par caractère.*
+
 Sous les modèles, les **Plus de choix** du serveur lui-même contiennent **Requêtes
 simultanées**, de 1 à 8, une par défaut. Davantage n’accélère que si le serveur répond à
 plusieurs à la fois.
@@ -223,11 +289,11 @@ prend un contexte plus grand. Votre travail utilise ensuite **Lit jusqu’à** 
 peut pas en contenir autant, la première page le dit, et un **Lit jusqu’à** plus petit est le
 remède.
 
-Certains modèles réfléchissent avant de répondre. Quand Ollama dit qu’un modèle réfléchit et
-qu’on peut le lui défendre, Kalamu le lui défend, ce qui va plus vite ; à un modèle qui ne peut
-pas s’en empêcher, il ne demande rien, et chaque page lui prend plus de temps. Un modèle qui ne
-réfléchit pas ne reçoit rien à ce sujet. Ce qui a été envoyé figure dans le `provenance.json` de
-chaque résultat.
+Certains modèles réfléchissent avant de répondre. L’essai garde ce qu’Ollama dit que chacun
+accepte, et Nouveau traitement propose alors ses niveaux sous **Réflexion**, comme pour les
+modèles des entreprises (voir [Réflexion](#reflexion) plus bas). Un modèle qui ne réfléchit pas
+ne reçoit rien à ce sujet. Ce qui a été envoyé figure dans le `provenance.json` de chaque
+résultat.
 
 Vous ne pouvez pas passer outre l’essai, et c’est ce qui vous protège : un modèle qui ne voit
 pas les images répondrait sinon à chaque page d’un scan de quarante pages par une lecture
@@ -247,6 +313,21 @@ inventée ou vide, avec la même assurance.
   répond pas à ce moment-là n’affiche rien de nouveau. Avec Ollama, cela vaut pour chaque
   modèle ; un serveur qui ne dit pas quelle version d’un modèle il contient n’est jamais dit
   modifié.
+  Un modèle modifié sur le serveur est aussi signalé avant qu’une tâche s’en serve (voir
+  [Un modèle modifié sur le serveur](#un-modele-modifie-sur-le-serveur) plus bas).
+- Un modèle dont **Essayer de nouveau** constate qu’il ne fait ni l’un ni l’autre est retiré de
+  la liste, et Kalamu l’indique sous le serveur : *gemma3:12b a été retiré de la liste de ce
+  serveur après ce nouvel essai. Ce que l’essai a montré :*, puis les deux lignes de l’essai et
+  pourquoi.
+- Sous les deux lignes, l’essai dit pourquoi un modèle n’a pas été jugé capable de quelque
+  chose, par des phrases comme *Son serveur indique que ce modèle ne lit pas d’images.* ou *Il
+  n’a pas rempli le formulaire correctement ; il a répondu :* suivi de sa réponse.
+- **Un modèle de plongements** est essayé avec une seule phrase courte, qu’il doit transformer
+  en autant de nombres que le serveur l’a dit, sans nombre manquant et pas tous nuls. Sa seule
+  ligne indique **Pour la recherche par le sens** **Oui**, *a transformé le texte de l’essai en
+  768 nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte,
+  et pour rien d’autre*. Un serveur dont les seuls modèles font des plongements peut être
+  enregistré.
 - **« Non » pour Lit les pages** signifie le plus souvent un modèle qui ne lit que du
   texte : choisissez-en un qui lit les images. **« Non » pour le formulaire** signifie le plus
   souvent un modèle trop petit pour s’en tenir à un formulaire : choisissez-en un plus grand.
@@ -256,9 +337,64 @@ inventée ou vide, avec la même assurance.
 Dans **Nouveau traitement**, les modèles du serveur sont réunis sous leur propre titre,
 **Autres serveurs**, chacun accompagné du nom que vous avez donné au serveur, et seulement pour
 les tâches validées par son essai. Ils lisent une page à la fois. Le mode moins cher ne
-s’applique pas à eux. Ils ne sont proposés ni pour transcrire des enregistrements (Whisper,
-dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur) ni pour la
-[recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte).
+s’applique pas à eux. Ils ne sont pas proposés pour transcrire des enregistrements (Whisper,
+dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur).
+
+### Pour la recherche par le sens {#pour-la-recherche-par-le-sens}
+
+Un modèle de plongements qui a réussi son essai est proposé dans la **Recherche** › **Sens** du
+projet, parmi les modèles de la
+[recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte), sous son nom sur le
+serveur ; ceux de Kalamu et des entreprises y restent. À côté, Kalamu dit où va le texte :
+*Sur cet ordinateur, par* (le serveur) *: rien n’en sort*, ou *Envoyé à* (le serveur)*, un
+serveur à l’adresse* (son hôte).
+
+- **Sur cet ordinateur**, rien n’est demandé ni facturé, et le modèle est proposé pour un
+  projet gardé sur cet ordinateur.
+- **Sur le réseau**, Kalamu demande d’abord votre accord, pour chaque projet, en nommant le
+  serveur et son hôte (*Envoyer le texte de ce projet à* … (…) *?*), puis
+  **J’accepte de l’envoyer**. Il le redemande si l’adresse du serveur change, ou après que le
+  serveur a été retiré puis ajouté de nouveau. Un projet gardé sur cet ordinateur ne se le voit
+  pas proposer. Le coût indique *Le prix de ce modèle n’est pas connu.*
+- Kalamu envoie quelques passages à la fois. Un passage plus long que **Lit jusqu’à** est
+  refusé, jamais coupé : la préparation s’arrête avec *A passage is longer than* (le modèle)
+  *reads on* (le serveur)*: nothing of it was embedded.* (en anglais). Augmentez
+  **Lit jusqu’à**, ou choisissez un autre modèle.
+- **Un modèle téléchargé de nouveau** sous le même nom (après `ollama pull`) est un autre
+  modèle : ses nombres ne peuvent pas être comparés aux anciens. Kalamu interroge le serveur
+  avant chaque préparation et chaque question ; une question indique alors *Le modèle a changé
+  sur son serveur depuis la préparation du texte de ce projet…*, et préparer de nouveau fait de
+  nouveaux nombres à côté des anciens, gardés jusqu’à ce que vous les supprimiez.
+- **Un modèle décoché, ou son serveur retiré**, laisse les nombres, la carte et les voisins du
+  projet tels qu’ils étaient ; la recherche indique *Le modèle choisi pour ce projet n’est plus
+  proposé.* et vous demande d’en choisir un autre. Pendant qu’une préparation tourne sur un
+  serveur, son adresse ne peut pas changer, ni le modèle être décoché, ni le serveur retiré.
+
+### Réflexion {#reflexion}
+
+Un modèle d’Ollama qui réfléchit avant de répondre a un choix **Réflexion** dans Nouveau
+traitement, comme les modèles des entreprises. Ses niveaux sont ceux qu’Ollama dit qu’il
+accepte :
+
+- un modèle qui peut réfléchir ou non : **Aucune** et **Élevée**. **Élevée** met sa réflexion en
+  marche ; Ollama n’a pas de niveau plus fin pour lui.
+- un modèle qui nomme ses niveaux : ces niveaux, avec **Aucune** s’il peut s’arrêter.
+- un modèle qui ne peut pas s’empêcher de réfléchir (`qwen3:4b`, par exemple) : seulement ce
+  qu’il accepte, et Nouveau traitement ne propose pas **Aucune**.
+
+Chacun commence à son niveau le plus bas, pour les pages comme pour les analyses : la réflexion
+arrêtée là où le modèle le peut, ce qui va plus vite. Montez-le pour une analyse ou une table
+des matières si les réponses sont pauvres ; aucun essai n’a encore montré quel niveau convient
+le mieux à ces modèles. Quand une analyse revient avec tous ses champs vides, Kalamu redemande
+avec plus de réflexion, comme pour tout modèle. Ce que le modèle réfléchit ne fait jamais partie
+de la réponse ; cela prend tout de même du temps et des jetons, qui comptent dans la durée de
+la page et dans les jetons écrits. Le `provenance.json` de chaque résultat consigne le `think`
+envoyé.
+
+Un modèle ajouté avant le 10 décembre 2026 n’a pas de niveaux tant que vous n’avez pas choisi
+**Essayer de nouveau** à côté de lui dans **Vos serveurs** ; d’ici là, il reçoit ce qu’il
+recevait avant. On ne demande pas à un serveur qui parle comme celui d’OpenAI de réfléchir ou
+non : ces serveurs ne s’accordent pas sur la façon de le demander.
 
 ### Pendant la lecture d’une page
 
@@ -291,12 +427,46 @@ en anglais pour l’instant, commence par *The model wrote the same words over a
 a écrit les mêmes mots encore et encore »). Essayez un autre modèle sur cette page, ou
 faites-la d’abord pivoter ou recadrez-la pour qu’elle soit plus lisible, puis cliquez sur
 **Relancer les pages en échec**. Kalamu ne relance pas une telle page de lui-même. Un serveur de
-type OpenAI n’est pas encore surveillé : une telle réponse y va jusqu’au bout et est marquée
+type OpenAI n’est pas encore surveillé : une telle réponse y va jusqu’au bout et est marquée
 comme coupée.
+
+### À quelle vitesse, et pourquoi {#a-quelle-vitesse-et-pourquoi}
+
+Un modèle est le plus rapide quand il tient tout entier dans la mémoire de la carte graphique.
+Après l’essai d’un modèle, et sur la page d’un traitement une fois sa première page lue, Kalamu
+demande à Ollama où se trouve le modèle et le dit en une phrase, avec ce qu’il lit et l’heure à
+laquelle Ollama le déchargera :
+
+- *… tient entièrement dans la mémoire graphique* : la façon la plus rapide dont ce serveur
+  peut le faire tourner.
+- *Seuls 62 % de … tiennent dans la mémoire graphique ; le reste tourne sur le processeur, ce qui
+  ralentit chaque page.* Choisissez un modèle plus petit, ou baissez son **Lit jusqu’à** dans
+  **Plus de choix** : un contexte plus petit prend moins de mémoire, et le modèle peut alors y
+  tenir.
+- *… tourne sur le processeur, sans mémoire graphique* : c’est ce que fait un ordinateur sans
+  carte graphique, comme beaucoup de portables et les PC Windows ARM64. Rien n’est en défaut ;
+  les pages prennent simplement plus de temps, et un modèle plus petit lit plus vite.
+
+Une fois qu’un modèle a lu des pages sur un serveur, **Nouveau traitement** indique sous sa
+ligne dans l’estimation *environ N s par page sur ce serveur*, d’après les dernières pages
+qu’il a lues pour le même genre de travail, et à part les secondes qu’Ollama a mises à charger
+le modèle pour la première. C’est la mesure de ce qui s’est passé, pas une promesse : une page
+plus chargée de texte prend plus de temps.
+
+Sur un serveur de cet ordinateur, Kalamu demande à Ollama de garder le modèle chargé quinze
+minutes après chaque page, pour qu’une pause dans un traitement ne l’oblige pas à le charger de
+nouveau ; un serveur du réseau garde son propre réglage, puisque d’autres peuvent le partager.
+Kalamu ne décharge jamais un modèle : Ollama le fait quand ce temps est écoulé. Un traitement
+qui compare deux modèles sur un même serveur lit toutes les pages avec le premier, puis toutes
+avec le second, plutôt que de changer de modèle à chaque page, ce qui obligerait Ollama à
+charger chacun encore et encore.
 
 ## Ce qui est envoyé, et où {#ce-qui-est-envoye-et-ou}
 
 - **Sur cet ordinateur** (`localhost`), rien n’en sort, et Kalamu ne demande rien.
+- **Pour la recherche par le sens**, le texte corrigé d’un projet et chaque question ne vont au
+  serveur qu’une fois l’un de ses modèles de plongements choisi pour ce projet, et, sur le
+  réseau, votre accord donné pour ce projet ([plus haut](#pour-la-recherche-par-le-sens)).
 - **Sur le réseau**, vos fichiers vont à une machine que quelqu’un fait tourner, selon les
   règles de cette personne ou de cet établissement, et non à une entreprise sous votre compte.
   Avant le premier traitement, Kalamu pose la question une fois, en nommant le serveur et son
@@ -315,6 +485,16 @@ comme coupée.
 
 Le fichier `provenance.json` d’un export nomme le serveur et son adresse. La
 [politique de confidentialité](../../privacy.md) (en anglais) dit la même chose en détail.
+
+Au début de chaque tâche, et chaque fois qu’elle reprend ou que ses pages en échec sont
+réessayées, Kalamu demande au serveur quel modèle il contient sous ce nom (avec Ollama, sa
+version, sa liste de modèles et les réglages du modèle), pour l’inscrire avec chaque page (voir
+[Le modèle exact, page par page](#le-modele-exact-page-par-page)). Avant que la tâche ne
+démarre, l’interface demande au serveur ce qu’il contient, comme **Vos serveurs** le fait à
+l’ouverture. Avec Ollama, Kalamu demande aussi quels modèles il garde en mémoire après un essai
+et une fois dans chaque traitement (voir
+[À quelle vitesse, et pourquoi](#a-quelle-vitesse-et-pourquoi)). Aucun de vos fichiers ne figure
+dans ces demandes.
 
 ## Ce que cela coûte
 
@@ -367,6 +547,47 @@ Avec Ollama, Kalamu demande au serveur de refuser plutôt que de couper. On ne p
 demander à un serveur de type OpenAI : Kalamu compare le nombre de jetons que le serveur dit
 avoir lus avec le texte envoyé, et refuse une réponse qui n’en a lu qu’une partie. Un serveur
 qui ne dit pas combien il a lu est cru sur parole.
+
+## Un modèle modifié sur le serveur {#un-modele-modifie-sur-le-serveur}
+
+Un nom peut, sur un serveur, en venir à désigner un autre modèle : `ollama pull` apporte une
+version plus récente, ou un autre modèle est copié sous ce nom. Kalamu le traite comme un autre
+modèle.
+
+- **Avant qu’une tâche ne démarre**, ne reprenne ou ne réessaie ses pages en échec, Kalamu
+  demande à chaque serveur qu’elle utilise ce qu’il contient maintenant. Si un modèle n’est plus
+  celui qui a été essayé, il le dit : *« gemma3:12b » sur « Lab Ollama » a changé sur le serveur
+  depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé, et ne lira
+  peut-être pas les pages ni ne remplira les formulaires comme l’essai l’a montré. Essayez-le de
+  nouveau dans Paramètres › Autres serveurs d’abord, ou lancez quand même.* **Essayer de nouveau
+  d’abord** ouvre Paramètres › **Autres serveurs**, où **Essayer de nouveau** se trouve à côté
+  du modèle ; **Lancer quand même** poursuit. La tâche n’est jamais refusée pour cela, et un
+  serveur qui ne répond pas à ce moment-là n’est pas mis en cause.
+- **Les pages déjà lues par l’ancien modèle sont relues**, et non reprises du cache : les
+  nouvelles réponses sont gardées à côté des premières, que les tâches précédentes conservent,
+  et une tâche qui revient à l’ancien modèle reçoit ses propres réponses. Une page lue avant le
+  10 décembre 2026 n’indique aucun modèle, et reste reprise du cache.
+- **Au-dessus d’une tâche dont des pages ont échoué**, quand le modèle a changé depuis son
+  essai, la page de la tâche dit que c’en est peut-être la raison (*… a changé sur le serveur
+  depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé, ce qui explique
+  peut-être l’échec de pages.*), avec **Ouvrir Autres serveurs**. Kalamu ne diagnostique pas
+  les pannes du serveur lui-même : son journal dit ce qui s’y est passé.
+
+## Le modèle exact, page par page {#le-modele-exact-page-par-page}
+
+Le `provenance.json` d’un document indique sous `read_on`, page par page, le serveur tel qu’il
+était quand la page a été lue (son nom et son adresse) et le modèle qui l’a lue, tel que le
+serveur l’a décrit au début de cette exécution de la tâche : avec Ollama, son `digest` (qui
+change quand le modèle change), sa quantification, sa taille en paramètres, la version d’Ollama
+et la température que donnent les réglages du modèle, quand ils en donnent une. Un serveur de
+type OpenAI est décrit par ce que sa liste de modèles dit du modèle, et rien de plus. `server`,
+en tête du fichier, est le serveur tel qu’il est quand le fichier est écrit : un serveur renommé
+entre deux exécutions d’une tâche apparaît sous ses deux noms.
+
+Kalamu n’envoie aucune température sauf si une configuration en donne une, et aucune n’en donne
+encore : la valeur par défaut du serveur pour ce modèle s’applique, et l’enregistrement de
+chaque page le dit. Aucune graine (*seed*) n’est envoyée non plus, et l’enregistrement dit
+pourquoi : une graine fixe redonne la même réponse sur une machine, pas sur une autre.
 
 ## Modifier ou retirer un serveur
 

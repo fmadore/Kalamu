@@ -10,7 +10,11 @@
 //! downloaded list goes through, and a downloaded list may never name a server of one's own.
 
 mod draft;
+mod embedding;
+pub(crate) mod here;
 mod problems;
+pub(crate) mod suggested;
+mod thinking;
 
 use std::collections::BTreeSet;
 
@@ -25,7 +29,7 @@ use crate::{
 
 pub use draft::{
     Apart, DraftError, FoundServer, FoundServerModel, ModelDraft, ModelTrial, OwnTrial, Saved,
-    ServerDraft, TrialModel, TrialServer, Trials,
+    ServerDraft, TrialModel, TrialReason, TrialServer, Trials,
 };
 pub use problems::ServerProblem;
 
@@ -129,10 +133,22 @@ pub struct OwnModel {
     /// sent.
     #[serde(default = "think_as_before")]
     pub think: Option<bool>,
+    /// The values of `think` its server listed at its trial (`true`, `false`, `low`…), from
+    /// which its reasoning levels are written; empty where the server listed none. Absent for
+    /// an entry tried before they were kept, which has no levels and is sent its `think` until
+    /// it is tried again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub think_values: Option<Vec<String>>,
     /// *Largest side of a picture*, in pixels: a page is made smaller to fit before it is sent.
     /// An entry saved before the setting takes [`DEFAULT_IMAGE_SIDE`].
     #[serde(default = "default_image_side")]
     pub image_max_side: u32,
+    /// The length of the vector it gave in its trial, an embedding model's: offered for the
+    /// search by meaning, at that length (#373). None for a model that does not embed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub embeds: Option<u32>,
 }
 
 /// What `servers.json` holds.
@@ -275,6 +291,7 @@ impl OwnModel {
         if tasks.is_empty() || self.max_output == 0 || reads.is_none() {
             return None;
         }
+        let thinks = thinking::reasoning(self.think_values.as_deref(), self.think);
         Some(ModelInfo {
             provider: server.clone(),
             id: self.id.clone(),
@@ -316,11 +333,13 @@ impl OwnModel {
                 max_output_tokens: Some(self.max_output),
                 max_input_tokens: reads,
             },
-            reasoning: None,
+            // A model with levels is sent the one chosen, never the fixed `think`.
+            think: if thinks.is_some() { None } else { self.think },
+            think_levels: thinks.as_ref().is_some_and(|(_, by_name)| *by_name),
+            reasoning: thinks.map(|(levels, _)| levels),
             page_thinking: None,
             image_detail: None,
             image_page_tokens: None,
-            think: self.think,
             // Only a model that reads pictures is sent one.
             image_max_side: self.reads_pages.then_some(self.image_max_side),
             translations: Default::default(),
@@ -346,6 +365,9 @@ impl Catalog {
             .collect();
         merged.providers.retain(|p| p.own.is_none());
         merged.models.retain(|m| !earlier.contains(&m.provider));
+        merged
+            .embedding_models
+            .retain(|m| !earlier.contains(&m.provider));
         for server in &servers.servers {
             if !is_own_id(server.id.as_str()) || merged.provider(&server.id).is_some() {
                 continue;
@@ -357,6 +379,9 @@ impl Catalog {
                     continue;
                 }
                 merged.models.extend(model.model_info(&server.id));
+                merged
+                    .embedding_models
+                    .extend(model.embedding_model(server));
             }
         }
         merged

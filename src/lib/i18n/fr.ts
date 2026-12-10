@@ -1248,6 +1248,9 @@ export const fr: Messages = {
 			chooseModel: 'Choisir un modèle…',
 			local: 'Sur cet ordinateur : rien n’est envoyé',
 			cloud: (provider: string) => `Envoyé à ${provider}`,
+			serverHere: (server: string) => `Sur cet ordinateur, par ${server} : rien n’en sort`,
+			serverAway: (server: string, host: string) =>
+				`Envoyé à ${server}, un serveur à l’adresse ${host}`,
 			price: (usd: string) => `${usd} par million de jetons`,
 			languages: { many: 'nombreuses langues', english: 'surtout l’anglais' },
 			gone: 'Le modèle choisi pour ce projet n’est plus proposé. Choisissez-en un autre : ce que l’ancien a préparé est gardé jusqu’à ce que vous le supprimiez plus bas.',
@@ -1260,6 +1263,12 @@ export const fr: Messages = {
 			consentTitle: (provider: string) => `Envoyer le texte de ce projet à ${provider} ?`,
 			consentBody: (provider: string) =>
 				`Pour préparer la recherche par le sens, Kalamu envoie le texte corrigé des documents de ce projet à ${provider}, qui le transforme en nombres. Ensuite, chaque question que vous tapez dans la recherche par le sens est aussi envoyée à ${provider}. Ce que ${provider} conserve dépend de ses propres conditions. Rien n’est envoyé avant que vous lanciez la préparation.`,
+			consentServerTitle: (server: string, host: string) =>
+				`Envoyer le texte de ce projet à ${server} (${host}) ?`,
+			consentServerBody: (server: string, host: string) =>
+				`Pour préparer la recherche par le sens, Kalamu envoie le texte corrigé des documents de ce projet à ${server}, un serveur à l’adresse ${host}, qui le transforme en nombres. Ensuite, chaque question que vous tapez dans la recherche par le sens y est aussi envoyée. Le serveur est géré par qui l’a installé, selon ses propres règles, et non par une entreprise sous votre compte. Si son adresse change, la question vous est posée de nouveau. Rien n’est envoyé avant que vous lanciez la préparation.`,
+			consentedServer: (server: string, host: string, when: string) =>
+				`Le ${when}, vous avez accepté d’envoyer le texte et les questions de ce projet à ${server} (${host}).`,
 			consent: 'J’accepte de l’envoyer',
 			consented: (provider: string, when: string) =>
 				`Le ${when}, vous avez accepté d’envoyer le texte et les questions de ce projet à ${provider}.`,
@@ -3974,11 +3983,20 @@ export const fr: Messages = {
 		fillsFormsNo: 'non proposé pour les analyses, les corrections et les traductions',
 		both: 'Avec les deux, il est aussi proposé pour les tables des matières.',
 		neither: 'Non proposé : il n’a fait ni l’un ni l’autre.',
+		embeds: 'Pour la recherche par le sens',
+		embedsYes: (n: number) =>
+			`a transformé le texte de l’essai en ${n} nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte, et pour rien d’autre`,
+		embedsAbout: (n: number | null) =>
+			n
+				? `Un modèle de plongements : il transforme les textes en ${n} nombres, dit le serveur. Essayé pour la recherche par le sens seulement.`
+				: 'Un modèle de plongements : il transforme les textes en nombres. Essayé pour la recherche par le sens seulement.',
+		embedsContextHint:
+			'En jetons : le plus long passage qui lui est envoyé d’un coup. Kalamu découpe le texte en conséquence, en comptant deux jetons par caractère.',
 		noAnswer: (reason: string) => `Le modèle n’a pas répondu. ${reason}`,
 		said: 'Le serveur a répondu :',
 		kept: (day: string) => `Essayé le ${day} à cette adresse : gardé tel quel.`,
 		notSaved:
-			'Le serveur n’est pas enregistré : aucun de ses modèles n’a lu l’image de l’essai ni rempli son formulaire. Cochez d’autres modèles, ou vérifiez-les sur le serveur, puis essayez de nouveau.',
+			'Le serveur n’est pas enregistré : aucun de ses modèles n’a lu l’image de l’essai, rempli son formulaire ni transformé son texte en nombres. Cochez d’autres modèles, ou vérifiez-les sur le serveur, puis essayez de nouveau.',
 		saved: (name: string) =>
 			`« ${name} » est enregistré. Ses modèles sont proposés dans Nouveau traitement pour ce qu’ils ont fait lors de leur essai.`,
 		done: 'Terminé',
@@ -3989,7 +4007,8 @@ export const fr: Messages = {
 		offered: {
 			pages: 'l’extraction de texte',
 			forms: 'les analyses, les corrections et les traductions',
-			both: 'l’extraction de texte, les analyses, les tables des matières, les corrections et les traductions'
+			both: 'l’extraction de texte, les analyses, les tables des matières, les corrections et les traductions',
+			meaning: 'la recherche par le sens'
 		},
 		offeredFor: (what: string) => `Proposé pour ${what}`,
 		triedOn: (day: string) => `essayé le ${day}`,
@@ -4007,6 +4026,27 @@ export const fr: Messages = {
 				: 'Modifié sur le serveur depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé. Choisissez « Essayer de nouveau » avant de l’utiliser.',
 		wasChanged:
 			'Le modèle sous ce nom avait changé sur le serveur depuis son dernier essai : cet essai porte sur le modèle qui s’y trouve maintenant.',
+		reasons: {
+			no_pictures: () => 'Son serveur indique que ce modèle ne lit pas d’images.',
+			picture_misread: (words: string) =>
+				`Il n’a pas lu le nombre de l’image ; il a répondu : « ${words} »`,
+			picture_failed: (words: string) => `Il n’a pas pu lire l’image : ${words}`,
+			form_wrong: (words: string) =>
+				`Il n’a pas rempli le formulaire correctement ; il a répondu : « ${words} »`,
+			form_failed: (words: string) => `Il n’a pas pu remplir le formulaire : ${words}`,
+			text_failed: (words: string) =>
+				`Il n’a pas répondu à la question de texte (${words}), mais il a lu l’image.`
+		},
+		removedAfterTrial: (model: string) =>
+			`${model} a été retiré de la liste de ce serveur après ce nouvel essai. Ce que l’essai a montré :`,
+		changedBeforeJob: (models: string, count: number) =>
+			`${models} ${count === 1 ? 'a changé' : 'ont changé'} sur le serveur depuis ${count === 1 ? 'son essai' : 'leurs essais'} : le modèle sous ${count === 1 ? 'ce nom' : 'ces noms'} n’est plus celui qui a été essayé, et ne lira peut-être pas les pages ni ne remplira les formulaires comme l’essai l’a montré. ${count === 1 ? 'Essayez-le' : 'Essayez-les'} de nouveau dans Paramètres › Autres serveurs d’abord, ou lancez quand même.`,
+		startAnyway: 'Lancer quand même',
+		tryFirst: 'Essayer de nouveau d’abord',
+		changedFailed: (models: string, count: number) =>
+			`${models} ${count === 1 ? 'a changé' : 'ont changé'} sur le serveur depuis ${count === 1 ? 'son essai' : 'leurs essais'} : le modèle sous ${count === 1 ? 'ce nom' : 'ces noms'} n’est plus celui qui a été essayé, ce qui explique peut-être l’échec de pages. ${count === 1 ? 'Essayez-le' : 'Essayez-les'} de nouveau dans Paramètres › Autres serveurs avant de réessayer.`,
+		openServers: 'Ouvrir Autres serveurs',
+		modelOn: (model: string, server: string) => `« ${model} » sur « ${server} »`,
 		raiseContext: (model: string, server: string) =>
 			`Pour que ${model} lise davantage, augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « ${server} », Se connecter, puis Plus de choix.`,
 		summaryOllama: (where: string) => `Ollama ${where}`,
@@ -4180,13 +4220,50 @@ export const fr: Messages = {
 		windows: {
 			keychain: 'le Gestionnaire d’identification Windows',
 			tray: 'la zone de notification, à côté de l’horloge',
-			reopen: 'la zone de notification'
+			reopen: 'la zone de notification',
+			about: 'voyez Paramètres › Système › Informations système'
 		},
 		macos: {
 			keychain: 'le trousseau de macOS',
 			tray: 'la barre des menus',
-			reopen: 'la barre des menus ou le Dock'
+			reopen: 'la barre des menus ou le Dock',
+			about: 'voyez menu Pomme › À propos de ce Mac'
 		}
+	},
+	ollamaHere: {
+		running: 'Ollama fonctionne sur cet ordinateur.',
+		add: 'L’ajouter',
+		name: 'Ollama sur cet ordinateur',
+		install: 'Ollama sur cet ordinateur : comment l’installer',
+		installSection: 'avant-de-commencer',
+		downloadTitle: 'Télécharger un modèle',
+		downloadIntro:
+			'Des modèles que Kalamu propose, selon la mémoire de l’ordinateur. Ollama télécharge le modèle depuis ollama.com, pas Kalamu, et le garde sur cet ordinateur ; Kalamu l’essaie ensuite, comme tout modèle.',
+		memory: (about: string) =>
+			`Kalamu ne sait pas combien de mémoire a cet ordinateur : ${about}. Choisissez un modèle qui laisse de la marge.`,
+		allThere: 'Tous les modèles que Kalamu propose sont déjà sur cet ordinateur.',
+		forTasks: (list: string) => `Proposé pour ${list}`,
+		tasks: {
+			read_pages: 'la lecture des pages',
+			analyse: 'les analyses, corrections et traductions',
+			search_by_meaning: 'la recherche par le sens'
+		},
+		downloadSize: (size: string) => `${size} à télécharger`,
+		forMemory: (gb: number) => `pour un ordinateur de ${gb} Go de mémoire ou plus`,
+		thinks: 'réfléchit avant de répondre, donc plus lent',
+		download: 'Télécharger',
+		downloadLabel: (model: string) => `Télécharger ${model}`,
+		stop: 'Arrêter',
+		stage: {
+			starting: 'Demande du modèle à ollama.com…',
+			downloading: (done: string, total: string) => `Téléchargement… ${done} sur ${total}`,
+			checking: 'Ollama vérifie ce qu’il a téléchargé…',
+			finishing: 'Ollama termine…',
+			done: 'Téléchargé.'
+		},
+		stopped:
+			'Arrêté. Ollama garde ce qu’il a téléchargé : Télécharger reprend là où il s’est arrêté.',
+		pulled: (model: string) => `${model} est sur cet ordinateur. Kalamu l’essaie maintenant.`
 	},
 	keys: {
 		ctrl: 'Ctrl',
@@ -4208,6 +4285,25 @@ export const fr: Messages = {
 		idle: 'Aucun traitement en cours',
 		runningOne: (percent: string) => `1 traitement en cours · ${percent} %`,
 		runningMany: (jobs: string, percent: string) => `${jobs} traitements en cours · ${percent} %`
+	},
+	/** Comment un modèle tourne sur son serveur, tel que le serveur le dit une fois le modèle
+	 * chargé (#375) : après l’essai d’un modèle dans Paramètres › Autres serveurs, et sur la page
+	 * d’un traitement en cours ; et le temps qu’une page y a pris, sous l’estimation de Nouveau
+	 * traitement. Tailles et heures arrivent mises en forme. */
+	modelLoad: {
+		graphics: (model: string, size: string) =>
+			`${model} tient entièrement dans la mémoire graphique (${size}) : la façon la plus rapide dont ce serveur peut le faire tourner.`,
+		partly: (model: string, percent: string, size: string) =>
+			`Seuls ${percent} de ${model} (${size}) tiennent dans la mémoire graphique ; le reste tourne sur le processeur, ce qui ralentit chaque page. Un modèle plus petit, ou un « Lit jusqu’à » plus bas, l’y fait tenir.`,
+		processor: (model: string, size: string) =>
+			`${model} tourne sur le processeur (${size}), sans mémoire graphique : comme sur un ordinateur sans carte graphique. Les pages y prennent plus de temps qu’avec une carte, et rien n’est en défaut ; un modèle plus petit lit plus vite.`,
+		gigabytes: (size: string) => `${size} Go`,
+		megabytes: (size: string) => `${size} Mo`,
+		context: (tokens: string) => `lit jusqu’à ${tokens} jetons`,
+		until: (time: string) => `reste chargé jusqu’à ${time}`,
+		pace: (seconds: string) => `environ ${seconds} s par page sur ce serveur`,
+		paceLoading: (seconds: string, loading: string) =>
+			`environ ${seconds} s par page sur ce serveur, et ${loading} s de plus pour la première, le temps de charger le modèle`
 	},
 	/** Registres lus avec la page précédente (#54) : le choix dans Nouveau traitement, et ce que
 	 * la vérification en montre. */
@@ -4328,6 +4424,8 @@ export const fr: Messages = {
 		'meaning.no_consent':
 			'Acceptez d’abord d’envoyer le texte de ce projet au fournisseur du modèle : rien n’a été envoyé.',
 		'meaning.running': 'Le texte du projet est déjà en cours de préparation.',
+		'meaning.model_changed':
+			'Le modèle a changé sur son serveur depuis la préparation du texte de ce projet : un autre modèle répond désormais sous son nom, et ses nombres ne peuvent pas être comparés aux anciens. Préparez de nouveau le texte. Ce que l’ancien modèle a préparé est gardé jusqu’à ce que vous le retiriez.',
 		'meaning.empty_query': 'Tapez une question ou une description.',
 		'meaning.search_first': 'Relancez la recherche de cette question, puis demandez une réponse.',
 		'meaning.cannot_answer':
@@ -4540,6 +4638,20 @@ export const fr: Messages = {
 			'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Général › Stockage montre ce que Kalamu garde.',
 		'disk.short': (p: Record<string, string>) =>
 			`Pas assez de place sur le disque : ${diskSize(p.free)} libres, quand il faudrait environ ${diskSize(p.needed)}. Rien n’a été écrit. Libérez de la place ou choisissez un autre disque, puis réessayez.`,
+		'ollama.pull_not_here': (p: Record<string, string>) =>
+			`Kalamu ne télécharge un modèle que pour Ollama sur cet ordinateur, jamais pour un serveur à ${p.host}.`,
+		'ollama.pull_nothing_answers': (p: Record<string, string>) =>
+			`Rien ne répond à ${p.host} : vérifiez qu’Ollama fonctionne, puis réessayez.`,
+		'ollama.pull_refused': (p: Record<string, string>) =>
+			`Ollama n’a pas pu télécharger ${p.model}.`,
+		'ollama.pull_silent': (p: Record<string, string>) =>
+			`Ollama n’a rien envoyé pendant dix minutes en téléchargeant ${p.model}. Téléchargez de nouveau : le téléchargement reprend là où il s’est arrêté.`,
+		'ollama.pull_unfinished': (p: Record<string, string>) =>
+			`Le téléchargement de ${p.model} s’est terminé avant que le modèle soit complet. Téléchargez de nouveau : il reprend là où il s’est arrêté.`,
+		'ollama.pull_not_suggested': (p: Record<string, string>) =>
+			`${p.model} n’est pas parmi les modèles que Kalamu propose : téléchargez-le avec Ollama lui-même.`,
+		'ollama.pull_busy':
+			'Un modèle est déjà en cours de téléchargement : attendez la fin, ou arrêtez-le.',
 		'storage.refused':
 			'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
 		'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',
@@ -4608,7 +4720,7 @@ export const fr: Messages = {
 		'server.not_tried': (p: Record<string, string>) =>
 			`${p.model} n’a pas été essayé à cette adresse. Essayez-le d’abord.`,
 		'server.did_nothing': (p: Record<string, string>) =>
-			`${p.model} n’a ni lu l’image de l’essai ni rempli son formulaire : il est laissé de côté.`,
+			`${p.model} n’a ni lu l’image de l’essai, ni rempli son formulaire, ni transformé son texte en nombres : il est laissé de côté.`,
 		'server.key_missing': (p: Record<string, string>) =>
 			`« ${p.server} » demande une clé : saisissez-la, ou décochez « Ce serveur demande une clé ».`,
 		'server.bad_id': (p: Record<string, string>) =>
@@ -4639,7 +4751,7 @@ export const fr: Messages = {
 			'La clé d’un serveur se règle avec le serveur, dans Paramètres › Autres serveurs.',
 		'server.trial_stopped': (p: Record<string, string>) => `L’essai de ${p.model} a été arrêté.`,
 		'server.in_use': (p: Record<string, string>) =>
-			`« ${p.server} » est utilisé par un traitement en cours. Mettez le traitement en pause, ou laissez-le se terminer, puis modifiez ou retirez le serveur.`,
+			`« ${p.server} » est utilisé par un traitement en cours, ou par une préparation de la recherche par le sens. Mettez-le en pause, ou laissez-le se terminer, puis modifiez ou retirez le serveur.`,
 		'server.removed':
 			'Ceci utilise un serveur retiré dans Paramètres › Autres serveurs. Ajoutez le serveur de nouveau, puis lancez un nouveau traitement avec lui : un serveur ajouté de nouveau est un nouveau serveur, que les traitements précédents ne nomment pas.'
 	}

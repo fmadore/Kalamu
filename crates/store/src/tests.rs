@@ -25,6 +25,7 @@ mod scoped;
 mod search;
 mod second_place;
 mod spending;
+mod timings;
 mod unreadable;
 
 fn job() -> Job {
@@ -303,6 +304,7 @@ fn a_job_has_spent_what_its_own_pieces_cost() -> Result<(), StoreError> {
             cost_usd: cost,
             duration_ms: 10,
             created_at: Timestamp::now(),
+            read_on: None,
         })?;
         store.upsert_piece(&piece(&job, index, status))?;
     }
@@ -359,6 +361,7 @@ fn answers_billed_but_refused_count_in_what_a_job_spent() -> Result<(), StoreErr
         cost_usd: Some(0.01),
         duration_ms: 10,
         created_at: Timestamp::now(),
+        read_on: None,
     })?;
     store.upsert_piece(&piece(&job, 1, PieceStatus::Done))?;
     assert!((store.spent(job.id)? - 0.013).abs() < 1e-12);
@@ -420,6 +423,7 @@ fn results_outlive_their_job() -> Result<(), StoreError> {
         cost_usd: Some(0.001),
         duration_ms: 1200,
         created_at: Timestamp::now(),
+        read_on: None,
     };
     store.put_result(&result)?;
     store.delete_job(job.id)?;
@@ -429,6 +433,42 @@ fn results_outlive_their_job() -> Result<(), StoreError> {
         Some(result.clone())
     );
     assert_eq!(store.cached_result(&CacheKey("other".into()))?, None);
+    Ok(())
+}
+
+/// Where a result was read and by what exact model is kept with it (#372), and read back.
+#[test]
+fn a_result_keeps_where_it_was_read() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let result = StoredResult {
+        cache_key: "k@359d".into(),
+        provider: ProviderId::new("own-1"),
+        model: "qwen3:4b".into(),
+        output: ProcessOutput {
+            text: "Bamako".into(),
+            ..ProcessOutput::default()
+        },
+        request: Vec::new(),
+        cost_usd: None,
+        duration_ms: 1200,
+        created_at: Timestamp::now(),
+        read_on: kalamu_core::ReadOn::of(
+            Some(kalamu_core::ServerRecord {
+                name: "Lab".into(),
+                address: "http://10.0.0.2:11434".into(),
+            }),
+            Some(kalamu_core::ModelIdentity {
+                digest: Some("359d".into()),
+                server_version: Some("0.40.21".into()),
+                ..kalamu_core::ModelIdentity::default()
+            }),
+        ),
+    };
+    store.put_result(&result)?;
+    assert_eq!(
+        store.cached_result(&CacheKey("k@359d".into()))?,
+        Some(result)
+    );
     Ok(())
 }
 
@@ -450,6 +490,7 @@ fn the_first_answer_under_a_key_is_kept() -> Result<(), StoreError> {
         cost_usd: None,
         duration_ms: 10,
         created_at: Timestamp::now(),
+        read_on: None,
     };
     store.put_result(&answer("Bamako, le 3 mai", true))?;
     store.put_result(&answer("Bamako, le 5 mai", false))?;
@@ -770,8 +811,10 @@ fn a_database_from_before_frozen_references_opens_without_any() -> Result<(), St
         let store = SqliteStore::open(&path)?;
         store.create_job(&job)?;
         let conn = store.conn();
-        conn.execute_batch("DROP TABLE frozen_references;")
-            .map_err(db)?;
+        conn.execute_batch(
+            "DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;",
+        )
+        .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)
             .map_err(db)?;
     }
@@ -808,7 +851,7 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
              ALTER TABLE projects DROP COLUMN kept_here; DROP TABLE spending;
              DROP TABLE spending_began; DROP TABLE job_limits; DROP TABLE dictionary_replacements;
              ALTER TABLE pieces DROP COLUMN alone; DROP TABLE unwritten_files;
-             DROP TABLE frozen_references;",
+             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)

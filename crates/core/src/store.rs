@@ -165,6 +165,20 @@ pub trait JobStore: Send + Sync {
     ) -> Result<Vec<PieceState>, StoreError>;
 
     fn cached_result(&self, key: &CacheKey) -> Result<Option<StoredResult>, StoreError>;
+    /// Where the time went in the newest answers `model` of `provider` gave for jobs of `task`,
+    /// newest first, at most `most`: the timings kept with their results
+    /// ([`crate::AnswerTiming`], #375), for how long a page takes on a server. Answers kept
+    /// without one are passed over. None by default.
+    fn answer_timings(
+        &self,
+        provider: &crate::ProviderId,
+        model: &str,
+        task: crate::Task,
+        most: usize,
+    ) -> Result<Vec<crate::AnswerTiming>, StoreError> {
+        let _ = (provider, model, task, most);
+        Ok(Vec::new())
+    }
     /// The answer stored for a finished piece; none for one not finished.
     fn finished_result(&self, piece: &PieceState) -> Result<Option<StoredResult>, StoreError> {
         match &piece.cache_key {

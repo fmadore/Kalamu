@@ -33,6 +33,11 @@ pub(super) struct Shared<'j> {
     pub(super) names: &'j OutputNames,
     /// What the job may spend, checked between the pages of a chain as before every call.
     pub(super) limits: &'j JobLimits,
+    /// The set-ups this pass over the sources sends ([`super::passes`]): every one but where
+    /// changing model is costly.
+    pub(super) sending: &'j HashSet<SetupId>,
+    /// Of these, the tables of contents combined after the pass rather than source by source.
+    pub(super) merge_later: &'j HashSet<SetupId>,
 }
 
 /// What the sources of a run add up to.
@@ -158,7 +163,7 @@ impl Engine {
             pieces: pieces.len() as u32,
         });
 
-        let work = self.record_pieces_quoting(
+        let mut work = self.record_pieces_quoting(
             job,
             source,
             &pieces,
@@ -166,6 +171,8 @@ impl Engine {
             lines.as_deref(),
             quotable.as_deref(),
         )?;
+        // Every set-up's pieces are recorded; only this pass's are sent ([`super::passes`]).
+        work.retain(|(setup, _, _)| run.sending.contains(&setup.id));
 
         // Timed lines are read back against the lines each passage sent, and quotations
         // looked for in the text, which a batch's collection does not do: they are sent at
@@ -297,12 +304,22 @@ impl Engine {
         // The combining call and the second step are paid like the pages: at the job's ceiling,
         // past its estimate or at the month's ceiling, the job pauses before them, and they are
         // made when it is resumed, as after any pause.
-        let contents =
-            job.task == Task::Contents && job.setups.iter().any(|s| !run.batched.contains(&s.id));
+        // This pass's set-ups, but those whose combining step waits for the pass's end.
+        let mine: Vec<&Setup> = job
+            .setups
+            .iter()
+            .filter(|s| run.sending.contains(&s.id))
+            .collect();
+        let merging = || {
+            mine.iter()
+                .copied()
+                .filter(|s| !run.batched.contains(&s.id) && !run.merge_later.contains(&s.id))
+        };
+        let contents = job.task == Task::Contents && merging().next().is_some();
         let parts = done
             .quotable
             .as_ref()
-            .is_some_and(|text| job.setups.iter().any(|s| text.parts(s).is_some()));
+            .is_some_and(|text| mine.iter().any(|s| text.parts(s).is_some()));
         // Counted with the calls of other sources still in flight, as a unit is.
         let reserved = if !stopped && (contents || parts) {
             self.wait_to_send(job.id, run.limits, run.spent, run.stop, done.costs.second())
@@ -314,7 +331,7 @@ impl Engine {
 
         // A table of contents: combine the pages of each set-up that read them all.
         if job.task == Task::Contents && !stopped {
-            for setup in job.setups.iter().filter(|s| !run.batched.contains(&s.id)) {
+            for setup in merging() {
                 let outcome = self
                     .merge_pages(job, source, setup, run.spent, run.stop)
                     .await?;
@@ -324,7 +341,7 @@ impl Engine {
 
         // A long text read in parts: bring the parts of each set-up together.
         if let Some(text) = done.quotable.as_ref().filter(|_| !stopped) {
-            for setup in job.setups.iter().filter(|s| text.parts(s).is_some()) {
+            for setup in mine.iter().copied().filter(|s| text.parts(s).is_some()) {
                 let how = crate::windows::BringTogether { source, setup };
                 let outcome = self
                     .second_step(job, source, setup, run.spent, run.stop, &how)
@@ -334,9 +351,8 @@ impl Engine {
         }
         drop(reserved);
 
-        // Write outputs for every set-up whose pieces of this source are all done.
-        let setups: Vec<&Setup> = job.setups.iter().collect();
-        tally.failed |= self.export_finished(job, run.names, source.id, &setups)?;
+        // Write outputs for every set-up of the pass whose pieces of this source are all done.
+        tally.failed |= self.export_finished(job, run.names, source.id, &mine)?;
         Ok(())
     }
 }

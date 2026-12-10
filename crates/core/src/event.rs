@@ -62,6 +62,15 @@ pub enum ProgressEvent {
         job_id: JobId,
         status: JobStatus,
     },
+    /// How a model runs on its server, as the server said after the model's first answer of
+    /// the job's run (#375): its size in memory and the share of it in the graphics memory.
+    /// Sent only by a provider that can say ([`crate::Provider::loaded`]).
+    ModelLoaded {
+        job_id: JobId,
+        provider: crate::ProviderId,
+        model: String,
+        load: crate::ModelLoad,
+    },
     /// A workflow's step became a job, now that what it reads is ready.
     StepStarted {
         run_id: RunId,
@@ -86,6 +95,7 @@ impl ProgressEvent {
             | Self::CostUpdated { job_id, .. }
             | Self::BatchWaiting { job_id, .. }
             | Self::JobFinished { job_id, .. }
+            | Self::ModelLoaded { job_id, .. }
             | Self::StepStarted { job_id, .. } => *job_id,
             Self::RunChanged { .. } => return None,
         })
