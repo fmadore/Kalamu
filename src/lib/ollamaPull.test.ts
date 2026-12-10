@@ -16,18 +16,20 @@ describe('a model suggested for Ollama on this computer', () => {
 		);
 	});
 
-	it('leaves out what is not known rather than guessing it', () => {
+	it('says the memory of a computer an embedding model is suggested for', () => {
 		const words = suggestionWords(en, {
 			id: 'embeddinggemma:latest',
 			tasks: ['search_by_meaning'],
-			download_bytes: null,
-			for_memory_gb: null,
+			download_bytes: 621_875_917,
+			for_memory_gb: 8,
 			thinks: false
 		});
-		expect(words).toBe('Suggested for the search by meaning');
+		expect(words).toBe(
+			`Suggested for the search by meaning · ${en.settings.size(621_875_917)} to download · for a computer with 8 GB of memory or more`
+		);
 	});
 
-	it('names every task it is suggested for', () => {
+	it('names every task it is suggested for, and leaves out what is not known', () => {
 		const words = suggestionWords(en, {
 			id: 'gemma4:e2b',
 			tasks: ['read_pages', 'analyse'],

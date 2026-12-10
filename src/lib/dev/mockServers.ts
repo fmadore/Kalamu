@@ -160,11 +160,14 @@ function found(address: string, key: string | null, editing: string | null): Fou
 			vector_length: 768
 		})
 	];
-	// What Kalamu asked Ollama on this computer to download (#374, `mockOllama.ts`).
+	// What Kalamu asked Ollama on this computer to download (#374, `mockOllama.ts`). Every Gemma
+	// and Qwen 4 reads pictures, as Ollama lists them; `qwen3:4b` does not.
 	if (thisComputer(host))
 		for (const id of pulledHere())
 			if (!models.some((m) => m.id === id))
-				models.push(model(id, { vision: id.startsWith('gemma'), size_bytes: suggestedBytes(id) }));
+				models.push(
+					model(id, { vision: /^(gemma|qwen4)/.test(id), size_bytes: suggestedBytes(id) })
+				);
 	const server = editing
 		? servers.find((s) => s.id === editing)
 		: servers.find((s) => s.address === address);

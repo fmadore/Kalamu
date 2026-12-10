@@ -984,29 +984,40 @@ Ollama should be able to add it and get a model from Kalamu. Decided:
   by hand used (`gemma3:4b`, `qwen3:4b`, `embeddinggemma:latest`, each with the least memory of
   a computer it was seen running on); **on 10 December the maintainer chose Gemma 4 instead of
   Gemma 3, kept `qwen3:4b`**, and the list became the one the guide already recommended by
-  memory. Each model now says the memory of a computer it is suggested for (`for_memory_gb`,
+  memory; **the same day the maintainer added Qwen 4 for a powerful laptop or computer
+  (`qwen4:35b-a3b`, for 64 GB or more) and gave `embeddinggemma:latest` a memory figure**. Each model now says the memory of a computer it is suggested for (`for_memory_gb`,
   renamed from `seen_on_memory_gb`, which these figures would have made false):
 
   | Model | Suggested for | Download | For a computer with | Source |
   | --- | --- | --- | --- | --- |
   | `gemma4:e2b` | reading pages, analyses | 4,587,156,505 bytes | 8 GB or more | size: the sum of its layers in Ollama's registry manifest (registry.ollama.ai, read on 10 December), equal, to the byte, to the size Ollama 0.40.21 listed on 9 December (`fixtures/own/ollama_tags.json`); memory: the guide's table extended to 8 GB |
   | `gemma4:12b` | reading pages, analyses | 8,021,618,941 bytes | 16 GB or more | size: the registry manifest, 10 December; memory: the guide's table (16 GB) |
-  | `gemma4:26b` | reading pages, analyses | 18,731,025,629 bytes | 32 GB or more | size: the registry manifest, 10 December (the guide said about 17 GB, now about 18.7 GB); memory: the guide's table (32 GB or more) |
+  | `gemma4:26b` | reading pages, analyses | 18,731,025,629 bytes | 32 GB or more | size: the registry manifest, 10 December (the guide said about 17 GB, now about 18.7 GB); memory: the guide's table (32 GB, before Qwen 4 took 64 GB or more) |
+  | `qwen4:35b-a3b` | reading pages, analyses | 36,981,025,364 bytes | 64 GB or more | size: the sum of the layers and config in Ollama's registry manifest for `qwen4:35b-a3b` (registry.ollama.ai, read on 10 December; `qwen4:latest` is the same manifest), which Ollama's library page lists as "36GB - 37GB", with text and image input, a context of a million tokens, thinking and tools, published in early December 2026; tasks: what the library page lists (image input); memory: a recommendation from the size of the download, about 37 GB, with room for the context, never run with Kalamu |
   | `qwen3:4b` | analyses (it thinks) | 2,497,293,931 bytes | 8 GB or more | size: `ollama_tags.json`; memory: a recommendation from its 2.5 GB download, though it was seen running only on the 16 GB Windows PC on 9 December (above); its trial's form is not recorded, so *analyses* rests on its having answered, to be checked |
-  | `embeddinggemma:latest` | the search by meaning | 621,875,917 bytes | not said | size: the registry manifest, equal, to the byte, to `ollama_tags.json`'s; no run says on what memory |
+  | `embeddinggemma:latest` | the search by meaning | 621,875,917 bytes | 8 GB or more | size: the registry manifest, equal, to the byte, to `ollama_tags.json`'s; memory: the maintainer's statement of 10 December that this 0.62 GB model runs on the processor alone, without a graphics card, on 8 GB, not a run timed by Kalamu |
 
   **The memory figures are recommendations, not measurements.** No run by hand has yet read a
   page with a Gemma 4 model: the runs of 6 and 9 December used `gemma3:4b`, `gemma3:270m` and
-  `qwen3:4b`. `gemma4:e2b` is only listed by the real Ollama of 9 December, not tried. Gemma 4's
+  `qwen3:4b`. `gemma4:e2b` is only listed by the real Ollama of 9 December, not tried, and
+  `qwen4:35b-a3b` has never been run with Kalamu. Gemma 4's
   tasks are suggested from what Ollama lists for `gemma4:e2b` (`vision`, `thinking`), and each
   is earned in its trial once downloaded. Ollama lists `thinking` for `gemma4:e2b`, but no
   recorded `/api/show` of a Gemma 4 model says whether its thinking can be turned off (only
   `qwen3:4b`'s, `values: [true]`, `fixtures/own/ollama_show_thinking.json`): its `thinks`, which
   says that a model cannot be told not to think, is left false as not known, and `qwen3:4b`'s
   stays true. `gemma3:4b` is no longer suggested; the pull's fixtures, written with its files'
-  names, still stand in for any model, the providers' pull taking any name. The guide's 8 GB row
+  names, still stand in for any model, the providers' pull taking any name. Qwen 4 is treated
+  as Gemma 4: Ollama's library lists thinking among its capabilities, no recorded `/api/show`
+  says whether it can be turned off, so its `thinks` is false as not known. Its tag is the
+  named size, not `latest`, so that the name keeps meaning the same model; its context of a
+  million tokens is what it was trained for, not what Kalamu asks (*Reads up to* is suggested
+  at 16,384 at most, above). `qwen3:4b` stays, the small Qwen for analyses. The guide's 8 GB row
   named `qwen3-vl:4b` or `gemma3:4b`; it names `gemma4:e2b`, and `qwen3:4b`, which reads no
-  pictures, is in the suggested list only.
+  pictures, is in the suggested list only. Its *32 GB or more* row became *32 GB*, and a *64 GB
+  or more* row names `qwen4:35b-a3b`. A download of 37 GB is the largest yet: its size is a
+  `u64` in Rust and a `number` in the interface, exact far past it (2^53), and is said "37.0 GB
+  to download".
 - **The computer's memory is not read.** Nothing in Kalamu reads it (the offline engines'
   downloads do not), and reading it would be a new platform item for each system. The list is
   shown whole; each model says the memory of a computer it is suggested for, and the form says

@@ -138,10 +138,11 @@ order given there.
   providers crate and in the shell for any other address, the form then offers a short list
   shipped with the app (`crates/catalog/ollama_suggested.json`, never the downloaded
   catalogue): Gemma 4 by the computer's memory (`gemma4:e2b` for 8 GB, `gemma4:12b` for 16 GB,
-  `gemma4:26b` for 32 GB or more), `qwen3:4b` for analyses and `embeddinggemma`, by what each is
-  for, its download size and the memory of a computer it is suggested for (a recommendation; no
-  run by hand has yet read a page with Gemma 4), less those the server has, as the maintainer
-  chose on 10 December. *Download* asks Ollama (`POST /api/pull`, streamed) after checking the room on the
+  `gemma4:26b` for 32 GB), `qwen4:35b-a3b` for a powerful computer of 64 GB or more, `qwen3:4b`
+  for analyses and `embeddinggemma` (for 8 GB, on the processor alone), by what each is for, its
+  download size and the memory of a computer it is suggested for (a recommendation; no run by
+  hand has yet read a page with Gemma 4 or Qwen 4), less those the server has, as the
+  maintainer chose on 10 December. *Download* asks Ollama (`POST /api/pull`, streamed) after checking the room on the
   disk where Ollama keeps its models by default; its progress read line by line and sent as
   events, *Stop* closing the connection (Ollama keeps what came down and goes on from there
   when asked again), an error line said in Ollama's words, and the model tried at once through

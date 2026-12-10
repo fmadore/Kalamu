@@ -54,11 +54,12 @@ Windows, or **Apple menu › About This Mac** on a Mac, then pick:
 | --- | --- | --- |
 | 8 GB | `gemma4:e2b` | about 4.6 GB |
 | 16 GB | `gemma4:12b` | about 8 GB |
-| 32 GB or more | `gemma4:26b` | about 18.7 GB |
+| 32 GB | `gemma4:26b` | about 18.7 GB |
+| 64 GB or more | `qwen4:35b-a3b` | about 37 GB |
 
 A larger model reads better and more slowly. A graphics card (NVIDIA or AMD) on Windows, or any
 Mac with Apple Silicon, makes it much faster; without one, a page can take minutes. These names
-were current in November 2026 and change often: if one is gone, look for a model marked
+were current in December 2026 and change often: if one is gone, look for a model marked
 *vision* in [Ollama's model library](https://ollama.com/search?c=vision), of about the same
 download size. A model that reads only text can still do analyses, corrections and
 translations, but not read pages.
@@ -140,14 +141,17 @@ starts:
 | `gemma4:e2b` | reading pages; analyses, corrections and translations | about 4.6 GB | 8 GB of memory or more |
 | `gemma4:12b` | reading pages; analyses, corrections and translations | about 8 GB | 16 GB of memory or more |
 | `gemma4:26b` | reading pages; analyses, corrections and translations | about 18.7 GB | 32 GB of memory or more |
+| `qwen4:35b-a3b` | reading pages; analyses, corrections and translations | about 37 GB | 64 GB of memory or more |
 | `qwen3:4b` | analyses, corrections and translations (it thinks before it answers, so it is slower) | about 2.5 GB | 8 GB of memory or more |
-| `embeddinggemma:latest` | the search by meaning | about 620 MB | |
+| `embeddinggemma:latest` | the search by meaning | about 620 MB | 8 GB of memory or more |
 
 The memory is a suggestion, as in step 2, not a measurement: Kalamu's own tests have not yet
-timed a Gemma 4 model reading pages. Kalamu does not know how much memory your computer has:
-find it under **Settings › System › About** on Windows, or **Apple menu › About This Mac** on a
-Mac (step 2 above), and choose a model that leaves room to spare. For a model not on the list,
-use the terminal (step 3 above).
+timed a Gemma 4 or Qwen 4 model reading pages. `embeddinggemma:latest` is small enough to run on
+the processor alone, without a graphics card, though preparing a large project for the search
+by meaning is then slower. Kalamu does not know how much memory your computer has: find it
+under **Settings › System › About** on Windows, or **Apple menu › About This Mac** on a Mac
+(step 2 above), and choose a model that leaves room to spare. For a model not on the list, use
+the terminal (step 3 above).
 
 - **Who downloads it.** Ollama does, from ollama.com, as `ollama pull` would; Kalamu only asks
   Ollama on this computer for the model by its name and shows the progress. The model is

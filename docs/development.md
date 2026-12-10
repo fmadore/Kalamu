@@ -324,7 +324,15 @@ no server saved at `http://localhost:11434`:
   (and `gemma4:e2b`) on the 16 GB PC and with `gemma4:e2b` on the 8 GB Mac; whether
   `gemma4:e2b` is usable on 8 GB at all; and whether Gemma 4's thinking can be turned off: keep
   `curl http://localhost:11434/api/show -d '{"model":"gemma4:e2b"}'` as a fixture, to read its
-  `thinking.values` (the list's `thinks` is false for Gemma 4 only because it is not known).
+  `thinking.values` (the list's `thinks` is false for Gemma 4 only because it is not known);
+- **Qwen 4**, never run with Kalamu (its 64 GB is a recommendation from its 37 GB download): on
+  a computer with 64 GB, `qwen4:35b-a3b`'s trial (whether it reads the page and fills the form),
+  the time and the memory a page takes, and what
+  `curl http://localhost:11434/api/show -d '{"model":"qwen4:35b-a3b"}'` says of its thinking
+  (keep it as a fixture; its `thinks` is false only because it is not known);
+- **`embeddinggemma` on the processor alone**: the time a preparation for the search by meaning
+  takes with `embeddinggemma:latest` on a computer without a graphics card (its 8 GB and "on the
+  processor alone" are the maintainer's statement, not a run timed by Kalamu).
 
 ## Live checks
 

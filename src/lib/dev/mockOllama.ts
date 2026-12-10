@@ -37,6 +37,13 @@ const SUGGESTED: SuggestedModel[] = [
 		thinks: false
 	},
 	{
+		id: 'qwen4:35b-a3b',
+		tasks: ['read_pages', 'analyse'],
+		download_bytes: 36_981_025_364,
+		for_memory_gb: 64,
+		thinks: false
+	},
+	{
 		id: 'qwen3:4b',
 		tasks: ['analyse'],
 		download_bytes: 2_497_293_931,
@@ -47,7 +54,7 @@ const SUGGESTED: SuggestedModel[] = [
 		id: 'embeddinggemma:latest',
 		tasks: ['search_by_meaning'],
 		download_bytes: 621_875_917,
-		for_memory_gb: null,
+		for_memory_gb: 8,
 		thinks: false
 	}
 ];

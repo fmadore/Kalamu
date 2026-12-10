@@ -1762,8 +1762,8 @@ job, workflows and every dialog, under its name, usable at once without a restar
   downloaded list: what each is suggested for (reading pages, analyses, the search by meaning),
   its download size and the memory of a computer it is suggested for (a recommendation, not a
   measurement), less those the server already has: Gemma 4 by the computer's memory
-  (`gemma4:e2b`, `gemma4:12b`, `gemma4:26b`), `qwen3:4b` for analyses and `embeddinggemma` for
-  the search by meaning. The computer's memory is not read, and the list is not
+  (`gemma4:e2b`, `gemma4:12b`, `gemma4:26b`), `qwen4:35b-a3b` for a powerful computer,
+  `qwen3:4b` for analyses and `embeddinggemma` for the search by meaning. The computer's memory is not read, and the list is not
   filtered by it: the form says where the system shows it. Before asking, the room on the disk
   where Ollama keeps its models by default (or where `OLLAMA_MODELS`, as Kalamu sees it, says)
   is checked for the model and a quarter of a gigabyte; Ollama started with another folder is

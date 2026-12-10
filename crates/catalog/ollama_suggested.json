@@ -1,5 +1,5 @@
 {
-  "notes": "Models Kalamu suggests downloading to Ollama on this computer (#374), shipped with the app and never downloaded, unlike catalog.json beside it. Gemma 4 by the computer's memory, qwen3:4b for analyses, and an embedding model, as the maintainer chose on 10 December 2026. download_bytes is, for the Gemma 4 models and embeddinggemma:latest, the sum of the model's layers in Ollama's registry manifest (registry.ollama.ai, read on 10 December 2026); for gemma4:e2b and embeddinggemma:latest it equals to the byte the size Ollama 0.40.21 listed on the run by hand of 9 December 2026 (crates/providers/tests/fixtures/own/ollama_tags.json). qwen3:4b's is the size that same Ollama listed (ollama_tags.json). for_memory_gb is the memory of a computer the model is suggested for, from the guide's recommendation table (docs/guide/other-servers.md: 16 GB gemma4:12b, 32 GB or more gemma4:26b) with gemma4:e2b for 8 GB, and qwen3:4b for 8 GB from its 2.5 GB download (it was seen running only on the 16 GB PC, on 9 December 2026): recommendations, not measurements, since no run by hand has yet read a page with a Gemma 4 model nor run qwen3:4b on 8 GB; left out where nothing is recommended. thinks is true for qwen3:4b, whose recorded /api/show lists only true among its thinking values (crates/providers/tests/fixtures/own/ollama_show_thinking.json): it cannot be told not to. thinks is false for Gemma 4 because it is not known: Ollama lists the thinking capability for gemma4:e2b, but no recorded /api/show says whether its thinking can be turned off. See docs/decisions/2026-11-26-a-server-of-the-researchers-own.md.",
+  "notes": "Models Kalamu suggests downloading to Ollama on this computer (#374), shipped with the app and never downloaded, unlike catalog.json beside it. Gemma 4 by the computer's memory, qwen4:35b-a3b for a powerful computer, qwen3:4b for analyses, and an embedding model, as the maintainer chose on 10 December 2026. download_bytes is, for the Gemma 4 models, qwen4:35b-a3b and embeddinggemma:latest, the sum of the model's layers (and, for qwen4:35b-a3b, its config) in Ollama's registry manifest (registry.ollama.ai, read on 10 December 2026); for gemma4:e2b and embeddinggemma:latest it equals to the byte the size Ollama 0.40.21 listed on the run by hand of 9 December 2026 (crates/providers/tests/fixtures/own/ollama_tags.json). qwen3:4b's is the size that same Ollama listed (ollama_tags.json). for_memory_gb is the memory of a computer the model is suggested for, from the guide's recommendation table (docs/guide/other-servers.md: 16 GB gemma4:12b, 32 GB or more gemma4:26b) with gemma4:e2b for 8 GB, qwen4:35b-a3b for 64 GB from its 37 GB download with room for the context, and qwen3:4b for 8 GB from its 2.5 GB download (it was seen running only on the 16 GB PC, on 9 December 2026): recommendations, not measurements, since no run by hand has yet read a page with a Gemma 4 model or qwen4:35b-a3b nor run qwen3:4b on 8 GB. embeddinggemma:latest is for 8 GB, and runs on the processor alone, without a graphics card: the maintainer's statement of 10 December 2026 for a 0.62 GB model, not a run timed by Kalamu. for_memory_gb is left out where nothing is recommended. thinks is true for qwen3:4b, whose recorded /api/show lists only true among its thinking values (crates/providers/tests/fixtures/own/ollama_show_thinking.json): it cannot be told not to. thinks is false for Gemma 4 and qwen4:35b-a3b because it is not known: Ollama lists the thinking capability for gemma4:e2b and qwen4:35b-a3b, but no recorded /api/show says whether their thinking can be turned off. See docs/decisions/2026-11-26-a-server-of-the-researchers-own.md.",
   "models": [
     {
       "id": "gemma4:e2b",
@@ -23,6 +23,13 @@
       "thinks": false
     },
     {
+      "id": "qwen4:35b-a3b",
+      "tasks": ["read_pages", "analyse"],
+      "download_bytes": 36981025364,
+      "for_memory_gb": 64,
+      "thinks": false
+    },
+    {
       "id": "qwen3:4b",
       "tasks": ["analyse"],
       "download_bytes": 2497293931,
@@ -33,6 +40,7 @@
       "id": "embeddinggemma:latest",
       "tasks": ["search_by_meaning"],
       "download_bytes": 621875917,
+      "for_memory_gb": 8,
       "thinks": false
     }
   ]
