@@ -142,7 +142,10 @@ Sous le choix, **Lire ou modifier ces consignes dans Prompts** ouvre le prompt d
 formulaire reste tel que vous l’avez laissé, fichiers compris* : **Retour au nouveau
 traitement**, en haut de Prompts, vous y ramène, et le prompt montre les modifications que vous
 avez enregistrées. Si vous quittez Prompts avec des modifications non enregistrées, Kalamu vous
-le demande d’abord.
+le demande d’abord. Il le demande aussi avant que **Supprimer** retire l’un de vos prompts et
+avant que **Rétablir la version par défaut** remplace votre version d’un prompt par défaut :
+ni l’un ni l’autre ne peut être annulé, mais les traitements déjà faits gardent le prompt qu’ils
+ont utilisé.
 
 Les modèles spécialisés dans la lecture ou la parole (comme Tesseract, Mistral OCR ou Whisper) ne
 prennent pas de prompt : l’étape le dit, et il n’y a rien à choisir.
