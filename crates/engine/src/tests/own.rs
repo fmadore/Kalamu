@@ -2,7 +2,7 @@
 //! the providers replaced while a job runs, and the rules that offer a server's model only for
 //! what it did in its trial.
 
-use kalamu_catalog::{Catalog, DEFAULT_IMAGE_SIDE, Dialect, OwnModel, OwnServer, OwnServers};
+use kalamu_catalog::{Catalog, Dialect, IMAGE_SIDES, OwnModel, OwnServer, OwnServers};
 use kalamu_core::{Reach, ServerRecord};
 use tokio::sync::{Notify, Semaphore};
 
@@ -114,7 +114,10 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         tried_at: None,
         digest: None,
         think: None,
-        image_max_side: DEFAULT_IMAGE_SIDE,
+        // The largest side allowed, so these tests' pages (A4 at 300 dpi) go as they are drawn:
+        // making each smaller takes seconds in a debug build, past the waits below on a loaded
+        // machine. `streamed.rs` shows a page made smaller.
+        image_max_side: *IMAGE_SIDES.end(),
     }
 }
 

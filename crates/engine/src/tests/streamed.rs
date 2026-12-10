@@ -180,7 +180,15 @@ fn bench(address: &str) -> Bench {
     let engine = Engine::new(
         store,
         vec![Arc::new(ollama)],
-        Catalog::bundled().with_servers(&servers(address)),
+        // The side a model is given by default, so these pages are made smaller as a
+        // researcher's are; the other tests' pages go as drawn.
+        Catalog::bundled().with_servers(&{
+            let mut servers = servers(address);
+            for model in &mut servers.servers[0].models {
+                model.image_max_side = DEFAULT_IMAGE_SIDE;
+            }
+            servers
+        }),
         PromptLibrary::in_memory(),
         Arc::new(Keys),
         EngineConfig {
@@ -199,7 +207,9 @@ fn bench(address: &str) -> Bench {
 impl Bench {
     fn job(&self, pages: usize) -> Job {
         let path = self.dir.path().join("letters.pdf");
-        let bytes = kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        // Small pages, 1,500 by 2,083 pixels at 300 dpi: just past the model's largest side, so
+        // each is made smaller, at a third of what an A4 page takes a debug build.
+        let bytes = kalamu_media::sample_pdf(&vec![(360.0, 500.0); pages], false);
         std::fs::write(&path, bytes).unwrap_or_else(|_| panic!("write pdf"));
         let source = kalamu_media::inspect(&path, None).unwrap_or_else(|_| panic!("inspect"));
         self.engine
@@ -355,8 +365,8 @@ async fn a_page_whose_answer_repeats_itself_fails_saying_so_and_is_read_on_retry
 }
 
 /// One context for a whole job, and pictures that fit: every page's request carries the
-/// model's *Reads up to* and a picture no larger than its largest side (a page drawn at
-/// 300 dpi is 2,480 by 3,508 pixels), and each result records both.
+/// model's *Reads up to* and a picture no larger than its largest side (the pages here are
+/// drawn 2,083 pixels high), and each result records both.
 #[tokio::test]
 async fn every_page_is_sent_in_the_model_s_context_and_no_larger_than_its_side() {
     let server = stand_in(Vec::new()).await;
