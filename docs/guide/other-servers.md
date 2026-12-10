@@ -336,6 +336,32 @@ or crop the page first so that it is easier to read, then press **Retry failed p
 does not try such a page again by itself. A server that speaks like OpenAI's is not watched yet:
 there, such an answer runs to its end and is marked cut off.
 
+### How fast, and why
+
+A model is quickest when all of it fits in the graphics card's memory. After a model's trial,
+and on a job's page once its first page has been read, Kalamu asks Ollama where the model is
+and says it in one sentence, with how much it reads and when Ollama will unload it:
+
+- *… is wholly in the graphics memory*: the fastest way this server can run it.
+- *Only 62% of … fits in the graphics memory; the rest runs on the processor, which slows every
+  page.* Choose a smaller model, or lower its **Reads up to** in **More choices**: a smaller
+  context takes less memory, and the model may then fit.
+- *… runs on the processor, with no graphics memory*: what a computer without a graphics card
+  does, as many laptops and Windows ARM64 PCs are. Nothing is wrong; pages simply take longer,
+  and a smaller model reads faster.
+
+Once a model has read pages on a server, **New job** says under its line in the estimate
+*about N s a page on this server*, from the last pages it read for the same kind of work, and
+apart the seconds Ollama took to load the model for the first one. It is a measure of what
+happened, not a promise: a page with more text takes longer.
+
+On a server on this computer, Kalamu asks Ollama to keep the model loaded for fifteen minutes
+after each page, so a pause in a job does not make it load the model again; a server on the
+network keeps its own setting, since others may share it. Kalamu never unloads a model: Ollama
+does when that time runs out. A job that compares two models on one server reads every page
+with the first, then every page with the second, rather than changing model at every page,
+which would make Ollama load each again and again.
+
 ## What is sent, and where
 
 - **On this computer** (`localhost`), nothing leaves it, and Kalamu asks nothing.
@@ -364,8 +390,9 @@ At the start of each job, and each time it is resumed or its failed pages retrie
 the server which model it holds under the name (on Ollama, its version and its list of models,
 and the model's settings), to record it with each page (see
 [The exact model, page by page](#the-exact-model-page-by-page)). Before the job starts, the
-interface asks the server what it holds, as **Your servers** does when it opens. None of your
-files is in these requests.
+interface asks the server what it holds, as **Your servers** does when it opens. On Ollama,
+Kalamu also asks which models it holds in memory after a trial and once in each job (see
+[How fast, and why](#how-fast-and-why)). None of your files is in these requests.
 
 ## What it costs
 

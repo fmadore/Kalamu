@@ -932,3 +932,100 @@ refused, a preparation holding its model, and the kept project's rule; the inter
 and type checks. The shell's part (`commands/servers.rs`, `setup.rs`) was written without
 compiling it here. Not against a real server: an embedding model's answers, its refusal of a
 passage too long, the speed of a preparation on a processor alone, and Windows and a Mac.
+
+## Why a model is slow, how long a page takes, and a model kept loaded, 10 December 2026
+
+[#375](https://github.com/fmadore/Kalamu/issues/375). In the run of 9 December on the
+maintainer's Windows ARM64 PC, Ollama ran every model on the processor (the PC has no graphics
+card Ollama can use) and a page took minutes; nothing in Kalamu said why, nor how long the next
+job would take, and a model left unused for Ollama's five minutes was unloaded and loaded again
+at the next page. Each point is a comfort, none a failure; decided:
+
+- **A provider may say how a model is running.** `Provider::loaded` (in `core`, `None` by
+  default) gives what the server holds in memory, each as a `ModelLoad`: the model, its size in
+  memory, the part of it in the graphics memory, the context it was loaded with and when it will
+  be unloaded; where it runs (`LoadPlace`: wholly in the graphics memory, partly, or on the
+  processor) is worked out in `core` from the two sizes, so every reader says the same. A server
+  of the researcher's own answers through `providers/src/own/loaded.rs`: Ollama's `GET /api/ps`,
+  with ten seconds, nothing said when it fails; an OpenAI-style server says nothing, since such
+  servers share no form for it. A company's service and an engine inside Kalamu say nothing. No
+  test on a provider's name.
+- **Asked after a trial, and once in each run of a job**, never on a timer that would add load:
+  the trial's result keeps what the server said of the model (`ModelTrial.load`, shown, never
+  saved with the server); a job asks after the first answer of each server and model in a run,
+  when the model is surely loaded (`engine/src/loaded.rs`), and reports it as a progress event
+  (`model_loaded`) and in `kalamu.log`, without the server's name. The interface says it in one
+  sentence after the trial in Settings › Other servers and on the running job's page: a model
+  partly out of the graphics memory is set apart as a warning with what helps (a smaller model,
+  a lower *Reads up to*); a model on the processor is said as what it is on a computer without a
+  graphics card, not as a fault; a model wholly in the graphics memory plainly.
+- **The fixture is written from Ollama's documentation**, not recorded:
+  `providers/tests/fixtures/own/ollama_ps.json` follows the shape of *List Running Models* in
+  Ollama's API reference (`models[]` with `name`, `model`, `size`, `size_vram`,
+  `context_length`, `expires_at`). No real server was reachable where this was written.
+- **Each answer keeps its durations.** Ollama's last streamed line already carried
+  `total_duration`, `load_duration`, `prompt_eval_duration` and `eval_duration` in nanoseconds;
+  they are kept in milliseconds as the answer's `timing` (`AnswerTiming`), inside the result's
+  stored output, the JSON every result already keeps: **no column and no migration**, only an
+  optional field in a stored record, in the same unreleased version as `read_on`. A result from
+  before, or from a provider that gives none, has none. A document's `provenance.json` sums its
+  pieces' durations (`timing`: pieces, pieces whose model was loaded first, and the four sums).
+- **New job says how long a page takes** on a server, for a model that has read pages there for
+  the same task: *about N s a page on this server*, from its last twenty answers
+  (`JobStore::answer_timings`, read from `results` through `pieces` and `jobs`), the loading of
+  the model left out of the seconds and said apart when one of those answers loaded it
+  (`PagePace`; an answer counts as loading the model when it spent more than a second on it).
+  It is asked once per model and kept until an answer with durations is stored. New job said no
+  time for any engine before; the offline models keep their words in Settings › Offline models.
+- **A model on this computer is kept loaded through a job's pauses.** Each request of a job to
+  a server **on this computer** carries `keep_alive: "15m"` (Ollama's own value for how long a
+  model stays loaded after a request), and each answer's record lists it among what was sent. A
+  server **on the network keeps its own setting**: it is shared, and a model held there for one
+  researcher holds memory others may need. A trial sends none, so trying a model leaves the
+  server's setting as it is. **Kalamu never unloads a model**: it leaves when its time runs out.
+  This is **the provider's own knowledge, not a catalogue field or a value in `Tuning`**: where a
+  server is follows from its address, which only the provider holds and from which it already
+  answers `reach()`; a catalogue field would be the same for every server that serves the model,
+  and the engine may not ask which provider it is talking to.
+- **Models on one server, read one after the other.** Found before deciding: the engine opened a
+  job's sources a few at a time and read each source's pieces set-up by set-up, so a job with
+  two set-ups on one server alternated its two models at every source, which for photographs is
+  every page; a table of contents alternated its page model and its combining model at every
+  document. Ollama, short of memory, unloads one model to load the other. Now a provider says
+  that changing models is costly (`Provider::changing_model_is_costly`, `false` by default,
+  `true` for a server of the researcher's own), and the engine runs such a job in passes
+  (`engine/src/run/passes.rs`): one pass for each model of such a provider, every source read in
+  each, the set-ups of other providers going with the first. Every set-up's pieces are recorded
+  before the first pass, so the job's totals and progress say what they said; a pass skips what
+  is stored, so a job paused or stopped in its second pass resumes there, and *Retry failed
+  pages* reads only the pages that failed. A table of contents whose combining model is another
+  model on such a server is combined after the last pass. Results are keyed by piece and set-up
+  as before, so a comparison's results are the same; only the order in which pages are read
+  changes. **Left as it is: a workflow's steps** that read the same sources start together as
+  jobs of their own, and the engine does not order one job's requests against another's.
+- **The diagnostics file says what the servers hold.** `about.json` gains
+  `own_servers_running`: for each saved server that answers, matched to `own_servers` by its
+  place in the list, Ollama's version and the models in memory with their size, the part in the
+  graphics memory and the context. The shell asks the servers (`commands/servers_running.rs`)
+  and hands `kalamu_diagnostics` plain values, which it cuts down as every line: no name,
+  address or key.
+
+Consequences:
+
+- The job database's schema does not change. A result's stored output and a document's
+  `provenance.json` gain an optional field each; `EstimateRow`, `ModelTrial` and the progress
+  events gain one each for the interface.
+- Each run of a job on an Ollama server makes one more small request (`/api/ps`) per model, the
+  trial one more, and saving the diagnostics file one per saved server (with the ten seconds of
+  each, so a server that does not answer can hold the file that long).
+- Tested on Linux: the fixture read, `keep_alive` sent to a server on this computer and not to
+  one on the network nor by a trial, the durations kept (`providers`); the durations read back
+  for a model and task (`store`); in the engine, two set-ups on one server read model by model
+  with their files written as before, the same job on a provider that says nothing reading as
+  before, the model's place reported once, provenance's sums, New job's seconds, and a page of
+  the second pass that failed read again alone (`engine/src/tests/model_by_model.rs`); the
+  diagnostics file's new part cut down (`diagnostics`); the sentences in Vitest and against the
+  sample data in Playwright. The shell's part (`commands/servers_running.rs`, `diagnostics.rs`,
+  `servers.rs`) was written without compiling it here. Not against a real server: `/api/ps` on
+  Ollama, a model partly in the graphics memory, a job across a pause longer than five minutes,
+  and Windows and a Mac.

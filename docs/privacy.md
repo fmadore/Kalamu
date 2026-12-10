@@ -294,7 +294,8 @@ are replaced, the daily ones after three days on which the app is opened. The fo
 - **The job database** (`jobs.sqlite`): each job's name, the paths, sizes, modification times
   and fingerprints of its files, its settings and progress, the text and answers returned for each piece (for a
   server of the user's own, with its name and address when the piece was read and what it said
-  of the model: its digest, size, version and default temperature), the user's
+  of the model: its digest, size, version and default temperature, and how long the server took
+  to load the model, read the request and write the answer), the user's
   corrections and review marks, the names given to speakers, the regions the user draws over
   a scan or whose box they change (with the text they give them, never sent), for each
   photograph whose pages the user turned or cropped, its fingerprint (SHA-256), the page of the
@@ -461,7 +462,10 @@ it nowhere. It holds:
   installed, where each runs and the graphics processor found;
 - the settings, with the folders the user chose replaced by whether one is chosen;
 - for each server the user added, only its kind, whether it is on this computer, whether a key
-  is saved, and how many models it has: never its name or address.
+  is saved, and how many models it has: never its name or address; and, for each that answers
+  when the file is saved, Ollama's version and the models it holds in memory with their sizes,
+  the part in the graphics memory and the context, matched to the servers by their place in the
+  list.
 
 It holds no document, no text read from one, no prompt or answer, and no API key. The file is
 the user's to keep, share or delete.
@@ -572,7 +576,13 @@ Besides the provider the user chooses, the app connects to:
   page of such a job whose pages failed; and as the job starts or resumes, which exact model the
   server holds under the job's model name (Ollama's version, list of models and that model's
   settings; another server's list of models), recorded with each result and in its
-  `provenance.json`. These requests carry none of the user's material.
+  `provenance.json`. On Ollama, Kalamu also asks which models the server holds in memory
+  (`/api/ps`: their sizes, the part in the graphics memory, the context, when each will be
+  unloaded) after a model is tried, once in each run of a job after its first page, and when a
+  diagnostics file is saved; what it says is shown, and kept only in the diagnostics file the
+  user saves. A job's requests to a server on this computer ask it to keep the model loaded
+  fifteen minutes after each (`keep_alive`); a server on a network is never asked, and Kalamu
+  never unloads a model. These requests carry none of the user's material.
 
 - **GitHub** (`raw.githubusercontent.com`), at startup, to check for a newer catalogue of
   models and prices. It downloads a public file and sends nothing about the user. The same
@@ -692,7 +702,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
-- **10 December 2026**: a server of the user's own is also asked which models it has before a job on it starts, resumes or retries its failed pages, and on the page of such a job whose pages failed; and, as the job starts or resumes, which exact model it holds under the job's model name (Ollama's version, list of models and the model's settings), kept with each result in the job database and written into `provenance.json`. None of the user's material is in these requests. And an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.
+- **10 December 2026**: a server of the user's own is also asked which models it has before a job on it starts, resumes or retries its failed pages, and on the page of such a job whose pages failed; and, as the job starts or resumes, which exact model it holds under the job's model name (Ollama's version, list of models and the model's settings), kept with each result in the job database and written into `provenance.json`. None of the user's material is in these requests. Ollama is also asked which models it holds in memory (`/api/ps`) after a model's trial, once in each run of a job and when a diagnostics file is saved, which then holds its version and those models (sizes, context), never the server's name or address; each answer's durations are kept with its result and summed in `provenance.json`; and a job's requests to a server on this computer ask it to keep the model loaded fifteen minutes (`keep_alive`), never a server on a network. And an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.
 - **9 December 2026 (streamed answers)**: a server of the user's own at an address of this computer is asked directly, never through the proxy the system's network settings name.
 - **9 December 2026**: adds the request each saved server of the user's own is sent when Settings › Other servers opens (its list of models, with its saved key if any, none of the user's material), to tell a model changed on the server since its trial.
 - **8 December 2026**: lists `embedding-models` (`EmbeddingGemma 2`, `ggml-org/embeddinggemma-2-GGUF`) among the offline models and Hugging Face downloads, notes the monthly spending ceiling in `settings.json` and local-only Zotero bibliography import, and corrects two internal cross-references.

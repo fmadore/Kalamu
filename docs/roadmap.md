@@ -126,6 +126,25 @@ order given there.
 
 ## Done
 
+- **Why a model is slow, how long a page takes, and a model kept loaded**
+  ([#375](https://github.com/fmadore/Kalamu/issues/375),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#why-a-model-is-slow-how-long-a-page-takes-and-a-model-kept-loaded-10-december-2026)),
+  written on 10 December: a provider may say how a model runs; Ollama's `/api/ps` is asked
+  after a trial and once in each run of a job, and Settings › Other servers and the job's page
+  say in one sentence whether the model is wholly in the graphics memory, partly (with what
+  helps: a smaller model, a lower *Reads up to*) or on the processor, said as what it is on a
+  computer without a graphics card. Each answer keeps the durations Ollama gives, inside the
+  result's stored output (no migration), summed in `provenance.json`, and New job says *about N
+  s a page on this server* for a model that has read pages there, the loading apart. A job's
+  requests to a server on this computer carry `keep_alive` of fifteen minutes, so the model
+  stays loaded through its pauses; a server on the network keeps its own setting, and Kalamu
+  never unloads a model. The engine read two set-ups on one server alternately, page by page
+  for photographs: now a provider says that changing models is costly and such a job is read
+  model by model, resumable as before, its results the same; a workflow's steps left as they
+  were. The diagnostics file says each saved server's Ollama version and the models it holds in
+  memory, without its name or address. Tested on Linux against answers written from Ollama's
+  documentation, in the engine with stand-ins, Vitest and Playwright against the sample data;
+  the shell's part not compiled here; not yet against a real Ollama, nor on Windows or a Mac.
 - **A server's embedding models for the search by meaning**
   ([#373](https://github.com/fmadore/Kalamu/issues/373),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026)),
@@ -1044,7 +1063,9 @@ workflows) keeps its own order after them.
      ([#374](https://github.com/fmadore/Kalamu/issues/374)); why a model is slow
      (`/api/ps`), how long a page takes, a model kept loaded through a job and set-ups not
      alternating between two models
-     ([#375](https://github.com/fmadore/Kalamu/issues/375)).
+     ([#375](https://github.com/fmadore/Kalamu/issues/375), written on 10 December, see
+     *Done*; `/api/ps` written from Ollama's documentation, to be recorded at the next run by
+     hand; a workflow's steps on one server still run side by side).
 
    Left out on purpose: removing a model from Kalamu (`/api/delete`), a context that
    changes from page to page (the model is loaded again each time), recordings through

@@ -370,8 +370,39 @@ en anglais pour l’instant, commence par *The model wrote the same words over a
 a écrit les mêmes mots encore et encore »). Essayez un autre modèle sur cette page, ou
 faites-la d’abord pivoter ou recadrez-la pour qu’elle soit plus lisible, puis cliquez sur
 **Relancer les pages en échec**. Kalamu ne relance pas une telle page de lui-même. Un serveur de
-type OpenAI n’est pas encore surveillé : une telle réponse y va jusqu’au bout et est marquée
+type OpenAI n’est pas encore surveillé : une telle réponse y va jusqu’au bout et est marquée
 comme coupée.
+
+### À quelle vitesse, et pourquoi {#a-quelle-vitesse-et-pourquoi}
+
+Un modèle est le plus rapide quand il tient tout entier dans la mémoire de la carte graphique.
+Après l’essai d’un modèle, et sur la page d’un traitement une fois sa première page lue, Kalamu
+demande à Ollama où se trouve le modèle et le dit en une phrase, avec ce qu’il lit et l’heure à
+laquelle Ollama le déchargera :
+
+- *… tient entièrement dans la mémoire graphique* : la façon la plus rapide dont ce serveur
+  peut le faire tourner.
+- *Seuls 62 % de … tiennent dans la mémoire graphique ; le reste tourne sur le processeur, ce qui
+  ralentit chaque page.* Choisissez un modèle plus petit, ou baissez son **Lit jusqu’à** dans
+  **Plus de choix** : un contexte plus petit prend moins de mémoire, et le modèle peut alors y
+  tenir.
+- *… tourne sur le processeur, sans mémoire graphique* : c’est ce que fait un ordinateur sans
+  carte graphique, comme beaucoup de portables et les PC Windows ARM64. Rien n’est en défaut ;
+  les pages prennent simplement plus de temps, et un modèle plus petit lit plus vite.
+
+Une fois qu’un modèle a lu des pages sur un serveur, **Nouveau traitement** indique sous sa
+ligne dans l’estimation *environ N s par page sur ce serveur*, d’après les dernières pages
+qu’il a lues pour le même genre de travail, et à part les secondes qu’Ollama a mises à charger
+le modèle pour la première. C’est la mesure de ce qui s’est passé, pas une promesse : une page
+plus chargée de texte prend plus de temps.
+
+Sur un serveur de cet ordinateur, Kalamu demande à Ollama de garder le modèle chargé quinze
+minutes après chaque page, pour qu’une pause dans un traitement ne l’oblige pas à le charger de
+nouveau ; un serveur du réseau garde son propre réglage, puisque d’autres peuvent le partager.
+Kalamu ne décharge jamais un modèle : Ollama le fait quand ce temps est écoulé. Un traitement
+qui compare deux modèles sur un même serveur lit toutes les pages avec le premier, puis toutes
+avec le second, plutôt que de changer de modèle à chaque page, ce qui obligerait Ollama à
+charger chacun encore et encore.
 
 ## Ce qui est envoyé, et où {#ce-qui-est-envoye-et-ou}
 
@@ -403,7 +434,10 @@ réessayées, Kalamu demande au serveur quel modèle il contient sous ce nom (av
 version, sa liste de modèles et les réglages du modèle), pour l’inscrire avec chaque page (voir
 [Le modèle exact, page par page](#le-modele-exact-page-par-page)). Avant que la tâche ne
 démarre, l’interface demande au serveur ce qu’il contient, comme **Vos serveurs** le fait à
-l’ouverture. Aucun de vos fichiers ne figure dans ces demandes.
+l’ouverture. Avec Ollama, Kalamu demande aussi quels modèles il garde en mémoire après un essai
+et une fois dans chaque traitement (voir
+[À quelle vitesse, et pourquoi](#a-quelle-vitesse-et-pourquoi)). Aucun de vos fichiers ne figure
+dans ces demandes.
 
 ## Ce que cela coûte
 
