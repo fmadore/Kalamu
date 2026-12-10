@@ -34,6 +34,10 @@ test('a long document suggests three pages first, with two models in one click',
 		main.getByText('3 pages spread through each document', { exact: true })
 	).toBeVisible();
 	await expect(main.getByRole('button', { name: 'Remove', exact: true })).toHaveCount(2);
+	// The diagram numbers the pages the sample reads, spread through the 40 (#215).
+	const diagram = main.locator('svg text.num');
+	await expect(diagram.filter({ hasText: /^8$/ }).first()).toBeAttached();
+	await expect(diagram.filter({ hasText: /^34$/ }).first()).toBeAttached();
 
 	await page.getByRole('button', { name: /^Start(?! over)/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(/bulletin-1957-06/);

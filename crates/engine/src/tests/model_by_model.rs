@@ -314,6 +314,7 @@ async fn a_comparison_on_a_server_that_swaps_models_is_sent_model_by_model() {
         sources: b.documents(1),
         setups: vec![setup("small")],
         sample_pages: None,
+        sample_spread: false,
     });
     let pace = estimate.rows[0]
         .pace
@@ -327,6 +328,7 @@ async fn a_comparison_on_a_server_that_swaps_models_is_sent_model_by_model() {
         sources: b.documents(1),
         setups: vec![setup("small")],
         sample_pages: None,
+        sample_spread: false,
     });
     assert!(none.rows.iter().all(|r| r.pace.is_none()));
 }

@@ -91,6 +91,7 @@ async fn a_transcript_too_long_is_read_in_parts_and_brought_together_by_number()
             None,
         )],
         sample_pages: None,
+        sample_spread: false,
     });
     assert!(estimate.rows[0].too_long.is_empty());
     assert_eq!(estimate.rows[0].parts, Some(parts.len() as u32));

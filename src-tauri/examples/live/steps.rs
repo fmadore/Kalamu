@@ -201,6 +201,7 @@ pub fn cheapest(
             sources: vec![source.clone()],
             setups: vec![candidate.clone()],
             sample_pages: None,
+            sample_spread: false,
         });
         let usd = if economy {
             estimate.total_economy_usd

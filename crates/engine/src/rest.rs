@@ -80,6 +80,7 @@ impl Engine {
             sources: job.sources.clone(),
             setups: vec![request_of(job.task, &chosen)],
             sample_pages: None,
+            sample_spread: false,
         };
         Ok(RestEstimate {
             estimate: self.estimate_beyond(&request, cached_pages),

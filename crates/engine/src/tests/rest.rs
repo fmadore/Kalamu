@@ -102,6 +102,7 @@ async fn the_rest_of_a_sample_pays_only_for_the_pages_it_did_not_read() {
             merge: None,
         }],
         sample_pages: None,
+        sample_spread: false,
     });
     assert_eq!(whole.rows[0].pages, 40);
     let (Some(rest_usd), Some(whole_usd)) = (rest.estimate.total_usd, whole.total_usd) else {
@@ -207,4 +208,35 @@ async fn a_set_up_the_sample_does_not_have_is_refused() {
         f.engine.rest_of_sample(sample.id, other, "x".into()),
         Err(EngineError::Store(StoreError::NotFound))
     ));
+}
+
+#[test]
+fn the_estimate_names_the_pages_a_sample_reads() {
+    // #215: New job's diagram showed pages 1 to 3 of a sample spread through the document.
+    let f = fixture();
+    let source = f.pdf("bulletin.pdf", 40);
+    let request = |sample_pages, sample_spread| EstimateRequest {
+        task: Task::TextExtraction,
+        sources: vec![source.clone()],
+        setups: vec![SetupRequest {
+            provider: ProviderId::new("fake"),
+            model: "priced-model".into(),
+            preset_id: None,
+            label: None,
+            options: Default::default(),
+            merge: None,
+        }],
+        sample_pages,
+        sample_spread,
+    };
+    let pages = |sample, spread| {
+        f.engine
+            .estimate(&request(sample, spread))
+            .sample_page_numbers
+    };
+    assert_eq!(pages(Some(3), true), [8, 21, 34]);
+    assert_eq!(pages(Some(3), false), [1, 2, 3]);
+    // Every page read: none named.
+    assert!(pages(None, true).is_empty());
+    assert!(pages(Some(40), true).is_empty());
 }

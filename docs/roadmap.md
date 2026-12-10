@@ -1481,7 +1481,8 @@ A second round the same day, gathered the same way and as little tried:
   three pages spread through it, alone or with two models; the sample's page runs the rest
   with either model, the sample's pages taken from the cache, or compares another model on
   the same pages ([decision](decisions/2026-11-20-sample-first.md)). Left: a folder of
-  separate images, the diagram that still shows pages 1 to 3, economy mode with a sample.
+  separate images, economy mode with a sample. Since 10 December the diagram numbers the pages
+  the sample reads, as the estimate gives them.
 - **#213, a first increment**: a project saved as one `.kalamu` file (SQLite, this project's
   rows only, the original files only when chosen, never a key) and opened on any computer
   as a new project beside the others ([decision](decisions/2026-11-20-project-file.md)).

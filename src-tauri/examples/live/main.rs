@@ -331,6 +331,7 @@ fn print_plan(engine: &Engine, samples: &Path, steps: &[Step]) {
                     sources,
                     setups: plan.setups.clone(),
                     sample_pages: plan.settings.sample_pages,
+                    sample_spread: plan.settings.sample_spread,
                 });
                 let economy = plan.settings.pace == Pace::Economy;
                 let usd = if economy {

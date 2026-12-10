@@ -177,6 +177,7 @@ impl Engine {
             sources,
             setups: vec![Self::new_setup(&earlier, request)],
             sample_pages: earlier.settings.sample_pages,
+            sample_spread: earlier.settings.sample_spread,
         });
         Ok(CompareEstimate {
             estimate,

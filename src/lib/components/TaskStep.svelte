@@ -25,6 +25,7 @@
 		rule,
 		namesOf,
 		sample,
+		samplePageNumbers = [],
 		play,
 		onpick
 	}: {
@@ -42,6 +43,8 @@
 		namesOf: (test: (model: ModelInfo | undefined) => boolean) => string[];
 		/** Pages of each document a sample reads; null for all. */
 		sample: number | null;
+		/** The page numbers the sample reads of the first document, as the estimate gives them. */
+		samplePageNumbers?: number[];
 		/** Times a task was picked, so its diagram plays; opening New job shows it at rest. */
 		play: number;
 		onpick: (mode: Mode) => void;
@@ -92,6 +95,7 @@
 		searchable={searchableFrom}
 		untimed={namesOf((model) => model !== undefined && !givesTimestamps(model))}
 		{sample}
+		{samplePageNumbers}
 		{play}
 	/>
 </section>

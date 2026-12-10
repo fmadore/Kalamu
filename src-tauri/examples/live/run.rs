@@ -217,6 +217,7 @@ impl Runner {
             sources: sources.clone(),
             setups: plan.setups.clone(),
             sample_pages: plan.settings.sample_pages,
+            sample_spread: plan.settings.sample_spread,
         });
         let row_estimate = |s: &kalamu_core::SetupRequest| -> Option<f64> {
             let mine: Vec<_> = estimate
