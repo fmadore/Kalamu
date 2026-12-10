@@ -16,6 +16,7 @@
 	import Cloud from '@lucide/svelte/icons/cloud';
 	import Columns2 from '@lucide/svelte/icons/columns-2';
 	import Copy from '@lucide/svelte/icons/copy';
+	import Crop from '@lucide/svelte/icons/crop';
 	import Download from '@lucide/svelte/icons/download';
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import FilePlus from '@lucide/svelte/icons/file-plus';
@@ -90,6 +91,7 @@
 		close: X,
 		compare: Columns2,
 		copy: Copy,
+		crop: Crop,
 		download: Download,
 		'sidebar-close': PanelLeftClose,
 		'sidebar-open': PanelLeftOpen,
