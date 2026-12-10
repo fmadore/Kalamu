@@ -12,7 +12,7 @@ use kalamu_projects::{
     ResultChoice, ResultKey, SourceMatch,
 };
 use serde::Serialize;
-use tauri::State;
+use tauri::{AppHandle, State};
 use ts_rs::TS;
 
 use super::AppState;
@@ -81,15 +81,17 @@ pub fn archive_project(
 
 /// Keeps the project on this computer, or lifts that (#282). Nothing is sent or read again;
 /// the provenance of its results already written says it, written again away from the
-/// command.
+/// command. The second place for the safety copies is told at once (#381).
 #[tauri::command]
 pub fn set_project_kept_here(
+    app: AppHandle,
     state: State<'_, AppState>,
     id: ProjectId,
     kept: bool,
 ) -> CmdResult<Project> {
     let project = state.projects.set_kept_here(id, kept)?;
     refresh_provenance(&state, state.projects.sources_of(id, None)?);
+    crate::database::kept_changed(&app);
     Ok(project)
 }
 

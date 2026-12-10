@@ -198,12 +198,15 @@ there. When the folder cannot be reached (a drive not plugged in, a service sign
 Settings says so and Kalamu tries again the next time it opens; so too when the copy put
 there before cannot be removed yet, as while its sync service still holds it. No copy goes there either
 when its disk would keep less than 1 GB free beyond the copy, as on a small USB drive: the
-folder is still kept, and Settings says how much is free. **Stop keeping a copy there**
-turns it off; the copy already there stays until you delete it.
+folder is still kept, and Settings says how much is free. If you delete the copy from that
+folder yourself, Settings no longer shows it, and Kalamu puts the newest copy there again the
+next time it opens. **Stop keeping a copy there** turns it off; the copy already there stays
+until you delete it.
 
 If you have a project kept on this computer, Kalamu will not use a second place, because each
 copy holds every project: it refuses to set one up and writes no copy while any project is kept
-on this computer, naming which one.
+on this computer, naming which one. Settings says so as soon as you keep a project on this
+computer, and once no project is kept, the newest copy goes there again at once.
 
 ### Opening a copy from another folder
 

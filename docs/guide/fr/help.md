@@ -223,12 +223,16 @@ disent, et Kalamu réessaie à sa prochaine ouverture ; de même quand la copie 
 peut pas encore être supprimée, par exemple tant que son service de synchronisation l’utilise.
 Aucune copie n’y va non plus si son
 disque devait garder moins de 1 Go libre en plus de la copie, comme une petite clé USB : le
-dossier reste choisi, et les Paramètres indiquent l’espace libre. **Ne plus garder de copie là**
-arrête tout ; la copie déjà présente reste jusqu’à ce que vous la supprimiez.
+dossier reste choisi, et les Paramètres indiquent l’espace libre. Si vous supprimez vous-même
+la copie de ce dossier, les Paramètres ne la montrent plus, et Kalamu y remet la copie la plus
+récente à sa prochaine ouverture. **Ne plus garder de copie là** arrête tout ; la copie déjà
+présente reste jusqu’à ce que vous la supprimiez.
 
 Si un projet est gardé sur cet ordinateur, la copie à un second endroit est bloquée : une copie
 contient tous les projets. Kalamu refuse donc un second endroit tant qu’un projet est gardé sur
-cet ordinateur, et n’y envoie aucune copie tant qu’il l’est, en disant lequel.
+cet ordinateur, et n’y envoie aucune copie tant qu’il l’est, en disant lequel. Les Paramètres
+le disent dès que vous gardez un projet sur cet ordinateur, et dès qu’aucun projet ne l’est
+plus, la copie la plus récente y retourne aussitôt.
 
 ### Ouvrir une copie venue d’un autre dossier
 

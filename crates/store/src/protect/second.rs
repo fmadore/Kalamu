@@ -8,7 +8,9 @@
 //! folder of Kalamu's own ([`SECOND_FOLDER`]); Kalamu removes there only the file it put there
 //! itself, as its record names it. The copies there are never read: a service may show a file
 //! that is not on the disk, which reading would download. What Settings shows comes from the
-//! record (`second-place.json` in the copies folder).
+//! record (`second-place.json` in the copies folder), less a copy the researcher deleted from
+//! the folder: whether its name is still listed there is asked of the system, which reads no
+//! content and downloads nothing, and a copy gone is put there again at the next send (#381).
 
 use std::path::{Path, PathBuf};
 
@@ -101,12 +103,17 @@ fn temporary(name: &str) -> String {
 
 impl Protection {
     /// The second place, when the researcher chose one.
+    /// A copy the record names but that is no longer in the folder is not said to be there.
     pub fn second_place(&self) -> Option<SecondPlace> {
         let record = self.record()?;
+        let folder = copies_folder(&record.folder);
+        let sent = record
+            .sent
+            .filter(|s| !gone(&record.folder, &folder, &s.name));
         Some(SecondPlace {
-            folder: copies_folder(&record.folder),
+            folder,
             chosen: record.folder,
-            sent: record.sent,
+            sent,
         })
     }
 
@@ -162,8 +169,13 @@ impl Protection {
             return Sending::NoCopy;
         };
         let folder = copies_folder(&record.folder);
-        // Told by the record, never by the file, which may be online only.
-        if record.sent.as_ref().is_some_and(|s| s.name == copy.name) {
+        // Told by the record, never by the file's content, which may be online only; only a
+        // copy deleted from the folder is put there again (#381).
+        if record
+            .sent
+            .as_ref()
+            .is_some_and(|s| s.name == copy.name && !gone(&record.folder, &folder, &s.name))
+        {
             return match self.remove_leftover(&folder, record) {
                 Ok(()) => Sending::AlreadyThere,
                 Err(e) => Sending::EarlierLeft(e),
@@ -278,6 +290,16 @@ impl Protection {
         std::fs::write(&pending, json).map_err(io)?;
         std::fs::rename(&pending, &path).map_err(io)
     }
+}
+
+/// Whether the copy `name` is no longer in `folder`, the folder of Kalamu's own in `chosen`:
+/// asked of the system's listing, which reads no content, so a file a service keeps online only
+/// is still there and is not downloaded. iCloud Drive may stand a file it removed from the disk
+/// as `.name.icloud`, which counts as the file. Never gone while `chosen` cannot be reached (a
+/// drive unplugged says nothing of the copy on it), nor when the system cannot tell.
+fn gone(chosen: &Path, folder: &Path, name: &str) -> bool {
+    let absent = |path: PathBuf| matches!(path.try_exists(), Ok(false));
+    chosen.is_dir() && absent(folder.join(name)) && absent(folder.join(format!(".{name}.icloud")))
 }
 
 /// Whether `name` is one of the copies' file names: a record edited by hand never removes

@@ -221,6 +221,50 @@ fn a_folder_gone_is_said_and_nothing_is_written() -> Result<(), StoreError> {
     Ok(())
 }
 
+/// The copy there deleted by hand (#381): no longer said to be there, and put there again at
+/// the next send. A copy a service keeps online only is still listed, so it is never sent
+/// again; nor while the folder chosen cannot be reached.
+#[test]
+fn a_copy_deleted_from_the_folder_is_put_there_again() -> Result<(), StoreError> {
+    let place = Place::new();
+    let protection = place.roomy();
+    protection.set_second_place(&place.chosen)?;
+    place.copied("Letters", day(0))?;
+    let Some(Sending::Sent(first)) = protection.send_at(day(0)) else {
+        panic!("not sent");
+    };
+
+    std::fs::remove_file(place.there().join(&first.name)).map_err(io_err)?;
+    assert_eq!(protection.second_place().and_then(|p| p.sent), None);
+    let Some(Sending::Sent(again)) = protection.send_at(day(0)) else {
+        panic!("not sent again");
+    };
+    assert_eq!(again.name, first.name);
+    assert_eq!(files(&place.there()), std::slice::from_ref(&first.name));
+    assert_eq!(
+        protection.second_place().and_then(|p| p.sent),
+        Some(again.clone())
+    );
+
+    // Its whole folder deleted: made again.
+    std::fs::remove_dir_all(place.there()).map_err(io_err)?;
+    assert!(matches!(protection.send_at(day(0)), Some(Sending::Sent(_))));
+
+    // iCloud Drive's stand-in for a file it removed from the disk is the file.
+    std::fs::rename(
+        place.there().join(&first.name),
+        place.there().join(format!(".{}.icloud", first.name)),
+    )
+    .map_err(io_err)?;
+    assert!(protection.second_place().and_then(|p| p.sent).is_some());
+    assert_eq!(protection.send_at(day(0)), Some(Sending::AlreadyThere));
+
+    // The folder chosen out of reach: the record stands, nothing is said gone.
+    std::fs::remove_dir_all(&place.chosen).map_err(io_err)?;
+    assert!(protection.second_place().and_then(|p| p.sent).is_some());
+    Ok(())
+}
+
 #[test]
 fn a_disk_too_full_is_said_and_nothing_is_written() -> Result<(), StoreError> {
     let place = Place::new();
