@@ -1639,9 +1639,13 @@ job, workflows and every dialog, under its name, usable at once without a restar
   compared with the characters sent, and fewer than one token for eight characters is refused
   as a reading in part, since no language is written so compactly. A server that does not say
   what it read is taken at its word. OpenRouter's compression of long texts is turned off.
-  Ollama is sent `think: false` only for a model it says thinks and can be told not to, and no
-  `think` otherwise: a model without thinking refuses `think: true`, and one that cannot stop
-  ignores `false`. Provenance records what was sent.
+  A model Ollama says thinks has reasoning levels in New job, as every model that thinks does,
+  from the values of `think` it takes (`false` as *None*, a level it names by its name, `true`
+  alone as *High*), and starts at its lowest, off where it can stop, for every task until runs
+  show a better start for analyses; one that cannot stop is offered only what it takes. An
+  analysis left empty is asked again with more thinking, as for every model. A model without
+  thinking is sent no `think`, which it would refuse; a model tried before its levels were read
+  is sent what it was before until tried again. Provenance records what was sent.
   Thinking is kept out of the answer, and so is a picture's marker (such as `<start_of_image>`)
   a model echoes at its very start or end; one inside the text is kept as the page's own. A
   model reads one page a call. A failure names the
@@ -1712,7 +1716,7 @@ job, workflows and every dialog, under its name, usable at once without a restar
   pipeline or workflow that names a removed server fails with the same sentence.
 - **Not in this version:** transcription (no model of such a server is offered for recordings;
   Whisper covers the need), economy mode's batches, embeddings for the search by meaning,
-  reasoning levels, and the models Ollama runs at ollama.com. Services that need a sign-in of
+  reasoning levels on an OpenAI-style server, and the models Ollama runs at ollama.com. Services that need a sign-in of
   their own (Azure OpenAI, Vertex AI, Bedrock) are not reached this way.
 
 ## Privacy

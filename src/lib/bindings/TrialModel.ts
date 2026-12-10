@@ -16,4 +16,8 @@ digest: string | null,
 /**
  * [`FoundServerModel::think`]: sent with the trial's requests, and kept with the trial.
  */
-think: boolean | null, };
+think: boolean | null, 
+/**
+ * [`FoundServerModel::think_values`], kept with the trial: the model's reasoning levels.
+ */
+think_values?: Array<string>, };

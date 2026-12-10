@@ -198,6 +198,7 @@ describe('a server saved', () => {
 			size_bytes: null,
 			digest,
 			think: null,
+			think_values: [],
 			parameter_size: null,
 			quantisation: null,
 			apart: null,

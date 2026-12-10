@@ -134,7 +134,8 @@
 					id: model.id,
 					vision: there.vision,
 					digest: there.digest,
-					think: there.think
+					think: there.think,
+					think_values: there.think_values
 				},
 				null
 			);

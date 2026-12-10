@@ -205,9 +205,9 @@ model your machine can run is not refused for want of the memory a larger contex
 Your work then uses **Reads up to**: if the machine cannot hold that much, the first page says
 so, and a smaller **Reads up to** is the remedy.
 
-Some models think before they answer. Where Ollama says a model thinks and can be told not to,
-Kalamu tells it not to, which is faster; a model that cannot stop thinking is not asked, and
-takes longer over each page. A model that does not think is sent nothing about it. What was
+Some models think before they answer. The trial keeps what Ollama says each one takes, and New
+job then offers its levels under **Thinking**, as it does for the companies' models (see
+[Thinking](#thinking) below). A model that does not think is sent nothing about it. What was
 sent is in each result's `provenance.json`.
 
 You cannot overrule the trial, and that protects you: a model that cannot see a picture would
@@ -237,6 +237,29 @@ with the name you gave the server, and only for the tasks its trial showed. They
 at a time. The cheaper mode does not apply to them. They are not offered for transcribing
 recordings (Whisper, under [Offline models](offline.md), does that on your computer) nor for
 the [search by meaning](projects.md#search-by-meaning-and-the-map).
+
+### Thinking
+
+A model that thinks before it answers, on Ollama, has a **Thinking** choice in New job, as the
+companies' models do. Its levels are those Ollama says the model takes:
+
+- a model that can think or not: **None** and **High**. **High** turns its thinking on; Ollama
+  has no finer level for it.
+- a model that names its levels: those levels, with **None** where it can stop.
+- a model that cannot stop thinking (`qwen3:4b`, for one): only what it takes, so New job offers
+  no **None**.
+
+Each starts at its lowest level, for pages as for analyses: thinking off where the model can
+stop, which is faster. Raise it for an analysis or a table of contents if the answers are poor;
+no run has yet shown which level suits these models best. When an analysis comes back with every
+field empty, Kalamu asks again with more thinking, as it does for every model. What the model
+thinks is never part of the answer; it takes time and tokens all the same, which count in how
+long the page took and in the tokens written. Each result's `provenance.json` records the
+`think` sent.
+
+A model added before 10 December 2026 has no levels until you choose **Try again** beside it in
+**Your servers**; meanwhile it is sent what it was sent before. A server that speaks like
+OpenAI's is not asked to think or not: such servers do not agree on how it is asked.
 
 ### While a page is read
 

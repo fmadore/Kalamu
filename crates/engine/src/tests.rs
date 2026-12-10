@@ -1486,6 +1486,7 @@ fn thinking_fake(f: &Fixture) {
     fake.reasoning = Some(kalamu_catalog::Reasoning {
         levels: vec!["low".into(), "medium".into(), "high".into(), "xhigh".into()],
         default: None,
+        lowest_first: false,
     });
     fake.inputs = vec!["application/pdf".into(), "text/plain".into()];
     fake.tasks = vec![Task::Analysis];
@@ -2199,6 +2200,7 @@ async fn a_set_up_s_reasoning_level_is_settled_and_sent_with_the_model_s_output_
     fake.reasoning = Some(kalamu_catalog::Reasoning {
         levels: vec!["none".into(), "high".into()],
         default: None,
+        lowest_first: false,
     });
     fake.limits.max_output_tokens = Some(4_096);
     // Its abilities reach the provider with the level, whatever it is called.

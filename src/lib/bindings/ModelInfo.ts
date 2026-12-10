@@ -141,6 +141,13 @@ image_page_tokens?: number,
  */
 think?: boolean, 
 /**
+ * Its server takes the reasoning level's own name as `think` (`low`, `medium`, `high`);
+ * otherwise `none` is sent as `think: false` and any other level as `think: true`. Written
+ * for a model of a server of the researcher's own from what its server said; older builds
+ * ignore the field.
+ */
+think_levels?: boolean, 
+/**
  * The longest side, in pixels, of a picture the model is sent: the engine makes a page
  * smaller to fit before sending it. Written for a model of a server of the researcher's
  * own; `None`, the picture as prepared. Older builds ignore the field.

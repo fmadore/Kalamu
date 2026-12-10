@@ -33,6 +33,11 @@ digest: string | null,
  */
 think: boolean | null, 
 /**
+ * The values of `think` the server lists for it ([`OwnModel::think_values`]), passed back
+ * with its trial.
+ */
+think_values: Array<string>, 
+/**
  * Its size in parameters, as the server writes it (`3.9B`, `268.10M`).
  */
 parameter_size: string | null, 

@@ -199,6 +199,7 @@ pub async fn find_server(
             let (context, max_output) = own::suggested_limits(model.context, model.serving_context);
             FoundServerModel {
                 think: model.think(),
+                think_values: model.think_values.clone(),
                 apart: Apart::of(model.completion, model.embedding, model.audio),
                 id: model.id,
                 vision: model.vision,
@@ -285,6 +286,7 @@ pub async fn try_server_model(
                     fills_forms: result.fills_forms,
                     digest: model.digest.clone(),
                     think: model.think,
+                    think_values: Some(model.think_values.clone()),
                     tried_at: tried_at.clone(),
                 },
             );

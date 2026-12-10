@@ -329,6 +329,13 @@ pub struct Reasoning {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub default: Option<String>,
+    /// The lowest level is suggested for every task, analyses included: a model of a server
+    /// of the researcher's own, for which no run has yet shown a better level to start at.
+    /// Absent, as in every catalogue the app ships or downloads, the rule of
+    /// [`Reasoning::suggested`].
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub lowest_first: bool,
 }
 
 /// Every level providers use, from least to most thinking: a level asked of a model that lacks
@@ -348,6 +355,9 @@ impl Reasoning {
     /// lowest where the model has no `low`. The researcher can raise either.
     pub fn suggested(&self, task: Task) -> Option<&str> {
         let lowest = self.levels.first().map(String::as_str);
+        if self.lowest_first {
+            return lowest;
+        }
         match task {
             Task::TextExtraction
             | Task::AudioTranscription
@@ -517,6 +527,13 @@ pub struct ModelInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub think: Option<bool>,
+    /// Its server takes the reasoning level's own name as `think` (`low`, `medium`, `high`);
+    /// otherwise `none` is sent as `think: false` and any other level as `think: true`. Written
+    /// for a model of a server of the researcher's own from what its server said; older builds
+    /// ignore the field.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub think_levels: bool,
     /// The longest side, in pixels, of a picture the model is sent: the engine makes a page
     /// smaller to fit before sending it. Written for a model of a server of the researcher's
     /// own; `None`, the picture as prepared. Older builds ignore the field.
@@ -554,6 +571,7 @@ impl ModelInfo {
             two_letter_codes: self.two_letter_codes,
             language_codes: self.language_codes.clone(),
             think: self.think,
+            think_levels: self.think_levels,
             image_max_side: self.image_max_side,
         }
     }

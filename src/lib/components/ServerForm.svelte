@@ -150,7 +150,8 @@
 					id: x.id,
 					vision: x.vision,
 					digest: x.digest,
-					think: x.think
+					think: x.think,
+					think_values: x.think_values
 				},
 				typedKey()
 			);

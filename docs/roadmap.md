@@ -126,6 +126,17 @@ order given there.
 
 ## Done
 
+- **Reasoning levels for Ollama's models that think**
+  ([#371](https://github.com/fmadore/Kalamu/issues/371),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#reasoning-levels-for-the-models-that-think-10-december-2026)),
+  written on 10 December: the values of `think` Ollama gives at a model's trial become its
+  reasoning levels (`false` as *None*, a named level by its name, `true` alone as *High*), so
+  New job offers *Thinking* for it as for any model and an analysis left empty is asked again
+  with more thought; every task starts at the lowest level, off where the model can stop, to be
+  revisited after runs by hand; a model that cannot stop is offered only what it takes and sent
+  it. A model tried before keeps what it was sent until tried again; an OpenAI-style server is
+  left out. Tested on Linux against stand-ins; only the shape `[true]` has been seen on a real
+  Ollama, and nothing has run in the packaged app, on Windows or on a Mac.
 - **A context and pictures that fit the machine's memory**
   ([#370](https://github.com/fmadore/Kalamu/issues/370),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-context-and-pictures-that-fit-the-machines-memory-370)),
@@ -980,7 +991,8 @@ workflows) keeps its own order after them.
      ([#370](https://github.com/fmadore/Kalamu/issues/370), written on 9 December, see
      *Done*);
    - **first-class**: reasoning levels for the models that think, with the engine's second
-     try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371)); the exact
+     try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371), written on
+     10 December, see *Done*); the exact
      model in provenance (digest, quantisation, Ollama's version) with provenance per
      piece, a model changed on the server said, temperature and seed decided
      ([#372](https://github.com/fmadore/Kalamu/issues/372)), which benchmarking's

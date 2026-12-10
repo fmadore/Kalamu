@@ -53,6 +53,10 @@ pub struct FoundServerModel {
     /// The `think` its requests would carry, from what the server says of its thinking
     /// ([`OwnModel::think`]), passed back with its trial.
     pub think: Option<bool>,
+    /// The values of `think` the server lists for it ([`OwnModel::think_values`]), passed back
+    /// with its trial.
+    #[serde(default)]
+    pub think_values: Vec<String>,
     /// Its size in parameters, as the server writes it (`3.9B`, `268.10M`).
     pub parameter_size: Option<String>,
     /// How its weights are stored, as the server writes it (`Q4_K_M`, `BF16`).
@@ -155,6 +159,10 @@ pub struct TrialModel {
     /// [`FoundServerModel::think`]: sent with the trial's requests, and kept with the trial.
     #[serde(default)]
     pub think: Option<bool>,
+    /// [`FoundServerModel::think_values`], kept with the trial: the model's reasoning levels.
+    #[serde(default)]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub think_values: Vec<String>,
 }
 
 /// What a model did in its trial, for Settings: *Reads pages* and *Fills an analysis's form*.
@@ -180,6 +188,9 @@ pub struct OwnTrial {
     pub digest: Option<String>,
     /// The `think` the trial was sent, which the model's requests then carry.
     pub think: Option<bool>,
+    /// The values of `think` the server listed, from which the model's reasoning levels are
+    /// written; none for a stored trial made before they were kept.
+    pub think_values: Option<Vec<String>>,
     pub tried_at: String,
 }
 
@@ -346,6 +357,7 @@ impl OwnModel {
             tried_at: Some(today.to_string()),
             digest,
             think: None,
+            think_values: None,
             image_max_side: super::DEFAULT_IMAGE_SIDE,
         }
     }
@@ -356,6 +368,7 @@ impl OwnModel {
             fills_forms: self.fills_forms,
             digest: self.digest.clone(),
             think: self.think,
+            think_values: self.think_values.clone(),
             tried_at: self.tried_at.clone()?,
         })
     }
@@ -437,6 +450,7 @@ impl OwnServers {
                 input_per_mtok: model.input_per_mtok,
                 output_per_mtok: model.output_per_mtok,
                 think: trial.think,
+                think_values: trial.think_values,
                 image_max_side: model.image_max_side.unwrap_or(super::DEFAULT_IMAGE_SIDE),
                 ..OwnModel::tried(
                     id,

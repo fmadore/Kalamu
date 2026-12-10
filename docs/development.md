@@ -202,7 +202,8 @@ written from the first run's `/api/show` answers alone. On the next run, also:
 - **a thinking model that can stop** (one whose `/api/show` lists `false` among
   `thinking.values`; `curl http://localhost:11434/api/show -d '{"model":"<name>"}'` shows them):
   its requests carry `think: false` and its answers come without reasoning; a thinking-only
-  model (`qwen3:4b`, `values: [true]`) is sent no `think`. Keep both answers as fixtures;
+  model (`qwen3:4b`, `values: [true]`) is sent `think: true` since #371 (below). Keep both
+  answers as fixtures;
 - **an embedding model** (`embeddinggemma`) listed under *Not offered for work*, with no box;
 - **a server with many models**: Connect answers within a few seconds.
 
@@ -224,6 +225,20 @@ family. On the next run, on the 8 GB Mac and the 16 GB Windows PC, also:
   Connect suggests 8,192 for *Reads up to* where `/api/show`'s `parameters` give `num_ctx`
   (it may not: then keep the answer, so discovery reads the setting from where Ollama does say
   it).
+
+Reasoning levels ([#371](https://github.com/fmadore/Kalamu/issues/371)) were written from the
+one shape seen, `qwen3:4b`'s `[true]`. On the next run, also:
+
+- **a model that thinks and can stop**: tried again, New job offers *Thinking* with *None* and
+  *High*, *None* suggested for pages and analyses; a page at *None* comes back without
+  reasoning, an analysis at *High* with `think: true` in its `provenance.json`;
+- **a model that names its levels**, if Ollama has one (`gpt-oss` was documented so): its
+  `/api/show` kept as a fixture, its levels offered by name and sent so;
+- **the tokens thinking takes**: an analysis at *High*, its `eval_count` (Ollama's log, or a
+  `curl` of `/api/chat` with `"think": true`) compared with the answer's own length, to confirm
+  that the thinking is counted among the tokens written;
+- **levels and the analysis default**: the same analysis at each level, compared, to decide
+  whether analyses should start above *None*.
 
 ## Live checks
 

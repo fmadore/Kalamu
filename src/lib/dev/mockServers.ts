@@ -46,6 +46,7 @@ const trials = new Map<
 		tried_at: string;
 		digest?: string;
 		think: boolean | null;
+		think_values?: string[];
 	}
 >();
 /** Trials under way, by the interface's id, to stop. */
@@ -89,6 +90,7 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		size_bytes: null,
 		digest: `sha256:${id.length.toString(16).padStart(8, '0')}`,
 		think: null,
+		think_values: [],
 		parameter_size: null,
 		quantisation: null,
 		apart: null,
@@ -165,7 +167,8 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 					reads_pages: model.vision !== false,
 					fills_forms: true,
 					tried_at,
-					think: model.think
+					think: model.think,
+					think_values: model.think_values ?? []
 				};
 				trials.set(trialKey(address, model.id), {
 					...result,
@@ -237,6 +240,7 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			...(m.output_per_mtok != null ? { output_per_mtok: m.output_per_mtok } : {}),
 			...(trial.tried_at ? { tried_at: trial.tried_at } : {}),
 			...(trial.digest ? { digest: trial.digest } : {}),
+			...(trial.think_values ? { think_values: trial.think_values } : {}),
 			think: trial.think
 		};
 	});

@@ -660,3 +660,52 @@ Decided:
 
 The asks made from the review (a passage, a region) and an answer from the search's passages
 keep their own keys and stored answers, and are not covered by the rule.
+
+## Reasoning levels for the models that think, 10 December 2026
+
+[#371](https://github.com/fmadore/Kalamu/issues/371). A model of a server of the researcher's
+own had `reasoning: None`, so New job offered no level, and the engine's second try at more
+thought (`more_thought`, `engine/src/piece.rs`) never applied to it. **This changes the line of
+*Never a reading in part* above that offers no reasoning level, and the rule of 9 December that
+sends `think: false` to a model that thinks and takes it**: such a model now gets the level
+chosen. Decided:
+
+- **The values `/api/show` gives become the entry's `reasoning`**, in the catalogue's words
+  (`crates/catalog/src/own/thinking.rs`): `false` is `none`; a level the server names (`low`,
+  `medium`, `high`, and `minimal` or `xhigh` should one appear) is kept by its name and sent by
+  it; a model that takes only `true` has one level above `none`, `high`, as Mistral's models that
+  think or do not (`none` and `high`), and is sent `true` for it. A word the scale does not know
+  is left out, never sent. A thinking model whose server lists nothing is read as taking `false`
+  (its trial was sent it) and `true`. Which way a level goes is a catalogue field, `think_levels`
+  (the server takes names), handed to the provider in `Tuning`, never a test on a model's name.
+  New job offers the levels through the same `ThinkingField` as for every model, and the engine
+  asks again at the next level up to `high` when an analysis comes back empty, with no rule of
+  its own for these models.
+- **Off by default for every task where the model accepts off**: a new field of `Reasoning`,
+  `lowest_first`, makes the lowest level the suggestion for analyses and tables of contents too
+  (the bundled models keep `low` there). No run by hand has yet compared levels on these models;
+  the default for analyses is **to be revisited after the next runs by hand**. A model that
+  cannot stop thinking is offered only its levels, its lowest by default, for pages too, and is
+  sent it (`think: true` for `qwen3:4b`, whose `/api/show` gives `[true]`): until now it was sent
+  nothing, so that provenance recorded no `false` it ignored; it now records the `true` it gets.
+- **Only the shape `[true]` was seen on a real server** (`fixtures/own/ollama_show_thinking.json`,
+  Ollama 0.40.21). `[true, false]` and named levels are handled by rule, from Ollama's
+  documentation, and tested only against answers written for the tests.
+- **`message.thinking` stays out of the answer.** Its time is in the durations Ollama gives for
+  the answer (`eval_duration`, logged since 9 December) and its tokens, as far as Ollama's
+  documentation says, in `eval_count`, which Kalamu counts as tokens written; to be checked on
+  the next run by hand. The answer that repeats itself is still looked for in the content only:
+  thinking that loops runs to the longest answer.
+- **An entry saved before this keeps working as it was.** `servers.json` gains `think_values`
+  per model (absent before), written at each trial from what discovery read; an entry without it
+  has no levels and is sent its `think`, as before. Levels are not inferred from `think`: until
+  9 December every entry was saved or read as `think: false`, thinking or not, so `false` there
+  says nothing of thinking. Such a model gains its levels when it is tried again (*Try again*).
+- **An OpenAI-style server**: out of scope, as the issue says. Its models have no levels and are
+  sent nothing about thinking.
+
+Tested on Linux: the levels read from each shape and the suggestion for every task
+(`catalog`), a trial's values kept through a save and an older `servers.json` read without them,
+and the `think` sent and recorded for each kind of level against a stand-in server
+(`providers`). Not against a real server: a model that takes `false` or names its levels, and
+whether thinking's tokens are in `eval_count`.

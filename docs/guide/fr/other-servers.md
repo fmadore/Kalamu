@@ -223,11 +223,11 @@ prend un contexte plus grand. Votre travail utilise ensuite **Lit jusqu’à** 
 peut pas en contenir autant, la première page le dit, et un **Lit jusqu’à** plus petit est le
 remède.
 
-Certains modèles réfléchissent avant de répondre. Quand Ollama dit qu’un modèle réfléchit et
-qu’on peut le lui défendre, Kalamu le lui défend, ce qui va plus vite ; à un modèle qui ne peut
-pas s’en empêcher, il ne demande rien, et chaque page lui prend plus de temps. Un modèle qui ne
-réfléchit pas ne reçoit rien à ce sujet. Ce qui a été envoyé figure dans le `provenance.json` de
-chaque résultat.
+Certains modèles réfléchissent avant de répondre. L’essai garde ce qu’Ollama dit que chacun
+accepte, et Nouveau traitement propose alors ses niveaux sous **Réflexion**, comme pour les
+modèles des entreprises (voir [Réflexion](#reflexion) plus bas). Un modèle qui ne réfléchit pas
+ne reçoit rien à ce sujet. Ce qui a été envoyé figure dans le `provenance.json` de chaque
+résultat.
 
 Vous ne pouvez pas passer outre l’essai, et c’est ce qui vous protège : un modèle qui ne voit
 pas les images répondrait sinon à chaque page d’un scan de quarante pages par une lecture
@@ -259,6 +259,32 @@ les tâches validées par son essai. Ils lisent une page à la fois. Le mode moi
 s’applique pas à eux. Ils ne sont proposés ni pour transcrire des enregistrements (Whisper,
 dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur) ni pour la
 [recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte).
+
+### Réflexion {#reflexion}
+
+Un modèle d’Ollama qui réfléchit avant de répondre a un choix **Réflexion** dans Nouveau
+traitement, comme les modèles des entreprises. Ses niveaux sont ceux qu’Ollama dit qu’il
+accepte :
+
+- un modèle qui peut réfléchir ou non : **Aucune** et **Élevée**. **Élevée** met sa réflexion en
+  marche ; Ollama n’a pas de niveau plus fin pour lui.
+- un modèle qui nomme ses niveaux : ces niveaux, avec **Aucune** s’il peut s’arrêter.
+- un modèle qui ne peut pas s’empêcher de réfléchir (`qwen3:4b`, par exemple) : seulement ce
+  qu’il accepte, et Nouveau traitement ne propose pas **Aucune**.
+
+Chacun commence à son niveau le plus bas, pour les pages comme pour les analyses : la réflexion
+arrêtée là où le modèle le peut, ce qui va plus vite. Montez-le pour une analyse ou une table
+des matières si les réponses sont pauvres ; aucun essai n’a encore montré quel niveau convient
+le mieux à ces modèles. Quand une analyse revient avec tous ses champs vides, Kalamu redemande
+avec plus de réflexion, comme pour tout modèle. Ce que le modèle réfléchit ne fait jamais partie
+de la réponse ; cela prend tout de même du temps et des jetons, qui comptent dans la durée de
+la page et dans les jetons écrits. Le `provenance.json` de chaque résultat consigne le `think`
+envoyé.
+
+Un modèle ajouté avant le 10 décembre 2026 n’a pas de niveaux tant que vous n’avez pas choisi
+**Essayer de nouveau** à côté de lui dans **Vos serveurs** ; d’ici là, il reçoit ce qu’il
+recevait avant. On ne demande pas à un serveur qui parle comme celui d’OpenAI de réfléchir ou
+non : ces serveurs ne s’accordent pas sur la façon de le demander.
 
 ### Pendant la lecture d’une page
 
