@@ -126,7 +126,9 @@ Under the choice, **Read or change these instructions in Prompts** opens the pro
 **Prompts**, where you can read exactly what is sent, adapt it, or copy it. *This form stays as
 you left it, files included*: **Back to New job**, at the top of Prompts, brings you back to it,
 the prompt showing the changes you saved. If you leave Prompts with changes not yet saved,
-Kalamu asks first.
+Kalamu asks first. It asks too before **Delete** removes a prompt of yours and before
+**Reset to default** replaces your version of a default prompt: neither can be undone, but
+jobs already run keep the prompt they used.
 
 Dedicated OCR and speech models (such as Tesseract, Mistral OCR and Whisper) take no prompt: the step
 then says so, and there is nothing to choose.

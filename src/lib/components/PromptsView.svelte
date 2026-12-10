@@ -6,7 +6,7 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { pickPresetFile, pickJsonSave } from '#lib/dialogs.js';
+	import { ask, pickPresetFile, pickJsonSave } from '#lib/dialogs.js';
 	import { quotesText } from '#lib/research.js';
 	import { api } from '#lib/tauri.js';
 	import { backShortcut } from '#lib/platform.js';
@@ -339,6 +339,13 @@
 						class="btn"
 						onclick={() =>
 							run(async () => {
+								if (
+									!(await ask(m.prompts.resetConfirm(selected.name), {
+										ok: m.prompts.reset,
+										cancel: m.common.cancel
+									}))
+								)
+									return selected.id;
 								await api.deletePreset(selected.id);
 								return selected.id;
 							})}
@@ -350,8 +357,16 @@
 						class="btn danger"
 						onclick={() =>
 							run(async () => {
+								if (
+									!(await ask(m.prompts.deleteConfirm(selected.name), {
+										ok: m.prompts.delete,
+										cancel: m.common.cancel
+									}))
+								)
+									return selected.id;
 								await api.deletePreset(selected.id);
 								selectedId = null;
+								return undefined;
 							})}
 					>
 						{m.prompts.delete}

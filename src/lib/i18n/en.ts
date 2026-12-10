@@ -2720,7 +2720,12 @@ export const en = {
 			'For example: You read printed newspaper pages from French West Africa, 1940 to 1960. Transcribe the text exactly as printed, column by column, keeping the original spelling.',
 		discard: 'Discard',
 		reset: 'Reset to default',
+		/** The questions before a prompt's own version is removed (#388). */
+		resetConfirm: (name: string) =>
+			`Reset “${name}” to the default? Your version of it is deleted; jobs already run keep the prompt they used.`,
 		delete: 'Delete',
+		deleteConfirm: (name: string) =>
+			`Delete the prompt “${name}”? This cannot be undone; jobs already run keep the prompt they used.`,
 		export: 'Export…',
 		import: 'Import…',
 		imported: (n: number) => `${n} imported`,

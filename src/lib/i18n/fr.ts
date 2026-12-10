@@ -3137,7 +3137,12 @@ export const fr: Messages = {
 			'Par exemple : Vous lisez des pages de journaux imprimés d’Afrique occidentale française, de 1940 à 1960. Transcrivez le texte tel qu’il est imprimé, colonne par colonne, en gardant l’orthographe d’origine.',
 		discard: 'Abandonner',
 		reset: 'Rétablir la version par défaut',
+		/** The questions before a prompt's own version is removed (#388). */
+		resetConfirm: (name: string) =>
+			`Rétablir la version par défaut de « ${name} » ? Votre version est supprimée ; les traitements déjà faits gardent le prompt qu’ils ont utilisé.`,
 		delete: 'Supprimer',
+		deleteConfirm: (name: string) =>
+			`Supprimer le prompt « ${name} » ? Cette action est définitive ; les traitements déjà faits gardent le prompt qu’ils ont utilisé.`,
 		export: 'Exporter…',
 		import: 'Importer…',
 		imported: (n: number) => (n <= 1 ? `${n} importé` : `${n} importés`),
