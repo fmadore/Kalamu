@@ -89,6 +89,13 @@ pub struct OutputSettings {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub labelled: bool,
+    /// The files carry ` (n)` after the set-up's label (`issue.gemini-4-hydrogen (2).txt`):
+    /// when the job was recorded, another job still kept would write the same labelled names,
+    /// as a comparison with the same models as an earlier one does. Settled once with
+    /// `labelled`; absent in jobs made before it, and whenever the labelled names are free.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub numbered: Option<u32>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]

@@ -200,7 +200,9 @@ vous pouvez ainsi citer exactement la façon dont le texte a été produit. Voir
 Les fichiers portent le nom de l’original : `lettre.txt` pour `lettre.pdf`. Si un autre
 traitement conservé écrit déjà des fichiers pour le même original, ceux du nouveau
 traitement portent aussi le nom de son modèle, `lettre.lightonocr-3-1b.txt`, comme ceux d’une
-comparaison, et aucun ne remplace l’autre.
+comparaison, et aucun ne remplace l’autre. Si ce nom est pris lui aussi, par exemple par
+une comparaison antérieure des mêmes modèles, un numéro le suit :
+`lettre.lightonocr-3-1b (2).txt`.
 
 ## Et ensuite ?
 

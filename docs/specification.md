@@ -971,6 +971,10 @@ results together.
   its set-up's label, as a comparison's do, while the first job keeps its plain names. This is
   settled once, from the jobs kept (never from a file being there), when the job is recorded,
   and kept with it (`OutputSettings::labelled`), so a resume or a new export never renames.
+  When the labelled names are another kept job's too (a comparison of the same models as an
+  earlier one, or a third job of one model), the job takes the first number that frees them,
+  after the label (`issue.gemini-4-hydrogen (2).txt`), settled and kept the same way
+  (`OutputSettings::numbered`); a job's page lists only the files under its own names.
 - **Built on the cache.** Adding a third model to an existing comparison only runs the new one.
 
 ## Progress

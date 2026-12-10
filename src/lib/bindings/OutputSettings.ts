@@ -11,4 +11,11 @@ export type OutputSettings = { formats: Array<ExportFormat>, destination: Output
  * written again keeps its names; absent in jobs made before it, which keep their plain
  * names.
  */
-labelled?: boolean, };
+labelled?: boolean, 
+/**
+ * The files carry ` (n)` after the set-up's label (`issue.gemini-4-hydrogen (2).txt`):
+ * when the job was recorded, another job still kept would write the same labelled names,
+ * as a comparison with the same models as an earlier one does. Settled once with
+ * `labelled`; absent in jobs made before it, and whenever the labelled names are free.
+ */
+numbered?: number, };

@@ -179,6 +179,8 @@ exactly how the text was made. See [Exporting and citing](export.md).
 The files are named after the original: `letter.txt` for `letter.pdf`. When another job you
 kept already writes files for the same original, the new job's files carry its model's name
 as well, `letter.lightonocr-3-1b.txt`, as a comparison's do, so neither replaces the other.
+When that name is taken too, by an earlier comparison of the same models for instance, a
+number follows it: `letter.lightonocr-3-1b (2).txt`.
 
 ## What to do next
 

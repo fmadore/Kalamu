@@ -92,6 +92,7 @@ fn job_of(
     let mut job = f.new_job(sources[..1].to_vec(), models);
     // Each job made here is on the same first source: none takes another's names into account.
     job.output.labelled = false;
+    job.output.numbered = None;
     job.task = task;
     job.sources = sources;
     if let Some(folder) = into {
@@ -429,4 +430,51 @@ async fn a_job_resumed_half_way_names_its_files_as_one_run_through() {
     assert_eq!(f.engine.recover().unwrap_or_default(), vec![job.id]);
     assert_eq!(f.run(job.id).await, JobStatus::Completed);
     assert_eq!(listed(&resumed), sorted);
+}
+
+#[tokio::test]
+async fn a_comparison_of_the_same_models_as_an_earlier_one_never_writes_over_its_files() {
+    // #396: the second comparison wrote over the first one's files, and a job cancelled before
+    // writing listed the earlier job's files as its own.
+    let f = fixture();
+    let source = f.pdf("bulletin.pdf", 1);
+    let models = ["fake-model", "priced-model"];
+    let first = f.new_job(vec![source.clone()], &models);
+    assert_eq!(first.output.numbered, None);
+    assert_eq!(f.run(first.id).await, JobStatus::Completed);
+    let written = f.engine.outputs(first.id).unwrap_or_default();
+    assert!(!written.is_empty());
+
+    let second = f.new_job(vec![source.clone()], &models);
+    assert_eq!(second.output.numbered, Some(2));
+    // Not yet run: none of the first job's files is listed as its own.
+    assert_eq!(
+        f.engine.outputs(second.id).unwrap_or_default(),
+        Vec::<String>::new()
+    );
+    assert_eq!(f.run(second.id).await, JobStatus::Completed);
+    let theirs = f.engine.outputs(second.id).unwrap_or_default();
+    let label = &second.setups[0].label;
+    assert!(
+        theirs
+            .iter()
+            .any(|p| p.ends_with(&format!("bulletin.{label} (2).txt"))),
+        "{theirs:?}"
+    );
+    // The first job's files are still its own, and still there.
+    assert_eq!(f.engine.outputs(first.id).unwrap_or_default(), written);
+    assert!(written.iter().all(|p| !theirs.contains(p)));
+
+    // A third takes the next number; a job of one model takes the plain names while they are
+    // free, and the next number once its label is taken too.
+    assert_eq!(
+        f.new_job(vec![source.clone()], &models).output.numbered,
+        Some(3)
+    );
+    let plain = f.new_job(vec![source.clone()], &["fake-model"]);
+    assert!(!plain.output.labelled);
+    assert_eq!(plain.output.numbered, None);
+    let after = f.new_job(vec![source], &["fake-model"]);
+    assert!(after.output.labelled);
+    assert_eq!(after.output.numbered, Some(4));
 }
