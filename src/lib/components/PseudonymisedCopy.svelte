@@ -5,6 +5,7 @@
 	// exported as a text file. The document, its text and the corrections are never changed, and
 	// what replacement cannot promise is said before the copy is shown and beside its export.
 	import Icon from './Icon.svelte';
+	import TermLink from './TermLink.svelte';
 	import { onMount } from 'svelte';
 	import type { PseudonymisedDocument } from '#lib/bindings/PseudonymisedDocument.js';
 	import { Action } from '#lib/action.svelte.js';
@@ -69,7 +70,7 @@
 
 {#if replacements > 0}
 	<section class="card block" aria-labelledby="pseudonymised-title">
-		<h2 id="pseudonymised-title">{m.pseudonyms.copyTitle}</h2>
+		<h2 id="pseudonymised-title">{m.pseudonyms.copyTitle}<TermLink term="pseudonym" /></h2>
 		<p class="muted lede">{m.pseudonyms.copyLede}</p>
 		<p class="notice" role="note">{m.pseudonyms.notice}</p>
 		{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}

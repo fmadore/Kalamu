@@ -7,6 +7,7 @@
 	// (`MeaningSearch`), the words staying the default.
 	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
+	import TermLink from './TermLink.svelte';
 	import MeaningSearch from './MeaningSearch.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import type { CollectionView } from '#lib/bindings/CollectionView.js';
@@ -171,6 +172,7 @@
 				{m.meaning.kinds[k]}
 			</button>
 		{/each}
+		<TermLink term="meaning" />
 	</div>
 	{#if unread}<p class="muted">{m.projects.start.nothingToSearch}</p>{/if}
 	{#if kind === 'meaning'}

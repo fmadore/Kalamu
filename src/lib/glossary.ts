@@ -16,7 +16,10 @@ export const TERMS: Term[] = [
 	'llm',
 	'whisper',
 	'tesseract',
+	'openModels',
 	'apiKey',
+	'ownServer',
+	'iiif',
 	'prompt',
 	'setup',
 	'tier',
@@ -25,12 +28,15 @@ export const TERMS: Term[] = [
 	'tokens',
 	'reasoning',
 	'economy',
+	'meaning',
 	'groundTruth',
 	'errorRates',
 	'agreement',
 	'hallucination',
 	'provenance',
-	'machineReadable'
+	'machineReadable',
+	'pseudonym',
+	'keptHere'
 ];
 
 /** The screen where a word's thing is kept, which its bubble links to beside the glossary. */
@@ -40,19 +46,25 @@ export const PLACES: Partial<Record<Term, 'prompts'>> = { prompt: 'prompts' };
 export const SEE_ALSO: Partial<Record<Term, Term[]>> = {
 	ocr: ['llm', 'tesseract', 'hallucination'],
 	llm: ['prompt', 'tokens', 'hallucination'],
-	whisper: ['apiKey'],
-	tesseract: ['ocr', 'machineReadable'],
+	whisper: ['openModels', 'apiKey'],
+	tesseract: ['ocr', 'openModels', 'machineReadable'],
+	openModels: ['ownServer', 'hallucination', 'keptHere'],
+	ownServer: ['openModels', 'apiKey', 'keptHere'],
+	iiif: ['ocr', 'provenance'],
 	prompt: ['pipeline', 'provenance'],
 	pipeline: ['workflow'],
 	workflow: ['pipeline', 'groundTruth'],
 	setup: ['errorRates', 'agreement', 'tier'],
 	tokens: ['reasoning', 'economy'],
 	reasoning: ['tokens'],
+	meaning: ['tokens', 'openModels', 'keptHere'],
 	groundTruth: ['errorRates'],
 	errorRates: ['groundTruth', 'hallucination'],
 	agreement: ['setup', 'errorRates'],
 	hallucination: ['groundTruth'],
-	provenance: ['pipeline', 'machineReadable']
+	provenance: ['pipeline', 'machineReadable'],
+	pseudonym: ['keptHere'],
+	keptHere: ['openModels', 'ownServer']
 };
 
 /** Every export format, keyed by the type generated from Rust, so a format added there fails the

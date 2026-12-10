@@ -9,6 +9,7 @@
 	// whose data is missing (`wanted`) is listed among the rows with its Download button, in view
 	// and focused, rather than left to be typed again.
 	import { onMount, tick } from 'svelte';
+	import TermLink from './TermLink.svelte';
 	import { modelDescription } from '#lib/catalogText.js';
 	import type { OfflineModel } from '#lib/bindings/OfflineModel.js';
 	import { describeError } from '#lib/errors.js';
@@ -236,7 +237,7 @@
 {/snippet}
 
 <section class="card block" aria-labelledby="offline-title" bind:this={section}>
-	<h2 id="offline-title">{m.settings.offlineTitle}</h2>
+	<h2 id="offline-title">{m.settings.offlineTitle}<TermLink term="openModels" /></h2>
 	{#if downloadable.length > 0}
 		<h3>{m.settings.whisperTitle}</h3>
 		<p class="muted small">{m.settings.offlineHint}</p>
