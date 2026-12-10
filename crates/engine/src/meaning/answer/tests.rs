@@ -294,6 +294,38 @@ async fn an_answer_is_written_from_the_passages_found_checked_kept_and_paid_for_
 }
 
 #[tokio::test]
+async fn an_answer_on_this_computer_with_no_price_says_no_cost_rather_than_nothing() {
+    let here = Answerer::new("nearby", Reach::ThisComputer);
+    let providers: Vec<Arc<dyn Provider>> = vec![here.clone()];
+    let mut priced = catalog(&["nearby"]);
+    for model in priced.models.iter_mut().filter(|m| m.id == "nearby-1") {
+        model.pricing.input_per_mtok = Some(0.0);
+        model.pricing.output_per_mtok = Some(0.0);
+    }
+    let f = fixture_with(3, providers, priced);
+    f.choose("cloud");
+    f.meaning.consent(f.project).unwrap();
+    f.prepare().await.unwrap();
+    f.meaning.search(f.project, ask("mosque")).await.unwrap();
+
+    let estimate = f
+        .meaning
+        .answer_estimate(f.project, &asking("mosque", "nearby"))
+        .unwrap();
+    assert!(estimate.offline);
+    assert_eq!(estimate.usd, None);
+    here.script(&[answered()]);
+    let answer = f
+        .meaning
+        .answer(f.project, asking("mosque", "nearby"))
+        .await
+        .unwrap();
+    // Not *Cost: $0.000*, as the run by hand of 10 December 2026 showed it (#418).
+    assert_eq!(answer.cost_usd, None);
+    assert!(!answer.cached);
+}
+
+#[tokio::test]
 async fn passages_that_do_not_answer_are_said_not_to() {
     let answerer = Answerer::new("answers", Reach::Cloud);
     let f = prepared(&answerer).await;

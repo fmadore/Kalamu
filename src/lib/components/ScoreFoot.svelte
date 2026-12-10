@@ -7,9 +7,9 @@
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import type { Task } from '#lib/bindings/Task.js';
-	import { formatPercent, messages } from '#lib/i18n/index.js';
+	import { messages } from '#lib/i18n/index.js';
 	import { pieceCost } from '#lib/pieces.js';
-	import { describeAgainst } from '#lib/scores.js';
+	import { describeAgainst, formatRate } from '#lib/scores.js';
 
 	let {
 		report,
@@ -49,11 +49,11 @@
 				<span
 					class="score"
 					title={s.wer !== null
-						? `${m.review.wer}${m.common.colon} ${formatPercent(s.wer)}`
+						? `${m.review.wer}${m.common.colon} ${formatRate(s.wer, m)}`
 						: undefined}
 				>
 					{siglum(i).toUpperCase()}
-					{#if s.cer !== null}{formatPercent(s.cer)}{:else}<Missing />{/if}
+					{#if s.cer !== null}{formatRate(s.cer, m)}{:else}<Missing />{/if}
 				</span>
 			{/if}
 		{/each}

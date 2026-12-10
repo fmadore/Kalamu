@@ -400,7 +400,13 @@ impl Meaning {
             &usage,
             cost,
         )?;
-        let cost = cost.filter(|_| !self.engine.inside_kalamu(&ask.provider));
+        // Nothing to pay on this computer is not said as a price of nothing, as the estimate
+        // says it (#412): an engine inside Kalamu, or a server of the researcher's own there
+        // given no price (#418). A price typed for one is kept.
+        let here = plan.provider.reach() == Reach::ThisComputer;
+        let cost = cost
+            .filter(|_| !self.engine.inside_kalamu(&ask.provider))
+            .filter(|usd| !(here && *usd == 0.0));
         Ok(shown(ask, &plan.found, checked, cost, false))
     }
 

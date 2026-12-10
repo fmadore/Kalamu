@@ -94,7 +94,7 @@ test('a server’s embedding model on the network is offered, asking first with 
 	const setup = main.getByRole('region', { name: 'Set-up' });
 	await setup
 		.getByRole('combobox', { name: 'Model' })
-		.selectOption({ label: 'embeddinggemma:latest' });
+		.selectOption({ label: 'embeddinggemma:latest (Lab Ollama)' });
 	await expect(setup).toContainText('Sent to Lab Ollama, a server at 192.168.1.20');
 	await expect(setup).toContainText('Send this project’s text to Lab Ollama at 192.168.1.20?');
 	await setup.getByRole('button', { name: 'Agree to send it' }).click();

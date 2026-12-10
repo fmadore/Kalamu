@@ -25,6 +25,15 @@ describe('describeScore', () => {
 		);
 	});
 
+	it('says a rate past 100% as more than 100%, not as a percentage that reads as a fault', () => {
+		expect(describeScore(score(11.702, 1.4, 1), 'text_extraction', en)).toBe(
+			'More than 100% of characters and more than 100% of words wrong (half the characters or more), on 1 reviewed page'
+		);
+		expect(describeScore(score(0.9, 1.2, 1), 'text_extraction', en)).toBe(
+			'90% of characters and more than 100% of words wrong (half the characters or more), on 1 reviewed page'
+		);
+	});
+
 	it('says when nothing was wrong, and when nothing was reviewed', () => {
 		expect(describeScore(score(0, 0, 3), 'text_extraction', en)).toBe(
 			'No errors, on 3 reviewed pages'

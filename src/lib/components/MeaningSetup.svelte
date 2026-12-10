@@ -113,7 +113,11 @@
 			>
 				{#if !status.choice}<option value="" disabled>{s.chooseModel}</option>{/if}
 				{#each offered as mod (`${mod.provider}/${mod.id}`)}
-					<option value={`${mod.provider}/${mod.id}`}>{mod.name}</option>
+					<option value={`${mod.provider}/${mod.id}`}>
+						{app.catalog && ownOf(app.catalog, mod.provider)
+							? s.onServer(mod.name, providerName(mod.provider))
+							: mod.name}
+					</option>
 				{/each}
 			</select>
 		</label>

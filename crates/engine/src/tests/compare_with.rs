@@ -126,6 +126,16 @@ async fn a_finished_job_compared_pays_only_the_new_model_and_is_scored_against_i
         (against.pages, against.corrected_pages, against.documents),
         (3, 2, 2)
     );
+    // A comparison made from this one is scored on the same pages, nothing corrected in it:
+    // its dialog is offered the reference it carries on, not told nothing was corrected.
+    let carried: Vec<(SourceId, u32, u32, u32)> = f
+        .engine
+        .reviewed_sources(compared.id)
+        .unwrap_or_else(|e| panic!("{e}"))
+        .iter()
+        .map(|s| (s.source_id, s.pages, s.corrected_pages, s.of_pages))
+        .collect();
+    assert_eq!(carried, counts);
 
     assert_eq!(f.run(compared.id).await, JobStatus::Completed);
     assert_eq!(f.fake.calls(), 10, "only the new model read the five pages");

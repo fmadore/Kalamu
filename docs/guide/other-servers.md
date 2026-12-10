@@ -216,8 +216,8 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
   **Reads up to** must be larger than it, since the answer is part of what the model reads.
   Kalamu checks as you type and says what is wrong right under the two fields: *This model must
   read more tokens than its longest answer: raise “Reads up to”, or lower “Longest answer”.* or
-  *“Longest answer” must be more than 0 tokens.* Until it is put right, **Try and add** (or
-  **Save**) saves nothing: it opens that model's **More choices** and puts you in the field to
+  *“Longest answer” must be more than 0 tokens.* Until it is put right, **Try and add** (**Try and save** for a
+  server already added, or **Save**) saves nothing: it opens that model's **More choices** and puts you in the field to
   change.
 - **Largest side of a picture**: in pixels, from 512 to 7,680, 2,048 to start with. Each page
   is made smaller to fit before it is sent, in its own format: a page drawn at 300 dpi is about
@@ -234,7 +234,7 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
 An embedding model's **More choices** hold **Reads up to** alone, in tokens: *the longest
 passage it is sent at once. Kalamu cuts the text to fit, counting two tokens a character.*
 
-Below the models, the server's own **More choices** holds **Requests at the same time**, from 1
+Below the models, **More choices for this server** holds **Requests at the same time**, from 1
 to 8, one by default. More is faster only if the server answers several at once.
 
 Press **Try and add**.
@@ -530,7 +530,8 @@ record says why: a fixed seed gives the same answer again on one machine, not on
 
 In **Your servers**, **Edit** opens the same three steps; a model already tried at the same
 address keeps its trial, unless the server now holds another model under its name: that one
-says *Changed on the server since its trial on* (the day)*, so “Try and add” tries it again.* **Remove** asks first, and says what goes with it: its jobs and
+says *Changed on the server since its trial on* (the day)*, so “Try and save” tries it again.* The
+form's last button says **Try and save** there, as the server is already added. **Remove** asks first, and says what goes with it: its jobs and
 results stay, but a job paused or interrupted on it cannot be finished, and saved pipelines and
 workflows that use it will fail. A server added again is a new server, whose models are chosen
 again. A server's address cannot be changed, nor the server removed, while a job is running on

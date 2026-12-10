@@ -26,8 +26,9 @@
 		/** The models the server lists now: none of them is suggested again. */
 		present: string[];
 		disabled?: boolean;
-		/** A model is on the server now: the form connects again and tries it. */
-		onpulled: (model: string) => void;
+		/** A model is on the server now: the form connects again and tries it, done when the
+		 *  trial has ended. */
+		onpulled: (model: string) => Promise<void>;
 	} = $props();
 
 	const m = messages();
@@ -39,8 +40,10 @@
 	let progress = $state<PullProgress | null>(null);
 	/** How each model's last download ended short of success, by model. */
 	let ended = $state<Record<string, { stopped: true } | { error: string }>>({});
-	/** The last model downloaded, now tried in the list above. */
+	/** The last model downloaded, now tried in the list above, and whether its trial is over:
+	 *  the line no longer says it is being tried once it is not (#418). */
 	let downloaded = $state<string | null>(null);
+	let tried = $state(false);
 
 	$effect(() => {
 		const models = [...present];
@@ -67,13 +70,19 @@
 			if (end === 'stopped') ended[model] = { stopped: true };
 			else {
 				downloaded = model;
-				onpulled(model);
+				tried = false;
+				pulling = null;
+				progress = null;
+				await onpulled(model);
+				if (downloaded === model) tried = true;
 			}
 		} catch (e) {
 			ended[model] = { error: describeError(e, m) };
 		} finally {
-			pulling = null;
-			progress = null;
+			if (pulling === model) {
+				pulling = null;
+				progress = null;
+			}
 		}
 	}
 
@@ -87,7 +96,9 @@
 		<h4 id="ollama-download-title">{o.downloadTitle}</h4>
 		<p class="muted small">{o.downloadIntro}</p>
 		{#if downloaded}
-			<p class="ok small" role="status">{o.pulled(downloaded)}</p>
+			<p class="ok small" role="status">
+				{tried ? o.pulledTried(downloaded) : o.pulled(downloaded)}
+			</p>
 		{/if}
 		{#if suggested.length === 0}
 			<p class="muted small">{o.allThere}</p>

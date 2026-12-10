@@ -499,7 +499,7 @@
 				</ul>
 				{#if !saved}
 					<details class="more">
-						<summary>{s.more}</summary>
+						<summary>{s.serverMore}</summary>
 						<label class="field narrow">
 							<span>{s.atOnce}</span>
 							<input
@@ -520,7 +520,7 @@
 					address={at.address}
 					present={at.models.map((x) => x.id)}
 					disabled={running}
-					onpulled={(model) => void pulled(model)}
+					onpulled={pulled}
 				/>
 			{/if}
 			{#if apart.length > 0 && !saved}
@@ -554,7 +554,11 @@
 						disabled={running || chosen.length === 0}
 						onclick={tryAndAdd}
 					>
-						{toTry.length > 0 || chosen.length === 0 ? s.tryAndAdd : m.settings.save}
+						{toTry.length > 0 || chosen.length === 0
+							? start
+								? s.tryAndSave
+								: s.tryAndAdd
+							: m.settings.save}
 					</button>
 				</div>
 			{/if}

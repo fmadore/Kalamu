@@ -235,7 +235,7 @@ ses propres **Plus de choix** :
   juste sous les deux champs : *Ce modèle doit lire plus de jetons que sa réponse la plus
   longue : augmentez « Lit jusqu’à » ou réduisez « Réponse la plus longue ».* ou *« Réponse la
   plus longue » doit dépasser 0 jeton.* Tant que ce n’est pas corrigé, **Essayer et ajouter**
-  (ou **Enregistrer**) n’enregistre rien : il ouvre les **Plus de choix** de ce modèle et vous
+  (**Essayer et enregistrer** pour un serveur déjà ajouté, ou **Enregistrer**) n’enregistre rien : il ouvre les **Plus de choix** de ce modèle et vous
   place dans le champ à changer.
 - **Plus grand côté d’une image** : en pixels, de 512 à 7 680, 2 048 pour commencer. Chaque
   page est réduite à cette taille avant d’être envoyée, dans son propre format : une page
@@ -255,7 +255,7 @@ Les **Plus de choix** d’un modèle de plongements ne contiennent que **Lit jus
 jetons : le plus long passage qui lui est envoyé d’un coup. Kalamu découpe le texte en
 conséquence, en comptant deux jetons par caractère.*
 
-Sous les modèles, les **Plus de choix** du serveur lui-même contiennent **Requêtes
+Sous les modèles, **Plus de choix pour ce serveur** contient **Requêtes
 simultanées**, de 1 à 8, une par défaut. Davantage n’accélère que si le serveur répond à
 plusieurs à la fois.
 
@@ -594,7 +594,8 @@ pourquoi : une graine fixe redonne la même réponse sur une machine, pas sur u
 Dans **Vos serveurs**, **Modifier** rouvre les trois mêmes étapes ; un modèle déjà essayé à la
 même adresse garde son essai, sauf si le serveur contient maintenant un autre modèle sous son
 nom : celui-là indique *Modifié sur le serveur depuis son essai du* (le jour) *: « Essayer et
-ajouter » l’essaie donc de nouveau.* **Retirer** demande d’abord confirmation et indique ce qui part avec lui : ses
+enregistrer » l’essaie donc de nouveau.* Le dernier bouton du formulaire y indique **Essayer et
+enregistrer**, puisque le serveur est déjà ajouté. **Retirer** demande d’abord confirmation et indique ce qui part avec lui : ses
 traitements et leurs résultats restent, mais un traitement en pause ou interrompu sur ce serveur
 ne pourra pas être terminé, et les configurations et chaînes de traitement enregistrées qui
 l’utilisent échoueront. Un serveur ajouté de nouveau est un nouveau serveur, dont on choisit de

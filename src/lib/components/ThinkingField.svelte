@@ -9,6 +9,7 @@
 		reasoning = $bindable(),
 		levels,
 		suggested,
+		free = false,
 		class: className = ''
 	}: {
 		/** The level chosen; `null` for the one suggested. */
@@ -17,6 +18,9 @@
 		levels: string[];
 		/** The level the engine suggests for the model and the task, if any. */
 		suggested: string | undefined;
+		/** Nothing to pay for the model: on this computer, given no price. Thinking then costs
+		 *  only time (#418). */
+		free?: boolean;
 		/** Its place in the form around it. */
 		class?: string;
 	} = $props();
@@ -42,5 +46,5 @@
 			</option>
 		{/each}
 	</select>
-	<small>{m.newJob.reasoning.hint}</small>
+	<small>{free ? m.newJob.reasoning.hintFree : m.newJob.reasoning.hint}</small>
 </label>

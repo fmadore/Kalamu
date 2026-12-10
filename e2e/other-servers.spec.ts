@@ -219,7 +219,7 @@ async function move(main: Locator, name: string, address: string) {
 	await listed.getByRole('button', { name: 'Edit' }).click();
 	await main.getByRole('textbox', { name: 'Address' }).fill(address);
 	await main.getByRole('button', { name: 'Connect' }).click();
-	await main.getByRole('button', { name: 'Try and add' }).click();
+	await main.getByRole('button', { name: 'Try and save' }).click();
 }
 
 test('a job resumed after its server moved asks again, naming the new host; declined, it waits', async ({
@@ -390,18 +390,18 @@ test('a model changed on the server since its trial is said so, and tried again'
 	).toBeVisible();
 	await expect(inList('gemma3:12b').getByText(changed)).toHaveCount(0);
 
-	// In the form: the model not tried again is tried on Try and add, the other kept.
+	// In the form: the model not tried again is tried on Try and save, the other kept.
 	await listed.getByRole('button', { name: 'Edit' }).click();
 	await main.getByRole('button', { name: 'Connect' }).click();
 	const form = main.getByRole('region', { name: 'Change “Lab”' });
 	const inForm = (model: string) => form.getByRole('listitem').filter({ hasText: model });
 	await expect(
 		inForm('llama3.1:8b').getByText(
-			/^Changed on the server since its trial on .+, so “Try and add” tries it again\.$/
+			/^Changed on the server since its trial on .+, so “Try and save” tries it again\.$/
 		)
 	).toBeVisible();
 	await expect(inForm('gemma3:12b').getByText(/^Changed on the server/)).toHaveCount(0);
-	await form.getByRole('button', { name: 'Try and add' }).click();
+	await form.getByRole('button', { name: 'Try and save' }).click();
 	await expect(inForm('gemma3:12b').getByText(/at this address: kept as it was/)).toBeVisible();
 	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
 });
