@@ -10,8 +10,9 @@
 	// to the field instead of to the shell. Once saved, the form gives way to what was tried and
 	// how it went, the fields filled in gone, until Done (rc1's G8). Each model shows what the
 	// server gives about it (its size, parameters, quantisation, whether it reads images); a model
-	// the server says writes no answer (an embedding or speech model) is listed apart, with what it
-	// is, and never ticked.
+	// the server says writes no answer (a speech model) is listed apart, with what it is, and never
+	// ticked. An embedding model is ticked like the others and tried for the search by meaning
+	// only: its *More choices* hold *Reads up to* alone (#373).
 	import type { FoundServer } from '#lib/bindings/FoundServer.js';
 	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
@@ -25,6 +26,7 @@
 		apartWords,
 		changedModel,
 		didSomething,
+		embedsOnly,
 		forWork,
 		foundWords,
 		sizeWords,
@@ -38,6 +40,7 @@
 		serverDraft,
 		sideProblem,
 		trainedWords,
+		trialModel,
 		typedUnencrypted,
 		unencrypted,
 		type ModelChoices
@@ -143,17 +146,7 @@
 		const trial = crypto.randomUUID();
 		trials[x.id] = { stage: 'trying', trial };
 		try {
-			const result = await api.tryServerModel(
-				trial,
-				server,
-				{
-					id: x.id,
-					vision: x.vision,
-					digest: x.digest,
-					think: x.think
-				},
-				typedKey()
-			);
+			const result = await api.tryServerModel(trial, server, trialModel(x), typedKey());
 			trials[x.id] = { stage: 'done', result };
 		} catch (e) {
 			trials[x.id] =
@@ -168,7 +161,7 @@
 	 *  checks again on saving. */
 	async function limitsRefused(): Promise<boolean> {
 		const faulty = chosen.find(
-			(x) => limitsProblem(choices[x.id]) !== null || sideProblem(choices[x.id])
+			(x) => !embedsOnly(x) && (limitsProblem(choices[x.id]) !== null || sideProblem(choices[x.id]))
 		);
 		if (!faulty) return false;
 		moreOpen[faulty.id] = true;
@@ -359,7 +352,25 @@
 									{s.changedSince(changed.tried_at ? formatDay(changed.tried_at) : null)}
 								</p>
 							{/if}
-							{#if ticked[x.id] && x.elsewhere === null && !saved}
+							{#if ticked[x.id] && x.elsewhere === null && !saved && embedsOnly(x)}
+								<details class="more" bind:open={moreOpen[x.id]}>
+									<summary>{s.more}</summary>
+									<div class="limits">
+										<label class="field">
+											<span>{s.context}</span>
+											<input
+												type="number"
+												min="1"
+												step="1"
+												bind:value={choices[x.id].context}
+												id="{id}-{x.id}-context"
+												disabled={locked}
+											/>
+											<small>{s.embedsContextHint}</small>
+										</label>
+									</div>
+								</details>
+							{:else if ticked[x.id] && x.elsewhere === null && !saved}
 								{@const problem = limitsProblem(choices[x.id])}
 								{@const sideOut = sideProblem(choices[x.id])}
 								{@const limitsId = `${id}-${x.id}-limits`}

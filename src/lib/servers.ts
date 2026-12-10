@@ -15,6 +15,7 @@ import type { OwnInfo } from './bindings/OwnInfo.js';
 import type { OwnModel } from './bindings/OwnModel.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { ServerDraft } from './bindings/ServerDraft.js';
+import type { TrialModel } from './bindings/TrialModel.js';
 import { modelNameOf, ownOf, providerNameOf } from './catalogText.js';
 import { listNames, type Messages } from './i18n/index.js';
 
@@ -109,9 +110,34 @@ export function visionWords(m: Messages, vision: boolean | null): string {
  */
 export function aboutWords(
 	m: Messages,
-	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation' | 'vision'>
+	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation' | 'vision'> &
+		Partial<Pick<FoundServerModel, 'embeds' | 'vector_length'>>
 ): string {
+	// An embedding model reads no images: what it is says more (#373).
+	if (x.embeds) {
+		return [sizeWords(m, x), m.servers.embedsAbout(x.vector_length ?? null)]
+			.filter(Boolean)
+			.join(' · ');
+	}
 	return [sizeWords(m, x), visionWords(m, x.vision)].filter(Boolean).join(' · ');
+}
+
+/** A model the server says turns texts into vectors: tried, and offered, for the search by
+ *  meaning only; it writes no answer, so it has no longest answer nor pictures (#373). */
+export function embedsOnly(x: Pick<FoundServerModel, 'embeds'>): boolean {
+	return x.embeds;
+}
+
+/** The model a trial is asked of, as found on the server. */
+export function trialModel(x: FoundServerModel): TrialModel {
+	return {
+		id: x.id,
+		vision: x.vision,
+		digest: x.digest,
+		think: x.think,
+		embeds: x.embeds,
+		vector_length: x.vector_length
+	};
 }
 
 /** A model's size on disk, its size in parameters and how its weights are stored, as far as the
@@ -142,9 +168,10 @@ export function forWork(x: Pick<FoundServerModel, 'elsewhere' | 'apart'>): boole
 /** What a model is offered for, from what its trial showed; empty when it did neither. */
 export function offeredFor(
 	m: Messages,
-	does: { reads_pages: boolean; fills_forms: boolean }
+	does: { reads_pages: boolean; fills_forms: boolean; embeds?: number | null }
 ): string {
 	const o = m.servers.offered;
+	if (!does.reads_pages && !does.fills_forms && (does.embeds ?? null) !== null) return o.meaning;
 	return does.reads_pages && does.fills_forms
 		? o.both
 		: does.reads_pages
@@ -154,9 +181,12 @@ export function offeredFor(
 				: '';
 }
 
-/** A trial answered, and the model read the picture or filled the form: it can be saved. */
+/** A trial answered, and the model read the picture, filled the form or gave a vector: it can be
+ *  saved. */
 export function didSomething(trial: ModelTrial): boolean {
-	return trial.failure === null && (trial.reads_pages || trial.fills_forms);
+	return (
+		trial.failure === null && (trial.reads_pages || trial.fills_forms || trial.embeds !== null)
+	);
 }
 
 /**

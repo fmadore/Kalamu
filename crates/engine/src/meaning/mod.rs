@@ -5,11 +5,13 @@
 //! starting it.
 //!
 //! The embedders and the models offered are given as values by the app, so the engine never
-//! matches on a provider's or a model's name.
+//! matches on a provider's or a model's name; those of the researcher's servers, and the models
+//! the catalogue lists, are replaced while the app runs ([`servers`]).
 
 pub(crate) mod answer;
 mod error;
 mod run;
+mod servers;
 
 pub use answer::{
     AnswerAsk, AnswerEstimate, AnswerPassage, AnswerQuote, AnswerSentence, ProjectAnswer,
@@ -17,7 +19,7 @@ pub use answer::{
 pub use run::Ready;
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 use kalamu_core::{
     DocumentId, EmbedLimits, Embedder, EmbeddingLog, EmbeddingModel, EmbeddingRun, EmbeddingSpace,
@@ -73,6 +75,9 @@ pub struct MeaningStatus {
 }
 
 struct Running {
+    /// The model embedded with, so that its server is not changed under it.
+    provider: kalamu_core::ProviderId,
+    model: String,
     stop: StopSignal,
     /// What a stop asked for: paused or cancelled.
     asked: Arc<Mutex<Option<kalamu_core::EmbeddingRunState>>>,
@@ -84,8 +89,12 @@ pub struct Meaning {
     pub(crate) search: Arc<Search>,
     pub(crate) vectors: Arc<dyn VectorIndex>,
     pub(crate) log: Arc<dyn EmbeddingLog>,
+    /// The embedders that never change while the app runs: the cloud providers', Kalamu's own.
     pub(crate) embedders: Vec<Arc<dyn Embedder>>,
-    pub(crate) models: Vec<EmbeddingModel>,
+    /// One per server of the researcher's own, replaced whenever the servers change.
+    pub(crate) server_embedders: RwLock<Vec<Arc<dyn Embedder>>>,
+    /// The models the catalogue lists, replaced with it.
+    pub(crate) models: RwLock<Vec<EmbeddingModel>>,
     running: Mutex<HashMap<ProjectId, Running>>,
     events: broadcast::Sender<MeaningProgress>,
     /// Each project's last search by meaning, with the passages an answer would send (#323).
@@ -119,7 +128,8 @@ impl Meaning {
             vectors,
             log,
             embedders,
-            models,
+            server_embedders: RwLock::new(Vec::new()),
+            models: RwLock::new(models),
             running: Mutex::new(HashMap::new()),
             events,
             searched: Mutex::new(HashMap::new()),
@@ -146,22 +156,26 @@ impl Meaning {
 
     /// The models offered whose embedder is there.
     pub fn models(&self) -> Vec<EmbeddingModel> {
-        self.models
+        let embedders = self.all_embedders();
+        servers::read(&self.models)
             .iter()
-            .filter(|m| self.embedders.iter().any(|e| e.id() == m.provider))
+            .filter(|m| embedders.iter().any(|e| e.id() == m.provider))
             .cloned()
             .collect()
     }
 
-    fn model(&self, space: &EmbeddingSpace) -> Option<&EmbeddingModel> {
-        self.models.iter().find(|m| space.is_model(m))
+    /// The model listed for `space`, whatever version of it the space holds.
+    fn model(&self, space: &EmbeddingSpace) -> Option<EmbeddingModel> {
+        servers::read(&self.models)
+            .iter()
+            .find(|m| space.is_model(m))
+            .cloned()
     }
 
     fn embedder(&self, model: &EmbeddingModel) -> Result<Arc<dyn Embedder>, MeaningError> {
-        self.embedders
-            .iter()
+        self.all_embedders()
+            .into_iter()
             .find(|e| e.id() == model.provider)
-            .cloned()
             .ok_or_else(|| MeaningError::UnknownModel(model.name.clone()))
     }
 
@@ -182,7 +196,7 @@ impl Meaning {
     fn max_chars_of(&self, space: &EmbeddingSpace) -> usize {
         self.model(space)
             .map_or(kalamu_search::meaning::chunks::TARGET, |m| {
-                self.max_chars(m)
+                self.max_chars(&m)
             })
     }
 
@@ -217,7 +231,7 @@ impl Meaning {
             .into_iter()
             .find(|m| &m.provider == provider && m.id == model)
             .ok_or_else(|| MeaningError::UnknownModel(model.to_string()))?;
-        let Some(space) = EmbeddingSpace::of(&found) else {
+        let Some(space) = self.space_to_choose(project, &found)? else {
             return Err(MeaningError::UnknownModel(found.name));
         };
         Ok(self.log.choose_space(project, &space, Timestamp::now())?)
@@ -234,7 +248,7 @@ impl Meaning {
     /// progress, the runs and what the index holds.
     pub fn status(&self, project: ProjectId) -> Result<MeaningStatus, MeaningError> {
         let choice = self.log.current_space(project)?;
-        let model = choice.as_ref().and_then(|c| self.model(&c.space)).cloned();
+        let model = choice.as_ref().and_then(|c| self.model(&c.space));
         let counts = match &choice {
             Some(c) => Some(
                 self.search
@@ -344,7 +358,6 @@ impl Meaning {
         let choice = self.current(project)?;
         let model = self
             .model(&choice.space)
-            .cloned()
             .ok_or_else(|| MeaningError::UnknownModel(choice.space.model.clone()))?;
         let max_chars = self.max_chars(&model);
         let text: String = query.chars().take(max_chars).collect();

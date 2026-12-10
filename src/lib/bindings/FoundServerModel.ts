@@ -42,9 +42,19 @@ parameter_size: string | null,
 quantisation: string | null, 
 /**
  * What it is when it cannot write an answer, as the server says: shown apart, never
- * ticked. None for a model that may be tried.
+ * ticked. None for a model that may be tried, an embedding model included.
  */
 apart: Apart | null, 
+/**
+ * The server says it turns texts into vectors (Ollama's `embedding`): tried, and offered,
+ * for the search by meaning (#373).
+ */
+embeds: boolean, 
+/**
+ * The length of its vectors, as the server says (`*.embedding_length`), passed back with
+ * its trial, which must return a vector of that length.
+ */
+vector_length: number | null, 
 /**
  * *Reads up to*, as Kalamu fills it, or as the researcher set it for a model already added.
  */

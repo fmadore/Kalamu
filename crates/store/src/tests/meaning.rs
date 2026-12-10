@@ -297,3 +297,39 @@ fn a_projects_model_consent_questions_and_runs_are_recorded() {
     assert!(store.embedding_runs(p).unwrap().is_empty());
     assert!(store.current_space(p).unwrap().is_none());
 }
+
+#[test]
+fn a_servers_consent_is_withdrawn_for_every_project_and_its_versions_kept_apart() {
+    let store = SqliteStore::in_memory().unwrap();
+    let (first, second) = (project(&store), project(&store));
+    let server = |model: &str| EmbeddingSpace {
+        provider: ProviderId::new("own-0000abcd"),
+        model: model.into(),
+        dimensions: 768,
+    };
+    let (old, pulled) = (
+        server("embeddinggemma:latest@85462619ee72"),
+        server("embeddinggemma:latest@0123456789ab"),
+    );
+    let cloud = space("embed", 768);
+    for (p, s) in [(first, &old), (second, &pulled), (second, &cloud)] {
+        store.choose_space(p, s, Timestamp(10)).unwrap();
+        store.consent(p, s, Timestamp(11)).unwrap();
+    }
+    // Two versions of one model are two spaces, each with its own record.
+    let now = store.choose_space(first, &pulled, Timestamp(12)).unwrap();
+    assert_eq!(now.space, pulled);
+    assert!(now.consented_at.is_none());
+
+    assert_eq!(
+        store
+            .withdraw_consent(&ProviderId::new("own-0000abcd"))
+            .unwrap(),
+        2
+    );
+    let back = store.choose_space(first, &old, Timestamp(13)).unwrap();
+    assert!(back.consented_at.is_none());
+    // Another provider's consent stands.
+    let other = store.choose_space(second, &cloud, Timestamp(14)).unwrap();
+    assert_eq!(other.consented_at, Some(Timestamp(11)));
+}

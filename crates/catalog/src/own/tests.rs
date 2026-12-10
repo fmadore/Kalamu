@@ -14,6 +14,7 @@ fn model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         digest: Some("sha256:abc".into()),
         think: None,
         image_max_side: DEFAULT_IMAGE_SIDE,
+        embeds: None,
     }
 }
 

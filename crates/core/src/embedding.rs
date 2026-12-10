@@ -96,6 +96,20 @@ pub trait Embedder: Send + Sync {
         None
     }
 
+    /// What tells `model`'s vectors apart from those of another model given the same name
+    /// later, as the provider says it now: a server's digest of the model, shortened
+    /// ([`crate::EmbeddingSpace::versioned`]). None, the default, for a provider whose names
+    /// stand for one model (a company's, Kalamu's own). Asked before each preparation and each
+    /// question, so a model pulled again under its name never mixes its vectors with the old.
+    async fn version(
+        &self,
+        key: Option<&ApiKey>,
+        model: &str,
+    ) -> Result<Option<String>, ProviderError> {
+        let _ = (key, model);
+        Ok(None)
+    }
+
     /// Embeds the texts. `key` is none only where [`needs_key`](Self::needs_key) is false.
     /// Long local work checks `request.stop` between texts and returns
     /// [`ProviderError::Interrupted`] once it is set.

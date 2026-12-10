@@ -10,6 +10,7 @@
 //! downloaded list goes through, and a downloaded list may never name a server of one's own.
 
 mod draft;
+mod embedding;
 mod problems;
 
 use std::collections::BTreeSet;
@@ -133,6 +134,11 @@ pub struct OwnModel {
     /// An entry saved before the setting takes [`DEFAULT_IMAGE_SIDE`].
     #[serde(default = "default_image_side")]
     pub image_max_side: u32,
+    /// The length of the vector it gave in its trial, an embedding model's: offered for the
+    /// search by meaning, at that length (#373). None for a model that does not embed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub embeds: Option<u32>,
 }
 
 /// What `servers.json` holds.
@@ -346,6 +352,9 @@ impl Catalog {
             .collect();
         merged.providers.retain(|p| p.own.is_none());
         merged.models.retain(|m| !earlier.contains(&m.provider));
+        merged
+            .embedding_models
+            .retain(|m| !earlier.contains(&m.provider));
         for server in &servers.servers {
             if !is_own_id(server.id.as_str()) || merged.provider(&server.id).is_some() {
                 continue;
@@ -357,6 +366,9 @@ impl Catalog {
                     continue;
                 }
                 merged.models.extend(model.model_info(&server.id));
+                merged
+                    .embedding_models
+                    .extend(model.embedding_model(server));
             }
         }
         merged

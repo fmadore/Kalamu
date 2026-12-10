@@ -5,6 +5,11 @@
  */
 export type ModelTrial = { reads_pages: boolean, fills_forms: boolean, 
 /**
+ * The length of the vector it gave, an embedding model's: offered for the search by
+ * meaning (#373).
+ */
+embeds: number | null, 
+/**
  * When it did not answer at all: the failure's id (`provider.invalid_request`,
  * `provider.transient`…, as for every provider)…
  */

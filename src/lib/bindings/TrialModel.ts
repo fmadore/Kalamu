@@ -16,4 +16,12 @@ digest: string | null,
 /**
  * [`FoundServerModel::think`]: sent with the trial's requests, and kept with the trial.
  */
-think: boolean | null, };
+think: boolean | null, 
+/**
+ * [`FoundServerModel::embeds`]: tried for the search by meaning.
+ */
+embeds: boolean, 
+/**
+ * [`FoundServerModel::vector_length`].
+ */
+vector_length: number | null, };

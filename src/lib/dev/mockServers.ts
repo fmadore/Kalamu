@@ -1,10 +1,10 @@
 // Servers of the researcher's own in the browser preview, as the shell keeps them
 // (`commands/servers.rs`): a list in memory, an Ollama found at any address (five models: one
 // that reads pictures, one that reads only text, one run at ollama.com, one with a long name
-// whose server says nothing of pictures, and an embedding model, shown apart), each model tried
-// after
-// a moment unless stopped, saved only once tried, and merged into the catalogue as providers and
-// models the way `Catalog::with_servers` does. Development builds only.
+// whose server says nothing of pictures, and an embedding model, tried for the search by meaning
+// only), each model tried after a moment unless stopped, saved only once tried, and merged into
+// the catalogue as providers and models the way `Catalog::with_servers` does; an embedding model
+// saved is offered by the search by meaning (`mockMeaning.ts`). Development builds only.
 //
 // Consent to a server on the network, and the jobs New job makes with a server's model, are
 // kept in `mockServerJobs.ts`: a server whose address changes is asked about again, and one
@@ -17,6 +17,7 @@
 
 import { emit } from '@tauri-apps/api/event';
 import type { Catalog } from '../bindings/Catalog.js';
+import type { EmbeddingModel } from '../bindings/EmbeddingModel.js';
 import type { FoundServer } from '../bindings/FoundServer.js';
 import type { FoundServerModel } from '../bindings/FoundServerModel.js';
 import type { ModelInfo } from '../bindings/ModelInfo.js';
@@ -46,6 +47,7 @@ const trials = new Map<
 		tried_at: string;
 		digest?: string;
 		think: boolean | null;
+		embeds?: number;
 	}
 >();
 /** Trials under way, by the interface's id, to stop. */
@@ -92,6 +94,8 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		parameter_size: null,
 		quantisation: null,
 		apart: null,
+		embeds: false,
+		vector_length: null,
 		// As the shell suggests them: the trained context capped at 16,384, a quarter of it.
 		context: 16_384,
 		max_output: 4_096,
@@ -117,12 +121,16 @@ function found(address: string, key: string | null, editing: string | null): Fou
 			vision: null,
 			size_bytes: 4_683_074_016
 		}),
-		// Writes no answer: shown apart, never ticked.
+		// Writes no answer but turns texts into vectors: tried for the search by meaning only.
 		model('embeddinggemma:latest', {
 			size_bytes: 621_875_917,
 			parameter_size: '307.58M',
 			quantisation: 'BF16',
-			apart: 'embeddings'
+			trained_context: 2_048,
+			context: 2_048,
+			max_output: 512,
+			embeds: true,
+			vector_length: 768
 		})
 	];
 	const server = editing
@@ -160,12 +168,15 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 			() => {
 				running.delete(trial);
 				const tried_at = new Date().toISOString().slice(0, 10);
-				// The text-only model fills the form; the one that reads pictures does both.
+				// The text-only model fills the form; the one that reads pictures does both; an
+				// embedding model gives a vector of the length its server said, and does nothing else.
+				const embeds = model.embeds ? (model.vector_length ?? 768) : undefined;
 				const result = {
-					reads_pages: model.vision !== false,
-					fills_forms: true,
+					reads_pages: !model.embeds && model.vision !== false,
+					fills_forms: !model.embeds,
 					tried_at,
-					think: model.think
+					think: model.think,
+					...(embeds ? { embeds } : {})
 				};
 				trials.set(trialKey(address, model.id), {
 					...result,
@@ -174,6 +185,7 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				resolve({
 					reads_pages: result.reads_pages,
 					fills_forms: result.fills_forms,
+					embeds: embeds ?? null,
 					tried_at,
 					failure: null,
 					words: null
@@ -213,10 +225,14 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			earlier?.address === address ? earlier.models.find((o) => o.id === m.id) : undefined;
 		const trial = trials.get(trialKey(address, m.id)) ?? stored;
 		if (!trial) return refuse('server.not_tried', { model: m.id });
-		if (!trial.reads_pages && !trial.fills_forms) refuse('server.did_nothing', { model: m.id });
-		// The list's own checks, as the shell makes them on saving.
-		if (m.max_output <= 0) refuse('server.no_answer_room', { server: name, model: m.id });
-		if (m.context <= m.max_output)
+		const embedsOnly = trial.embeds !== undefined && !trial.reads_pages && !trial.fills_forms;
+		if (!trial.reads_pages && !trial.fills_forms && !embedsOnly)
+			refuse('server.did_nothing', { model: m.id });
+		// The list's own checks, as the shell makes them on saving; a model that only embeds
+		// writes no answer.
+		if (!embedsOnly && m.max_output <= 0)
+			refuse('server.no_answer_room', { server: name, model: m.id });
+		if (!embedsOnly && m.context <= m.max_output)
 			refuse('server.context_too_small', { server: name, model: m.id });
 		const side = m.image_max_side ?? 2_048;
 		if (side < 512 || side > 7_680)
@@ -237,6 +253,7 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			...(m.output_per_mtok != null ? { output_per_mtok: m.output_per_mtok } : {}),
 			...(trial.tried_at ? { tried_at: trial.tried_at } : {}),
 			...(trial.digest ? { digest: trial.digest } : {}),
+			...(trial.embeds !== undefined ? { embeds: trial.embeds } : {}),
 			think: trial.think
 		};
 	});
@@ -381,6 +398,25 @@ export function withServers(catalog: Catalog): Catalog {
 		providers: [...catalog.providers, ...providers],
 		models: [...catalog.models, ...models]
 	};
+}
+
+/** The servers' embedding models, as `Catalog::with_servers` lists them for the search by
+ *  meaning: at the length their trial gave; on this computer, nothing is sent. */
+export function serverEmbeddingModels(): EmbeddingModel[] {
+	return servers.flatMap((s) =>
+		s.models
+			.filter((m) => m.embeds !== undefined)
+			.map((m) => ({
+				id: m.id,
+				provider: s.id,
+				name: m.id,
+				dimensions: [m.embeds ?? 768],
+				max_chars: Math.max(100, Math.floor(m.context / 2)),
+				input_price: null,
+				local: thisComputer(hostOf(s.address)),
+				multilingual: false
+			}))
+	);
 }
 
 /** Whether `provider` is a server that asks for no key: always usable, as the shell says. */

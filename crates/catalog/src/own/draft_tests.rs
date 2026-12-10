@@ -8,6 +8,7 @@ fn trial(reads_pages: bool, fills_forms: bool) -> OwnTrial {
     OwnTrial {
         reads_pages,
         fills_forms,
+        embeds: None,
         digest: Some("sha256:abc".into()),
         think: None,
         tried_at: DAY.into(),
@@ -307,6 +308,8 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
         parameter_size: Some("12.2B".into()),
         quantisation: Some("Q4_K_M".into()),
         apart: None,
+        embeds: false,
+        vector_length: None,
         context: 32_768,
         max_output: 8_192,
         image_max_side: DEFAULT_IMAGE_SIDE,
@@ -463,13 +466,80 @@ fn a_model_that_writes_no_answer_is_shown_apart_with_what_it_is() {
     assert_eq!(Apart::of(Some(true), None, None), None);
     // The server does not say: its trial decides.
     assert_eq!(Apart::of(None, Some(true), None), None);
-    assert_eq!(
-        Apart::of(Some(false), Some(true), None),
-        Some(Apart::Embeddings)
-    );
+    // An embedding model is tried for the search by meaning instead (#373).
+    assert_eq!(Apart::of(Some(false), Some(true), None), None);
     assert_eq!(
         Apart::of(Some(false), None, Some(true)),
         Some(Apart::Speech)
     );
     assert_eq!(Apart::of(Some(false), None, None), Some(Apart::Other));
+}
+
+#[test]
+fn an_embedding_model_is_saved_from_its_trial_alone() {
+    let mut list = OwnServers::default();
+    let mut trials = Trials::default();
+    let address = "http://localhost:11434";
+    let draft = |models: Vec<ModelDraft>| ServerDraft {
+        id: None,
+        name: "This PC".into(),
+        address: address.into(),
+        dialect: Dialect::Ollama,
+        asks_key: false,
+        at_once: 1,
+        models,
+    };
+    let embedding = ModelDraft {
+        max_output: 0,
+        ..model("embeddinggemma:latest")
+    };
+    // Not tried: refused. Tried and no vector: it did nothing.
+    assert!(matches!(
+        list.apply(draft(vec![embedding.clone()]), &trials),
+        Err(DraftError::NotTried { .. })
+    ));
+    trials.record(address, "embeddinggemma:latest", trial(false, false));
+    assert!(matches!(
+        list.apply(draft(vec![embedding.clone()]), &trials),
+        Err(DraftError::DidNothing { .. })
+    ));
+    trials.record(
+        address,
+        "embeddinggemma:latest",
+        OwnTrial {
+            embeds: Some(768),
+            ..trial(false, false)
+        },
+    );
+    let saved = list
+        .apply(draft(vec![embedding]), &trials)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let model = &saved.server.models[0];
+    assert_eq!(model.embeds, Some(768));
+    assert!(model.embeds_only());
+    // Saved again without a new trial, it keeps what the stored one showed.
+    let again = list
+        .apply(
+            ServerDraft {
+                id: Some(saved.server.id.clone()),
+                ..draft(vec![ModelDraft {
+                    max_output: 0,
+                    ..model_draft_of(model)
+                }])
+            },
+            &Trials::default(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(again.server.models[0].embeds, Some(768));
+}
+
+fn model_draft_of(model: &OwnModel) -> ModelDraft {
+    ModelDraft {
+        id: model.id.clone(),
+        context: model.context,
+        max_output: model.max_output,
+        input_per_mtok: None,
+        output_per_mtok: None,
+        image_max_side: None,
+    }
 }

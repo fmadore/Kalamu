@@ -18,17 +18,51 @@ use crate::retry::{Retry, wait_unless_stopped};
 /// What a run needs, checked before it starts: the model, its embedder and key, the
 /// researcher's consent.
 pub struct Ready {
-    project: ProjectId,
-    choice: SpaceChoice,
-    model: EmbeddingModel,
-    embedder: Arc<dyn Embedder>,
-    key: Option<ApiKey>,
+    pub(super) project: ProjectId,
+    pub(super) choice: SpaceChoice,
+    pub(super) model: EmbeddingModel,
+    pub(super) embedder: Arc<dyn Embedder>,
+    pub(super) key: Option<ApiKey>,
     max_chars: usize,
 }
 
 impl Ready {
     pub fn project(&self) -> ProjectId {
         self.project
+    }
+}
+
+impl Meaning {
+    /// A preparation that failed before its first call (the server's version of the model not
+    /// read): recorded as a failed run, so the set-up says why, and returned.
+    fn failed_before(&self, ready: &Ready, e: MeaningError) -> MeaningError {
+        let now = Timestamp::now();
+        let mut run = EmbeddingRun {
+            id: 0,
+            project_id: ready.project,
+            space: ready.choice.space.clone(),
+            state: EmbeddingRunState::Failed,
+            chunks: 0,
+            tokens: 0,
+            cost_usd: None,
+            started_at: now,
+            ended_at: Some(now),
+            error: Some(e.code().to_string()),
+            detail: Some(e.to_string()),
+        };
+        match self.log.start_run(&run) {
+            Ok(id) => {
+                run.id = id;
+                self.emit(MeaningProgress {
+                    project_id: ready.project,
+                    run,
+                    done: 0,
+                    total: 0,
+                });
+            }
+            Err(err) => tracing::warn!(error = %err, "a failed preparation was not recorded"),
+        }
+        e
     }
 }
 
@@ -46,7 +80,6 @@ impl Meaning {
         let choice = self.current(project)?;
         let model = self
             .model(&choice.space)
-            .cloned()
             .ok_or_else(|| MeaningError::UnknownModel(choice.space.model.clone()))?;
         let embedder = self.embedder(&model)?;
         embedder
@@ -71,7 +104,9 @@ impl Meaning {
                 provider: model.provider.to_string(),
             });
         }
-        if !model.local && choice.consented_at.is_none() {
+        // Consent is asked wherever the text leaves this computer: a company's service, or a
+        // server of the researcher's own on the network.
+        if embedder.reach() != kalamu_core::Reach::ThisComputer && choice.consented_at.is_none() {
             return Err(MeaningError::NoConsent(model.provider.to_string()));
         }
         let max_chars = self.max_chars(&model);
@@ -96,6 +131,8 @@ impl Meaning {
         running.insert(
             project,
             Running {
+                provider: ready.model.provider.clone(),
+                model: ready.model.id.clone(),
                 stop: StopSignal::default(),
                 asked: Arc::new(Mutex::new(None)),
                 progress: Arc::new(Mutex::new(None)),
@@ -120,7 +157,13 @@ impl Meaning {
             Some(r) => (r.stop.clone(), r.asked.clone()),
             None => (StopSignal::default(), Arc::new(Mutex::new(None))),
         };
-        let space = ready.choice.space.clone();
+        // The model as its provider gives it now: a model pulled again on its server is
+        // prepared in a space of its own.
+        let choice = match self.space_now(&ready).await {
+            Ok(choice) => choice,
+            Err(e) => return Err(self.failed_before(&ready, e)),
+        };
+        let space = choice.space.clone();
         let search = self.search.clone();
         let (project, max_chars) = (ready.project, ready.max_chars);
         let planning = stop.clone();
@@ -296,6 +339,12 @@ impl Meaning {
         text: String,
     ) -> Result<Vec<f32>, MeaningError> {
         let ready = self.ready(choice.project_id)?;
+        // A question is compared with the vectors the model made: a model pulled again since
+        // on its server moves the project to a space of its own, to be prepared again.
+        let now = self.space_now(&ready).await?;
+        if now.space != choice.space {
+            return Err(MeaningError::ModelChanged(model.name.clone()));
+        }
         let stop = StopSignal::default();
         let answer = match self
             .call(&ready, EmbedRole::Query, std::slice::from_ref(&text), &stop)

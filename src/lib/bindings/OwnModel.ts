@@ -49,4 +49,9 @@ think: boolean | null,
  * *Largest side of a picture*, in pixels: a page is made smaller to fit before it is sent.
  * An entry saved before the setting takes [`DEFAULT_IMAGE_SIDE`].
  */
-image_max_side: number, };
+image_max_side: number, 
+/**
+ * The length of the vector it gave in its trial, an embedding model's: offered for the
+ * search by meaning, at that length (#373). None for a model that does not embed.
+ */
+embeds?: number, };

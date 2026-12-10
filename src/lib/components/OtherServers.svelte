@@ -14,7 +14,13 @@
 	import { guideUrl } from '#lib/guide.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
 	import type { FoundServerModel } from '#lib/bindings/FoundServerModel.js';
-	import { changedOnServer, didSomething, draftOfSaved, offeredFor } from '#lib/servers.js';
+	import {
+		changedOnServer,
+		didSomething,
+		draftOfSaved,
+		offeredFor,
+		trialModel
+	} from '#lib/servers.js';
 	import { app, refreshKeys, toast } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 	import ExternalLink from './ExternalLink.svelte';
@@ -130,12 +136,7 @@
 					dialect: server.dialect,
 					asks_key: server.key
 				},
-				{
-					id: model.id,
-					vision: there.vision,
-					digest: there.digest,
-					think: there.think
-				},
+				trialModel(there),
 				null
 			);
 			wasChanged[at] = changedOnServer(model, there);

@@ -471,7 +471,8 @@ pub(crate) fn meaning_line(
         at: Timestamp::now(),
         kind,
         provider: space.provider.clone(),
-        model: space.model.clone(),
+        // The model's name, without the version a server's space carries.
+        model: space.model_id().to_string(),
         job: None,
         source: None,
         project: Some(project),

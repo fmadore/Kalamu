@@ -15,11 +15,17 @@
 //! itself is stopped. Chat Completions' answers are not streamed yet. A server on this computer
 //! is never asked through a proxy.
 //!
+//! Its embedding models serve the search by meaning ([`embed`], #373): Ollama's `/api/embed`,
+//! a text too long refused, each model tried before it is offered ([`embed_trial`]), and the
+//! model's digest asked before each preparation and question.
+//!
 //! See `docs/decisions/2026-11-26-a-server-of-the-researchers-own.md`.
 
 mod address;
 mod chat;
 mod discover;
+mod embed;
+mod embed_trial;
 mod failure;
 mod limits;
 mod markers;
@@ -47,6 +53,8 @@ use limits::Limits;
 
 pub use address::{AddressError, checked_address, host_of, on_this_computer};
 pub use discover::{DiscoverError, Found, FoundModel, discover};
+pub use embed::{TEXTS_PER_CALL, embedders};
+pub use embed_trial::{EmbeddingTrial, try_embedding};
 pub use limits::{
     DEFAULT_ANSWER, DEFAULT_CONTEXT, MAX_SUGGESTED_CONTEXT, TRIAL_CONTEXT, longest_answer,
     suggested_limits,

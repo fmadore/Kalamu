@@ -676,3 +676,78 @@ async fn a_server_elsewhere_on_the_network_is_refused_for_a_kept_project() {
     );
     assert_eq!(s.own.calls.load(Ordering::SeqCst), 0);
 }
+
+#[tokio::test]
+async fn a_servers_embedding_model_reads_a_kept_project_on_this_computer_only() {
+    use crate::meaning::tests::{ask, fixture};
+    use kalamu_core::test_support::FakeEmbedder;
+    use kalamu_core::{EmbedLimits, EmbeddingModel};
+
+    let f = fixture(2);
+    let projects = Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    projects
+        .set_kept_here(f.project, true)
+        .unwrap_or_else(|e| panic!("{e}"));
+    // Two servers of the researcher's own, handed in as the shell hands them: one on this
+    // computer, one on the network.
+    let server = |id: &str, reach: Reach| {
+        let embedder = Arc::new(FakeEmbedder::local(
+            id,
+            EmbedLimits {
+                texts: 2,
+                chars: 1000,
+            },
+        ));
+        embedder.set_reach(reach);
+        embedder
+    };
+    let here = server("own-11111111", Reach::ThisComputer);
+    let away = server("own-22222222", Reach::Network);
+    f.meaning
+        .set_server_embedders(vec![here.clone(), away.clone()]);
+    let model = |provider: &str, local: bool| EmbeddingModel {
+        id: "embeddinggemma:latest".into(),
+        provider: ProviderId::new(provider),
+        name: "embeddinggemma:latest".into(),
+        dimensions: vec![64],
+        max_chars: 1000,
+        input_price: None,
+        local,
+        multilingual: false,
+    };
+    let mut models = f.meaning.models();
+    models.extend([model("own-11111111", true), model("own-22222222", false)]);
+    f.meaning.set_models(models);
+    let choose = |provider: &str| {
+        f.meaning
+            .choose(
+                f.project,
+                &ProviderId::new(provider),
+                "embeddinggemma:latest",
+            )
+            .unwrap_or_else(|e| panic!("{e}"))
+    };
+
+    // On the network: refused, consent or not, before anything is sent.
+    choose("own-22222222");
+    f.meaning
+        .consent(f.project)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let refused = f.meaning.check(f.project).err().unwrap_or_else(|| panic!());
+    assert_eq!(refused.code(), "project.kept_here");
+    assert!(matches!(
+        f.meaning.search(f.project, ask("mosque")).await,
+        Err(crate::meaning::MeaningError::KeptHere { .. })
+    ));
+    assert!(away.calls().is_empty());
+
+    // On this computer: no consent asked, the text prepared and searched.
+    choose("own-11111111");
+    f.prepare().await.unwrap_or_else(|e| panic!("{e}"));
+    assert!(f.meaning.search(f.project, ask("mosque")).await.is_ok());
+    assert!(!here.calls().is_empty());
+    assert!(away.calls().is_empty());
+}

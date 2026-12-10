@@ -36,7 +36,24 @@
 	const s = m.servers;
 </script>
 
-{#snippet results(does: { reads_pages: boolean; fills_forms: boolean })}
+{#snippet results(does: { reads_pages: boolean; fills_forms: boolean; embeds?: number | null })}
+	{#if (does.embeds ?? null) !== null && !does.reads_pages && !does.fills_forms}
+		<!-- An embedding model's one result: the vector it gave (#373). -->
+		<dl class="results">
+			<div>
+				<dt>{s.embeds}</dt>
+				<dd>
+					<span class="chip ok">{s.yes}</span>
+					<span class="muted">{s.embedsYes(does.embeds ?? 0)}</span>
+				</dd>
+			</div>
+		</dl>
+	{:else}
+		{@render work(does)}
+	{/if}
+{/snippet}
+
+{#snippet work(does: { reads_pages: boolean; fills_forms: boolean })}
 	<dl class="results">
 		<div>
 			<dt>{s.readsPages}</dt>

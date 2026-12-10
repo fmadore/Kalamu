@@ -811,6 +811,9 @@ export const en = {
 			chooseModel: 'Choose a model…',
 			local: 'On this computer: nothing is sent',
 			cloud: (provider: string) => `Sent to ${provider}`,
+			/** A model of a server of the researcher's own (#373). */
+			serverHere: (server: string) => `On this computer, through ${server}: nothing leaves it`,
+			serverAway: (server: string, host: string) => `Sent to ${server}, a server at ${host}`,
 			price: (usd: string) => `${usd} per million tokens`,
 			languages: { many: 'many languages', english: 'mainly English' },
 			gone: 'The model chosen for this project is no longer offered. Choose another: what the old one prepared is kept until you remove it below.',
@@ -822,6 +825,12 @@ export const en = {
 			consentTitle: (provider: string) => `Send this project’s text to ${provider}?`,
 			consentBody: (provider: string) =>
 				`To prepare the search by meaning, Kalamu sends the corrected text of this project’s documents to ${provider}, which turns it into numbers. Afterwards, each question you type in the search by meaning is sent to ${provider} too. What ${provider} keeps is set by its own terms. Nothing is sent until you start preparing.`,
+			consentServerTitle: (server: string, host: string) =>
+				`Send this project’s text to ${server} at ${host}?`,
+			consentServerBody: (server: string, host: string) =>
+				`To prepare the search by meaning, Kalamu sends the corrected text of this project’s documents to ${server}, a server at ${host}, which turns it into numbers. Afterwards, each question you type in the search by meaning is sent there too. The server is run by whoever set it up, under their rules, not by a company under your account. If its address changes, you are asked again. Nothing is sent until you start preparing.`,
+			consentedServer: (server: string, host: string, when: string) =>
+				`On ${when} you agreed to send this project’s text and questions to ${server} at ${host}.`,
 			consent: 'Agree to send it',
 			consented: (provider: string, when: string) =>
 				`On ${when} you agreed to send this project’s text and questions to ${provider}.`,
@@ -3561,11 +3570,23 @@ export const en = {
 		fillsFormsNo: 'not offered for analyses, corrections and translations',
 		both: 'With both, it is offered for tables of contents too.',
 		neither: 'Not offered: it did neither.',
+		/** The result of an embedding model's trial (#373). */
+		embeds: 'For the search by meaning',
+		embedsYes: (n: number) =>
+			`turned the trial’s text into ${n} numbers: offered for the search by meaning, the documents’ neighbours and their map, and for nothing else`,
+		/** Beside an embedding model's name, before its trial. */
+		embedsAbout: (n: number | null) =>
+			n
+				? `An embedding model: it turns texts into ${n} numbers, the server says. Tried for the search by meaning only.`
+				: 'An embedding model: it turns texts into numbers. Tried for the search by meaning only.',
+		/** Under an embedding model's *Reads up to*. */
+		embedsContextHint:
+			'In tokens: the longest passage it is sent at once. Kalamu cuts the text to fit, counting two tokens a character.',
 		noAnswer: (reason: string) => `No answer from the model. ${reason}`,
 		said: 'The server said:',
 		kept: (day: string) => `Tried on ${day} at this address: kept as it was.`,
 		notSaved:
-			'The server is not saved: none of its models read the trial’s picture or filled its form. Tick other models, or check them on the server, then try again.',
+			'The server is not saved: none of its models read the trial’s picture, filled its form or turned its text into numbers. Tick other models, or check them on the server, then try again.',
 		saved: (name: string) =>
 			`“${name}” is saved. Its models are offered in New job for what they did in their trial.`,
 		done: 'Done',
@@ -3577,7 +3598,8 @@ export const en = {
 		offered: {
 			pages: 'text extraction',
 			forms: 'analyses, corrections and translations',
-			both: 'text extraction, analyses, tables of contents, corrections and translations'
+			both: 'text extraction, analyses, tables of contents, corrections and translations',
+			meaning: 'the search by meaning'
 		},
 		offeredFor: (what: string) => `Offered for ${what}`,
 		triedOn: (day: string) => `tried on ${day}`,
@@ -3945,6 +3967,8 @@ export const en = {
 		'meaning.no_consent':
 			'Agree first to send this project’s text to the model’s provider: nothing has been sent.',
 		'meaning.running': 'The project’s text is already being prepared.',
+		'meaning.model_changed':
+			'The model changed on its server since this project’s text was prepared: another model now answers under its name, and its numbers cannot be compared with the old ones. Prepare the text again. What the old model prepared is kept until you remove it.',
 		'meaning.empty_query': 'Type a question or a description.',
 		'meaning.search_first': 'Search for this question again, then ask for an answer.',
 		'meaning.cannot_answer': 'This model cannot write an answer from text. Choose another model.',
@@ -4210,7 +4234,7 @@ export const en = {
 		'server.not_tried': (p: Record<string, string>) =>
 			`${p.model} has not been tried at this address. Try it first.`,
 		'server.did_nothing': (p: Record<string, string>) =>
-			`${p.model} neither read the trial’s picture nor filled its form, so it is left out.`,
+			`${p.model} neither read the trial’s picture, filled its form nor turned its text into numbers, so it is left out.`,
 		'server.key_missing': (p: Record<string, string>) =>
 			`“${p.server}” asks for a key: type it, or untick “This server asks for a key”.`,
 		'server.bad_id': (p: Record<string, string>) =>

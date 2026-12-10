@@ -118,6 +118,7 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         // making each smaller takes seconds in a debug build, past the waits below on a loaded
         // machine. `streamed.rs` shows a page made smaller.
         image_max_side: *IMAGE_SIDES.end(),
+        embeds: None,
     }
 }
 

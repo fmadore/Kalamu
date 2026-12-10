@@ -2,8 +2,10 @@
 	// The search by meaning's set-up, where it is needed: the project's model, a local one not yet
 	// downloaded pointing to Settings, the researcher's consent for a cloud one, what preparing
 	// will send and cost before anything is sent, the preparation's progress with pause and
-	// cancel, what was spent, and what is kept on this computer with its removal. Nothing is sent
-	// from here but by Prepare and Update; everything shown is read from Rust.
+	// cancel, what was spent, and what is kept on this computer with its removal. A model of a server
+	// of the researcher's own is named with its server, and on the network with its host, which
+	// consent names too (#373). Nothing is sent from here but by Prepare and Update; everything
+	// shown is read from Rust.
 	import { onMount } from 'svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import type { EmbeddingSpace } from '#lib/bindings/EmbeddingSpace.js';
@@ -11,7 +13,7 @@
 	import { describeError } from '#lib/errors.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { meaningStep, usdText } from '#lib/meaning.js';
-	import { providerNameOf } from '#lib/catalogText.js';
+	import { ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { isKept } from '#lib/keptHere.js';
 	import { app, go, toast } from '#lib/state.svelte.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
@@ -39,6 +41,16 @@
 	const sameSpace = (a: EmbeddingSpace, b: EmbeddingSpace | undefined) =>
 		!!b && a.provider === b.provider && a.model === b.model && a.dimensions === b.dimensions;
 	const lastRun = $derived(status.runs[0]);
+	/** Where the model's server is, for a model of a server of the researcher's own. */
+	const own = $derived(model && app.catalog ? ownOf(app.catalog, model.provider) : null);
+	/** The model chosen, as the list names it: a server's space also holds its version. */
+	const chosenValue = $derived(
+		status.model
+			? `${status.model.provider}/${status.model.id}`
+			: status.choice
+				? `${status.choice.space.provider}/${status.choice.space.model}`
+				: ''
+	);
 	/** Kept on this computer, the project's text goes to no model off it: only local ones. */
 	const kept = $derived(isKept(app.projects, projectId));
 	const offered = $derived(kept ? status.models.filter((mod) => mod.local) : status.models);
@@ -95,7 +107,7 @@
 		<label class="pick">
 			<span>{s.model}</span>
 			<select
-				value={status.choice ? `${status.choice.space.provider}/${status.choice.space.model}` : ''}
+				value={chosenValue}
 				disabled={busy || step === 'running'}
 				onchange={(e) => choose(e.currentTarget.value)}
 			>
@@ -107,8 +119,14 @@
 		</label>
 		{#if model}
 			<p class="model-facts muted">
-				{model.local ? s.local : s.cloud(providerName(model.provider))}
-				· {model.multilingual ? s.languages.many : s.languages.english}
+				{#if own}
+					{own.this_computer
+						? s.serverHere(providerName(model.provider))
+						: s.serverAway(providerName(model.provider), own.host)}
+				{:else}
+					{model.local ? s.local : s.cloud(providerName(model.provider))}
+					· {model.multilingual ? s.languages.many : s.languages.english}
+				{/if}
 				{#if !model.local && model.input_price !== null}
 					· <span class="num">{s.price(formatUsd(model.input_price))}</span>
 				{/if}
@@ -137,8 +155,15 @@
 			{/if}
 		{:else if step === 'consent' && model}
 			<div class="consent" role="group" aria-labelledby="meaning-consent-title">
-				<h3 id="meaning-consent-title">{s.consentTitle(providerName(model.provider))}</h3>
-				<p>{s.consentBody(providerName(model.provider))}</p>
+				{#if own}
+					<h3 id="meaning-consent-title">
+						{s.consentServerTitle(providerName(model.provider), own.host)}
+					</h3>
+					<p>{s.consentServerBody(providerName(model.provider), own.host)}</p>
+				{:else}
+					<h3 id="meaning-consent-title">{s.consentTitle(providerName(model.provider))}</h3>
+					<p>{s.consentBody(providerName(model.provider))}</p>
+				{/if}
 				<button
 					class="btn sm"
 					disabled={busy}
@@ -150,7 +175,13 @@
 		{/if}
 		{#if model && !model.local && status.choice?.consented_at}
 			<p class="muted small">
-				{s.consented(providerName(model.provider), formatDateTime(status.choice.consented_at))}
+				{own
+					? s.consentedServer(
+							providerName(model.provider),
+							own.host,
+							formatDateTime(status.choice.consented_at)
+						)
+					: s.consented(providerName(model.provider), formatDateTime(status.choice.consented_at))}
 			</p>
 		{/if}
 

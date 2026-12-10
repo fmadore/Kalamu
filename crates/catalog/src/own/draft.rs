@@ -58,8 +58,16 @@ pub struct FoundServerModel {
     /// How its weights are stored, as the server writes it (`Q4_K_M`, `BF16`).
     pub quantisation: Option<String>,
     /// What it is when it cannot write an answer, as the server says: shown apart, never
-    /// ticked. None for a model that may be tried.
+    /// ticked. None for a model that may be tried, an embedding model included.
     pub apart: Option<Apart>,
+    /// The server says it turns texts into vectors (Ollama's `embedding`): tried, and offered,
+    /// for the search by meaning (#373).
+    #[serde(default)]
+    pub embeds: bool,
+    /// The length of its vectors, as the server says (`*.embedding_length`), passed back with
+    /// its trial, which must return a vector of that length.
+    #[serde(default)]
+    pub vector_length: Option<u32>,
     /// *Reads up to*, as Kalamu fills it, or as the researcher set it for a model already added.
     pub context: u32,
     /// *Longest answer*, likewise.
@@ -76,7 +84,9 @@ pub struct FoundServerModel {
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum Apart {
-    /// It turns texts into vectors (Ollama's `embedding`).
+    /// It turns texts into vectors and nothing else. Since #373 such a model is tried for the
+    /// search by meaning instead ([`FoundServerModel::embeds`]); kept for the interface's
+    /// words, never given by [`Apart::of`] any more.
     Embeddings,
     /// It hears recordings and writes no answer (`audio` without `completion`).
     Speech,
@@ -86,18 +96,17 @@ pub enum Apart {
 
 impl Apart {
     /// What a model is, from what its server says it can do: none for one that writes answers
-    /// or whose server does not say (`completion` unknown), which its trial decides.
+    /// or whose server does not say (`completion` unknown), which its trial decides, and none
+    /// for an embedding model, tried for the search by meaning.
     pub fn of(
         completion: Option<bool>,
         embedding: Option<bool>,
         audio: Option<bool>,
     ) -> Option<Self> {
-        if completion != Some(false) {
+        if completion != Some(false) || embedding == Some(true) {
             return None;
         }
-        Some(if embedding == Some(true) {
-            Self::Embeddings
-        } else if audio == Some(true) {
+        Some(if audio == Some(true) {
             Self::Speech
         } else {
             Self::Other
@@ -155,6 +164,12 @@ pub struct TrialModel {
     /// [`FoundServerModel::think`]: sent with the trial's requests, and kept with the trial.
     #[serde(default)]
     pub think: Option<bool>,
+    /// [`FoundServerModel::embeds`]: tried for the search by meaning.
+    #[serde(default)]
+    pub embeds: bool,
+    /// [`FoundServerModel::vector_length`].
+    #[serde(default)]
+    pub vector_length: Option<u32>,
 }
 
 /// What a model did in its trial, for Settings: *Reads pages* and *Fills an analysis's form*.
@@ -163,6 +178,10 @@ pub struct TrialModel {
 pub struct ModelTrial {
     pub reads_pages: bool,
     pub fills_forms: bool,
+    /// The length of the vector it gave, an embedding model's: offered for the search by
+    /// meaning (#373).
+    #[serde(default)]
+    pub embeds: Option<u32>,
     /// When it did not answer at all: the failure's id (`provider.invalid_request`,
     /// `provider.transient`…, as for every provider)…
     pub failure: Option<String>,
@@ -177,6 +196,8 @@ pub struct ModelTrial {
 pub struct OwnTrial {
     pub reads_pages: bool,
     pub fills_forms: bool,
+    /// [`ModelTrial::embeds`].
+    pub embeds: Option<u32>,
     pub digest: Option<String>,
     /// The `think` the trial was sent, which the model's requests then carry.
     pub think: Option<bool>,
@@ -248,7 +269,8 @@ pub enum DraftError {
     NotFound { id: String },
     /// A model without a trial at this address.
     NotTried { model: String },
-    /// A model whose trial showed it neither reads pages nor fills a form: it is not listed.
+    /// A model whose trial showed it neither reads pages, fills a form nor embeds: it is not
+    /// listed.
     DidNothing { model: String },
     /// The list, with the draft in it, would have this problem.
     Problem(ServerProblem),
@@ -282,7 +304,8 @@ impl std::fmt::Display for DraftError {
             Self::NotTried { model } => write!(f, "“{model}” has not been tried at this address"),
             Self::DidNothing { model } => write!(
                 f,
-                "“{model}” neither read the picture nor filled the form in its trial"
+                "“{model}” neither read the picture, filled the form nor embedded a text in its \
+                 trial"
             ),
             Self::Problem(problem) => problem.fmt(f),
         }
@@ -347,6 +370,7 @@ impl OwnModel {
             digest,
             think: None,
             image_max_side: super::DEFAULT_IMAGE_SIDE,
+            embeds: None,
         }
     }
 
@@ -354,6 +378,7 @@ impl OwnModel {
         Some(OwnTrial {
             reads_pages: self.reads_pages,
             fills_forms: self.fills_forms,
+            embeds: self.embeds,
             digest: self.digest.clone(),
             think: self.think,
             tried_at: self.tried_at.clone()?,
@@ -427,7 +452,7 @@ impl OwnServers {
                     model: id.to_string(),
                 });
             };
-            if !trial.reads_pages && !trial.fills_forms {
+            if !trial.reads_pages && !trial.fills_forms && trial.embeds.is_none() {
                 return Err(DraftError::DidNothing {
                     model: id.to_string(),
                 });
@@ -438,6 +463,7 @@ impl OwnServers {
                 output_per_mtok: model.output_per_mtok,
                 think: trial.think,
                 image_max_side: model.image_max_side.unwrap_or(super::DEFAULT_IMAGE_SIDE),
+                embeds: trial.embeds,
                 ..OwnModel::tried(
                     id,
                     trial.reads_pages,

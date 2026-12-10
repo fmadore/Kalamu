@@ -19,9 +19,18 @@ use crate::{EmbeddingModel, JobId, PassageKey, ProjectId, ProviderId, StoreError
 #[ts(export)]
 pub struct EmbeddingSpace {
     pub provider: ProviderId,
+    /// The model's id; for a model whose provider gives a version (a server of the
+    /// researcher's own, whose names a model pulled again keeps), the id, `@` and the version's
+    /// [`VERSION_LENGTH`] hexadecimal digits ([`EmbeddingSpace::versioned`]), so that the
+    /// vectors of a model and of the one that replaced it under its name are never compared.
+    /// Kept as one string, so the job database and the vector index store it as before.
     pub model: String,
     pub dimensions: u32,
 }
+
+/// The hexadecimal digits of a version kept in a space's model: as many as Ollama shows of a
+/// model's digest (`ollama list`'s `ID`).
+pub const VERSION_LENGTH: usize = 12;
 
 impl EmbeddingSpace {
     /// The model's space at the first length it lists; none for a model listing no length.
@@ -33,10 +42,47 @@ impl EmbeddingSpace {
         })
     }
 
-    /// Whether `model` is this space's model.
-    pub fn is_model(&self, model: &EmbeddingModel) -> bool {
-        self.provider == model.provider && self.model == model.id
+    /// The model's space as its provider gives the model now: [`EmbeddingSpace::of`], its
+    /// model followed by `@` and the version's first [`VERSION_LENGTH`] digits, in lower case.
+    /// A version that is not at least that many hexadecimal digits (`sha256:` before them is
+    /// read past) is not kept: the space is the model's alone.
+    pub fn versioned(model: &EmbeddingModel, version: Option<&str>) -> Option<Self> {
+        let mut space = Self::of(model)?;
+        if let Some(short) = version.and_then(short_version) {
+            space.model = format!("{}@{short}", model.id);
+        }
+        Some(space)
     }
+
+    /// The model's id, without the version a space may carry.
+    pub fn model_id(&self) -> &str {
+        match self.model.rsplit_once('@') {
+            Some((id, version))
+                if !id.is_empty()
+                    && version.len() == VERSION_LENGTH
+                    && version
+                        .bytes()
+                        .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) =>
+            {
+                id
+            }
+            _ => &self.model,
+        }
+    }
+
+    /// Whether `model` is this space's model, whatever version of it the space holds.
+    pub fn is_model(&self, model: &EmbeddingModel) -> bool {
+        self.provider == model.provider && self.model_id() == model.id
+    }
+}
+
+/// A digest's first [`VERSION_LENGTH`] hexadecimal digits, in lower case.
+fn short_version(version: &str) -> Option<String> {
+    let digits = version.trim();
+    let digits = digits.strip_prefix("sha256:").unwrap_or(digits);
+    let short: String = digits.chars().take(VERSION_LENGTH).collect();
+    (short.len() == VERSION_LENGTH && short.chars().all(|c| c.is_ascii_hexdigit()))
+        .then(|| short.to_ascii_lowercase())
 }
 
 /// One chunk of a passage's text with its vector.
@@ -198,6 +244,10 @@ pub trait EmbeddingLog: Send + Sync {
         space: &EmbeddingSpace,
         at: Timestamp,
     ) -> Result<(), StoreError>;
+    /// Withdraws every project's consent to send its text to `provider`: a server of the
+    /// researcher's own whose address changed, or that was removed, is asked consent for again.
+    /// Returns how many choices lost it.
+    fn withdraw_consent(&self, provider: &ProviderId) -> Result<u32, StoreError>;
     /// Adds a question embedded with `space` to what it cost.
     fn add_query(
         &self,
@@ -214,4 +264,50 @@ pub trait EmbeddingLog: Send + Sync {
     fn embedding_runs(&self, project: ProjectId) -> Result<Vec<EmbeddingRun>, StoreError>;
     /// Marks the runs left running by a crash or a close as interrupted; returns how many.
     fn mark_running_runs_interrupted(&self) -> Result<u32, StoreError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn model(id: &str) -> EmbeddingModel {
+        EmbeddingModel {
+            id: id.into(),
+            provider: ProviderId::new("own-0000abcd"),
+            name: id.into(),
+            dimensions: vec![768],
+            max_chars: 1000,
+            input_price: None,
+            local: true,
+            multilingual: false,
+        }
+    }
+
+    #[test]
+    fn a_version_tells_a_model_pulled_again_from_the_one_before() {
+        let gemma = model("embeddinggemma:latest");
+        let digest = "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1";
+        let space = EmbeddingSpace::versioned(&gemma, Some(digest)).unwrap_or_else(|| panic!());
+        assert_eq!(space.model, "embeddinggemma:latest@85462619ee72");
+        assert_eq!(space.model_id(), "embeddinggemma:latest");
+        assert!(space.is_model(&gemma));
+        let pulled = EmbeddingSpace::versioned(&gemma, Some("sha256:0123456789ABCDEF"))
+            .unwrap_or_else(|| panic!());
+        assert_eq!(pulled.model, "embeddinggemma:latest@0123456789ab");
+        assert_ne!(space, pulled);
+        assert!(pulled.is_model(&gemma));
+        // No version, or one too short to tell: the model's own space.
+        assert_eq!(
+            EmbeddingSpace::versioned(&gemma, None),
+            EmbeddingSpace::of(&gemma)
+        );
+        assert_eq!(
+            EmbeddingSpace::versioned(&gemma, Some("abc")),
+            EmbeddingSpace::of(&gemma)
+        );
+        // A name of its own with an `@` is not cut where no version follows it.
+        let odd = EmbeddingSpace::of(&model("me@lab")).unwrap_or_else(|| panic!());
+        assert_eq!(odd.model_id(), "me@lab");
+        assert!(!space.is_model(&model("embeddinggemma")));
+    }
 }

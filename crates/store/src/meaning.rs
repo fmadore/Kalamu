@@ -246,6 +246,18 @@ impl EmbeddingLog for SqliteStore {
         Ok(())
     }
 
+    fn withdraw_consent(&self, provider: &ProviderId) -> Result<u32, StoreError> {
+        let changed = self
+            .conn()
+            .execute(
+                "UPDATE meaning_spaces SET consented_at = NULL
+                 WHERE provider = ?1 AND consented_at IS NOT NULL",
+                [provider.as_str()],
+            )
+            .map_err(db)?;
+        Ok(u32::try_from(changed).unwrap_or(u32::MAX))
+    }
+
     fn add_query(
         &self,
         project: ProjectId,

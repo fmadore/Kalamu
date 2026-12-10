@@ -1248,6 +1248,9 @@ export const fr: Messages = {
 			chooseModel: 'Choisir un modèle…',
 			local: 'Sur cet ordinateur : rien n’est envoyé',
 			cloud: (provider: string) => `Envoyé à ${provider}`,
+			serverHere: (server: string) => `Sur cet ordinateur, par ${server} : rien n’en sort`,
+			serverAway: (server: string, host: string) =>
+				`Envoyé à ${server}, un serveur à l’adresse ${host}`,
 			price: (usd: string) => `${usd} par million de jetons`,
 			languages: { many: 'nombreuses langues', english: 'surtout l’anglais' },
 			gone: 'Le modèle choisi pour ce projet n’est plus proposé. Choisissez-en un autre : ce que l’ancien a préparé est gardé jusqu’à ce que vous le supprimiez plus bas.',
@@ -1260,6 +1263,12 @@ export const fr: Messages = {
 			consentTitle: (provider: string) => `Envoyer le texte de ce projet à ${provider} ?`,
 			consentBody: (provider: string) =>
 				`Pour préparer la recherche par le sens, Kalamu envoie le texte corrigé des documents de ce projet à ${provider}, qui le transforme en nombres. Ensuite, chaque question que vous tapez dans la recherche par le sens est aussi envoyée à ${provider}. Ce que ${provider} conserve dépend de ses propres conditions. Rien n’est envoyé avant que vous lanciez la préparation.`,
+			consentServerTitle: (server: string, host: string) =>
+				`Envoyer le texte de ce projet à ${server} (${host}) ?`,
+			consentServerBody: (server: string, host: string) =>
+				`Pour préparer la recherche par le sens, Kalamu envoie le texte corrigé des documents de ce projet à ${server}, un serveur à l’adresse ${host}, qui le transforme en nombres. Ensuite, chaque question que vous tapez dans la recherche par le sens y est aussi envoyée. Le serveur est géré par qui l’a installé, selon ses propres règles, et non par une entreprise sous votre compte. Si son adresse change, la question vous est posée de nouveau. Rien n’est envoyé avant que vous lanciez la préparation.`,
+			consentedServer: (server: string, host: string, when: string) =>
+				`Le ${when}, vous avez accepté d’envoyer le texte et les questions de ce projet à ${server} (${host}).`,
 			consent: 'J’accepte de l’envoyer',
 			consented: (provider: string, when: string) =>
 				`Le ${when}, vous avez accepté d’envoyer le texte et les questions de ce projet à ${provider}.`,
@@ -3950,11 +3959,20 @@ export const fr: Messages = {
 		fillsFormsNo: 'non proposé pour les analyses, les corrections et les traductions',
 		both: 'Avec les deux, il est aussi proposé pour les tables des matières.',
 		neither: 'Non proposé : il n’a fait ni l’un ni l’autre.',
+		embeds: 'Pour la recherche par le sens',
+		embedsYes: (n: number) =>
+			`a transformé le texte de l’essai en ${n} nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte, et pour rien d’autre`,
+		embedsAbout: (n: number | null) =>
+			n
+				? `Un modèle d’embeddings : il transforme les textes en ${n} nombres, dit le serveur. Essayé pour la recherche par le sens seulement.`
+				: 'Un modèle d’embeddings : il transforme les textes en nombres. Essayé pour la recherche par le sens seulement.',
+		embedsContextHint:
+			'En tokens : le plus long passage qui lui est envoyé d’un coup. Kalamu découpe le texte en conséquence, en comptant deux tokens par caractère.',
 		noAnswer: (reason: string) => `Le modèle n’a pas répondu. ${reason}`,
 		said: 'Le serveur a répondu :',
 		kept: (day: string) => `Essayé le ${day} à cette adresse : gardé tel quel.`,
 		notSaved:
-			'Le serveur n’est pas enregistré : aucun de ses modèles n’a lu l’image de l’essai ni rempli son formulaire. Cochez d’autres modèles, ou vérifiez-les sur le serveur, puis essayez de nouveau.',
+			'Le serveur n’est pas enregistré : aucun de ses modèles n’a lu l’image de l’essai, rempli son formulaire ni transformé son texte en nombres. Cochez d’autres modèles, ou vérifiez-les sur le serveur, puis essayez de nouveau.',
 		saved: (name: string) =>
 			`« ${name} » est enregistré. Ses modèles sont proposés dans Nouveau traitement pour ce qu’ils ont fait lors de leur essai.`,
 		done: 'Terminé',
@@ -3965,7 +3983,8 @@ export const fr: Messages = {
 		offered: {
 			pages: 'l’extraction de texte',
 			forms: 'les analyses, les corrections et les traductions',
-			both: 'l’extraction de texte, les analyses, les tables des matières, les corrections et les traductions'
+			both: 'l’extraction de texte, les analyses, les tables des matières, les corrections et les traductions',
+			meaning: 'la recherche par le sens'
 		},
 		offeredFor: (what: string) => `Proposé pour ${what}`,
 		triedOn: (day: string) => `essayé le ${day}`,
@@ -4304,6 +4323,8 @@ export const fr: Messages = {
 		'meaning.no_consent':
 			'Acceptez d’abord d’envoyer le texte de ce projet au fournisseur du modèle : rien n’a été envoyé.',
 		'meaning.running': 'Le texte du projet est déjà en cours de préparation.',
+		'meaning.model_changed':
+			'Le modèle a changé sur son serveur depuis la préparation du texte de ce projet : un autre modèle répond désormais sous son nom, et ses nombres ne peuvent pas être comparés aux anciens. Préparez de nouveau le texte. Ce que l’ancien modèle a préparé est gardé jusqu’à ce que vous le retiriez.',
 		'meaning.empty_query': 'Tapez une question ou une description.',
 		'meaning.search_first': 'Relancez la recherche de cette question, puis demandez une réponse.',
 		'meaning.cannot_answer':
@@ -4584,7 +4605,7 @@ export const fr: Messages = {
 		'server.not_tried': (p: Record<string, string>) =>
 			`${p.model} n’a pas été essayé à cette adresse. Essayez-le d’abord.`,
 		'server.did_nothing': (p: Record<string, string>) =>
-			`${p.model} n’a ni lu l’image de l’essai ni rempli son formulaire : il est laissé de côté.`,
+			`${p.model} n’a ni lu l’image de l’essai, ni rempli son formulaire, ni transformé son texte en nombres : il est laissé de côté.`,
 		'server.key_missing': (p: Record<string, string>) =>
 			`« ${p.server} » demande une clé : saisissez-la, ou décochez « Ce serveur demande une clé ».`,
 		'server.bad_id': (p: Record<string, string>) =>
