@@ -165,6 +165,7 @@ pub fn run() {
             commands::servers::cancel_server_trial,
             commands::servers::save_server,
             commands::servers::remove_server,
+            commands::ollama_here::ollama_here,
             commands::offline::offline_status,
             commands::offline::download_model,
             commands::offline::cancel_model_download,

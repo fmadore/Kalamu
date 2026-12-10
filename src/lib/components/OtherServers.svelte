@@ -23,7 +23,9 @@
 	} from '#lib/servers.js';
 	import { app, refreshKeys, toast } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
+	import type { OllamaHere } from '#lib/bindings/OllamaHere.js';
 	import ExternalLink from './ExternalLink.svelte';
+	import OllamaFound from './OllamaFound.svelte';
 	import ServerForm from './ServerForm.svelte';
 	import TrialLine, { type TrialState } from './TrialLine.svelte';
 
@@ -42,6 +44,21 @@
 	let now = $state<Record<string, FoundServerModel[]>>({});
 	/** A model tried again that had changed on the server since its trial before, by `againKey`. */
 	let wasChanged = $state<Record<string, boolean>>({});
+
+	/** Ollama answering on this computer and not added yet (#374), and whether the shell said. */
+	let here = $state<OllamaHere | null>(null);
+	let hereAsked = $state(false);
+	/** The form's name and address, filled from Ollama found here. */
+	let prefill = $state<{ name: string; address: string } | null>(null);
+
+	/** Asks once whether Ollama answers at its usual address on this computer. */
+	function askHere() {
+		void api
+			.ollamaHere()
+			.then((found) => (here = found))
+			.catch(() => (here = null))
+			.finally(() => (hereAsked = true));
+	}
 
 	async function reread() {
 		try {
@@ -74,6 +91,7 @@
 		);
 
 	onMount(async () => {
+		askHere();
 		await reread();
 		lookAgain();
 	});
@@ -82,6 +100,7 @@
 	async function changed() {
 		await reread();
 		lookAgain();
+		askHere();
 		await Promise.all([
 			refreshKeys().catch(() => undefined),
 			(async () => {
@@ -171,6 +190,18 @@
 		<p class="small">{s.empty}</p>
 	{/if}
 
+	{#if form === null}
+		<OllamaFound
+			{here}
+			asked={hereAsked && loaded}
+			empty={servers.length === 0}
+			onadd={(name, address) => {
+				prefill = { name, address };
+				form = 'new';
+			}}
+		/>
+	{/if}
+
 	{#if servers.length > 0}
 		<h3 class="list-title">{s.listTitle}</h3>
 		<ul class="servers">
@@ -254,14 +285,24 @@
 	{/if}
 
 	{#if form === 'new'}
-		<ServerForm onsaved={() => void changed()} onclose={() => (form = null)} />
+		<ServerForm
+			{prefill}
+			onsaved={() => void changed()}
+			onclose={() => {
+				form = null;
+				prefill = null;
+			}}
+		/>
 	{:else if form === null}
 		<div>
 			<button
 				type="button"
 				class="btn"
-				class:primary={servers.length === 0}
-				onclick={() => (form = 'new')}
+				class:primary={servers.length === 0 && here === null}
+				onclick={() => {
+					prefill = null;
+					form = 'new';
+				}}
 			>
 				{s.add}
 			</button>

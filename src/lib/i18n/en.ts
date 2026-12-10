@@ -3813,6 +3813,16 @@ export const en = {
 			reopen: 'the menu bar or the Dock'
 		}
 	},
+	/** Settings › Other servers: Ollama found on this computer, and a model downloaded there (#374). */
+	ollamaHere: {
+		running: 'Ollama is running on this computer.',
+		add: 'Add it',
+		/** The name the form is filled with; the researcher may change it. */
+		name: 'Ollama on this computer',
+		install: 'Ollama on this computer: how to install it',
+		/** The guide's section on installing Ollama, as the guide in this language names it. */
+		installSection: 'before-you-start'
+	},
 	/** Key names in shortcuts; on a Mac the modifier is written ⌘. */
 	keys: {
 		ctrl: 'Ctrl',

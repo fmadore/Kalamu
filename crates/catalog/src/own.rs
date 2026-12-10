@@ -11,6 +11,7 @@
 
 mod draft;
 mod embedding;
+pub(crate) mod here;
 mod problems;
 
 use std::collections::BTreeSet;

@@ -45,6 +45,7 @@ pub const COMMANDS: &[&str] = &[
     "cancel_server_trial",
     "save_server",
     "remove_server",
+    "ollama_here",
     "offline_status",
     "download_model",
     "cancel_model_download",

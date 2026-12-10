@@ -52,6 +52,7 @@
     "allow-cancel-server-trial",
     "allow-save-server",
     "allow-remove-server",
+    "allow-ollama-here",
     "allow-offline-status",
     "allow-download-model",
     "allow-cancel-model-download",

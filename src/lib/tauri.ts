@@ -11,6 +11,7 @@ import type { FetchProgress } from './bindings/FetchProgress.js';
 import type { LibraryFetched } from './bindings/LibraryFetched.js';
 import type { LibraryRead } from './bindings/LibraryRead.js';
 import type { ModelTrial } from './bindings/ModelTrial.js';
+import type { OllamaHere } from './bindings/OllamaHere.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { ServerDraft } from './bindings/ServerDraft.js';
 import type { TrialModel } from './bindings/TrialModel.js';
@@ -237,6 +238,9 @@ export const api = {
 		invoke<OwnServer>('save_server', { server, key }),
 	/** Removes a server, its key and the consent given to it; its jobs and results stay. */
 	removeServer: (id: string) => invoke<void>('remove_server', { id }),
+	/** Ollama answering at its usual address on this computer and not added yet, asked once and
+	 *  briefly; none otherwise (#374). */
+	ollamaHere: () => invoke<OllamaHere | null>('ollama_here'),
 	offlineStatus: () => invoke<OfflineStatus>('offline_status'),
 	downloadModel: (id: string) => invoke<void>('download_model', { id }),
 	cancelModelDownload: () => invoke<void>('cancel_model_download'),

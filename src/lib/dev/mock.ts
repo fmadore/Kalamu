@@ -7,6 +7,7 @@ import type { Catalog } from '../bindings/Catalog.js';
 import type { EstimateRequest } from '../bindings/EstimateRequest.js';
 import type { Job } from '../bindings/Job.js';
 import type { NewJob } from '../bindings/NewJob.js';
+import type { OwnServer } from '../bindings/OwnServer.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import type { TaskRules } from '../bindings/TaskRules.js';
 import { layout } from '../review.svelte.js';
@@ -42,6 +43,7 @@ import { diagnosticsCommand } from './mockDiagnostics.js';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import { spendingCommand } from './mockSpending.js';
 import { storageCommand } from './mockStorage.js';
+import { ollamaCommand } from './mockOllama.js';
 import {
 	keyless,
 	serverCommand,
@@ -149,6 +151,8 @@ export function installMock(): void {
 		if (spent !== undefined) return spent;
 		const stored = storageCommand(cmd, a);
 		if (stored !== undefined) return stored;
+		const ollama = ollamaCommand(cmd, a, () => serverCommand('list_servers', {}) as OwnServer[]);
+		if (ollama !== undefined) return ollama;
 		const server = serverCommand(cmd, a);
 		if (server !== undefined) return server;
 		const filed = projectFileCommand(cmd, a);

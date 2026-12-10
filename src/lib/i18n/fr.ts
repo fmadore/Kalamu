@@ -4183,6 +4183,13 @@ export const fr: Messages = {
 			reopen: 'la barre des menus ou le Dock'
 		}
 	},
+	ollamaHere: {
+		running: 'Ollama fonctionne sur cet ordinateur.',
+		add: 'L’ajouter',
+		name: 'Ollama sur cet ordinateur',
+		install: 'Ollama sur cet ordinateur : comment l’installer',
+		installSection: 'avant-de-commencer'
+	},
 	keys: {
 		ctrl: 'Ctrl',
 		shift: 'Maj',

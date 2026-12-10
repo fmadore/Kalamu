@@ -20,7 +20,7 @@
 	import { describeError, isAppError } from '#lib/errors.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
 	import { osNames } from '#lib/platform.js';
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import {
 		aboutWords,
 		apartWords,
@@ -50,11 +50,15 @@
 
 	let {
 		editing = null,
+		prefill = null,
 		onsaved,
 		onclose
 	}: {
 		/** The server changed; none when one is added. */
 		editing?: OwnServer | null;
+		/** A server added with its name and address filled, and connected at once: Ollama found
+		 *  on this computer (#374). */
+		prefill?: { name: string; address: string } | null;
 		onsaved: (server: OwnServer) => void;
 		onclose: () => void;
 	} = $props();
@@ -65,8 +69,10 @@
 
 	// svelte-ignore state_referenced_locally
 	const start = editing;
-	let name = $state(start?.name ?? '');
-	let address = $state(start?.address ?? '');
+	// svelte-ignore state_referenced_locally
+	const filled = start ? null : prefill;
+	let name = $state(start?.name ?? filled?.name ?? '');
+	let address = $state(start?.address ?? filled?.address ?? '');
 	let asksKey = $state(start?.key ?? false);
 	let key = $state('');
 
@@ -127,6 +133,10 @@
 			connecting = false;
 		}
 	}
+
+	onMount(() => {
+		if (filled) void connect();
+	});
 
 	/** The address changed: what was found there no longer stands. */
 	function addressChanged() {
