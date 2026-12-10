@@ -60,8 +60,16 @@ could bring a forgotten folder back; and the record moves with the data folder. 
 **Never reading the copies there.** OneDrive's Files On-Demand, iCloud's optimised storage and
 Dropbox's online-only files show a file that is not on the disk, which reading would download.
 Settings shows the copy there from the record, not from the file; whether a copy is already
-there is told by its name in the record; only the folder's existence is asked. An online-only
-copy is never opened by Kalamu unless the researcher brings it in (below).
+there is told by its name in the record. An online-only copy is never opened by Kalamu unless
+the researcher brings it in (below).
+
+*Amended 10 December 2026 (#381):* a copy the researcher deleted from the folder by hand was
+still shown as there, and never sent again. Whether the copy's name is still listed in the
+folder is now asked of the system (a `stat`, which reads no content: OneDrive, Dropbox and
+iCloud's placeholders are listed without being downloaded; iCloud's older `.name.icloud`
+stand-in counts as the file). A copy gone is no longer shown in Settings and is put there
+again at the next send. Nothing is said gone while the folder chosen cannot be reached, nor
+when the system cannot tell.
 
 **A folder gone is said, never an error.** A service signed out, a USB disk unplugged, a network
 folder not connected: the copy is not sent, Settings says the folder cannot be reached, and the
@@ -73,6 +81,8 @@ computer must not leave it. So the second place is refused while a project is ke
 computer (the refusal names the projects), and once on, no copy is sent while one is: Settings
 says which projects hold it back, and that the copy already there stays (it holds what it held
 before the project was kept; deleting it is the researcher's choice, by *Show in File Explorer*).
+*Amended 10 December 2026 (#381):* Settings says so as soon as a project is kept, not at the
+next launch; and once no project is kept, the newest copy is sent at once, as a launch would.
 The engine's rule (`kept.rs`) is about work sent to a provider; this check lives in the shell,
 which asks the projects (`KeptHere::projects`) before each send and when the folder is chosen.
 

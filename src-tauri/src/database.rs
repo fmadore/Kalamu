@@ -176,6 +176,32 @@ pub fn send_second(app: &tauri::AppHandle) -> Option<Second> {
     Some(second)
 }
 
+/// A project kept on this computer, or no longer (#381). Settings says at once that no copy goes
+/// to the second place while one is kept, rather than only at the next launch; once none is,
+/// the newest copy is sent, as a launch would have sent it, away from the caller's thread.
+pub fn kept_changed(app: &tauri::AppHandle) {
+    let database = app.state::<Database>();
+    if database.protection.second_place().is_none() {
+        return;
+    }
+    let Ok(kept) = kept_projects(app) else {
+        return;
+    };
+    let mut launch = database.launch.lock().unwrap_or_else(|p| p.into_inner());
+    if !kept.is_empty() {
+        launch.second = Some(Second::KeptHere(kept));
+        drop(launch);
+        let _ = app.emit(DATABASE_CHECKED_EVENT, ());
+    } else if matches!(launch.second, Some(Second::KeptHere(_))) {
+        drop(launch);
+        let app = app.clone();
+        tauri::async_runtime::spawn_blocking(move || {
+            send_second(&app);
+            let _ = app.emit(DATABASE_CHECKED_EVENT, ());
+        });
+    }
+}
+
 fn log(note: &Note) {
     match note {
         Note::CopiedBeforeUpdate(copy) => {
