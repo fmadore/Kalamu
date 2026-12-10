@@ -1519,6 +1519,8 @@ export const en = {
 			shared: 'Every model compared gets the same instructions.',
 			separate: 'Choose separately for each model',
 			together: 'Choose once for every model',
+			/** Under *Does it speak of my question?*: Start waits for the question. */
+			questionNeeded: 'Write your research question under the analysis chosen.',
 			/** A set-up's own prompt list, in a comparison: its letter and its model. */
 			forSetup: (siglum: string, model: string) => `${siglum} · ${model}`,
 			/** Opens Prompts on the prompt chosen. */

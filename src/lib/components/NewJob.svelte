@@ -33,6 +33,7 @@
 	import { JobChoices } from '#lib/newJobChoices.svelte.js';
 	import { JobFiles } from '#lib/newJobFiles.svelte.js';
 	import {
+		asksQuestion,
 		dictionaryNames,
 		findModel,
 		modelInfo,
@@ -135,6 +136,11 @@
 			: null;
 	});
 
+	/** *Does it speak of my question?* chosen with no question written under it (#51). */
+	const questionMissing = $derived(
+		choices.drafts.some((d) => asksQuestion(catalog, task, d) && !d.question?.trim())
+	);
+
 	const ready = $derived(
 		sources.length > 0 &&
 			!choices.offCatalog &&
@@ -146,7 +152,8 @@
 			choices.models.every((model) => readsInput(model, choices.input)) &&
 			(!needsFolder || choices.destination.kind === 'folder') &&
 			choices.formats.length > 0 &&
-			tooLong === null
+			tooLong === null &&
+			!questionMissing
 	);
 
 	followEstimate(
@@ -185,7 +192,8 @@
 					: needsFolder && sources.length > 0 && choices.destination.kind !== 'folder'
 						? m.newJob.needFolder
 						: sources.length > 0
-							? choices.languageBlocker
+							? (choices.languageBlocker ??
+								(questionMissing ? m.newJob.promptStep.questionNeeded : null))
 							: null)
 	);
 

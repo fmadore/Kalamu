@@ -1959,6 +1959,7 @@ export const fr: Messages = {
 			shared: 'Tous les modèles comparés reçoivent les mêmes consignes.',
 			separate: 'Choisir pour chaque modèle séparément',
 			together: 'Choisir une seule fois pour tous les modèles',
+			questionNeeded: 'Écrivez votre question de recherche sous l’analyse choisie.',
 			forSetup: (siglum: string, model: string) => `${siglum} · ${model}`,
 			open: 'Lire ou modifier ces consignes dans Prompts',
 			kept: 'Ce formulaire reste tel que vous l’avez laissé, fichiers compris.'

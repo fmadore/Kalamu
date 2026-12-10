@@ -7,6 +7,7 @@ import type { ModelInfo } from './bindings/ModelInfo.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
 import type { Task } from './bindings/Task.js';
 import type { TaskRules } from './bindings/TaskRules.js';
+import { SCREENING_PRESET } from './screening.js';
 
 /** Any image format, as `inputOf` asks it: the engine converts an image into one the model reads. */
 export const IMAGES = 'image/*';
@@ -44,6 +45,9 @@ export interface Draft {
 	/** For records, each page read with the last entry of the page before (#54); the engine
 	 * keeps it for records alone. */
 	pageBefore?: boolean;
+	/** For *Does it speak of my question?* (#51), the researcher's question, the same for every
+	 * set-up that follows that prompt; sent only with it. */
+	question?: string;
 }
 
 /** The engine's entry for a model in a task's rules. */
@@ -363,7 +367,20 @@ export function withinCatalog(
 		return { ...d, mergeProvider: d.provider, mergeModel: mergeDefault(catalog, rule, d.provider) };
 	}
 	const next = newDraft(catalog, rule, d.presetId, canUse, used, input);
-	return { ...next, label: d.label, vocabulary: d.vocabulary };
+	return {
+		...next,
+		label: d.label,
+		vocabulary: d.vocabulary,
+		...(d.question ? { question: d.question } : {})
+	};
+}
+
+/** Whether a set-up follows the prompt that asks for the researcher's question: an analysis on
+ * *Does it speak of my question?*, with a model that takes a prompt. */
+export function asksQuestion(catalog: Catalog, task: Task, d: Draft): boolean {
+	return (
+		task === 'analysis' && d.presetId === SCREENING_PRESET && acceptsPrompt(modelInfo(catalog, d))
+	);
 }
 
 export function toRequest(catalog: Catalog, task: Task, d: Draft): SetupRequest {
@@ -383,7 +400,10 @@ export function toRequest(catalog: Catalog, task: Task, d: Draft): SetupRequest 
 			reasoning: d.reasoning ?? undefined,
 			...(vocabulary ? { vocabulary } : {}),
 			...(translates(model, task) && d.translate ? { translate: true } : {}),
-			...(task === 'analysis' && d.pageBefore ? { page_before: true } : {})
+			...(task === 'analysis' && d.pageBefore ? { page_before: true } : {}),
+			...(asksQuestion(catalog, task, d) && d.question?.trim()
+				? { question: d.question.trim() }
+				: {})
 		},
 		merge:
 			task === 'contents' && d.mergeModel

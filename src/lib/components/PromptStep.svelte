@@ -1,7 +1,8 @@
 <script lang="ts">
 	// New job's prompt step, after the model's: what the model is asked to do, chosen among the
 	// task's prompts, each with what it does. A model that takes no prompt is said so. In a
-	// comparison the models share one choice, unless the researcher chooses for each.
+	// comparison the models share one choice, unless the researcher chooses for each. Under *Does
+	// it speak of my question?*, the researcher's question, one for every model that follows it.
 	import PromptChoice from './PromptChoice.svelte';
 	import TermLink from './TermLink.svelte';
 	import { siglum } from '#lib/apparatus.js';
@@ -9,7 +10,7 @@
 	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { listNames, messages } from '#lib/i18n/index.js';
-	import { acceptsPrompt, type Draft, modelInfo } from '#lib/newJobModels.js';
+	import { acceptsPrompt, asksQuestion, type Draft, modelInfo } from '#lib/newJobModels.js';
 	import { chooseForAll, promptTakers, promptWord, sharedPrompt } from '#lib/promptStep.js';
 
 	let {
@@ -43,6 +44,14 @@
 	/** One choice for each model compared: asked for, or their prompts already differ. */
 	const separate = $derived(takers.length > 1 && (wanted || shared === undefined));
 	const nameOf = (d: Draft) => d.label || modelInfo(catalog, d)?.name || d.model;
+
+	/** The set-ups that follow the prompt asking for the researcher's question (#51). */
+	const asking = $derived(drafts.filter((d) => asksQuestion(catalog, task, d)));
+	/** The question, the same for each of them: what the first holds. */
+	const question = $derived(asking[0]?.question ?? '');
+	function ask(text: string) {
+		for (const d of drafts) d.question = text;
+	}
 
 	/** Back to one choice: the first model's prompt for all. */
 	function together() {
@@ -100,6 +109,18 @@
 				labelledby="prompt-title"
 			/>
 		{/if}
+		{#if asking.length > 0}
+			<label class="field question">
+				<span>{m.screening.question}</span>
+				<textarea
+					rows="3"
+					value={question}
+					oninput={(e) => ask(e.currentTarget.value)}
+					placeholder={m.screening.questionPlaceholder}
+					aria-describedby="prompt-question-hint"></textarea>
+				<small id="prompt-question-hint">{m.screening.questionHint}</small>
+			</label>
+		{/if}
 	{/if}
 </section>
 
@@ -139,6 +160,20 @@
 		font-size: var(--type-sm);
 		color: var(--text-bright);
 		overflow-wrap: anywhere;
+	}
+	/* As the screening dialog's box: the question in a sentence or two. */
+	.question {
+		display: grid;
+		gap: var(--space-1);
+		max-width: 70ch;
+	}
+	.question textarea {
+		width: 100%;
+		resize: vertical;
+	}
+	.question small {
+		color: var(--text-secondary);
+		font-size: var(--type-xs);
 	}
 	.switch {
 		display: flex;

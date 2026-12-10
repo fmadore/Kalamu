@@ -1473,8 +1473,9 @@ A second round the same day, gathered the same way and as little tried:
   others are read; with an answer filter on, each row shows its answer, reason and passages,
   with Keep and Set aside; the question is asked again of the documents added since, which
   alone are paid
-  ([decision](decisions/2026-11-20-screening-long-documents-rows-question.md)). Left: New
-  job offers the screening prompt with no box for the question. To try: whether a real model
+  ([decision](decisions/2026-11-20-screening-long-documents-rows-question.md)). Since 10
+  December, New job asks for the question under the screening prompt, one for every model
+  compared, and Start waits for it. To try: whether a real model
   follows the prompt's rule for a document read in parts (relevant if any part is).
 - **#215**: New job offers, for an extraction of a document of more than 15 pages, to try
   three pages spread through it, alone or with two models; the sample's page runs the rest
