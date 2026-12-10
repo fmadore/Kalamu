@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Catalog } from './bindings/Catalog.js';
 import type { CompareEstimate } from './bindings/CompareEstimate.js';
+import type { EstimateRow } from './bindings/EstimateRow.js';
 import type { Job } from './bindings/Job.js';
 import type { JobSummary } from './bindings/JobSummary.js';
 import type { ReviewedSource } from './bindings/ReviewedSource.js';
@@ -139,6 +140,24 @@ describe('what the researcher is told', () => {
 		expect(costNotes(economy, choice(), estimate(), catalog, en)[0]).toBe(
 			'About $0.26 for Claude.'
 		);
+	});
+
+	it('says that a model on this computer has nothing to pay, not a price of nothing', () => {
+		const row = { nothing_to_pay: true } as EstimateRow;
+		const here = estimate({ estimate: { rows: [row], total_usd: 0, total_economy_usd: null } });
+		expect(costNotes(job, choice(), here, catalog, en)[0]).toBe(
+			'Nothing to pay for Claude: it runs on this computer.'
+		);
+		const network = { ...row, nothing_to_pay: false };
+		expect(
+			costNotes(
+				job,
+				choice(),
+				estimate({ estimate: { ...here.estimate, rows: [network] } }),
+				catalog,
+				en
+			)[0]
+		).toBe('About $0.000 for Claude.');
 	});
 
 	it('says a model is no longer served, and the pages read again', () => {

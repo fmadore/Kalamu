@@ -139,8 +139,11 @@ export function costNotes(
 			? (estimate.estimate.total_economy_usd ?? estimate.estimate.total_usd)
 			: estimate.estimate.total_usd;
 	const earlier = [...new Set(job.setups.map((s) => modelNameOf(catalog, s.provider, s.model)))];
+	// Nothing to pay on this computer, as the engine decides it and New job says it (#412).
+	const here =
+		estimate.estimate.rows.length > 0 && estimate.estimate.rows.every((r) => r.nothing_to_pay);
 	const notes = [
-		usd !== null ? t.cost(formatUsd(usd), model) : t.costUnknown(model),
+		here ? t.costHere(model) : usd !== null ? t.cost(formatUsd(usd), model) : t.costUnknown(model),
 		t.free(listNames(earlier))
 	];
 	if (estimate.retired.length > 0) {

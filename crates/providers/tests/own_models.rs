@@ -227,6 +227,37 @@ async fn the_trial_sends_think_as_the_model_s_requests_will() {
     let sent = bodies(&mock).await;
     assert!(!sent.is_empty());
     assert!(sent.iter().all(|b| b["think"] == json!(false)), "{sent:?}");
+    assert!(
+        sent.iter()
+            .all(|b| b["options"]["num_predict"] == json!(1_024)),
+        "{sent:?}"
+    );
+}
+
+/// A model that thinks counts its reasoning against the longest answer: `qwen3:4b`, which
+/// cannot stop thinking and so is sent no `think`, reasoned past 1,024 tokens over the form on
+/// the run by hand of 10 December 2026 and failed its trial with no text. A trial not telling
+/// the model `think: false` leaves it room.
+#[tokio::test]
+async fn the_trial_leaves_a_model_that_may_think_room_to_reason() {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(says("Kalamu"))
+        .mount(&mock)
+        .await;
+    let server = config(&mock.uri());
+    try_model(&client(), &server, MODEL, Some(false), None, None).await;
+    let sent = bodies(&mock).await;
+    assert!(!sent.is_empty());
+    for body in &sent {
+        assert!(body.get("think").is_none(), "{body}");
+        assert_eq!(body["options"]["num_predict"], json!(3_072), "{body}");
+        assert!(
+            body["options"]["num_ctx"].as_u64() > Some(3_072),
+            "the answer fits in the trial's context: {body}"
+        );
+    }
 }
 
 /// One context for a whole job: a page and a text, asking different longest answers, are both
