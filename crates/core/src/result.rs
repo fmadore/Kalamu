@@ -357,6 +357,12 @@ pub struct ProcessOutput {
     /// limit, so results written before it was kept read the same.
     #[serde(default, skip_serializing_if = "CutReason::is_limit")]
     pub cut_reason: CutReason,
+    /// Where the answer's time went, as the provider measured it (Ollama's durations, #375):
+    /// loading the model, reading, writing. Absent for a provider that does not say, and in
+    /// answers kept before it was.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub timing: Option<crate::AnswerTiming>,
 }
 
 /// A cached result, keyed by [`crate::CacheKey`].

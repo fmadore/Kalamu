@@ -227,6 +227,7 @@ impl Gemini {
             regions: Vec::new(),
             truncated: !matches!(finish, "STOP" | "FINISH_REASON_UNSPECIFIED"),
             cut_reason: cut_reason(finish),
+            timing: None,
         })
     }
 

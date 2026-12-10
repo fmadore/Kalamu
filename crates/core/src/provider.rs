@@ -428,6 +428,25 @@ pub trait Provider: Send + Sync {
         None
     }
 
+    /// The models the provider's server holds in memory now, and how each runs there
+    /// ([`crate::ModelLoad`]: its size, the share of it in the graphics memory, its context,
+    /// when it will be unloaded), asked after a model's first answer of a run (#375). `None` by
+    /// default, and wherever the server cannot be asked: a company's service and an engine
+    /// inside Kalamu say nothing of it.
+    async fn loaded(&self, key: &ApiKey) -> Option<Vec<crate::ModelLoad>> {
+        let _ = key;
+        None
+    }
+
+    /// Whether changing from one model to another is costly here, as on a server that holds
+    /// one model at a time in memory and loads the next in its place (gigabytes read from the
+    /// disk): the engine then sends a job's pieces for this provider model by model rather
+    /// than alternating between its set-ups (#375). `false` by default: a company's service
+    /// serves every model at once.
+    fn changing_model_is_costly(&self) -> bool {
+        false
+    }
+
     /// Whether `model` can run now on the job's `languages`: an offline engine checks that its
     /// model and language data were downloaded and that this processor can run it, before the
     /// job starts.

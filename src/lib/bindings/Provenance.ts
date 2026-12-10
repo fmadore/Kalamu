@@ -15,6 +15,7 @@ import type { ProvenanceRefused } from "./ProvenanceRefused";
 import type { ProvenanceRegion } from "./ProvenanceRegion";
 import type { ProvenanceRegionReading } from "./ProvenanceRegionReading";
 import type { ProvenanceSource } from "./ProvenanceSource";
+import type { ProvenanceTiming } from "./ProvenanceTiming";
 import type { ProvenanceWorkflow } from "./ProvenanceWorkflow";
 import type { ProviderId } from "./ProviderId";
 import type { RequestSetting } from "./RequestSetting";
@@ -71,7 +72,14 @@ read_on?: Array<ProvenanceReadOn>,
  * resolution), as recorded with each piece's result. A name listed twice means pieces were
  * read with different values; results stored before these were kept add nothing.
  */
-request?: Array<RequestSetting>, prompt: ProvenancePrompt, 
+request?: Array<RequestSetting>, 
+/**
+ * Where the pages' time went, as each answer said and its result kept (#375): loading the
+ * model, reading, writing, summed over the pieces that say, and how many loaded the model
+ * first. Absent where no answer said (every company's service, every engine inside Kalamu,
+ * answers kept before it was).
+ */
+timing?: ProvenanceTiming, prompt: ProvenancePrompt, 
 /**
  * For a table of contents, the model and prompt that combined the pages' readings; the
  * fields above are those that read each page.

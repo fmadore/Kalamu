@@ -1,0 +1,38 @@
+{
+  "models": [
+    {
+      "name": "gemma3:12b",
+      "model": "gemma3:12b",
+      "size": 10342436864,
+      "digest": "f4031aab637d1ffa37b42570452ae0e4fad0314754d17ded67322e4b95836f8a",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "gemma3",
+        "families": ["gemma3"],
+        "parameter_size": "12.2B",
+        "quantization_level": "Q4_K_M"
+      },
+      "expires_at": "2026-12-10T14:38:31.83753+01:00",
+      "size_vram": 6442450944,
+      "context_length": 16384
+    },
+    {
+      "name": "gemma3:4b",
+      "model": "gemma3:4b",
+      "size": 4294967296,
+      "digest": "a2af6cc3eb7fa8be8504abaf9b04e88f17a119ec3f04a3addf55f92841195f5a",
+      "details": {
+        "parent_model": "",
+        "format": "gguf",
+        "family": "gemma3",
+        "families": ["gemma3"],
+        "parameter_size": "4.3B",
+        "quantization_level": "Q4_K_M"
+      },
+      "expires_at": "2026-12-10T14:41:02.1062+01:00",
+      "size_vram": 4294967296,
+      "context_length": 4096
+    }
+  ]
+}

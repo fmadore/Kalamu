@@ -205,7 +205,11 @@ async fn ollama_reads_a_page_asking_for_no_cut() {
             continue;
         }
         let sent = body.pointer(&at).unwrap_or_else(|| panic!("{at} not sent"));
-        assert_eq!(sent.to_string(), setting.value, "{at}");
+        // A word (`keep_alive`'s `15m`) is recorded as written, a number or a flag as JSON.
+        let sent = sent
+            .as_str()
+            .map_or_else(|| sent.to_string(), str::to_string);
+        assert_eq!(sent, setting.value, "{at}");
     }
 }
 
@@ -1477,7 +1481,12 @@ async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     assert!(result.reads_pages && result.fills_forms, "{result:?}");
     assert_eq!(result.note, None);
     assert!(result.reasons.is_empty());
-    let sent = bodies(&mock).await;
+    // The three requests of the trial; then `/api/ps`, which sends no body (#375).
+    let sent: Vec<Value> = bodies(&mock)
+        .await
+        .into_iter()
+        .filter(|b| !b.is_null())
+        .collect();
     assert_eq!(sent.len(), 3);
     // Every request at the trial's context, whatever *Reads up to* will be.
     assert!(

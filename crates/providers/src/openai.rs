@@ -228,6 +228,7 @@ impl OpenAi {
                 Some("max_output_tokens") | None => CutReason::Limit,
                 Some(_) => CutReason::Other,
             },
+            timing: None,
         })
     }
 
@@ -331,6 +332,7 @@ impl OpenAi {
             regions: Vec::new(),
             truncated: false,
             cut_reason: kalamu_core::CutReason::Limit,
+            timing: None,
         })
     }
 }

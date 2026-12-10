@@ -25,6 +25,7 @@ mod scoped;
 mod search;
 mod second_place;
 mod spending;
+mod timings;
 mod unreadable;
 
 fn job() -> Job {

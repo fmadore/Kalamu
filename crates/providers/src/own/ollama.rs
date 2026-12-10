@@ -13,8 +13,8 @@
 //! answer is streamed (`stream: true`) and read line by line ([`super::stream`]).
 
 use kalamu_core::{
-    AnalysisSchema, CutReason, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
-    Tuning, Usage,
+    AnalysisSchema, AnswerTiming, CutReason, ProcessOutput, ProcessRequest, ProviderError,
+    RequestSetting, Tuning, Usage,
 };
 use serde_json::{Value, json};
 
@@ -26,13 +26,20 @@ use crate::http::base64;
 /// What every request carries beyond the prompt and the input, as provenance records it: the
 /// values [`body`] writes, from the same [`Limits`] and [`Tuning`], each named by its path in
 /// the body; `think` only where it is sent.
-pub(super) fn settings(limits: &Limits, tuning: &Tuning) -> Vec<RequestSetting> {
+pub(super) fn settings(
+    limits: &Limits,
+    tuning: &Tuning,
+    keep_alive: Option<&str>,
+) -> Vec<RequestSetting> {
     let mut settings = vec![
         RequestSetting::new("options.num_ctx", limits.context),
         RequestSetting::new("options.num_predict", limits.answer),
         RequestSetting::new("truncate", false),
         RequestSetting::new("shift", false),
     ];
+    if let Some(keep_alive) = keep_alive {
+        settings.push(RequestSetting::new("keep_alive", keep_alive));
+    }
     if let Some(think) = think(tuning) {
         let value = match think {
             Value::String(level) => level,
@@ -60,6 +67,7 @@ pub(super) fn body(
     fields: Option<&AnalysisSchema>,
     limits: &Limits,
     name: &str,
+    keep_alive: Option<&str>,
 ) -> Result<Value, ProviderError> {
     let input = request.input;
     let user = match input_kind(request, name)? {
@@ -92,6 +100,10 @@ pub(super) fn body(
     if let Some(think) = think(request.tuning) {
         body["think"] = think;
     }
+    // A server on this computer keeps the model loaded through the job's pauses (#375).
+    if let Some(keep_alive) = keep_alive {
+        body["keep_alive"] = json!(keep_alive);
+    }
     if let Some(fields) = fields {
         body["format"] = analysis::schema(fields);
     }
@@ -117,16 +129,17 @@ pub(super) fn parse(
         )));
     }
     let count = |key: &str| last.get(key).and_then(Value::as_u64).unwrap_or(0);
-    // Nanoseconds, for the log: where a slow page spent its time.
-    let ms = |key: &str| count(key) / 1_000_000;
-    tracing::debug!(
-        server = name,
-        total_ms = ms("total_duration"),
-        load_ms = ms("load_duration"),
-        reading_ms = ms("prompt_eval_duration"),
-        writing_ms = ms("eval_duration"),
-        "Ollama's answer"
-    );
+    let timing = timing(last);
+    if let Some(t) = &timing {
+        tracing::debug!(
+            server = name,
+            total_ms = t.total_ms,
+            load_ms = t.load_ms,
+            reading_ms = t.reading_ms,
+            writing_ms = t.writing_ms,
+            "Ollama's answer"
+        );
+    }
     Ok(ProcessOutput {
         text: text.to_string(),
         truncated: done == Some("length"),
@@ -136,7 +149,21 @@ pub(super) fn parse(
             output_tokens: count("eval_count"),
             ..Usage::default()
         },
+        timing,
         ..ProcessOutput::default()
+    })
+}
+
+/// Where the answer's time went, from the last line's durations in nanoseconds: kept with the
+/// result (#375), for provenance and for how long a page takes on this server. `None` when the
+/// last line gives no `total_duration`, as a server that answers otherwise would.
+fn timing(last: &Value) -> Option<AnswerTiming> {
+    let ms = |key: &str| last.get(key).and_then(Value::as_u64).map(|n| n / 1_000_000);
+    Some(AnswerTiming {
+        total_ms: ms("total_duration")?,
+        load_ms: ms("load_duration").unwrap_or(0),
+        reading_ms: ms("prompt_eval_duration").unwrap_or(0),
+        writing_ms: ms("eval_duration").unwrap_or(0),
     })
 }
 
@@ -158,6 +185,25 @@ mod tests {
         assert!(!out.truncated);
         assert_eq!((out.usage.input_tokens, out.usage.output_tokens), (26, 3));
         assert_eq!(out.model_version, None);
+        // No durations on the last line: none kept.
+        assert_eq!(out.timing, None);
+        let timed = parse(
+            "Bamako",
+            &json!({ "done": true, "done_reason": "stop",
+                "total_duration": 5_191_566_416u64, "load_duration": 2_154_458,
+                "prompt_eval_duration": 383_809_000, "eval_duration": 4_799_921_000u64 }),
+            "Office Mac",
+        )
+        .unwrap();
+        assert_eq!(
+            timed.timing,
+            Some(AnswerTiming {
+                total_ms: 5_191,
+                load_ms: 2,
+                reading_ms: 383,
+                writing_ms: 4_799,
+            })
+        );
         let empty = parse(
             "",
             &json!({ "message": { "role": "assistant", "content": "" },
