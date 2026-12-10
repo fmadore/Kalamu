@@ -753,8 +753,9 @@ each estimate before starting: only the first run is large (36 pages read, then 
    column on the agricultural students or the dramatic club with one set of readings open.
 3. **Extract text, handwriting** (scene 3): `dodington-1755.jpg` with Claude or Mistral (Gemini
    refuses it), lines kept as on the page; correct one word.
-4. **Transcribe audio** (scene 6): `interview-two-speakers.wav` in French with Gemini, which
-   labels speakers; give both speakers names in the review.
+4. **Transcribe audio** (scene 6): `interview-two-speakers.wav` in French with Mistral Voxtral
+   Small Transcribe 3, *Label speakers* ticked, which named both speakers on the Mac test day
+   where Gemini 3.5 Transcribe labelled none (#384); give both speakers names in the review.
 5. **Analyse texts, two set-ups** (the guide's analysis image): from the corrected result of the 5 April issue,
    send its text into a new analysis whose prompt asks for a summary, people, places and a tone
    with its reason (in Prompts, a copy of *People, places and organisations* with a summary and

@@ -158,6 +158,7 @@ async fn a_long_document_is_screened_in_parts_and_its_passages_keep_their_pages(
         sources: vec![source.clone()],
         setups: vec![screening_setup()],
         sample_pages: None,
+        sample_spread: false,
     });
     assert!(estimate.rows[0].too_long.is_empty());
     assert_eq!(estimate.rows[0].parts, Some(parts.len() as u32));

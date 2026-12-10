@@ -7,7 +7,7 @@ import type { Preset } from '../bindings/Preset.js';
 import type { Settings } from '../bindings/Settings.js';
 import { contentsPresets } from './mockContents.js';
 import { recordsPreset } from './mockRecords.js';
-import { researchCommand, researchPresets } from './mockResearch.js';
+import { researchCommand, researchPresets, screeningPreset } from './mockResearch.js';
 import { EXPORT_OPTIONS } from './mockJobs.js';
 
 const settings: Settings = {
@@ -290,7 +290,14 @@ export function presetCommand(cmd: string, a: Record<string, unknown>): unknown 
 			const first = location.search.includes('prompts-analysis') ? 'analysis' : '';
 			// The ready-made prompts first, the researcher's own after them, as the app lists them.
 			const { interview, own } = researchPresets();
-			const shipped = [...presets, interview, recordsPreset, ...contentsPresets, dictionaryPreset];
+			const shipped = [
+				...presets,
+				interview,
+				screeningPreset,
+				recordsPreset,
+				...contentsPresets,
+				dictionaryPreset
+			];
 			const ordered = [...shipped, ...own].sort(
 				(x, y) => Number(y.task === first) - Number(x.task === first)
 			);

@@ -360,6 +360,7 @@ export function draftsOf(p: Pipeline, catalog?: Catalog): Draft[] {
 		vocabulary: s.options.vocabulary ?? '',
 		translate: s.options.translate ?? false,
 		...(s.options.page_before ? { pageBefore: true } : {}),
+		...(s.options.question ? { question: s.options.question } : {}),
 		mergeProvider: s.merge?.provider ?? s.provider,
 		mergeModel: id(s.merge?.provider ?? s.provider, s.merge?.model ?? s.model)
 	}));

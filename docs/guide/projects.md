@@ -49,6 +49,10 @@ recording) with every transcription, extraction and analysis made of it.
   later, **Read the new documents against this question** screens only the new ones. If you
   edited the prompt since first asking, Kalamu stores the new answers separately and lists both
   runs in the filter with their "first asked" date.
+
+  The same reading is in New job for files outside a project: in **Analyse texts**, choose
+  **Does it speak of my question?** and write the question in **Your research question**,
+  under it. **Start** waits for the question. Every model compared is asked the same one.
 - When a document has been read several times, **mark the result you rely on** as preferred.
   Search, exports and analyses then use that one.
 - **Compare a selection with another model**: tick documents and choose **Compare with another

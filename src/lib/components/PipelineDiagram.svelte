@@ -41,6 +41,7 @@
 		searchable = [],
 		untimed = [],
 		sample = null,
+		samplePageNumbers = [],
 		play
 	}: {
 		mode: Mode;
@@ -61,6 +62,9 @@
 		untimed?: string[];
 		/** Pages of each document a sample reads (*Try on a few pages first*); null for all. */
 		sample?: number | null;
+		/** The page numbers the sample reads of the first document, as the engine chooses them
+		 * (spread through it, #215); empty while not known, the pages then counted from 1. */
+		samplePageNumbers?: number[];
 		/** Counts the times a task was chosen; each one plays the diagram again. */
 		play: number;
 	} = $props();
@@ -81,6 +85,8 @@
 	const pages = $derived(sample === null ? pageCount(first) : Math.min(pageCount(first), sample));
 	const pieces = $derived(pieceCount(first));
 	const shownPages = $derived(Math.min(pages, 3));
+	/** The number under the `j`th page drawn: the page the sample reads there, else `j + 1`. */
+	const pageNumber = (j: number) => samplePageNumbers[j] ?? j + 1;
 	const shownPieces = $derived(Math.min(pieces, 5));
 
 	const cuts = $derived(cutsOf(shownPieces));
@@ -188,7 +194,7 @@
 						/>
 					{/each}
 				{/each}
-				<text class="num" x={x + 13} y="60">{j + 1}</text>
+				<text class="num" x={x + 13} y="60">{pageNumber(j)}</text>
 			{/each}
 			{#if shownPages > 1}
 				<!-- "Continued on page 2": the first article goes on to the next page. -->
@@ -373,7 +379,7 @@
 							/>
 						{/each}
 					{/if}
-					<text class="num" x={x + 11} y="56">{j + 1}</text>
+					<text class="num" x={x + 11} y="56">{pageNumber(j)}</text>
 				</g>
 			{/each}
 			{#if pages > shownPages}
@@ -385,7 +391,7 @@
 			<rect class="paper" x="40" y="2" width="60" height="68" rx="2" />
 			{#each { length: Math.min(pages, 3) } as _, g (g)}
 				<g class="grow" style="--j: {g}">
-					<text class="num" x="49" y={16 + g * 21}>{g + 1}</text>
+					<text class="num" x="49" y={16 + g * 21}>{pageNumber(g)}</text>
 					<rect class="stub" x="58" y={8 + g * 21} width="34" height="2" rx="1" />
 					<rect class="stub" x="58" y={13 + g * 21} width="30" height="2" rx="1" />
 					<rect class="stub" x="58" y={18 + g * 21} width="20" height="2" rx="1" />

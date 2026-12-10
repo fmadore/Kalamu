@@ -238,6 +238,7 @@ async fn a_job_on(reach: Reach, address: &str) {
         sources: request.sources.clone(),
         setups: request.setups.clone(),
         sample_pages: None,
+        sample_spread: false,
     });
     let here = reach == Reach::ThisComputer;
     if here {
@@ -373,6 +374,7 @@ async fn a_price_typed_wins_on_this_computer_too() {
         sources: request.sources.clone(),
         setups: request.setups.clone(),
         sample_pages: None,
+        sample_spread: false,
     });
     assert!(
         estimate.total_usd.is_some_and(|usd| usd > 0.0),

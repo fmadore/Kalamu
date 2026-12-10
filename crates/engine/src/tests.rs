@@ -1631,6 +1631,7 @@ fn screening_is_priced_document_by_document_and_newspaper_pages_as_dense() {
         sources: issues.clone(),
         setups: vec![hydrogen("analysis.screening")],
         sample_pages: None,
+        sample_spread: false,
     });
     let usd = screening.total_usd.unwrap_or_default();
     assert!((0.17..0.26).contains(&usd), "screening: ${usd:.3}");
@@ -1642,6 +1643,7 @@ fn screening_is_priced_document_by_document_and_newspaper_pages_as_dense() {
             sources: issues[..1].to_vec(),
             setups: vec![hydrogen("analysis.screening")],
             sample_pages: None,
+            sample_spread: false,
         })
         .total_usd
         .unwrap_or_default();
@@ -1656,6 +1658,7 @@ fn screening_is_priced_document_by_document_and_newspaper_pages_as_dense() {
                 sources: vec![pdf.clone()],
                 setups: vec![hydrogen(preset)],
                 sample_pages: None,
+                sample_spread: false,
             })
             .total_usd
             .unwrap_or_default()
@@ -1693,6 +1696,7 @@ fn pages_whose_text_layer_is_small_print_are_priced_as_dense_whatever_the_prompt
                 sources: vec![source.clone()],
                 setups: vec![hydrogen(preset)],
                 sample_pages,
+                sample_spread: false,
             })
             .total_usd
             .unwrap_or_default()
@@ -1747,6 +1751,7 @@ fn an_interview_analysis_is_priced_with_its_longer_answer() {
                     merge: None,
                 }],
                 sample_pages: None,
+                sample_spread: false,
             })
             .total_usd
             .unwrap_or_default()
@@ -1803,6 +1808,7 @@ fn a_recording_whose_length_is_unknown_has_no_price_never_nothing() {
                     merge: None,
                 }],
                 sample_pages: None,
+                sample_spread: false,
             })
             .total_usd
     };

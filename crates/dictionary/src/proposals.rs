@@ -92,6 +92,43 @@ fn current(entries: &[Entry], namespace: &str, form: &str) -> ProposalMember {
     }
 }
 
+/// A reason as the researcher reads it: each reference to a row the model was sent (`R5`)
+/// replaced by the row's name in quotes, as it stands now (1.13.0-rc2's C8: "R5 and R18" named
+/// rows the proposals never number). A reference to no row is left as written.
+fn named_rows(reason: &str, name_of: impl Fn(usize) -> Option<String>) -> String {
+    let chars: Vec<char> = reason.chars().collect();
+    let mut out = String::with_capacity(reason.len());
+    let mut i = 0;
+    while i < chars.len() {
+        let starts_word = i == 0 || !chars[i - 1].is_alphanumeric();
+        if chars[i] == 'R' && starts_word {
+            let digits: String = chars[i + 1..]
+                .iter()
+                .take_while(|c| c.is_ascii_digit())
+                .collect();
+            let end = i + 1 + digits.len();
+            let ends_word = chars.get(end).is_none_or(|c| !c.is_alphanumeric());
+            if !digits.is_empty()
+                && ends_word
+                && let Some(name) = digits
+                    .parse::<usize>()
+                    .ok()
+                    .filter(|n| *n > 0)
+                    .and_then(&name_of)
+            {
+                out.push('“');
+                out.push_str(&name);
+                out.push('”');
+                i = end;
+                continue;
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
+}
+
 impl Dictionary {
     /// Every request whose job still exists, newest first, and the proposals their answers
     /// make of the rows as they stand now. A proposal whose rows are already one entry, or two
@@ -201,7 +238,10 @@ impl Dictionary {
                                 request_id: request.id.clone(),
                                 job_id: job.id,
                                 label: answer.label.clone(),
-                                reason: answer.reason.clone(),
+                                reason: named_rows(&answer.reason, |n| {
+                                    let form = group.rows.get(n - 1)?.first()?;
+                                    Some(current(&entries, &request.namespace, form).label)
+                                }),
                                 certainty: answer.certainty.clone(),
                                 members: members.into_values().collect(),
                                 dismissed: turned_down,
@@ -257,5 +297,29 @@ impl Dictionary {
         }
         self.store.delete_request(id)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod named {
+    use super::named_rows;
+
+    #[test]
+    fn a_reason_names_the_rows_it_cites() {
+        let name = |n: usize| {
+            ["Samory", "Almamy Samory Touré"]
+                .get(n - 1)
+                .map(|s| s.to_string())
+        };
+        assert_eq!(
+            named_rows("R1 and R2 are the same man; R2 is fuller.", name),
+            "“Samory” and “Almamy Samory Touré” are the same man; “Almamy Samory Touré” is fuller."
+        );
+        // A reference to no row, and words that only start with R and a number, stay.
+        assert_eq!(
+            named_rows("R9, R2D2, BR1, (R1)", name),
+            "R9, R2D2, BR1, (“Samory”)"
+        );
+        assert_eq!(named_rows("R0 R", name), "R0 R");
     }
 }

@@ -179,6 +179,7 @@ impl Engine {
                 .map(|s| crate::rest::request_of(job.task, s))
                 .collect(),
             sample_pages: job.settings.sample_pages,
+            sample_spread: job.settings.sample_spread,
         };
         let estimate = self.estimate(&request);
         match job.settings.pace {

@@ -3,4 +3,9 @@ import type { SetupRequest } from "./SetupRequest";
 import type { SourceFile } from "./SourceFile";
 import type { Task } from "./Task";
 
-export type EstimateRequest = { task: Task, sources: Array<SourceFile>, setups: Array<SetupRequest>, sample_pages: number | null, };
+export type EstimateRequest = { task: Task, sources: Array<SourceFile>, setups: Array<SetupRequest>, sample_pages: number | null, 
+/**
+ * A sample's pages spread through each document rather than its first
+ * ([`kalamu_core::PageSample`]); only the pages listed in the answer depend on it.
+ */
+sample_spread?: boolean, };

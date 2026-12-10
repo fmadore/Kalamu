@@ -583,6 +583,7 @@ fn the_estimate_prices_the_page_before_and_economy_sends_it_at_once() {
                 merge: None,
             }],
             sample_pages: None,
+            sample_spread: false,
         })
     };
     let (alone, with) = (estimate(false), estimate(true));

@@ -186,12 +186,12 @@
 						{#if file.source && preparable(file.source)}
 							{@const id = file.source.id}
 							<button
-								class="btn sm ghost prepare"
+								class="btn sm prepare"
 								title={m.prepare.openHint}
 								aria-label="{m.prepare.open} {fileName}"
 								onclick={() => (preparing = id)}
 							>
-								{m.prepare.open}
+								<Icon name="crop" size={14} />{m.prepare.open}
 							</button>
 						{:else}
 							<span></span>
@@ -373,8 +373,11 @@
 	.meta .prepared {
 		margin-left: var(--space-2);
 	}
+	/* Outlined, with its icon, so it reads as a control and not as loose text beside the
+	   page count; set apart from the remove ✕, the row's only ghost control (#394). */
 	.prepare {
 		white-space: nowrap;
+		margin-inline-end: var(--space-2);
 	}
 	.problem {
 		display: flex;

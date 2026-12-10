@@ -1,6 +1,7 @@
-//! Google's speech-to-text models (`gemini-3.5-transcribe`): the recording and
-//! `audioTranscriptionConfig` only, no prompt, system instruction or thinking. Speakers and word
-//! timings come back beside the text, one part per utterance, and become timed segments.
+//! Google's speech-to-text models (`gemini-transcribe-1`, `gemini-3.5-transcribe` before it): the
+//! recording and `audioTranscriptionConfig` only, no prompt, system instruction or thinking.
+//! Speakers and word timings come back beside the text, one part per utterance, and become timed
+//! segments. Google describes Transcribe 1 as taking the same request as 3.5 Transcribe.
 //!
 //! Google's transcription page now shows only the Interactions API; `generateContent` still
 //! takes `generationConfig.audioTranscriptionConfig`, with `diarization`, `wordTimestamp` and
@@ -16,7 +17,8 @@ use serde_json::{Value, json};
 use super::Gemini;
 use crate::http::{base64, join_turns, speaker_label};
 
-/// The language codes Gemini 3.5 Transcribe documents, the only ones its hints take. The
+/// The language codes Gemini 3.5 Transcribe documents, the only ones its hints take; Gemini
+/// Transcribe 1 documents the same, with three more regional variants a hint never needs. The
 /// catalogue lists the same languages, by Kalamu's codes, for New job to offer.
 const TRANSCRIBE_LANGUAGES: &[&str] = &[
     "af-ZA",
@@ -138,43 +140,22 @@ pub(super) fn body(request: &ProcessRequest<'_>) -> Value {
 
 /// A speech-to-text model's answer: its text, and a segment for each utterance timed by its
 /// words, a speaker's clauses joined into one turn.
-pub(super) fn parse(response: &Value) -> Result<ProcessOutput, ProviderError> {
+pub(super) fn parse(response: &Value, diarized: bool) -> Result<ProcessOutput, ProviderError> {
     let mut output = Gemini::parse(response)?;
     let parts = response
         .pointer("/candidates/0/content/parts")
         .and_then(Value::as_array)
         .map(Vec::as_slice)
         .unwrap_or_default();
-    let segments: Vec<Segment> = parts
-        .iter()
-        .filter_map(|part| {
-            let said = part.get("audioTranscription")?;
-            let words = said.get("words").and_then(Value::as_array)?;
-            let (first, last) = (words.first()?, words.last()?);
-            // The part's own text keeps the spacing of languages written without spaces.
-            let text = part
-                .get("text")
-                .and_then(Value::as_str)
-                .map(|t| t.trim().to_string())
-                .filter(|t| !t.is_empty())
-                .unwrap_or_else(|| {
-                    words
-                        .iter()
-                        .filter_map(|w| w.get("word").and_then(Value::as_str))
-                        .collect::<Vec<_>>()
-                        .join(" ")
-                });
-            Some(Segment {
-                start_ms: offset_ms(first.get("startOffset")),
-                end_ms: offset_ms(last.get("endOffset")),
-                speaker: said
-                    .get("speakerLabel")
-                    .and_then(Value::as_str)
-                    .map(speaker),
-                text,
-            })
-        })
-        .collect();
+    let segments: Vec<Segment> = parts.iter().flat_map(utterances).collect();
+    if diarized && !segments.iter().any(|s| s.speaker.is_some()) {
+        // Asked for and not given (#384): said in the log, so a transcript of one voice is
+        // told apart from a label Kalamu failed to read.
+        tracing::warn!(
+            parts = parts.len(),
+            "Gemini's speech-to-text was asked for speakers and labelled none"
+        );
+    }
     // Without word timings there is nothing to place the lines by.
     if segments.iter().any(|s| s.end_ms > 0) {
         output.segments = join_turns(segments);
@@ -196,6 +177,65 @@ pub(super) fn parse(response: &Value) -> Result<ProcessOutput, ProviderError> {
         lines.join("\n")
     };
     Ok(output)
+}
+
+/// One part of the answer as segments: one for the part, or one for each run of words a
+/// speaker said when its words carry their own `speakerLabel` (#384: a long recording came back
+/// as a single part of 89 seconds, its speakers not on the part). A part without timed words
+/// gives nothing.
+fn utterances(part: &Value) -> Vec<Segment> {
+    let Some(said) = part.get("audioTranscription") else {
+        return Vec::new();
+    };
+    let words: &[Value] = said
+        .get("words")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let part_label = said.get("speakerLabel").and_then(Value::as_str);
+    fn label_of<'a>(w: &'a Value, part_label: Option<&'a str>) -> Option<&'a str> {
+        w.get("speakerLabel").and_then(Value::as_str).or(part_label)
+    }
+    // Runs of consecutive words with the same speaker.
+    let mut runs: Vec<&[Value]> = Vec::new();
+    let mut start = 0;
+    for i in 1..=words.len() {
+        if i == words.len()
+            || label_of(&words[i], part_label) != label_of(&words[start], part_label)
+        {
+            runs.push(&words[start..i]);
+            start = i;
+        }
+    }
+    let whole = runs.len() == 1;
+    runs.into_iter()
+        .filter_map(|run| {
+            let (first, last) = (run.first()?, run.last()?);
+            let joined = || {
+                run.iter()
+                    .filter_map(|w| w.get("word").and_then(Value::as_str))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            };
+            // A part said by one speaker keeps its own text, with the spacing of languages
+            // written without spaces; a part cut between speakers is made of its words.
+            let text = if whole {
+                part.get("text")
+                    .and_then(Value::as_str)
+                    .map(|t| t.trim().to_string())
+                    .filter(|t| !t.is_empty())
+                    .unwrap_or_else(joined)
+            } else {
+                joined()
+            };
+            Some(Segment {
+                start_ms: offset_ms(first.get("startOffset")),
+                end_ms: offset_ms(last.get("endOffset")),
+                speaker: label_of(first, part_label).map(speaker),
+                text,
+            })
+        })
+        .collect()
 }
 
 /// One of Google's speech-to-text models: a model the catalogue says takes no prompt, since
@@ -238,7 +278,7 @@ fn speaker(label: &str) -> String {
     }
 }
 
-/// Gemini 3.5 Transcribe's code for a language: the first it documents for it, Mandarin for
+/// Google's transcription code for a language: the first it documents for it, Mandarin for
 /// Chinese.
 fn transcribe_language(code: &str) -> Option<&'static str> {
     let code = if code == "zh" { "cmn" } else { code };
@@ -277,6 +317,57 @@ mod tests {
         assert_eq!(speaker("spk:1"), "Speaker 2");
         // The documented form keeps its own number.
         assert_eq!(speaker("spk_1"), "Speaker 1");
+    }
+
+    #[test]
+    fn a_part_said_by_two_speakers_is_cut_where_its_words_change_speaker() {
+        // #384: one part for the whole recording, the speakers on its words.
+        let answer = json!({
+            "candidates": [{ "content": { "role": "model", "parts": [{
+                "text": "Bonjour. Merci à vous.",
+                "audioTranscription": {
+                    "text": "Bonjour. Merci à vous.",
+                    "words": [
+                        { "word": "Bonjour.", "startOffset": "0.100s", "endOffset": "0.800s", "speakerLabel": "spk:0" },
+                        { "word": "Merci", "startOffset": "5.000s", "endOffset": "5.400s", "speakerLabel": "spk:1" },
+                        { "word": "à", "startOffset": "5.400s", "endOffset": "5.500s", "speakerLabel": "spk:1" },
+                        { "word": "vous.", "startOffset": "5.500s", "endOffset": "5.900s", "speakerLabel": "spk:1" }
+                    ]
+                }
+            }]}}]
+        });
+        let out = parse(&answer, true).unwrap_or_default();
+        let lines: Vec<(Option<&str>, &str, u64, u64)> = out
+            .segments
+            .iter()
+            .map(|s| (s.speaker.as_deref(), s.text.as_str(), s.start_ms, s.end_ms))
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                (Some("Speaker 1"), "Bonjour.", 100, 800),
+                (Some("Speaker 2"), "Merci à vous.", 5_000, 5_900),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_part_without_speakers_keeps_its_own_text_as_one_segment() {
+        let answer = json!({
+            "candidates": [{ "content": { "role": "model", "parts": [{
+                "text": "你好世界",
+                "audioTranscription": {
+                    "words": [
+                        { "word": "你好", "startOffset": "0s", "endOffset": "0.5s" },
+                        { "word": "世界", "startOffset": "0.5s", "endOffset": "1s" }
+                    ]
+                }
+            }]}}]
+        });
+        let out = parse(&answer, true).unwrap_or_default();
+        assert_eq!(out.segments.len(), 1);
+        assert_eq!(out.segments[0].text, "你好世界");
+        assert_eq!(out.segments[0].speaker, None);
     }
 
     #[test]

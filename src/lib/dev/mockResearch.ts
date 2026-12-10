@@ -21,6 +21,36 @@ export const interviewPreset: Preset = {
 	schema: interviewSchema
 };
 
+/** The ready-made *Does it speak of my question?* (#51), its schema as the engine keys it. */
+export const screeningPreset: Preset = {
+	id: 'analysis.screening',
+	task: 'analysis',
+	name: 'Does it speak of my question?',
+	description:
+		'For each document, whether it speaks of your research question (relevant, partly, not, or unsure), why, and the passages that show it, each found word for word in the text with its page.',
+	instructions:
+		'# Does this document speak of my question?\n\nYou read one document for a researcher…',
+	user_prompt:
+		"Whether the document speaks of the researcher's question, following the instructions above.",
+	builtin: true,
+	modified: false,
+	schema: {
+		fields: [
+			{
+				key: 'relevance',
+				label: 'Relevance',
+				instructions: '',
+				kind: {
+					type: 'choice',
+					values: ['Relevant', 'Partly relevant', 'Not relevant', 'Unsure']
+				},
+				reason: false
+			},
+			{ key: 'reason', label: 'Reason', instructions: '', kind: { type: 'text' }, reason: false }
+		]
+	} as NonNullable<Preset['schema']>
+};
+
 const kept = (id: string, name: string, question: string): Preset => ({
 	...structuredClone(interviewPreset),
 	id,

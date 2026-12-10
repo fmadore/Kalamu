@@ -53,6 +53,11 @@ being prepared. Where each copy stands:
   ([#340](https://github.com/fmadore/Kalamu/issues/340),
   [decision](decisions/2026-12-04-glm-5-4-and-deepseek-images.md)).
   Tested on Windows; none yet on a Mac.
+- **Gemini Transcribe 1** in place of 3.5 Transcribe
+  ([decision](decisions/2026-12-10-gemini-transcribe-1.md)): Google's speech-to-text of
+  10 December, about a third cheaper, becomes Gemini's model for recordings, read in pieces of
+  15 minutes. It reaches installed copies with the model list once merged; no live call has
+  run it yet, and the live check's audio plan now does.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
@@ -1421,9 +1426,9 @@ put four of them first, for what they give a historian, a sociologist or an anth
    photograph from a reading room and with no real model. The job database's layout changes
    (migration 30). Left: a PDF's pages; one preparation for a range or a whole document; a
    fold moved from the review; straightening by hand, then automatic crop and deskew; the
-   preparations in a project file; the input checks made on the page as prepared; and
-   `Dialog.svelte` giving the focus back to the button clicked in WebKit, which this fixes
-   for its own dialog only.
+   preparations in a project file; and the input checks made on the page as prepared. Since
+   10 December, every dialog and menu gives the focus back to the button clicked in WebKit,
+   not only *Turn or crop…*.
 4. **Entries that run over a page and the neighbouring pages' context**
    ([#171](https://github.com/fmadore/Kalamu/issues/171),
    [#54](https://github.com/fmadore/Kalamu/issues/54)): "the 14th of the said month" read
@@ -1473,14 +1478,16 @@ A second round the same day, gathered the same way and as little tried:
   others are read; with an answer filter on, each row shows its answer, reason and passages,
   with Keep and Set aside; the question is asked again of the documents added since, which
   alone are paid
-  ([decision](decisions/2026-11-20-screening-long-documents-rows-question.md)). Left: New
-  job offers the screening prompt with no box for the question. To try: whether a real model
+  ([decision](decisions/2026-11-20-screening-long-documents-rows-question.md)). Since 10
+  December, New job asks for the question under the screening prompt, one for every model
+  compared, and Start waits for it. To try: whether a real model
   follows the prompt's rule for a document read in parts (relevant if any part is).
 - **#215**: New job offers, for an extraction of a document of more than 15 pages, to try
   three pages spread through it, alone or with two models; the sample's page runs the rest
   with either model, the sample's pages taken from the cache, or compares another model on
   the same pages ([decision](decisions/2026-11-20-sample-first.md)). Left: a folder of
-  separate images, the diagram that still shows pages 1 to 3, economy mode with a sample.
+  separate images, economy mode with a sample. Since 10 December the diagram numbers the pages
+  the sample reads, as the estimate gives them.
 - **#213, a first increment**: a project saved as one `.kalamu` file (SQLite, this project's
   rows only, the original files only when chosen, never a key) and opened on any computer
   as a new project beside the others ([decision](decisions/2026-11-20-project-file.md)).

@@ -321,21 +321,54 @@ impl Engine {
         continues: Option<JobId>,
     ) -> Result<(), EngineError> {
         job.output.labelled = false;
-        if job.is_comparison() {
-            return Ok(());
-        }
+        job.output.numbered = None;
         let names = OutputNames::of(job);
-        let mine: std::collections::HashSet<(String, String)> = job
-            .sources
-            .iter()
-            .flat_map(|source| job.setups.iter().map(|s| names.base(job, source, &s.label)))
-            .map(|(dir, base)| name_key(&dir, &base))
-            .collect();
-        if mine.is_empty() {
+        let mine = |job: &Job| -> std::collections::HashSet<(String, String)> {
+            job.sources
+                .iter()
+                .flat_map(|source| job.setups.iter().map(|s| names.base(job, source, &s.label)))
+                .map(|(dir, base)| name_key(&dir, &base))
+                .collect()
+        };
+        let plain = mine(job);
+        if plain.is_empty() {
             return Ok(());
         }
+        let taken = self.names_taken(job.id, continues)?;
+        let meets =
+            |names: &std::collections::HashSet<(String, String)>| !names.is_disjoint(&taken);
+        if !meets(&plain) {
+            return Ok(());
+        }
+        // A job of one set-up first takes its label, as a comparison has.
+        if !job.is_comparison() {
+            job.output.labelled = true;
+            if !meets(&mine(job)) {
+                return Ok(());
+            }
+        }
+        // Its labelled names are another job's too: the first number that frees them all
+        // (#396: a comparison wrote over the files of an earlier one of the same models).
+        for n in 2.. {
+            job.output.numbered = Some(n);
+            if !meets(&mine(job)) {
+                break;
+            }
+        }
+        Ok(())
+    }
+
+    /// The names every other kept job writes, or will write, worked out as its own writes work
+    /// them out; `continues`, the job a new one carries on, is left out, as its names may be
+    /// taken over.
+    fn names_taken(
+        &self,
+        this: JobId,
+        continues: Option<JobId>,
+    ) -> Result<std::collections::HashSet<(String, String)>, EngineError> {
+        let mut taken = std::collections::HashSet::new();
         for summary in self.store.list_jobs()? {
-            if summary.id == job.id || Some(summary.id) == continues {
+            if summary.id == this || Some(summary.id) == continues {
                 continue;
             }
             let other = match self.store.job(summary.id) {
@@ -345,18 +378,14 @@ impl Engine {
                 Err(e) => return Err(e.into()),
             };
             let theirs = OutputNames::of(&other);
-            let taken = other.sources.iter().any(|source| {
-                other.setups.iter().any(|setup| {
+            for source in &other.sources {
+                for setup in &other.setups {
                     let (dir, base) = theirs.base(&other, source, &setup.label);
-                    mine.contains(&name_key(&dir, &base))
-                })
-            });
-            if taken {
-                job.output.labelled = true;
-                return Ok(());
+                    taken.insert(name_key(&dir, &base));
+                }
             }
         }
-        Ok(())
+        Ok(taken)
     }
 
     /// A job's files out of date, written before they are listed or read. One that cannot be
@@ -435,10 +464,12 @@ impl OutputNames {
                 (dir, stem)
             }
         };
-        let mut base = if job.is_comparison() || job.output.labelled {
-            format!("{stem}.{setup_label}")
-        } else {
-            stem
+        let mut base = match job.output.numbered {
+            Some(n) => format!("{stem}.{setup_label} ({n})"),
+            None if job.is_comparison() || job.output.labelled => {
+                format!("{stem}.{setup_label}")
+            }
+            None => stem,
         };
         match job.task {
             Task::Analysis => base.push_str(".analysis"),

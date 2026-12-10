@@ -194,6 +194,7 @@ impl Engine {
                 sources: vec![source.clone()],
                 setups: vec![crate::rest::request_of(job.task, setup)],
                 sample_pages: job.settings.sample_pages,
+                sample_spread: job.settings.sample_spread,
             };
             let estimate = self.estimate(&request);
             let usd = |merge: bool| -> Option<f64> {

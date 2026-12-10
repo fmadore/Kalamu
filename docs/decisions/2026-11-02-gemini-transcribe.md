@@ -37,3 +37,23 @@ made yet.
 
 - To run live before it is relied on: the shape of a real answer, whether parts carry `text`
   beside their words, and what a minute costs against the estimate.
+
+## Amendment, 10 December 2026: speakers on the words (#384)
+
+On the Mac test day of 6 December, `interview-two-speakers.wav` (89 seconds, two voices,
+French) came back from Gemini 3.5 Transcribe as one segment of 89 seconds with no speaker,
+where the live run of 3 November had one part per utterance, each with its `speakerLabel`.
+Kalamu's request asked for speakers (`diarization: true` with *Label speakers*, ticked by
+default), so either the model labelled none or it put the labels where Kalamu did not read
+them. Google's description gives no field for a word's speaker, but its Cloud speech-to-text
+puts one on each word, and a single part for a whole recording fits that shape.
+
+- **A part is cut where its words change speaker**: a word's own `speakerLabel` is read before
+  the part's, and each run of words a speaker said becomes a segment, timed by its words. A part
+  said by one speaker keeps its own text, as before.
+- **Asked for and labelled none** is written to the log, so the next run tells a recording of
+  one voice from a label Kalamu failed to read.
+- **Not yet confirmed live.** If the next run still labels none, the catalogue's description
+  ("speakers and word timings") and the store listing's claim are to be changed; until then
+  the store listing's transcription scene names Voxtral Small Transcribe 3, which labelled both
+  speakers that day.

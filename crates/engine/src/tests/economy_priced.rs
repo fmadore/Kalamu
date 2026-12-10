@@ -205,6 +205,7 @@ impl Priced {
             sources: sources.to_vec(),
             setups: vec![setup.clone()],
             sample_pages: None,
+            sample_spread: false,
         })
     }
 

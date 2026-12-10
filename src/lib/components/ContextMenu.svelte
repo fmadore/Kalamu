@@ -18,7 +18,7 @@
 	// Escape, a click elsewhere or a choice closes it, and the focus goes back to what had it
 	// unless the choice took it elsewhere. Each menu gives its own items, labels and width.
 	import type { Snippet } from 'svelte';
-	import { giveFocusBack } from '#lib/keys.js';
+	import { currentOpener, giveFocusBack } from '#lib/keys.js';
 	import { menuTarget } from '#lib/menu.js';
 
 	let {
@@ -49,7 +49,7 @@
 
 	let box = $state<HTMLElement | null>(null);
 	/** What had the focus when the menu opened, given it back when the menu closes. */
-	const opener = document.activeElement;
+	const opener = currentOpener();
 
 	/** Places it at the point it opened from, kept inside the window, as large as it now is. */
 	export function place() {

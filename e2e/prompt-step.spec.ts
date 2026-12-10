@@ -299,3 +299,26 @@ test('in French, the steps ask their questions in plain words', async ({ page })
 		'Ce formulaire reste tel que vous l’avez laissé, fichiers compris.'
 	);
 });
+
+test('“Does it speak of my question?” asks for the question, and Start waits for it (#51)', async ({
+	page
+}) => {
+	const main = await open(page);
+	await main.getByRole('button', { name: /^Analyse texts/ }).click();
+	await main.getByRole('button', { name: 'Add files' }).click();
+	const step = main.getByRole('region', { name: /^Which analysis should the model make\?/ });
+	const box = step.getByRole('textbox', { name: 'Your research question' });
+	// Not asked for another analysis.
+	await expect(box).toHaveCount(0);
+	await step.getByRole('radio', { name: /^Does it speak of my question\?/ }).check();
+	await expect(box).toBeVisible();
+	const startButton = page.getByRole('button', { name: /^Start(?! over)/ });
+	await expect(startButton).toBeDisabled();
+	await expect(main).toContainText('Write your research question under the analysis chosen.');
+
+	await box.fill('  What the market women asked of the town council  ');
+	await expect(startButton).toBeEnabled();
+	const job = await start(page);
+	expect(job.setups[0].preset_id).toBe('analysis.screening');
+	expect(job.setups[0].options.question).toBe('What the market women asked of the town council');
+});

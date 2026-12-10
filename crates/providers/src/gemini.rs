@@ -25,9 +25,9 @@
 //! file uploaded first; recordings and YouTube links, which a batch is not documented to take,
 //! always go one by one.
 //!
-//! Google's speech-to-text models (`gemini-3.5-transcribe`, which the catalogue lists as taking
-//! no prompt) take a request of their own: the recording and `audioTranscriptionConfig` only,
-//! no prompt, system instruction or thinking.
+//! Google's speech-to-text models (`gemini-transcribe-1` and `gemini-3.5-transcribe`, which the
+//! catalogue lists as taking no prompt) take a request of their own: the recording and
+//! `audioTranscriptionConfig` only, no prompt, system instruction or thinking.
 //! Speakers and word timings come back beside the text, one part per utterance.
 //!
 //! Texts are embedded for the search by meaning through `batchEmbedContents` ([`embed`]).
@@ -330,7 +330,7 @@ impl Provider for Gemini {
                     .json(&transcribe::body(&request)),
             )
             .await?;
-            return transcribe::parse(&response);
+            return transcribe::parse(&response, request.options.diarize);
         }
         let url = format!(
             "{}/models/{}:streamGenerateContent?alt=sse",

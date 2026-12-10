@@ -5,6 +5,7 @@
 	// inside it is left to close. Everything else in the
 	// window is inert while it is open, and the window's shortcuts wait.
 	import type { Snippet } from 'svelte';
+	import { currentOpener } from '#lib/keys.js';
 	import { holdShortcuts } from '#lib/state.svelte.js';
 
 	let {
@@ -62,7 +63,8 @@
 
 	/** Takes focus in, keeps Tab inside, and gives focus back to the opener on closing. */
 	function trap(box: HTMLElement) {
-		const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		// The control clicked where WebKit left nothing focused (#53's Turn or crop…).
+		const opener = currentOpener();
 		const release = holdShortcuts();
 		const revive = inertAround(box);
 		(focusable(box)[0] ?? box).focus();

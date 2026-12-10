@@ -178,3 +178,34 @@ test.describe('menus are their content’s height', () => {
 		);
 	});
 });
+
+// WebKit, as Safari on a Mac, does not focus a button that is clicked: a dialog or menu it
+// opened found nothing focused to give the focus back to, and left it at the window's top
+// (#53's last point). The control pressed is now its opener in every engine.
+test.describe('the focus goes back to the button clicked', () => {
+	test('a dialog', async ({ page }) => {
+		await page.goto('/?mock&view=settings-about');
+		await page.waitForLoadState('networkidle');
+		const open = page.getByRole('main').getByRole('button', { name: 'Save a diagnostics file…' });
+		await open.click();
+		const dialog = page.getByRole('dialog', { name: 'Save a diagnostics file' });
+		await dialog.getByRole('button', { name: 'Cancel' }).click();
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		await expect(open).toBeFocused();
+	});
+
+	test('a job’s menu', async ({ page }) => {
+		await page.goto('/?mock&view=all-jobs');
+		await page.waitForLoadState('networkidle');
+		const more = page
+			.getByRole('main')
+			.getByRole('button', { name: /^Actions for “/ })
+			.first();
+		const name = (await more.getAttribute('aria-label')) ?? '';
+		await more.click();
+		await expect(page.getByRole('menu', { name, exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toHaveCount(0);
+		await expect(more).toBeFocused();
+	});
+});

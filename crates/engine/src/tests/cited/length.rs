@@ -35,6 +35,7 @@ fn estimate(f: &Interviews, sources: Vec<SourceFile>, preset: Option<&str>) -> E
         sources,
         setups: vec![setup("interviewer", "interviewer-1", preset, None)],
         sample_pages: None,
+        sample_spread: false,
     })
 }
 

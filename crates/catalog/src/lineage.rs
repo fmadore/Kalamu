@@ -77,6 +77,7 @@ mod tests {
         ("gemini", "gemini-4-hydrogen"),
         ("gemini", "gemini-4-neon"),
         ("gemini", "gemini-3.5-transcribe"),
+        ("gemini", "gemini-transcribe-1"),
         ("gemini", "gemini-4-carbon"),
         ("gemini", "gemini-4-argon"),
         ("gemini", "gemini-3.1-pro-preview"),

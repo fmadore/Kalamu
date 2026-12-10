@@ -376,7 +376,12 @@ export function installMock(): void {
 						const usd = economy ? (r.estimate.economy_usd ?? r.estimate.usd) : r.estimate.usd;
 						return sum === null || usd === null ? null : sum + usd;
 					}, 0);
-				return { rows, total_usd: total(false), total_economy_usd: total(true) };
+				return {
+					rows,
+					total_usd: total(false),
+					total_economy_usd: total(true),
+					...samplePageNumbers(request)
+				};
 			}
 			case 'expand_paths': {
 				// Files the task does not read are set aside with their kind, as the app does; a
@@ -569,4 +574,16 @@ export function installMock(): void {
 	(
 		window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (path: string) => string } }
 	).__TAURI_INTERNALS__.convertFileSrc = (path) => path;
+}
+
+/** The pages a sample reads of the request's first document, as the engine's `PageSample`
+ * chooses them: the first few, or the middle of each equal stretch after the first page. */
+function samplePageNumbers(request: EstimateRequest): { sample_page_numbers?: number[] } {
+	const n = request.sample_pages;
+	const count = request.sources[0]?.page_count;
+	if (!n || !count || n >= count) return {};
+	const pages = request.sample_spread
+		? Array.from({ length: n }, (_, i) => 2 + Math.floor(((2 * i + 1) * (count - 1)) / (2 * n)))
+		: Array.from({ length: n }, (_, i) => i + 1);
+	return { sample_page_numbers: pages };
 }

@@ -57,6 +57,11 @@ ont été faites.
   Si le prompt a été modifié depuis la première interrogation, Kalamu range les nouvelles
   réponses à part et affiche les deux séries dans le filtre avec la mention « posée la première
   fois le » suivie de la date.
+
+  La même lecture se trouve dans Nouveau traitement, pour des fichiers hors d’un projet : dans
+  **Analyser des textes**, choisissez **Parle-t-il de ma question ?** et écrivez la question
+  dans **Votre question de recherche**, en dessous. **Lancer** attend la question. Chaque
+  modèle comparé reçoit la même.
 - Quand un document a été lu plusieurs fois, choisissez le résultat auquel vous vous fiez avec
   **Retenir**. La recherche, les exports et les analyses utilisent alors celui-là.
 - **Comparez une sélection avec un autre modèle** : cochez des documents et choisissez

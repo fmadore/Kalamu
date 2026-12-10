@@ -1306,9 +1306,16 @@
       },
       {
         "provider": "gemini",
-        "model": "gemini-3.5-transcribe",
+        "model": "gemini-transcribe-1",
         "recommended": false,
         "provider_default": true
+      },
+      {
+        "provider": "gemini",
+        "model": "gemini-3.5-transcribe",
+        "recommended": false,
+        "provider_default": false,
+        "replaced_by": "gemini-transcribe-1"
       },
       {
         "provider": "gemini",

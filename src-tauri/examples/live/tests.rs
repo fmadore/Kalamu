@@ -151,6 +151,7 @@ async fn the_weekly_set_takes_each_providers_cheapest_offered_model() {
                     Default::default(),
                 )],
                 sample_pages: None,
+                sample_spread: false,
             });
             if economy {
                 e.total_economy_usd
@@ -244,6 +245,7 @@ async fn a_recording_is_priced_without_ffmpeg() {
                 sources: vec![source.clone()],
                 setups: plan.setups.clone(),
                 sample_pages: None,
+                sample_spread: false,
             })
             .total_usd
             .unwrap_or_default();

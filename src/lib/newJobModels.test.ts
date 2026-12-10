@@ -9,6 +9,7 @@ import { draftsOf, inputOf, readsKind, type Rules, rulesFor, taskOf } from './ne
 import {
 	IMAGES,
 	acceptsPrompt,
+	asksQuestion,
 	dictionaryNames,
 	lastOfflineOf,
 	mergeDefault,
@@ -47,7 +48,7 @@ describe('new job form', () => {
 		const transcribe = providerDefault(catalog, rule('audio_transcription'), 'gemini', [
 			'audio/mpeg'
 		]);
-		expect(transcribe).toBe('gemini-3.5-transcribe');
+		expect(transcribe).toBe('gemini-transcribe-1');
 		expect(acceptsPrompt(catalog.models.find((m) => m.id === transcribe))).toBe(false);
 	});
 
@@ -190,6 +191,23 @@ describe('new job form', () => {
 		const flash = newDraft(catalog, rule('text_extraction'), 'preset', () => true);
 		expect(toRequest(catalog, 'text_extraction', flash).preset_id).toBe('preset');
 		expect(toRequest(catalog, 'text_extraction', flash).options.diarize).toBe(false);
+	});
+
+	it('sends the research question with the screening prompt only (#51)', () => {
+		const screening = {
+			...newDraft(catalog, rule('analysis'), 'analysis.screening', () => true),
+			question: '  What market women asked of the council  '
+		};
+		expect(asksQuestion(catalog, 'analysis', screening)).toBe(true);
+		expect(toRequest(catalog, 'analysis', screening).options.question).toBe(
+			'What market women asked of the council'
+		);
+		// Another analysis, or no question written, sends none.
+		const other = { ...screening, presetId: 'analysis.summary' };
+		expect(asksQuestion(catalog, 'analysis', other)).toBe(false);
+		expect(toRequest(catalog, 'analysis', other).options.question).toBeUndefined();
+		const empty = { ...screening, question: '  ' };
+		expect(toRequest(catalog, 'analysis', empty).options.question).toBeUndefined();
 	});
 
 	it('summarises texts and PDFs with the recommended model', () => {

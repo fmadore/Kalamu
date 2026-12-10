@@ -24,6 +24,11 @@ pub struct EstimateRequest {
     pub sources: Vec<SourceFile>,
     pub setups: Vec<SetupRequest>,
     pub sample_pages: Option<u32>,
+    /// A sample's pages spread through each document rather than its first
+    /// ([`kalamu_core::PageSample`]); only the pages listed in the answer depend on it.
+    #[serde(default)]
+    #[ts(optional, as = "Option<bool>")]
+    pub sample_spread: bool,
 }
 
 #[derive(Debug, Clone, Serialize, TS)]
@@ -94,6 +99,11 @@ pub struct Estimate {
     /// The whole job in economy mode: a model without a batch service, and the work the run
     /// sends at once whatever the pace ([`crate::batched`]), at the usual price.
     pub total_economy_usd: Option<f64>,
+    /// The pages a sample reads of the first document, numbered from 1, for New job's diagram
+    /// (#215): left out when every page is read, or the document's pages are not known.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<u32>>")]
+    pub sample_page_numbers: Vec<u32>,
 }
 
 /// The texts of a cited analysis some of which are too long for its model: how many parts those
@@ -120,6 +130,26 @@ struct Read {
     image_pages: u32,
     text_chars: u64,
     documents: u32,
+}
+
+/// The pages a sample reads of the request's first document, as the job will choose them.
+fn sampled(request: &EstimateRequest) -> Vec<u32> {
+    let (Some(n), Some(count)) = (
+        request.sample_pages,
+        request.sources.first().and_then(|s| s.page_count),
+    ) else {
+        return Vec::new();
+    };
+    let sample = if request.sample_spread {
+        kalamu_core::PageSample::Spread(n)
+    } else {
+        kalamu_core::PageSample::First(n)
+    };
+    if sample.cuts(count) {
+        sample.pages(count)
+    } else {
+        Vec::new()
+    }
 }
 
 /// What `sources` give `task` to read, each capped at `sample_pages` when the job tries a few
@@ -492,6 +522,7 @@ impl Engine {
             total_usd: total(false),
             total_economy_usd: total(true),
             rows,
+            sample_page_numbers: sampled(request),
         }
     }
 }

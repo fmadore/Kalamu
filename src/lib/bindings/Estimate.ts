@@ -11,4 +11,9 @@ total_usd: number | null,
  * The whole job in economy mode: a model without a batch service, and the work the run
  * sends at once whatever the pace ([`crate::batched`]), at the usual price.
  */
-total_economy_usd: number | null, };
+total_economy_usd: number | null, 
+/**
+ * The pages a sample reads of the first document, numbered from 1, for New job's diagram
+ * (#215): left out when every page is read, or the document's pages are not known.
+ */
+sample_page_numbers?: Array<number>, };

@@ -171,7 +171,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             "audio-transcribe",
             Task::AudioTranscription,
             &["interview.wav"],
-            vec![setup("gemini", "gemini-3.5-transcribe", None, interview())],
+            vec![setup("gemini", "gemini-transcribe-1", None, interview())],
             JobSettings::default(),
             vec![ExportFormat::Txt, ExportFormat::Srt, ExportFormat::Json],
         ),

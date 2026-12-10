@@ -541,6 +541,7 @@ fn a_records_analysis_is_estimated_page_by_page() {
                 merge: None,
             }],
             sample_pages: None,
+            sample_spread: false,
         })
     };
     let instructions = |preset: &str| {
