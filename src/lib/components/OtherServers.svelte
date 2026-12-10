@@ -7,6 +7,7 @@
 	// its trial's is said to have changed, with Try again to try the model there now. A model Try
 	// again leaves out is said under the list, with what its trial found.
 	import { onMount } from 'svelte';
+	import TermLink from './TermLink.svelte';
 	import type { ModelTrial } from '#lib/bindings/ModelTrial.js';
 	import type { OwnModel } from '#lib/bindings/OwnModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
@@ -191,7 +192,7 @@
 </script>
 
 <section class="card block" aria-labelledby="servers-title">
-	<h2 id="servers-title">{s.title}</h2>
+	<h2 id="servers-title">{s.title}<TermLink term="ownServer" /></h2>
 	<p class="muted small intro">
 		{s.intro}
 		<ExternalLink href={guideUrl('other-servers')}>{s.guide}</ExternalLink>

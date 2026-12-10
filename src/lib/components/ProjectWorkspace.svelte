@@ -10,6 +10,7 @@
 	import DocumentTable from './DocumentTable.svelte';
 	import ExportDialog from './ExportDialog.svelte';
 	import Icon from './Icon.svelte';
+	import TermLink from './TermLink.svelte';
 	import ProjectActivity from './ProjectActivity.svelte';
 	import ProjectEditForm from './ProjectEditForm.svelte';
 	import ProjectSearch from './ProjectSearch.svelte';
@@ -303,7 +304,9 @@
 {#if project?.archived}<p class="notice banner">{m.projects.archivedNotice}</p>{/if}
 {#if project?.kept_here != null}
 	<p class="notice banner kept">
-		<Icon name="lock" size={14} />{m.projects.keptNotice(formatDate(project.kept_here))}
+		<Icon name="lock" size={14} />{m.projects.keptNotice(formatDate(project.kept_here))}<TermLink
+			term="keptHere"
+		/>
 	</p>
 {/if}
 
