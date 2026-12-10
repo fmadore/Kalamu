@@ -1,0 +1,25 @@
+{
+  "notes": "Models Kalamu suggests downloading to Ollama on this computer (#374), shipped with the app and never downloaded, unlike catalog.json beside it. Only models the runs by hand used. download_bytes is the model's size on disk as Ollama 0.40.21 listed it on the run by hand of 9 December 2026 (crates/providers/tests/fixtures/own/ollama_tags.json). seen_on_memory_gb is the least memory of a computer the model was seen running on in those runs (docs/decisions/2026-11-26-a-server-of-the-researchers-own.md), not a measured requirement; left out where no run says. To be reviewed by the maintainer.",
+  "models": [
+    {
+      "id": "gemma3:4b",
+      "tasks": ["read_pages", "analyse"],
+      "download_bytes": 3350272403,
+      "seen_on_memory_gb": 8,
+      "thinks": false
+    },
+    {
+      "id": "qwen3:4b",
+      "tasks": ["analyse"],
+      "download_bytes": 2497293931,
+      "seen_on_memory_gb": 16,
+      "thinks": true
+    },
+    {
+      "id": "embeddinggemma:latest",
+      "tasks": ["search_by_meaning"],
+      "download_bytes": 621875917,
+      "thinks": false
+    }
+  ]
+}

@@ -11,6 +11,10 @@ import type { FetchProgress } from './bindings/FetchProgress.js';
 import type { LibraryFetched } from './bindings/LibraryFetched.js';
 import type { LibraryRead } from './bindings/LibraryRead.js';
 import type { ModelTrial } from './bindings/ModelTrial.js';
+import type { OllamaHere } from './bindings/OllamaHere.js';
+import type { PullEnd } from './bindings/PullEnd.js';
+import type { PullProgress } from './bindings/PullProgress.js';
+import type { SuggestedModel } from './bindings/SuggestedModel.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { ServerDraft } from './bindings/ServerDraft.js';
 import type { TrialModel } from './bindings/TrialModel.js';
@@ -237,6 +241,19 @@ export const api = {
 		invoke<OwnServer>('save_server', { server, key }),
 	/** Removes a server, its key and the consent given to it; its jobs and results stay. */
 	removeServer: (id: string) => invoke<void>('remove_server', { id }),
+	/** Ollama answering at its usual address on this computer and not added yet, asked once and
+	 *  briefly; none otherwise (#374). */
+	ollamaHere: () => invoke<OllamaHere | null>('ollama_here'),
+	/** The models Kalamu suggests downloading to Ollama on this computer, less `models`, those
+	 *  it lists now (#374). */
+	ollamaSuggestions: (models: string[]) =>
+		invoke<SuggestedModel[]>('ollama_suggestions', { models }),
+	/** Asks Ollama at `address`, on this computer only, to download the suggested `model`;
+	 *  progress comes as `ollamaPull` events. Ends once Ollama has it, or stopped. */
+	pullOllamaModel: (address: string, model: string) =>
+		invoke<PullEnd>('pull_ollama_model', { address, model }),
+	/** Stops the download under way; Ollama keeps what came down. */
+	stopOllamaPull: () => invoke<void>('stop_ollama_pull'),
 	offlineStatus: () => invoke<OfflineStatus>('offline_status'),
 	downloadModel: (id: string) => invoke<void>('download_model', { id }),
 	cancelModelDownload: () => invoke<void>('cancel_model_download'),
@@ -739,6 +756,8 @@ export const on = {
 		listen('project-file-progress', handler),
 	/** How many pages of a library's volume are fetched, after each page. */
 	libraryProgress: (handler: (event: FetchProgress) => void) => listen('library-progress', handler),
+	/** How far Ollama on this computer has come downloading a model asked from Settings. */
+	ollamaPull: (handler: (event: PullProgress) => void) => listen('ollama-pull', handler),
 	/** The job database's check after launch has run: read its copies again. */
 	databaseChecked: (handler: () => void) => listen<null>('database-checked', handler),
 	/** How far a move of the data folder has copied, and how it ended. */

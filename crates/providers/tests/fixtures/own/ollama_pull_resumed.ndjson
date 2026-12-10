@@ -1,0 +1,11 @@
+{"status":"pulling manifest"}
+{"status":"pulling f06e91e18fc7","digest":"sha256:f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1","total":3338801280,"completed":2669400640}
+{"status":"pulling f06e91e18fc7","digest":"sha256:f06e91e18fc74295d0c781bf91622508c75655e2c18ed869d52447ffe1e667e1","total":3338801280,"completed":3338801280}
+{"status":"pulling 7a50f9607a47","digest":"sha256:7a50f9607a47389c028f2598c1f2d3e23b61913b4ce3c4a9eaaca62de1b9e098","total":11470654}
+{"status":"pulling 7a50f9607a47","digest":"sha256:7a50f9607a47389c028f2598c1f2d3e23b61913b4ce3c4a9eaaca62de1b9e098","total":11470654,"completed":11470654}
+{"status":"pulling e0a42594d802","digest":"sha256:e0a42594d802e5d31cdc786deb4823edb8adff66094d49de8fffe976d753e348","total":469}
+{"status":"pulling e0a42594d802","digest":"sha256:e0a42594d802e5d31cdc786deb4823edb8adff66094d49de8fffe976d753e348","total":469,"completed":469}
+{"status":"verifying sha256 digest"}
+{"status":"writing manifest"}
+{"status":"removing any unused layers"}
+{"status":"success"}

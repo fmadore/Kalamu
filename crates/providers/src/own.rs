@@ -19,6 +19,9 @@
 //! a text too long refused, each model tried before it is offered ([`embed_trial`]), and the
 //! model's digest asked before each preparation and question.
 //!
+//! Ollama on this computer is found without a terminal ([`here`], #374), and a model is
+//! downloaded there from Kalamu, never to a server on the network ([`pull`]).
+//!
 //! See `docs/decisions/2026-11-26-a-server-of-the-researchers-own.md`.
 
 mod address;
@@ -27,10 +30,12 @@ mod discover;
 mod embed;
 mod embed_trial;
 mod failure;
+mod here;
 mod identity;
 mod limits;
 mod markers;
 mod ollama;
+mod pull;
 mod sampling;
 mod stream;
 mod trial;
@@ -57,10 +62,12 @@ pub use address::{AddressError, checked_address, host_of, on_this_computer};
 pub use discover::{DiscoverError, Found, FoundModel, discover};
 pub use embed::{TEXTS_PER_CALL, embedders};
 pub use embed_trial::{EmbeddingTrial, try_embedding};
+pub use here::{OLLAMA_HERE, ollama_here};
 pub use limits::{
     DEFAULT_ANSWER, DEFAULT_CONTEXT, MAX_SUGGESTED_CONTEXT, TRIAL_CONTEXT, longest_answer,
     suggested_limits,
 };
+pub use pull::{PullError, ollama_models_folder, pull};
 pub use trial::{TrialFailure, TrialReason, TrialResult, try_model};
 
 /// How a server is spoken to, one type with the catalogue's stored entry.

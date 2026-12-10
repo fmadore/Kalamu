@@ -289,6 +289,36 @@ second family, `nomic-embed-text`), on the next run:
 - **across a network**: the consent names the server and its host, is asked again after the
   address changes, and a project kept on this computer does not offer the model.
 
+Ollama without a terminal ([#374](https://github.com/fmadore/Kalamu/issues/374),
+[decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#ollama-without-a-terminal-10-december-2026))
+was written from Ollama's documentation of `/api/version` and `/api/pull`: the streams in
+`fixtures/own/ollama_pull*.ndjson` are not recorded, and the shell's commands
+(`commands/ollama_here.rs`, `commands/ollama_pull.rs`) were not compiled where they were
+written. On the next run, on the Windows PC and on the Mac (and in the Mac App Store build), with
+no server saved at `http://localhost:11434`:
+
+- **found**: with Ollama running, Settings › *Other servers* says *Ollama is running on this
+  computer.* within a second or two; *Add it* fills the name and the address and lists the
+  models. With Ollama quit, only the link to the guide shows, and the tab opens as quickly. With
+  a server saved at `http://127.0.0.1:11434`, nothing is said;
+- **a download**: on a computer where `qwen3:4b` is not there, *Download* beside it shows the
+  stages and the bytes; Ollama's log shows the pull. Keep the stream, to replace the written
+  `ollama_pull.ndjson`: `curl http://localhost:11434/api/pull -d '{"model":"qwen3:4b"}' >
+  ollama_pull.ndjson`. Once downloaded, the model is ticked and tried;
+- **a stop and a resume**: *Stop* halfway; Ollama's log shows the request ended and `ollama
+  list` does not list the model; *Download* again starts from about where it stopped (the bytes
+  shown begin there), as Ollama's documentation says. Keep that stream as
+  `ollama_pull_resumed.ndjson`;
+- **a refusal**: a name Ollama does not know, asked with `curl` as above, to keep its error line
+  as `ollama_pull_error.ndjson` (Kalamu itself only asks for the names it suggests);
+- **a full disk**: on a disk with less room than the model and a quarter of a gigabyte, Kalamu
+  refuses before asking Ollama, saying the room free and the room needed. With `OLLAMA_MODELS`
+  set for Ollama only (not where Kalamu sees it) on a fuller disk, Ollama's own failure is shown
+  in its words: keep them;
+- **the suggested list**: the sizes said match what `ollama list` gives once downloaded, and
+  each model's trial gives what the list suggests it for (`qwen3:4b` filling the form has not
+  been seen yet).
+
 ## Live checks
 
 The live check (`src-tauri/examples/live/`) runs real jobs against the providers' services, through

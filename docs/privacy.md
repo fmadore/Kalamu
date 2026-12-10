@@ -574,6 +574,17 @@ Besides the provider the user chooses, the app connects to:
   settings; another server's list of models), recorded with each result and in its
   `provenance.json`. These requests carry none of the user's material.
 
+- **Ollama on this computer** (`http://localhost:11434`), once each time Settings › Other
+  servers opens, asked only its version, to say whether Ollama runs there and offer to add it.
+  The request is made directly, never through a proxy, and does not leave the computer; no
+  other address, port or computer is ever asked or searched for. When the user presses
+  *Download* beside a model Kalamu suggests, Kalamu asks that Ollama, and only an Ollama at an
+  address of this computer, to download the model by its name. **Ollama makes the download,
+  from ollama.com, not Kalamu**: what Ollama sends to ollama.com and what ollama.com records is
+  governed by Ollama's own terms and privacy policy. Kalamu sends Ollama only the model's name,
+  receives the download's progress, and keeps nothing of it but what the logs say (the model's
+  name and how the download ended). The model is kept by Ollama, in Ollama's own folder.
+
 - **GitHub** (`raw.githubusercontent.com`), at startup, to check for a newer catalogue of
   models and prices. It downloads a public file and sends nothing about the user. The same
   file names the latest version of Kalamu: a copy installed from the releases page says when
@@ -692,6 +703,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **10 December 2026 (Ollama without a terminal)**: Settings › Other servers asks Ollama's usual address on this computer for its version once when it opens, directly and never beyond the computer; a model Kalamu suggests can be downloaded by Ollama on this computer, from ollama.com, with Kalamu sending Ollama only the model's name.
 - **10 December 2026**: a server of the user's own is also asked which models it has before a job on it starts, resumes or retries its failed pages, and on the page of such a job whose pages failed; and, as the job starts or resumes, which exact model it holds under the job's model name (Ollama's version, list of models and the model's settings), kept with each result in the job database and written into `provenance.json`. None of the user's material is in these requests. And an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.
 - **9 December 2026 (streamed answers)**: a server of the user's own at an address of this computer is asked directly, never through the proxy the system's network settings name.
 - **9 December 2026**: adds the request each saved server of the user's own is sent when Settings › Other servers opens (its list of models, with its saved key if any, none of the user's material), to tell a model changed on the server since its trial.

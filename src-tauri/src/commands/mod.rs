@@ -10,6 +10,8 @@ pub mod keys;
 pub mod library;
 pub mod meaning;
 pub mod offline;
+pub mod ollama_here;
+pub mod ollama_pull;
 pub mod passage;
 pub mod pipelines;
 pub mod presets;

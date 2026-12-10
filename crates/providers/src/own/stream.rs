@@ -138,7 +138,7 @@ pub(super) enum Ended {
 }
 
 /// What a wait gave.
-enum Waited<T> {
+pub(super) enum Waited<T> {
     Got(T),
     Stopped,
     Silent,
@@ -146,7 +146,11 @@ enum Waited<T> {
 
 /// Waits for `future`, looking every [`STOP_CHECK`] whether the job was stopped, for at most
 /// `idle`. A future left unfinished is dropped, closing what it held open.
-async fn watched<F: Future>(future: F, stop: &StopSignal, idle: Duration) -> Waited<F::Output> {
+pub(super) async fn watched<F: Future>(
+    future: F,
+    stop: &StopSignal,
+    idle: Duration,
+) -> Waited<F::Output> {
     let started = Instant::now();
     let mut future = std::pin::pin!(future);
     loop {

@@ -17,6 +17,7 @@
 // neither reads the picture nor fills the form, and the trial says why.
 
 import { emit } from '@tauri-apps/api/event';
+import { pulledHere } from './mockOllama.js';
 import type { Catalog } from '../bindings/Catalog.js';
 import type { EmbeddingModel } from '../bindings/EmbeddingModel.js';
 import type { FoundServer } from '../bindings/FoundServer.js';
@@ -159,6 +160,11 @@ function found(address: string, key: string | null, editing: string | null): Fou
 			vector_length: 768
 		})
 	];
+	// What Kalamu asked Ollama on this computer to download (#374, `mockOllama.ts`).
+	if (thisComputer(host))
+		for (const id of pulledHere())
+			if (!models.some((m) => m.id === id))
+				models.push(model(id, { vision: id.startsWith('gemma3'), size_bytes: 3_350_272_403 }));
 	const server = editing
 		? servers.find((s) => s.id === editing)
 		: servers.find((s) => s.address === address);

@@ -1746,6 +1746,32 @@ job, workflows and every dialog, under its name, usable at once without a restar
   was removed, it cannot be finished, and says that the server was removed in Settings ›
   *Other servers* and that a server added again is a new one, to start a new job with. A saved
   pipeline or workflow that names a removed server fails with the same sentence.
+- **Ollama on this computer, without a terminal**
+  ([#374](https://github.com/fmadore/Kalamu/issues/374),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#ollama-without-a-terminal-10-december-2026)).
+  When Settings › *Other servers* opens, Ollama's usual address on this computer,
+  `http://localhost:11434`, is asked its version once, for two seconds at most and without a
+  proxy; no other address, port or host is asked, and the network is never searched. If it
+  answers and no saved server is at that address (by the one rule for addresses, so
+  `127.0.0.1` and `localhost` are the same), the tab says that Ollama is running on this
+  computer, and one button fills the form's name and address and connects, the server then
+  added as any other. If it does not answer, the tab shows only a link to the guide.
+- **A suggested model downloaded by Ollama on this computer.** For Ollama at an address of this
+  computer only, never a server on the network (refused in Rust, not only hidden), the form
+  lists a short set of models shipped with the app, beside the catalogue and never in the
+  downloaded list: what each is suggested for (reading pages, analyses, the search by meaning),
+  its download size and the memory of a computer it ran on where the runs by hand say, less
+  those the server already has. The computer's memory is not read, and the list is not
+  filtered by it: the form says where the system shows it. Before asking, the room on the disk
+  where Ollama keeps its models by default (or where `OLLAMA_MODELS`, as Kalamu sees it, says)
+  is checked for the model and a quarter of a gigabyte; Ollama started with another folder is
+  beyond what Kalamu can know, and its own failure is then said. *Download* asks Ollama
+  (`POST /api/pull`, streamed), one download at a time: its stages and bytes are read line by
+  line and shown, a line of error is the failure in Ollama's words, and *Stop* closes the
+  connection, Ollama keeping what came down and going on from there when asked again. Ollama
+  makes the download, from ollama.com, not Kalamu, and the form says so. Once downloaded, the
+  model is ticked and tried by the usual trial: what it is offered for is still earned there.
+  Removing a model is left to Ollama.
 - **Not in this version:** transcription (no model of such a server is offered for recordings;
   Whisper covers the need), economy mode's batches, embeddings through an OpenAI-style
   server's `/v1/embeddings`, reasoning levels on an OpenAI-style server, and the models Ollama

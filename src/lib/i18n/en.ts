@@ -3831,13 +3831,56 @@ export const en = {
 		windows: {
 			keychain: 'Windows Credential Manager',
 			tray: 'the notification area next to the clock',
-			reopen: 'the notification area'
+			reopen: 'the notification area',
+			about: 'see Settings › System › About'
 		},
 		macos: {
 			keychain: 'the macOS Keychain',
 			tray: 'the menu bar',
-			reopen: 'the menu bar or the Dock'
+			reopen: 'the menu bar or the Dock',
+			about: 'see Apple menu › About This Mac'
 		}
+	},
+	/** Settings › Other servers: Ollama found on this computer, and a model downloaded there (#374). */
+	ollamaHere: {
+		running: 'Ollama is running on this computer.',
+		add: 'Add it',
+		/** The name the form is filled with; the researcher may change it. */
+		name: 'Ollama on this computer',
+		install: 'Ollama on this computer: how to install it',
+		/** The guide's section on installing Ollama, as the guide in this language names it. */
+		installSection: 'before-you-start',
+		downloadTitle: 'Download a model',
+		downloadIntro:
+			'Models Kalamu suggests, from those it was tried with. Ollama downloads the model from ollama.com, not Kalamu, and keeps it on this computer; Kalamu then tries it, as any model.',
+		/** `about` is where the system shows its memory: `os.about`. */
+		memory: (about: string) =>
+			`Kalamu does not know how much memory this computer has: ${about}. Choose a model that leaves room to spare.`,
+		allThere: 'Every model Kalamu suggests is already on this computer.',
+		/** What a model is suggested for; `list` joins the tasks below. */
+		forTasks: (list: string) => `Suggested for ${list}`,
+		tasks: {
+			read_pages: 'reading pages',
+			analyse: 'analyses, corrections and translations',
+			search_by_meaning: 'the search by meaning'
+		},
+		downloadSize: (size: string) => `a ${size} download`,
+		seenOn: (gb: number) => `ran on a computer with ${gb} GB of memory`,
+		thinks: 'thinks before it answers, so it is slower',
+		download: 'Download',
+		downloadLabel: (model: string) => `Download ${model}`,
+		stop: 'Stop',
+		stage: {
+			starting: 'Asking ollama.com for the model…',
+			downloading: (done: string, total: string) => `Downloading… ${done} of ${total}`,
+			checking: 'Ollama is checking what it downloaded…',
+			finishing: 'Ollama is finishing…',
+			done: 'Downloaded.'
+		},
+		stopped:
+			'Stopped. Ollama keeps what it downloaded: Download again goes on from where it stopped.',
+		/** Once downloaded, before its trial in the list above. */
+		pulled: (model: string) => `${model} is on this computer. Kalamu tries it now.`
 	},
 	/** Key names in shortcuts; on a Mac the modifier is written ⌘. */
 	keys: {
@@ -4195,6 +4238,18 @@ export const en = {
 			'The disk is full. Free some space, then try again: Settings › General › Storage shows what Kalamu keeps.',
 		'disk.short': (p: Record<string, string>) =>
 			`Not enough room on the disk: ${diskSize(p.free)} free, where this needs about ${diskSize(p.needed)}. Nothing was written. Free some space or choose another disk, then try again.`,
+		'ollama.pull_not_here': (p: Record<string, string>) =>
+			`Kalamu downloads a model only to Ollama on this computer, never to a server at ${p.host}.`,
+		'ollama.pull_nothing_answers': (p: Record<string, string>) =>
+			`Nothing answers at ${p.host}: check that Ollama is running, then try again.`,
+		'ollama.pull_refused': (p: Record<string, string>) => `Ollama could not download ${p.model}.`,
+		'ollama.pull_silent': (p: Record<string, string>) =>
+			`Ollama sent nothing for ten minutes while downloading ${p.model}. Download again: it goes on from where it stopped.`,
+		'ollama.pull_unfinished': (p: Record<string, string>) =>
+			`The download of ${p.model} ended before the model was whole. Download again: it goes on from where it stopped.`,
+		'ollama.pull_not_suggested': (p: Record<string, string>) =>
+			`${p.model} is not among the models Kalamu suggests: download it with Ollama itself.`,
+		'ollama.pull_busy': 'A model is already being downloaded: wait for it, or stop it.',
 		'storage.refused': 'This folder cannot take Kalamu’s data: choose another.',
 		'storage.busy': 'A move of the data folder is already under way.',
 		'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',

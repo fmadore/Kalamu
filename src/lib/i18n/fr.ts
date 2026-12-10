@@ -4196,13 +4196,50 @@ export const fr: Messages = {
 		windows: {
 			keychain: 'le Gestionnaire d’identification Windows',
 			tray: 'la zone de notification, à côté de l’horloge',
-			reopen: 'la zone de notification'
+			reopen: 'la zone de notification',
+			about: 'voyez Paramètres › Système › Informations système'
 		},
 		macos: {
 			keychain: 'le trousseau de macOS',
 			tray: 'la barre des menus',
-			reopen: 'la barre des menus ou le Dock'
+			reopen: 'la barre des menus ou le Dock',
+			about: 'voyez menu Pomme › À propos de ce Mac'
 		}
+	},
+	ollamaHere: {
+		running: 'Ollama fonctionne sur cet ordinateur.',
+		add: 'L’ajouter',
+		name: 'Ollama sur cet ordinateur',
+		install: 'Ollama sur cet ordinateur : comment l’installer',
+		installSection: 'avant-de-commencer',
+		downloadTitle: 'Télécharger un modèle',
+		downloadIntro:
+			'Des modèles que Kalamu propose, parmi ceux avec lesquels il a été essayé. Ollama télécharge le modèle depuis ollama.com, pas Kalamu, et le garde sur cet ordinateur ; Kalamu l’essaie ensuite, comme tout modèle.',
+		memory: (about: string) =>
+			`Kalamu ne sait pas combien de mémoire a cet ordinateur : ${about}. Choisissez un modèle qui laisse de la marge.`,
+		allThere: 'Tous les modèles que Kalamu propose sont déjà sur cet ordinateur.',
+		forTasks: (list: string) => `Proposé pour ${list}`,
+		tasks: {
+			read_pages: 'la lecture des pages',
+			analyse: 'les analyses, corrections et traductions',
+			search_by_meaning: 'la recherche par le sens'
+		},
+		downloadSize: (size: string) => `${size} à télécharger`,
+		seenOn: (gb: number) => `a fonctionné sur un ordinateur de ${gb} Go de mémoire`,
+		thinks: 'réfléchit avant de répondre, donc plus lent',
+		download: 'Télécharger',
+		downloadLabel: (model: string) => `Télécharger ${model}`,
+		stop: 'Arrêter',
+		stage: {
+			starting: 'Demande du modèle à ollama.com…',
+			downloading: (done: string, total: string) => `Téléchargement… ${done} sur ${total}`,
+			checking: 'Ollama vérifie ce qu’il a téléchargé…',
+			finishing: 'Ollama termine…',
+			done: 'Téléchargé.'
+		},
+		stopped:
+			'Arrêté. Ollama garde ce qu’il a téléchargé : Télécharger reprend là où il s’est arrêté.',
+		pulled: (model: string) => `${model} est sur cet ordinateur. Kalamu l’essaie maintenant.`
 	},
 	keys: {
 		ctrl: 'Ctrl',
@@ -4558,6 +4595,20 @@ export const fr: Messages = {
 			'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Général › Stockage montre ce que Kalamu garde.',
 		'disk.short': (p: Record<string, string>) =>
 			`Pas assez de place sur le disque : ${diskSize(p.free)} libres, quand il faudrait environ ${diskSize(p.needed)}. Rien n’a été écrit. Libérez de la place ou choisissez un autre disque, puis réessayez.`,
+		'ollama.pull_not_here': (p: Record<string, string>) =>
+			`Kalamu ne télécharge un modèle que pour Ollama sur cet ordinateur, jamais pour un serveur à ${p.host}.`,
+		'ollama.pull_nothing_answers': (p: Record<string, string>) =>
+			`Rien ne répond à ${p.host} : vérifiez qu’Ollama fonctionne, puis réessayez.`,
+		'ollama.pull_refused': (p: Record<string, string>) =>
+			`Ollama n’a pas pu télécharger ${p.model}.`,
+		'ollama.pull_silent': (p: Record<string, string>) =>
+			`Ollama n’a rien envoyé pendant dix minutes en téléchargeant ${p.model}. Téléchargez de nouveau : le téléchargement reprend là où il s’est arrêté.`,
+		'ollama.pull_unfinished': (p: Record<string, string>) =>
+			`Le téléchargement de ${p.model} s’est terminé avant que le modèle soit complet. Téléchargez de nouveau : il reprend là où il s’est arrêté.`,
+		'ollama.pull_not_suggested': (p: Record<string, string>) =>
+			`${p.model} n’est pas parmi les modèles que Kalamu propose : téléchargez-le avec Ollama lui-même.`,
+		'ollama.pull_busy':
+			'Un modèle est déjà en cours de téléchargement : attendez la fin, ou arrêtez-le.',
 		'storage.refused':
 			'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
 		'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',

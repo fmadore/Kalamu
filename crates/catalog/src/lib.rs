@@ -23,6 +23,11 @@ pub use checks::MAX_BYTES;
 pub use cost::{CostEstimate, Workload, embedding_cost};
 pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};
 pub use lineage::ModelAlias;
+pub use own::here::OllamaHere;
+pub use own::suggested::{
+    OLLAMA_SUGGESTED, SuggestedModel, SuggestedTask, ollama_suggested, ollama_suggested_without,
+    ollama_suggestion,
+};
 pub use own::{
     Apart, DEFAULT_IMAGE_SIDE, Dialect, DraftError, FoundServer, FoundServerModel, ID_PREFIX,
     IMAGE_SIDES, MOST_AT_ONCE, ModelDraft, ModelTrial, OwnInfo, OwnModel, OwnServer, OwnServers,
