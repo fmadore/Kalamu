@@ -6,6 +6,7 @@
 	// opens, each server is asked quietly what it holds now, and a model whose digest is no longer
 	// its trial's is said to have changed, with Try again to try the model there now.
 	import { onMount } from 'svelte';
+	import TermLink from './TermLink.svelte';
 	import type { OwnModel } from '#lib/bindings/OwnModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
 	import { ownOf } from '#lib/catalogText.js';
@@ -155,7 +156,7 @@
 </script>
 
 <section class="card block" aria-labelledby="servers-title">
-	<h2 id="servers-title">{s.title}</h2>
+	<h2 id="servers-title">{s.title}<TermLink term="ownServer" /></h2>
 	<p class="muted small intro">
 		{s.intro}
 		<ExternalLink href={guideUrl('other-servers')}>{s.guide}</ExternalLink>

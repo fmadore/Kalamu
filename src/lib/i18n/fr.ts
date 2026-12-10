@@ -3829,6 +3829,30 @@ export const fr: Messages = {
 			machineReadable: {
 				word: 'Lisible par machine',
 				text: 'Sous une forme qu’un logiciel peut traiter sans qu’une personne la lise. Le JSON et le CSV sont lisibles par machine ; un document Word beaucoup moins, et une numérisation pas du tout. Choisissez-les quand les résultats seront comptés, interrogés ou importés dans une base de données.'
+			},
+			openModels: {
+				word: 'Modèles ouverts (poids ouverts)',
+				text: 'Des modèles dont les auteurs publient le modèle lui-même, ses poids, pour que chacun le télécharge et l’exécute : Whisper, Gemma de Google, les modèles d’OCR et de recherche par le sens de Paramètres › Modèles hors ligne, et la plupart des modèles que sert Ollama. Exécutés sur votre ordinateur ou sur un serveur à vous, ils n’envoient rien à une entreprise et ne facturent rien, et fonctionnent sans connexion à Internet une fois téléchargés. Ceux qui tiennent sur un ordinateur portable sont plus lents et plus faibles que les grands modèles en ligne, et peuvent omettre ou inventer du texte : vérifiez ce qu’ils écrivent. « Ouvert » varie : les poids sont publiés, rarement les textes sur lesquels ils ont été entraînés, et chaque modèle a sa propre licence.'
+			},
+			ownServer: {
+				word: 'Serveur à vous (Ollama)',
+				text: 'Un ordinateur qui exécute des modèles pour vous ou votre établissement plutôt que pour une entreprise : Ollama sur cet ordinateur ou sur un autre de votre bureau, ou un service que votre université ou votre centre de calcul offre à ses membres, à une adresse qui parle comme celle d’OpenAI. Ajoutez-en un dans Paramètres › Autres serveurs. Kalamu essaie chacun de ses modèles par trois petites requêtes (une réponse, une image lue, un formulaire rempli) et ne le propose que pour ce qu’il a su faire. Vos fichiers ne vont qu’à ce serveur, et aucun fournisseur ne facture le travail ; une clé, quand le serveur en demande une, est gardée dans le trousseau du système. Un serveur ailleurs sur le réseau n’est pas cet ordinateur : un projet gardé sur cet ordinateur n’utilise qu’un serveur à une adresse de cet ordinateur.'
+			},
+			iiif: {
+				word: 'IIIF (bibliothèques numériques)',
+				text: 'IIIF (International Image Interoperability Framework) est une façon commune pour les bibliothèques numériques, les archives et les musées de servir leurs images. Chaque volume est décrit par un manifeste : un petit fichier à une adresse propre, qui liste les pages du volume et leurs images, et ce que la bibliothèque en dit, comme son titre et ses droits. Collez cette adresse dans Ajouter depuis une bibliothèque numérique (IIIF), dans Nouveau traitement ou un projet, et Kalamu en liste les pages, puis télécharge celles que vous choisissez dans son dossier de données, comme un seul document. La bibliothèque voit ce que vous téléchargez, comme lorsque vous visitez son site ; aucun de vos fichiers n’est envoyé. Sa déclaration de droits dit comment les images peuvent être utilisées.'
+			},
+			meaning: {
+				word: 'Recherche par le sens (plongements)',
+				text: 'Une recherche qui trouve les passages proches par le sens d’une question, même écrits avec d’autres mots ou dans une autre langue. Un modèle d’une sorte particulière, un modèle de plongements (embeddings), transforme chaque passage du texte corrigé d’un projet en une liste de nombres une fois, quand vous préparez le projet, et chaque question que vous tapez ; les passages dont les nombres sont les plus proches de ceux de la question viennent en premier. Un modèle en ligne reçoit le texte et vos questions, une fois que vous l’acceptez, et les facture en tokens ; le modèle de Paramètres › Modèles hors ligne n’envoie rien. Les nombres sont gardés dans le dossier de données de Kalamu : perdus, ils ne coûtent qu’une nouvelle préparation. Proche ne veut pas dire pertinent, et le modèle peut manquer ce que trouve une recherche par les mots. Dans la Recherche d’un projet, sous Sens.'
+			},
+			pseudonym: {
+				word: 'Copie pseudonymisée',
+				text: 'Une copie du texte d’un document où les noms auxquels vous avez donné un remplacement dans le dictionnaire du projet, sous Pseudonymes, sont remplacés partout où le texte les écrit comme le dictionnaire. Le document, son texte et vos corrections restent tels quels. Elle n’est pas anonyme : Kalamu ne trouve ni un nom écrit autrement, ni un nom absent du dictionnaire, ni les détails qui désignent quelqu’un sans le nommer, comme un métier, un village ou une date. Relisez une copie en entier avant de la partager, et gardez à part la table des remplacements, qui relie chaque pseudonyme au vrai nom.'
+			},
+			keptHere: {
+				word: 'Gardé sur cet ordinateur',
+				text: 'Un projet verrouillé pour que ses documents ne soient lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur. Activez-le par Garder sur cet ordinateur, sur la page du projet. Nouveau traitement, les chaînes de traitement, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent alors rien d’autre, et Kalamu refuse tout autre moteur : un modèle en ligne ne peut pas être choisi par erreur. Levez le verrou pour que les documents puissent de nouveau être envoyés, dès qu’un modèle ailleurs est choisi.'
 			}
 		},
 		formats: {

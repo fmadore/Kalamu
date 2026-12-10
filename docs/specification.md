@@ -1779,10 +1779,13 @@ the results, and keep the originals.
 ## Glossary
 
 Many researchers meet these tools for the first time. A glossary beside Settings explains the
-words the app uses, from OCR and tokens to ground truth, error rates and hallucination, in
-plain language, and what each export format suits. A small help mark beside the headings that
-use a word (pipelines, workflows, the model and prompt, speed and price, the estimate, formats,
-the files written, the errors found in review) opens the glossary on it. Like all interface text, it is
+words the app uses, from OCR and tokens to ground truth, error rates and hallucination, and the
+words of its later features (IIIF, open models, a server of the researcher's own, the search by
+meaning, a pseudonymised copy, a project kept on this computer), in plain language, and what
+each export format suits. A small help mark beside the headings that use a word (pipelines,
+workflows, the model and prompt, speed and price, the estimate, formats, the files written, the
+errors found in review, a digital library, Other servers, Working offline, Search's *Meaning*,
+the pseudonymised copy, a kept project's notice) opens the glossary on it. Like all interface text, it is
 written in the translation files.
 
 The guide (`docs/guide/`, published on GitHub Pages) is opened in the system's browser from the top

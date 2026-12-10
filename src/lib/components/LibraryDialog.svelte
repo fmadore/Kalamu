@@ -22,6 +22,7 @@
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 	import Dialog from './Dialog.svelte';
 	import Icon from './Icon.svelte';
+	import TermLink from './TermLink.svelte';
 
 	let {
 		describe = false,
@@ -158,7 +159,7 @@
 </script>
 
 <Dialog labelledby="library-title" size="wide" onescape={busy ? undefined : onclose}>
-	<h2 id="library-title">{t.title}</h2>
+	<h2 id="library-title">{t.title}<TermLink term="iiif" /></h2>
 
 	{#if !volume && !collection}
 		<p class="muted">{t.lede}</p>

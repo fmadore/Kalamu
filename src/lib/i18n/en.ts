@@ -3427,6 +3427,30 @@ export const en = {
 			machineReadable: {
 				word: 'Machine-readable',
 				text: 'In a form other software can process without a person reading it. JSON and CSV are machine-readable; a Word document much less so, and a scan not at all. Choose them when results will be counted, searched or imported into a database.'
+			},
+			openModels: {
+				word: 'Open models (open weights)',
+				text: 'Models whose makers publish the model itself, its weights, for anyone to download and run: Whisper, Google’s Gemma, the OCR and search-by-meaning models in Settings › Offline models, and most models Ollama serves. Run on your own computer or on a server of your own, they send nothing to a company and bill nothing, and they work without an internet connection once downloaded. Those small enough for a laptop are slower and weaker than the large cloud models, and can miss or invent text, so check what they write. “Open” varies: the weights are published, rarely the texts they were trained on, and each model comes with its own licence.'
+			},
+			ownServer: {
+				word: 'Server of your own (Ollama)',
+				text: 'A computer that runs models for you or your institution rather than for a company: Ollama on this computer or another in your office, or a service your university or computing centre offers its members, at an address that speaks like OpenAI’s. Add one in Settings › Other servers. Kalamu tries each of its models with three small requests (an answer, a picture read, a form filled) and offers it only for what it did. Your files go only to that server, and no provider bills the work; a key, when the server asks for one, is kept in the system’s keychain. A server elsewhere on the network is not this computer: a project kept on this computer uses only one at an address on this computer.'
+			},
+			iiif: {
+				word: 'IIIF (digital libraries)',
+				text: 'IIIF (International Image Interoperability Framework) is a common way for digital libraries, archives and museums to serve their images. Each volume is described by a manifest: a small file at an address of its own, listing the volume’s pages and their images, and what the library says of it, such as its title and rights. Paste that address in Add from a digital library (IIIF), in New job or a project, and Kalamu lists the pages, then fetches those you choose into its data folder, as one document. The library sees what you fetch, as when you visit its site; none of your files is sent. Its rights statement says how the images may be used.'
+			},
+			meaning: {
+				word: 'Search by meaning (embeddings)',
+				text: 'A search that finds passages close in meaning to a question, even written in other words or another language. A model of a particular kind, an embedding model, turns each passage of a project’s corrected text into a list of numbers once, when you prepare the project, and each question you type; the passages whose numbers lie closest to the question’s come first. A cloud model is sent the text and your questions, once you agree, and bills them in tokens; the model in Settings › Offline models sends nothing. The numbers are kept in Kalamu’s data folder: lost, they cost only preparing again. Close is not the same as relevant, and the model can miss what a search by words finds. Reached in a project’s Search, under Meaning.'
+			},
+			pseudonym: {
+				word: 'Pseudonymised copy',
+				text: 'A copy of a document’s text in which the names you gave a replacement in the project’s dictionary, under Pseudonyms, are replaced wherever the text writes them as the dictionary does. The document, its text and your corrections stay as they are. It is not anonymous: Kalamu does not find a name written another way, a name the dictionary does not hold, or details that point to someone without naming them, such as a job, a village or a date. Read a copy whole before you share it, and keep the replacement table, which links every pseudonym to the real name, apart from it.'
+			},
+			keptHere: {
+				word: 'Kept on this computer',
+				text: 'A project locked so that its documents are read only by engines on this computer: Tesseract, Whisper, the models Kalamu downloads, and a server of your own at an address on this computer. Set it with Keep on this computer, on the project’s page. New job, workflows, the dictionary’s proposals, the review and the search by meaning then offer nothing else, and Kalamu refuses any other, so a cloud model cannot be chosen by mistake. Lift the lock to let the documents be sent again once a model elsewhere is chosen.'
 			}
 		},
 		formats: {
