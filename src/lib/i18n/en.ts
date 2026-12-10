@@ -3863,6 +3863,24 @@ export const en = {
 		runningOne: (percent: string) => `1 job running · ${percent}%`,
 		runningMany: (jobs: string, percent: string) => `${jobs} jobs running · ${percent}%`
 	},
+	/** How a model runs on its server, as the server says once it is loaded (#375): after a
+	 * model's trial in Settings › Other servers, and on a running job's page; and how long a page
+	 * took there, under New job's estimate. Sizes and times come formatted. */
+	modelLoad: {
+		graphics: (model: string, size: string) =>
+			`${model} is wholly in the graphics memory (${size}): the fastest way this server can run it.`,
+		partly: (model: string, percent: string, size: string) =>
+			`Only ${percent} of ${model} (${size}) fits in the graphics memory; the rest runs on the processor, which slows every page. A smaller model, or a lower “Reads up to”, lets it fit.`,
+		processor: (model: string, size: string) =>
+			`${model} runs on the processor (${size}), with no graphics memory: as on a computer without a graphics card. Pages take longer than on one with it, and nothing is wrong; a smaller model reads faster.`,
+		gigabytes: (size: string) => `${size} GB`,
+		megabytes: (size: string) => `${size} MB`,
+		context: (tokens: string) => `reads up to ${tokens} tokens`,
+		until: (time: string) => `stays loaded until ${time}`,
+		pace: (seconds: string) => `about ${seconds} s a page on this server`,
+		paceLoading: (seconds: string, loading: string) =>
+			`about ${seconds} s a page on this server, and ${loading} s more for the first while the model loads`
+	},
 	/** Records read with the page before (#54): New job's choice, what the review shows of it. */
 	pageBefore: {
 		title: 'Entries that run over a page',

@@ -18,6 +18,7 @@
 	// One model's trial as it goes: waiting its turn, trying (with a Stop, since a model can take
 	// minutes to load), then its two results, *Reads pages* and *Fills an analysis's form*, each
 	// yes or no with what follows from it; or why there was no answer, with the server's own words.
+	import ModelLoadLine from './ModelLoadLine.svelte';
 	import { describeError } from '#lib/errors.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
 	import { trialReasons } from '#lib/servers.js';
@@ -117,6 +118,8 @@
 		{#each trialReasons(m, state.result) as reason, i (i)}
 			<p class="muted small reason">{reason}</p>
 		{/each}
+		<!-- How it runs on the server, as the server said after the trial (#375). -->
+		{#if state.result.load}<ModelLoadLine load={state.result.load} />{/if}
 	{/if}
 </div>
 

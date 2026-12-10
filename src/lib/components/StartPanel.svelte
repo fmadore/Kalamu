@@ -6,6 +6,7 @@
 	// a pipeline.
 	import type { EstimateRow } from '#lib/bindings/EstimateRow.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
+	import { paceSentence } from '#lib/modelLoad.js';
 	import { ownOf } from '#lib/catalogText.js';
 	import { shortcut } from '#lib/platform.js';
 	import { app } from '#lib/state.svelte.js';
@@ -73,7 +74,11 @@
 			<ul class="rows">
 				{#each estimates as row, i (`${i}/${row.provider}/${row.model}/${row.merge}`)}
 					<li>
-						<span class="mono">{row.merge ? m.newJob.mergeRow(row.model) : row.model}</span>
+						<span>
+							<span class="mono">{row.merge ? m.newJob.mergeRow(row.model) : row.model}</span>
+							<!-- How long a page took on the server, from the pages it read there (#375). -->
+							{#if row.pace}<span class="pace">{paceSentence(m, row.pace)}</span>{/if}
+						</span>
 						<span class="mono">
 							<!-- Nothing to pay on this computer, as the engine decides it (#412). -->
 							{row.nothing_to_pay
@@ -210,6 +215,10 @@
 	}
 	.rows li > :last-child {
 		flex: none;
+	}
+	.pace {
+		display: block;
+		color: var(--text-muted);
 	}
 	.wrap-chip {
 		white-space: normal;

@@ -99,4 +99,22 @@ describe('live progress', () => {
 		expect(app.live.latest.preview).toBe('tattitude');
 		expect(app.live.latest.previewOf).toEqual({ setupId: 'setup', sourceId: 'source', index: 4 });
 	});
+
+	it('keeps how each model runs on its server, by provider and model (#375)', () => {
+		const load = {
+			model: 'gemma3:12b',
+			size_bytes: 10342436864,
+			graphics_bytes: 6442450944,
+			place: 'partly' as const,
+			graphics_percent: 62
+		};
+		applyProgress({
+			type: 'model_loaded',
+			job_id: 'loading',
+			provider: 'own-1a2b3c4d',
+			model: 'gemma3:12b',
+			load
+		});
+		expect(app.live.loading.loads).toEqual({ 'own-1a2b3c4d/gemma3:12b': load });
+	});
 });
