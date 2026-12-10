@@ -694,6 +694,7 @@ impl Provider for Whisper {
             regions: Vec::new(),
             truncated: false,
             cut_reason: kalamu_core::CutReason::Limit,
+            timing: None,
         })
     }
 
