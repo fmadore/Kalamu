@@ -330,7 +330,7 @@ impl Provider for Gemini {
                     .json(&transcribe::body(&request)),
             )
             .await?;
-            return transcribe::parse(&response);
+            return transcribe::parse(&response, request.options.diarize);
         }
         let url = format!(
             "{}/models/{}:streamGenerateContent?alt=sse",
