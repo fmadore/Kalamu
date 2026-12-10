@@ -49,7 +49,9 @@ jobs:
   # sends it there. Windows runs it in Chromium, where the frontend job opens the same screens.
   webkit:
     runs-on: macos-latest
-    timeout-minutes: 20
+    # The whole suite, one test after the other: about 19 minutes at 400 tests (10 December
+    # 2026), and it grows with each screen tested.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
