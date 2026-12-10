@@ -85,7 +85,7 @@ fn a_deleted_jobs_cost_still_counts_in_its_month() -> Result<(), StoreError> {
     store.delete_job(job.id)?;
     store.delete_project(letters)?;
 
-    let report = store.spending_report(Some(2026), &[])?;
+    let report = store.spending_report(Some(2026), &[], &[])?;
     assert_eq!(report.years, vec![2026]);
     let march: Vec<_> = report
         .rows
@@ -105,7 +105,7 @@ fn a_deleted_jobs_cost_still_counts_in_its_month() -> Result<(), StoreError> {
     assert_eq!(april, 0.5);
     let unpriced: u32 = report.rows.iter().map(|r| r.unpriced).sum();
     assert_eq!(unpriced, 1);
-    assert!(store.spending_report(Some(2025), &[])?.rows.is_empty());
+    assert!(store.spending_report(Some(2025), &[], &[])?.rows.is_empty());
 
     let entries = store.spending_entries(None, &[])?;
     assert_eq!(entries.len(), 3);
@@ -318,7 +318,7 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
         (total - store.spent(job.id)?).abs() < 1e-9,
         "the job's own cost"
     );
-    let report = store.spending_report(None, &[])?;
+    let report = store.spending_report(None, &[], &[])?;
     assert!(report.earlier);
     assert!(report.since.is_some());
     Ok(())
@@ -341,7 +341,7 @@ fn an_engine_inside_kalamu_written_at_nothing_reads_as_not_priced() -> Result<()
     store.add_spending(&line(&job, MARCH, Some(0.25)))?;
     let apart = [ProviderId::new("tesseract")];
 
-    let report = store.spending_report(Some(2026), &apart)?;
+    let report = store.spending_report(Some(2026), &apart, &[])?;
     let row = |provider: &str| {
         report
             .rows
@@ -362,13 +362,60 @@ fn an_engine_inside_kalamu_written_at_nothing_reads_as_not_priced() -> Result<()
     assert_eq!(tesseract.len(), 1);
     assert_eq!(tesseract[0].cost_usd, None);
     // Named nowhere, the line reads as it was written.
-    let unnamed = store.spending_report(Some(2026), &[])?;
+    let unnamed = store.spending_report(Some(2026), &[], &[])?;
     assert!(
         unnamed
             .rows
             .iter()
             .any(|r| r.provider.as_str() == "tesseract" && r.priced == 1)
     );
+    Ok(())
+}
+
+/// A call without a cost on this computer (an engine inside Kalamu, a server of one's own there
+/// given no price) is counted as nothing to pay; one without a cost elsewhere as not priced
+/// (#412).
+#[test]
+fn calls_without_a_cost_on_this_computer_are_counted_apart_from_those_not_priced()
+-> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let job = job();
+    store.create_job(&job)?;
+    let on = |provider: &str, cost: Option<f64>| SpendingLine {
+        provider: ProviderId::new(provider),
+        model: "gemma3:4b".into(),
+        ..line(&job, MARCH, cost)
+    };
+    store.add_spending(&on("own-0000abcd", None))?;
+    store.add_spending(&on("own-0000abcd", None))?;
+    store.add_spending(&on("own-1111abcd", None))?;
+    store.add_spending(&on("tesseract", Some(0.0)))?;
+    store.add_spending(&on("own-0000abcd", Some(0.5)))?;
+    let apart = [ProviderId::new("tesseract")];
+    let here = [
+        ProviderId::new("tesseract"),
+        ProviderId::new("own-0000abcd"),
+    ];
+
+    let report = store.spending_report(Some(2026), &apart, &here)?;
+    let row = |provider: &str| {
+        report
+            .rows
+            .iter()
+            .find(|r| r.provider.as_str() == provider)
+            .cloned()
+            .unwrap_or_else(|| panic!("{provider}"))
+    };
+    let counts = |provider: &str| {
+        let r = row(provider);
+        (r.priced, r.here, r.unpriced)
+    };
+    // On this computer, with a price typed for one call.
+    assert_eq!(counts("own-0000abcd"), (1, 2, 0));
+    assert!((row("own-0000abcd").cost_usd - 0.5).abs() < 1e-12);
+    // On the network, given no price.
+    assert_eq!(counts("own-1111abcd"), (0, 0, 1));
+    assert_eq!(counts("tesseract"), (0, 1, 0));
     Ok(())
 }
 

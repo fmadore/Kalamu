@@ -227,22 +227,29 @@ const YEAR: &str = "strftime('%Y', at / 1000, 'unixepoch', 'localtime')";
 impl SqliteStore {
     /// The ledger added up by month, provider, model and project, for one year (in the
     /// computer's own time zone) or every year, newest month first. Calls to the providers
-    /// `apart` (the engines inside Kalamu) are counted as not priced.
+    /// `apart` (the engines inside Kalamu) have no cost. A call without a cost to one of
+    /// `here` (the providers on this computer, #412) is counted as on this computer, nothing to
+    /// pay; any other as not priced.
     pub fn spending_report(
         &self,
         year: Option<i32>,
         apart: &[ProviderId],
+        here: &[ProviderId],
     ) -> Result<SpendingReport, StoreError> {
         let conn = self.conn();
         let year = year.map(|y| format!("{y:04}"));
         let apart = apart_json(apart);
+        let here = apart_json(here);
         let mut stmt = conn
             .prepare(&format!(
                 "SELECT {MONTH} AS month, provider, model, project_id,
                      COALESCE((SELECT name FROM projects WHERE id = project_id),
                               MAX(project_name)),
-                     SUM(cost_usd IS NOT NULL), SUM(cost_usd IS NULL),
-                     SUM(input_tokens), SUM(output_tokens), COALESCE(SUM(cost_usd), 0)
+                     SUM(cost_usd IS NOT NULL),
+                     SUM(cost_usd IS NULL
+                         AND provider NOT IN (SELECT value FROM json_each(?3))),
+                     SUM(input_tokens), SUM(output_tokens), COALESCE(SUM(cost_usd), 0),
+                     SUM(cost_usd IS NULL AND provider IN (SELECT value FROM json_each(?3)))
                  FROM (SELECT at, provider, model, project_id, project_name, input_tokens,
                            output_tokens, {COST} AS cost_usd FROM spending)
                  WHERE ?1 IS NULL OR {YEAR} = ?1
@@ -251,7 +258,7 @@ impl SqliteStore {
             ))
             .map_err(db)?;
         let rows = stmt
-            .query_map(params![year, apart], |r| {
+            .query_map(params![year, apart, here], |r| {
                 Ok(SpendingRow {
                     month: r.get(0)?,
                     provider: ProviderId::new(r.get::<_, String>(1)?),
@@ -263,6 +270,7 @@ impl SqliteStore {
                     input_tokens: u64::try_from(r.get::<_, i64>(7)?).unwrap_or_default(),
                     output_tokens: u64::try_from(r.get::<_, i64>(8)?).unwrap_or_default(),
                     cost_usd: r.get(9)?,
+                    here: r.get(10)?,
                 })
             })
             .map_err(db)?

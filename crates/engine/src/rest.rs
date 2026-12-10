@@ -41,6 +41,9 @@ impl Engine {
     /// job reading the rest takes from it.
     fn cached_pages(&self, sample: &Job, setup: SetupId) -> Result<u32, EngineError> {
         let mut cached = 0;
+        let Some(chosen) = sample.setups.iter().find(|s| s.id == setup) else {
+            return Ok(0);
+        };
         for piece in self.store.pieces(sample.id)? {
             let page = matches!(
                 piece.piece,
@@ -50,7 +53,14 @@ impl Engine {
                 continue;
             }
             let Some(key) = piece.cache_key else { continue };
-            if self.store.cached_result(&CacheKey(key))?.is_some() {
+            // A page cut off at a smaller longest answer than asked for now is read again.
+            if self.would_serve(
+                sample.task,
+                &chosen.provider,
+                &chosen.model,
+                chosen.options.reasoning.as_deref(),
+                &CacheKey(key),
+            )? {
                 cached += 1;
             }
         }

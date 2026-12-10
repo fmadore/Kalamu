@@ -15,6 +15,8 @@ export interface Share {
 	cost: number;
 	priced: number;
 	unpriced: number;
+	/** Calls on this computer without a cost: nothing to pay (#412). */
+	here: number;
 }
 
 /** One month of the ledger. */
@@ -24,6 +26,7 @@ export interface Month {
 	cost: number;
 	priced: number;
 	unpriced: number;
+	here: number;
 	providers: Share[];
 	projects: Share[];
 }
@@ -35,19 +38,19 @@ function add(
 	row: SpendingRow
 ) {
 	const id = key ?? '';
-	const share = shares.get(id) ?? { key, name, cost: 0, priced: 0, unpriced: 0 };
+	const share = shares.get(id) ?? { key, name, cost: 0, priced: 0, unpriced: 0, here: 0 };
 	share.cost += row.cost_usd;
 	share.priced += row.priced;
 	share.unpriced += row.unpriced;
+	share.here += row.here;
 	share.name = share.name ?? name;
 	shares.set(id, share);
 }
 
 /** The most costly first; those of equal cost (nothing priced) by most calls. */
 function ranked(shares: Map<string, Share>): Share[] {
-	return [...shares.values()].sort(
-		(x, y) => y.cost - x.cost || y.priced + y.unpriced - (x.priced + x.unpriced)
-	);
+	const calls = (s: Share) => s.priced + s.unpriced + s.here;
+	return [...shares.values()].sort((x, y) => y.cost - x.cost || calls(y) - calls(x));
 }
 
 /** The rows gathered by month, newest first, each with its providers and projects. */
@@ -60,7 +63,15 @@ export function byMonth(rows: SpendingRow[]): Month[] {
 		let found = months.get(row.month);
 		if (!found) {
 			found = {
-				month: { month: row.month, cost: 0, priced: 0, unpriced: 0, providers: [], projects: [] },
+				month: {
+					month: row.month,
+					cost: 0,
+					priced: 0,
+					unpriced: 0,
+					here: 0,
+					providers: [],
+					projects: []
+				},
 				providers: new Map(),
 				projects: new Map()
 			};
@@ -69,6 +80,7 @@ export function byMonth(rows: SpendingRow[]): Month[] {
 		found.month.cost += row.cost_usd;
 		found.month.priced += row.priced;
 		found.month.unpriced += row.unpriced;
+		found.month.here += row.here;
 		add(found.providers, row.provider, null, row);
 		add(found.projects, row.project_id, row.project_name, row);
 	}
@@ -81,11 +93,16 @@ export function byMonth(rows: SpendingRow[]): Month[] {
 		.sort((x, y) => y.month.localeCompare(x.month));
 }
 
-/** What the months cost together, and how many calls had no price. */
-export function totalOf(months: Month[]): { cost: number; unpriced: number } {
+/** What the months cost together, how many calls had no price, and how many had nothing to pay
+ *  on this computer. */
+export function totalOf(months: Month[]): { cost: number; unpriced: number; here: number } {
 	return months.reduce(
-		(sum, m) => ({ cost: sum.cost + m.cost, unpriced: sum.unpriced + m.unpriced }),
-		{ cost: 0, unpriced: 0 }
+		(sum, m) => ({
+			cost: sum.cost + m.cost,
+			unpriced: sum.unpriced + m.unpriced,
+			here: sum.here + m.here
+		}),
+		{ cost: 0, unpriced: 0, here: 0 }
 	);
 }
 

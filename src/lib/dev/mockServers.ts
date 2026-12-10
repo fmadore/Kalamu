@@ -1,7 +1,8 @@
 // Servers of the researcher's own in the browser preview, as the shell keeps them
-// (`commands/servers.rs`): a list in memory, an Ollama found at any address (four models: one
+// (`commands/servers.rs`): a list in memory, an Ollama found at any address (five models: one
 // that reads pictures, one that reads only text, one run at ollama.com, one with a long name
-// whose server says nothing of pictures), each model tried after
+// whose server says nothing of pictures, and an embedding model, shown apart), each model tried
+// after
 // a moment unless stopped, saved only once tried, and merged into the catalogue as providers and
 // models the way `Catalog::with_servers` does. Development builds only.
 //
@@ -39,7 +40,13 @@ const servers: OwnServer[] = [];
 /** Trials made, by address and model. */
 const trials = new Map<
 	string,
-	{ reads_pages: boolean; fills_forms: boolean; tried_at: string; digest?: string }
+	{
+		reads_pages: boolean;
+		fills_forms: boolean;
+		tried_at: string;
+		digest?: string;
+		think: boolean | null;
+	}
 >();
 /** Trials under way, by the interface's id, to stop. */
 const running = new Map<string, () => void>();
@@ -81,19 +88,41 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		elsewhere: null,
 		size_bytes: null,
 		digest: `sha256:${id.length.toString(16).padStart(8, '0')}`,
-		context: 32_768,
-		max_output: 8_192,
+		think: null,
+		parameter_size: null,
+		quantisation: null,
+		apart: null,
+		// As the shell suggests them: the trained context capped at 16,384, a quarter of it.
+		context: 16_384,
+		max_output: 4_096,
+		image_max_side: 2_048,
 		added: false,
 		...rest
 	});
 	const models = [
-		model('gemma3:12b', { vision: true, size_bytes: 8_149_190_253 }),
-		model('llama3.1:8b', { size_bytes: 4_920_753_328 }),
+		model('gemma3:12b', {
+			vision: true,
+			size_bytes: 8_149_190_253,
+			parameter_size: '12.2B',
+			quantisation: 'Q4_K_M'
+		}),
+		model('llama3.1:8b', {
+			size_bytes: 4_920_753_328,
+			parameter_size: '8.0B',
+			quantisation: 'Q4_K_M'
+		}),
 		model('gpt-oss:120b-cloud', { elsewhere: 'https://ollama.com:443', trained_context: null }),
 		// A long name from Hugging Face, of which the server says nothing about pictures.
 		model('hf.co/bartowski/Qwen2.5-VL-7B-Instruct-GGUF:Q4_K_M', {
 			vision: null,
 			size_bytes: 4_683_074_016
+		}),
+		// Writes no answer: shown apart, never ticked.
+		model('embeddinggemma:latest', {
+			size_bytes: 621_875_917,
+			parameter_size: '307.58M',
+			quantisation: 'BF16',
+			apart: 'embeddings'
 		})
 	];
 	const server = editing
@@ -109,6 +138,7 @@ function found(address: string, key: string | null, editing: string | null): Fou
 				added: true,
 				context: added.context,
 				max_output: added.max_output,
+				image_max_side: added.image_max_side,
 				...(changed ? { digest: `${m.digest}-new` } : {})
 			});
 	}
@@ -134,14 +164,17 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				const result = {
 					reads_pages: model.vision !== false,
 					fills_forms: true,
-					tried_at
+					tried_at,
+					think: model.think
 				};
 				trials.set(trialKey(address, model.id), {
 					...result,
 					...(model.digest ? { digest: model.digest } : {})
 				});
 				resolve({
-					...result,
+					reads_pages: result.reads_pages,
+					fills_forms: result.fills_forms,
+					tried_at,
 					failure: null,
 					words: null
 				});
@@ -185,16 +218,26 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 		if (m.max_output <= 0) refuse('server.no_answer_room', { server: name, model: m.id });
 		if (m.context <= m.max_output)
 			refuse('server.context_too_small', { server: name, model: m.id });
+		const side = m.image_max_side ?? 2_048;
+		if (side < 512 || side > 7_680)
+			refuse('server.picture_side', {
+				server: name,
+				model: m.id,
+				least: '512',
+				most: '7680'
+			});
 		return {
 			id: m.id,
 			reads_pages: trial.reads_pages,
 			fills_forms: trial.fills_forms,
 			context: m.context,
 			max_output: m.max_output,
+			image_max_side: side,
 			...(m.input_per_mtok != null ? { input_per_mtok: m.input_per_mtok } : {}),
 			...(m.output_per_mtok != null ? { output_per_mtok: m.output_per_mtok } : {}),
 			...(trial.tried_at ? { tried_at: trial.tried_at } : {}),
-			...(trial.digest ? { digest: trial.digest } : {})
+			...(trial.digest ? { digest: trial.digest } : {}),
+			think: trial.think
 		};
 	});
 	const server: OwnServer = {
@@ -258,6 +301,12 @@ export function serverCommand(cmd: string, a: Record<string, unknown>): unknown 
 		default:
 			return serverJobCommand(cmd, a, (id) => servers.find((s) => s.id === id));
 	}
+}
+
+/** Whether the server `provider` is on this computer. */
+export function serverHere(provider: string): boolean {
+	const server = servers.find((s) => s.id === provider);
+	return server !== undefined && thisComputer(hostOf(server.address));
 }
 
 /** `catalog` with the servers added, as `Catalog::with_servers` adds them: each server a
@@ -376,12 +425,15 @@ export function withServerRules(rules: TaskRules[]): TaskRules[] {
 	});
 }
 
-/** A server's model, which has no batch service and costs only what the researcher set. */
+/** A server's model, which has no batch service and costs only what the researcher set: on
+ *  this computer, nothing without a price; on the network, not priced (#412). */
 export function serverPrice(provider: string, model: string): number | null | undefined {
 	const server = servers.find((s) => s.id === provider);
 	if (!server) return undefined;
 	const found = server.models.find((m) => m.id === model);
-	if (found?.input_per_mtok == null || found.output_per_mtok == null) return null;
+	if (found?.input_per_mtok == null || found.output_per_mtok == null) {
+		return thisComputer(hostOf(server.address)) ? 0 : null;
+	}
 	// 120 pages of about 1,500 tokens read and 600 written, as the sample job counts them.
 	return (120 * (1500 * found.input_per_mtok + 600 * found.output_per_mtok)) / 1e6;
 }

@@ -62,7 +62,17 @@ impl Engine {
         gathered: &mut HashMap<SetupId, Gathered>,
         stop: &StopSignal,
     ) -> Result<BatchOutcome, EngineError> {
-        if let Some(cached) = self.store.cached_result(key)? {
+        // Kept under a key of its own when a cut-off answer is read again ([`crate::served`]):
+        // the batch's answer is stored under the piece's key.
+        let (key, cached) = self.served(
+            job.task,
+            &setup.provider,
+            &setup.model,
+            setup.options.reasoning.as_deref(),
+            key,
+        )?;
+        state.cache_key = Some(key.0.clone());
+        if let Some(cached) = cached {
             state.status = PieceStatus::Cached;
             state.error = None;
             self.save(&mut state, Some(crate::piece::preview(&cached.output.text)))?;
@@ -81,6 +91,7 @@ impl Engine {
         }
         let accepted = self.accepted(job, setup.step())?;
         let most = self.most_request_bytes(&setup.provider, &setup.model);
+        let side = self.image_max_side(&setup.provider, &setup.model);
         let prepared = {
             let (opened, piece, stem) = (
                 opened.clone(),
@@ -88,7 +99,9 @@ impl Engine {
                 source_stem(source_name, "page"),
             );
             tokio::task::spawn_blocking(move || {
-                opened.prepare_within(&piece, &accepted, &stem, most)
+                opened
+                    .prepare_within(&piece, &accepted, &stem, most)
+                    .and_then(|input| crate::piece::fitted(input, side))
             })
             .await
             .map_err(|e| EngineError::Output(e.to_string()))?

@@ -4,6 +4,7 @@
 // the draft saved, and the consent asked before files go to a server on the network. What a
 // model does is never decided here: its trial says it, and the shell keeps it.
 
+import type { Apart } from './bindings/Apart.js';
 import type { Catalog } from './bindings/Catalog.js';
 import type { Dialect } from './bindings/Dialect.js';
 import type { FoundServer } from './bindings/FoundServer.js';
@@ -19,6 +20,10 @@ import { listNames, type Messages } from './i18n/index.js';
 
 /** The most requests a server is sent at the same time, as the shell allows (`MOST_AT_ONCE`). */
 export const MOST_AT_ONCE = 8;
+
+/** The largest side of a picture sent to a server's model, in pixels: what the shell takes
+ *  (`IMAGE_SIDES`), and what it suggests (`DEFAULT_IMAGE_SIDE`). */
+export const IMAGE_SIDES = { least: 512, most: 7680, suggested: 2048 } as const;
 
 /** Where a server is, in words: on this computer, or on the network at its host. */
 export function whereWords(m: Messages, at: { this_computer: boolean; host: string }): string {
@@ -97,6 +102,43 @@ export function visionWords(m: Messages, vision: boolean | null): string {
 			: m.servers.imagesUnknown;
 }
 
+/**
+ * What the server gives about a model, beside its name: its size on disk, its size in parameters,
+ * how its weights are stored, and whether it reads images; each left out where the server does
+ * not say.
+ */
+export function aboutWords(
+	m: Messages,
+	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation' | 'vision'>
+): string {
+	return [sizeWords(m, x), visionWords(m, x.vision)].filter(Boolean).join(' · ');
+}
+
+/** A model's size on disk, its size in parameters and how its weights are stored, as far as the
+ *  server says; empty when it says none. */
+export function sizeWords(
+	m: Messages,
+	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation'>
+): string {
+	return [
+		x.size_bytes !== null ? m.settings.size(x.size_bytes) : null,
+		x.parameter_size ? m.servers.parameters(x.parameter_size) : null,
+		x.quantisation
+	]
+		.filter((part): part is string => !!part)
+		.join(' · ');
+}
+
+/** What a model the server says writes no answer is, for the list of those shown apart. */
+export function apartWords(m: Messages, apart: Apart): string {
+	return m.servers.apart[apart];
+}
+
+/** A model that may be ticked and tried: on this server, and one that writes answers. */
+export function forWork(x: Pick<FoundServerModel, 'elsewhere' | 'apart'>): boolean {
+	return x.elsewhere === null && x.apart === null;
+}
+
 /** What a model is offered for, from what its trial showed; empty when it did neither. */
 export function offeredFor(
 	m: Messages,
@@ -171,6 +213,8 @@ export interface ModelChoices {
 	/** Empty or none for no price. */
 	input_price: number | string | null;
 	output_price: number | string | null;
+	/** *Largest side of a picture*, in pixels. */
+	image_side: number | string;
 }
 
 /** What is wrong with a model's two limits as typed, which the shell refuses on saving
@@ -197,6 +241,21 @@ export function limitsProblem(
 	return null;
 }
 
+/** A largest side of a picture typed outside what the shell takes (`server.picture_side`). */
+export function sideProblem(c: Pick<ModelChoices, 'image_side'> | undefined): boolean {
+	if (!c) return false;
+	const side = tokensOf(c.image_side);
+	return side === null || side < IMAGE_SIDES.least || side > IMAGE_SIDES.most;
+}
+
+/** What a model was trained to read, said under *Reads up to*; none where the server does not
+ *  say. */
+export function trainedWords(m: Messages, trained: number | null): string | null {
+	return trained
+		? m.servers.contextTrained(new Intl.NumberFormat(m.locale.tag).format(trained))
+		: null;
+}
+
 /** A price typed: none when empty or not a number. */
 export function priceOf(typed: string | number | null | undefined): number | null {
 	if (typed === null || typed === undefined) return null;
@@ -213,7 +272,8 @@ export function modelDraft(id: string, c: ModelChoices): ModelDraft {
 		context: Math.round(Number(c.context)),
 		max_output: Math.round(Number(c.max_output)),
 		input_per_mtok: priceOf(c.input_price),
-		output_per_mtok: priceOf(c.output_price)
+		output_per_mtok: priceOf(c.output_price),
+		image_max_side: tokensOf(c.image_side)
 	};
 }
 
@@ -253,7 +313,8 @@ export function draftOfSaved(server: OwnServer, leaveOut: string[] = []): Server
 				context: model.context,
 				max_output: model.max_output,
 				input_per_mtok: model.input_per_mtok ?? null,
-				output_per_mtok: model.output_per_mtok ?? null
+				output_per_mtok: model.output_per_mtok ?? null,
+				image_max_side: model.image_max_side
 			}))
 	};
 }

@@ -24,7 +24,7 @@ use crate::{
 };
 
 pub use draft::{
-    DraftError, FoundServer, FoundServerModel, ModelDraft, ModelTrial, OwnTrial, Saved,
+    Apart, DraftError, FoundServer, FoundServerModel, ModelDraft, ModelTrial, OwnTrial, Saved,
     ServerDraft, TrialModel, TrialServer, Trials,
 };
 pub use problems::ServerProblem;
@@ -34,6 +34,15 @@ pub const ID_PREFIX: &str = "own-";
 
 /// The most requests a server is sent at the same time.
 pub const MOST_AT_ONCE: u32 = 8;
+
+/// The longest side, in pixels, of a picture sent to a server's model unless the researcher
+/// sets another under *More choices*, and what an entry saved before the setting existed takes:
+/// enough for a page's print and handwriting, far less than a page drawn at 300 dpi
+/// ([decision](../../../docs/decisions/2026-11-26-a-server-of-the-researchers-own.md)).
+pub const DEFAULT_IMAGE_SIDE: u32 = 2_048;
+/// The bounds of that setting: smaller, a page's writing is lost; larger, no page Kalamu
+/// prepares is made smaller (a photograph is kept up to 7,680 pixels).
+pub const IMAGE_SIDES: std::ops::RangeInclusive<u32> = 512..=7_680;
 
 /// The mime types a model that reads pages is sent: a page drawn as a picture, as the engine
 /// and media make them for every model that reads images.
@@ -70,6 +79,17 @@ fn one() -> u32 {
     1
 }
 
+/// `think` for an entry saved before the server's word on thinking was kept: `false`, as every
+/// request carried until then, so nothing an existing entry sends changes.
+#[allow(clippy::unnecessary_wraps)]
+fn think_as_before() -> Option<bool> {
+    Some(false)
+}
+
+fn default_image_side() -> u32 {
+    DEFAULT_IMAGE_SIDE
+}
+
 /// A model of a server, as its trial left it and the researcher set it under *More choices*.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -103,6 +123,16 @@ pub struct OwnModel {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub digest: Option<String>,
+    /// The `think` its requests carry, from what the server said at its trial: `false` for a
+    /// model that thinks and takes `false`, none (written `null`) for one that does not think
+    /// or cannot be told not to. An entry saved before the field reads as `false`, as it was
+    /// sent.
+    #[serde(default = "think_as_before")]
+    pub think: Option<bool>,
+    /// *Largest side of a picture*, in pixels: a page is made smaller to fit before it is sent.
+    /// An entry saved before the setting takes [`DEFAULT_IMAGE_SIDE`].
+    #[serde(default = "default_image_side")]
+    pub image_max_side: u32,
 }
 
 /// What `servers.json` holds.
@@ -290,6 +320,9 @@ impl OwnModel {
             page_thinking: None,
             image_detail: None,
             image_page_tokens: None,
+            think: self.think,
+            // Only a model that reads pictures is sent one.
+            image_max_side: self.reads_pages.then_some(self.image_max_side),
             translations: Default::default(),
         })
     }

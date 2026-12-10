@@ -7,6 +7,11 @@
 //! other answers are written from the servers' documentation (Ollama's docs.ollama.com/api/chat;
 //! OpenAI's Chat Completions and models list; vLLM's and llama.cpp's additions to the list), not
 //! captured. Replace them with recorded answers once a real server has been tried.
+//!
+//! Ollama's answers are streamed. The `ollama_stream_*.ndjson` streams are written in the shape
+//! Ollama's documentation gives for `"stream": true`, one token or so a line, their content taken
+//! from the unstreamed answers beside them; the loop (`ollama_stream_loop`) is the one the first
+//! run by hand met (#411), shortened. None was captured from a real server yet.
 
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex};
@@ -19,10 +24,11 @@ use kalamu_core::{
 };
 use kalamu_providers::client;
 use kalamu_providers::own::{
-    AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, ServerConfig, checked_address,
-    discover, host_of, on_this_computer, providers, try_model,
+    AddressError, Dialect, DiscoverError, ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT,
+    checked_address, discover, host_of, on_this_computer, providers, try_model,
 };
 use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use wiremock::matchers::{body_partial_json, header, method, path};
 use wiremock::{Mock, MockServer, Request, Respond, ResponseTemplate};
 
@@ -133,22 +139,35 @@ fn ok(body: Value) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_json(body)
 }
 
+fn stream_fixture(name: &str) -> String {
+    let path = format!("{}/tests/fixtures/own/{name}", env!("CARGO_MANIFEST_DIR"));
+    std::fs::read_to_string(path).unwrap_or_default()
+}
+
+/// Ollama's streamed answer, as it sends one: JSON lines.
+fn lines(stream: String) -> ResponseTemplate {
+    ResponseTemplate::new(200).set_body_raw(stream, "application/x-ndjson")
+}
+
+fn streamed(name: &str) -> ResponseTemplate {
+    lines(stream_fixture(name))
+}
+
 // Ollama ------------------------------------------------------------------------------------
 
 #[tokio::test]
-async fn ollama_reads_a_page_asking_for_no_cut_and_no_thinking() {
+async fn ollama_reads_a_page_asking_for_no_cut() {
     let mock = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(body_partial_json(json!({
             "model": MODEL,
-            "stream": false,
-            "think": false,
+            "stream": true,
             "truncate": false,
             "shift": false,
             "options": { "num_ctx": 16384, "num_predict": 4096 },
         })))
-        .respond_with(ok(fixture("ollama_page.json")))
+        .respond_with(streamed("ollama_stream_page.ndjson"))
         .expect(1)
         .mount(&mock)
         .await;
@@ -169,6 +188,8 @@ async fn ollama_reads_a_page_asking_for_no_cut_and_no_thinking() {
     assert_eq!(body["messages"][1]["content"], "Transcribe this page.");
     assert_eq!(body["messages"][1]["images"][0], "iVBORyBmYWtl");
     assert!(body.get("format").is_none(), "no schema for a page");
+    // A model the catalogue says nothing of thinking for is sent no `think`.
+    assert!(body.get("think").is_none());
     // No key saved: no Authorization header.
     let received = mock.received_requests().await.unwrap_or_default();
     assert!(received[0].headers.get("authorization").is_none());
@@ -188,7 +209,7 @@ async fn ollama_fills_an_analysis_through_its_schema() {
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(body_partial_json(json!({ "format": { "type": "object" } })))
-        .respond_with(ok(fixture("ollama_analysis.json")))
+        .respond_with(streamed("ollama_stream_analysis.ndjson"))
         .expect(1)
         .mount(&mock)
         .await;
@@ -217,7 +238,7 @@ async fn ollama_marks_an_answer_cut_at_its_length() {
     let mock = MockServer::start().await;
     Mock::given(method("POST"))
         .and(path("/api/chat"))
-        .respond_with(ok(fixture("ollama_length.json")))
+        .respond_with(streamed("ollama_stream_length.ndjson"))
         .mount(&mock)
         .await;
     let input = page();
@@ -261,7 +282,8 @@ async fn ollama_refusing_a_text_too_long_is_said_plainly_and_not_retried() {
 #[tokio::test]
 async fn ollama_reasoning_written_without_an_opening_tag_is_kept_out_of_the_answer() {
     // qwen3:4b under `think: false`, as recorded: the reasoning in the content with no
-    // `<think>`, ended by a lone `</think>`, then the answer.
+    // `<think>`, ended by a lone `</think>`, then the answer. Recorded unstreamed, it is sent
+    // whole, as a proxy that holds the stream back would: read as one line.
     let recorded = fixture("ollama_unopened_thinking.json");
     let content = recorded["message"]["content"].as_str().unwrap_or_default();
     assert!(!content.contains("<think>") && content.contains("</think>"));
@@ -308,6 +330,46 @@ async fn ollama_reasoning_written_without_an_opening_tag_is_kept_out_of_the_answ
 }
 
 #[tokio::test]
+async fn ollama_a_picture_s_marker_echoed_at_the_edges_is_left_out_and_one_inside_kept() {
+    // A model that echoes the marker its picture was given under, before and after the page.
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_marker.ndjson"))
+        .up_to_n_times(1)
+        .mount(&mock)
+        .await;
+    // A page whose own text names the marker keeps it where it stands.
+    let inside = "Le texte cite <image> au milieu.";
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(says(&format!("<start_of_image>{inside}")))
+        .up_to_n_times(1)
+        .mount(&mock)
+        .await;
+    // An answer of markers alone is no answer.
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(says("<start_of_image>\n<end_of_image>"))
+        .mount(&mock)
+        .await;
+    let ollama = server(&mock.uri(), Dialect::Ollama);
+    let input = page();
+    let key = no_key();
+    let read = || ollama.process(&key, request(Task::TextExtraction, &input, &NEVER));
+
+    let out = read().await.unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, "Bamako, le 3 mai 1957\n\nMonsieur le Gouverneur,");
+    let out = read().await.unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, inside);
+    let empty = read().await;
+    assert!(
+        matches!(&empty, Err(ProviderError::Other(m)) if m.contains("returned no text")),
+        "{empty:?}"
+    );
+}
+
+#[tokio::test]
 async fn a_model_gone_from_the_server_and_a_server_that_does_not_answer_are_named() {
     let mock = MockServer::start().await;
     Mock::given(method("POST"))
@@ -349,7 +411,7 @@ async fn a_saved_key_is_sent_to_a_server_behind_a_proxy() {
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .and(header("authorization", "Bearer proxy-key"))
-        .respond_with(ok(fixture("ollama_page.json")))
+        .respond_with(streamed("ollama_stream_page.ndjson"))
         .expect(1)
         .mount(&mock)
         .await;
@@ -369,6 +431,227 @@ async fn a_saved_key_is_sent_to_a_server_behind_a_proxy() {
         )
         .await
         .unwrap_or_else(|e| panic!("{e}"));
+}
+
+#[tokio::test]
+async fn an_error_in_the_middle_of_an_answer_is_the_failure_it_names() {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_error.ndjson"))
+        .up_to_n_times(1)
+        .mount(&mock)
+        .await;
+    let ollama = server(&mock.uri(), Dialect::Ollama);
+    let input = page();
+    // The model's runner stopped: passing, tried again, in the server's words.
+    let err = ollama
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .err();
+    let Some(ProviderError::Transient(message)) = &err else {
+        panic!("{err:?}");
+    };
+    assert!(
+        message.starts_with("Office Mac stopped in the middle of its answer: model runner"),
+        "{message}"
+    );
+
+    // A lack of memory, or a text longer than the model reads, said mid-answer as Ollama
+    // says them before one: in plain words, not tried again.
+    for (words, said) in [
+        (
+            "llama runner process has terminated: cudaMalloc failed: out of memory",
+            "has not the memory to run gemma3:12b",
+        ),
+        (
+            "the prompt is longer than the context length currently available to the model",
+            "longer than gemma3:12b reads on Office Mac",
+        ),
+    ] {
+        let mock = MockServer::start().await;
+        let head = stream_fixture("ollama_stream_page.ndjson")
+            .lines()
+            .take(3)
+            .map(|l| format!("{l}\n"))
+            .collect::<String>();
+        Mock::given(method("POST"))
+            .and(path("/api/chat"))
+            .respond_with(lines(format!("{head}{}\n", json!({ "error": words }))))
+            .mount(&mock)
+            .await;
+        let err = server(&mock.uri(), Dialect::Ollama)
+            .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+            .await
+            .err();
+        assert!(
+            matches!(&err, Some(ProviderError::InvalidRequest(m)) if m.contains(said)),
+            "{err:?}"
+        );
+        assert!(err.is_some_and(|e| !e.is_retryable()));
+    }
+}
+
+#[tokio::test]
+async fn an_answer_that_repeats_itself_is_stopped_and_kept_as_nothing() {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_loop.ndjson"))
+        .mount(&mock)
+        .await;
+    let input = page();
+    let err = server(&mock.uri(), Dialect::Ollama)
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .err()
+        .unwrap_or_else(|| panic!("a loop kept as an answer"));
+    let ProviderError::CutOff { usage, reason } = &err else {
+        panic!("{err:?}");
+    };
+    assert_eq!(*reason, CutReason::Repetition);
+    assert!(usage.output_tokens > 1_000, "{usage:?}");
+    assert_eq!(err.code(), "provider.cut_off_repetition");
+    let words = err.to_string();
+    assert!(words.contains("same words over and over"), "{words}");
+    assert!(
+        words.contains("another model") && words.contains("crop"),
+        "{words}"
+    );
+    // Not asked again at once, which would likely loop again; the researcher retries it.
+    assert!(!err.is_retryable() && !err.is_fatal_for_job());
+}
+
+/// A stand-in Ollama that sends the head of an answer and then nothing: it says when the head
+/// is sent, and whether Kalamu then closed the connection.
+async fn half_answer(
+    head: String,
+) -> (
+    String,
+    tokio::sync::oneshot::Receiver<()>,
+    tokio::sync::oneshot::Receiver<bool>,
+) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let address = format!(
+        "http://{}",
+        listener.local_addr().unwrap_or_else(|e| panic!("{e}"))
+    );
+    let (sent, sent_rx) = tokio::sync::oneshot::channel();
+    let (closed, closed_rx) = tokio::sync::oneshot::channel();
+    tokio::spawn(async move {
+        let Ok((mut socket, _)) = listener.accept().await else {
+            return;
+        };
+        // The request, headers and body, read whole.
+        let mut request = Vec::new();
+        let mut buf = [0u8; 8192];
+        loop {
+            let Ok(n) = socket.read(&mut buf).await else {
+                return;
+            };
+            request.extend_from_slice(&buf[..n]);
+            let text = String::from_utf8_lossy(&request).to_lowercase();
+            if let Some(end) = text.find("\r\n\r\n") {
+                let length = text
+                    .lines()
+                    .find_map(|l| l.strip_prefix("content-length:"))
+                    .and_then(|v| v.trim().parse::<usize>().ok())
+                    .unwrap_or(0);
+                if request.len() >= end + 4 + length {
+                    break;
+                }
+            }
+            if n == 0 {
+                return;
+            }
+        }
+        let chunk = format!("{:x}\r\n{head}\r\n", head.len());
+        let response = format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\ntransfer-encoding: chunked\r\n\r\n{chunk}"
+        );
+        if socket.write_all(response.as_bytes()).await.is_err() {
+            return;
+        }
+        let _ = sent.send(());
+        // Nothing more is sent: the connection ends only when Kalamu closes it.
+        let ended = tokio::time::timeout(Duration::from_secs(10), socket.read(&mut buf)).await;
+        let _ = closed.send(matches!(ended, Ok(Ok(0)) | Ok(Err(_))));
+    });
+    (address, sent_rx, closed_rx)
+}
+
+#[tokio::test]
+async fn a_stop_between_two_lines_closes_the_connection_and_leaves_the_page_to_resume() {
+    let head = stream_fixture("ollama_stream_page.ndjson")
+        .lines()
+        .take(8)
+        .map(|l| format!("{l}\n"))
+        .collect::<String>();
+    let (address, sent, closed) = half_answer(head).await;
+    let ollama = server(&address, Dialect::Ollama);
+    let input = page();
+    let stop = StopSignal::default();
+    let key = no_key();
+    let asked = ollama.process(&key, request(Task::TextExtraction, &input, &stop));
+    let pause = async {
+        let _ = sent.await;
+        stop.stop();
+    };
+    let started = Instant::now();
+    let (answer, ()) = tokio::join!(asked, pause);
+    // Stopped, as any interrupted piece: done again when the job resumes, nothing kept.
+    assert_eq!(answer.err(), Some(ProviderError::Interrupted));
+    assert!(started.elapsed() < Duration::from_secs(5));
+    assert_eq!(closed.await.ok(), Some(true), "the connection was closed");
+}
+
+#[tokio::test]
+async fn a_server_on_this_computer_is_never_asked_through_a_proxy() {
+    // A proxy, as the system's settings may name one, and the server.
+    let proxy = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_page.ndjson"))
+        .mount(&proxy)
+        .await;
+    let ollama = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(streamed("ollama_stream_page.ndjson"))
+        .mount(&ollama)
+        .await;
+    let through_proxy = reqwest::Client::builder()
+        .proxy(reqwest::Proxy::all(proxy.uri()).unwrap_or_else(|e| panic!("{e}")))
+        .build()
+        .unwrap_or_else(|e| panic!("{e}"));
+    let input = page();
+
+    // On this computer: straight to the server, the proxy never asked.
+    let local = OwnServer::new(
+        through_proxy.clone(),
+        config(&ollama.uri(), Dialect::Ollama),
+    );
+    assert_eq!(local.reach(), Reach::ThisComputer);
+    local
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(bodies(&ollama).await.len(), 1);
+    assert!(bodies(&proxy).await.is_empty(), "the proxy was asked");
+
+    // On the network: through the proxy, as the system's settings say.
+    let network = OwnServer::new(
+        through_proxy,
+        config("http://192.0.2.10:11434", Dialect::Ollama),
+    );
+    assert_eq!(network.reach(), Reach::Network);
+    network
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(bodies(&proxy).await.len(), 1);
 }
 
 // OpenAI-style ------------------------------------------------------------------------------
@@ -456,6 +739,51 @@ async fn an_openai_style_answer_cut_at_its_length_is_marked() {
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(out.truncated);
     assert_eq!(out.cut_reason, CutReason::Limit);
+}
+
+#[tokio::test]
+async fn an_openai_style_answer_loses_a_picture_s_marker_at_its_edges_only() {
+    let answer = |content: &str| {
+        let mut body = fixture("chat_page.json");
+        body["choices"][0]["message"]["content"] = json!(content);
+        ok(body)
+    };
+    let mock = MockServer::start().await;
+    for content in [
+        "<|image|>\nBamako, le 3 mai 1957",
+        "Bamako, le 3 mai 1957\n<end_of_image>",
+        "Bamako, <image> le 3 mai 1957",
+        "<image>",
+    ] {
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .respond_with(answer(content))
+            .up_to_n_times(1)
+            .mount(&mock)
+            .await;
+    }
+    let input = page();
+    let chat = server(&mock.uri(), Dialect::OpenAi);
+    let mut texts = Vec::new();
+    for _ in 0..3 {
+        let out = chat
+            .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        texts.push(out.text);
+    }
+    assert_eq!(
+        texts,
+        [
+            "Bamako, le 3 mai 1957",
+            "Bamako, le 3 mai 1957",
+            "Bamako, <image> le 3 mai 1957",
+        ]
+    );
+    let empty = chat
+        .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+        .await;
+    assert!(matches!(empty, Err(ProviderError::Other(_))), "{empty:?}");
 }
 
 #[tokio::test]
@@ -583,7 +911,7 @@ async fn requests_wait_for_the_server_s_turn() {
     Mock::given(method("POST"))
         .and(path("/api/chat"))
         .respond_with(Noted {
-            answer: ok(fixture("ollama_page.json")).set_delay(delay),
+            answer: streamed("ollama_stream_page.ndjson").set_delay(delay),
             received: received.clone(),
         })
         .mount(&mock)
@@ -837,14 +1165,25 @@ async fn ollama_is_found_with_what_each_model_can_do() {
     assert_eq!(found.dialect, Dialect::Ollama);
     assert_eq!(found.address, mock.uri());
     assert_eq!(found.version.as_deref(), Some("0.40.21"));
-    // embeddinggemma:latest writes no answer: not offered.
-    let [gemma, qwen, small, gemma4, llama, cloud] = found.models.as_slice() else {
+    // In the list's order; embeddinggemma:latest kept, for Settings to show apart.
+    let [gemma, qwen, embedding, small, gemma4, llama, cloud] = found.models.as_slice() else {
         panic!("{:?}", found.models);
     };
     assert_eq!(gemma.id, "gemma3:4b");
+    assert_eq!(gemma.completion, Some(true));
     assert_eq!(gemma.vision, Some(true));
     assert_eq!(gemma.audio, Some(false));
+    assert_eq!(gemma.thinking, Some(false));
+    assert_eq!(
+        gemma.think(),
+        None,
+        "a model without thinking is sent no think"
+    );
     assert_eq!(gemma.context, Some(131_072));
+    // Its parameters set no context: the server runs it with what it is asked.
+    assert_eq!(gemma.serving_context, None);
+    assert_eq!(gemma.parameter_size.as_deref(), Some("3.9B"));
+    assert_eq!(gemma.quantisation.as_deref(), Some("Q4_K_M"));
     assert_eq!(gemma.size_bytes, Some(3_350_272_403));
     assert!(
         gemma
@@ -857,6 +1196,22 @@ async fn ollama_is_found_with_what_each_model_can_do() {
         (qwen.id.as_str(), qwen.vision, qwen.context),
         ("qwen3:4b", Some(false), Some(262_144))
     );
+    // It thinks, and its server lists `true` alone among what it takes: it cannot stop, and
+    // is sent no `think`, which it would ignore.
+    assert_eq!(qwen.thinking, Some(true));
+    assert_eq!(qwen.think_values, ["true"]);
+    assert_eq!(qwen.think(), None);
+    assert_eq!(
+        (
+            embedding.id.as_str(),
+            embedding.completion,
+            embedding.embedding
+        ),
+        ("embeddinggemma:latest", Some(false), Some(true))
+    );
+    assert_eq!(embedding.serving_context, Some(2_048));
+    assert_eq!(embedding.parameter_size.as_deref(), Some("307.58M"));
+    assert_eq!(embedding.quantisation.as_deref(), Some("BF16"));
     assert_eq!(
         (small.id.as_str(), small.vision, small.context),
         ("gemma3:270m", Some(false), Some(32_768))
@@ -871,13 +1226,32 @@ async fn ollama_is_found_with_what_each_model_can_do() {
         ),
         ("gemma4:e2b", Some(true), Some(true), Some(131_072))
     );
+    // A model that thinks, whose details (and so what it takes) could not be read: told not to.
+    assert_eq!(gemma4.thinking, Some(true));
+    assert_eq!(gemma4.think(), Some(false));
+    assert_eq!(gemma4.quantisation.as_deref(), Some("Q4_K_M"));
     assert_eq!(llama.id, "llama3.2:3b");
     assert_eq!(cloud.elsewhere.as_deref(), Some("https://ollama.com:443"));
     assert_eq!(cloud.vision, None, "the server did not say");
+    assert_eq!(cloud.parameter_size.as_deref(), Some("116.8B"));
+    // Its details are never asked for: it cannot be ticked.
+    let asked: Vec<Value> = mock
+        .received_requests()
+        .await
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| r.url.path() == "/api/show")
+        .map(|r| r.body_json::<Value>().unwrap_or_default())
+        .collect();
+    assert!(
+        !asked.iter().any(|b| b["model"] == "gpt-oss:120b-cloud"),
+        "{asked:?}"
+    );
+    assert_eq!(asked.len(), 6, "one /api/show for each model on the server");
 }
 
 #[tokio::test]
-async fn an_embedding_model_is_left_out_on_what_its_details_say() {
+async fn an_embedding_model_is_known_on_what_its_details_say() {
     // The list without its capabilities: `/api/show` alone says what each model does.
     let mut tags = fixture("ollama_tags.json");
     for model in tags["models"].as_array_mut().into_iter().flatten() {
@@ -889,19 +1263,25 @@ async fn an_embedding_model_is_left_out_on_what_its_details_say() {
     let found = discover(&client(), &mock.uri(), None)
         .await
         .unwrap_or_else(|e| panic!("{e}"));
-    let ids: Vec<&str> = found.models.iter().map(|m| m.id.as_str()).collect();
+    let said: Vec<(&str, Option<bool>)> = found
+        .models
+        .iter()
+        .map(|m| (m.id.as_str(), m.completion))
+        .collect();
     // A model whose abilities are unknown is still offered, for its trial to decide.
     assert_eq!(
-        ids,
+        said,
         [
-            "gemma3:4b",
-            "qwen3:4b",
-            "gemma3:270m",
-            "gemma4:e2b",
-            "llama3.2:3b"
+            ("gemma3:4b", Some(true)),
+            ("qwen3:4b", Some(true)),
+            ("embeddinggemma:latest", Some(false)),
+            ("gemma3:270m", Some(true)),
+            ("gemma4:e2b", None),
+            ("llama3.2:3b", None)
         ]
     );
-    assert_eq!(found.models[3].vision, None);
+    assert_eq!(found.models[2].embedding, Some(true));
+    assert_eq!(found.models[4].vision, None);
 }
 
 #[tokio::test]
@@ -1030,13 +1410,20 @@ fn sends_form(request: &Request) -> bool {
     String::from_utf8_lossy(&request.body).contains("\"format\"")
 }
 
+/// A streamed answer of one line of content: the trial goes through the same reading as work.
 fn says(content: &str) -> ResponseTemplate {
-    ok(json!({
+    let line = json!({
         "model": MODEL,
         "message": { "role": "assistant", "content": content },
+        "done": false,
+    });
+    let last = json!({
+        "model": MODEL,
+        "message": { "role": "assistant", "content": "" },
         "done": true, "done_reason": "stop",
         "prompt_eval_count": 40, "eval_count": 5,
-    }))
+    });
+    lines(format!("{line}\n{last}\n"))
 }
 
 async fn trial_server(picture: &str, form: &str) -> MockServer {
@@ -1062,21 +1449,15 @@ async fn trial_server(picture: &str, form: &str) -> MockServer {
     mock
 }
 
-fn trial_model() -> ModelConfig {
-    ModelConfig {
-        id: MODEL.into(),
-        context: 8_192,
-    }
-}
-
 #[tokio::test]
 async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     let mock = trial_server("4729\nKALAMU", r#"{"city":"Bamako","year":"1957"}"#).await;
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(true),
+        None,
         None,
     )
     .await;
@@ -1085,6 +1466,12 @@ async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     assert_eq!(result.note, None);
     let sent = bodies(&mock).await;
     assert_eq!(sent.len(), 3);
+    // Every request at the trial's context, whatever *Reads up to* will be.
+    assert!(
+        sent.iter()
+            .all(|b| b["options"]["num_ctx"] == json!(TRIAL_CONTEXT)),
+        "{sent:?}"
+    );
     // The bundled picture, as the server received it.
     let picture = sent
         .iter()
@@ -1099,8 +1486,9 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(false),
+        None,
         None,
     )
     .await;
@@ -1119,7 +1507,8 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
+        None,
         None,
         None,
     )
@@ -1141,14 +1530,16 @@ async fn a_model_that_does_not_answer_stops_the_trial_with_the_server_s_words() 
         .respond_with(ResponseTemplate::new(500).set_body_json(json!({
             "error": "model requires more system memory (12.4 GiB) than is available (7.1 GiB)"
         })))
-        .expect(1)
+        // The text question, then the picture, since the server said the model reads pictures.
+        .expect(2)
         .mount(&mock)
         .await;
     let result = try_model(
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
-        &trial_model(),
+        MODEL,
         Some(true),
+        None,
         None,
     )
     .await;
@@ -1167,8 +1558,7 @@ fn a_discovery_and_a_trial_can_run_on_a_task_of_their_own() {
     fn sendable<T: Send>(_: &T) {}
     let client = client();
     let server = config("http://localhost:11434", Dialect::Ollama);
-    let model = trial_model();
     let key = no_key();
-    sendable(&try_model(&client, &server, &model, None, Some(&key)));
+    sendable(&try_model(&client, &server, MODEL, None, None, Some(&key)));
     sendable(&discover(&client, "http://localhost:11434", Some(&key)));
 }

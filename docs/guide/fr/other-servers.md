@@ -141,11 +141,19 @@ l’adresse 192.168.1.20.* ou *Un serveur de type OpenAI, sur cet ordinateur.* P
 du réseau qui commence par `http://`, il prévient que vos fichiers circulent sans chiffrement
 (voir [Ce qui est envoyé, et où](#ce-qui-est-envoye-et-ou)).
 
-Sous **Modèles de ce serveur**, chaque modèle indique sa taille et ce que le serveur en dit
-(*lit les images, selon le serveur*, ou *ne lit pas les images, selon le serveur*). Cochez les
+Sous **Modèles de ce serveur**, chaque modèle indique ce que le serveur en dit : sa taille sur
+le disque, son nombre de paramètres et la façon dont ses poids sont stockés, tels qu’Ollama les
+donne (*3,4 Go · 3.9B paramètres · Q4_K_M*), puis *lit les images, selon le serveur*, ou *ne
+lit pas les images, selon le serveur*. Cochez les
 modèles à utiliser. Un modèle qui *S’exécute chez ollama.com, pas sur ce serveur : il ne peut
 donc pas être ajouté.* ne peut pas être coché : Ollama transmettrait vos pages aux serveurs
 d’une entreprise, sans que rien ne le montre derrière une adresse de votre propre ordinateur.
+
+Les modèles dont le serveur dit qu’ils n’écrivent pas de réponse sont listés à part, sous
+**Non proposés pour le travail**, avec ce qu’est chacun, par exemple *Un modèle de plongements : il
+change les textes en nombres pour la recherche.* ou *Un modèle de parole : il écoute des
+enregistrements et n’écrit pas de réponse.* Ils ne peuvent ni lire une page ni remplir un
+formulaire : ils n’ont pas de case à cocher et ne sont jamais essayés.
 
 ### 3. Plus de choix, si besoin
 
@@ -153,19 +161,33 @@ Vous n’avez rien à toucher ici pour commencer : Kalamu remplit chaque valeur
 ses propres **Plus de choix** :
 
 - **Lit jusqu’à** : combien de jetons (des morceaux de mots) le modèle lit à la fois, réponse
-  comprise. Kalamu part de ce pour quoi le modèle a été entraîné, jusqu’à 32 768. Davantage lui
-  permet de lire des pages et des textes plus longs, mais prend plus de mémoire sur le serveur.
-- **Réponse la plus longue** : le nombre maximal de jetons qu’il peut écrire en une réponse.
-  Elle doit dépasser 0, et **Lit jusqu’à** doit être plus grand qu’elle, puisque la réponse
+  comprise. Kalamu part de ce avec quoi le serveur fait déjà tourner le modèle, quand Ollama le
+  dit ; sinon de ce pour quoi le modèle a été entraîné, jusqu’à 16 384. Sous le champ,
+  *Entraîné à lire jusqu’à* … *jetons.* dit le maximum pour lequel il a été fait. Davantage lui
+  permet de lire des pages et des textes plus longs, mais prend plus de mémoire sur le serveur :
+  une page fait environ 1 500 jetons, si bien que 4 096 suffisent pour lire des pages une à
+  une, et que les longs textes demandent davantage.
+- **Réponse la plus longue** : le nombre maximal de jetons qu’il peut écrire en une réponse,
+  4 096 pour commencer (le quart de **Lit jusqu’à** s’il est moindre). Elle doit dépasser 0, et **Lit jusqu’à** doit être plus grand qu’elle, puisque la réponse
   fait partie de ce que le modèle lit. Kalamu vérifie pendant la saisie et dit ce qui ne va pas
   juste sous les deux champs : *Ce modèle doit lire plus de jetons que sa réponse la plus
   longue : augmentez « Lit jusqu’à » ou réduisez « Réponse la plus longue ».* ou *« Réponse la
   plus longue » doit dépasser 0 jeton.* Tant que ce n’est pas corrigé, **Essayer et ajouter**
   (ou **Enregistrer**) n’enregistre rien : il ouvre les **Plus de choix** de ce modèle et vous
   place dans le champ à changer.
+- **Plus grand côté d’une image** : en pixels, de 512 à 7 680, 2 048 pour commencer. Chaque
+  page est réduite à cette taille avant d’être envoyée, dans son propre format : une page
+  dessinée à 300 ppp fait environ 2 500 sur 3 500 pixels, et une image plus petite prend moins
+  de mémoire et de temps sur le serveur, mais une écriture très fine peut se perdre ;
+  augmentez-le pour de telles pages. Une valeur hors de ces bornes est signalée sous le champ,
+  *De 512 à 7 680 pixels.*, et rien n’est enregistré tant qu’elle n’est pas corrigée. Le
+  `provenance.json` de chaque résultat note ce côté sous `image_max_side`. Un modèle ajouté avant
+  ce réglage prend 2 048.
 - **Prix par million de jetons lus** et **Prix par million de jetons écrits** : en dollars
   américains, si votre établissement facture. Laissés vides, le coût d’un traitement affiche
-  « sans prix ».
+  « rien à payer, sur cet ordinateur » pour un serveur sur cet ordinateur, et
+  « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose. Un prix saisi
+  est toujours utilisé, sur cet ordinateur aussi.
 
 Sous les modèles, les **Plus de choix** du serveur lui-même contiennent **Requêtes
 simultanées**, de 1 à 8, une par défaut. Davantage n’accélère que si le serveur répond à
@@ -189,6 +211,23 @@ Chaque modèle affiche ensuite deux lignes, chacune **Oui** ou **Non** :
 
 Avec les deux, il est aussi proposé pour les tables des matières. Un modèle qui n’a fait ni
 l’un ni l’autre n’est pas ajouté.
+
+Certains modèles sont faits pour lire des pages, et rien d’autre : ils ne répondent rien à une
+question ordinaire. Quand le serveur dit qu’un tel modèle lit les images, Kalamu lui montre
+l’image même s’il n’a rien répondu à la question : s’il lit le nombre, il est proposé pour
+l’extraction de texte seulement, et le formulaire, qui est du texte, n’est pas essayé.
+
+L’essai se fait avec un petit contexte, 4 096 jetons, quel que soit **Lit jusqu’à**, pour
+qu’un modèle que votre machine peut faire tourner ne soit pas refusé faute de la mémoire que
+prend un contexte plus grand. Votre travail utilise ensuite **Lit jusqu’à** : si la machine ne
+peut pas en contenir autant, la première page le dit, et un **Lit jusqu’à** plus petit est le
+remède.
+
+Certains modèles réfléchissent avant de répondre. Quand Ollama dit qu’un modèle réfléchit et
+qu’on peut le lui défendre, Kalamu le lui défend, ce qui va plus vite ; à un modèle qui ne peut
+pas s’en empêcher, il ne demande rien, et chaque page lui prend plus de temps. Un modèle qui ne
+réfléchit pas ne reçoit rien à ce sujet. Ce qui a été envoyé figure dans le `provenance.json` de
+chaque résultat.
 
 Vous ne pouvez pas passer outre l’essai, et c’est ce qui vous protège : un modèle qui ne voit
 pas les images répondrait sinon à chaque page d’un scan de quarante pages par une lecture
@@ -221,6 +260,40 @@ s’applique pas à eux. Ils ne sont proposés ni pour transcrire des enregistre
 dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur) ni pour la
 [recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte).
 
+### Pendant la lecture d’une page
+
+Sans carte graphique, Ollama peut passer de longues minutes sur une page. Kalamu attend tant
+qu’Ollama continue d’écrire sa réponse, et n’abandonne une page qu’après dix minutes sans un mot
+de sa part ; la page est alors relancée. **Mettre en pause** ou **Annuler** sur le traitement
+arrête aussitôt le travail d’Ollama, au lieu de laisser votre ordinateur occupé à une page que
+personne ne lira ; quand vous cliquez sur **Reprendre**, cette page est relue depuis son début.
+Un serveur de type OpenAI est attendu jusqu’à 15 minutes par page, et une pause prend effet une
+fois rendue la page qu’il est en train de lire.
+
+Kalamu joint Ollama sur cet ordinateur directement, même quand les réglages réseau de votre
+ordinateur indiquent un proxy, comme ceux de certaines universités ; un serveur du réseau est
+joint par ce proxy.
+
+Certains modèles répètent, au début ou à la fin du texte d’une page, la balise sous laquelle
+l’image leur a été remise, comme `<start_of_image>`. Kalamu l’y retire. La même balise au milieu
+du texte est gardée, car elle peut appartenir à la page elle-même.
+
+### Une réponse qui se répète
+
+Sur une page qu’il ne parvient pas à déchiffrer, un modèle écrit parfois quelques mots, puis le
+même court passage encore et encore jusqu’à sa réponse la plus longue : des minutes de travail
+de votre ordinateur pour rien. Avec Ollama, Kalamu surveille la réponse à mesure qu’elle arrive,
+et l’arrête dès que le même passage l’a terminée cent fois de suite sur quelque 4 000 caractères,
+bien plus que ce qu’une page répète (une colonne de « d° », des lignes vides, des points de
+conduite, des lignes tracées en restent loin). Ollama s’arrête aussitôt. La page échoue, et rien
+de la réponse n’est gardé ; son message, affiché avec le fichier sur la page du traitement,
+en anglais pour l’instant, commence par *The model wrote the same words over and over* (« le modèle
+a écrit les mêmes mots encore et encore »). Essayez un autre modèle sur cette page, ou
+faites-la d’abord pivoter ou recadrez-la pour qu’elle soit plus lisible, puis cliquez sur
+**Relancer les pages en échec**. Kalamu ne relance pas une telle page de lui-même. Un serveur de
+type OpenAI n’est pas encore surveillé : une telle réponse y va jusqu’au bout et est marquée
+comme coupée.
+
 ## Ce qui est envoyé, et où {#ce-qui-est-envoye-et-ou}
 
 - **Sur cet ordinateur** (`localhost`), rien n’en sort, et Kalamu ne demande rien.
@@ -245,8 +318,21 @@ Le fichier `provenance.json` d’un export nomme le serveur et son adresse. La
 
 ## Ce que cela coûte
 
-Rien, sauf si votre établissement facture. Sans prix dans **Plus de choix**, le coût d’un
-traitement affiche « sans prix ».
+Rien, sauf si votre établissement facture. Sans prix dans **Plus de choix** :
+
+- **un serveur sur cet ordinateur** ne coûte rien. Le **Coût estimé** de Nouveau traitement
+  affiche « rien à payer, sur cet ordinateur », comme pour les moteurs de Kalamu, et le
+  coût du traitement est de 0,000 $US.
+- **un serveur sur le réseau** peut facturer, et Kalamu ne peut pas le savoir : le coût
+  affiche « sans prix ».
+
+Saisissez un prix dans **Plus de choix** et il est utilisé à la place, sur cet ordinateur aussi,
+par exemple pour compter le coût d’une machine partagée. Dans Paramètres › **Dépenses**, les
+appels qui ne coûtent rien sont comptés sous **Sur cet ordinateur**, ceux sans prix sous
+**Sans prix** ; aucun n’est ajouté à ce qui a été dépensé, si bien qu’aucun n’atteint un
+plafond de dépenses. La colonne se lit d’après l’endroit où se trouve le serveur aujourd’hui :
+un serveur supprimé, ou déplacé sur un autre ordinateur, compte ses appels antérieurs comme
+« sans prix ».
 
 ## Jamais une lecture partielle
 
@@ -263,6 +349,19 @@ Pour un modèle de votre propre serveur, elle continue : *Pour que gemma3:270m 
 augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « Ollama sur ce
 PC », Se connecter, puis Plus de choix.* L’analyse d’un entretien et *Lesquels parlent de ma
 question ?* disent la même chose d’un modèle de votre serveur.
+
+### Une page tronquée, relue avec une réponse plus longue
+
+Une page dont la réponse a atteint **Réponse la plus longue** avant sa fin est gardée, marquée
+« Tronqué ». Pour la lire en entier, augmentez la **Réponse la plus longue** de ce modèle
+dans Paramètres › Autres serveurs et lancez un nouveau traitement sur la page : une réponse
+tronquée à une limite plus petite n’est pas reprise du cache, la page est envoyée de nouveau,
+et l’estimation de Nouveau traitement la compte. La nouvelle réponse est gardée à côté de la
+première, que le traitement antérieur conserve. Une page qui a reçu une réponse entière est
+toujours reprise du cache, comme toute page quand seul **Lit jusqu’à** a changé : un texte
+trop long est refusé, jamais coupé, si bien que cette limite ne change aucune réponse donnée.
+Il en va de même pour les modèles des entreprises quand la liste des modèles de Kalamu relève
+une limite.
 
 Avec Ollama, Kalamu demande au serveur de refuser plutôt que de couper. On ne peut pas le
 demander à un serveur de type OpenAI : Kalamu compare le nombre de jetons que le serveur dit

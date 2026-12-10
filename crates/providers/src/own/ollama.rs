@@ -2,27 +2,37 @@
 //! only here can the context be set and a cut refused. Every request carries the model's
 //! context (`options.num_ctx`), the longest answer (`options.num_predict`), `truncate: false`
 //! and `shift: false`, so a text longer than the context is an error 400 rather than a reading
-//! in part, and `think: false`. A structured answer is asked for with `format`, the schema.
+//! in part; and `think: false` only for a model whose server said it thinks and takes `false`
+//! (the catalogue's `think`, in [`Tuning`]): a model without thinking refuses `think: true`
+//! with an error 400 and needs nothing, and one that cannot stop ignores `false`, so neither is
+//! sent `think`. A structured answer is asked for with `format`, the schema. The
+//! answer is streamed (`stream: true`) and read line by line ([`super::stream`]).
 
 use kalamu_core::{
-    AnalysisSchema, CutReason, ProcessOutput, ProcessRequest, ProviderError, RequestSetting, Usage,
+    AnalysisSchema, CutReason, ProcessOutput, ProcessRequest, ProviderError, RequestSetting,
+    Tuning, Usage,
 };
 use serde_json::{Value, json};
 
+use super::markers::without_picture_markers;
 use super::{Input, Limits, input_kind, without_thinking};
 use crate::analysis;
 use crate::http::base64;
 
 /// What every request carries beyond the prompt and the input, as provenance records it: the
-/// values [`body`] writes, from the same [`Limits`], each named by its path in the body.
-pub(super) fn settings(limits: &Limits) -> Vec<RequestSetting> {
-    vec![
+/// values [`body`] writes, from the same [`Limits`] and [`Tuning`], each named by its path in
+/// the body; `think` only where it is sent.
+pub(super) fn settings(limits: &Limits, tuning: &Tuning) -> Vec<RequestSetting> {
+    let mut settings = vec![
         RequestSetting::new("options.num_ctx", limits.context),
         RequestSetting::new("options.num_predict", limits.answer),
         RequestSetting::new("truncate", false),
         RequestSetting::new("shift", false),
-        RequestSetting::new("think", false),
-    ]
+    ];
+    if let Some(think) = tuning.think {
+        settings.push(RequestSetting::new("think", think));
+    }
+    settings
 }
 
 pub(super) fn body(
@@ -51,8 +61,7 @@ pub(super) fn body(
     let mut body = json!({
         "model": request.model,
         "messages": messages,
-        "stream": false,
-        "think": false,
+        "stream": true,
         "truncate": false,
         "shift": false,
         "options": {
@@ -60,28 +69,44 @@ pub(super) fn body(
             "num_predict": limits.answer,
         },
     });
+    if let Some(think) = request.tuning.think {
+        body["think"] = json!(think);
+    }
     if let Some(fields) = fields {
         body["format"] = analysis::schema(fields);
     }
     Ok(body)
 }
 
-/// The answer in `message.content`, never `message.thinking` nor the reasoning a model writes
-/// into the content although `think: false` was sent ([`without_thinking`]).
-pub(super) fn parse(response: &Value, name: &str) -> Result<ProcessOutput, ProviderError> {
-    let content = response
-        .pointer("/message/content")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    let text = without_thinking(content);
-    let done = response.get("done_reason").and_then(Value::as_str);
+/// The answer gathered from the lines' `message.content`, never `message.thinking` nor the
+/// reasoning a model writes into the content although `think: false` was sent, or none
+/// ([`without_thinking`]), nor a picture's marker echoed at its start or end
+/// ([`without_picture_markers`]); `last` is the last line, which says why the answer ended and
+/// what it counted.
+pub(super) fn parse(
+    content: &str,
+    last: &Value,
+    name: &str,
+) -> Result<ProcessOutput, ProviderError> {
+    let text = without_picture_markers(without_thinking(content));
+    let done = last.get("done_reason").and_then(Value::as_str);
     if text.trim().is_empty() {
         return Err(ProviderError::Other(format!(
             "{name} returned no text (done reason: {})",
             done.unwrap_or("unknown")
         )));
     }
-    let count = |key: &str| response.get(key).and_then(Value::as_u64).unwrap_or(0);
+    let count = |key: &str| last.get(key).and_then(Value::as_u64).unwrap_or(0);
+    // Nanoseconds, for the log: where a slow page spent its time.
+    let ms = |key: &str| count(key) / 1_000_000;
+    tracing::debug!(
+        server = name,
+        total_ms = ms("total_duration"),
+        load_ms = ms("load_duration"),
+        reading_ms = ms("prompt_eval_duration"),
+        writing_ms = ms("eval_duration"),
+        "Ollama's answer"
+    );
     Ok(ProcessOutput {
         text: text.to_string(),
         truncated: done == Some("length"),
@@ -102,23 +127,20 @@ mod tests {
 
     #[test]
     fn the_answer_is_the_content_and_never_the_thinking() {
-        let out = parse(
-            &json!({
-                "model": "qwen3:8b",
-                "message": { "role": "assistant", "content": "<think>x</think>Bamako",
-                    "thinking": "Let me think." },
-                "done": true, "done_reason": "stop",
-                "prompt_eval_count": 26, "eval_count": 3,
-            }),
-            "Office Mac",
-        )
-        .unwrap();
+        let last = json!({
+            "model": "qwen3:8b",
+            "message": { "role": "assistant", "content": "" },
+            "done": true, "done_reason": "stop",
+            "prompt_eval_count": 26, "eval_count": 3,
+        });
+        let out = parse("<think>x</think>Bamako", &last, "Office Mac").unwrap();
         assert_eq!(out.text, "Bamako");
         assert!(!out.truncated);
         assert_eq!((out.usage.input_tokens, out.usage.output_tokens), (26, 3));
         assert_eq!(out.model_version, None);
         let empty = parse(
-            &json!({ "message": { "role": "assistant", "content": "", "thinking": "Long." },
+            "",
+            &json!({ "message": { "role": "assistant", "content": "" },
                 "done": true, "done_reason": "length" }),
             "Office Mac",
         );

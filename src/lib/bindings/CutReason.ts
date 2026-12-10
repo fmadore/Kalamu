@@ -3,4 +3,4 @@
 /**
  * Why an answer stopped before its end, as the provider reported it.
  */
-export type CutReason = "limit" | "filter" | "other";
+export type CutReason = "limit" | "filter" | "other" | "repetition";

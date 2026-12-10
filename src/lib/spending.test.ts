@@ -14,6 +14,7 @@ function row(over: Partial<SpendingRow>): SpendingRow {
 		input_tokens: 1000,
 		output_tokens: 100,
 		cost_usd: 0.5,
+		here: 0,
 		...over
 	};
 }
@@ -24,18 +25,26 @@ describe('the spending ledger by month', () => {
 			row({}),
 			row({ provider: 'openai', model: 'gpt', cost_usd: 1.5 }),
 			row({ month: '2026-04', project_id: null, project_name: null, cost_usd: 0.25 }),
-			row({ provider: 'tesseract', model: 'tesseract', priced: 0, unpriced: 3, cost_usd: 0 })
+			row({ provider: 'tesseract', model: 'tesseract', priced: 0, here: 4, cost_usd: 0 }),
+			row({ provider: 'own-0000abcd', model: 'gemma3:4b', priced: 0, unpriced: 3, cost_usd: 0 })
 		]);
 		expect(months.map((m) => m.month)).toEqual(['2026-04', '2026-03']);
 		const march = months[1];
 		expect(march.cost).toBe(2);
+		// Nothing to pay on this computer, and not priced on the network, counted apart (#412).
 		expect(march.unpriced).toBe(3);
-		expect(march.providers.map((p) => p.key)).toEqual(['openai', 'gemini', 'tesseract']);
+		expect(march.here).toBe(4);
+		expect(march.providers.map((p) => p.key)).toEqual([
+			'openai',
+			'gemini',
+			'tesseract',
+			'own-0000abcd'
+		]);
 		expect(march.projects).toEqual([
-			{ key: 'p1', name: 'Letters', cost: 2, priced: 2, unpriced: 3 }
+			{ key: 'p1', name: 'Letters', cost: 2, priced: 2, unpriced: 3, here: 4 }
 		]);
 		expect(months[0].projects[0].key).toBeNull();
-		expect(totalOf(months)).toEqual({ cost: 2.25, unpriced: 3 });
+		expect(totalOf(months)).toEqual({ cost: 2.25, unpriced: 3, here: 4 });
 	});
 
 	it('writes a month as the language does', () => {

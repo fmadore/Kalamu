@@ -168,7 +168,24 @@ impl Engine {
         spent: Arc<Mutex<f64>>,
         stop: &StopSignal,
     ) -> Result<Outcome, EngineError> {
-        if let Some(cached) = self.store.cached_result(&key)? {
+        // The set-up's options (speakers, timestamps), which the combining step shares.
+        let options = job
+            .setups
+            .iter()
+            .find(|s| s.id == state.setup_id)
+            .map(|s| s.options.clone())
+            .unwrap_or_default();
+        // An answer cut off at a smaller longest answer than the model is asked for now is read
+        // again, under a key of its own ([`crate::served`]).
+        let (key, cached) = self.served(
+            job.task,
+            step.provider,
+            step.model,
+            options.reasoning.as_deref(),
+            &key,
+        )?;
+        state.cache_key = Some(key.0.clone());
+        if let Some(cached) = cached {
             state.status = PieceStatus::Cached;
             state.error = None;
             self.save(&mut state, Some(preview(&cached.output.text)))?;
@@ -223,13 +240,6 @@ impl Engine {
             }
         };
 
-        // The set-up's options (speakers, timestamps), which the combining step shares.
-        let options = job
-            .setups
-            .iter()
-            .find(|s| s.id == state.setup_id)
-            .map(|s| s.options.clone())
-            .unwrap_or_default();
         let called = self
             .call(
                 job,
@@ -298,11 +308,25 @@ impl Engine {
     ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
         let accepted = self.accepted(job, step)?;
         let most = self.most_request_bytes(step.provider, step.model);
+        let side = self.image_max_side(step.provider, step.model);
         let stem = crate::source_stem(&source.file_name, "page");
         let piece = state.piece.clone();
-        tokio::task::spawn_blocking(move || opened.prepare_within(&piece, &accepted, &stem, most))
-            .await
-            .map_err(|e| EngineError::Output(e.to_string()))
+        tokio::task::spawn_blocking(move || {
+            opened
+                .prepare_within(&piece, &accepted, &stem, most)
+                .and_then(|input| fitted(input, side))
+        })
+        .await
+        .map_err(|e| EngineError::Output(e.to_string()))
+    }
+
+    /// The longest side, in pixels, of a picture sent to `model`, as the catalogue's
+    /// `image_max_side` says (a model of a server of the researcher's own); none, the picture
+    /// as prepared.
+    pub(crate) fn image_max_side(&self, provider: &ProviderId, model: &str) -> Option<u32> {
+        self.current_catalog()
+            .model(provider, model)
+            .and_then(|m| m.image_max_side)
     }
 
     /// The most one request to `model` may weigh, as the catalogue's `max_request_mb` says, in
@@ -644,4 +668,13 @@ pub(crate) const UNREACHABLE_IN_A_ROW: u32 = 3;
 
 pub(crate) fn preview(text: &str) -> String {
     text.chars().take(400).collect()
+}
+
+/// `input` made no larger than `side` pixels on its longest side where the model has one
+/// ([`Engine::image_max_side`]), before anything is sent; anything but a picture, untouched.
+pub(crate) fn fitted(input: PreparedInput, side: Option<u32>) -> Result<PreparedInput, MediaError> {
+    match side {
+        Some(side) => kalamu_media::within_side(input, side),
+        None => Ok(input),
+    }
 }

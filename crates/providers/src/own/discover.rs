@@ -1,9 +1,18 @@
 //! Finding what a server is and what it has, from its address alone: `GET /api/version`
 //! answered means Ollama, whose models come from `/api/tags` and what each can do from
-//! `/api/show`, a model that cannot write an answer (an embedding model) left out; else
+//! `/api/show`, asked a few at a time and never for a model run at ollama.com; else
 //! `GET /models`, then `/v1/models`, means an OpenAI-style server. Nothing to choose by hand.
+//!
+//! The shapes read are those Ollama 0.40.21 gave on the first run by hand
+//! (`tests/fixtures/own/ollama_show*.json`): `capabilities`, a list of words (`completion`,
+//! `vision`, `thinking`, `embedding`, `audio`, `tools`); `thinking`, an object whose `values`
+//! lists the `think` the model takes (`[true]` for a model that cannot stop thinking);
+//! `details.parameter_size` and `details.quantization_level`; and `parameters`, the model's
+//! settings as lines of text, among them `num_ctx` where the server sets the context.
 
 use std::time::Duration;
+
+use futures::StreamExt;
 
 use kalamu_core::ApiKey;
 use reqwest::{Client, RequestBuilder, StatusCode};
@@ -11,12 +20,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use thiserror::Error;
 
+use super::address::client_for;
 use super::{AddressError, Dialect, checked_address, host_of};
 use crate::http::{Exchange, exchange, shortened};
 
 /// How long each request of a discovery waits: a server that has not answered by then is not
 /// one to wait for, and the researcher is waiting.
 const TIMEOUT: Duration = Duration::from_secs(10);
+
+/// How many `/api/show` are asked at the same time: a shared server with dozens of models
+/// answers in a few seconds, and is not flooded.
+const SHOWN_AT_ONCE: usize = 4;
 
 /// What a server is and the models it lists.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,17 +48,50 @@ pub struct Found {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FoundModel {
     pub id: String,
+    /// Writes an answer (Ollama's `completion`). A model known not to is not tried: an
+    /// embedding or speech model, shown apart.
+    pub completion: Option<bool>,
     /// Reads pictures, as the server says (Ollama's `vision`, an OpenAI-style list's input
     /// modalities); the trial decides in the end.
     pub vision: Option<bool>,
     pub audio: Option<bool>,
+    /// Turns texts into vectors (Ollama's `embedding`).
+    pub embedding: Option<bool>,
+    /// Thinks before it answers (Ollama's `thinking`).
+    pub thinking: Option<bool>,
+    /// The values of `think` the model takes, as `/api/show`'s `thinking.values` lists them
+    /// (`true`, `false`, or levels such as `high`), each as JSON writes it, a word without its
+    /// quotes; empty where the server does not say.
+    pub think_values: Vec<String>,
     /// The context the model was trained for, or the one the server gives it, in tokens.
     pub context: Option<u32>,
+    /// The context the server already runs the model with: `num_ctx` among `/api/show`'s
+    /// `parameters`, where its owner set one.
+    pub serving_context: Option<u32>,
+    /// Its size in parameters, as the server writes it (`3.9B`).
+    pub parameter_size: Option<String>,
+    /// How its weights are stored, as the server writes it (`Q4_K_M`).
+    pub quantisation: Option<String>,
     /// Where it runs when not on this server: Ollama's `remote_host`, a model run at
     /// ollama.com. Such a model is shown but cannot be ticked.
     pub elsewhere: Option<String>,
     pub size_bytes: Option<u64>,
     pub digest: Option<String>,
+}
+
+impl FoundModel {
+    /// The `think` the model's requests carry: `false` for a model its server says thinks,
+    /// unless the server lists what it takes and `false` is not among them (a model that
+    /// cannot stop thinking, which ignores `false`); none for any other model: one without
+    /// thinking refuses `true` and needs nothing.
+    pub fn think(&self) -> Option<bool> {
+        if self.thinking != Some(true) {
+            return None;
+        }
+        let takes_false =
+            self.think_values.is_empty() || self.think_values.iter().any(|v| v == "false");
+        takes_false.then_some(false)
+    }
 }
 
 /// Why no server was found at an address, in words a researcher can act on.
@@ -105,8 +152,9 @@ pub async fn discover(
     key: Option<&ApiKey>,
 ) -> Result<Found, DiscoverError> {
     let address = checked_address(address)?;
+    let client = client_for(client, &address);
     let probe = Probe {
-        client,
+        client: &client,
         host: host_of(&address),
         key,
     };
@@ -194,7 +242,9 @@ impl Probe<'_> {
     }
 }
 
-/// Ollama's models (`/api/tags`), each with what `/api/show` says it can do.
+/// Ollama's models (`/api/tags`), each with what `/api/show` says of it: asked
+/// [`SHOWN_AT_ONCE`] at a time, in the list's order, and never for a model run at ollama.com,
+/// which is shown and cannot be ticked.
 async fn ollama_models(probe: &Probe<'_>, address: &str) -> Result<Vec<FoundModel>, DiscoverError> {
     let Some(tags) = probe.json(probe.get(format!("{address}/api/tags"))).await? else {
         return Err(DiscoverError::Other {
@@ -202,43 +252,56 @@ async fn ollama_models(probe: &Probe<'_>, address: &str) -> Result<Vec<FoundMode
             message: "Ollama did not list its models".into(),
         });
     };
-    let mut models = Vec::new();
-    for tag in tags
+    // Owned, so that the futures below borrow nothing but the probe and the address: a
+    // discovery runs on a task of its own, and must be sendable to another thread.
+    let listed: Vec<(String, Value)> = tags
         .get("models")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-    {
-        let Some(id) = tag
-            .get("name")
-            .or_else(|| tag.get("model"))
-            .and_then(Value::as_str)
-        else {
-            continue;
-        };
-        // A model whose details cannot be read is still listed, its abilities unknown.
-        let shown = probe
-            .json(probe.post(format!("{address}/api/show"), &json!({ "model": id })))
-            .await
-            .ok()
-            .flatten();
-        models.extend(ollama_model(id, tag, shown.as_ref()));
-    }
+        .filter_map(|tag| {
+            let id = tag
+                .get("name")
+                .or_else(|| tag.get("model"))
+                .and_then(Value::as_str)?;
+            Some((id.to_string(), tag.clone()))
+        })
+        .collect();
+    let models = futures::stream::iter(listed)
+        .map(|(id, tag)| async move {
+            let shown = if remote_host(&tag).is_some() {
+                None
+            } else {
+                // A model whose details cannot be read is still listed, its abilities unknown.
+                probe
+                    .json(probe.post(format!("{address}/api/show"), &json!({ "model": id })))
+                    .await
+                    .ok()
+                    .flatten()
+            };
+            ollama_model(&id, &tag, shown.as_ref())
+        })
+        .buffered(SHOWN_AT_ONCE)
+        .collect()
+        .await;
     Ok(models)
 }
 
-/// A model as Ollama describes it; `None` for one that cannot write an answer (its
-/// capabilities known and without `completion`, as an embedding model's are): it can neither
-/// read a page nor fill a form, so it is not offered.
-fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> Option<FoundModel> {
+/// Where Ollama runs a model when not on the server: `remote_host`, a model at ollama.com.
+fn remote_host(tag: &Value) -> Option<&str> {
+    tag.get("remote_host")
+        .and_then(Value::as_str)
+        .filter(|h| !h.is_empty())
+}
+
+/// A model as Ollama describes it: `/api/show`'s answer where there is one, else what
+/// `/api/tags` says of it. A model that writes no answer is kept, for Settings to show apart.
+fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
     let capabilities = shown
         .and_then(|s| s.get("capabilities"))
         .or_else(|| tag.get("capabilities"))
         .and_then(Value::as_array);
     let can = |what: &str| capabilities.map(|c| c.iter().any(|v| v.as_str() == Some(what)));
-    if can("completion") == Some(false) {
-        return None;
-    }
     let trained = shown
         .and_then(|s| s.get("model_info"))
         .and_then(Value::as_object)
@@ -251,21 +314,58 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> Option<FoundMod
             tag.pointer("/details/context_length")
                 .and_then(Value::as_u64)
         });
-    Some(FoundModel {
+    let detail = |key: &str| {
+        let at = format!("/details/{key}");
+        shown
+            .and_then(|s| s.pointer(&at))
+            .or_else(|| tag.pointer(&at))
+            .and_then(Value::as_str)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    };
+    let think_values = shown
+        .and_then(|s| s.pointer("/thinking/values"))
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|v| match v {
+            Value::String(word) => word.clone(),
+            other => other.to_string(),
+        })
+        .collect();
+    FoundModel {
         id: id.to_string(),
+        completion: can("completion"),
         vision: can("vision"),
         audio: can("audio"),
+        embedding: can("embedding"),
+        thinking: can("thinking"),
+        think_values,
         context: trained.map(tokens),
-        elsewhere: tag
-            .get("remote_host")
+        serving_context: shown
+            .and_then(|s| s.get("parameters"))
             .and_then(Value::as_str)
-            .filter(|h| !h.is_empty())
-            .map(str::to_string),
+            .and_then(num_ctx),
+        parameter_size: detail("parameter_size"),
+        quantisation: detail("quantization_level"),
+        elsewhere: remote_host(tag).map(str::to_string),
         size_bytes: tag.get("size").and_then(Value::as_u64),
         digest: tag
             .get("digest")
             .and_then(Value::as_str)
             .map(str::to_string),
+    }
+}
+
+/// `num_ctx` among a model's `parameters`, which Ollama writes one a line: the name, spaces,
+/// then the value (`num_ctx                        2048`).
+fn num_ctx(parameters: &str) -> Option<u32> {
+    parameters.lines().find_map(|line| {
+        let mut words = line.split_whitespace();
+        if words.next() != Some("num_ctx") {
+            return None;
+        }
+        words.next()?.parse::<u32>().ok().filter(|n| *n > 0)
     })
 }
 
@@ -283,9 +383,16 @@ fn openai_model(model: &Value) -> Option<FoundModel> {
     let takes = |what: &str| modalities.map(|m| m.iter().any(|v| v.as_str() == Some(what)));
     Some(FoundModel {
         id: id.to_string(),
+        completion: None,
         vision: takes("image"),
         audio: takes("audio"),
+        embedding: None,
+        thinking: None,
+        think_values: Vec::new(),
         context: context.map(tokens),
+        serving_context: None,
+        parameter_size: None,
+        quantisation: None,
         elsewhere: None,
         size_bytes: None,
         digest: None,
@@ -294,4 +401,54 @@ fn openai_model(model: &Value) -> Option<FoundModel> {
 
 fn tokens(n: u64) -> u32 {
     u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn num_ctx_is_read_among_the_parameters() {
+        // As the recorded embedding model's parameters write it.
+        assert_eq!(
+            num_ctx("num_batch                      2048\nnum_ctx                        2048"),
+            Some(2048)
+        );
+        assert_eq!(num_ctx("top_p 0.95\nstop \"<end_of_turn>\""), None);
+        assert_eq!(num_ctx("num_ctx 0"), None);
+        assert_eq!(num_ctx("num_ctx_extra 4096"), None);
+    }
+
+    fn model(thinking: Option<bool>, values: &[&str]) -> FoundModel {
+        FoundModel {
+            id: "m".into(),
+            completion: Some(true),
+            vision: None,
+            audio: None,
+            embedding: None,
+            thinking,
+            think_values: values.iter().map(|v| v.to_string()).collect(),
+            context: None,
+            serving_context: None,
+            parameter_size: None,
+            quantisation: None,
+            elsewhere: None,
+            size_bytes: None,
+            digest: None,
+        }
+    }
+
+    #[test]
+    fn think_is_sent_only_where_the_server_says_the_model_takes_it() {
+        // No thinking, or the server does not say: nothing sent.
+        assert_eq!(model(Some(false), &[]).think(), None);
+        assert_eq!(model(None, &[]).think(), None);
+        // A model that thinks and takes false, or whose server does not say what it takes.
+        assert_eq!(model(Some(true), &[]).think(), Some(false));
+        assert_eq!(model(Some(true), &["true", "false"]).think(), Some(false));
+        // One that cannot stop (the recorded qwen3:4b, `values: [true]`), or takes levels only.
+        assert_eq!(model(Some(true), &["true"]).think(), None);
+        assert_eq!(model(Some(true), &["low", "medium", "high"]).think(), None);
+    }
 }

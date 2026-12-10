@@ -124,6 +124,7 @@
 				<tr>
 					<th scope="col">{m.spending.month}</th>
 					<th scope="col" class="amount">{m.spending.cost}</th>
+					<th scope="col" class="amount">{m.spending.here}</th>
 					<th scope="col" class="amount">{m.spending.notPriced}</th>
 				</tr>
 			</thead>
@@ -133,11 +134,14 @@
 						<th scope="row">{monthName(month.month, m.locale.tag)}</th>
 						<td class="amount num">{formatUsd(month.cost)}</td>
 						<td class="amount num muted">
+							{month.here > 0 ? m.spending.calls(month.here) : ''}
+						</td>
+						<td class="amount num muted">
 							{month.unpriced > 0 ? m.spending.calls(month.unpriced) : ''}
 						</td>
 					</tr>
 					<tr>
-						<td colspan="3">
+						<td colspan="4">
 							<details>
 								<summary class="small">{m.spending.byProvider} · {m.spending.byProject}</summary>
 								<div class="shares">
@@ -147,6 +151,12 @@
 												<span>{provider(share.key ?? '')}</span>
 												<span class="num">
 													{share.priced > 0 ? formatUsd(share.cost) : ''}
+													{#if share.here > 0}
+														<span class="muted">
+															{m.spending.hereShare}{m.common.colon}
+															{m.spending.calls(share.here)}
+														</span>
+													{/if}
 													{#if share.unpriced > 0}
 														<span class="muted">
 															{m.spending.notPriced}{m.common.colon}
@@ -172,7 +182,9 @@
 				</tbody>
 			{/each}
 		</table>
-		{#if total.unpriced > 0}<p class="muted small">{m.spending.unpricedNote}</p>{/if}
+		{#if total.unpriced > 0 || total.here > 0}
+			<p class="muted small">{m.spending.unpricedNote}</p>
+		{/if}
 	{/if}
 	{#if report?.earlier && report.since !== null}
 		<p class="muted small">{m.spending.earlierNote(formatDate(report.since))}</p>

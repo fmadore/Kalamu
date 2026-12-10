@@ -246,6 +246,7 @@ fn detail(signal: &Signal) -> Option<String> {
                 kalamu_core::CutReason::Limit => "limit",
                 kalamu_core::CutReason::Filter => "filter",
                 kalamu_core::CutReason::Other => "other",
+                kalamu_core::CutReason::Repetition => "repetition",
             }
         )),
         Signal::Disagrees {

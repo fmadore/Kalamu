@@ -408,8 +408,9 @@ once, not in a batch, since a batch's answers are not checked line by line.
   [Keeping models current](#keeping-models-current)). Very expensive models carry a note that
   they are most likely more than the task needs.
 - **Estimated cost before starting**, from file length and the provider's published prices; a
-  server of the researcher's own has a price only where the researcher gave its model one, and
-  its jobs otherwise read as not priced.
+  server of the researcher's own has a price only where the researcher gave its model one;
+  otherwise its jobs read as nothing to pay when it is on this computer, as Kalamu's own
+  engines do, and as not priced when it is on the network, which may charge.
 - **A ceiling, and a stop past the estimate.** *Stop at (USD)*, under the estimate at Start,
   filled with the default from Settings › Spending, empty for none; a job started any other way
   (a workflow's steps, the rest of a sample) takes the default. Once the job's cost over all its
@@ -436,8 +437,10 @@ once, not in a batch, since a batch's answers are not checked line by line.
   the job database: its date, provider, model, job and project, tokens and the price applied,
   kept after the job or project is deleted and never following a later price list. Settings ›
   Spending shows it by month, provider and project for a year or every year, what had no price
-  (an engine inside Kalamu, a server of the researcher's own given none) counted apart, and
-  exports the year's lines as an Excel workbook with a CSV file beside it. What was spent before
+  counted apart: on this computer (an engine inside Kalamu, a server of the researcher's own
+  there given none), with nothing to pay, and not priced (a server of the researcher's own on
+  the network given none), never added in as nothing; and exports the year's lines as an Excel
+  workbook with a CSV file beside it. What was spent before
   the ledger was counted at the update from the jobs and projects still held. An answer from the
   cache costs nothing and is not a line. Prices stay in US dollars, as the providers set them.
 - **Faster or cheaper.** A job runs at once, page by page, or, for large collections, through
@@ -534,7 +537,12 @@ paying twice.
   done with the same settings; changing the prompt or model reprocesses only what it affects.
   A file changed on disk since it was added to a job is refused rather than read under its
   old fingerprint, and the first answer stored for a fingerprint is kept, never replaced. A page
-  of a document of images has the fingerprint of its own file, wherever it stands.
+  of a document of images has the fingerprint of its own file, wherever it stands. What a model
+  reads at most and its longest answer are not in the fingerprint: a text too long is refused,
+  never cut, and a model list that raises a limit must not send paid pages again. Only an
+  answer cut off at its length limit is read again, by any provider, when the longest answer
+  the model would be asked for now is larger than the one it stopped at; the new answer is kept
+  beside the first, which earlier jobs keep.
 - **Batches outlive the app.** In the cheaper mode, a batch is recorded before it is sent;
   the app can be closed while the provider works, and collects the answers when it opens
   again, without sending anything twice, nor anything new: the rest of the job waits for the
@@ -1602,9 +1610,12 @@ job, workflows and every dialog, under its name, usable at once without a restar
   server (vLLM, llama.cpp, LM Studio, a university's gateway, OpenRouter). Otherwise the
   failure is said in plain words: nothing answers there, something answers that is not such a
   server, or the server asks for a key or refuses the one given. The server's models are
-  listed with what it says of each. Those Ollama runs at ollama.com rather than on the server
-  are shown as not on it and cannot be chosen: an address on this computer must not send a page
-  to a company unseen.
+  listed with what it says of each: for Ollama, read from `/api/show` a few models at a time,
+  its size on disk and in parameters, its quantisation, and whether it reads images. Those
+  Ollama runs at ollama.com rather than on the server are shown as not on it and cannot be
+  chosen: an address on this computer must not send a page to a company unseen, and their
+  details are never asked for. A model the server says writes no answer (an embedding or speech
+  model, without Ollama's `completion`) is listed apart, with what it is, and cannot be chosen.
 - **Each model chosen is tried before it is offered**, with three small requests that carry
   Kalamu's own material only: a one-line question, which any answer passes; a small picture
   bundled with Kalamu that holds a number, which the answer must contain; and a form of two
@@ -1613,7 +1624,9 @@ job, workflows and every dialog, under its name, usable at once without a restar
   and for analyses, corrections and translations of text only if it filled the form; an
   analysis of images and the pages of a table of contents need both. A model that did neither
   is not added. Where Ollama says a model reads no pictures, the picture is not sent and the
-  answer is no. The researcher cannot tick an ability: trying again, after a model was updated
+  answer is no; where it says the model reads them, a model that answers nothing to the
+  question is still shown the picture, and if it reads it is offered for reading pages only.
+  The researcher cannot tick an ability: trying again, after a model was updated
   on the server, repeats the trial. The model's catalogue entry is written from its trial, so
   New job, workflows and every dialog obey it through the rules every model obeys, and a saved
   pipeline or workflow that asks it for anything else is refused before anything is sent.
@@ -1626,16 +1639,48 @@ job, workflows and every dialog, under its name, usable at once without a restar
   compared with the characters sent, and fewer than one token for eight characters is refused
   as a reading in part, since no language is written so compactly. A server that does not say
   what it read is taken at its word. OpenRouter's compression of long texts is turned off.
-  Thinking is kept out of the answer, and a model reads one page a call. A failure names the
+  Ollama is sent `think: false` only for a model it says thinks and can be told not to, and no
+  `think` otherwise: a model without thinking refuses `think: true`, and one that cannot stop
+  ignores `false`. Provenance records what was sent.
+  Thinking is kept out of the answer, and so is a picture's marker (such as `<start_of_image>`)
+  a model echoes at its very start or end; one inside the text is kept as the page's own. A
+  model reads one page a call. A failure names the
   server by the researcher's name for it, and a server that does not answer is not blamed on
   the internet connection.
+- **Ollama's answers are streamed**, read line by line as the model writes them: a page fails
+  for silence, ten minutes without a word, never for taking long, up to four hours in all, as
+  with the streamed cloud providers. Pausing or cancelling a job closes the connection, which
+  stops Ollama's work on the machine at once; the page is read again from its start when the
+  job resumes. An error Ollama writes in the middle of an answer is read as the failure it
+  names. An OpenAI-style server's answers are not streamed: they end at 15 minutes, and a stop
+  takes effect once the page in hand is answered.
+- **An answer that repeats itself is stopped.** While Ollama's answer streams in, the same short
+  stretch (a token, a word, a line of at most 400 bytes) ending it at least a hundred times in
+  a row over at least 4,000 bytes stops the request, as a pause does. The page fails, nothing
+  of it kept, saying that the model wrote the same words over and over and what to try:
+  another model, or the page turned or cropped, then *Retry failed pages*; it is not tried
+  again by itself. A page's own repeats (a column of ditto marks, empty rows, dotted leaders,
+  ruled lines, a refrain) stay well under both thresholds. Nothing is asked of the server to
+  repeat less, which would change the reading.
+- **A server on this computer is reached directly**, never through the proxy the system's
+  network settings may name; a server on the network goes through it, as the cloud providers
+  do.
 - **Each model's limits are filled by Kalamu and changed by the researcher**: how much it reads,
-  from the model's trained context capped at 32,768 tokens (8,192 where the server does not
-  say); its longest answer, 8,192 tokens or a quarter of what it reads if that is less; and a
-  price per million tokens in and out, none by default. Per server, how many requests go at
-  once, one by default and eight at most. What the model reads less its longest answer is the
-  most its catalogue entry takes, so the engine refuses or splits a longer text before anything
-  is sent.
+  from what the server already runs the model with where Ollama says (never more than the
+  model was trained on), else the model's trained context capped at 16,384 tokens (8,192 where
+  the server says neither), the trained context said beside it; its longest answer, 4,096
+  tokens or a quarter of what it reads if that is less; and a price per million tokens in and
+  out, none by default. Per server, how many requests go at once, one by default and eight at
+  most. What the model reads less its longest answer is the most its catalogue entry takes, so
+  the engine refuses or splits a longer text before anything is sent. Every request of a job
+  to a model reads in that one context. Limits saved are kept as they are when the suggestions
+  change. A model's trial asks with a context of 4,096 tokens, whatever it will read, so that
+  trying a model does not take the memory a larger context would.
+- **A largest side for the pictures a server's model is sent**, 2,048 pixels by default, set
+  per model from 512 to 7,680: a page is made smaller to fit, in its own format, before
+  anything is sent, and provenance records the side. A model saved before the setting takes
+  2,048. A page already read at its full size is served from the cache as it was read, and
+  records no side.
 - **On this computer, or on the network**, decided by the address alone. `localhost`, any
   address of `127.0.0.0/8` and `::1` are this computer: nothing leaves it and no consent is
   asked. Any other address, a doubtful one included, is the network: consent is asked once,

@@ -126,6 +126,18 @@ pub struct Tuning {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub language_codes: Vec<String>,
+    /// The value of `think` a server of the researcher's own is sent: `false` for a model its
+    /// server says thinks and takes `false`; `None`, nothing sent, for one that does not think
+    /// or cannot be told not to. The catalogue's `think`, written from what the server said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub think: Option<bool>,
+    /// The longest side, in pixels, of a picture the model is sent: the engine makes a page
+    /// smaller to fit before it is sent, and the provider records it. The catalogue's
+    /// `image_max_side`; `None`, the picture as prepared.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub image_max_side: Option<u32>,
 }
 
 impl Tuning {
@@ -203,7 +215,9 @@ pub enum ProviderError {
     /// A structured answer the model stopped writing before its end, so it cannot be read: at
     /// its output limit, or stopped by a filter or for another reason the provider gave.
     /// Asking again would stop at the same place and be billed again; `usage` is what this one
-    /// consumed, which the engine adds to the job's cost.
+    /// consumed, which the engine adds to the job's cost. Also any answer Kalamu stopped for
+    /// repeating itself ([`CutReason::Repetition`]), a page's included: nothing of it is kept,
+    /// and the researcher reads it again by hand, rather than the engine at once.
     #[error("{}", cut_off_message(*reason))]
     CutOff { usage: Usage, reason: CutReason },
     /// An offline engine whose model has not been downloaded.
@@ -247,6 +261,11 @@ fn cut_off_message(reason: CutReason) -> &'static str {
             "The provider stopped the answer before it was complete, for a reason other than \
              the output limit, so it cannot be read: try again later, or choose another model"
         }
+        CutReason::Repetition => {
+            "The model wrote the same words over and over, so Kalamu stopped its answer before \
+             the longest answer and kept nothing of it: try another model, or turn or crop the \
+             page so that it is easier to read, then click Retry failed pages"
+        }
     }
 }
 
@@ -269,6 +288,7 @@ impl ProviderError {
                 CutReason::Limit => "provider.cut_off",
                 CutReason::Filter => "provider.cut_off_filter",
                 CutReason::Other => "provider.cut_off_other",
+                CutReason::Repetition => "provider.cut_off_repetition",
             },
             Self::NotInstalled(_) => "provider.not_installed",
             Self::Retired(_) => "provider.retired",

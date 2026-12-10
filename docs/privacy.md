@@ -588,8 +588,9 @@ Besides the provider the user chooses, the app connects to:
   image fetched, not its address, is what a model is later sent when the user starts a job on it.
 
 These services receive ordinary request information, such as the computer's IP address. When a
-proxy is set in the system's network settings, connections go through it; Kalamu has no proxy
-setting of its own, and keeps no proxy name or password.
+proxy is set in the system's network settings, connections go through it, except those to a
+server of the user's own at an address of this computer, which are made directly; Kalamu has no
+proxy setting of its own, and keeps no proxy name or password.
 
 ## Running in the background
 
@@ -668,6 +669,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **9 December 2026 (streamed answers)**: a server of the user's own at an address of this computer is asked directly, never through the proxy the system's network settings name.
 - **9 December 2026**: adds the request each saved server of the user's own is sent when Settings › Other servers opens (its list of models, with its saved key if any, none of the user's material), to tell a model changed on the server since its trial.
 - **8 December 2026**: lists `embedding-models` (`EmbeddingGemma 2`, `ggml-org/embeddinggemma-2-GGUF`) among the offline models and Hugging Face downloads, notes the monthly spending ceiling in `settings.json` and local-only Zotero bibliography import, and corrects two internal cross-references.
 - **7 December 2026**: on macOS, YouTube's player no longer loads in the review, where YouTube refuses to play; the video is opened on YouTube in the browser instead.

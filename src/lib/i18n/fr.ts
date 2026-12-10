@@ -1424,6 +1424,7 @@ export const fr: Messages = {
 			truncated: 'Arrêté à la longueur maximale du modèle : la fin manque peut-être',
 			truncatedFilter: 'Arrêté par le filtre du fournisseur : la fin manque peut-être',
 			truncatedOther: 'Arrêté avant la fin par le fournisseur : la fin manque peut-être',
+			truncatedRepetition: 'Arrêté parce qu’il se répétait : rien de la réponse n’a été gardé',
 			disagreesWords: (labels: string, words: number) =>
 				`Lit autrement que ${labels} : ${words <= 1 ? `${words} mot` : `${words} mots`}`,
 			disagreesFields: (labels: string, fields: string) =>
@@ -2119,6 +2120,7 @@ export const fr: Messages = {
 		estimate: 'Coût estimé',
 		estimateUnknown: 'pas de prix publié',
 		estimateNotPriced: 'sans prix',
+		estimateHere: 'rien à payer, sur cet ordinateur',
 		estimateNote:
 			'Une estimation fondée sur le nombre de pages et les prix publiés ; le coût réel peut varier.',
 		estimateLength: 'durée inconnue',
@@ -2785,6 +2787,8 @@ export const fr: Messages = {
 			'Le filtre du fournisseur a arrêté ici la réponse du modèle : la fin manque peut-être. Vérifiez-la sur la source, ou corrigez-la ; un autre modèle la lira peut-être en entier.',
 		truncatedOther:
 			'Le fournisseur a arrêté ici la réponse du modèle avant la fin : la fin manque peut-être. Vérifiez-la sur la source, ou corrigez-la.',
+		truncatedRepetition:
+			'Kalamu a arrêté ici la réponse du modèle parce qu’il écrivait les mêmes mots encore et encore. Faites relire la page par un autre modèle, ou faites-la d’abord pivoter ou recadrez-la.',
 		noPreview: 'Pas d’aperçu pour ce type de fichier.',
 		notDone: 'Pas encore lu.',
 		saved: 'Enregistré ; les fichiers de résultats suivent dans quelques secondes.',
@@ -3224,13 +3228,15 @@ export const fr: Messages = {
 		month: 'Mois',
 		cost: 'Coût',
 		notPriced: 'Sans prix',
+		here: 'Sur cet ordinateur',
+		hereShare: 'Sur cet ordinateur, rien à payer',
 		byProvider: 'Par fournisseur',
 		byProject: 'Par projet',
 		noProject: 'Hors projet',
 		calls: (n: number) => (n === 1 ? '1 appel' : `${n} appels`),
 		total: (amount: string) => `${amount} au total`,
 		unpricedNote:
-			'Les appels à un moteur sur cet ordinateur, ou à un serveur personnel sans prix, sont comptés à part et jamais additionnés comme s’ils ne coûtaient rien.',
+			'Les appels sur cet ordinateur, à un moteur de Kalamu ou à un serveur personnel installé là sans prix, ne coûtent rien et sont comptés à part. Les appels à un serveur personnel sur le réseau sans prix sont « sans prix » : ils sont comptés à part et jamais additionnés comme s’ils ne coûtaient rien.',
 		earlierNote: (day: string) =>
 			`Les dépenses antérieures au ${day} ont été comptées d’après les traitements et projets que Kalamu conservait ce jour-là ; les traitements supprimés auparavant ne sont pas comptés.`,
 		nothing: 'Aucune dépense pour l’instant.',
@@ -3895,6 +3901,15 @@ export const fr: Messages = {
 		imagesUnknown: 'le serveur ne dit pas s’il lit les images',
 		elsewhere: (host: string) =>
 			`S’exécute chez ${host}, pas sur ce serveur : il ne peut donc pas être ajouté.`,
+		parameters: (size: string) => `${size} paramètres`,
+		apartTitle: 'Non proposés pour le travail',
+		apartHint:
+			'Selon le serveur, ces modèles n’écrivent pas de réponse : ils ne peuvent ni lire une page ni remplir un formulaire.',
+		apart: {
+			embeddings: 'Un modèle de plongements : il change les textes en nombres pour la recherche.',
+			speech: 'Un modèle de parole : il écoute des enregistrements et n’écrit pas de réponse.',
+			other: 'Il n’écrit pas de réponse, selon le serveur.'
+		},
 		added: 'Ajouté',
 		more: 'Plus de choix',
 		context: 'Lit jusqu’à',
@@ -3902,6 +3917,11 @@ export const fr: Messages = {
 		tokens: 'jetons',
 		contextHint: 'En jetons, réponse comprise. Davantage prend plus de mémoire sur le serveur.',
 		maxOutputHint: 'En jetons.',
+		contextTrained: (tokens: string) => `Entraîné à lire jusqu’à ${tokens} jetons.`,
+		pictureSide: 'Plus grand côté d’une image',
+		pictureSideHint:
+			'En pixels, de 512 à 7 680. Une page est réduite à cette taille avant d’être envoyée : plus petite, elle prend moins de mémoire sur le serveur, mais une écriture fine peut se perdre.',
+		pictureSideOut: 'De 512 à 7 680 pixels.',
 		limitsNoAnswer: '« Réponse la plus longue » doit dépasser 0 jeton.',
 		limitsTooSmall:
 			'Ce modèle doit lire plus de jetons que sa réponse la plus longue : augmentez « Lit jusqu’à » ou réduisez « Réponse la plus longue ».',
@@ -3911,7 +3931,8 @@ export const fr: Messages = {
 				: 'Modifié sur le serveur depuis son essai : « Essayer et ajouter » l’essaie donc de nouveau.',
 		priceIn: 'Prix par million de jetons lus',
 		priceOut: 'Prix par million de jetons écrits',
-		priceHint: 'En dollars américains. Laissé vide, le coût d’un traitement se lit « sans prix ».',
+		priceHint:
+			'En dollars américains. Laissé vide, le coût d’un traitement se lit « rien à payer » pour un serveur sur cet ordinateur, et « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose.',
 		atOnce: 'Requêtes simultanées',
 		atOnceHint: 'De 1 à 8. Davantage n’accélère que si le serveur répond à plusieurs à la fois.',
 		tryAndAdd: 'Essayer et ajouter',
@@ -4473,6 +4494,8 @@ export const fr: Messages = {
 			'Le filtre du fournisseur a arrêté la réponse avant qu’elle soit complète, elle ne peut donc pas être lue : le fournisseur refuse d’écrire sur un passage de ce texte. Essayez un autre modèle ou un autre fournisseur.',
 		'provider.cut_off_other':
 			'Le fournisseur a arrêté la réponse avant qu’elle soit complète, pour une autre raison que la limite de sortie, elle ne peut donc pas être lue. Réessayez plus tard, ou choisissez un autre modèle.',
+		'provider.cut_off_repetition':
+			'Le modèle écrivait les mêmes mots encore et encore : Kalamu a arrêté sa réponse avant la réponse la plus longue et n’en a rien gardé. Essayez un autre modèle, ou faites pivoter ou recadrez la page pour qu’elle soit plus lisible, puis cliquez sur Relancer les pages en échec.',
 		'provider.not_installed':
 			'Ce modèle hors ligne ou ses données de langue n’ont pas encore été téléchargés. Téléchargez-les dans Paramètres.',
 		'provider.interrupted': 'Arrêté avant la fin ; il reprendra quand le traitement reprendra.',
@@ -4585,6 +4608,8 @@ export const fr: Messages = {
 			`Un prix de ${p.model} sur « ${p.server} » n’est pas un nombre égal ou supérieur à 0.`,
 		'server.trial_day': (p: Record<string, string>) =>
 			`Le jour où ${p.model} a été essayé sur « ${p.server} » est illisible. Essayez-le de nouveau.`,
+		'server.picture_side': (p: Record<string, string>) =>
+			`Le plus grand côté d’une image envoyée à ${p.model} sur « ${p.server} » doit être de ${p.least} à ${p.most} pixels.`,
 		'server.write': 'La liste de vos serveurs n’a pas pu être enregistrée.',
 		'server.key_elsewhere':
 			'La clé d’un serveur se règle avec le serveur, dans Paramètres › Autres serveurs.',

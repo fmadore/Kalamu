@@ -316,6 +316,11 @@ pub enum CutReason {
     Filter,
     /// Anything else the provider reported (an interruption, a language it will not write…).
     Other,
+    /// Kalamu stopped the answer while it was received, the model writing the same short
+    /// stretch again and again at its end. Such an answer is never kept: the piece fails
+    /// ([`crate::ProviderError::CutOff`]), to be read again or by another model, so no stored
+    /// result holds this reason.
+    Repetition,
 }
 
 impl CutReason {

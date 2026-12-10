@@ -24,9 +24,10 @@ pub use cost::{CostEstimate, Workload, embedding_cost};
 pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};
 pub use lineage::ModelAlias;
 pub use own::{
-    Dialect, DraftError, FoundServer, FoundServerModel, ID_PREFIX, MOST_AT_ONCE, ModelDraft,
-    ModelTrial, OwnInfo, OwnModel, OwnServer, OwnServers, OwnServersError, OwnTrial, Saved,
-    ServerDraft, ServerProblem, TrialModel, TrialServer, Trials, is_own_id,
+    Apart, DEFAULT_IMAGE_SIDE, Dialect, DraftError, FoundServer, FoundServerModel, ID_PREFIX,
+    IMAGE_SIDES, MOST_AT_ONCE, ModelDraft, ModelTrial, OwnInfo, OwnModel, OwnServer, OwnServers,
+    OwnServersError, OwnTrial, Saved, ServerDraft, ServerProblem, TrialModel, TrialServer, Trials,
+    is_own_id,
 };
 pub use release::{Release, Version};
 
@@ -236,6 +237,26 @@ pub(crate) struct Rates {
 }
 
 impl Pricing {
+    /// No price of any kind: neither by the token, nor by the minute, nor by the page. A model
+    /// of a server of the researcher's own given none in Settings.
+    pub fn is_unset(&self) -> bool {
+        self.input_per_mtok.is_none()
+            && self.output_per_mtok.is_none()
+            && self.per_minute.is_none()
+            && self.per_page.is_none()
+            && self.long_prompt.is_none()
+    }
+
+    /// Nothing to pay, by the token: what the engine prices a model at when it has no price and
+    /// its work stays on this computer, as the engines inside Kalamu are priced in the list.
+    pub fn nothing() -> Self {
+        Self {
+            input_per_mtok: Some(0.0),
+            output_per_mtok: Some(0.0),
+            ..Self::default()
+        }
+    }
+
     /// The prices of a request whose prompt is `input_tokens` long, cached tokens included:
     /// the long prompt's past its threshold. `None` for a model not priced by the token.
     pub(crate) fn rates(&self, input_tokens: f64) -> Option<Rates> {
@@ -489,6 +510,19 @@ pub struct ModelInfo {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub image_page_tokens: Option<u32>,
+    /// The value of `think` sent with each request, written for a model of a server of the
+    /// researcher's own from what its server said (`false` for a model that thinks and takes
+    /// `false`); `None`, nothing sent. Read only by such a server's provider; older builds
+    /// ignore the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub think: Option<bool>,
+    /// The longest side, in pixels, of a picture the model is sent: the engine makes a page
+    /// smaller to fit before sending it. Written for a model of a server of the researcher's
+    /// own; `None`, the picture as prepared. Older builds ignore the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub image_max_side: Option<u32>,
     /// Its name and description in other interface languages, by language (`fr`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, Translation>>")]
@@ -519,6 +553,8 @@ impl ModelInfo {
             image_detail: self.image_detail.clone(),
             two_letter_codes: self.two_letter_codes,
             language_codes: self.language_codes.clone(),
+            think: self.think,
+            image_max_side: self.image_max_side,
         }
     }
 

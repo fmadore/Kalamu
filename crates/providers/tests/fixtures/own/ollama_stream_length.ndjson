@@ -1,0 +1,10 @@
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:58.497000Z","message":{"role":"assistant","content":"Bamako"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:58.594000Z","message":{"role":"assistant","content":","},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:58.691000Z","message":{"role":"assistant","content":" le"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:58.788000Z","message":{"role":"assistant","content":" 3"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:58.885000Z","message":{"role":"assistant","content":" mai"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:58.982000Z","message":{"role":"assistant","content":" 1957"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:59.079000Z","message":{"role":"assistant","content":"\n\n"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:59.176000Z","message":{"role":"assistant","content":"Monsieur"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:59.273000Z","message":{"role":"assistant","content":" le"},"done":false}
+{"model":"gemma3:12b","created_at":"2026-11-26T10:15:59.370000Z","message":{"role":"assistant","content":""},"done":true,"done_reason":"length","total_duration":2091566416,"load_duration":2154458,"prompt_eval_count":812,"prompt_eval_duration":383809000,"eval_count":16,"eval_duration":1699921000}

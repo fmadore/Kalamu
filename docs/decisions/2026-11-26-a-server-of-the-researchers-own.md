@@ -87,13 +87,18 @@ be ticked: a local address must not send a page to a company unseen.
 
 Under *More choices*, per model, each with a value Kalamu filled: *Reads up to* (tokens),
 *Longest answer* (tokens), *Price* per million tokens in and out (none by default, and the
-job's cost then reads as not priced); per server, *Requests at the same time* (1 by default).
+job's cost then reads as not priced, or as nothing to pay on this computer since 9 December,
+below); per server, *Requests at the same time* (1 by default).
+Since 9 December, per model, *Largest side of a picture* too (2,048 pixels by default;
+[#370](https://github.com/fmadore/Kalamu/issues/370), below).
 
 ### Never a reading in part
 
 - **Ollama is spoken at its own address**, `/api/chat`, never `/v1`. Every request carries
   `options.num_ctx` (the model's *Reads up to*), `truncate: false`, `shift: false`,
-  `stream: false`, `options.num_predict` (the *Longest answer*) and `think: false`. An overflow
+  `stream: false` (streamed since 9 December, below), `options.num_predict` (the *Longest
+  answer*) and `think: false` (since 9 December only to a model that thinks and takes it,
+  below). An overflow
   is then an error 400, said as: the page or text is longer than this model reads on this
   server, with where to raise it. `done_reason: "length"` keeps the text marked as cut off, as
   for every provider.
@@ -101,6 +106,10 @@ job's cost then reads as not priced); per server, *Requests at the same time* (1
   context takes memory the machine may not have; *Longest answer* at 8 192, or a quarter of the
   context if smaller. The catalogue entry's `max_input_tokens` is the first minus the second,
   so the engine's own checks refuse or split a long text before anything is sent.
+  **Changed on 9 December** ([#370](https://github.com/fmadore/Kalamu/issues/370), *A context
+  and pictures that fit the machine's memory*, below): *Reads up to* now starts at what the
+  server already runs the model with, else the trained context capped at 16,384; *Longest
+  answer* at 4,096; the trial asks with a context of 4,096.
 - **An OpenAI-style server** is sent `max_tokens`, and no field that only some accept. Its
   *Reads up to* is taken from the server's list where it gives one, else 8 192 until the
   researcher changes it. After each answer of a request that carried a text, the tokens the
@@ -308,3 +317,346 @@ What else the run showed, and what was done:
   stops an answer that repeats itself before the longest answer; a model on this computer with
   no prices shows *not priced* rather than nothing to pay; *Reads up to* and *Longest answer*
   are not in the cache key, so a page read again after they change comes from the cache.
+
+## After the first run, 9 December 2026
+
+What the first run by hand left for issues, decided and built the same day. Nothing below has
+met a real server yet: the streamed answers are written from Ollama's documentation
+(docs.ollama.com/api/chat, `"stream": true`) and from the answers recorded unstreamed, and are
+to be captured on the next run by hand ([development.md](../development.md#a-server-of-ones-own-by-hand)).
+
+### Ollama's answers streamed ([#369](https://github.com/fmadore/Kalamu/issues/369))
+
+Asked with `stream: false` through the shared client, a request ended at the client's 15
+minutes, though a laptop without a graphics card can take longer over a page that is still
+being read; and a stop was looked at only while a request waited for its turn, so a job paused
+or cancelled left Ollama computing to the end on the researcher's own machine. Decided:
+
+- **`/api/chat` with `stream: true`**, its JSON lines read as they come (`own/stream.rs`):
+  `message.content` gathered, `message.thinking` never read, `done_reason` and the token counts
+  from the last line (`done: true`), its durations written to the log for
+  [#375](https://github.com/fmadore/Kalamu/issues/375). Thinking written into the content (a
+  leading `<think>` block, or reasoning ended by a lone `</think>`) is removed from the gathered
+  text, as before. A server that answers whole (a proxy that holds the stream back) is read as
+  one line.
+- **Silence, not total time, ends a request**: the streamed cloud providers' values, reused
+  (`STREAMED_IDLE`, ten minutes without a byte, the answer's headers included, so a model being
+  loaded has ten minutes before its first word; `STREAMED_LIMIT`, four hours in all). The time
+  a large model takes to load on a slow computer is still to be measured on the Mac
+  ([#367](https://github.com/fmadore/Kalamu/issues/367)).
+- **A stop stops the server.** The stop signal is looked at between lines, and every fifth of a
+  second while no line comes, as it already was while a request waited for its turn. On a stop
+  the response is dropped, which closes the connection, which is how Ollama is told to stop
+  computing; the piece returns *interrupted* and is read again from its start when the job
+  resumes, as any interrupted piece. Part of an answer is never kept.
+- **An `{"error": …}` line** in the middle of an answer is the failure it names, read in the
+  same words as an error Ollama answers with at once: a text longer than the model reads or a
+  lack of memory in plain words, never retried; anything else (the model's runner stopped)
+  passing, and retried. A stream that ends without its last line is passing too.
+- **The trial** goes through the same body and the same reading, as all its requests always did.
+- **A server on this computer is never asked through a proxy.** The system's proxy settings can
+  send even `localhost` through a university's proxy, which cannot reach it. Kalamu decides by
+  the address alone (`Reach::ThisComputer`): such a server's requests, its discovery and its
+  trial go through one client without a proxy, shared by every such server; a server on the
+  network keeps the shared client and the system's settings, as the network may require.
+- **One reading of streams.** Server-sent events (the cloud providers) and Ollama's lines are
+  both cut into whole records by one `Frames` (`crates/providers/src/frames.rs`), which the
+  three cloud readers now use too. `receive_streamed` is not reused for Ollama: it waits for a
+  whole message and knows no stop signal, where Ollama's reading needs both to stop and to end
+  early.
+- **The OpenAI-style way stays unstreamed.** Chat Completions' stream differs from server to
+  server: the token counts come only when `stream_options.include_usage` is asked, which some
+  servers ignore, and the check of a reading in part needs `usage.prompt_tokens`. Its requests
+  keep `stream: false`, the client's 15 minutes and a stop seen only before sending; streaming
+  them is a later question, to be decided once a university's server is tried.
+- **Where it lives**: `own/stream.rs` (the reading), `own/failure.rs` (a server's failures,
+  moved out of `own.rs`, which was near 500 lines), `frames.rs`.
+
+Tested on Linux against streams written as fixtures (`fixtures/own/ollama_stream_*.ndjson`: a
+whole answer, an answer cut at its length, an analysis, an error line), on a paused clock for a
+stream that goes silent (ended at ten minutes, not at nine) and for a stop between two lines;
+against a stand-in server that sends part of an answer and waits, to show that a stop closes the
+connection; against a stand-in proxy, to show that a server on this computer is reached directly
+and one on the network through the proxy; and in the engine, through the real provider, a page
+paused in the middle of its answer and read again on resume, nothing lost and nothing repeated.
+To try by hand: a job paused while Ollama writes (its log shows the request ended, `ollama ps`
+the model idle), a page that takes more than 15 minutes, and a computer whose system names a
+proxy.
+
+### An answer that repeats itself, stopped ([#411](https://github.com/fmadore/Kalamu/issues/411))
+
+The page at 300 dpi of the first run looped on `"assais.` for 14 minutes until the longest
+answer, and was marked cut off only then. With the answer streamed, Kalamu now watches it as it
+grows. Decided:
+
+- **Noticed at the end of the answer** (`crates/providers/src/repetition.rs`, no I/O, knowing no
+  provider): the same stretch, of at most 400 bytes (a token, a word, a long line), ending the
+  answer at least 100 times in a row and over at least 4,000 bytes (in a Latin script 4,000
+  characters, about a page and a half of plain text; in Arabic about half as many). Looked for
+  after every line that brings content; the comparison stops at the first byte that breaks the
+  pattern, so it costs little.
+- **Both thresholds, chosen so that a page is never stopped for what it holds.** A page holds a
+  hundred lines or so: a register's column of *do*, *idem* or ditto marks, a ruled table's empty
+  rows, dotted leaders, lines of dashes or underscores ruling a blank form, a refrain sung many
+  times. Each repeats, but none reaches a hundred repeats of one stretch with 4,000 bytes of it
+  unbroken at the end of the answer: eighty identical empty rows of a wide table are short of
+  the repeats, five hundred dots or a hundred and fifty ditto lines short of the bytes. Each of
+  these is a test, beside the recorded loop, a word, a space and a long line repeated without
+  end, and a loop in the middle of an answer that then goes on. The cost of the margin: a loop
+  runs to about 4,000 bytes, roughly a thousand tokens, before it is stopped, a minute or two on
+  the computer of the first run instead of fourteen.
+- **Stopped as a stop is**: the connection closed, so Ollama stops computing. The piece fails,
+  never kept, not even in part: `ProviderError::CutOff` with a new reason, `CutReason::Repetition`,
+  beside `Limit`, `Filter` and `Other`, and the code `provider.cut_off_repetition`. The failure
+  says what happened and what to try: another model, or the page turned or cropped, then *Retry
+  failed pages*. Not retried at once (a cut-off answer is not), which would likely loop again on
+  the researcher's machine; *Retry failed pages* reads it again. Its usage counts the lines of
+  content received, one token each as Ollama sends them, so a priced server's cost still counts
+  what was written.
+- **No change to what is stored.** A reason is added to an enum that results keep, but no result
+  is ever kept with it: the piece fails instead, and its error is the sentence. No migration and
+  no fixture database. The interface says the reason all the same where it says the others (the
+  review's note, the queue's reason), in English and French.
+- **Not asked of the server.** Ollama's `repeat_penalty` and `repeat_last_n`, and an
+  OpenAI-style `frequency_penalty`, change the reading itself and would have to be recorded in
+  provenance; [#372](https://github.com/fmadore/Kalamu/issues/372) decides such settings with
+  temperature and seed. Nothing is sent for it.
+- **Only Ollama, for now.** The detector serves any streamed answer, but the cloud providers'
+  readers put the whole message back together before reading it, and would each need to gather
+  the text as it comes and end early; they are left out, and so is the OpenAI-style way, which
+  is not streamed. A loop there still runs to the longest answer and is marked cut off.
+
+Tested on Linux: the detector alone (the loop, the legitimate repeats above), the stream reader
+on a paused clock with the loop as a fixture (`ollama_stream_loop.ndjson`, the first run's loop
+written from what was seen, shortened: the real answer ran to 8,192 tokens and was not kept),
+the provider against a stand-in, and the engine through the real provider: the looping page
+fails with its reason, nothing of it in the files written, then is read on *Retry failed
+pages*.
+
+### A picture's marker at the edges of an answer ([#410](https://github.com/fmadore/Kalamu/issues/410))
+
+On the first run, a model's transcriptions began with `<start_of_image>`, the marker its picture
+was handed to it under, echoed as text. Decided:
+
+- **Left out at the very start and the very end only** (`crates/providers/src/own/markers.rs`),
+  after the thinking is: a marker standing alone there, with the spaces and the line break
+  after it, and any number of them in a row. Inside the text a marker is kept, as the page's
+  own words: a page about these models may well print one, and a marker in the middle of a
+  reading is a sign the researcher should see.
+- **Known by its shape, never by a model's name**: a name a model family uses for its picture
+  (`image`, `img`, `start_of_image`, `end_of_image`, `begin_of_image`, `image_start`,
+  `image_end`, `image_pad`, `vision_start`, `vision_end`, `vision_pad`) between `<` and `>`,
+  as `<|…|>` or closing as `</…>`, in any case; and `[IMG]`, `[IMG_BREAK]`, `[IMG_END]`. A
+  word between brackets that is not one of these stays.
+- **In both ways of speaking**, beside `without_thinking`: Ollama's answer gathered from its
+  stream (`own/ollama.rs`) and an OpenAI-style answer (`own/chat.rs`). An answer of markers
+  alone is no answer, and fails as an empty one does. The form an analysis fills is read after
+  the same step, so a marker before its JSON no longer breaks it.
+- **The cloud providers are left alone**: no marker has been seen in their answers, and their
+  services keep such tokens out of the text.
+
+Tested on Linux: the step alone (start, end, inside kept, markers alone, words that look like
+markers kept), and both ways of speaking against a stand-in, Ollama's with a stream written as
+the first run's answer looked (`ollama_stream_marker.ndjson`); not yet against a real server.
+
+### What each model can do, read at discovery ([#368](https://github.com/fmadore/Kalamu/issues/368))
+
+Discovery read only `vision`, `audio` and the trained context from `/api/show`, one model after
+the other, and every request carried `think: false`. Since #409 a model known to lack
+`completion` was left out of the list without a word. Decided, from the shapes Ollama 0.40.21
+gave on the first run (`fixtures/own/ollama_show*.json`), not from documentation:
+
+- **What is read** (`own/discover.rs`): `capabilities` (`completion`, `vision`, `thinking`,
+  `embedding`, `audio`), `thinking.values` (the `think` a model takes), `details.parameter_size`
+  and `details.quantization_level`, and `num_ctx` among `parameters` (used by #370, below). The
+  recorded thinking model (`qwen3:4b`, a thinking-only release) gives `thinking: {"values":
+  [true], "default": true}`; no recorded model lists `false` or a level among its values, so a
+  model that takes `false` is read from the field's shape, not seen. Ollama's `/api/show` also
+  gave the embedding model a `serving_context_length`; no other fixture has it, and it is not
+  read.
+- **`think` only where the server says it is taken**, a catalogue field of the model's entry
+  (`think`, written from discovery at the trial, kept in `servers.json`, handed to the provider
+  in `Tuning`), never a test on a name. A model that does not say it thinks is sent no `think`
+  (`gemma3:270m` accepts `false` and refuses `true` with an error 400; nothing is safer). A
+  model that thinks is sent `think: false`, as before, unless its `thinking.values` is given
+  and lacks `false`: such a model cannot stop (the recorded `qwen3:4b` reasoned for 4,214
+  tokens under `think: false`), and is sent nothing, so that provenance does not record a
+  `false` the model ignored. This goes one step past the rule set for the change ("a model that
+  thinks is sent `think: false` as now"), on the issue's own words, "with a value it accepts".
+  Levels are [#371](https://github.com/fmadore/Kalamu/issues/371). Provenance records `think`
+  only where it was sent. An entry saved before the field reads as `think: false`, as every
+  request carried until now, so nothing an existing server sends changes until its model is
+  tried again; a model tried since is written with `think` or `null`.
+- **A model that writes no answer is shown apart, not dropped**: discovery keeps it, the
+  catalogue says what it is (`Apart`: embeddings, speech, or another without `completion`), and
+  Settings lists it under *Not offered for work*, with no box to tick. A model whose server
+  does not say is offered, for its trial to decide. A speech model is known by `audio` without
+  `completion`, a shape no fixture holds.
+- **`/api/show` four at a time**, in the list's order, and never for a model with a
+  `remote_host` (run at ollama.com), which stays shown and greyed out.
+- **The trial, for a model that reads only pages**: where the server says the model reads
+  pictures, a failed or empty answer to the text question no longer ends the trial; the picture
+  is shown, and a model that reads it is offered for reading pages only, the form (a text) not
+  tried. Where the server does not say, the trial ends at the question as before. Still earned
+  in the trial, never declared.
+- **What the server gives about each model** is shown beside its name: size on disk, size in
+  parameters, quantisation, then what it says of pictures.
+
+Tested on Linux: discovery against the recorded fixtures (what each recorded model is read as,
+the embedding model kept with what it is, `num_ctx` read, no `/api/show` for a model at
+ollama.com, one `/api/show` per model on the server), `think` sent and recorded only from the
+catalogue's field, the trial of a model that answers only the picture, the catalogue's entry
+and `servers.json` (an old entry reads `false`, a new one writes `null`), and the list in
+Vitest and, against the sample data, in Playwright. Not against a real server: a model that
+reads only pages (`glm-ocr`, `deepseek-ocr`), a thinking model that takes `false`, and a server
+with dozens of models are for the next run by hand.
+
+### A context and pictures that fit the machine's memory ([#370](https://github.com/fmadore/Kalamu/issues/370))
+
+Two things Kalamu sends decide whether a model fits in the machine's memory, and both were set
+without regard for it: the context (`options.num_ctx`, the *Reads up to* of every request, the
+trial's included), which Ollama's memory for a loaded model grows with, and the picture, a page
+drawn at 300 dpi sent whole to a server that set no limit. **This changes what *Never a reading
+in part* says of *Reads up to* above**: it no longer starts at the trained context capped at
+32,768, nor *Longest answer* at 8,192.
+
+The evidence is thin, and said so: two machines and one model family. On the maintainer's
+16 GB Windows ARM64 PC, processor only, `gemma3:4b` took 3.1 GB at a context of 32,768 tokens
+and a page 80 s; a page's request is about 1,400 tokens for Gemma (256 of them the picture);
+Ollama raises any context below 2,048 to 2,048. An 8 GB M1 Mac ran at 4,096. The figures below
+are to be revisited after the next run by hand, on the Mac and with another model family.
+
+Decided:
+
+- **The trial asks with a context of 4,096** (`own::TRIAL_CONTEXT`), whatever *Reads up to*
+  will be: enough for its picture and its form, so that trying a model does not fail for the
+  memory a larger context takes. `try_model` now takes the model's name alone and sets the
+  context itself; the shell no longer sends one (`TrialModel.context` is gone). Its answers
+  stay at 1,024 tokens.
+- ***Reads up to* suggested** (`own/limits.rs`): what the server already runs the model with,
+  where `/api/show`'s `parameters` give a `num_ctx`, never above the trained context; otherwise
+  the trained context capped at 16,384 (was 32,768); 8,192 where neither is known, as before.
+  The trained maximum, which Settings did not show, is now said under the field ("Trained to
+  read up to … tokens."), before the line that more takes more of the server's memory.
+- ***Longest answer* suggested**: 4,096 (was 8,192), or a quarter of *Reads up to* if that is
+  less, so it stays below *Reads up to*, which the list's checks still require.
+- **Existing saved servers keep their values**: nothing is rewritten; a model's limits change
+  only when the researcher changes them.
+- **One context for a whole job**: every request to a model carries its entry's *Reads up to*,
+  read from the server's configuration, never from the piece. A test sends a page and a text
+  with different longest answers and finds the same `num_ctx` in both bodies and both records;
+  the engine's test of a job on Ollama finds it in every page's request and result.
+- **A largest side for the pictures sent**, a field of the model's catalogue entry
+  (`image_max_side`), as the engine on this computer has one for its own models (1,536 for the
+  language models, recorded in provenance): 2,048 pixels by default for a server's models, as a
+  page's print and handwriting should stay legible there (a 300 dpi A4 page is 2,480 by 3,508).
+  The local engine makes its picture smaller inside its provider; `providers` may not depend on
+  `media`, so here the engine does it, where pieces are prepared for a request (a job's pages,
+  economy mode's, a region read again: `piece::fitted`, with `media::within_side`), before
+  anything is sent, for any model whose entry has a side. The provider records
+  `image_max_side` in the settings of each request that carried a picture, so provenance says
+  what was sent. PNG stays PNG and JPEG stays JPEG: no JPEG in this change, since nothing here
+  could judge what it loses. The picture is made smaller with a triangle filter, as a
+  photograph shown in Kalamu is (Lanczos took several times longer, and a page is rarely made
+  much smaller); a page made smaller no longer states the resolution it was drawn at, which only
+  Tesseract's ALTO reads. A researcher sets the side per model under *More choices*, beside the
+  limits (*Largest side of a picture*, 512 to 7,680 pixels; past 7,680 no page Kalamu prepares
+  is larger), and the list's checks refuse a side outside those bounds
+  (`server.picture_side`).
+- **Entries saved before the field take the default**, 2,048, rather than staying unlimited:
+  provenance records what was sent, and a picture sent at 300 dpi is what #370 was about. What
+  that does to the cache: a page's cache key holds the source, the piece, the set-up and the
+  page's preparation (`prepared` in `core`), not the picture's size, nor *Reads up to* or
+  *Longest answer* (a finding of the first run, left to its own issue). So a page read before
+  the change at its full size is served from the cache when read again with the same set-up,
+  with the settings stored with that answer, which name no `image_max_side`: nothing is
+  invalidated wrongly, and nothing is recorded as sent that was not; but a changed picture size
+  does not, by itself, make a page be read again. A region read again is keyed by the picture
+  sent, so there a changed size is a new key.
+- **"Not the memory to run"**: no fixture holds Ollama's words for a lack of memory; the
+  message (`own/failure.rs`) still reads "more system memory" and "out of memory", as written
+  from Ollama's source, and is left as it is until a real answer is recorded.
+
+Tested on Linux: the suggestions and the trial's context in `providers`, the context the same
+for every request to a model whatever the piece, a picture made to fit in `media` (PNG and JPEG
+kept, a picture that fits untouched), the field's default and bounds in `catalog` (an old entry
+takes 2,048), a job on Ollama through the real provider in `engine`, each page sent at 2,048
+pixels on its longest side with `num_ctx` and `image_max_side` in every request and record, and
+the form in Vitest and, against the sample data, in Playwright. The shell's part was written
+without compiling it here. Not against a real server: the memory a page takes at the new
+values, and whether 2,048 pixels keeps small handwriting legible, are for the next run by hand.
+
+## Nothing to pay on this computer, and a cut-off page read again, 9 December 2026
+
+Two of the points the run by hand left for issues, decided the same day.
+
+**A model on this computer given no price has nothing to pay**
+([#412](https://github.com/fmadore/Kalamu/issues/412)). New job showed `gemma3:4b` on a server on
+this computer as *not priced*, as it would a company's model whose price is unknown, and a
+researcher who chose Ollama so as not to pay was left in doubt. Now:
+
+- A model of a server whose `Provider::reach()` is `ThisComputer`, with neither price typed,
+  is priced at nothing by the engine itself: the catalogue it estimates and costs with gives
+  it a price of $0 in and out (`spending::priced_here`, made again whenever the catalogue or
+  the providers change), while `Engine::catalog()` still hands Settings the catalogue as it
+  was, so the form's fields stay empty. Never by a provider's name, never through
+  `needs_key()`.
+- New job says *nothing to pay, on this computer* for such a row (`EstimateRow.nothing_to_pay`,
+  set by the engine), and for Kalamu's own engines too, which until then showed a price of
+  $0.000: the same words for the same fact. A job's summary and `provenance.json` read a cost
+  of 0. A passage, a region or an answer from the search's passages asked of such a model reads
+  as the engines' *at no cost*.
+- Settings › Spending counts calls on this computer without a cost in a column of their own,
+  *On this computer*, beside *Not priced*, which keeps only the servers on the network given no
+  price. The ledger writes such a line without a cost, as it did for the engines, so the month's
+  ceiling and a job's own are never reached by it, and a job is never paused past an estimate
+  of nothing. Which column a line falls in is read when Spending opens, from where its server
+  is now: a server moved from this computer to the network, or removed, moves its earlier calls
+  to *Not priced*. A ledger line keeps the provider, not its reach; adding one for a column was
+  not worth a schema change.
+- A server on the network given no price keeps *not priced*: a university's or a company's
+  service may charge, and Kalamu cannot know. A price typed always wins, on this computer too.
+
+**A cut-off answer is read again when the longest answer is raised**
+([#413](https://github.com/fmadore/Kalamu/issues/413)). What the engine did: a result's cache key
+(`CacheKey::compute`) holds the pipeline's version, the task, the source's fingerprint, the
+piece, the provider, the model, the prompt, the set-up's options (temperature, reasoning,
+diarisation, timestamps, speakers, vocabulary, translation, question), the languages, the
+fixes applied and the form's schema; neither *Reads up to* nor *Longest answer*. An answer cut
+off (`truncated`) is stored like any other, under that key, and was served to a later job as
+it was; the first answer under a key is never replaced (`INSERT OR IGNORE`). A result records
+the longest answer it was asked with only among the settings its request carried
+(`StoredResult.request`, the *what was sent* of `provenance.json`), under each provider's own
+name; there is no column for it. An analysis cut off is an error and never stored. Within a
+job, nothing reads a cut-off page again: it is finished, so *Retry failed* and resuming pass it
+by.
+
+Decided:
+
+- **Neither limit enters the key.** *Reads up to* changes no answer that was given: a text too
+  long is refused, not cut, and a refusal is not a result. A key holding *Longest answer* would
+  have every paid page of every job read again after a catalogue refresh raised a model's limit.
+- **A cached answer cut off at its limit is not served when the longest answer the model would
+  be asked for now is larger than the one it was cut at**; the piece is read again. With the
+  same limit or a smaller one, the answer is served as before. The rule is the same for every
+  provider: the limit it was cut at is read from the settings its request recorded, under the
+  names providers use (`max_output_tokens`, `max_tokens`, `generationConfig.maxOutputTokens`,
+  `options.num_predict`, in `core`'s `cut_off`), and the limit now from what the provider
+  would send now (`Provider::request_settings`). A cut-off answer whose limit cannot be read
+  (one stored before requests were recorded) is read again whenever a limit would be asked; a
+  request that would name no limit is served the answer kept. An answer cut off by a
+  provider's filter is served as before: a longer answer would not change it. A model no
+  longer served is never asked again.
+- **The answer read again is kept under a key of its own**, the set-up's key followed by `+`
+  and the longest answer it was asked with (`CacheKey::longer`), so the first job keeps its
+  answer as it was, its corrections on it, and a third job with the same raised limit is served
+  the longer answer. No column and no migration: a key is a string the job database already
+  keeps, and older releases never meet one, since a key is never sent between computers.
+- New job's estimate of the rest of a project and of a comparison made from finished work counts
+  such a page as to be paid for again; resuming a job does not read a page it has finished.
+- Saying in New job or a job's page that a result came from earlier work, with an offer to read
+  it again, is left out: the job's page already marks a piece taken from the cache (*From
+  cache*), and the estimates say what is taken from it.
+
+The asks made from the review (a passage, a region) and an answer from the search's passages
+keep their own keys and stored answers, and are not covered by the rule.

@@ -46,4 +46,16 @@ two_letter_codes: boolean,
  * The longer codes such a model's API is documented to take as well (`yue`, `zh-tw`): the
  * catalogue's `language_codes`.
  */
-language_codes?: Array<string>, };
+language_codes?: Array<string>, 
+/**
+ * The value of `think` a server of the researcher's own is sent: `false` for a model its
+ * server says thinks and takes `false`; `None`, nothing sent, for one that does not think
+ * or cannot be told not to. The catalogue's `think`, written from what the server said.
+ */
+think?: boolean, 
+/**
+ * The longest side, in pixels, of a picture the model is sent: the engine makes a page
+ * smaller to fit before it is sent, and the provider records it. The catalogue's
+ * `image_max_side`; `None`, the picture as prepared.
+ */
+image_max_side?: number, };

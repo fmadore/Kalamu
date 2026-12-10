@@ -2,7 +2,7 @@
 //! the providers replaced while a job runs, and the rules that offer a server's model only for
 //! what it did in its trial.
 
-use kalamu_catalog::{Catalog, Dialect, OwnModel, OwnServer, OwnServers};
+use kalamu_catalog::{Catalog, Dialect, IMAGE_SIDES, OwnModel, OwnServer, OwnServers};
 use kalamu_core::{Reach, ServerRecord};
 use tokio::sync::{Notify, Semaphore};
 
@@ -113,6 +113,11 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         output_per_mtok: None,
         tried_at: None,
         digest: None,
+        think: None,
+        // The largest side allowed, so these tests' pages (A4 at 300 dpi) go as they are drawn:
+        // making each smaller takes seconds in a debug build, past the waits below on a loaded
+        // machine. `streamed.rs` shows a page made smaller.
+        image_max_side: *IMAGE_SIDES.end(),
     }
 }
 
@@ -136,6 +141,7 @@ pub(super) fn servers(address: &str) -> OwnServers {
 struct Bench {
     engine: Arc<Engine>,
     own: Arc<Own>,
+    store: Arc<SqliteStore>,
     dir: tempfile::TempDir,
 }
 
@@ -143,7 +149,7 @@ fn engine_with(own: Arc<Own>, concurrency: usize) -> Bench {
     let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|_| panic!("store")));
     let dir = tempfile::tempdir().unwrap_or_else(|_| panic!("tempdir"));
     let engine = Engine::new(
-        store,
+        store.clone(),
         vec![Fake::new(), own.clone()],
         Catalog::bundled().with_servers(&servers(&own.address)),
         PromptLibrary::in_memory(),
@@ -158,7 +164,12 @@ fn engine_with(own: Arc<Own>, concurrency: usize) -> Bench {
             ..EngineConfig::default()
         },
     );
-    Bench { engine, own, dir }
+    Bench {
+        engine,
+        own,
+        store,
+        dir,
+    }
 }
 
 impl Bench {
@@ -212,8 +223,9 @@ impl Bench {
     }
 }
 
-/// One small job on a server, from estimate to provenance: not priced, each page sent as a
-/// picture, one a call, and the files saying where it was read.
+/// One small job on a server given no price, from estimate to provenance: nothing to pay on
+/// this computer, not priced on the network (#412), each page sent as a picture, one a call,
+/// and the files saying where it was read.
 async fn a_job_on(reach: Reach, address: &str) {
     let s = engine_with(Own::new(reach, address, false), 2);
     let source = s.pdf(2);
@@ -225,8 +237,22 @@ async fn a_job_on(reach: Reach, address: &str) {
         setups: request.setups.clone(),
         sample_pages: None,
     });
-    assert_eq!(estimate.total_usd, None, "a server without a price");
-    assert!(estimate.rows.iter().all(|r| r.estimate.usd.is_none()));
+    let here = reach == Reach::ThisComputer;
+    if here {
+        assert_eq!(
+            estimate.total_usd,
+            Some(0.0),
+            "nothing to pay on this computer"
+        );
+        assert!(estimate.rows.iter().all(|r| r.nothing_to_pay));
+    } else {
+        assert_eq!(
+            estimate.total_usd, None,
+            "a server on the network without a price"
+        );
+        assert!(estimate.rows.iter().all(|r| r.estimate.usd.is_none()));
+        assert!(estimate.rows.iter().all(|r| !r.nothing_to_pay));
+    }
 
     let job = s
         .engine
@@ -242,7 +268,12 @@ async fn a_job_on(reach: Reach, address: &str) {
     assert_eq!(provenance["provider"], SERVER);
     assert_eq!(provenance["server"]["name"], "Office Mac");
     assert_eq!(provenance["server"]["address"], address);
-    assert_eq!(provenance["cost_usd"], serde_json::Value::Null);
+    let cost = if here {
+        serde_json::json!(0.0)
+    } else {
+        serde_json::Value::Null
+    };
+    assert_eq!(provenance["cost_usd"], cost);
     let txt = std::fs::read_to_string(s.dir.path().join("letters.txt")).unwrap_or_default();
     assert!(txt.contains("pages-only page 2"), "{txt}");
 }
@@ -255,6 +286,116 @@ async fn a_job_on_a_server_on_the_network_records_the_server() {
 #[tokio::test]
 async fn a_job_on_a_server_on_this_computer_is_still_own() {
     a_job_on(Reach::ThisComputer, "http://localhost:11434").await;
+}
+
+/// What a job on a server given no price leaves behind (#412): on this computer, a cost of
+/// nothing in its summary, ledger lines without a cost that Settings › Spending counts as
+/// nothing to pay, and neither a ceiling nor its estimate pausing it; on the network, no cost
+/// and lines counted as not priced.
+async fn spent_on(reach: Reach, address: &str) {
+    let s = engine_with(Own::new(reach, address, false), 1);
+    let here = reach == Reach::ThisComputer;
+    s.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: Some(0.01),
+        pause_past_estimate: true,
+        month_ceiling_usd: Some(0.01),
+    });
+    let job = s
+        .engine
+        .create_job(s.request(vec![s.pdf(3)]))
+        .unwrap_or_else(|e| panic!("create job: {e}"));
+    assert_eq!(s.finished(job.id).await, JobStatus::Completed);
+    assert_eq!(s.own.calls.load(Ordering::SeqCst), 3);
+    let summary = s
+        .engine
+        .jobs()
+        .unwrap_or_default()
+        .into_iter()
+        .find(|j| j.id == job.id)
+        .unwrap_or_else(|| panic!("the job"));
+    assert_eq!(summary.cost_usd, here.then_some(0.0));
+
+    let entries = s.store.spending_entries(None, &[]).unwrap_or_default();
+    assert_eq!(entries.len(), 3);
+    assert!(entries.iter().all(|e| e.cost_usd.is_none()));
+    assert_eq!(
+        s.engine
+            .on_this_computer()
+            .contains(&ProviderId::new(SERVER)),
+        here
+    );
+    let report = s
+        .store
+        .spending_report(
+            None,
+            &s.engine.engines_inside(),
+            &s.engine.on_this_computer(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let counts: Vec<_> = report
+        .rows
+        .iter()
+        .map(|r| (r.priced, r.here, r.unpriced))
+        .collect();
+    assert_eq!(counts, vec![if here { (0, 3, 0) } else { (0, 0, 3) }]);
+}
+
+#[tokio::test]
+async fn a_server_on_this_computer_given_no_price_costs_nothing() {
+    spent_on(Reach::ThisComputer, "http://localhost:11434").await;
+}
+
+#[tokio::test]
+async fn a_server_on_the_network_given_no_price_stays_not_priced() {
+    spent_on(Reach::Network, "http://192.168.1.20:11434").await;
+}
+
+/// A price typed for a model on this computer is the price: estimated, paid and written to the
+/// ledger at it.
+#[tokio::test]
+async fn a_price_typed_wins_on_this_computer_too() {
+    let s = engine_with(
+        Own::new(Reach::ThisComputer, "http://localhost:11434", false),
+        1,
+    );
+    let mut priced = servers(&s.own.address);
+    for model in &mut priced.servers[0].models {
+        model.input_per_mtok = Some(1.0);
+        model.output_per_mtok = Some(10.0);
+    }
+    s.engine
+        .set_catalog(Catalog::bundled().with_servers(&priced));
+    let request = s.request(vec![s.pdf(2)]);
+    let estimate = s.engine.estimate(&EstimateRequest {
+        task: request.task,
+        sources: request.sources.clone(),
+        setups: request.setups.clone(),
+        sample_pages: None,
+    });
+    assert!(
+        estimate.total_usd.is_some_and(|usd| usd > 0.0),
+        "{estimate:?}"
+    );
+    assert!(estimate.rows.iter().all(|r| !r.nothing_to_pay));
+    // The catalogue handed back is the one given.
+    let listed = s.engine.catalog();
+    let model = listed.model(&ProviderId::new(SERVER), "pages-only");
+    assert_eq!(model.and_then(|m| m.pricing.input_per_mtok), Some(1.0));
+
+    let job = s
+        .engine
+        .create_job(request)
+        .unwrap_or_else(|e| panic!("create job: {e}"));
+    assert_eq!(s.finished(job.id).await, JobStatus::Completed);
+    let entries = s.store.spending_entries(None, &[]).unwrap_or_default();
+    assert_eq!(entries.len(), 2);
+    // 1,000 tokens read at $1 and 100 written at $10 a million.
+    assert!(
+        entries
+            .iter()
+            .all(|e| e.cost_usd.is_some_and(|c| (c - 0.002).abs() < 1e-12)),
+        "{entries:?}"
+    );
 }
 
 /// The engine's own providers keep their words: `offline` for an engine inside Kalamu,

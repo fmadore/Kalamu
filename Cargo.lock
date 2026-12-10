@@ -2921,6 +2921,7 @@ name = "kalamu-engine"
 version = "1.13.0"
 dependencies = [
  "async-trait",
+ "base64 0.23.1",
  "futures",
  "image",
  "kalamu-catalog",
@@ -2930,6 +2931,7 @@ dependencies = [
  "kalamu-offline",
  "kalamu-projects",
  "kalamu-prompts",
+ "kalamu-providers",
  "kalamu-search",
  "kalamu-store",
  "serde",
@@ -3056,6 +3058,7 @@ version = "1.13.0"
 dependencies = [
  "async-trait",
  "base64 0.23.1",
+ "futures",
  "kalamu-catalog",
  "kalamu-core",
  "reqwest",

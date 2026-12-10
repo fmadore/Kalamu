@@ -126,6 +126,72 @@ order given there.
 
 ## Done
 
+- **A context and pictures that fit the machine's memory**
+  ([#370](https://github.com/fmadore/Kalamu/issues/370),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-context-and-pictures-that-fit-the-machines-memory-370)),
+  written on 9 December: a model's trial asked with a context of 4,096 tokens, whatever its
+  *Reads up to*; *Reads up to* suggested from what the server already runs the model with,
+  else its trained context capped at 16,384 (was 32,768), the trained maximum said under the
+  field; *Longest answer* suggested at 4,096; saved servers keep their values; a page sent to a
+  server's model no larger than its *Largest side of a picture* (2,048 pixels by default, set
+  per model under *More choices*, recorded in provenance), PNG kept. From thin evidence (two
+  machines, one model family), to be revisited after the next run by hand. Tested on Linux, in
+  the engine with a stand-in Ollama, in Vitest and in Playwright against the sample data; not
+  yet against a real Ollama, nor on Windows or a Mac.
+- **What each Ollama model can do, read at discovery**
+  ([#368](https://github.com/fmadore/Kalamu/issues/368),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#what-each-model-can-do-read-at-discovery-368)),
+  written on 9 December: `/api/show` asked four models at a time and never for a model at
+  ollama.com; each model shown with its size, parameters and quantisation; a model that writes
+  no answer (embeddings, speech) listed apart with what it is, never ticked; `think: false`
+  sent only to a model whose server says it thinks and takes `false`, nothing to any other, and
+  provenance recording what was sent; a model the server says reads pictures shown the picture
+  even when it answered nothing to the question, and offered for reading pages only. Tested on
+  Linux against the shapes recorded from Ollama 0.40.21, in Vitest and in Playwright against
+  the sample data; not yet against a real Ollama, nor on Windows or a Mac.
+- **Ollama's answers streamed**
+  ([#369](https://github.com/fmadore/Kalamu/issues/369),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#after-the-first-run-9-december-2026)),
+  written on 9 December: `/api/chat` asked with `stream: true` and read line by line, so
+  silence of ten minutes rather than a request of 15 ends a page, as for the streamed cloud
+  providers; a pause or a cancel closes the connection, which stops Ollama's work on the
+  researcher's machine, and the page is read again on resume; an error written in the middle of
+  an answer read as the failure it names; a server on this computer never asked through a
+  proxy. The OpenAI-style way is left unstreamed. Tested on Linux against streams written from
+  Ollama's documentation and the answers recorded unstreamed, against stand-in servers and in
+  the engine; not yet against a real Ollama, nor on Windows or a Mac.
+- **An answer that repeats itself, stopped**
+  ([#411](https://github.com/fmadore/Kalamu/issues/411),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#an-answer-that-repeats-itself-stopped-411)),
+  written on 9 December: while Ollama's answer streams in, the same stretch ending it a hundred
+  times in a row over 4,000 bytes stops the request, and the page fails saying that the model
+  wrote the same words over and over, with what to try (another model, the page turned or
+  cropped, then *Retry failed pages*); nothing of it is kept. The thresholds leave a page's own
+  repeats alone (ditto columns, empty rows, dotted leaders, ruled lines, refrains), each a
+  test. Nothing is asked of the server (#372 decides such settings), and the cloud providers
+  are not watched yet. Tested on Linux, with the first run's loop written as a fixture; not yet
+  against a real Ollama.
+- **A picture's marker left out of an answer's edges**
+  ([#410](https://github.com/fmadore/Kalamu/issues/410),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-pictures-marker-at-the-edges-of-an-answer-410)),
+  written on 9 December: a marker such as `<start_of_image>` that a model echoes at the very
+  start or end of its answer is left out, from Ollama and OpenAI-style servers alike, known by
+  its shape and never by the model's name; one inside the text is kept as the page's own. The
+  cloud providers are left alone. Tested on Linux against stand-ins; not yet against a real
+  server.
+- **Nothing to pay on this computer, and a cut-off page read again**
+  ([#412](https://github.com/fmadore/Kalamu/issues/412),
+  [#413](https://github.com/fmadore/Kalamu/issues/413),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#nothing-to-pay-on-this-computer-and-a-cut-off-page-read-again-9-december-2026)),
+  written on 9 December from the run by hand: a model of a server on this computer given no
+  price costs nothing, and New job says *nothing to pay, on this computer* for it as for
+  Kalamu's own engines, the job's summary reads 0, and Settings › Spending counts its calls
+  under *On this computer*, apart from the servers on the network given no price, which stay
+  *not priced*; a price typed wins. Neither *Reads up to* nor *Longest answer* enters the cache
+  key, but a page whose cached answer was cut off at a smaller longest answer than the model
+  would be asked for now is read again, for every provider, the new answer kept beside the
+  first. Tested in the engine, Vitest and Playwright against the sample data, on Linux; the
+  shell was not compiled here, and nothing has run in the packaged app, on Windows or on a Mac.
 - **Copy text in the review**
   ([decision](decisions/2026-12-09-copy-text-is-the-text-file.md)), written on 9 December: a
   button beside the search in the text review's header copies the piece shown as plain text,
@@ -890,18 +956,29 @@ workflows) keeps its own order after them.
      ([#367](https://github.com/fmadore/Kalamu/issues/367)): run on the maintainer's
      Windows PC on 9 December, the three points settled and the fixtures replaced by real
      answers; on the processor alone a page took 80 s and one at 300 dpi looped for 14
-     minutes, with `gemma3:4b` at 3.1 GB for a 32 768-token context. Left: a Mac and a
-     server across a network;
+     minutes, with `gemma3:4b` at 3.1 GB for a 32 768-token context. Two of the points it
+     left were settled the same day (see *Done*): a model on this computer given no price has
+     nothing to pay ([#412](https://github.com/fmadore/Kalamu/issues/412)), and a page cut
+     off is read again when *Longest answer* is raised
+     ([#413](https://github.com/fmadore/Kalamu/issues/413)). Left: a Mac and a server across
+     a network;
    - **dependable**: discovery reads what each model can do, `think` is sent only to a
      model that thinks, models that cannot answer (embeddings, speech) are not offered for
      work, and a model that only reads pages can pass its trial
-     ([#368](https://github.com/fmadore/Kalamu/issues/368)); answers streamed, so a stop
+     ([#368](https://github.com/fmadore/Kalamu/issues/368), written on 9 December, see
+     *Done*); answers streamed, so a stop
      stops the server's work and silence rather than 15 minutes ends a request, and no
      proxy for a server on this computer
-     ([#369](https://github.com/fmadore/Kalamu/issues/369)); a context and pictures that
+     ([#369](https://github.com/fmadore/Kalamu/issues/369), written on 9 December, see
+     *Done*); an answer that repeats itself stopped rather than run to the longest answer
+     ([#411](https://github.com/fmadore/Kalamu/issues/411), written on 9 December); a
+     picture's marker echoed at an answer's edges left out
+     ([#410](https://github.com/fmadore/Kalamu/issues/410), written on 9 December); a context
+     and pictures that
      fit the machine's memory: a small context for the trial, a safer *Reads up to*
      suggested, a largest side for the pictures sent
-     ([#370](https://github.com/fmadore/Kalamu/issues/370));
+     ([#370](https://github.com/fmadore/Kalamu/issues/370), written on 9 December, see
+     *Done*);
    - **first-class**: reasoning levels for the models that think, with the engine's second
      try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371)); the exact
      model in provenance (digest, quantisation, Ollama's version) with provenance per

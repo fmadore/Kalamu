@@ -978,6 +978,7 @@ export const en = {
 			truncated: 'Stopped at the model’s length limit: the end may be missing',
 			truncatedFilter: 'Stopped by the provider’s filter: the end may be missing',
 			truncatedOther: 'Stopped early by the provider: the end may be missing',
+			truncatedRepetition: 'Stopped for repeating itself: nothing of the answer was kept',
 			disagreesWords: (labels: string, words: number) =>
 				`Reads differently from ${labels}: ${words === 1 ? '1 word' : `${words} words`}`,
 			disagreesFields: (labels: string, fields: string) =>
@@ -1686,8 +1687,11 @@ export const en = {
 		chooseFolder: 'Choose…',
 		estimate: 'Estimated cost',
 		estimateUnknown: 'no published price',
-		/** A server's model without a price set in Settings › Other servers. */
+		/** A model of a server on the network without a price set in Settings › Other servers. */
 		estimateNotPriced: 'not priced',
+		/** A model whose work stays on this computer and costs nothing: an engine of Kalamu's, or
+		 *  a server on this computer without a price set in Settings › Other servers (#412). */
+		estimateHere: 'nothing to pay, on this computer',
 		estimateNote: 'An estimate from page counts and published prices; actual costs vary.',
 		/** A recording or video whose length Kalamu could not read, so it cannot be priced. */
 		estimateLength: 'length unknown',
@@ -2361,6 +2365,8 @@ export const en = {
 			'The provider’s filter stopped the model’s answer here, so the end may be missing. Check it against the source, or correct it; another model may read it whole.',
 		truncatedOther:
 			'The provider stopped the model’s answer here before its end, so the end may be missing. Check it against the source, or correct it.',
+		truncatedRepetition:
+			'Kalamu stopped the model’s answer here because it wrote the same words over and over. Read the page again with another model, or turn or crop it first.',
 		noPreview: 'No preview for this file type.',
 		notDone: 'Not read yet.',
 		saved: 'Saved; the result files follow in a few seconds.',
@@ -2797,13 +2803,16 @@ export const en = {
 		month: 'Month',
 		cost: 'Cost',
 		notPriced: 'Not priced',
+		/** Calls on this computer without a cost: nothing to pay (#412). */
+		here: 'On this computer',
+		hereShare: 'On this computer, nothing to pay',
 		byProvider: 'By provider',
 		byProject: 'By project',
 		noProject: 'No project',
 		calls: (n: number) => (n === 1 ? '1 call' : `${n} calls`),
 		total: (amount: string) => `${amount} in all`,
 		unpricedNote:
-			'Calls to an engine on this computer, or to a server of your own given no price, are counted apart and never added in as nothing.',
+			'Calls on this computer, to an engine of Kalamu’s or to a server of your own there given no price, have nothing to pay and are counted apart. Calls to a server of your own on the network given no price are not priced: they are counted apart and never added in as nothing.',
 		earlierNote: (day: string) =>
 			`Spending before ${day} was counted from the jobs and projects Kalamu held that day; jobs deleted before then are not counted.`,
 		nothing: 'Nothing spent yet.',
@@ -3497,6 +3506,17 @@ export const en = {
 		noImages: 'does not read images, the server says',
 		imagesUnknown: 'the server does not say whether it reads images',
 		elsewhere: (host: string) => `Runs at ${host}, not on this server, so it cannot be added.`,
+		/** Beside a model's size on disk: its size in parameters, as the server writes it. */
+		parameters: (size: string) => `${size} parameters`,
+		/** The models the server says write no answer, listed apart and never tried. */
+		apartTitle: 'Not offered for work',
+		apartHint:
+			'The server says these models write no answer, so they can neither read a page nor fill a form.',
+		apart: {
+			embeddings: 'An embedding model: it turns texts into numbers for searching.',
+			speech: 'A speech model: it hears recordings and writes no answer.',
+			other: 'It writes no answer, the server says.'
+		},
 		added: 'Added',
 		more: 'More choices',
 		context: 'Reads up to',
@@ -3504,6 +3524,12 @@ export const en = {
 		tokens: 'tokens',
 		contextHint: 'In tokens, the answer included. More takes more of the server’s memory.',
 		maxOutputHint: 'In tokens.',
+		/** Before `contextHint`, where the server says what the model was trained to read. */
+		contextTrained: (tokens: string) => `Trained to read up to ${tokens} tokens.`,
+		pictureSide: 'Largest side of a picture',
+		pictureSideHint:
+			'In pixels, from 512 to 7,680. A page is made smaller to fit before it is sent: smaller takes less of the server’s memory, but small writing may be lost.',
+		pictureSideOut: 'From 512 to 7,680 pixels.',
 		/** Under a model's two limits, as they are typed: what saving would refuse. */
 		limitsNoAnswer: '“Longest answer” must be more than 0 tokens.',
 		limitsTooSmall:
@@ -3515,7 +3541,8 @@ export const en = {
 				: 'Changed on the server since its trial, so “Try and add” tries it again.',
 		priceIn: 'Price per million tokens read',
 		priceOut: 'Price per million tokens written',
-		priceHint: 'In US dollars. Left empty, a job’s cost reads as not priced.',
+		priceHint:
+			'In US dollars. Left empty, a job’s cost reads as nothing to pay for a server on this computer, and as not priced for one on the network, which may cost something.',
 		atOnce: 'Requests at the same time',
 		atOnceHint: `From 1 to 8. More is faster only if the server answers several at once.`,
 		tryAndAdd: 'Try and add',
@@ -4096,6 +4123,8 @@ export const en = {
 			'The provider’s filter stopped the answer before it was complete, so it cannot be read: the provider will not write about something in this text. Try another model or provider.',
 		'provider.cut_off_other':
 			'The provider stopped the answer before it was complete, for a reason other than the output limit, so it cannot be read. Try again later, or choose another model.',
+		'provider.cut_off_repetition':
+			'The model wrote the same words over and over, so Kalamu stopped its answer before the longest answer and kept nothing of it. Try another model, or turn or crop the page so that it is easier to read, then click Retry failed pages.',
 		'provider.not_installed':
 			'This offline model, or the language data it needs, has not been downloaded. Download it in Settings.',
 		'provider.interrupted': 'Stopped before the end; it will continue when the job resumes.',
@@ -4205,6 +4234,8 @@ export const en = {
 			`A price of ${p.model} on “${p.server}” is not a number of 0 or more.`,
 		'server.trial_day': (p: Record<string, string>) =>
 			`The day ${p.model} on “${p.server}” was tried cannot be read. Try it again.`,
+		'server.picture_side': (p: Record<string, string>) =>
+			`The largest side of a picture sent to ${p.model} on “${p.server}” must be from ${p.least} to ${p.most} pixels.`,
 		'server.write': 'The list of your servers could not be saved.',
 		'server.key_elsewhere': 'A server’s key is set with the server, in Settings › Other servers.',
 		'server.trial_stopped': (p: Record<string, string>) => `The trial of ${p.model} was stopped.`,

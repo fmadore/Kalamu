@@ -50,12 +50,59 @@ pub struct FoundServerModel {
     pub size_bytes: Option<u64>,
     /// The digest the server gives for the model, passed back with its trial.
     pub digest: Option<String>,
+    /// The `think` its requests would carry, from what the server says of its thinking
+    /// ([`OwnModel::think`]), passed back with its trial.
+    pub think: Option<bool>,
+    /// Its size in parameters, as the server writes it (`3.9B`, `268.10M`).
+    pub parameter_size: Option<String>,
+    /// How its weights are stored, as the server writes it (`Q4_K_M`, `BF16`).
+    pub quantisation: Option<String>,
+    /// What it is when it cannot write an answer, as the server says: shown apart, never
+    /// ticked. None for a model that may be tried.
+    pub apart: Option<Apart>,
     /// *Reads up to*, as Kalamu fills it, or as the researcher set it for a model already added.
     pub context: u32,
     /// *Longest answer*, likewise.
     pub max_output: u32,
+    /// *Largest side of a picture*, likewise.
+    pub image_max_side: u32,
     /// Already one of the server's models (the server edited, or a saved one at this address).
     pub added: bool,
+}
+
+/// A model its server says writes no answer, so neither reads a page nor fills a form: shown
+/// apart in Settings with what it is, and never tried.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Apart {
+    /// It turns texts into vectors (Ollama's `embedding`).
+    Embeddings,
+    /// It hears recordings and writes no answer (`audio` without `completion`).
+    Speech,
+    /// Neither, and still no `completion`.
+    Other,
+}
+
+impl Apart {
+    /// What a model is, from what its server says it can do: none for one that writes answers
+    /// or whose server does not say (`completion` unknown), which its trial decides.
+    pub fn of(
+        completion: Option<bool>,
+        embedding: Option<bool>,
+        audio: Option<bool>,
+    ) -> Option<Self> {
+        if completion != Some(false) {
+            return None;
+        }
+        Some(if embedding == Some(true) {
+            Self::Embeddings
+        } else if audio == Some(true) {
+            Self::Speech
+        } else {
+            Self::Other
+        })
+    }
 }
 
 impl FoundServer {
@@ -98,14 +145,16 @@ pub struct TrialServer {
 #[ts(export)]
 pub struct TrialModel {
     pub id: String,
-    /// *Reads up to*, the context the model is run with during its trial.
-    pub context: u32,
-    /// [`FoundServerModel::vision`]: where the server says no, the picture is not sent.
+    /// [`FoundServerModel::vision`]: where the server says no, the picture is not sent; where
+    /// it says yes, a model that does not answer the text question is still shown the picture.
     #[serde(default)]
     pub vision: Option<bool>,
     /// [`FoundServerModel::digest`], kept with the trial.
     #[serde(default)]
     pub digest: Option<String>,
+    /// [`FoundServerModel::think`]: sent with the trial's requests, and kept with the trial.
+    #[serde(default)]
+    pub think: Option<bool>,
 }
 
 /// What a model did in its trial, for Settings: *Reads pages* and *Fills an analysis's form*.
@@ -129,6 +178,8 @@ pub struct OwnTrial {
     pub reads_pages: bool,
     pub fills_forms: bool,
     pub digest: Option<String>,
+    /// The `think` the trial was sent, which the model's requests then carry.
+    pub think: Option<bool>,
     pub tried_at: String,
 }
 
@@ -185,6 +236,9 @@ pub struct ModelDraft {
     pub input_per_mtok: Option<f64>,
     #[serde(default)]
     pub output_per_mtok: Option<f64>,
+    /// *Largest side of a picture*; none, [`super::DEFAULT_IMAGE_SIDE`].
+    #[serde(default)]
+    pub image_max_side: Option<u32>,
 }
 
 /// Why a draft was not saved, each with a stable id and the values it names.
@@ -291,6 +345,8 @@ impl OwnModel {
             output_per_mtok: None,
             tried_at: Some(today.to_string()),
             digest,
+            think: None,
+            image_max_side: super::DEFAULT_IMAGE_SIDE,
         }
     }
 
@@ -299,6 +355,7 @@ impl OwnModel {
             reads_pages: self.reads_pages,
             fills_forms: self.fills_forms,
             digest: self.digest.clone(),
+            think: self.think,
             tried_at: self.tried_at.clone()?,
         })
     }
@@ -320,6 +377,7 @@ impl OwnServers {
                 model.added = true;
                 model.context = added.context;
                 model.max_output = added.max_output;
+                model.image_max_side = added.image_max_side;
             }
         }
         found
@@ -378,6 +436,8 @@ impl OwnServers {
             models.push(OwnModel {
                 input_per_mtok: model.input_per_mtok,
                 output_per_mtok: model.output_per_mtok,
+                think: trial.think,
+                image_max_side: model.image_max_side.unwrap_or(super::DEFAULT_IMAGE_SIDE),
                 ..OwnModel::tried(
                     id,
                     trial.reads_pages,

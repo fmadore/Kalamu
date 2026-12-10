@@ -42,6 +42,16 @@ test('a server is added in three steps, and New job offers each model for what i
 	await expect(
 		main.getByText('Runs at ollama.com, not on this server, so it cannot be added.')
 	).toBeVisible();
+	// What the server gives about each model, beside its name.
+	await expect(
+		main.getByText('8.1 GB · 12.2B parameters · Q4_K_M · reads images, the server says')
+	).toBeVisible();
+	// A model that writes no answer is shown apart, with what it is, and has no box to tick.
+	await expect(main.getByRole('heading', { name: 'Not offered for work' })).toBeVisible();
+	await expect(main.getByRole('checkbox', { name: /embeddinggemma/ })).toHaveCount(0);
+	await expect(
+		main.getByText(/^An embedding model: it turns texts into numbers for searching\./)
+	).toBeVisible();
 
 	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
 	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
@@ -318,6 +328,38 @@ test('limits a save would refuse are said under the two fields, and Save goes to
 	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
 });
 
+test('a model is suggested a context and a picture size that fit, and a side out of bounds is said', async ({
+	page
+}) => {
+	const main = await open(page);
+	await connect(main, 'Lab', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	const gemma = main.getByRole('listitem').filter({ hasText: 'gemma3:12b' });
+	await gemma.getByText('More choices').click();
+	// Trained on 131,072 tokens, suggested 16,384, the trained maximum still said.
+	await expect(gemma.getByRole('spinbutton', { name: /^Reads up to/ })).toHaveValue('16384');
+	await expect(gemma.getByRole('spinbutton', { name: /^Longest answer/ })).toHaveValue('4096');
+	await expect(
+		gemma.getByText(
+			'Trained to read up to 131,072 tokens. In tokens, the answer included. More takes more of the server’s memory.'
+		)
+	).toBeVisible();
+	const side = gemma.getByRole('spinbutton', { name: /^Largest side of a picture/ });
+	await expect(side).toHaveValue('2048');
+	await side.fill('100');
+	await expect(side).toHaveAttribute('aria-invalid', 'true');
+	await expect(gemma.getByText('From 512 to 7,680 pixels.')).toBeVisible();
+	// Closed again, then Try and add: nothing is tried, and the field is shown.
+	await gemma.getByText('More choices').click();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(side).toBeFocused();
+	await expect(gemma.getByText(/^Trying…/)).toHaveCount(0);
+	await side.fill('1600');
+	await expect(side).toHaveAttribute('aria-invalid', 'false');
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
+});
+
 test('a model changed on the server since its trial is said so, and tried again', async ({
 	page
 }) => {
@@ -360,4 +402,44 @@ test('a model changed on the server since its trial is said so, and tried again'
 	await form.getByRole('button', { name: 'Try and add' }).click();
 	await expect(inForm('gemma3:12b').getByText(/at this address: kept as it was/)).toBeVisible();
 	await expect(main.getByText('“Lab” is saved.', { exact: false })).toBeVisible();
+});
+
+test('a model on this computer given no price has nothing to pay, one on the network is not priced', async ({
+	page
+}) => {
+	// #412: the engine prices a server on this computer given no price at nothing, and New job
+	// says so; one on the network stays not priced.
+	const main = await open(page);
+	await connect(main, 'Desk', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await main.getByRole('button', { name: 'Done' }).click();
+	await connect(main, 'Lab', 'http://192.168.1.20:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await main.getByRole('button', { name: 'Done' }).click();
+
+	await page
+		.getByRole('navigation')
+		.getByRole('button', { name: /^New job/ })
+		.click();
+	await main.getByRole('button', { name: 'Add files' }).click();
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+	await setups.getByRole('button', { name: 'Tier', exact: true }).click();
+	const estimate = page.getByRole('complementary').filter({ hasText: 'Estimated cost' });
+	const pick = async (server: RegExp) => {
+		await setups.getByRole('combobox', { name: 'Model' }).first().click();
+		await page
+			.getByRole('listbox', { name: 'Model' })
+			.getByRole('group', { name: 'Other servers' })
+			.getByRole('option', { name: /^gemma3:12b/ })
+			.filter({ hasText: server })
+			.click();
+	};
+
+	await pick(/on this computer/);
+	await expect(estimate).toContainText('nothing to pay, on this computer');
+	await pick(/192\.168\.1\.20/);
+	await expect(estimate).toContainText('not priced');
+	await expect(estimate).not.toContainText('nothing to pay');
 });

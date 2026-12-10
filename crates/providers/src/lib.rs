@@ -12,11 +12,13 @@ mod anthropic;
 mod batch;
 mod chat_completions;
 mod embed;
+mod frames;
 mod gemini;
 mod http;
 mod mistral;
 mod openai;
 pub mod own;
+mod repetition;
 
 use std::collections::HashMap;
 use std::sync::Arc;

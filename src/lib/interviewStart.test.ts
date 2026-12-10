@@ -41,6 +41,7 @@ const row = (provider: string, model: string, tooLong?: TextTooLong): EstimateRo
 	pages: 40,
 	estimate: { usd: 0.4, economy_usd: null },
 	merge: false,
+	nothing_to_pay: false,
 	...(tooLong ? { too_long: [tooLong] } : {})
 });
 

@@ -109,6 +109,7 @@ describe('records', () => {
 			pages: 4,
 			estimate: { usd: 0.2, economy_usd: null },
 			merge: false,
+			nothing_to_pay: false,
 			...(page_before ? { page_before } : {})
 		});
 		expect(pageBeforeCost([row()])).toBeNull();

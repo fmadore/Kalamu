@@ -96,11 +96,16 @@ export function reasonText(signal: Signal, m: Messages, wholeResult = false): st
 		case 'not_read':
 			return wholeResult ? d.neverStarted : d.notRead;
 		case 'truncated':
-			return signal.reason === 'filter'
-				? d.truncatedFilter
-				: signal.reason === 'other'
-					? d.truncatedOther
-					: d.truncated;
+			switch (signal.reason) {
+				case 'filter':
+					return d.truncatedFilter;
+				case 'other':
+					return d.truncatedOther;
+				case 'repetition':
+					return d.truncatedRepetition;
+				case 'limit':
+					return d.truncated;
+			}
 		case 'disagrees':
 			return signal.fields.length > 0
 				? d.disagreesFields(

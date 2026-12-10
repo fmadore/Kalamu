@@ -136,10 +136,16 @@ impl Engine {
             if !sources.iter().any(|s| s.id == piece.source_id) {
                 continue;
             }
-            let held = match &piece.cache_key {
-                Some(key) if piece.status.is_finished() => {
-                    self.store.cached_result(&CacheKey(key.clone()))?.is_some()
-                }
+            // A piece cut off at a smaller longest answer than asked for now is read again.
+            let setup = earlier.setups.iter().find(|s| s.id == piece.setup_id);
+            let held = match (&piece.cache_key, setup) {
+                (Some(key), Some(setup)) if piece.status.is_finished() => self.would_serve(
+                    earlier.task,
+                    &setup.provider,
+                    &setup.model,
+                    setup.options.reasoning.as_deref(),
+                    &CacheKey(key.clone()),
+                )?,
                 _ => false,
             };
             if held {

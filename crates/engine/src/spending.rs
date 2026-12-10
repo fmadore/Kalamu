@@ -11,12 +11,13 @@
 //! estimates too ([`crate::in_flight`]), so calls sent together do not pass a ceiling together.
 //! An answer taken from the cache costs nothing and writes no line.
 
-use std::sync::{Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 
+use kalamu_catalog::{Catalog, Pricing};
 use kalamu_core::spending::{hold_for, month_hold};
 use kalamu_core::{
-    Job, JobHold, JobId, JobLimits, Pace, ProviderId, SourceId, SpendingKind, SpendingLine,
-    StopSignal, StoreError, Timestamp, Usage,
+    Job, JobHold, JobId, JobLimits, Pace, Provider, ProviderId, Reach, SourceId, SpendingKind,
+    SpendingLine, StopSignal, StoreError, Timestamp, Usage,
 };
 
 use crate::control::lock;
@@ -56,6 +57,27 @@ pub(crate) struct Paid {
 
 /// The rules in use, replaced whole from Settings.
 pub(crate) type Rules = RwLock<SpendingRules>;
+
+/// `listed` as the engine prices work with it (#412): a model with no price of any kind, of a
+/// provider whose work stays on this computer ([`Provider::reach`]), costs nothing, as the
+/// engines inside Kalamu do at the list's price of nothing. So a model of a server of the
+/// researcher's own on this computer, given no price in Settings, is estimated, paid for and
+/// held to a ceiling at nothing; a price typed is kept, on this computer too; and one on the
+/// network, given none, stays not priced: someone else's machine may cost something.
+pub(crate) fn priced_here(listed: &Catalog, providers: &[Arc<dyn Provider>]) -> Catalog {
+    let here = |provider: &ProviderId| {
+        providers
+            .iter()
+            .any(|p| &p.id() == provider && p.reach() == Reach::ThisComputer)
+    };
+    let mut priced = listed.clone();
+    for model in &mut priced.models {
+        if model.pricing.is_unset() && here(&model.provider) {
+            model.pricing = Pricing::nothing();
+        }
+    }
+    priced
+}
 
 impl Engine {
     /// Takes the researcher's spending choices, at launch and at each save of the settings: a
@@ -205,7 +227,10 @@ impl Engine {
     /// Writes a paid call to the ledger: its provider, model, usage and the price applied now.
     /// A priced call that reported nothing writes no line. A call to an engine inside Kalamu
     /// (a provider the catalogue marks `local`) is written without a cost, counted apart and
-    /// never added in as nothing, whatever its catalogue price of nothing says (rc1's H7).
+    /// never added in as nothing, whatever its catalogue price of nothing says (rc1's H7); so
+    /// is a call to another provider on this computer that cost nothing (a server of the
+    /// researcher's own given no price, #412), which Settings › Spending reads as on this
+    /// computer with nothing to pay ([`Engine::on_this_computer`]).
     pub(crate) fn record_spending(
         &self,
         paid: Paid,
@@ -214,11 +239,7 @@ impl Engine {
         usage: &Usage,
         cost_usd: Option<f64>,
     ) -> Result<(), StoreError> {
-        let cost_usd = if self.inside_kalamu(provider) {
-            None
-        } else {
-            cost_usd
-        };
+        let cost_usd = self.ledger_cost(provider, cost_usd);
         let line = SpendingLine {
             at: Timestamp::now(),
             kind: paid.kind,
@@ -247,11 +268,7 @@ impl Engine {
         usage: &Usage,
         cost_usd: Option<f64>,
     ) -> Result<(), StoreError> {
-        let cost_usd = if self.inside_kalamu(provider) {
-            None
-        } else {
-            cost_usd
-        };
+        let cost_usd = self.ledger_cost(provider, cost_usd);
         let line = SpendingLine {
             at: Timestamp::now(),
             kind,
@@ -274,6 +291,40 @@ impl Engine {
     pub(crate) fn month_ceiling_reached(&self) -> bool {
         self.month_hold(self.spending_rules().month_ceiling_usd)
             .is_some()
+    }
+
+    /// The cost a ledger line of `provider` is written with: none for an engine inside Kalamu,
+    /// and none for a call on this computer that cost nothing, counted apart.
+    fn ledger_cost(&self, provider: &ProviderId, cost_usd: Option<f64>) -> Option<f64> {
+        let free = cost_usd.is_none_or(|c| c == 0.0);
+        if self.inside_kalamu(provider) || (free && self.stays_here(provider)) {
+            None
+        } else {
+            cost_usd
+        }
+    }
+
+    /// Whether what `provider` is sent stays on this computer, as it says.
+    fn stays_here(&self, provider: &ProviderId) -> bool {
+        self.provider(provider)
+            .is_ok_and(|p| p.reach() == Reach::ThisComputer)
+    }
+
+    /// The providers whose calls cost nothing to send, on this computer: the engines inside
+    /// Kalamu and the providers that say their work stays here (a server of the researcher's
+    /// own at an address of this computer). Settings › Spending reads their calls written
+    /// without a cost as on this computer, nothing to pay; another call without a cost is not
+    /// priced. A server is read by where it is now: one since moved to the network, or
+    /// removed, has its earlier calls read as not priced.
+    pub fn on_this_computer(&self) -> Vec<ProviderId> {
+        let mut here = self.engines_inside();
+        for p in self.current_providers().iter() {
+            let id = p.id();
+            if p.reach() == Reach::ThisComputer && !here.contains(&id) {
+                here.push(id);
+            }
+        }
+        here
     }
 
     /// Whether `provider` is an engine inside Kalamu, as the catalogue says.

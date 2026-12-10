@@ -76,13 +76,16 @@ export function pieceCost(view: PieceView | undefined, m: Messages): string {
 }
 
 /** Why an answer stopped before its end, as the review says it: at the model's length limit,
- * by the provider's filter, or for another reason. */
+ * by the provider's filter, for another reason, or by Kalamu for repeating itself (a reason a
+ * kept answer never has, the piece failing instead, but said all the same). */
 export function cutOffText(reason: CutReason | undefined, m: Messages): string {
 	switch (reason) {
 		case 'filter':
 			return m.review.truncatedFilter;
 		case 'other':
 			return m.review.truncatedOther;
+		case 'repetition':
+			return m.review.truncatedRepetition;
 		case 'limit':
 		case undefined:
 			return m.review.truncated;
@@ -96,7 +99,7 @@ export function cutOffNotes(
 	current: readonly PieceView[],
 	m: Messages
 ): { text: string; setups: number[] }[] {
-	const reasons: CutReason[] = ['limit', 'filter', 'other'];
+	const reasons: CutReason[] = ['limit', 'filter', 'other', 'repetition'];
 	return reasons.flatMap((reason) => {
 		const cut = setups.flatMap((id, i) => {
 			const view = current.find((v) => v.setup_id === id);
