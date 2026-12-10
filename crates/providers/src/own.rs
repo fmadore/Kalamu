@@ -53,7 +53,7 @@ pub use limits::{
     DEFAULT_ANSWER, DEFAULT_CONTEXT, MAX_SUGGESTED_CONTEXT, TRIAL_CONTEXT, longest_answer,
     suggested_limits,
 };
-pub use trial::{TrialFailure, TrialResult, try_model};
+pub use trial::{TrialFailure, TrialReason, TrialResult, try_model};
 
 /// How a server is spoken to, one type with the catalogue's stored entry.
 pub use kalamu_core::Dialect;

@@ -3597,6 +3597,32 @@ export const en = {
 		/** Above the result of Try again on such a model. */
 		wasChanged:
 			'The model under this name had changed on the server since its last trial: this trial is of the model there now.',
+		/** Under a trial's results: why the model was not found to do what was asked, from the
+		 *  trial's reasons (#372). `words` are the model's or the server's own, shortened. */
+		reasons: {
+			no_pictures: () => 'Its server says this model reads no pictures.',
+			picture_misread: (words: string) =>
+				`It did not read the number in the picture; it answered: “${words}”`,
+			picture_failed: (words: string) => `It could not read the picture: ${words}`,
+			form_wrong: (words: string) => `It did not fill the form right; it answered: “${words}”`,
+			form_failed: (words: string) => `It could not fill the form: ${words}`,
+			text_failed: (words: string) =>
+				`It did not answer the text question (${words}), but read the picture.`
+		},
+		/** Where a model was in the list, once Try again has left it out. */
+		removedAfterTrial: (model: string) =>
+			`${model} was taken off this server’s list after trying it again. What the trial found:`,
+		/** Before a job starts or goes on with a model changed on the server since its trial. */
+		changedBeforeJob: (models: string, count: number) =>
+			`${models} changed on the server since ${count === 1 ? 'its trial' : 'their trials'}: the model under ${count === 1 ? 'this name is' : 'these names is'} not the one tried, and may not read pages or fill forms as the trial found. Try ${count === 1 ? 'it' : 'them'} again in Settings › Other servers first, or start anyway.`,
+		startAnyway: 'Start anyway',
+		tryFirst: 'Try again first',
+		/** Above a job whose pages failed, its model changed on the server since its trial. */
+		changedFailed: (models: string, count: number) =>
+			`${models} changed on the server since ${count === 1 ? 'its trial' : 'their trials'}: the model under ${count === 1 ? 'this name is' : 'these names is'} not the one tried, which may be why pages failed. Try ${count === 1 ? 'it' : 'them'} again in Settings › Other servers before retrying.`,
+		openServers: 'Open Other servers',
+		/** A model and its server, in the two sentences above. */
+		modelOn: (model: string, server: string) => `“${model}” on “${server}”`,
 		/** Added where a text is said to be too long for a model of the researcher's server. */
 		raiseContext: (model: string, server: string) =>
 			`To let ${model} read more, raise its “Reads up to” in Settings › Other servers: Edit “${server}”, Connect, then More choices.`,

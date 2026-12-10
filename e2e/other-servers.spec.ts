@@ -443,3 +443,82 @@ test('a model on this computer given no price has nothing to pay, one on the net
 	await expect(estimate).toContainText('not priced');
 	await expect(estimate).not.toContainText('nothing to pay');
 });
+
+test('a model Try again leaves out is said why, on screen', async ({ page }) => {
+	// #372: the sample server's models, tried again, now neither read nor fill.
+	const main = await open(page, '&trial-neither');
+	await connect(main, 'Lab', 'http://localhost:11434');
+	await main.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await main.getByRole('checkbox', { name: /llama3\.1:8b/ }).check();
+	await main.getByRole('button', { name: 'Try and add' }).click();
+	await main.getByRole('button', { name: 'Done' }).click();
+
+	const listed = main
+		.getByRole('listitem')
+		.filter({ has: page.getByRole('heading', { name: 'Lab' }) });
+	await listed.getByRole('button', { name: 'Try gemma3:12b again' }).click();
+	await expect(
+		listed.getByText(
+			'gemma3:12b was taken off this server’s list after trying it again. What the trial found:'
+		)
+	).toBeVisible();
+	await expect(listed.getByText('Its server says this model reads no pictures.')).toBeVisible();
+	await expect(
+		listed.getByText('It did not fill the form right; it answered: “Bamako, 1957”')
+	).toBeVisible();
+	await expect(listed.getByRole('button', { name: 'Try gemma3:12b again' })).toHaveCount(0);
+	await expect(listed.getByRole('button', { name: 'Try llama3.1:8b again' })).toBeVisible();
+});
+
+test('a job on a model changed since its trial offers the trial first, and may start anyway', async ({
+	page
+}) => {
+	// #372: the sample server gives another digest for each model once it is added.
+	const main = await open(page, '&model-changed');
+	await addServer(page, main, 'Lab Ollama', 'http://192.168.1.20:11434');
+	const newJob = async () => {
+		await page
+			.getByRole('navigation')
+			.getByRole('button', { name: /^New job/ })
+			.click();
+		await main.getByRole('button', { name: 'Add files' }).click();
+		const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+		await setups.getByRole('button', { name: 'Tier', exact: true }).click();
+		await setups.getByRole('combobox', { name: 'Model' }).first().click();
+		await page
+			.getByRole('listbox', { name: 'Model' })
+			.getByRole('group', { name: 'Other servers' })
+			.getByRole('option', { name: /^gemma3:12b/ })
+			.click();
+	};
+	const changed =
+		/^“gemma3:12b” on “Lab Ollama” changed on the server since its trial: the model under this name is not the one tried/;
+
+	// Tried first: Settings › Other servers opens, and nothing starts.
+	await newJob();
+	let asked: string[] = [];
+	page.once('dialog', (dialog) => {
+		asked.push(dialog.message());
+		void dialog.dismiss();
+	});
+	await page.getByRole('button', { name: /^Start(?! over)/ }).click();
+	await expect(main.getByRole('tab', { name: 'Other servers' })).toHaveAttribute(
+		'aria-selected',
+		'true'
+	);
+	expect(asked).toHaveLength(1);
+	expect(asked[0]).toMatch(changed);
+
+	// Started anyway: then asked, as always, to send the files to the server.
+	await newJob();
+	asked = [];
+	page.on('dialog', (dialog) => {
+		asked.push(dialog.message());
+		void dialog.accept();
+	});
+	await page.getByRole('button', { name: /^Start(?! over)/ }).click();
+	await expect(main.getByRole('button', { name: 'Pause' })).toBeVisible();
+	expect(asked).toHaveLength(2);
+	expect(asked[0]).toMatch(changed);
+	expect(asked[1]).toContain('the server “Lab Ollama” at 192.168.1.20');
+});

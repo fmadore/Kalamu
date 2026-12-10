@@ -1476,6 +1476,7 @@ async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
     assert_eq!(result.answers, Ok(()));
     assert!(result.reads_pages && result.fills_forms, "{result:?}");
     assert_eq!(result.note, None);
+    assert!(result.reasons.is_empty());
     let sent = bodies(&mock).await;
     assert_eq!(sent.len(), 3);
     // Every request at the trial's context, whatever *Reads up to* will be.
@@ -1506,6 +1507,9 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
     .await;
     assert_eq!(result.answers, Ok(()));
     assert!(!result.reads_pages && !result.fills_forms);
+    // Said for the screen too, each reason by its code (#372).
+    let codes: Vec<&str> = result.reasons.iter().map(|r| r.code.as_str()).collect();
+    assert_eq!(codes, ["no_pictures", "form_wrong"]);
     let note = result.note.unwrap_or_default();
     assert!(note.contains("reads no pictures"), "{note}");
     assert!(note.contains("did not fill the form"), "{note}");

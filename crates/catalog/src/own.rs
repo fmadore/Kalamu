@@ -26,7 +26,7 @@ use crate::{
 
 pub use draft::{
     Apart, DraftError, FoundServer, FoundServerModel, ModelDraft, ModelTrial, OwnTrial, Saved,
-    ServerDraft, TrialModel, TrialServer, Trials,
+    ServerDraft, TrialModel, TrialReason, TrialServer, Trials,
 };
 pub use problems::ServerProblem;
 

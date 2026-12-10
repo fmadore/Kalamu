@@ -178,6 +178,21 @@ pub struct ModelTrial {
     pub words: Option<String>,
     /// The day of the trial, `YYYY-MM-DD`.
     pub tried_at: String,
+    /// Why it was not found to do what was asked, or did it only in part, for the screen:
+    /// a model a trial leaves out is said why (#372).
+    #[serde(default)]
+    #[ts(optional, as = "Option<Vec<TrialReason>>")]
+    pub reasons: Vec<TrialReason>,
+}
+
+/// One reason of [`ModelTrial::reasons`]: a code the interface words (`no_pictures`,
+/// `picture_misread`, `picture_failed`, `form_wrong`, `form_failed`, `text_failed`) and the
+/// model's or the server's own words, shortened, where there are some.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TrialReason {
+    pub code: String,
+    pub words: Option<String>,
 }
 
 /// A trial as the list keeps it until the draft is saved.

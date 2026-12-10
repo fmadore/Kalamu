@@ -151,7 +151,8 @@
 					vision: x.vision,
 					digest: x.digest,
 					think: x.think,
-					think_values: x.think_values
+					// A plain copy: the model as found is kept in the form's state.
+					think_values: [...x.think_values]
 				},
 				typedKey()
 			);

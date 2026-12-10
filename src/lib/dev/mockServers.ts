@@ -13,7 +13,8 @@
 // Addresses: `nowhere` in the host answers nothing, `locked` asks for a key (and refuses
 // `wrong`), `web` is not a server Kalamu knows. `?trial-slow`: a trial takes long enough to be
 // stopped. `?model-changed`: each model already added has another digest on the server than at
-// its trial, until it is tried again.
+// its trial, until it is tried again. `?trial-neither`: a model already added, tried again, now
+// neither reads the picture nor fills the form, and the trial says why.
 
 import { emit } from '@tauri-apps/api/event';
 import type { Catalog } from '../bindings/Catalog.js';
@@ -157,6 +158,10 @@ function found(address: string, key: string | null, editing: string | null): Fou
 function tryModel(trial: string, server: TrialServer, model: TrialModel): Promise<ModelTrial> {
 	const address = checked(server.address);
 	const slow = new URLSearchParams(location.search).has('trial-slow');
+	// Tried again with `?trial-neither`: the model there now does neither.
+	const neither =
+		new URLSearchParams(location.search).has('trial-neither') &&
+		servers.some((s) => s.address === address && s.models.some((o) => o.id === model.id));
 	return new Promise((resolve, reject) => {
 		const timer = setTimeout(
 			() => {
@@ -164,11 +169,11 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				const tried_at = new Date().toISOString().slice(0, 10);
 				// The text-only model fills the form; the one that reads pictures does both.
 				const result = {
-					reads_pages: model.vision !== false,
-					fills_forms: true,
+					reads_pages: !neither && model.vision !== false,
+					fills_forms: !neither,
 					tried_at,
 					think: model.think,
-					think_values: model.think_values ?? []
+					think_values: [...(model.think_values ?? [])]
 				};
 				trials.set(trialKey(address, model.id), {
 					...result,
@@ -179,7 +184,13 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 					fills_forms: result.fills_forms,
 					tried_at,
 					failure: null,
-					words: null
+					words: null,
+					reasons: neither
+						? [
+								{ code: 'no_pictures', words: null },
+								{ code: 'form_wrong', words: 'Bamako, 1957' }
+							]
+						: []
 				});
 			},
 			slow ? 8000 : 1200

@@ -6,6 +6,7 @@
 	import JobFacts from './JobFacts.svelte';
 	import JobFiles from './JobFiles.svelte';
 	import JobOutputs from './JobOutputs.svelte';
+	import ModelChanged from './ModelChanged.svelte';
 	import QdaExport from './QdaExport.svelte';
 	import SampleBanner from './SampleBanner.svelte';
 	import SpendingHold from './SpendingHold.svelte';
@@ -353,6 +354,10 @@
 	</header>
 
 	<StepBanner {jobId} />
+
+	{#if job && !running}
+		<ModelChanged setups={job.setups} failed={summary.pieces_failed} />
+	{/if}
 
 	{#each sourcesFrom.filter((d) => d.freshness !== 'current') as d (d.source_id)}
 		<p class="banner" role="status">

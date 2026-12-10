@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use kalamu_catalog::{
     Apart, Catalog, DEFAULT_IMAGE_SIDE, DraftError, FoundServer, FoundServerModel, ModelTrial,
-    OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialServer,
+    OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialReason, TrialServer,
 };
 use kalamu_core::address::checked_address;
 use kalamu_core::{ApiKey, Provider, ProviderId, Timestamp};
@@ -269,8 +269,8 @@ pub async fn try_server_model(
         Err(e) => return Err(AppError::new(id::INTERNAL, e)),
     };
     let tried_at = Timestamp::now().utc_date();
-    // What went wrong in the picture or the form goes to the log, for a report; Settings
-    // shows only what the model was found to do.
+    // What went wrong in the picture or the form goes to the log, for a report, and to
+    // Settings by its reasons' codes, which the interface words (#372).
     if let Some(note) = &result.note {
         tracing::info!(model = %model.id, "model trial: {note}");
     }
@@ -300,6 +300,14 @@ pub async fn try_server_model(
         failure,
         words,
         tried_at,
+        reasons: result
+            .reasons
+            .into_iter()
+            .map(|r| TrialReason {
+                code: r.code,
+                words: r.words,
+            })
+            .collect(),
     })
 }
 
