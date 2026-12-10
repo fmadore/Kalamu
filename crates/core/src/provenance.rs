@@ -56,6 +56,13 @@ pub struct Provenance {
     /// read with different values; results stored before these were kept add nothing.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub request: Vec<RequestSetting>,
+    /// Where the pages' time went, as each answer said and its result kept (#375): loading the
+    /// model, reading, writing, summed over the pieces that say, and how many loaded the model
+    /// first. Absent where no answer said (every company's service, every engine inside Kalamu,
+    /// answers kept before it was).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub timing: Option<crate::ProvenanceTiming>,
     pub prompt: ProvenancePrompt,
     /// For a table of contents, the model and prompt that combined the pages' readings; the
     /// fields above are those that read each page.

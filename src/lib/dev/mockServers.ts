@@ -32,6 +32,7 @@ import type { TaskRules } from '../bindings/TaskRules.js';
 import type { Task } from '../bindings/Task.js';
 import type { TrialModel } from '../bindings/TrialModel.js';
 import type { TrialServer } from '../bindings/TrialServer.js';
+import { loadOf } from './mockLoads.js';
 import { modelsInUse, serverJobCommand, withdraw } from './mockServerJobs.js';
 
 /** Refuses with the shell's error `id` and the values its sentence names. */
@@ -227,6 +228,8 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 					fills_forms: result.fills_forms,
 					embeds: embeds ?? null,
 					tried_at,
+					// What the server said of a model that read the page, once loaded (#375).
+					...(result.reads_pages ? { load: loadOf(model.id) } : {}),
 					failure: null,
 					words: null,
 					// An embedding model is tried for a vector alone, and given no reasons (#373).

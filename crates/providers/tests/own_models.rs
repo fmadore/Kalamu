@@ -55,6 +55,7 @@ fn says(content: &str) -> ResponseTemplate {
     ResponseTemplate::new(200).set_body_raw(format!("{line}\n{last}\n"), "application/x-ndjson")
 }
 
+/// The bodies of the requests sent with one: not the trial's `/api/ps` after it (#375).
 async fn bodies(server: &MockServer) -> Vec<Value> {
     server
         .received_requests()
@@ -62,6 +63,7 @@ async fn bodies(server: &MockServer) -> Vec<Value> {
         .unwrap_or_default()
         .iter()
         .map(|r| r.body_json::<Value>().unwrap_or_default())
+        .filter(|b| !b.is_null())
         .collect()
 }
 

@@ -4262,6 +4262,25 @@ export const fr: Messages = {
 		runningOne: (percent: string) => `1 traitement en cours · ${percent} %`,
 		runningMany: (jobs: string, percent: string) => `${jobs} traitements en cours · ${percent} %`
 	},
+	/** Comment un modèle tourne sur son serveur, tel que le serveur le dit une fois le modèle
+	 * chargé (#375) : après l’essai d’un modèle dans Paramètres › Autres serveurs, et sur la page
+	 * d’un traitement en cours ; et le temps qu’une page y a pris, sous l’estimation de Nouveau
+	 * traitement. Tailles et heures arrivent mises en forme. */
+	modelLoad: {
+		graphics: (model: string, size: string) =>
+			`${model} tient entièrement dans la mémoire graphique (${size}) : la façon la plus rapide dont ce serveur peut le faire tourner.`,
+		partly: (model: string, percent: string, size: string) =>
+			`Seuls ${percent} de ${model} (${size}) tiennent dans la mémoire graphique ; le reste tourne sur le processeur, ce qui ralentit chaque page. Un modèle plus petit, ou un « Lit jusqu’à » plus bas, l’y fait tenir.`,
+		processor: (model: string, size: string) =>
+			`${model} tourne sur le processeur (${size}), sans mémoire graphique : comme sur un ordinateur sans carte graphique. Les pages y prennent plus de temps qu’avec une carte, et rien n’est en défaut ; un modèle plus petit lit plus vite.`,
+		gigabytes: (size: string) => `${size} Go`,
+		megabytes: (size: string) => `${size} Mo`,
+		context: (tokens: string) => `lit jusqu’à ${tokens} jetons`,
+		until: (time: string) => `reste chargé jusqu’à ${time}`,
+		pace: (seconds: string) => `environ ${seconds} s par page sur ce serveur`,
+		paceLoading: (seconds: string, loading: string) =>
+			`environ ${seconds} s par page sur ce serveur, et ${loading} s de plus pour la première, le temps de charger le modèle`
+	},
 	/** Registres lus avec la page précédente (#54) : le choix dans Nouveau traitement, et ce que
 	 * la vérification en montre. */
 	pageBefore: {

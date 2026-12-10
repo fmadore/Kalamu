@@ -841,7 +841,9 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   file…** writes one zip where the researcher chooses, to attach to a report: the last seven
   daily logs, `panic.log`, the versions (app, system, webview, FFmpeg, llama.cpp, Tesseract),
   where the copy came from, the offline models installed and the graphics processor found, and
-  the settings without the folders chosen. Every line is cut down first (paths to their last two
+  the settings without the folders chosen, and for each server of the researcher's own that
+  answers, Ollama's version and the models it holds in memory (sizes, the part in the graphics
+  memory, context), matched to the servers by their place in the list. Every line is cut down first (paths to their last two
   parts with the user's folder named `(user)`, keys, quoted passages and text fields, local and
   own servers' addresses, the user name), and the dialog lists what the file holds before it is
   saved ([decision](decisions/2026-11-28-diagnostics-file.md)). The bug form asks for the
@@ -1738,6 +1740,24 @@ job, workflows and every dialog, under its name, usable at once without a restar
   failed, the same is said when it may be why. A trial says on screen why a model was not
   found to read pages or fill forms, and *Try again* that leaves a model out says so under the
   server's list.
+- **How a model runs, and how long a page takes.** After a model's trial, and once in each run
+  of a job when its first page has loaded the model, Kalamu asks Ollama what it holds in memory
+  (`/api/ps`) and says in one sentence, in Settings › *Other servers* and on the job's page,
+  whether the model is wholly in the graphics memory, partly (with what helps: a smaller model,
+  a lower *Reads up to*), or on the processor, said as what it is on a computer without a
+  graphics card, not as a fault; its context and when it will be unloaded beside it. Each answer
+  keeps the durations Ollama gives (the model's loading, reading, writing), summed for each
+  document in `provenance.json`, and New job says *about N s a page on this server* for a model
+  that has read pages there for the task, from its last twenty, the loading said apart. An
+  OpenAI-style server says none of this.
+- **A model kept loaded through a job, and read one model at a time.** Each request of a job to
+  a server on this computer asks Ollama to keep the model loaded fifteen minutes after it
+  (`keep_alive`), so a pause does not unload it, and its record says so; a server on the network
+  keeps its own setting, since others share it, and a trial asks nothing. Kalamu never unloads a
+  model. A job with several models on one such server reads every page with one model, then
+  every page with the next, rather than changing model at every page; it resumes where it
+  stopped, and its results are the same. A workflow's steps that read the same sources still
+  run side by side.
 - **Not changed under a running job.** While a job or a workflow run that sends to a server
   runs, the server cannot be removed, its address or way of speaking cannot change, and a model
   that job uses cannot be unticked: Settings says to pause the job or let it finish first. A

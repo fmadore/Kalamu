@@ -6,8 +6,6 @@
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
-use futures::StreamExt;
-use futures::stream::FuturesUnordered;
 use kalamu_core::{
     JobHold, JobId, JobStatus, Pace, ProgressEvent, ProviderError, Setup, SetupId, Task,
 };
@@ -19,8 +17,10 @@ use crate::plan::Existing;
 use crate::{Control, Engine, EngineError};
 
 mod opened;
+mod passes;
+mod sources;
 
-use opened::{Opened, Prepared, Shared, Tally};
+use opened::{Shared, Tally};
 
 impl Engine {
     pub(crate) async fn run(
@@ -62,6 +62,8 @@ impl Engine {
         }
         // The exact model behind each set-up, asked once for this run ([`crate::identity`]).
         self.ask_identities(&job).await;
+        // How each model runs on its server, asked after its first answer ([`crate::loaded`]).
+        self.watch_loads(job.id);
         // The computer kept awake while the job sends at once; not while it waits for a batch.
         let awake = self.stay_awake();
         self.store.set_job_status(job_id, JobStatus::Running)?;
@@ -107,108 +109,41 @@ impl Engine {
         let limits = self.limits_for_run(&job)?;
         // The names of the job's files, worked out once for every source the run writes.
         let names = OutputNames::of(&job);
-        let run = Shared {
-            job: &job,
-            control: &control,
-            stop: &stop,
-            existing: &existing,
-            batched: &batched,
-            spent: &spent,
-            names: &names,
-            limits: &limits,
-        };
         let mut tally = Tally::default();
-
-        // One pool of calls for the whole job, fed source after source: the limit on calls at
-        // the same time holds across the job's files, so a folder of one-page photographs is
-        // read as many at once as a long PDF. A source is opened only when those open have
-        // nothing left to send, and never more of them than calls, so a few are open at once.
-        let limit = self.config.concurrency.max(1);
-        let mut sources = job.sources.iter().enumerate();
-        let mut all_opened = false;
-        let mut open: Vec<Opened> = Vec::new();
-        let mut in_flight = FuturesUnordered::new();
-        let mut stopped = false;
-        let mut engine_error: Option<EngineError> = None;
-        loop {
-            while !stopped && in_flight.len() < limit {
-                if stop_requested(&control).is_some() {
-                    stopped = true;
+        // Model by model where changing model is costly ([`passes`]); otherwise one pass.
+        for (n, pass) in self.passes(&job).iter().enumerate() {
+            let fresh: Existing;
+            let existing = if n == 0 {
+                &existing
+            } else {
+                if stop_requested(&control).is_some() || stop.is_stopped() {
                     break;
                 }
-                // At its ceiling, or past its estimate: nothing more is sent nor opened. Short
-                // of it, a unit waits while it and the calls in flight are estimated to pass it
-                // (#383).
-                if let Some(from) = open.iter_mut().find(|o| o.has_next()) {
-                    let Some(reserved) = self
-                        .wait_to_send(job_id, &limits, &spent, &stop, from.next_cost())
-                        .await
-                    else {
-                        stopped = true;
-                        break;
-                    };
-                    let index = from.index;
-                    if let Some(call) = self.send_unit(&run, from, reserved) {
-                        let handle = tokio::spawn(call);
-                        in_flight.push(async move { (index, handle.await) });
-                    }
-                    continue;
-                }
-                if open.len() >= limit {
-                    break;
-                }
-                if sources.len() > 0 && self.hold_if_over(job_id, &limits, &spent, &stop) {
-                    stopped = true;
-                    break;
-                }
-                let Some((index, source)) = sources.next() else {
-                    all_opened = true;
-                    break;
-                };
-                match self.prepare(&run, &mut tally, index, source).await {
-                    Ok(Prepared::Ready(opened)) => open.push(opened),
-                    Ok(Prepared::Unread) => {}
-                    Ok(Prepared::Stopped) => stopped = true,
-                    Err(e) => halt(&stop, &mut stopped, &mut engine_error, e),
-                }
-            }
-
-            // Each source none of whose units is running, with nothing left to send or nothing
-            // more to be sent, is finished: its files are written once its pieces are stored.
-            while engine_error.is_none() {
-                stopped |= stop_requested(&control).is_some();
-                let Some(i) = open.iter().position(|o| o.settled(stopped)) else {
-                    break;
-                };
-                let done = open.remove(i);
-                if let Err(e) = self.finish_source(&run, &mut tally, &done, stopped).await {
-                    halt(&stop, &mut stopped, &mut engine_error, e);
-                }
-            }
-
-            let Some((index, done)) = in_flight.next().await else {
-                if stopped || engine_error.is_some() || (all_opened && open.is_empty()) {
-                    break;
-                }
-                continue;
+                // The pieces the first pass recorded for this one's set-ups, waiting.
+                fresh = self
+                    .store
+                    .pieces(job_id)?
+                    .into_iter()
+                    .map(|p| ((p.setup_id, p.source_id, p.index), p))
+                    .collect();
+                &fresh
             };
-            if let Some(from) = open.iter_mut().find(|o| o.index == index) {
-                from.running -= 1;
+            let run = Shared {
+                job: &job,
+                control: &control,
+                stop: &stop,
+                existing,
+                batched: &batched,
+                spent: &spent,
+                names: &names,
+                limits: &limits,
+                sending: &pass.sending,
+                merge_later: &pass.merge_later,
+            };
+            if self.read_sources(&run, &mut tally).await? {
+                break;
             }
-            match done {
-                Ok(Ok(Outcome::Finished)) => {}
-                Ok(Ok(Outcome::Interrupted)) => tally.interrupted = true,
-                Ok(Ok(Outcome::Failed)) | Err(_) => tally.failed = true,
-                Ok(Ok(Outcome::Fatal(message))) => {
-                    stop_for(&control, job_id, &message);
-                    stopped = true;
-                    tally.failed = true;
-                }
-                Ok(Err(e)) => halt(&stop, &mut stopped, &mut engine_error, e),
-            }
-        }
-        if let Some(e) = engine_error {
-            return Err(e);
+            self.merge_after_pass(&run, &mut tally).await?;
         }
         let Tally {
             mut failed,

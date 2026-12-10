@@ -334,6 +334,34 @@ no server saved at `http://localhost:11434`:
   takes with `embeddinggemma:latest` on a computer without a graphics card (its 8 GB and "on the
   processor alone" are the maintainer's statement, not a run timed by Kalamu).
 
+Why a model is slow, how long a page takes, and a model kept loaded
+([#375](https://github.com/fmadore/Kalamu/issues/375),
+[decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#why-a-model-is-slow-how-long-a-page-takes-and-a-model-kept-loaded-10-december-2026))
+were written from Ollama's documentation: `fixtures/own/ollama_ps.json` is not recorded. On the
+next run:
+
+- **`/api/ps` kept**: with a model loaded, `curl http://localhost:11434/api/ps` kept as
+  `ollama_ps.json`, so the fixture holds a real answer;
+- **a model partly in the graphics memory**: on a computer with a graphics card, a model larger
+  than its memory (or *Reads up to* raised until `ollama ps` shows a split such as `40%/60%
+  CPU/GPU`): its trial and the job's page say *Only N% of…*, with the same share as `ollama ps`;
+  lowered *Reads up to*, or a smaller model, says it is wholly in the graphics memory. On the
+  Windows ARM64 PC, where `ollama ps` says `100% CPU`, the sentence says it runs on the processor,
+  not as a fault;
+- **a job across a pause longer than five minutes**: a job on a server on this computer paused
+  for six minutes: `ollama ps` still lists the model (until about fifteen minutes after the last
+  page), and the first page after *Resume* says no long loading in its record's `timing`; each
+  answer's record lists `keep_alive` `15m`. The same with the server on the network: nothing
+  sent, the model unloaded after Ollama's own five minutes;
+- **two set-ups on one server**: a comparison of two models on one Ollama over a few photographs:
+  Ollama's log shows every page read by the first model, then every page by the second (one
+  model loaded once each), and New job, opened again, says *about N s a page on this server* for
+  each, the loading apart;
+- **the diagnostics file**: saved with a server added, its `about.json`'s `own_servers_running`
+  holds Ollama's version and the models in memory; read the whole zip for anything that names
+  the machine (the computer's name, the server's name or address, the user name) and remove it
+  if found.
+
 ## Live checks
 
 The live check (`src-tauri/examples/live/`) runs real jobs against the providers' services, through

@@ -6,7 +6,7 @@
 //! may answer nothing else), and is then offered for reading pages only.
 
 use kalamu_core::{
-    AnalysisSchema, ApiKey, Field, FieldKind, LanguageChoice, PieceRef, PreparedInput,
+    AnalysisSchema, ApiKey, Field, FieldKind, LanguageChoice, ModelLoad, PieceRef, PreparedInput,
     ProcessOutput, ProcessRequest, Provider, ProviderError, SetupOptions, StopSignal, Task, Tuning,
 };
 use reqwest::Client;
@@ -37,6 +37,9 @@ pub struct TrialResult {
     /// The same, for the screen: each reason by a code the interface words, with the model's
     /// or the server's own words where there are some (#372).
     pub reasons: Vec<TrialReason>,
+    /// How the model runs on the server once the trial loaded it (`/api/ps`, #375): its size
+    /// and the share of it in the graphics memory. `None` where the server does not say.
+    pub load: Option<ModelLoad>,
 }
 
 /// Why a model was not found to do what its trial asked, or did it only in part: `no_pictures`
@@ -90,12 +93,25 @@ pub async fn try_model(
         at_once: 1,
         ..server.clone()
     };
+    let mut own = OwnServer::new(client.clone(), config);
+    // A trial leaves the model to the server's own time: only a job keeps it loaded.
+    own.keep_loaded = false;
     let trial = Trial {
-        server: OwnServer::new(client.clone(), config),
+        server: own,
         model,
         key: key.cloned().unwrap_or_else(|| ApiKey::new("")),
         think,
     };
+    let mut result = tried(&trial, &server.name, vision).await;
+    // How the model runs, now that the trial loaded it (#375): asked once it answered.
+    if result.answers.is_ok() {
+        result.load = trial.server.load_of(&trial.key, model).await;
+    }
+    result
+}
+
+/// What the trial's requests showed.
+async fn tried(trial: &Trial<'_>, name: &str, vision: Option<bool>) -> TrialResult {
     if let Err(e) = trial.answers().await {
         let failure = TrialFailure {
             code: e.code().to_string(),
@@ -116,6 +132,7 @@ pub async fn try_model(
                     failure.words
                 )),
                 reasons: vec![TrialReason::new("text_failed", Some(failure.words))],
+                load: None,
             };
         }
         return TrialResult {
@@ -124,15 +141,13 @@ pub async fn try_model(
             fills_forms: false,
             note: None,
             reasons: Vec::new(),
+            load: None,
         };
     }
     let mut notes = Vec::new();
     let mut reasons = Vec::new();
     let reads_pages = if vision == Some(false) {
-        notes.push(format!(
-            "{} says this model reads no pictures.",
-            server.name
-        ));
+        notes.push(format!("{name} says this model reads no pictures."));
         reasons.push(TrialReason::new("no_pictures", None));
         false
     } else {
@@ -177,6 +192,7 @@ pub async fn try_model(
         fills_forms,
         note: (!notes.is_empty()).then(|| notes.join(" ")),
         reasons,
+        load: None,
     }
 }
 

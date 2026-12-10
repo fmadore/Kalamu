@@ -3,7 +3,8 @@
 //! settings. Kalamu sends nothing. What goes in and how every line is cut down are
 //! `kalamu_diagnostics`'s, tested there; this gathers it and writes the zip where the
 //! researcher chose. The interface lists what the file holds before it is saved, from the same
-//! preparation as the zip.
+//! preparation as the zip. The saved servers are asked what they hold in memory
+//! ([`super::servers_running`], #375) before the file is prepared.
 
 use std::io::{Read, Seek, SeekFrom};
 use std::path::PathBuf;
@@ -23,7 +24,8 @@ pub async fn diagnostics_contents(
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> CmdResult<Vec<DiagnosticsEntry>> {
-    let gathered = Gathered::now(&app, &state);
+    let mut gathered = Gathered::now(&app, &state);
+    gathered.servers = super::servers_running::asked(&state).await;
     super::off_thread(move || Ok(kalamu_diagnostics::prepare(&gathered.inputs()).entries())).await
 }
 
@@ -34,7 +36,8 @@ pub async fn save_diagnostics(
     state: State<'_, AppState>,
     path: String,
 ) -> CmdResult<Vec<DiagnosticsEntry>> {
-    let gathered = Gathered::now(&app, &state);
+    let mut gathered = Gathered::now(&app, &state);
+    gathered.servers = super::servers_running::asked(&state).await;
     super::off_thread(move || {
         let prepared = kalamu_diagnostics::prepare(&gathered.inputs());
         let mut zip = std::io::Cursor::new(Vec::new());
@@ -59,6 +62,8 @@ struct Gathered {
     private: Vec<String>,
     ffmpeg: Option<kalamu_media::Ffmpeg>,
     llama: Arc<kalamu_offline::LlamaHost>,
+    /// What the saved servers said they hold in memory, asked after the rest.
+    servers: Vec<kalamu_diagnostics::ServerRunning>,
 }
 
 impl Gathered {
@@ -168,6 +173,7 @@ impl Gathered {
             private,
             ffmpeg: state.engine.ffmpeg().cloned(),
             llama: state.llama.clone(),
+            servers: Vec::new(),
         }
     }
 
@@ -213,6 +219,7 @@ impl Gathered {
                 .filter_map(read)
                 .collect(),
             private: self.private.clone(),
+            servers: self.servers.clone(),
         }
     }
 }

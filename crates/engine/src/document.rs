@@ -60,6 +60,8 @@ impl Engine {
         let mut merge_versions = BTreeSet::new();
         // Where each piece was read, as kept with its result (#372).
         let (mut read_on, mut merge_read_on) = (Vec::new(), None);
+        // Where each page's time went, as its answer said (#375).
+        let mut timings = Vec::new();
         let (mut request, mut merge_request) = (Vec::new(), Vec::new());
         let mut detected = BTreeSet::new();
         let mut first_read: Option<Timestamp> = None;
@@ -154,6 +156,7 @@ impl Engine {
                 merge_read_on = result.read_on.clone();
             } else {
                 read_on.push((state.index + 1, result.read_on.clone()));
+                timings.extend(result.output.timing);
             }
             if stepped && !combined {
                 continue;
@@ -340,6 +343,7 @@ impl Engine {
             model_versions: versions.into_iter().collect(),
             read_on: kalamu_core::ProvenanceReadOn::grouped(read_on),
             request,
+            timing: kalamu_core::ProvenanceTiming::of(&timings),
             prompt: ProvenancePrompt::from_snapshot(&setup.prompt),
             merge: setup
                 .merge

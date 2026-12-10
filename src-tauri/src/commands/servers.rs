@@ -93,7 +93,7 @@ pub(crate) fn embedders(
 }
 
 /// The researcher's stored entries as the providers take them.
-fn configs(servers: &OwnServers) -> Vec<ServerConfig> {
+pub(crate) fn configs(servers: &OwnServers) -> Vec<ServerConfig> {
     servers
         .servers
         .iter()
@@ -334,6 +334,7 @@ pub async fn try_server_model(
         Err(failed) => (Some(failed.code), Some(failed.words)),
     };
     Ok(ModelTrial {
+        load: result.load,
         reads_pages: result.reads_pages,
         fills_forms: result.fills_forms,
         embeds: None,
@@ -387,6 +388,7 @@ fn embedding_trial(
         Err(failed) => (None, Some(failed.code), Some(failed.words)),
     };
     ModelTrial {
+        load: None,
         reads_pages: false,
         fills_forms: false,
         embeds,

@@ -66,6 +66,12 @@ pub struct EstimateRow {
     /// inside Kalamu or a server of the researcher's own there given no price (#412). New job
     /// says so in words rather than as a price of nothing.
     pub nothing_to_pay: bool,
+    /// How long a page took this model, from the newest pages it read for this task, where its
+    /// answers say (a server of the researcher's own on Ollama, #375): New job says "about N s
+    /// a page". Absent before it read any, and for every other provider.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub pace: Option<kalamu_core::PagePace>,
 }
 
 /// What reading each page with the page before adds to a records job's price.
@@ -416,6 +422,7 @@ impl Engine {
                 at_once: why_at_once,
                 page_before: before_cost,
                 nothing_to_pay: false,
+                pace: None,
             });
             if let Some(estimate) = together {
                 rows.push(EstimateRow {
@@ -429,6 +436,7 @@ impl Engine {
                     at_once: None,
                     page_before: None,
                     nothing_to_pay: false,
+                    pace: None,
                 });
             }
             // A table of contents' second step, on its own model and never in a batch.
@@ -456,6 +464,7 @@ impl Engine {
                     at_once: None,
                     page_before: None,
                     nothing_to_pay: false,
+                    pace: None,
                 });
             }
         }
@@ -464,6 +473,10 @@ impl Engine {
                 && self
                     .provider(&row.provider)
                     .is_ok_and(|p| p.reach() == Reach::ThisComputer);
+            // How long a page took this model, where its answers kept their timing (#375).
+            if !row.merge && matches!(request.task, Task::TextExtraction | Task::Contents) {
+                row.pace = self.page_pace(&row.provider, &row.model, request.task);
+            }
         }
         let total = |economy: bool| {
             rows.iter().try_fold(0.0, |sum, r| {

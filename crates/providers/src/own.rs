@@ -33,6 +33,7 @@ mod failure;
 mod here;
 mod identity;
 mod limits;
+mod loaded;
 mod markers;
 mod ollama;
 mod pull;
@@ -45,8 +46,8 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, ModelIdentity, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId,
-    Reach, RequestSetting, ServerRecord, StopSignal, Task, Tuning,
+    ApiKey, ModelIdentity, ModelLoad, ProcessOutput, ProcessRequest, Provider, ProviderError,
+    ProviderId, Reach, RequestSetting, ServerRecord, StopSignal, Task, Tuning,
 };
 use reqwest::{Client, RequestBuilder};
 use serde::{Deserialize, Serialize};
@@ -67,6 +68,7 @@ pub use limits::{
     DEFAULT_ANSWER, DEFAULT_CONTEXT, MAX_SUGGESTED_CONTEXT, TRIAL_CONTEXT, longest_answer,
     suggested_limits,
 };
+pub use loaded::{KEEP_ALIVE, ServerState};
 pub use pull::{PullError, ollama_models_folder, pull};
 pub use trial::{TrialFailure, TrialReason, TrialResult, try_model};
 
@@ -115,6 +117,9 @@ pub struct OwnServer {
     /// Its own limit on requests at the same time, so a request does not run out its time
     /// waiting in the server's queue.
     permits: Semaphore,
+    /// A job's requests to a server on this computer keep the model loaded through the job's
+    /// pauses ([`loaded`]); a trial's do not.
+    pub(crate) keep_loaded: bool,
 }
 
 /// How often a request waiting for its turn looks whether the job was stopped.
@@ -130,6 +135,7 @@ impl OwnServer {
             client,
             config,
             permits,
+            keep_loaded: true,
         }
     }
 
@@ -169,7 +175,7 @@ impl OwnServer {
             return Vec::new();
         }
         match self.config.dialect {
-            Dialect::Ollama => ollama::settings(limits, tuning),
+            Dialect::Ollama => ollama::settings(limits, tuning, self.keep_alive()),
             Dialect::OpenAi => chat::settings(limits),
         }
     }
@@ -240,7 +246,7 @@ impl OwnServer {
         let name = self.config.name.as_str();
         let output = match self.config.dialect {
             Dialect::Ollama => {
-                let mut body = ollama::body(request, fields, &limits, name)?;
+                let mut body = ollama::body(request, fields, &limits, name, self.keep_alive())?;
                 sampling::apply(&mut body, Dialect::Ollama, request.options);
                 let _turn = self.turn(request.stop).await?;
                 self.chat_streamed(&body, key, request).await?
@@ -330,6 +336,17 @@ impl Provider for OwnServer {
 
     async fn identity(&self, key: &ApiKey, model: &str) -> Option<ModelIdentity> {
         self.identity_of(key, model).await
+    }
+
+    async fn loaded(&self, key: &ApiKey) -> Option<Vec<ModelLoad>> {
+        self.loaded_now(key).await
+    }
+
+    /// Such a server loads a model in memory for its requests and, short of memory, unloads
+    /// another to make room: Ollama, llama.cpp's server, LM Studio. A job's pieces are sent to
+    /// it model by model.
+    fn changing_model_is_costly(&self) -> bool {
+        true
     }
 
     /// Every type such a server may read; each model's catalogue entry, written from its trial,

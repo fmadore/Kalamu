@@ -43,6 +43,7 @@ import { diagnosticsCommand } from './mockDiagnostics.js';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import { spendingCommand } from './mockSpending.js';
 import { storageCommand } from './mockStorage.js';
+import { paceOf } from './mockLoads.js';
 import { ollamaCommand } from './mockOllama.js';
 import {
 	keyless,
@@ -364,6 +365,8 @@ export function installMock(): void {
 								},
 					// Nothing to pay on this computer, as the engine says it (#412).
 					nothing_to_pay: serverHere(s.provider) && serverPrice(s.provider, s.model) === 0,
+					// How long a page took, for a model that has read pages on its server (#375).
+					pace: paceOf(s.provider, s.model),
 					...interviewLength(request, s, catalog),
 					...screeningLength(request, s),
 					...textLength(request, s)

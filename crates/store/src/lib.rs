@@ -331,6 +331,16 @@ impl JobStore for SqliteStore {
         jobs::put_result(self, result)
     }
 
+    fn answer_timings(
+        &self,
+        provider: &kalamu_core::ProviderId,
+        model: &str,
+        task: kalamu_core::Task,
+        most: usize,
+    ) -> Result<Vec<kalamu_core::AnswerTiming>, StoreError> {
+        timings::answer_timings(self, provider, model, task, most)
+    }
+
     fn put_correction(&self, correction: &Correction) -> Result<(), StoreError> {
         results::put_corrections(self, std::slice::from_ref(correction))
     }
@@ -578,6 +588,7 @@ mod runs;
 mod search;
 mod snapshots;
 mod spending;
+mod timings;
 mod units;
 mod vectors;
 

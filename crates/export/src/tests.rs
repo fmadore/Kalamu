@@ -93,6 +93,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
             RequestSetting::new("generationConfig.thinkingConfig.thinkingLevel", "low"),
             RequestSetting::new("generationConfig.maxOutputTokens", 65535),
         ],
+        timing: None,
         prompt: ProvenancePrompt {
             preset_id: setup.prompt.preset_id.clone(),
             preset_name: setup.prompt.preset_name.clone(),

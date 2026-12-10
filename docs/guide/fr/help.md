@@ -275,7 +275,9 @@ dans votre navigateur, et à côté **Enregistrer un fichier de diagnostic…**.
 rassemble dans un seul fichier zip ce qui aide à trouver un bogue : les journaux des sept
 derniers jours, ce que Kalamu a écrit s’il a planté (`panic.log`), les versions de Kalamu, de
 votre système, de la vue web, de FFmpeg, de llama.cpp et de Tesseract, les modèles hors ligne
-installés, le processeur graphique trouvé, et vos réglages. Avant l’enregistrement, la fenêtre
+installés, le processeur graphique trouvé, vos réglages et, pour chaque serveur Ollama ajouté
+qui répond, sa version et les modèles qu’il garde en mémoire avec leur taille. Avant
+l’enregistrement, la fenêtre
 liste chaque fichier qu’il contient et sa taille, et indique ce qui n’y figure jamais : ni vos
 documents ni aucun texte lu dans ceux-ci, ni vos consignes et les réponses, ni vos clés d’API, ni
 votre nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaque chemin ne garde
