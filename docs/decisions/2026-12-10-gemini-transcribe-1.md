@@ -32,8 +32,10 @@ confirmed.
   copies receive it with the downloaded list; those from 1.12.0 on, which tell Google's
   speech-to-text models by that field, send it the same request (older copies were not
   checked).
-- **Pieces of at most 15 minutes**, Google's limit with speakers, which *Label speakers* asks
-  for by default; 3.5 Transcribe's pieces stay at 30.
+- **A limit of 15 minutes** (`max_audio_minutes`), Google's limit with speakers, which *Label
+  speakers* asks for by default. The engine cuts a recording into pieces of four fifths of the
+  model's limit, so the last may run a quarter over (`Engine::piece_length`): pieces of 12
+  minutes, where 3.5 Transcribe's limit of 30 met Kalamu's own cap of 20 minutes.
 - **The same languages** as 3.5 Transcribe: the three new codes are regional variants of
   languages already listed, and a hint uses the first code Google documents for a language.
 - **Price** at Google's per-minute estimate for the estimate, and by the tokens counted once a
@@ -47,4 +49,10 @@ confirmed.
   or it labels no speakers (as 3.5 Transcribe did on 6 December, #384), its entry gets the
   `successor` or description it then deserves, and the store listing keeps Voxtral for its
   transcription scene meanwhile.
-- A recording of an hour is read in four pieces rather than two: more seams, at a lower price.
+- A recording of an hour is read in five pieces rather than three: more seams, at a lower
+  price. (Corrected on 10 December: this said four rather than two.)
+- Google's 8 hours a request hold without speakers only, and for audio uploaded rather than sent
+  inline as Kalamu sends Gemini's recordings; Kalamu's pieces never pass 20 minutes whatever the
+  model allows. Longer pieces for a transcript without speakers (about an hour fits inline at
+  0.25 MB a minute) would need a limit of their own in the catalogue and the engine's cap lifted
+  for such a model; not done.

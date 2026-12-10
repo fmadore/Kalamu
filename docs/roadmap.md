@@ -56,7 +56,7 @@ being prepared. Where each copy stands:
 - **Gemini Transcribe 1** in place of 3.5 Transcribe
   ([decision](decisions/2026-12-10-gemini-transcribe-1.md)): Google's speech-to-text of
   10 December, about a third cheaper, becomes Gemini's model for recordings, read in pieces of
-  15 minutes. It reaches installed copies with the model list once merged; no live call has
+  12 minutes (its limit with speakers is 15). It reaches installed copies with the model list once merged; no live call has
   run it yet, and the live check's audio plan now does.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
