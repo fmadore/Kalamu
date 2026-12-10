@@ -1421,9 +1421,9 @@ put four of them first, for what they give a historian, a sociologist or an anth
    photograph from a reading room and with no real model. The job database's layout changes
    (migration 30). Left: a PDF's pages; one preparation for a range or a whole document; a
    fold moved from the review; straightening by hand, then automatic crop and deskew; the
-   preparations in a project file; the input checks made on the page as prepared; and
-   `Dialog.svelte` giving the focus back to the button clicked in WebKit, which this fixes
-   for its own dialog only.
+   preparations in a project file; and the input checks made on the page as prepared. Since
+   10 December, every dialog and menu gives the focus back to the button clicked in WebKit,
+   not only *Turn or crop…*.
 4. **Entries that run over a page and the neighbouring pages' context**
    ([#171](https://github.com/fmadore/Kalamu/issues/171),
    [#54](https://github.com/fmadore/Kalamu/issues/54)): "the 14th of the said month" read

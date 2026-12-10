@@ -75,6 +75,40 @@ export function giveFocusBack(opener: Element | null, closed: Element | null): v
 	if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
 }
 
+/** The control last pressed with the pointer, and when: WebKit, as Safari on a Mac, does not
+ * focus a button that is clicked, so a dialog or menu it opens would find nothing focused to
+ * give the focus back to. Recorded as the press begins, before what it opens takes the focus. */
+let pressed: { control: HTMLElement; at: number } | null = null;
+if (typeof document !== 'undefined') {
+	document.addEventListener(
+		'pointerdown',
+		(e) => {
+			const control =
+				e.target instanceof Element
+					? e.target.closest<HTMLElement>(
+							'button, a[href], [role="button"], [role="combobox"], [role="menuitem"], [role="tab"], summary'
+						)
+					: null;
+			pressed = control ? { control, at: performance.now() } : null;
+		},
+		true
+	);
+}
+
+/** How long after a press what it opens still counts it as its opener. */
+const PRESS_OPENS_MS = 1500;
+
+/** What opens a dialog or menu now, to give the focus back to when it closes: what has the
+ * focus, or, where nothing has (WebKit after a click), the control just pressed. */
+export function currentOpener(): HTMLElement | null {
+	const now = document.activeElement;
+	if (now instanceof HTMLElement && now !== document.body) return now;
+	if (pressed?.control.isConnected && performance.now() - pressed.at < PRESS_OPENS_MS) {
+		return pressed.control;
+	}
+	return null;
+}
+
 /** What the Tab key reaches inside an element. */
 const TAB_STOPS = [
 	'a[href]',
