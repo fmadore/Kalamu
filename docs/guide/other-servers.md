@@ -225,7 +225,14 @@ just as confident doing it.
   under this name had changed on the server since its last trial: this trial is of the model
   there now.* A server that does not answer at that moment shows nothing new. With Ollama this
   works for every model; a server that does not say which version of a model it holds is never
-  said to have changed.
+  said to have changed. A model changed on the server is also said before a job uses it (see
+  [A model changed on the server](#a-model-changed-on-the-server) below).
+- A model **Try again** finds doing neither is taken off the list, and Kalamu says so under the
+  server: *gemma3:12b was taken off this server’s list after trying it again. What the trial
+  found:*, then the trial's two lines and why.
+- Under the two lines, the trial says why a model was not found to do something, in sentences
+  such as *Its server says this model reads no pictures.* or *It did not fill the form right; it
+  answered:* followed by its answer.
 - **"No" for Reads pages** usually means a model that reads only text; choose one that reads
   images. **"No" for the form** usually means a model too small to keep to a form; choose a
   larger one.
@@ -312,6 +319,13 @@ there, such an answer runs to its end and is marked cut off.
 An export's `provenance.json` names the server and its address. The
 [privacy policy](../privacy.md) says the same in full.
 
+At the start of each job, and each time it is resumed or its failed pages retried, Kalamu asks
+the server which model it holds under the name (on Ollama, its version and its list of models,
+and the model's settings), to record it with each page (see
+[The exact model, page by page](#the-exact-model-page-by-page)). Before the job starts, the
+interface asks the server what it holds, as **Your servers** does when it opens. None of your
+files is in these requests.
+
 ## What it costs
 
 Nothing, unless your institution charges. Without prices under **More choices**:
@@ -356,6 +370,41 @@ With Ollama, Kalamu tells the server to refuse rather than cut. An OpenAI-style 
 be told so: Kalamu compares the number of tokens the server says it read with the text sent,
 and refuses an answer that read only part of it. A server that does not say how much it read
 is trusted on its word.
+
+## A model changed on the server
+
+A name on a server can come to hold another model: `ollama pull` brings a newer version, or
+another model is copied under the name. Kalamu treats it as another model.
+
+- **Before a job starts**, is resumed or its failed pages retried, Kalamu asks each server the
+  job uses what it holds now. If a model is no longer the one tried, it says so: *“gemma3:12b”
+  on “Lab Ollama” changed on the server since its trial: the model under this name is not the
+  one tried, and may not read pages or fill forms as the trial found. Try it again in Settings ›
+  Other servers first, or start anyway.* **Try again first** opens Settings › **Other servers**,
+  where **Try again** is beside the model; **Start anyway** goes on. The job is never refused for
+  it, and a server that does not answer at that moment is not asked about.
+- **Pages already read by the earlier model are read again**, not taken from the cache: the new
+  answers are kept beside the first, which the earlier jobs keep, and a job on the earlier model
+  again is served its own answers. A page read before 10 December 2026 records no model, and is
+  still taken from the cache.
+- **Above a job whose pages failed**, when the model changed since its trial, the job's page says
+  that this may be why (*… changed on the server since its trial: the model under this name is
+  not the one tried, which may be why pages failed.*), with **Open Other servers**. Kalamu does not diagnose the server's own
+  failures: the server's log says what happened there.
+
+## The exact model, page by page
+
+A document's `provenance.json` lists under `read_on`, page by page, the server as it stood when
+the page was read (its name and address) and the model that read it, as the server described it at the start
+of that job's run: on Ollama, its `digest` (which changes when the model does), quantisation,
+size in parameters, Ollama's version, and the temperature the model's own settings give, where
+they give one. A server that speaks like OpenAI's is described by what its list of models says
+of the model, and no more. `server`, at the top of the file, is the server as it is when the
+file is written: a server renamed between two runs of a job shows both.
+
+Kalamu sends no temperature unless a set-up gives one, and none does yet: the server's own
+default for the model applies, and each page's record says so. No seed is sent either, and the
+record says why: a fixed seed gives the same answer again on one machine, not on another.
 
 ## Change or remove a server
 

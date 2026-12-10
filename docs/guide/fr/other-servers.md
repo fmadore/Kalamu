@@ -247,6 +247,15 @@ inventée ou vide, avec la même assurance.
   répond pas à ce moment-là n’affiche rien de nouveau. Avec Ollama, cela vaut pour chaque
   modèle ; un serveur qui ne dit pas quelle version d’un modèle il contient n’est jamais dit
   modifié.
+  Un modèle modifié sur le serveur est aussi signalé avant qu’une tâche s’en serve (voir
+  [Un modèle modifié sur le serveur](#un-modele-modifie-sur-le-serveur) plus bas).
+- Un modèle dont **Essayer de nouveau** constate qu’il ne fait ni l’un ni l’autre est retiré de
+  la liste, et Kalamu l’indique sous le serveur : *gemma3:12b a été retiré de la liste de ce
+  serveur après ce nouvel essai. Ce que l’essai a montré :*, puis les deux lignes de l’essai et
+  pourquoi.
+- Sous les deux lignes, l’essai dit pourquoi un modèle n’a pas été jugé capable de quelque
+  chose, par des phrases comme *Son serveur indique que ce modèle ne lit pas d’images.* ou *Il
+  n’a pas rempli le formulaire correctement ; il a répondu :* suivi de sa réponse.
 - **« Non » pour Lit les pages** signifie le plus souvent un modèle qui ne lit que du
   texte : choisissez-en un qui lit les images. **« Non » pour le formulaire** signifie le plus
   souvent un modèle trop petit pour s’en tenir à un formulaire : choisissez-en un plus grand.
@@ -342,6 +351,13 @@ comme coupée.
 Le fichier `provenance.json` d’un export nomme le serveur et son adresse. La
 [politique de confidentialité](../../privacy.md) (en anglais) dit la même chose en détail.
 
+Au début de chaque tâche, et chaque fois qu’elle reprend ou que ses pages en échec sont
+réessayées, Kalamu demande au serveur quel modèle il contient sous ce nom (avec Ollama, sa
+version, sa liste de modèles et les réglages du modèle), pour l’inscrire avec chaque page (voir
+[Le modèle exact, page par page](#le-modele-exact-page-par-page)). Avant que la tâche ne
+démarre, l’interface demande au serveur ce qu’il contient, comme **Vos serveurs** le fait à
+l’ouverture. Aucun de vos fichiers ne figure dans ces demandes.
+
 ## Ce que cela coûte
 
 Rien, sauf si votre établissement facture. Sans prix dans **Plus de choix** :
@@ -393,6 +409,47 @@ Avec Ollama, Kalamu demande au serveur de refuser plutôt que de couper. On ne p
 demander à un serveur de type OpenAI : Kalamu compare le nombre de jetons que le serveur dit
 avoir lus avec le texte envoyé, et refuse une réponse qui n’en a lu qu’une partie. Un serveur
 qui ne dit pas combien il a lu est cru sur parole.
+
+## Un modèle modifié sur le serveur {#un-modele-modifie-sur-le-serveur}
+
+Un nom peut, sur un serveur, en venir à désigner un autre modèle : `ollama pull` apporte une
+version plus récente, ou un autre modèle est copié sous ce nom. Kalamu le traite comme un autre
+modèle.
+
+- **Avant qu’une tâche ne démarre**, ne reprenne ou ne réessaie ses pages en échec, Kalamu
+  demande à chaque serveur qu’elle utilise ce qu’il contient maintenant. Si un modèle n’est plus
+  celui qui a été essayé, il le dit : *« gemma3:12b » sur « Lab Ollama » a changé sur le serveur
+  depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé, et ne lira
+  peut-être pas les pages ni ne remplira les formulaires comme l’essai l’a montré. Essayez-le de
+  nouveau dans Paramètres › Autres serveurs d’abord, ou lancez quand même.* **Essayer de nouveau
+  d’abord** ouvre Paramètres › **Autres serveurs**, où **Essayer de nouveau** se trouve à côté
+  du modèle ; **Lancer quand même** poursuit. La tâche n’est jamais refusée pour cela, et un
+  serveur qui ne répond pas à ce moment-là n’est pas mis en cause.
+- **Les pages déjà lues par l’ancien modèle sont relues**, et non reprises du cache : les
+  nouvelles réponses sont gardées à côté des premières, que les tâches précédentes conservent,
+  et une tâche qui revient à l’ancien modèle reçoit ses propres réponses. Une page lue avant le
+  10 décembre 2026 n’indique aucun modèle, et reste reprise du cache.
+- **Au-dessus d’une tâche dont des pages ont échoué**, quand le modèle a changé depuis son
+  essai, la page de la tâche dit que c’en est peut-être la raison (*… a changé sur le serveur
+  depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé, ce qui explique
+  peut-être l’échec de pages.*), avec **Ouvrir Autres serveurs**. Kalamu ne diagnostique pas
+  les pannes du serveur lui-même : son journal dit ce qui s’y est passé.
+
+## Le modèle exact, page par page {#le-modele-exact-page-par-page}
+
+Le `provenance.json` d’un document indique sous `read_on`, page par page, le serveur tel qu’il
+était quand la page a été lue (son nom et son adresse) et le modèle qui l’a lue, tel que le
+serveur l’a décrit au début de cette exécution de la tâche : avec Ollama, son `digest` (qui
+change quand le modèle change), sa quantification, sa taille en paramètres, la version d’Ollama
+et la température que donnent les réglages du modèle, quand ils en donnent une. Un serveur de
+type OpenAI est décrit par ce que sa liste de modèles dit du modèle, et rien de plus. `server`,
+en tête du fichier, est le serveur tel qu’il est quand le fichier est écrit : un serveur renommé
+entre deux exécutions d’une tâche apparaît sous ses deux noms.
+
+Kalamu n’envoie aucune température sauf si une configuration en donne une, et aucune n’en donne
+encore : la valeur par défaut du serveur pour ce modèle s’applique, et l’enregistrement de
+chaque page le dit. Aucune graine (*seed*) n’est envoyée non plus, et l’enregistrement dit
+pourquoi : une graine fixe redonne la même réponse sur une machine, pas sur une autre.
 
 ## Modifier ou retirer un serveur
 

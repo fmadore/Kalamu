@@ -240,6 +240,31 @@ one shape seen, `qwen3:4b`'s `[true]`. On the next run, also:
 - **levels and the analysis default**: the same analysis at each level, compared, to decide
   whether analyses should start above *None*.
 
+The exact model behind a name ([#372](https://github.com/fmadore/Kalamu/issues/372)) was
+written against recorded answers and stand-ins. On the next run, also:
+
+- **the identity at a run's start**: a job of two pages, then its `provenance.json`: `read_on`
+  names the server, the model's `digest` (`ollama list` shows its start), its quantisation and size,
+  Ollama's version and, for `qwen3:4b`, `temperature` `0.6`; each answer's record says
+  `temperature: not sent…` and `seed: not sent…`. The three requests (`/api/version`,
+  `/api/tags`, `/api/show`) appear in Ollama's log before the first page;
+- **a model pulled between two runs**: `ollama cp` of another model over a name already tried,
+  then a new job on the same pages: New job says the model changed, *Try again first* opens
+  Settings › Other servers, *Start anyway* reads every page again (none *From cache*), and the
+  first job keeps its text. Copied back, a third job is served the first answers;
+- **a page failing on a changed model**: as on the test day of 6 December, a model that reads
+  no pictures copied over one that did: the job's page says the model changed above its failed
+  pages; *Try again* in Settings leaves it out and says why on screen (*Its server says this
+  model reads no pictures.*);
+- **a server renamed between a job's pause and its resume**: `read_on` lists the pages read
+  before under the old name and those after under the new;
+- **an OpenAI-style server** (llama.cpp's `llama-server`, vLLM): `read_on`'s `model.listed`
+  holds what `/models` says of the model, and nothing when it says nothing;
+- **temperature**: the same pages read at the server's default and, with a set-up that gives
+  one (none can yet from the interface), at a low temperature, compared for the reading and for
+  answers that repeat themselves ([#411](https://github.com/fmadore/Kalamu/issues/411)), to
+  decide whether pages should be sent one.
+
 ## Live checks
 
 The live check (`src-tauri/examples/live/`) runs real jobs against the providers' services, through

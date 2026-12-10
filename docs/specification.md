@@ -542,7 +542,11 @@ paying twice.
   never cut, and a model list that raises a limit must not send paid pages again. Only an
   answer cut off at its length limit is read again, by any provider, when the longest answer
   the model would be asked for now is larger than the one it stopped at; the new answer is kept
-  beside the first, which earlier jobs keep.
+  beside the first, which earlier jobs keep. Where a provider says what exact model it serves
+  under a name (a server of the researcher's own: Ollama's digest), an answer another model
+  gave under that name is not served: the piece is read again and kept beside the first, each
+  model then served its own answers. An answer that names no model (read before this was kept,
+  or by a provider that cannot tell) is still served.
 - **Batches outlive the app.** In the cheaper mode, a batch is recorded before it is sent;
   the app can be closed while the provider works, and collects the answers when it opens
   again, without sending anything twice, nor anything new: the rest of the job waits for the
@@ -1508,7 +1512,11 @@ workbook by default. The same table gives the same workbook, byte for byte
   ([A server of the researcher's own](#a-server-of-the-researchers-own)).
 - **The exact model version is recorded** in `provenance.json`, with the settings each request
   carried (reasoning effort, output limit, media resolution), kept with each result when it
-  was sent so that an update of the app never rewrites them.
+  was sent so that an update of the app never rewrites them. Where a provider says what exact
+  model it serves under a name, asked once at the start of each run (a server of the
+  researcher's own: the model's digest, quantisation and size, the program's version, the
+  temperature the server applies), that is kept with each result too, with the server as it
+  stood, and `provenance.json` lists it page by page (`read_on`).
 
 ## Offline mode
 
@@ -1705,7 +1713,21 @@ job, workflows and every dialog, under its name, usable at once without a restar
   saved for, so a changed address forgets it and the form asks for it again; removing the server
   removes its key. Two servers' models of the same name are kept apart.
 - **Provenance names it.** `provenance.json` records `engine` as `own` and a `server` with the
-  server's name and address as they stand when the files are written.
+  server's name and address as they stand when the files are written, and, page by page
+  (`read_on`), the server as it stood when the page was read and the exact model that read it:
+  asked once at the start of each run, on Ollama its digest, quantisation and size, Ollama's
+  version and the temperature its settings state; on an OpenAI-style server what its list of
+  models says of the model, and no more. The temperature is sent only when the set-up gives
+  one; otherwise each answer records that the server's default applied. No seed is sent, and
+  each answer records why: a fixed seed repeats an answer on one machine, not across machines.
+- **A model changed on the server is another model.** A model pulled again, or another copied
+  under its name, has another digest: its pages are read again rather than served the other
+  model's answers. Before a job starts, resumes or retries its failed pages, a model whose
+  digest is no longer its trial's is said, with the offer to try it again first in Settings ›
+  *Other servers* or to start anyway; the job is never refused for it. Above a job whose pages
+  failed, the same is said when it may be why. A trial says on screen why a model was not
+  found to read pages or fill forms, and *Try again* that leaves a model out says so under the
+  server's list.
 - **Not changed under a running job.** While a job or a workflow run that sends to a server
   runs, the server cannot be removed, its address or way of speaking cannot change, and a model
   that job uses cannot be unticked: Settings says to pause the job or let it finish first. A
