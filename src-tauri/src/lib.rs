@@ -53,6 +53,9 @@ pub const PROJECT_FILE_PROGRESS_EVENT: &str = "project-file-progress";
 /// Name of the event carrying [`kalamu_iiif::FetchProgress`]: how many pages of a library's
 /// volume are fetched, after each page.
 pub const LIBRARY_PROGRESS_EVENT: &str = "library-progress";
+/// Name of the event carrying [`kalamu_core::pull::PullProgress`]: how far Ollama on this
+/// computer has come downloading a model asked from Settings (#374).
+pub const OLLAMA_PULL_EVENT: &str = "ollama-pull";
 
 /// The data folder each system keeps (`platform`); in the test build, the one its run names,
 /// with nothing of a researcher's read or moved.
@@ -166,6 +169,9 @@ pub fn run() {
             commands::servers::save_server,
             commands::servers::remove_server,
             commands::ollama_here::ollama_here,
+            commands::ollama_pull::ollama_suggestions,
+            commands::ollama_pull::pull_ollama_model,
+            commands::ollama_pull::stop_ollama_pull,
             commands::offline::offline_status,
             commands::offline::download_model,
             commands::offline::cancel_model_download,

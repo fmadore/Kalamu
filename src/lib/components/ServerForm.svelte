@@ -46,6 +46,7 @@
 		type ModelChoices
 	} from '#lib/servers.js';
 	import { api } from '#lib/tauri.js';
+	import OllamaDownload from './OllamaDownload.svelte';
 	import TrialLine, { type TrialState } from './TrialLine.svelte';
 
 	let {
@@ -100,6 +101,18 @@
 	/** Models ticked that must be tried: those without a stored trial that still holds. */
 	const toTry = $derived(found ? chosen.filter((x) => !keptModel(start, found!, x.id)) : []);
 
+	/** What Kalamu fills for a model found, and what the researcher gave a model added before. */
+	function choiceOf(x: FoundServerModel): ModelChoices {
+		const own = start?.models.find((o) => o.id === x.id);
+		return {
+			context: x.context,
+			max_output: x.max_output,
+			input_price: own?.input_per_mtok ?? null,
+			output_price: own?.output_per_mtok ?? null,
+			image_side: x.image_max_side
+		};
+	}
+
 	async function connect() {
 		connecting = true;
 		connectError = null;
@@ -111,21 +124,7 @@
 			ticked = Object.fromEntries(
 				answer.models.filter((x) => x.added && forWork(x)).map((x) => [x.id, true])
 			);
-			choices = Object.fromEntries(
-				answer.models.map((x) => {
-					const own = start?.models.find((o) => o.id === x.id);
-					return [
-						x.id,
-						{
-							context: x.context,
-							max_output: x.max_output,
-							input_price: own?.input_per_mtok ?? null,
-							output_price: own?.output_per_mtok ?? null,
-							image_side: x.image_max_side
-						}
-					];
-				})
-			);
+			choices = Object.fromEntries(answer.models.map((x) => [x.id, choiceOf(x)]));
 			found = answer;
 		} catch (e) {
 			connectError = describeError(e, m);
@@ -137,6 +136,34 @@
 	onMount(() => {
 		if (filled) void connect();
 	});
+
+	/** A model Ollama on this computer has just downloaded (#374): the server is asked again for
+	 *  its models, what was ticked and tried kept, and the new model ticked and tried at once
+	 *  through the usual trial. */
+	async function pulled(model: string) {
+		let answer: FoundServer;
+		try {
+			answer = await api.findServer(address, typedKey(), start?.id ?? null, asksKey);
+		} catch (e) {
+			connectError = describeError(e, m);
+			return;
+		}
+		for (const x of answer.models) choices[x.id] ??= choiceOf(x);
+		found = answer;
+		const x = answer.models.find((y) => y.id === model);
+		if (!x) return;
+		ticked[model] = true;
+		await tryOne(
+			{
+				id: start?.id ?? null,
+				name: name.trim(),
+				address: answer.address,
+				dialect: answer.dialect,
+				asks_key: asksKey
+			},
+			x
+		);
+	}
 
 	/** The address changed: what was found there no longer stands. */
 	function addressChanged() {
@@ -204,6 +231,10 @@
 		trials = Object.fromEntries(
 			models.map((x): [string, TrialState] => {
 				const kept = keptModel(start, at, x.id);
+				// Tried already in this form, after Ollama downloaded it: not tried twice.
+				const tried = trials[x.id];
+				if (!kept && tried?.stage === 'done' && !tried.result.failure && didSomething(tried.result))
+					return [x.id, tried];
 				return [x.id, kept ? { stage: 'kept', model: kept } : { stage: 'waiting' }];
 			})
 		);
@@ -483,6 +514,14 @@
 						</label>
 					</details>
 				{/if}
+			{/if}
+			{#if at.dialect === 'ollama' && at.this_computer && !saved}
+				<OllamaDownload
+					address={at.address}
+					present={at.models.map((x) => x.id)}
+					disabled={running}
+					onpulled={(model) => void pulled(model)}
+				/>
 			{/if}
 			{#if apart.length > 0 && !saved}
 				<h4>{s.apartTitle}</h4>
