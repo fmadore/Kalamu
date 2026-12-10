@@ -145,14 +145,40 @@ fn reading_order(piece: &PieceRef) -> (u64, u64) {
 impl Engine {
     /// The documents of a finished job that have a reference, with how many of their pages
     /// are one: what a comparison made from it is scored on, offered as its first choice of
-    /// documents. Empty for a task whose results are not scored.
+    /// documents. Empty for a task whose results are not scored. A document the job is itself
+    /// scored on against a frozen reference counts that one, as [`Self::reference_plan`]
+    /// carries it on: a comparison made from a comparison is scored, though nothing was
+    /// corrected in the comparison itself.
     pub fn reviewed_sources(&self, job_id: JobId) -> Result<Vec<ReviewedSource>, EngineError> {
         let job = self.store.job(job_id)?;
         if !job.task.yields_text() {
             return Ok(Vec::new());
         }
+        let frozen = self.store.references(job_id)?;
         let mut out = Vec::new();
         for source in &job.sources {
+            let carried: Vec<&FrozenReference> =
+                frozen.iter().filter(|r| r.source_id == source.id).collect();
+            if !carried.is_empty() {
+                let parts = carried.iter().flat_map(|r| &r.snapshot.parts);
+                let (pages, corrected_pages) = parts.fold((0u32, 0u32), |(n, c), p| {
+                    (n + 1, c + u32::from(p.corrected))
+                });
+                // Each set-up's snapshot names the same pieces missing from the document.
+                let missing = carried
+                    .iter()
+                    .map(|r| r.snapshot.missing.len() as u32)
+                    .max()
+                    .unwrap_or(0);
+                out.push(ReviewedSource {
+                    source_id: source.id,
+                    file_name: source.file_name.clone(),
+                    pages,
+                    corrected_pages,
+                    of_pages: pages + missing,
+                });
+                continue;
+            }
             let pieces = self.scored_pieces(&job, source.id)?;
             let (parts, missing) = reference_parts(&pieces);
             if parts.is_empty() {

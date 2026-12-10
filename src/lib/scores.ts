@@ -19,6 +19,14 @@ export function oneIn(rate: number): number | 'none' | 'many' {
 }
 
 /**
+ * A rate as a percentage, or past 100% said as such: a model whose text is much longer than the
+ * corrected one has more errors than it has characters, and *1,170.2%* reads as a fault (#418).
+ */
+export function formatRate(rate: number, m: Messages): string {
+	return rate > 1 ? m.scores.over : formatPercent(rate);
+}
+
+/**
  * A set-up's score in a sentence: "1.4% of characters and 5.2% of words wrong (about 1
  * character in 71), on 12 reviewed pages". `null` when no page has a reference.
  */
@@ -29,7 +37,9 @@ export function describeScore(score: SetupScore, task: Task, m: Messages): strin
 	const plain = oneIn(score.cer);
 	// The same characters, white space aside, are the same words too.
 	if (plain === 'none') return m.scores.noErrors(on);
-	const rates = m.scores.rates(formatPercent(score.cer), formatPercent(score.wer));
+	const said = m.scores.rates(formatRate(score.cer, m), formatRate(score.wer, m));
+	// A sentence of its own, even where it begins with *more than 100%*.
+	const rates = said.charAt(0).toLocaleUpperCase(m.locale.tag) + said.slice(1);
 	const words =
 		plain === 'many'
 			? m.scores.many

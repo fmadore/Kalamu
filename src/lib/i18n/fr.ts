@@ -1248,6 +1248,7 @@ export const fr: Messages = {
 			chooseModel: 'Choisir un modèle…',
 			local: 'Sur cet ordinateur : rien n’est envoyé',
 			cloud: (provider: string) => `Envoyé à ${provider}`,
+			onServer: (model: string, server: string) => `${model} (${server})`,
 			serverHere: (server: string) => `Sur cet ordinateur, par ${server} : rien n’en sort`,
 			serverAway: (server: string, host: string) =>
 				`Envoyé à ${server}, un serveur à l’adresse ${host}`,
@@ -1986,7 +1987,8 @@ export const fr: Messages = {
 					xhigh: 'Très élevée',
 					max: 'Maximale'
 				})[level] ?? level,
-			hint: 'Plus de réflexion coûte plus cher et prend plus de temps.'
+			hint: 'Plus de réflexion coûte plus cher et prend plus de temps.',
+			hintFree: 'Plus de réflexion prend plus de temps.'
 		},
 		label: 'Libellé',
 		compareAdd: 'Comparer avec un autre modèle',
@@ -2487,6 +2489,7 @@ export const fr: Messages = {
 		noErrors: (on: string) => `Aucune erreur, ${on}`,
 		oneIn: (n: string) => `environ 1 caractère sur ${n}`,
 		many: 'la moitié des caractères ou plus',
+		over: 'plus de 100 %',
 		pages: (n: number) => (n === 1 ? 'sur 1 page relue' : `sur ${n} pages relues`),
 		parts: (n: number) => (n === 1 ? 'sur 1 partie relue' : `sur ${n} parties relues`),
 		note: 'Calculé sur les pages que vous avez corrigées ou marquées comme relues : les erreurs qui vous ont échappé ne sont pas comptées.',
@@ -3946,6 +3949,7 @@ export const fr: Messages = {
 		},
 		added: 'Ajouté',
 		more: 'Plus de choix',
+		serverMore: 'Plus de choix pour ce serveur',
 		context: 'Lit jusqu’à',
 		maxOutput: 'Réponse la plus longue',
 		tokens: 'jetons',
@@ -3961,8 +3965,8 @@ export const fr: Messages = {
 			'Ce modèle doit lire plus de jetons que sa réponse la plus longue : augmentez « Lit jusqu’à » ou réduisez « Réponse la plus longue ».',
 		changedSince: (day: string | null) =>
 			day
-				? `Modifié sur le serveur depuis son essai du ${day} : « Essayer et ajouter » l’essaie donc de nouveau.`
-				: 'Modifié sur le serveur depuis son essai : « Essayer et ajouter » l’essaie donc de nouveau.',
+				? `Modifié sur le serveur depuis son essai du ${day} : « Essayer et enregistrer » l’essaie donc de nouveau.`
+				: 'Modifié sur le serveur depuis son essai : « Essayer et enregistrer » l’essaie donc de nouveau.',
 		priceIn: 'Prix par million de jetons lus',
 		priceOut: 'Prix par million de jetons écrits',
 		priceHint:
@@ -3970,6 +3974,7 @@ export const fr: Messages = {
 		atOnce: 'Requêtes simultanées',
 		atOnceHint: 'De 1 à 8. Davantage n’accélère que si le serveur répond à plusieurs à la fois.',
 		tryAndAdd: 'Essayer et ajouter',
+		tryAndSave: 'Essayer et enregistrer',
 		trying: 'Essai en cours… un modèle peut mettre quelques minutes à se charger la première fois.',
 		waiting: 'Attend son tour.',
 		stop: 'Arrêter',
@@ -4264,7 +4269,9 @@ export const fr: Messages = {
 		},
 		stopped:
 			'Arrêté. Ollama garde ce qu’il a téléchargé : Télécharger reprend là où il s’est arrêté.',
-		pulled: (model: string) => `${model} est sur cet ordinateur. Kalamu l’essaie maintenant.`
+		pulled: (model: string) => `${model} est sur cet ordinateur. Kalamu l’essaie maintenant.`,
+		pulledTried: (model: string) =>
+			`${model} est sur cet ordinateur et a été essayé : la liste ci-dessus dit ce qu’il fait.`
 	},
 	keys: {
 		ctrl: 'Ctrl',

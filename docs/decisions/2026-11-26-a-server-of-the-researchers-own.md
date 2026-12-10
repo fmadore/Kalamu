@@ -1236,3 +1236,22 @@ What failed, and what was done:
 - Left for [#418](https://github.com/fmadore/Kalamu/issues/418): smaller things the run showed
   in the interface (an answer's *Cost: $0.000* on this computer, a download's line left after
   its trial, a server's embedding model listed by its bare name, and others).
+
+The same day, with the maintainer's keys, the comparison was run again against the real
+services, the test build reading the keychain for the run alone. *Live Gemini*, one page of
+`dodington-1755.jpg` read by Gemini 4 Hydrogen ($0.017) and corrected, was compared with
+GPT-6.2 Sol: Gemini's page came from the cache, only GPT's was paid ($0.012), and the page showed
+both scores as soon as the job ended (2.9 % and 11.3 % of characters wrong). That comparison was
+then compared with Claude Sonnet 5.5 ($0.020, 9.9 %), and *Live Gemini* with `gemma4:e2b` on
+Ollama (35.5 %, nothing to pay): each was scored against the correction made in *Live Gemini*.
+One fault: the dialog opened from the comparison said *Nothing in these documents was corrected
+or marked as reviewed*, though the comparison it made was scored. The documents it offers first
+now count the reference a comparison carries on, as the engine already scored against it.
+
+What #418 listed is done: an answer written on this computer with no price says no cost rather
+than *Cost: $0.000*; a download's line says the model was tried once its trial is over; the
+search by meaning lists a server's model with the server's name; the server's own choices read
+*More choices for this server*, apart from the last model's; editing a saved server ends with
+*Try and save*; *Thinking* says *More thinking takes longer.* for a model with nothing to pay;
+`/api/show` waits 30 s, the server's first answers still 10; and an error rate past 100 % reads
+*more than 100%*.

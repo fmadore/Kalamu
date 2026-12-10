@@ -812,6 +812,8 @@ export const en = {
 			local: 'On this computer: nothing is sent',
 			cloud: (provider: string) => `Sent to ${provider}`,
 			/** A model of a server of the researcher's own (#373). */
+			/** In the list of models, a server's model beside the server it is on (#418). */
+			onServer: (model: string, server: string) => `${model} (${server})`,
 			serverHere: (server: string) => `On this computer, through ${server}: nothing leaves it`,
 			serverAway: (server: string, host: string) => `Sent to ${server}, a server at ${host}`,
 			price: (usd: string) => `${usd} per million tokens`,
@@ -1554,7 +1556,9 @@ export const en = {
 					xhigh: 'Extra high',
 					max: 'Maximum'
 				})[level] ?? level,
-			hint: 'More thinking costs more and takes longer.'
+			hint: 'More thinking costs more and takes longer.',
+			/** For a model with nothing to pay, on this computer. */
+			hintFree: 'More thinking takes longer.'
 		},
 		label: 'Label',
 		compareAdd: 'Compare with another model',
@@ -2061,6 +2065,9 @@ export const en = {
 		noErrors: (on: string) => `No errors, ${on}`,
 		oneIn: (n: string) => `about 1 character in ${n}`,
 		many: 'half the characters or more',
+		/** A rate past 100%: more errors than the corrected text has characters or words, when a
+		 *  model's text is much longer than it (#418). */
+		over: 'more than 100%',
 		pages: (n: number) => (n === 1 ? 'on 1 reviewed page' : `on ${n} reviewed pages`),
 		parts: (n: number) => (n === 1 ? 'on 1 reviewed part' : `on ${n} reviewed parts`),
 		note: 'Counted against the pages you corrected or marked as reviewed, so errors you did not catch are not counted.',
@@ -3554,6 +3561,8 @@ export const en = {
 		},
 		added: 'Added',
 		more: 'More choices',
+		/** Below the models: the server's own, apart from the last model's (#418). */
+		serverMore: 'More choices for this server',
 		context: 'Reads up to',
 		maxOutput: 'Longest answer',
 		tokens: 'tokens',
@@ -3572,8 +3581,8 @@ export const en = {
 		/** In the form, under a model added before whose digest on the server is not its trial's. */
 		changedSince: (day: string | null) =>
 			day
-				? `Changed on the server since its trial on ${day}, so “Try and add” tries it again.`
-				: 'Changed on the server since its trial, so “Try and add” tries it again.',
+				? `Changed on the server since its trial on ${day}, so “Try and save” tries it again.`
+				: 'Changed on the server since its trial, so “Try and save” tries it again.',
 		priceIn: 'Price per million tokens read',
 		priceOut: 'Price per million tokens written',
 		priceHint:
@@ -3581,6 +3590,8 @@ export const en = {
 		atOnce: 'Requests at the same time',
 		atOnceHint: `From 1 to 8. More is faster only if the server answers several at once.`,
 		tryAndAdd: 'Try and add',
+		/** The same, for a server already added and being changed (#418). */
+		tryAndSave: 'Try and save',
 		trying: 'Trying… a model can take a few minutes to load the first time.',
 		waiting: 'Waits its turn.',
 		stop: 'Stop',
@@ -3906,7 +3917,10 @@ export const en = {
 		stopped:
 			'Stopped. Ollama keeps what it downloaded: Download again goes on from where it stopped.',
 		/** Once downloaded, before its trial in the list above. */
-		pulled: (model: string) => `${model} is on this computer. Kalamu tries it now.`
+		pulled: (model: string) => `${model} is on this computer. Kalamu tries it now.`,
+		/** Once its trial is over: what it showed is in the list above. */
+		pulledTried: (model: string) =>
+			`${model} is on this computer and was tried: the list above says what it does.`
 	},
 	/** Key names in shortcuts; on a Mac the modifier is written ⌘. */
 	keys: {

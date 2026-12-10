@@ -71,9 +71,12 @@ test('a suggested model is downloaded by Ollama on this computer, then tried and
 	// One download at a time.
 	await expect(main.getByRole('button', { name: 'Download qwen3:4b' })).toBeDisabled();
 
-	// Once there, the model is listed, ticked and tried as any other.
+	// Once there, the model is listed, ticked and tried as any other; the line says so once
+	// the trial is over, no longer that it is being tried.
 	await expect(
-		main.getByText('gemma4:e2b is on this computer. Kalamu tries it now.')
+		main.getByText(
+			'gemma4:e2b is on this computer and was tried: the list above says what it does.'
+		)
 	).toBeVisible();
 	await expect(main.getByRole('checkbox', { name: /gemma4:e2b/ })).toBeChecked();
 	await expect(main.getByText('offered for text extraction', { exact: true })).toBeVisible();

@@ -47,6 +47,20 @@ export function staysHere(catalog: Catalog | null | undefined, id: string): bool
 	return provider?.local === true || provider?.own?.this_computer === true;
 }
 
+/** Nothing to pay for a model: it stays on this computer and was given no price (a price typed
+ *  for a server's model is kept, as the estimate keeps it, #412). */
+export function costsNothing(
+	catalog: Catalog | null | undefined,
+	provider: string,
+	model: Pick<ModelInfo, 'pricing'> | null | undefined
+): boolean {
+	const p = model?.pricing;
+	const priced = [p?.input_per_mtok, p?.output_per_mtok, p?.per_page, p?.per_minute].some(
+		(price) => price != null && price > 0
+	);
+	return staysHere(catalog, provider) && !priced;
+}
+
 /** A model's name by its provider and id, or the id when the catalogue does not list it. */
 export function modelNameOf(catalog: Catalog, provider: string, id: string): string {
 	const model = catalog.models.find((m) => m.provider === provider && m.id === id);

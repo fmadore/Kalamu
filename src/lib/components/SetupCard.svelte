@@ -1,7 +1,7 @@
 <script lang="ts">
 	// One model set-up of a new job: its model and settings, and in a comparison the siglum it
 	// will carry in the review. The prompt is chosen in the step after (`PromptStep.svelte`).
-	import { modelDescription, ownOf, providerNameOf } from '#lib/catalogText.js';
+	import { costsNothing, modelDescription, ownOf, providerNameOf } from '#lib/catalogText.js';
 	import { serverSummary } from '#lib/servers.js';
 	import ThinkingField from './ThinkingField.svelte';
 	import Icon from './Icon.svelte';
@@ -160,6 +160,7 @@
 			class="thinking"
 			levels={info.reasoning.levels}
 			suggested={suggestedReasoning(rule, d)}
+			free={costsNothing(catalog, d.provider, info)}
 			bind:reasoning={d.reasoning}
 		/>
 	{/if}

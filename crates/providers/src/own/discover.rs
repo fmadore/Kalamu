@@ -28,6 +28,11 @@ use crate::http::{Exchange, exchange, shortened};
 /// one to wait for, and the researcher is waiting.
 const TIMEOUT: Duration = Duration::from_secs(10);
 
+/// How long one model's `/api/show` waits, once the server has answered: Ollama reads the
+/// model's file to answer, and on a busy computer one answer took 7.2 s on the run by hand of
+/// 10 December 2026 (#418). A model not described in time is listed with its abilities unknown.
+const SHOW_TIMEOUT: Duration = Duration::from_secs(30);
+
 /// How many `/api/show` are asked at the same time: a shared server with dozens of models
 /// answers in a few seconds, and is not flooded.
 const SHOWN_AT_ONCE: usize = 4;
@@ -276,11 +281,10 @@ async fn ollama_models(probe: &Probe<'_>, address: &str) -> Result<Vec<FoundMode
                 None
             } else {
                 // A model whose details cannot be read is still listed, its abilities unknown.
-                probe
-                    .json(probe.post(format!("{address}/api/show"), &json!({ "model": id })))
-                    .await
-                    .ok()
-                    .flatten()
+                let show = probe
+                    .post(format!("{address}/api/show"), &json!({ "model": id }))
+                    .timeout(SHOW_TIMEOUT);
+                probe.json(show).await.ok().flatten()
             };
             ollama_model(&id, &tag, shown.as_ref())
         })

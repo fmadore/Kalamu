@@ -15,7 +15,7 @@
 	import type { KeptProject } from '#lib/bindings/KeptProject.js';
 	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { ReviewedSource } from '#lib/bindings/ReviewedSource.js';
-	import { modelNameOf } from '#lib/catalogText.js';
+	import { costsNothing, modelNameOf } from '#lib/catalogText.js';
 	import {
 		chosenSources,
 		compareRequest,
@@ -224,6 +224,7 @@
 						<ThinkingField
 							levels={info.reasoning.levels}
 							suggested={suggestedReasoning(rule, draft)}
+							free={costsNothing(catalog, draft.provider, info)}
 							bind:reasoning={draft.reasoning}
 						/>
 					{/if}
