@@ -13,7 +13,8 @@
 // Addresses: `nowhere` in the host answers nothing, `locked` asks for a key (and refuses
 // `wrong`), `web` is not a server Kalamu knows. `?trial-slow`: a trial takes long enough to be
 // stopped. `?model-changed`: each model already added has another digest on the server than at
-// its trial, until it is tried again.
+// its trial, until it is tried again. `?trial-neither`: a model already added, tried again, now
+// neither reads the picture nor fills the form, and the trial says why.
 
 import { emit } from '@tauri-apps/api/event';
 import type { Catalog } from '../bindings/Catalog.js';
@@ -71,6 +72,7 @@ const trials = new Map<
 		digest?: string;
 		think: boolean | null;
 		embeds?: number;
+		think_values?: string[];
 	}
 >();
 /** Trials under way, by the interface's id, to stop. */
@@ -114,6 +116,7 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		size_bytes: null,
 		digest: `sha256:${id.length.toString(16).padStart(8, '0')}`,
 		think: null,
+		think_values: [],
 		parameter_size: null,
 		quantisation: null,
 		apart: null,
@@ -186,6 +189,10 @@ function found(address: string, key: string | null, editing: string | null): Fou
 function tryModel(trial: string, server: TrialServer, model: TrialModel): Promise<ModelTrial> {
 	const address = checked(server.address);
 	const slow = new URLSearchParams(location.search).has('trial-slow');
+	// Tried again with `?trial-neither`: the model there now does neither.
+	const neither =
+		new URLSearchParams(location.search).has('trial-neither') &&
+		servers.some((s) => s.address === address && s.models.some((o) => o.id === model.id));
 	return new Promise((resolve, reject) => {
 		const timer = setTimeout(
 			() => {
@@ -195,10 +202,11 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				// embedding model gives a vector of the length its server said, and does nothing else.
 				const embeds = model.embeds ? (model.vector_length ?? 768) : undefined;
 				const result = {
-					reads_pages: !model.embeds && model.vision !== false,
-					fills_forms: !model.embeds,
+					reads_pages: !model.embeds && !neither && model.vision !== false,
+					fills_forms: !model.embeds && !neither,
 					tried_at,
 					think: model.think,
+					think_values: [...(model.think_values ?? [])],
 					...(embeds ? { embeds } : {})
 				};
 				trials.set(trialKey(address, model.id), {
@@ -211,7 +219,15 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 					embeds: embeds ?? null,
 					tried_at,
 					failure: null,
-					words: null
+					words: null,
+					// An embedding model is tried for a vector alone, and given no reasons (#373).
+					reasons:
+						neither && !model.embeds
+							? [
+									{ code: 'no_pictures', words: null },
+									{ code: 'form_wrong', words: 'Bamako, 1957' }
+								]
+							: []
 				});
 			},
 			slow ? 8000 : 1200
@@ -277,6 +293,7 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			...(trial.tried_at ? { tried_at: trial.tried_at } : {}),
 			...(trial.digest ? { digest: trial.digest } : {}),
 			...(trial.embeds !== undefined ? { embeds: trial.embeds } : {}),
+			...(trial.think_values ? { think_values: trial.think_values } : {}),
 			think: trial.think
 		};
 	});

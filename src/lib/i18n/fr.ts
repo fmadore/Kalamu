@@ -4002,6 +4002,27 @@ export const fr: Messages = {
 				: 'Modifié sur le serveur depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé. Choisissez « Essayer de nouveau » avant de l’utiliser.',
 		wasChanged:
 			'Le modèle sous ce nom avait changé sur le serveur depuis son dernier essai : cet essai porte sur le modèle qui s’y trouve maintenant.',
+		reasons: {
+			no_pictures: () => 'Son serveur indique que ce modèle ne lit pas d’images.',
+			picture_misread: (words: string) =>
+				`Il n’a pas lu le nombre de l’image ; il a répondu : « ${words} »`,
+			picture_failed: (words: string) => `Il n’a pas pu lire l’image : ${words}`,
+			form_wrong: (words: string) =>
+				`Il n’a pas rempli le formulaire correctement ; il a répondu : « ${words} »`,
+			form_failed: (words: string) => `Il n’a pas pu remplir le formulaire : ${words}`,
+			text_failed: (words: string) =>
+				`Il n’a pas répondu à la question de texte (${words}), mais il a lu l’image.`
+		},
+		removedAfterTrial: (model: string) =>
+			`${model} a été retiré de la liste de ce serveur après ce nouvel essai. Ce que l’essai a montré :`,
+		changedBeforeJob: (models: string, count: number) =>
+			`${models} ${count === 1 ? 'a changé' : 'ont changé'} sur le serveur depuis ${count === 1 ? 'son essai' : 'leurs essais'} : le modèle sous ${count === 1 ? 'ce nom' : 'ces noms'} n’est plus celui qui a été essayé, et ne lira peut-être pas les pages ni ne remplira les formulaires comme l’essai l’a montré. ${count === 1 ? 'Essayez-le' : 'Essayez-les'} de nouveau dans Paramètres › Autres serveurs d’abord, ou lancez quand même.`,
+		startAnyway: 'Lancer quand même',
+		tryFirst: 'Essayer de nouveau d’abord',
+		changedFailed: (models: string, count: number) =>
+			`${models} ${count === 1 ? 'a changé' : 'ont changé'} sur le serveur depuis ${count === 1 ? 'son essai' : 'leurs essais'} : le modèle sous ${count === 1 ? 'ce nom' : 'ces noms'} n’est plus celui qui a été essayé, ce qui explique peut-être l’échec de pages. ${count === 1 ? 'Essayez-le' : 'Essayez-les'} de nouveau dans Paramètres › Autres serveurs avant de réessayer.`,
+		openServers: 'Ouvrir Autres serveurs',
+		modelOn: (model: string, server: string) => `« ${model} » sur « ${server} »`,
 		raiseContext: (model: string, server: string) =>
 			`Pour que ${model} lise davantage, augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « ${server} », Se connecter, puis Plus de choix.`,
 		summaryOllama: (where: string) => `Ollama ${where}`,

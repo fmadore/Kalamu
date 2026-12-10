@@ -376,6 +376,13 @@ pub struct StoredResult {
     #[ts(type = "number")]
     pub duration_ms: u64,
     pub created_at: Timestamp,
+    /// Where it was read and by what exact model, as they stood then: a server of the
+    /// researcher's own by its name and address, and what the provider said of the model at the
+    /// start of that run ([`crate::identity`]). `None` for a company's service, an engine inside
+    /// Kalamu, and results stored before it was kept.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub read_on: Option<crate::ReadOn>,
 }
 
 /// A call the provider billed though nothing could be kept from it: an analysis answer that

@@ -2,10 +2,14 @@
 //! only here can the context be set and a cut refused. Every request carries the model's
 //! context (`options.num_ctx`), the longest answer (`options.num_predict`), `truncate: false`
 //! and `shift: false`, so a text longer than the context is an error 400 rather than a reading
-//! in part; and `think: false` only for a model whose server said it thinks and takes `false`
-//! (the catalogue's `think`, in [`Tuning`]): a model without thinking refuses `think: true`
-//! with an error 400 and needs nothing, and one that cannot stop ignores `false`, so neither is
-//! sent `think`. A structured answer is asked for with `format`, the schema. The
+//! in part. `think` goes only to a model whose server said it thinks: the reasoning level chosen
+//! in New job, from the levels its server listed at the trial (`none` as `false`, a named level
+//! by its name, any other as `true`), or for a model tried before the levels were read, the
+//! catalogue's fixed `think` (`false` where taken); both in [`Tuning`]. A model without thinking
+//! refuses `think: true` with an error 400 and is sent nothing. What the model thinks is never
+//! part of the answer, and the time it takes is in the durations and token counts Ollama gives
+//! for the answer (`eval_count`, `eval_duration`). A structured answer is asked for with
+//! `format`, the schema. The
 //! answer is streamed (`stream: true`) and read line by line ([`super::stream`]).
 
 use kalamu_core::{
@@ -29,10 +33,26 @@ pub(super) fn settings(limits: &Limits, tuning: &Tuning) -> Vec<RequestSetting> 
         RequestSetting::new("truncate", false),
         RequestSetting::new("shift", false),
     ];
-    if let Some(think) = tuning.think {
-        settings.push(RequestSetting::new("think", think));
+    if let Some(think) = think(tuning) {
+        let value = match think {
+            Value::String(level) => level,
+            other => other.to_string(),
+        };
+        settings.push(RequestSetting::new("think", value));
     }
     settings
+}
+
+/// The `think` a request carries: for a model with reasoning levels, the level chosen (`none`
+/// as `false`, a level by its name where the server takes names, any other as `true`); for one
+/// tried before its levels were read, the catalogue's fixed `think`; else nothing.
+fn think(tuning: &Tuning) -> Option<Value> {
+    match tuning.reasoning.as_deref() {
+        Some("none") => Some(json!(false)),
+        Some(level) if tuning.think_levels => Some(json!(level)),
+        Some(_) => Some(json!(true)),
+        None => tuning.think.map(|t| json!(t)),
+    }
 }
 
 pub(super) fn body(
@@ -69,8 +89,8 @@ pub(super) fn body(
             "num_predict": limits.answer,
         },
     });
-    if let Some(think) = request.tuning.think {
-        body["think"] = json!(think);
+    if let Some(think) = think(request.tuning) {
+        body["think"] = think;
     }
     if let Some(fields) = fields {
         body["format"] = analysis::schema(fields);

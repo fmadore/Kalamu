@@ -152,6 +152,10 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     meaning::DETAIL,
     // A comparison's reference: the earlier job's corrected and reviewed pages, frozen (#361).
     frozen_references::MIGRATION,
+    // Where each result was read and by what exact model (#372): a server's name and address as
+    // they stood, and what its provider said of the model at the run's start. NULL for every
+    // result stored before, and for a company's service.
+    "ALTER TABLE results ADD COLUMN read_on TEXT;",
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

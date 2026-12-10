@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use kalamu_core::cut_off::base_of;
+use kalamu_core::identity::root_of;
 use kalamu_core::{
     CacheKey, Job, PieceRef, PieceState, PieceStatus, ProgressEvent, Setup, SetupId, SourceFile,
     SourceId, Task, Timestamp,
@@ -202,10 +202,11 @@ impl Engine {
                 );
                 let state = match existing.get(&(setup.id, source.id, index)) {
                     // Finished under this key, or under the key of its answer read again
-                    // with a longer answer ([`crate::served`]).
+                    // with a longer answer or by another model under its name
+                    // ([`crate::served`]).
                     Some(s)
                         if s.status.is_finished()
-                            && s.cache_key.as_deref().map(base_of) == Some(key.as_str()) =>
+                            && s.cache_key.as_deref().map(root_of) == Some(key.as_str()) =>
                     {
                         continue;
                     }

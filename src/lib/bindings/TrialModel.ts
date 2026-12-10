@@ -24,4 +24,8 @@ embeds: boolean,
 /**
  * [`FoundServerModel::vector_length`].
  */
-vector_length: number | null, };
+vector_length: number | null, 
+/**
+ * [`FoundServerModel::think_values`], kept with the trial: the model's reasoning levels.
+ */
+think_values?: Array<string>, };

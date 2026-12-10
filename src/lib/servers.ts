@@ -16,6 +16,7 @@ import type { OwnModel } from './bindings/OwnModel.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { ServerDraft } from './bindings/ServerDraft.js';
 import type { TrialModel } from './bindings/TrialModel.js';
+import type { TrialReason } from './bindings/TrialReason.js';
 import { modelNameOf, ownOf, providerNameOf } from './catalogText.js';
 import { listNames, type Messages } from './i18n/index.js';
 
@@ -135,6 +136,8 @@ export function trialModel(x: FoundServerModel): TrialModel {
 		vision: x.vision,
 		digest: x.digest,
 		think: x.think,
+		// A plain copy: the model as found may be kept in a form's state.
+		think_values: [...x.think_values],
 		embeds: x.embeds,
 		vector_length: x.vector_length
 	};
@@ -179,6 +182,18 @@ export function offeredFor(
 			: does.fills_forms
 				? o.forms
 				: '';
+}
+
+/** Why a trial found a model did not do something, in the interface's words (#372); none for a
+ *  code this version does not know. */
+export function trialReason(m: Messages, reason: TrialReason): string | null {
+	const say: Record<string, ((words: string) => string) | undefined> = m.servers.reasons;
+	return say[reason.code]?.(reason.words ?? '') ?? null;
+}
+
+/** The reasons of a trial, worded, those this version does not know left out. */
+export function trialReasons(m: Messages, trial: Pick<ModelTrial, 'reasons'>): string[] {
+	return (trial.reasons ?? []).flatMap((r) => trialReason(m, r) ?? []);
 }
 
 /** A trial answered, and the model read the picture, filled the form or gave a vector: it can be

@@ -6,6 +6,7 @@ import type { Catalog } from './bindings/Catalog.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
+import { mayResumeChanged, mayUseChanged, usedBy } from './changedModels.js';
 import { listNames, messages } from './i18n/index.js';
 import { documentExtensions, taskExtensions } from './newJob.js';
 import { baseName } from './paths.js';
@@ -190,25 +191,29 @@ export async function askConsent(providers: string[], catalog: Catalog | null): 
 	return true;
 }
 
-/** What a job or a workflow run asks before it starts: consent for each cloud provider its
- *  set-ups send to, then, in the Mac App Store's build, the folders beside the sources that
- *  results go to. False when the researcher declines either. */
+/** What a job or a workflow run asks before it starts: whether to go on with a model changed on
+ *  its server since its trial, consent for each cloud provider its set-ups send to, then, in
+ *  the Mac App Store's build, the folders beside the sources that results go to. False when the
+ *  researcher declines any. */
 export async function mayStart(
 	setups: SetupRequest[],
 	catalog: Catalog | null,
 	sources: SourceFile[],
 	beside: boolean
 ): Promise<boolean> {
+	if (!(await mayUseChanged(usedBy(setups)))) return false;
 	if (!(await askConsent(providersOf(setups), catalog))) return false;
 	return !beside || askForFolders(besidePlaces(sources));
 }
 
-/** What a job asks before it is started again, resumed or its failed pieces retried: consent for
- *  each provider it sends to, and those of the workflow steps it may start, as New job asks
+/** What a job asks before it is started again, resumed or its failed pieces retried: whether to
+ *  go on with a model changed on its server since its trial, and consent for each provider it
+ *  sends to, and those of the workflow steps it may start, as New job asks
  *  before a new one. A server's consent is withdrawn when its address changes, and a job brought
  *  in a project file was never asked. False when the researcher declines; Rust refuses the job
  *  until they agree. */
 export async function mayResume(job: string, catalog: Catalog | null): Promise<boolean> {
+	if (!(await mayResumeChanged(job))) return false;
 	return askConsent(await api.providersAhead(job), catalog);
 }
 

@@ -202,7 +202,8 @@ written from the first run's `/api/show` answers alone. On the next run, also:
 - **a thinking model that can stop** (one whose `/api/show` lists `false` among
   `thinking.values`; `curl http://localhost:11434/api/show -d '{"model":"<name>"}'` shows them):
   its requests carry `think: false` and its answers come without reasoning; a thinking-only
-  model (`qwen3:4b`, `values: [true]`) is sent no `think`. Keep both answers as fixtures;
+  model (`qwen3:4b`, `values: [true]`) is sent `think: true` since #371 (below). Keep both
+  answers as fixtures;
 - **an embedding model** (`embeddinggemma`) offered for the search by meaning alone (below);
 - **a server with many models**: Connect answers within a few seconds.
 
@@ -224,6 +225,45 @@ family. On the next run, on the 8 GB Mac and the 16 GB Windows PC, also:
   Connect suggests 8,192 for *Reads up to* where `/api/show`'s `parameters` give `num_ctx`
   (it may not: then keep the answer, so discovery reads the setting from where Ollama does say
   it).
+
+Reasoning levels ([#371](https://github.com/fmadore/Kalamu/issues/371)) were written from the
+one shape seen, `qwen3:4b`'s `[true]`. On the next run, also:
+
+- **a model that thinks and can stop**: tried again, New job offers *Thinking* with *None* and
+  *High*, *None* suggested for pages and analyses; a page at *None* comes back without
+  reasoning, an analysis at *High* with `think: true` in its `provenance.json`;
+- **a model that names its levels**, if Ollama has one (`gpt-oss` was documented so): its
+  `/api/show` kept as a fixture, its levels offered by name and sent so;
+- **the tokens thinking takes**: an analysis at *High*, its `eval_count` (Ollama's log, or a
+  `curl` of `/api/chat` with `"think": true`) compared with the answer's own length, to confirm
+  that the thinking is counted among the tokens written;
+- **levels and the analysis default**: the same analysis at each level, compared, to decide
+  whether analyses should start above *None*.
+
+The exact model behind a name ([#372](https://github.com/fmadore/Kalamu/issues/372)) was
+written against recorded answers and stand-ins. On the next run, also:
+
+- **the identity at a run's start**: a job of two pages, then its `provenance.json`: `read_on`
+  names the server, the model's `digest` (`ollama list` shows its start), its quantisation and size,
+  Ollama's version and, for `qwen3:4b`, `temperature` `0.6`; each answer's record says
+  `temperature: not sent…` and `seed: not sent…`. The three requests (`/api/version`,
+  `/api/tags`, `/api/show`) appear in Ollama's log before the first page;
+- **a model pulled between two runs**: `ollama cp` of another model over a name already tried,
+  then a new job on the same pages: New job says the model changed, *Try again first* opens
+  Settings › Other servers, *Start anyway* reads every page again (none *From cache*), and the
+  first job keeps its text. Copied back, a third job is served the first answers;
+- **a page failing on a changed model**: as on the test day of 6 December, a model that reads
+  no pictures copied over one that did: the job's page says the model changed above its failed
+  pages; *Try again* in Settings leaves it out and says why on screen (*Its server says this
+  model reads no pictures.*);
+- **a server renamed between a job's pause and its resume**: `read_on` lists the pages read
+  before under the old name and those after under the new;
+- **an OpenAI-style server** (llama.cpp's `llama-server`, vLLM): `read_on`'s `model.listed`
+  holds what `/models` says of the model, and nothing when it says nothing;
+- **temperature**: the same pages read at the server's default and, with a set-up that gives
+  one (none can yet from the interface), at a low temperature, compared for the reading and for
+  answers that repeat themselves ([#411](https://github.com/fmadore/Kalamu/issues/411)), to
+  decide whether pages should be sent one.
 
 A server's embedding models for the search by meaning
 ([#373](https://github.com/fmadore/Kalamu/issues/373),

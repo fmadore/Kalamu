@@ -24,6 +24,7 @@ mod estimate;
 mod gate;
 mod group;
 mod held;
+mod identity;
 mod in_flight;
 mod kept;
 mod later;
@@ -209,6 +210,8 @@ pub struct Engine {
     pub(crate) gates: Mutex<gate::Gates>,
     /// Jobs Kalamu paused itself, by id, with why ([`held`]).
     pub(crate) holds: Mutex<HashMap<JobId, held::Held>>,
+    /// What each running job's providers said of their models at its start ([`identity`]).
+    pub(crate) identities: Mutex<identity::Identities>,
     /// Work running at once, which needs the computer awake.
     pub(crate) awake: tokio::sync::watch::Sender<u32>,
     /// The researcher's spending choices ([`spending`]).
@@ -249,6 +252,7 @@ impl Engine {
             region_cut: Mutex::default(),
             gates: Mutex::default(),
             holds: Mutex::default(),
+            identities: Mutex::default(),
             awake: tokio::sync::watch::channel(0).0,
             spending: spending::Rules::default(),
             in_flight: Arc::default(),

@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 
 use kalamu_catalog::{
     Apart, Catalog, DEFAULT_IMAGE_SIDE, DraftError, FoundServer, FoundServerModel, ModelTrial,
-    OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialServer,
+    OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialReason, TrialServer,
 };
 use kalamu_core::address::checked_address;
 use kalamu_core::{ApiKey, Provider, ProviderId, Timestamp};
@@ -222,6 +222,7 @@ pub async fn find_server(
             let (context, max_output) = own::suggested_limits(model.context, model.serving_context);
             FoundServerModel {
                 think: model.think(),
+                think_values: model.think_values.clone(),
                 apart: Apart::of(model.completion, model.embedding, model.audio),
                 // An embedding model is offered for the search by meaning alone (#373).
                 embeds: model.embedding == Some(true) && model.completion != Some(true),
@@ -306,8 +307,8 @@ pub async fn try_server_model(
             return Ok(embedding_trial(&state, &address, &model, embeds, tried_at));
         }
     };
-    // What went wrong in the picture or the form goes to the log, for a report; Settings
-    // shows only what the model was found to do.
+    // What went wrong in the picture or the form goes to the log, for a report, and to
+    // Settings by its reasons' codes, which the interface words (#372).
     if let Some(note) = &result.note {
         tracing::info!(model = %model.id, "model trial: {note}");
     }
@@ -324,6 +325,7 @@ pub async fn try_server_model(
                     embeds: None,
                     digest: model.digest.clone(),
                     think: model.think,
+                    think_values: Some(model.think_values.clone()),
                     tried_at: tried_at.clone(),
                 },
             );
@@ -338,6 +340,14 @@ pub async fn try_server_model(
         failure,
         words,
         tried_at,
+        reasons: result
+            .reasons
+            .into_iter()
+            .map(|r| TrialReason {
+                code: r.code,
+                words: r.words,
+            })
+            .collect(),
     })
 }
 
@@ -366,7 +376,9 @@ fn embedding_trial(
                     fills_forms: false,
                     embeds: Some(length),
                     digest: model.digest.clone(),
+                    // An embedding model has no reasoning to choose: none sent, none kept.
                     think: None,
+                    think_values: None,
                     tried_at: tried_at.clone(),
                 },
             );
@@ -381,6 +393,9 @@ fn embedding_trial(
         failure,
         words,
         tried_at,
+        // An embedding model is tried for one thing: where it gives no vector, `failure` and
+        // `words` say why, as for a model that does not answer at all.
+        reasons: Vec::new(),
     }
 }
 

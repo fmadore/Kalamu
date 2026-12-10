@@ -11,4 +11,11 @@ levels: Array<string>,
 /**
  * The provider's default, where it documents one; Kalamu always sends a level.
  */
-default?: string, };
+default?: string, 
+/**
+ * The lowest level is suggested for every task, analyses included: a model of a server
+ * of the researcher's own, for which no run has yet shown a better level to start at.
+ * Absent, as in every catalogue the app ships or downloads, the rule of
+ * [`Reasoning::suggested`].
+ */
+lowest_first?: boolean, };

@@ -48,11 +48,19 @@ two_letter_codes: boolean,
  */
 language_codes?: Array<string>, 
 /**
- * The value of `think` a server of the researcher's own is sent: `false` for a model its
- * server says thinks and takes `false`; `None`, nothing sent, for one that does not think
- * or cannot be told not to. The catalogue's `think`, written from what the server said.
+ * The value of `think` a server of the researcher's own is sent for a model without
+ * reasoning levels (one tried before they were read): `false` for a model its server says
+ * thinks and takes `false`; `None`, nothing sent, for one that does not think or cannot be
+ * told not to. The catalogue's `think`, written from what the server said. A model with
+ * levels is sent the one in [`Self::reasoning`] instead.
  */
 think?: boolean, 
+/**
+ * The server takes the reasoning level's own name as `think` (`low`, `medium`, `high`);
+ * otherwise `none` is sent as `false` and any other level as `true`. The catalogue's
+ * `think_levels`.
+ */
+think_levels?: boolean, 
 /**
  * The longest side, in pixels, of a picture the model is sent: the engine makes a page
  * smaller to fit before it is sent, and the provider records it. The catalogue's

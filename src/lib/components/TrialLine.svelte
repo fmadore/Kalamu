@@ -20,6 +20,7 @@
 	// yes or no with what follows from it; or why there was no answer, with the server's own words.
 	import { describeError } from '#lib/errors.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
+	import { trialReasons } from '#lib/servers.js';
 
 	let {
 		state,
@@ -112,6 +113,10 @@
 		{/if}
 	{:else}
 		{@render results(state.result)}
+		<!-- Why it was not found to do something, as the trial saw it (#372). -->
+		{#each trialReasons(m, state.result) as reason, i (i)}
+			<p class="muted small reason">{reason}</p>
+		{/each}
 	{/if}
 </div>
 
@@ -126,6 +131,9 @@
 	}
 	.small {
 		font-size: var(--type-sm);
+	}
+	.reason {
+		overflow-wrap: anywhere;
 	}
 	.trying {
 		display: flex;

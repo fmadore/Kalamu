@@ -212,9 +212,9 @@ model your machine can run is not refused for want of the memory a larger contex
 Your work then uses **Reads up to**: if the machine cannot hold that much, the first page says
 so, and a smaller **Reads up to** is the remedy.
 
-Some models think before they answer. Where Ollama says a model thinks and can be told not to,
-Kalamu tells it not to, which is faster; a model that cannot stop thinking is not asked, and
-takes longer over each page. A model that does not think is sent nothing about it. What was
+Some models think before they answer. The trial keeps what Ollama says each one takes, and New
+job then offers its levels under **Thinking**, as it does for the companies' models (see
+[Thinking](#thinking) below). A model that does not think is sent nothing about it. What was
 sent is in each result's `provenance.json`.
 
 You cannot overrule the trial, and that protects you: a model that cannot see a picture would
@@ -232,7 +232,14 @@ just as confident doing it.
   under this name had changed on the server since its last trial: this trial is of the model
   there now.* A server that does not answer at that moment shows nothing new. With Ollama this
   works for every model; a server that does not say which version of a model it holds is never
-  said to have changed.
+  said to have changed. A model changed on the server is also said before a job uses it (see
+  [A model changed on the server](#a-model-changed-on-the-server) below).
+- A model **Try again** finds doing neither is taken off the list, and Kalamu says so under the
+  server: *gemma3:12b was taken off this server’s list after trying it again. What the trial
+  found:*, then the trial's two lines and why.
+- Under the two lines, the trial says why a model was not found to do something, in sentences
+  such as *Its server says this model reads no pictures.* or *It did not fill the form right; it
+  answered:* followed by its answer.
 - **An embedding model** is tried with one short sentence instead, which it must turn into as
   many numbers as the server said, none of them missing and not all zero. Its one line reads
   **For the search by meaning** **Yes**, *turned the trial's text into 768 numbers: offered for
@@ -275,6 +282,29 @@ where the text goes: *On this computer, through* (the server)*: nothing leaves i
   neighbours as they were; the search says *The model chosen for this project is no longer
   offered.* and asks you to choose another. While a preparation runs on a server, its address
   cannot be changed, nor the model unticked, nor the server removed.
+
+### Thinking
+
+A model that thinks before it answers, on Ollama, has a **Thinking** choice in New job, as the
+companies' models do. Its levels are those Ollama says the model takes:
+
+- a model that can think or not: **None** and **High**. **High** turns its thinking on; Ollama
+  has no finer level for it.
+- a model that names its levels: those levels, with **None** where it can stop.
+- a model that cannot stop thinking (`qwen3:4b`, for one): only what it takes, so New job offers
+  no **None**.
+
+Each starts at its lowest level, for pages as for analyses: thinking off where the model can
+stop, which is faster. Raise it for an analysis or a table of contents if the answers are poor;
+no run has yet shown which level suits these models best. When an analysis comes back with every
+field empty, Kalamu asks again with more thinking, as it does for every model. What the model
+thinks is never part of the answer; it takes time and tokens all the same, which count in how
+long the page took and in the tokens written. Each result's `provenance.json` records the
+`think` sent.
+
+A model added before 10 December 2026 has no levels until you choose **Try again** beside it in
+**Your servers**; meanwhile it is sent what it was sent before. A server that speaks like
+OpenAI's is not asked to think or not: such servers do not agree on how it is asked.
 
 ### While a page is read
 
@@ -330,6 +360,13 @@ there, such an answer runs to its end and is marked cut off.
 An export's `provenance.json` names the server and its address. The
 [privacy policy](../privacy.md) says the same in full.
 
+At the start of each job, and each time it is resumed or its failed pages retried, Kalamu asks
+the server which model it holds under the name (on Ollama, its version and its list of models,
+and the model's settings), to record it with each page (see
+[The exact model, page by page](#the-exact-model-page-by-page)). Before the job starts, the
+interface asks the server what it holds, as **Your servers** does when it opens. None of your
+files is in these requests.
+
 ## What it costs
 
 Nothing, unless your institution charges. Without prices under **More choices**:
@@ -374,6 +411,41 @@ With Ollama, Kalamu tells the server to refuse rather than cut. An OpenAI-style 
 be told so: Kalamu compares the number of tokens the server says it read with the text sent,
 and refuses an answer that read only part of it. A server that does not say how much it read
 is trusted on its word.
+
+## A model changed on the server
+
+A name on a server can come to hold another model: `ollama pull` brings a newer version, or
+another model is copied under the name. Kalamu treats it as another model.
+
+- **Before a job starts**, is resumed or its failed pages retried, Kalamu asks each server the
+  job uses what it holds now. If a model is no longer the one tried, it says so: *“gemma3:12b”
+  on “Lab Ollama” changed on the server since its trial: the model under this name is not the
+  one tried, and may not read pages or fill forms as the trial found. Try it again in Settings ›
+  Other servers first, or start anyway.* **Try again first** opens Settings › **Other servers**,
+  where **Try again** is beside the model; **Start anyway** goes on. The job is never refused for
+  it, and a server that does not answer at that moment is not asked about.
+- **Pages already read by the earlier model are read again**, not taken from the cache: the new
+  answers are kept beside the first, which the earlier jobs keep, and a job on the earlier model
+  again is served its own answers. A page read before 10 December 2026 records no model, and is
+  still taken from the cache.
+- **Above a job whose pages failed**, when the model changed since its trial, the job's page says
+  that this may be why (*… changed on the server since its trial: the model under this name is
+  not the one tried, which may be why pages failed.*), with **Open Other servers**. Kalamu does not diagnose the server's own
+  failures: the server's log says what happened there.
+
+## The exact model, page by page
+
+A document's `provenance.json` lists under `read_on`, page by page, the server as it stood when
+the page was read (its name and address) and the model that read it, as the server described it at the start
+of that job's run: on Ollama, its `digest` (which changes when the model does), quantisation,
+size in parameters, Ollama's version, and the temperature the model's own settings give, where
+they give one. A server that speaks like OpenAI's is described by what its list of models says
+of the model, and no more. `server`, at the top of the file, is the server as it is when the
+file is written: a server renamed between two runs of a job shows both.
+
+Kalamu sends no temperature unless a set-up gives one, and none does yet: the server's own
+default for the model applies, and each page's record says so. No seed is sent either, and the
+record says why: a fixed seed gives the same answer again on one machine, not on another.
 
 ## Change or remove a server
 

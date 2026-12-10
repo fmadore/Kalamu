@@ -144,6 +144,36 @@ order given there.
   against answers written from Ollama's documentation, in the engine with a stand-in embedder,
   and in Vitest; the shell's part not compiled here; not yet against a real Ollama, nor on
   Windows or a Mac.
+- **The exact model behind a name, and a model changed on its server said**
+  ([#372](https://github.com/fmadore/Kalamu/issues/372),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#the-exact-model-behind-a-name-10-december-2026)),
+  written on 10 December: at the start of each run a provider may say what exact model it
+  serves under a name (on Ollama the digest, quantisation and size, the temperature its
+  settings state and Ollama's version; on an OpenAI-style server what its list of models says),
+  kept with each result with the server as it stood, a new column of the job database, and
+  listed page by page in `provenance.json` (`read_on`): the provenance per piece owed since 26
+  November. A changed digest is another model for the cache: its pages are read again and kept
+  beside the first answers, in the same walk as a cut-off answer read again longer; an answer
+  read before, which names no digest, is still served. Before a job starts, resumes or retries,
+  and above a job whose pages failed, a model whose digest is no longer its trial's is said with
+  the offer to try it again; never refused. A trial's reasons are said on screen, and a model
+  *Try again* leaves out is said under its server. The temperature is sent only when a set-up
+  gives one, none does yet, and each answer records the server's default applied; no seed,
+  with the reason recorded; whether a low temperature helps pages is left to the next run by
+  hand. Tested on Linux against stand-ins and recorded answers, in the engine, Vitest and
+  Playwright against the sample data; the shell's lines were not compiled here, and nothing has
+  run against a real server, in the packaged app, on Windows or on a Mac.
+- **Reasoning levels for Ollama's models that think**
+  ([#371](https://github.com/fmadore/Kalamu/issues/371),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#reasoning-levels-for-the-models-that-think-10-december-2026)),
+  written on 10 December: the values of `think` Ollama gives at a model's trial become its
+  reasoning levels (`false` as *None*, a named level by its name, `true` alone as *High*), so
+  New job offers *Thinking* for it as for any model and an analysis left empty is asked again
+  with more thought; every task starts at the lowest level, off where the model can stop, to be
+  revisited after runs by hand; a model that cannot stop is offered only what it takes and sent
+  it. A model tried before keeps what it was sent until tried again; an OpenAI-style server is
+  left out. Tested on Linux against stand-ins; only the shape `[true]` has been seen on a real
+  Ollama, and nothing has run in the packaged app, on Windows or on a Mac.
 - **A context and pictures that fit the machine's memory**
   ([#370](https://github.com/fmadore/Kalamu/issues/370),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-context-and-pictures-that-fit-the-machines-memory-370)),
@@ -257,7 +287,8 @@ order given there.
     the stand-in as a server;
   - **provenance per piece**: the server's name and address are recorded as they stand when the
     files are written, not as each piece was read, which needs a stored field per result and a
-    migration ([#372](https://github.com/fmadore/Kalamu/issues/372));
+    migration ([#372](https://github.com/fmadore/Kalamu/issues/372), written on 10 December,
+    see above);
   - **later, each with its own entry**: transcription through such a server, embeddings for the
     search by meaning ([#373](https://github.com/fmadore/Kalamu/issues/373)), reasoning levels
     ([#371](https://github.com/fmadore/Kalamu/issues/371)), Ollama's ollama.com models with
@@ -998,10 +1029,12 @@ workflows) keeps its own order after them.
      ([#370](https://github.com/fmadore/Kalamu/issues/370), written on 9 December, see
      *Done*);
    - **first-class**: reasoning levels for the models that think, with the engine's second
-     try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371)); the exact
+     try at more thought ([#371](https://github.com/fmadore/Kalamu/issues/371), written on
+     10 December, see *Done*); the exact
      model in provenance (digest, quantisation, Ollama's version) with provenance per
      piece, a model changed on the server said, temperature and seed decided
-     ([#372](https://github.com/fmadore/Kalamu/issues/372)), which benchmarking's
+     ([#372](https://github.com/fmadore/Kalamu/issues/372), written on 10 December, see
+     *Done*), which benchmarking's
      comparisons of models rest on; embedding models through `/api/embed` for the search by
      meaning and the map ([#373](https://github.com/fmadore/Kalamu/issues/373), written on
      10 December, see *Done*; its answers written from Ollama's documentation, to be recorded

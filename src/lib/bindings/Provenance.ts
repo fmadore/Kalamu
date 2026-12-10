@@ -9,6 +9,7 @@ import type { ProvenanceMerge } from "./ProvenanceMerge";
 import type { ProvenancePassage } from "./ProvenancePassage";
 import type { ProvenancePrepared } from "./ProvenancePrepared";
 import type { ProvenancePrompt } from "./ProvenancePrompt";
+import type { ProvenanceReadOn } from "./ProvenanceReadOn";
 import type { ProvenanceReference } from "./ProvenanceReference";
 import type { ProvenanceRefused } from "./ProvenanceRefused";
 import type { ProvenanceRegion } from "./ProvenanceRegion";
@@ -46,8 +47,9 @@ documents?: Array<ProvenanceDocument>,
  */
 engine: string, provider: ProviderId, 
 /**
- * For a server of the researcher's own, its name and address as they stood when these
- * files were written. Absent for a company's service, an engine inside Kalamu, and in
+ * For a server of the researcher's own, its name and address as they stand when these
+ * files are written; [`Provenance::read_on`] gives them as they stood when each piece
+ * was read. Absent for a company's service, an engine inside Kalamu, and in
  * files written before servers of one's own.
  */
 server?: ServerRecord, model: string, 
@@ -55,6 +57,15 @@ server?: ServerRecord, model: string,
  * The versions the provider reported, when they differ from `model`.
  */
 model_versions?: Array<string>, 
+/**
+ * Where each piece was read and by what exact model, as kept with its result when it was
+ * read (#372): the server's name and address then, and what its provider said of the model
+ * at the start of that run (a digest, quantisation, size, the program's version, the
+ * temperature the server applies when a request names none). Pieces read alike are
+ * grouped; pieces whose results keep nothing (a company's service, an engine inside
+ * Kalamu, results read before this was kept) are not listed.
+ */
+read_on?: Array<ProvenanceReadOn>, 
 /**
  * What the requests carried besides the prompt (reasoning effort, output limit, media
  * resolution), as recorded with each piece's result. A name listed twice means pieces were

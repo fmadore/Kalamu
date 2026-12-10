@@ -205,7 +205,9 @@ increment; `Addresses` stays for the test build, which redirects the four provid
   so no fixture database is owed.
 - Two servers' models under the same name are apart in the cache, their providers' ids
   differing. A model updated on the server under its old name keeps its cached answers, as an
-  alias at a cloud provider does; provenance records the digest Ollama gives.
+  alias at a cloud provider does; provenance records the digest Ollama gives. *Superseded on
+  10 December 2026 (*The exact model behind a name*, below): a changed digest is another model
+  for the cache, and its pages are read again.*
 - To try by hand, and to write down with what failed: a job of pages and an analysis against
   Ollama on a Mac, on this computer and across a network; a model too small for its page; a
   model updated between two runs. The OpenAI-style way is written from documentation and
@@ -223,11 +225,14 @@ Built differently from the decision above, as found when the documents were writ
   it is left for later. Until then, a server renamed or moved between reading the pages and
   writing the files is named in `provenance.json` by its new name and address. A server no
   longer registered when the files are written (removed) leaves `engine` as `cloud` and no
-  `server`, as for any provider the engine does not know.
+  `server`, as for any provider the engine does not know. *Since 10 December 2026 each result
+  also keeps the server as it stood when it was read, and provenance lists it per piece
+  (`read_on`, below).*
 - **The digest Ollama gives is not in provenance.** `/api/chat`'s answer carries none, so a
   page read by Ollama records no model version; the digest `/api/tags` gave at the trial is
   kept with the model in `servers.json` (`OwnModel::digest`), where it tells a model updated
-  under the same name, not in the files.
+  under the same name, not in the files. *Since 10 December 2026 the digest `/api/tags` gives at
+  each run's start is kept with each result and is in provenance (below).*
 - **A model's catalogue entry lists `TextExtraction` and `Analysis` only.** Contents,
   corrections and translations follow from `Analysis` through `Task::request_task`, as for
   every model, which is how a table of contents comes to need both abilities (*Decision* above
@@ -312,7 +317,8 @@ What else the run showed, and what was done:
   nothing said why. Settings › Other servers now asks each saved server for its models when it
   opens and says, under a model whose digest is not its trial's, that it changed and should be
   tried again; the server form tries such a model again rather than keeping its trial. A job
-  still does not compare digests ([#372](https://github.com/fmadore/Kalamu/issues/372)).
+  still does not compare digests ([#372](https://github.com/fmadore/Kalamu/issues/372); it does
+  since 10 December, below).
 - Left for issues: Gemma 3's `<start_of_image>` at the start of its transcriptions; nothing
   stops an answer that repeats itself before the longest answer; a model on this computer with
   no prices shows *not priced* rather than nothing to pay; *Reads up to* and *Longest answer*
@@ -660,6 +666,144 @@ Decided:
 
 The asks made from the review (a passage, a region) and an answer from the search's passages
 keep their own keys and stored answers, and are not covered by the rule.
+
+## Reasoning levels for the models that think, 10 December 2026
+
+[#371](https://github.com/fmadore/Kalamu/issues/371). A model of a server of the researcher's
+own had `reasoning: None`, so New job offered no level, and the engine's second try at more
+thought (`more_thought`, `engine/src/piece.rs`) never applied to it. **This changes the line of
+*Never a reading in part* above that offers no reasoning level, and the rule of 9 December that
+sends `think: false` to a model that thinks and takes it**: such a model now gets the level
+chosen. Decided:
+
+- **The values `/api/show` gives become the entry's `reasoning`**, in the catalogue's words
+  (`crates/catalog/src/own/thinking.rs`): `false` is `none`; a level the server names (`low`,
+  `medium`, `high`, and `minimal` or `xhigh` should one appear) is kept by its name and sent by
+  it; a model that takes only `true` has one level above `none`, `high`, as Mistral's models that
+  think or do not (`none` and `high`), and is sent `true` for it. A word the scale does not know
+  is left out, never sent. A thinking model whose server lists nothing is read as taking `false`
+  (its trial was sent it) and `true`. Which way a level goes is a catalogue field, `think_levels`
+  (the server takes names), handed to the provider in `Tuning`, never a test on a model's name.
+  New job offers the levels through the same `ThinkingField` as for every model, and the engine
+  asks again at the next level up to `high` when an analysis comes back empty, with no rule of
+  its own for these models.
+- **Off by default for every task where the model accepts off**: a new field of `Reasoning`,
+  `lowest_first`, makes the lowest level the suggestion for analyses and tables of contents too
+  (the bundled models keep `low` there). No run by hand has yet compared levels on these models;
+  the default for analyses is **to be revisited after the next runs by hand**. A model that
+  cannot stop thinking is offered only its levels, its lowest by default, for pages too, and is
+  sent it (`think: true` for `qwen3:4b`, whose `/api/show` gives `[true]`): until now it was sent
+  nothing, so that provenance recorded no `false` it ignored; it now records the `true` it gets.
+- **Only the shape `[true]` was seen on a real server** (`fixtures/own/ollama_show_thinking.json`,
+  Ollama 0.40.21). `[true, false]` and named levels are handled by rule, from Ollama's
+  documentation, and tested only against answers written for the tests.
+- **`message.thinking` stays out of the answer.** Its time is in the durations Ollama gives for
+  the answer (`eval_duration`, logged since 9 December) and its tokens, as far as Ollama's
+  documentation says, in `eval_count`, which Kalamu counts as tokens written; to be checked on
+  the next run by hand. The answer that repeats itself is still looked for in the content only:
+  thinking that loops runs to the longest answer.
+- **An entry saved before this keeps working as it was.** `servers.json` gains `think_values`
+  per model (absent before), written at each trial from what discovery read; an entry without it
+  has no levels and is sent its `think`, as before. Levels are not inferred from `think`: until
+  9 December every entry was saved or read as `think: false`, thinking or not, so `false` there
+  says nothing of thinking. Such a model gains its levels when it is tried again (*Try again*).
+- **An OpenAI-style server**: out of scope, as the issue says. Its models have no levels and are
+  sent nothing about thinking.
+
+Tested on Linux: the levels read from each shape and the suggestion for every task
+(`catalog`), a trial's values kept through a save and an older `servers.json` read without them,
+and the `think` sent and recorded for each kind of level against a stand-in server
+(`providers`). Not against a real server: a model that takes `false` or names its levels, and
+whether thinking's tokens are in `eval_count`.
+
+## The exact model behind a name, 10 December 2026
+
+[#372](https://github.com/fmadore/Kalamu/issues/372). A name on a server of the researcher's own
+(`gemma3:12b`, or `kalamu-test` made with `ollama create`) can be pulled again or copied over
+and become another model; on the Mac test day of 6 December, `kalamu-test` re-created over a
+model that reads no pictures failed every page with a temporary problem, and *Try again* then
+removed it saying why only in `kalamu.log`. **This supersedes the consequence of 26 November
+that a model updated under its old name keeps its cached answers, and the two points of
+*Built differently* that put the server in provenance as it stands when the files are written
+and the digest nowhere in the files.** Decided:
+
+- **A provider may say what it serves under a model's name.** `Provider::identity` (in `core`,
+  `None` by default) is asked once for each set-up's model at the start of each run: a job
+  started, resumed or its failed pages retried (`engine/src/identity.rs`). A server of the
+  researcher's own answers through `providers/src/own/identity.rs`: on Ollama, the model's
+  `digest`, quantisation and size in parameters (`/api/tags`), the temperature its settings
+  state (`/api/show`'s `parameters`) and Ollama's version (`/api/version`), three requests at
+  once, each with ten seconds, each left unsaid when it fails; on an OpenAI-style server, what
+  its list of models (`/models`) says of the model, scalar values in its own words and one level
+  down by a dotted name (llama.cpp's `meta.n_params`), at most sixteen, and nothing more, since
+  such servers share no form for it. A company's service says nothing (its answers name their
+  versions in `model_version`), nor does an engine inside Kalamu. No test on a provider's name.
+- **Each result keeps where it was read** (`StoredResult::read_on`: the server's name and
+  address as they stood, and the model's identity as said at that run's start), in a new
+  column of the job database's `results`, written as JSON, empty for every result before it and
+  for every provider that says nothing. Provenance lists the pieces read alike under `read_on`
+  (and a table of contents' combining step under `merge.read_on`), so a page read after the
+  server was renamed or its model pulled says so; `server` stays the server as it stands when
+  the files are written. This is the provenance per piece the roadmap owed.
+- **A changed digest is another model for the cache.** Rather than a second mechanism beside
+  the rule of 9 December for answers cut off, the two are one walk over the keys a piece's
+  answers may be kept under (`engine/src/served.rs`), all made from the set-up's key, its root:
+  the root itself, holding the first answer for the piece whatever model gave it; the root
+  followed by `@` and the digest (`CacheKey::identified`), holding the answer of a model whose
+  digest differs from the first answer's; and either followed by `+` and a longest answer
+  (`CacheKey::longer`), holding an answer read again longer. An answer whose record names a
+  digest other than the one said at the run's start is never served; the piece is read again
+  and kept beside it, each model then served its own answers, the cut-off rule applying to
+  each. The digest is not in the cache key itself, so that nothing already read is thrown away:
+  **an answer whose record names no digest** (read before this, or by a provider that cannot
+  tell) **is served whatever the digest now**, and a run whose provider gave no digest is
+  served any answer. An unknown model is never taken for another one, and no key read before
+  changes. A new key holds no separator the root uses (only letters and digits of a digest are
+  kept), and a piece that holds such a key finds the root again with `identity::root_of`.
+- **Before a job starts, resumes or retries its failed pages**, the interface asks each server
+  of the researcher's own the job uses what it holds now (as Settings › Other servers does when
+  it opens), and a model whose digest is no longer its trial's is said, with *Try again first*,
+  which opens Settings › Other servers, or *Start anyway*. The job is never refused for it, and
+  a server that does not answer says nothing: the job's first page will say it if it matters.
+  Above a job whose pages failed, the same comparison: a changed model may be why, and *Open
+  Other servers* is offered. Ollama's own failures (its crash on a picture sent to a model that
+  reads none) are not diagnosed.
+- **A trial says its reasons on screen.** The trial gives each reason a model was not found to
+  read pages or fill forms by a code (`no_pictures`, `picture_misread`, `picture_failed`,
+  `form_wrong`, `form_failed`, `text_failed`) with the model's or the server's words, and the
+  interface words them under the trial's results, in English and French. A model *Try again*
+  leaves out is said under its server's list with what the trial found, since its own line is
+  gone. The log keeps its sentence as before.
+- **The temperature is sent only when the set-up gives one.** No set-up gives one today (the
+  interface sends none, and no provider sent it): a server of the researcher's own is sent
+  `options.temperature` (Ollama) or `temperature` (OpenAI-style) when it does, and each answer
+  records it. Otherwise nothing is sent, the answer's record says `temperature: not sent: the
+  server's default for the model applies`, and the value the server applies is in `read_on`'s
+  model where `/api/show`'s `parameters` state one (`0.6` for `qwen3:4b`). **No low temperature
+  is forced for reading pages**: nothing has yet measured what it does to a reading, or to the
+  answers that repeat themselves ([#411](https://github.com/fmadore/Kalamu/issues/411)); this is
+  **open for the next run by hand**.
+- **No seed is sent**, and each answer's record says so with the reason: a fixed seed gives the
+  same answer again on one machine, not across machines, so it would promise a researcher more
+  than it keeps.
+
+Consequences:
+
+- The job database's schema changes (`ALTER TABLE results ADD COLUMN read_on TEXT`): older
+  databases migrate, every fixture of `crates/store/fixtures/` with them, and the release that
+  ships it adds its own fixture (`make.sh <tag>`). A project file carries the column with its
+  results, as it carries every column; one from before migrates on opening.
+- Each run on a server of the researcher's own makes up to four small requests before its
+  first page (`/api/version`, `/api/tags`, `/api/show`, or `/models`), to the server the job is
+  sent to and with nothing of the researcher's in them; the interface makes the same requests
+  Settings › Other servers makes before a job starts.
+- Tested on Linux: the identity read from Ollama's and OpenAI-style servers' recorded answers
+  (`providers`), the column written and read and every fixture migrating (`store`), and in the
+  engine the same digest served, a changed digest read again and kept beside the first, an
+  answer with no digest served, a cut-off answer and a changed digest together, and each page
+  keeping its server and digest across a retry after the server was renamed and its model
+  pulled (`engine/src/tests/identity.rs`). Not against a real server: the three requests on a
+  real Ollama, and a model pulled between two runs.
 
 ## A server's embedding models for the search by meaning, 10 December 2026
 

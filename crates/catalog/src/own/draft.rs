@@ -53,6 +53,10 @@ pub struct FoundServerModel {
     /// The `think` its requests would carry, from what the server says of its thinking
     /// ([`OwnModel::think`]), passed back with its trial.
     pub think: Option<bool>,
+    /// The values of `think` the server lists for it ([`OwnModel::think_values`]), passed back
+    /// with its trial.
+    #[serde(default)]
+    pub think_values: Vec<String>,
     /// Its size in parameters, as the server writes it (`3.9B`, `268.10M`).
     pub parameter_size: Option<String>,
     /// How its weights are stored, as the server writes it (`Q4_K_M`, `BF16`).
@@ -170,6 +174,10 @@ pub struct TrialModel {
     /// [`FoundServerModel::vector_length`].
     #[serde(default)]
     pub vector_length: Option<u32>,
+    /// [`FoundServerModel::think_values`], kept with the trial: the model's reasoning levels.
+    #[serde(default)]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub think_values: Vec<String>,
 }
 
 /// What a model did in its trial, for Settings: *Reads pages* and *Fills an analysis's form*.
@@ -189,6 +197,21 @@ pub struct ModelTrial {
     pub words: Option<String>,
     /// The day of the trial, `YYYY-MM-DD`.
     pub tried_at: String,
+    /// Why it was not found to do what was asked, or did it only in part, for the screen:
+    /// a model a trial leaves out is said why (#372).
+    #[serde(default)]
+    #[ts(optional, as = "Option<Vec<TrialReason>>")]
+    pub reasons: Vec<TrialReason>,
+}
+
+/// One reason of [`ModelTrial::reasons`]: a code the interface words (`no_pictures`,
+/// `picture_misread`, `picture_failed`, `form_wrong`, `form_failed`, `text_failed`) and the
+/// model's or the server's own words, shortened, where there are some.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct TrialReason {
+    pub code: String,
+    pub words: Option<String>,
 }
 
 /// A trial as the list keeps it until the draft is saved.
@@ -201,6 +224,9 @@ pub struct OwnTrial {
     pub digest: Option<String>,
     /// The `think` the trial was sent, which the model's requests then carry.
     pub think: Option<bool>,
+    /// The values of `think` the server listed, from which the model's reasoning levels are
+    /// written; none for a stored trial made before they were kept.
+    pub think_values: Option<Vec<String>>,
     pub tried_at: String,
 }
 
@@ -369,6 +395,7 @@ impl OwnModel {
             tried_at: Some(today.to_string()),
             digest,
             think: None,
+            think_values: None,
             image_max_side: super::DEFAULT_IMAGE_SIDE,
             embeds: None,
         }
@@ -381,6 +408,7 @@ impl OwnModel {
             embeds: self.embeds,
             digest: self.digest.clone(),
             think: self.think,
+            think_values: self.think_values.clone(),
             tried_at: self.tried_at.clone()?,
         })
     }
@@ -462,6 +490,7 @@ impl OwnServers {
                 input_per_mtok: model.input_per_mtok,
                 output_per_mtok: model.output_per_mtok,
                 think: trial.think,
+                think_values: trial.think_values,
                 image_max_side: model.image_max_side.unwrap_or(super::DEFAULT_IMAGE_SIDE),
                 embeds: trial.embeds,
                 ..OwnModel::tried(

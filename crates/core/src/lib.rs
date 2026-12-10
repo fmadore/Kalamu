@@ -21,6 +21,7 @@ pub mod event;
 pub mod export;
 pub mod file_names;
 pub mod fingerprint;
+pub mod identity;
 pub mod ids;
 pub mod job;
 pub mod kept;
@@ -88,6 +89,7 @@ pub use export::{
     Exporter, Table,
 };
 pub use fingerprint::CacheKey;
+pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
 pub use ids::{
     CollectionId, DocumentId, EntryId, JobId, ProjectId, ProviderId, RunId, SetupId, SourceId,
     Timestamp, UnitId,

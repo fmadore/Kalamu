@@ -108,6 +108,7 @@ fn result(key: &str, text: &str) -> StoredResult {
         cost_usd: Some(0.01),
         duration_ms: 10,
         created_at: Timestamp(5),
+        read_on: None,
     }
 }
 

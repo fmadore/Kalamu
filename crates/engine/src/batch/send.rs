@@ -70,6 +70,8 @@ impl Engine {
             &setup.model,
             setup.options.reasoning.as_deref(),
             key,
+            self.digest_of(job.id, &setup.provider, &setup.model)
+                .as_deref(),
         )?;
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {

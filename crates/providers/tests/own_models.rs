@@ -116,6 +116,66 @@ async fn think_false_is_sent_and_recorded_only_where_the_catalogue_says_so() {
     }
 }
 
+/// A model with reasoning levels (#371) is sent the level chosen, as Ollama takes it: `none` as
+/// `false`, a named level by its name where the server named levels, any other as `true`; the
+/// catalogue's fixed `think` is then not read. Named levels are written from Ollama's
+/// documentation: no recorded model lists them.
+#[tokio::test]
+async fn the_reasoning_level_is_sent_as_think_and_recorded() {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(says("Bamako"))
+        .mount(&mock)
+        .await;
+    let ollama = OwnServer::new(client(), config(&mock.uri()));
+    let input = page();
+    let options = SetupOptions::default();
+    let stop = StopSignal::default();
+    let cases = [
+        ("none", false, json!(false), "false"),
+        ("high", false, json!(true), "true"),
+        ("none", true, json!(false), "false"),
+        ("medium", true, json!("medium"), "medium"),
+    ];
+    for (level, by_name, sent, recorded_as) in cases {
+        let tuning = Tuning {
+            reasoning: Some(level.into()),
+            think_levels: by_name,
+            // Never read once the model has levels.
+            think: Some(false),
+            ..Tuning::default()
+        };
+        let request = || ProcessRequest {
+            task: Task::TextExtraction,
+            model: MODEL,
+            prompt: "",
+            user_prompt: "Transcribe this page.",
+            input: &input,
+            languages: &LanguageChoice::Auto,
+            options: &options,
+            tuning: &tuning,
+            analysis: None,
+            stop: &stop,
+        };
+        let recorded = ollama.sent_settings(&request(), false);
+        ollama
+            .process(&ApiKey::new(""), request())
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        let body = bodies(&mock).await.pop().unwrap_or_default();
+        assert_eq!(body.get("think"), Some(&sent), "{level} {by_name}");
+        assert_eq!(
+            recorded
+                .iter()
+                .find(|s| s.name == "think")
+                .map(|s| s.value.as_str()),
+            Some(recorded_as),
+            "{level} {by_name}"
+        );
+    }
+}
+
 #[tokio::test]
 async fn a_model_that_reads_only_pages_passes_its_trial_on_the_picture() {
     let mock = MockServer::start().await;

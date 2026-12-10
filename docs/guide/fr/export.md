@@ -16,7 +16,7 @@ de résultat. Kalamu écrit les fichiers à côté de vos originaux, ou dans un 
 choix, et les écrit à nouveau après vos corrections. Quand un fichier ne peut pas être écrit
 (des sous-titres pour une transcription sans horodatage, un dossier inaccessible), le traitement
 se termine *Terminé avec des erreurs*, et sa page liste chaque fichier sous *Certains fichiers
-n’ont pas pu être écrits :*, avec la raison.
+n’ont pas pu être écrits :*, avec la raison.
 
 | Format | Utile pour |
 | --- | --- |
@@ -69,6 +69,8 @@ passages ou refuse le fichier, dites-le avec **Signaler un problème**.
 Chaque export s’accompagne d’un fichier `provenance.json`. Il indique, pour chaque résultat :
 
 - le fournisseur et le modèle exact ;
+  pour un [serveur à vous](other-servers.md#le-modele-exact-page-par-page), aussi le
+  serveur et la version exacte du modèle qui a lu chaque page (`read_on`) ;
 - le prompt complet et les réglages ;
 - la date du traitement ;
 - si le texte a été corrigé et relu par une personne ;

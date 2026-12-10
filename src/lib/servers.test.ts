@@ -201,6 +201,7 @@ describe('a server saved', () => {
 			size_bytes: null,
 			digest,
 			think: null,
+			think_values: [],
 			embeds: false,
 			vector_length: null,
 			parameter_size: null,
@@ -319,6 +320,7 @@ describe('a server saved', () => {
 			size_bytes: 621_875_917,
 			digest: 'sha256:85462619ee72',
 			think: null,
+			think_values: [],
 			parameter_size: '307.58M',
 			quantisation: 'BF16',
 			apart: null,
@@ -336,6 +338,7 @@ describe('a server saved', () => {
 			vision: null,
 			digest: 'sha256:85462619ee72',
 			think: null,
+			think_values: [],
 			embeds: true,
 			vector_length: 768
 		});

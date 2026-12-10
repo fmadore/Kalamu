@@ -147,7 +147,13 @@ impl Engine {
             step,
             &job.settings.languages,
         );
-        if merge.status.is_finished() && merge.cache_key.as_deref() == Some(key.as_str()) {
+        if merge.status.is_finished()
+            && merge
+                .cache_key
+                .as_deref()
+                .map(kalamu_core::identity::root_of)
+                == Some(key.as_str())
+        {
             return Ok(Outcome::Finished);
         }
         let input = match how.input(&read, &failed) {

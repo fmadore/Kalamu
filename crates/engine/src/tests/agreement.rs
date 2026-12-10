@@ -95,6 +95,7 @@ fn answer(f: &Fixture, job: &Job, setup: usize, source: usize, given: Option<Vec
                 cost_usd: None,
                 duration_ms: 1,
                 created_at: Timestamp::now(),
+                read_on: None,
             })
             .unwrap_or_else(|e| panic!("{e}"));
     }

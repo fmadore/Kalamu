@@ -41,6 +41,7 @@ fn result(key: &str) -> StoredResult {
         cost_usd: Some(0.001),
         duration_ms: 1200,
         created_at: Timestamp::now(),
+        read_on: None,
     }
 }
 

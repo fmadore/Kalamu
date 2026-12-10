@@ -107,10 +107,14 @@ name), and then tries each model
 you choose with three small requests: a one-line question about the word "Kalamu", a small
 picture bundled with Kalamu that holds a number, and a two-field form about one sentence bundled
 with Kalamu. These carry none of your material. An embedding model on an Ollama server is
-tried instead with one short sentence bundled with Kalamu, which it turns into numbers. A server
-of your own is never sent batches (economy mode); it is sent text for the search by meaning only
-when you choose one of its embedding models for a project (see *Search by meaning and the
-project map* below).
+tried instead with one short sentence bundled with Kalamu, which it turns into numbers. Before a
+job on such a server starts, is resumed or its failed pages retried, and on the page of a job
+whose pages failed, Kalamu asks it again which models it has; and as the job starts or resumes,
+which exact model it holds under the name the job uses (Ollama is asked its version, its list of
+models and that model's settings; another server, its list of models), to record it with each
+result. These carry none of your material either. A server of your own is never sent batches
+(economy mode); it is sent text for the search by meaning only when you choose one of its
+embedding models for a project (see *Search by meaning and the project map* below).
 
 **In cheaper mode (economy)**, pieces are submitted to your provider's batch service rather than
 sent one by one. The provider retains the batch, its inputs, and its answers in your account for
@@ -288,7 +292,9 @@ rather than left in the files' free space; it stays in the safety copies (`backu
 are replaced, the daily ones after three days on which the app is opened. The folder holds:
 
 - **The job database** (`jobs.sqlite`): each job's name, the paths, sizes, modification times
-  and fingerprints of its files, its settings and progress, the text and answers returned for each piece, the user's
+  and fingerprints of its files, its settings and progress, the text and answers returned for each piece (for a
+  server of the user's own, with its name and address when the piece was read and what it said
+  of the model: its digest, size, version and default temperature), the user's
   corrections and review marks, the names given to speakers, the regions the user draws over
   a scan or whose box they change (with the text they give them, never sent), for each
   photograph whose pages the user turned or cropped, its fingerprint (SHA-256), the page of the
@@ -561,8 +567,12 @@ Besides the provider the user chooses, the app connects to:
   adds or changes it in Settings (to learn what it is, list its models and try those chosen, as
   described above), when work is sent to it, and each time Settings › Other servers opens:
   Kalamu then asks each saved server again which models it has, with the key saved for it if
-  there is one, to tell whether the model under a name is still the one tried. These requests
-  carry none of the user's material.
+  there is one, to tell whether the model under a name is still the one tried. It asks the same
+  before a job that uses the server starts, is resumed or its failed pages retried, and on the
+  page of such a job whose pages failed; and as the job starts or resumes, which exact model the
+  server holds under the job's model name (Ollama's version, list of models and that model's
+  settings; another server's list of models), recorded with each result and in its
+  `provenance.json`. These requests carry none of the user's material.
 
 - **GitHub** (`raw.githubusercontent.com`), at startup, to check for a newer catalogue of
   models and prices. It downloads a public file and sends nothing about the user. The same
@@ -682,7 +692,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
-- **10 December 2026**: an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.
+- **10 December 2026**: a server of the user's own is also asked which models it has before a job on it starts, resumes or retries its failed pages, and on the page of such a job whose pages failed; and, as the job starts or resumes, which exact model it holds under the job's model name (Ollama's version, list of models and the model's settings), kept with each result in the job database and written into `provenance.json`. None of the user's material is in these requests. And an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.
 - **9 December 2026 (streamed answers)**: a server of the user's own at an address of this computer is asked directly, never through the proxy the system's network settings name.
 - **9 December 2026**: adds the request each saved server of the user's own is sent when Settings › Other servers opens (its list of models, with its saved key if any, none of the user's material), to tell a model changed on the server since its trial.
 - **8 December 2026**: lists `embedding-models` (`EmbeddingGemma 2`, `ggml-org/embeddinggemma-2-GGUF`) among the offline models and Hugging Face downloads, notes the monthly spending ceiling in `settings.json` and local-only Zotero bibliography import, and corrects two internal cross-references.

@@ -4,8 +4,10 @@
 	// tried again after it was updated on the server; a server changed or removed; and the form
 	// that adds one. Until a server is added, two sentences say what this is for. As the list
 	// opens, each server is asked quietly what it holds now, and a model whose digest is no longer
-	// its trial's is said to have changed, with Try again to try the model there now.
+	// its trial's is said to have changed, with Try again to try the model there now. A model Try
+	// again leaves out is said under the list, with what its trial found.
 	import { onMount } from 'svelte';
+	import type { ModelTrial } from '#lib/bindings/ModelTrial.js';
 	import type { OwnModel } from '#lib/bindings/OwnModel.js';
 	import type { OwnServer } from '#lib/bindings/OwnServer.js';
 	import { ownOf } from '#lib/catalogText.js';
@@ -42,6 +44,9 @@
 	let now = $state<Record<string, FoundServerModel[]>>({});
 	/** A model tried again that had changed on the server since its trial before, by `againKey`. */
 	let wasChanged = $state<Record<string, boolean>>({});
+	/** Models Try again left out, by server id, with the trial that did: said under the list,
+	 *  since the model's own line is gone (#372). */
+	let leftOut = $state<Record<string, { model: string; result: ModelTrial }[]>>({});
 
 	async function reread() {
 		try {
@@ -142,6 +147,12 @@
 			wasChanged[at] = changedOnServer(model, there);
 			again[at] = { stage: 'done', result };
 			if (result.failure) return;
+			if (!didSomething(result)) {
+				leftOut[server.id] = [
+					...(leftOut[server.id] ?? []).filter((x) => x.model !== model.id),
+					{ model: model.id, result }
+				];
+			}
 			await api.saveServer(draftOfSaved(server, didSomething(result) ? [] : [model.id]), null);
 			await changed();
 		} catch (e) {
@@ -229,6 +240,16 @@
 								</li>
 							{/each}
 						</ul>
+						{#each leftOut[server.id] ?? [] as gone (gone.model)}
+							<div class="left-out">
+								<p class="small">{s.removedAfterTrial(gone.model)}</p>
+								<TrialLine
+									state={{ stage: 'done', result: gone.result }}
+									model={gone.model}
+									onstop={stop}
+								/>
+							</div>
+						{/each}
 						<div class="actions">
 							<button
 								type="button"
@@ -321,6 +342,11 @@
 	}
 	.host {
 		overflow-wrap: anywhere;
+	}
+	.left-out {
+		display: grid;
+		gap: var(--space-1);
+		max-width: 44rem;
 	}
 	.models {
 		display: grid;

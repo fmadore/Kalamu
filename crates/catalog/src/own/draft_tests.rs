@@ -11,6 +11,7 @@ fn trial(reads_pages: bool, fills_forms: bool) -> OwnTrial {
         embeds: None,
         digest: Some("sha256:abc".into()),
         think: None,
+        think_values: None,
         tried_at: DAY.into(),
     }
 }
@@ -305,6 +306,7 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
         size_bytes: Some(8_000_000_000),
         digest: None,
         think: None,
+        think_values: Vec::new(),
         parameter_size: Some("12.2B".into()),
         quantisation: Some("Q4_K_M".into()),
         apart: None,
@@ -459,6 +461,90 @@ fn a_model_keeps_the_think_its_trial_was_sent_and_its_entry_hands_it_on() {
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(again.server.models[0].think, Some(false));
     assert_eq!(again.server.models[1].think, None);
+}
+
+#[test]
+fn a_thinking_model_s_levels_come_from_its_trial_and_survive_a_save_without_one() {
+    let mut trials = Trials::default();
+    let on_off = OwnTrial {
+        think: Some(false),
+        think_values: Some(vec!["true".into(), "false".into()]),
+        ..trial(false, true)
+    };
+    let only_on = OwnTrial {
+        think: None,
+        think_values: Some(vec!["true".into()]),
+        ..trial(true, true)
+    };
+    trials.record("http://localhost:11434", "qwen3:8b", on_off);
+    trials.record("http://localhost:11434", "qwen3:4b", only_on);
+    let mut list = OwnServers::default();
+    let saved = list
+        .apply(
+            draft(
+                "Mac",
+                "http://localhost:11434",
+                vec![model("qwen3:8b"), model("qwen3:4b")],
+            ),
+            &trials,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let info = |m: &OwnModel| {
+        m.model_info(&saved.server.id)
+            .unwrap_or_else(|| panic!("{} is offered", m.id))
+    };
+    let [eight, four] = saved.server.models.as_slice() else {
+        panic!("{:?}", saved.server.models);
+    };
+    let eight = info(eight);
+    let levels = eight.reasoning.as_ref().map(|r| r.levels.clone());
+    assert_eq!(levels, Some(vec!["none".to_string(), "high".to_string()]));
+    // Off by default, for an analysis as for a page; the level chosen is what is sent.
+    let tuning = eight.tuning(kalamu_core::Task::Analysis, None);
+    assert_eq!(
+        (
+            tuning.reasoning.as_deref(),
+            tuning.think,
+            tuning.think_levels
+        ),
+        (Some("none"), None, false)
+    );
+    assert_eq!(
+        eight
+            .tuning(kalamu_core::Task::Analysis, Some("high"))
+            .reasoning
+            .as_deref(),
+        Some("high")
+    );
+    // One that cannot stop: its one level, for pages too.
+    let four = info(four);
+    assert_eq!(
+        four.tuning(kalamu_core::Task::TextExtraction, None)
+            .reasoning
+            .as_deref(),
+        Some("high")
+    );
+
+    // Saved again without a new trial: the stored trial's values stay, in the file too.
+    let again = list
+        .apply(
+            ServerDraft {
+                id: Some(saved.server.id.clone()),
+                ..draft(
+                    "Mac",
+                    "http://localhost:11434",
+                    vec![model("qwen3:8b"), model("qwen3:4b")],
+                )
+            },
+            &Trials::default(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        again.server.models[1].think_values,
+        Some(vec!["true".to_string()])
+    );
+    let json = list.to_json().unwrap_or_default();
+    assert_eq!(OwnServers::from_json(&json).ok(), Some(list));
 }
 
 #[test]

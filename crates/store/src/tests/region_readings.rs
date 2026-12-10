@@ -217,6 +217,7 @@ fn a_reading_s_answer_is_kept_from_pruning_and_goes_with_its_job() -> Result<(),
         cost_usd: Some(0.002),
         duration_ms: 10,
         created_at: Timestamp::now(),
+        read_on: None,
     })?;
     store.put_region_reading(
         &reading(&job, "g1", ProposalStatus::Answered, Some(0.002)),

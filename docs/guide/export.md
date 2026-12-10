@@ -63,7 +63,8 @@ place or refuses the file, say so with **Report a problem**.
 
 Every export comes with a `provenance.json`. It records, for each result:
 
-- the provider and the exact model;
+- the provider and the exact model; for a [server of your own](other-servers.md#the-exact-model-page-by-page),
+  also the server and the model's exact version that read each page (`read_on`);
 - the full prompt and the settings;
 - when it was run;
 - whether the text was corrected and reviewed by a person;
