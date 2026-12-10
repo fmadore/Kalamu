@@ -217,7 +217,9 @@ export class InterviewAnalysis {
 		const m = messages();
 		const draft = this.draft;
 		return {
-			name: m.interview.jobName(sources[0]?.file_name ?? ''),
+			// Named after the recording, not the frozen transcript's `.txt`, which reads as the
+			// file another job wrote beside the recording (1.13.0-rc2's C9), as New job does.
+			name: m.interview.jobName((sources[0]?.file_name ?? '').replace(/\.txt$/, '')),
 			task: 'analysis',
 			sources,
 			setups: [request],
