@@ -309,6 +309,15 @@ pub struct Limits {
     pub max_request_mb: Option<u32>,
     pub max_pages: Option<u32>,
     pub max_audio_minutes: Option<u32>,
+    /// The most audio one request may hold when no speakers are asked, where the provider
+    /// documents a longer reach without them than `max_audio_minutes` (Gemini Transcribe 1: 15
+    /// minutes with speakers, hours without). A recording transcribed without speakers is then
+    /// cut in pieces of four fifths of it, past the usual twenty minutes, as long as the
+    /// pieces are written in Opus and stay well within `max_request_mb`. `None` for most: the
+    /// one limit holds either way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub max_audio_minutes_without_speakers: Option<u32>,
     /// The most the model writes in one answer, as its provider documents it; requests ask
     /// for all of it. `None` when the provider documents no limit: none is sent, and the
     /// model writes until it is done or its context is full.

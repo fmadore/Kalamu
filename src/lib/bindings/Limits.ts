@@ -2,6 +2,15 @@
 
 export type Limits = { max_request_mb: number | null, max_pages: number | null, max_audio_minutes: number | null, 
 /**
+ * The most audio one request may hold when no speakers are asked, where the provider
+ * documents a longer reach without them than `max_audio_minutes` (Gemini Transcribe 1: 15
+ * minutes with speakers, hours without). A recording transcribed without speakers is then
+ * cut in pieces of four fifths of it, past the usual twenty minutes, as long as the
+ * pieces are written in Opus and stay well within `max_request_mb`. `None` for most: the
+ * one limit holds either way.
+ */
+max_audio_minutes_without_speakers?: number, 
+/**
  * The most the model writes in one answer, as its provider documents it; requests ask
  * for all of it. `None` when the provider documents no limit: none is sent, and the
  * model writes until it is done or its context is full.

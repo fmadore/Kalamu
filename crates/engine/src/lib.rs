@@ -517,8 +517,6 @@ impl Engine {
         self.config.ffmpeg.as_ref()
     }
 
-    /// How long a recording's pieces may be for every set-up of a job: twenty minutes, or less
-    /// when a model accepts less (with room for the last piece, which may run a quarter over).
     /// How many pieces a recording is cut into at the usual length, for New job's diagram. The
     /// cuts move to pauses when the job runs, so this is the count before they are known.
     pub fn recording_pieces(source: &SourceFile) -> Option<u32> {
@@ -530,14 +528,49 @@ impl Engine {
         }
     }
 
+    /// How long a recording's pieces may be for every set-up of a job: twenty minutes, or less
+    /// when a model accepts less (with room for the last piece, which may run a quarter over);
+    /// more only for a model that reaches further without speakers, asked none.
     pub(crate) fn piece_length(&self, job: &Job) -> u64 {
         let catalog = self.current_catalog();
+        let usual = kalamu_media::DEFAULT_PIECE_MS;
         job.setups
             .iter()
-            .filter_map(|s| catalog.model(&s.provider, &s.model))
-            .filter_map(|m| m.limits.max_audio_minutes)
-            .map(|minutes| u64::from(minutes) * 60_000 * 4 / 5)
-            .fold(kalamu_media::DEFAULT_PIECE_MS, u64::min)
+            .map(|s| {
+                // A model the catalogue does not know is sent the usual length.
+                let Some(model) = catalog.model(&s.provider, &s.model) else {
+                    return usual;
+                };
+                let limits = &model.limits;
+                // Without speakers, a model that reaches further then (Gemini Transcribe 1) is
+                // sent longer pieces than the usual twenty minutes, when they are written in
+                // Opus: an hour is about 15 MB of it, and FLAC would weigh ten times that.
+                let without = limits
+                    .max_audio_minutes_without_speakers
+                    .filter(|_| !s.options.diarize && self.writes_opus(job, s, model));
+                match (without, limits.max_audio_minutes) {
+                    (Some(minutes), _) => u64::from(minutes) * 60_000 * 4 / 5,
+                    (None, Some(minutes)) => (u64::from(minutes) * 60_000 * 4 / 5).min(usual),
+                    (None, None) => usual,
+                }
+            })
+            .min()
+            .unwrap_or(usual)
+    }
+
+    /// Whether a set-up's pieces are written in Opus: the bundled FFmpeg has its encoder and
+    /// the model takes one of its formats.
+    fn writes_opus(
+        &self,
+        job: &Job,
+        setup: &kalamu_core::Setup,
+        model: &kalamu_catalog::ModelInfo,
+    ) -> bool {
+        let (Some(ffmpeg), Ok(provider)) = (self.ffmpeg(), self.provider(&setup.provider)) else {
+            return false;
+        };
+        let accepted = piece::accepted_inputs(provider.as_ref(), Some(model), job.task);
+        ffmpeg.choose(&accepted).is_some_and(|f| f.is_opus())
     }
 
     /// Saves the user's correction or review mark for one piece. Its source's files are
