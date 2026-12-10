@@ -2219,6 +2219,8 @@ export const en = {
 			noReference:
 				'Nothing in these documents was corrected or marked as reviewed, so the comparison will show where the models differ, but no error rates.',
 			cost: (cost: string, model: string) => `About ${cost} for ${model}.`,
+			/** A model on this computer without a price (#412): said as New job says it. */
+			costHere: (model: string) => `Nothing to pay for ${model}: it runs on this computer.`,
 			costUnknown: (model: string) => `${model} has no published price.`,
 			free: (models: string) =>
 				`The results of ${models} cost nothing: they come from what Kalamu kept.`,
@@ -3856,7 +3858,7 @@ export const en = {
 			keychain: 'Windows Credential Manager',
 			tray: 'the notification area next to the clock',
 			reopen: 'the notification area',
-			about: 'see Settings › System › About'
+			about: 'see Windows’ Settings › System › About'
 		},
 		macos: {
 			keychain: 'the macOS Keychain',

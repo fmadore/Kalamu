@@ -2634,6 +2634,7 @@ export const fr: Messages = {
 			noReference:
 				'Rien n’a été corrigé ni marqué comme relu dans ces documents : la comparaison montrera où les modèles diffèrent, mais pas de taux d’erreur.',
 			cost: (cost: string, model: string) => `Environ ${cost} pour ${model}.`,
+			costHere: (model: string) => `Rien à payer pour ${model} : il tourne sur cet ordinateur.`,
 			costUnknown: (model: string) => `${model} n’a pas de prix publié.`,
 			free: (models: string) =>
 				`Les résultats de ${models} ne coûtent rien : ils viennent de ce que Kalamu a conservé.`,
@@ -4221,7 +4222,7 @@ export const fr: Messages = {
 			keychain: 'le Gestionnaire d’identification Windows',
 			tray: 'la zone de notification, à côté de l’horloge',
 			reopen: 'la zone de notification',
-			about: 'voyez Paramètres › Système › Informations système'
+			about: 'voyez les Paramètres de Windows › Système › Informations système'
 		},
 		macos: {
 			keychain: 'le trousseau de macOS',

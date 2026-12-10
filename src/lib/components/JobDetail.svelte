@@ -98,14 +98,18 @@
 		} catch (e) {
 			action.fail(e);
 		}
-		// Scores are an extra: the page stands without them.
-		if (job && rulesFor(app.rules, job.task).yields_text) {
-			scores = await api.jobScores(jobId).catch(() => null);
-		}
+		await readScores();
 		await readAgreement();
 		if (job) textSetup = job.setups[0]?.id ?? '';
 		if (job?.sources.some((s) => s.derived_from)) {
 			sourcesFrom = await api.derivedState(jobId).catch(() => []);
+		}
+	}
+
+	/** The error rates against the pages reviewed: an extra, so the page stands without them. */
+	async function readScores() {
+		if (job && rulesFor(app.rules, job.task).yields_text) {
+			scores = await api.jobScores(jobId).catch(() => scores);
 		}
 	}
 
@@ -118,10 +122,13 @@
 	}
 
 	// Read again as answers come in and when the job ends, not only on opening: it stayed at
-	// "None yet" on a finished job until the page was left (1.13.0-rc2's C3).
+	// "None yet" on a finished job until the page was left (1.13.0-rc2's C3). The scores too: a
+	// comparison made from finished work said that the new model's page could not be scored
+	// until the page was left, though it had been read since.
 	$effect(() => {
 		void live?.written.length;
 		void summary?.status;
+		void readScores();
 		void readAgreement();
 	});
 

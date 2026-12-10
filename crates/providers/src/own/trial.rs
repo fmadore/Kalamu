@@ -22,6 +22,14 @@ const NUMBER: &str = "4729";
 /// The longest answer each request of the trial asks for: room for a model that writes a few
 /// words before the answer, not for an essay.
 const ANSWER_TOKENS: u32 = 1_024;
+/// The same for a model not told `think: false`, which may think and counts its reasoning
+/// against the longest answer: on the run by hand of 10 December 2026, `qwen3:4b` (which cannot
+/// stop thinking, so is sent no `think` and thinks by default) reasoned past 1,024 tokens over
+/// the two-field form and came back with no text (`done_reason: length`), so the model Kalamu
+/// suggests for analyses failed its trial. Room for the reasoning, within the trial's context of
+/// [`TRIAL_CONTEXT`] tokens less the requests' few hundred; a model that does not think stops
+/// long before it.
+const THINKING_ANSWER_TOKENS: u32 = 3_072;
 
 /// What a model did in its trial.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -213,7 +221,7 @@ impl Trial<'_> {
         analysis: Option<&AnalysisSchema>,
     ) -> Result<ProcessOutput, ProviderError> {
         let tuning = Tuning {
-            max_output_tokens: Some(ANSWER_TOKENS),
+            max_output_tokens: Some(answer_tokens(self.think)),
             think: self.think,
             ..Tuning::default()
         };
@@ -273,6 +281,15 @@ impl Trial<'_> {
             Some(&fields),
         )
         .await
+    }
+}
+
+/// The longest answer a trial's request asks for: more where the model may think.
+fn answer_tokens(think: Option<bool>) -> u32 {
+    if think == Some(false) {
+        ANSWER_TOKENS
+    } else {
+        THINKING_ANSWER_TOKENS
     }
 }
 

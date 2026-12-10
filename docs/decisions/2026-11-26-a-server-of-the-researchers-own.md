@@ -1174,3 +1174,65 @@ Consequences:
   `servers.rs`) was written without compiling it here. Not against a real server: `/api/ps` on
   Ollama, a model partly in the graphics memory, a job across a pause longer than five minutes,
   and Windows and a Mac.
+
+## Tried by hand again, 10 December 2026
+
+The second run against a real server, on a Windows x64 PC (Intel Core Ultra 7 155H, 32 GB,
+Intel Arc graphics that Ollama does not use) with Ollama 0.40.21, installed with `winget`, and a
+test build of `main` after #416. The PC was running another heavy task at the same time, so
+the times below are slower than the machine alone would give, and are not measurements.
+
+What worked as written:
+
+- **Found and added**: *Ollama is running on this computer.* within about a second; *Add it*
+  filled the name and the address and listed the models with their size, parameters and
+  quantisation.
+- **A download**: `embeddinggemma:latest` from the suggested list, its stages and bytes shown,
+  then tried at once (*turns texts into 768 numbers*). `qwen3:4b` stopped at 248 MB and
+  downloaded again from 261 MB; Ollama's log shows the first request ended. The sizes said
+  match `ollama list`. An unknown name gives Ollama the same error line as
+  `ollama_pull_error.ndjson`.
+- **Gemma 4's thinking**: `gemma4:e2b`'s `/api/show` lists `thinking.values` `[false, true]`
+  with `default: true`, and capabilities `completion`, `vision`, `audio`, `tools`, `thinking`.
+  It can be told not to think: its trial sent `think: false`, it read the picture and filled
+  the form, and New job offers *Thinking* with *None (suggested)* and *High*.
+- **A page** of `bulletin-page.jpg` with `gemma4:e2b` on the processor alone: about two
+  minutes, a faithful transcription; `provenance.json`'s `read_on` names the server, the
+  digest, `Q4_K_M`, `4.6B`, Ollama's version and the temperature `1`; the request lists
+  `keep_alive` `15m`, `think` `false`, `image_max_side` `2048`, and the temperature and seed
+  as not sent; `timing` keeps Ollama's durations. New job then said *about 91 s a page on this
+  server, and 35 s more for the first while the model loads* and *nothing to pay, on this
+  computer*.
+- **A pause** while Ollama wrote a page: the job paused within three seconds and Ollama's log
+  shows the request ended in the same second; resumed, the page was read again whole.
+- **A comparison from finished work** ([#361](https://github.com/fmadore/Kalamu/issues/361)):
+  a job read by a cloud model (the stand-in), one page corrected, then *Compare with another
+  model* with `gemma4:e2b`: the earlier model's page came from the cache at nothing, the new
+  one was read, and the engine scored both against the frozen correction.
+- **The search by meaning** with `embeddinggemma:latest`: the project prepared in one call to
+  `/api/embed` (about 15 s, the model's loading included), a question answered with the right
+  passage first, and *Write an answer from these passages* with `gemma4:e2b` wrote two
+  sentences whose quotations Kalamu found word for word.
+- **A model changed on its server** (`ollama cp qwen3:4b gemma4:e2b`): New job asked before
+  starting, *Try again first* opened Settings › Other servers, which said the model changed;
+  tried again, it was taken off the list with *Its server says this model reads no pictures.*
+- **The diagnostics file** lists Ollama's version and the model in memory, and names neither
+  the computer, the user, nor the server's name or address.
+
+What failed, and what was done:
+
+- **`qwen3:4b`, the model suggested for analyses, failed its trial**: it cannot stop thinking,
+  Ollama counts its reasoning against `num_predict`, and over the two-field form it reasoned
+  past the trial's 1,024 tokens and came back with no text (`done_reason: length`); it is sent
+  no `think`, since it takes only `true`, and thinks by default. A trial now asks any model not
+  told `think: false` for up to 3,072 tokens, within the trial's context of 4,096; a model that
+  does not think stops long before. Tried again so, `qwen3:4b` filled the form.
+- **A comparison's page said that neither model's page could be scored** until the job's page
+  was left and opened again, though the engine scored both: the page read the scores once, when
+  it opened, while the new model's page was still unread. It now reads them again as pages
+  come in and when the job ends, as it already did for an analysis's agreement.
+- **The comparison's dialog priced a model on this computer as *About $0.000***; it now says
+  there is nothing to pay, as New job does.
+- Left for [#418](https://github.com/fmadore/Kalamu/issues/418): smaller things the run showed
+  in the interface (an answer's *Cost: $0.000* on this computer, a download's line left after
+  its trial, a server's embedding model listed by its bare name, and others).
