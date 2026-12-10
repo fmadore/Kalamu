@@ -335,17 +335,18 @@ pub async fn page_to_prepare(
     })
 }
 
-/// Keeps a page's preparation for the next job, or forgets it when it does nothing; gives back
-/// the source's preparations as now kept. The photograph is never changed, and nothing is sent.
+/// Keeps each page's preparation for the next job, or forgets it when it does nothing: the
+/// pages changed one by one and those given the same preparation at once (#53). Gives back the
+/// source's preparations as now kept and what each page had before, for *Undo*. Every change
+/// is checked before any is kept. The photograph is never changed, and nothing is sent.
 #[tauri::command]
-pub async fn save_preparation(
+pub async fn save_preparations(
     state: State<'_, AppState>,
     source: SourceFile,
-    page: u32,
-    preparation: kalamu_core::Preparation,
-) -> CmdResult<Vec<kalamu_core::PreparedPage>> {
+    changes: Vec<kalamu_engine::PageChange>,
+) -> CmdResult<kalamu_engine::PreparationsSaved> {
     let engine = state.engine.clone();
-    off_thread(move || Ok(engine.save_preparation(&source, page, preparation)?)).await
+    off_thread(move || Ok(engine.save_preparations(&source, &changes)?)).await
 }
 
 /// Stops New job's photograph check, when New job is left or its files emptied.

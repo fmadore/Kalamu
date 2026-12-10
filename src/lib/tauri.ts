@@ -87,8 +87,8 @@ import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import type { PagePreview } from './bindings/PagePreview.js';
 import type { PhotoChecks } from './bindings/PhotoChecks.js';
 import type { PhotoToPrepare } from './bindings/PhotoToPrepare.js';
-import type { Preparation } from './bindings/Preparation.js';
-import type { PreparedPage } from './bindings/PreparedPage.js';
+import type { PreparationsSaved } from './bindings/PreparationsSaved.js';
+import type { PageChange } from './bindings/PageChange.js';
 import type { PageRegions } from './bindings/PageRegions.js';
 import type { PageHalf } from './bindings/PageHalf.js';
 import type { DrawnRegion } from './bindings/DrawnRegion.js';
@@ -309,10 +309,11 @@ export const api = {
 	 * kept for it (#53). Local only. */
 	pageToPrepare: (source: SourceFile, page: number) =>
 		invoke<PhotoToPrepare>('page_to_prepare', { source, page }),
-	/** Keeps a page's preparation for the next job (as photographed forgets it); the source's
-	 * preparations as now kept. The photograph is never changed. */
-	savePreparation: (source: SourceFile, page: number, preparation: Preparation) =>
-		invoke<PreparedPage[]>('save_preparation', { source, page, preparation }),
+	/** Keeps each page's preparation for the next job (as photographed forgets it), every
+	 * change checked before any is kept; the source's preparations as now kept and what each
+	 * page had before, which saved again puts back. The photograph is never changed. */
+	savePreparations: (source: SourceFile, changes: PageChange[]) =>
+		invoke<PreparationsSaved>('save_preparations', { source, changes }),
 	/** A IIIF manifest or collection read from a library's address, its labels in `language`. */
 	readLibraryAddress: (address: string, language: string) =>
 		invoke<LibraryRead>('read_library_address', { address, language }),

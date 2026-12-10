@@ -5,6 +5,7 @@
 // that and back, and keeps the crop on the same part of the photograph when the page is turned.
 
 import type { Preparation } from './bindings/Preparation.js';
+import type { PreparedPage } from './bindings/PreparedPage.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Rotation } from './pdf.js';
 import { turnBox, type Box } from './regions.js';
@@ -24,6 +25,12 @@ export interface Draft {
 	crop: Box | null;
 	/** Where the kept part is split, as a share of its width; `null` reads it as one page. */
 	fold: number | null;
+}
+
+/** A source's preparations as now kept, by its id. */
+export interface Kept {
+	source: string;
+	prepared: PreparedPage[];
 }
 
 const units = (fraction: number) => Math.round(Math.min(Math.max(fraction, 0), 1) * WHOLE);

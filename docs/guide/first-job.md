@@ -83,10 +83,16 @@ row. It opens the photo as you took it, with what will be read drawn on it:
   the rest of the file.
 - **As photographed** puts the page back as it was. For a document of several images,
   **Previous page** and **Next page** go through its pages, each prepared on its own.
+- **Do the same for the 3 other photos** (the number is that of the other images in the list)
+  gives every other photo the preparation of the page shown, when they were all taken the same
+  way: a whole folder turned, or cropped alike, in one go. For a document of several pages,
+  **Do the same for pages** with a first and a last page does the same for a range of its pages.
+  The pages you did not open are included; each is kept for its own photo.
 
 **Keep** saves the changes; **Cancel** or <kbd>Esc</kbd> leaves without saving anything. The row
 then says how many pages are prepared (*1 page turned or cropped*), and the message that confirms
-it offers **Undo**.
+it offers **Undo**, which puts every page changed back as it was, a preparation of its own
+included.
 
 Kalamu keeps the preparation with the photo, not with the job: the same photo added to a later
 job, alone or in another document, is read the same way without asking again. Only the pages

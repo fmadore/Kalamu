@@ -43,6 +43,24 @@ pub struct PageToPrepare {
     pub file_name: String,
 }
 
+/// A page of a source and the preparation it is to be kept with.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PageChange {
+    /// Its number in the source, from 1.
+    pub page: u32,
+    pub preparation: Preparation,
+}
+
+/// What keeping some pages' preparations did: the source's preparations as now kept, and what
+/// each page changed had before (as photographed when it had none), to put them back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PreparationsSaved {
+    pub prepared: Vec<PreparedPage>,
+    pub before: Vec<PageChange>,
+}
+
 impl Engine {
     /// The preparations kept for the pages of `source`, in its `prepared`; for anything but an
     /// image or a document of images, none. Inspecting, making a document and making a job
@@ -106,22 +124,58 @@ impl Engine {
         page: u32,
         preparation: Preparation,
     ) -> Result<Vec<PreparedPage>, EngineError> {
-        let preparation = preparation.checked()?;
-        let (_, sha256, frame) = source
-            .page_identities()
-            .into_iter()
-            .find(|(number, _, _)| *number == page)
-            .ok_or_else(|| kalamu_media::MediaError::NoSuchPage(page.to_string()))?;
-        if source.derived_from.is_some() {
+        Ok(self
+            .save_preparations(source, &[PageChange { page, preparation }])?
+            .prepared)
+    }
+
+    /// Keeps each change's preparation for its page, as [`Engine::save_preparation`] does one:
+    /// New job's *Keep*, with the pages changed one by one and those given the same preparation
+    /// at once. Every change is checked before any is kept, so a refused one keeps none. Gives
+    /// back the source's preparations as now kept and what each page changed had before, which
+    /// saved again puts them back (*Undo*).
+    pub fn save_preparations(
+        &self,
+        source: &SourceFile,
+        changes: &[PageChange],
+    ) -> Result<PreparationsSaved, EngineError> {
+        if source.derived_from.is_some() || source.kind != InputKind::Image {
             return Err(EngineError::UnsupportedSource(source.file_name.clone()));
         }
-        self.store.put_page_preparation(&PreparedPage {
-            sha256,
-            frame,
-            preparation,
-        })?;
-        let mut source = source.clone();
-        self.attach_preparations(&mut source)?;
-        Ok(source.prepared)
+        let identities = source.page_identities();
+        let mut checked = Vec::with_capacity(changes.len());
+        for change in changes {
+            let preparation = change.preparation.checked()?;
+            let (_, sha256, frame) = identities
+                .iter()
+                .find(|(number, _, _)| *number == change.page)
+                .cloned()
+                .ok_or_else(|| kalamu_media::MediaError::NoSuchPage(change.page.to_string()))?;
+            checked.push((
+                change.page,
+                PreparedPage {
+                    sha256,
+                    frame,
+                    preparation,
+                },
+            ));
+        }
+        let mut current = source.clone();
+        self.attach_preparations(&mut current)?;
+        let before = checked
+            .iter()
+            .map(|(page, _)| PageChange {
+                page: *page,
+                preparation: current.preparation(*page).copied().unwrap_or_default(),
+            })
+            .collect();
+        for (_, page) in &checked {
+            self.store.put_page_preparation(page)?;
+        }
+        self.attach_preparations(&mut current)?;
+        Ok(PreparationsSaved {
+            prepared: current.prepared,
+            before,
+        })
     }
 }

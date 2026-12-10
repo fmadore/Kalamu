@@ -155,8 +155,8 @@ back exactly as before.
 - **PDF pages**: a preparation for a scanned PDF's page (turn and crop the page box when it is
   sent as a PDF, apply them to the drawing when it is sent as an image), with the searchable
   PDF's text put back through it.
-- **Several pages at once**: *Do the same for the other pages* (a whole document turned the
-  same way, a range of pages cropped alike), and moving a fold from the review.
+- **Several pages at once**: done on 10 December (see the amendment below); left, moving a
+  fold from the review.
 - **Straightening** by a small angle (manual first), then automatic crop and deskew, measured
   on real photographs before either is offered by default.
 - **The project file** carries the preparations of its documents' photographs, so a project
@@ -166,3 +166,32 @@ back exactly as before.
   off-centre folds read by real models. This increment is tested with generated pictures only.
 - The input checks (double page, resolution) still look at the photograph as photographed,
   not as prepared.
+
+## Amendment, 10 December 2026: several pages at once
+
+A folder from a reading room is usually photographed the same way throughout: every page
+sideways, or the same strip of table along one edge. Preparing it page by page meant opening
+each photo's dialog in turn.
+
+- **The other photos of the list.** *Do the same for the N other photos*, under the page shown,
+  gives its preparation to every page of every other image in New job's list that can be
+  prepared, whether the list reads them as separate documents or as the pages of one (*Pages of
+  one document* keeps one row a photo, so a folder never opens as one source). A crop is kept in
+  fractions of the page, so photos of other sizes are cropped alike, not by the same pixels.
+- **A range of a document's pages.** For a source of several pages (a multi-page TIFF, a
+  document of images), *Do the same for pages … to …* gives the page shown's preparation to
+  that range, the pages never opened included; it wins over a change made to a page within it,
+  and pages outside it keep their own.
+- **The page shown as photographed** is given as nothing: the pages chosen are read as
+  photographed, each following its file's *Split double pages*, rather than all split at the
+  middle because the page shown was a spread.
+- **One call a source, checked before anything is kept.** `Engine::save_preparations` (command
+  `save_preparations`, in place of `save_preparation`) takes a source's changes, checks every
+  one before keeping any, and gives back what each page had before. *Keep* calls it once for
+  the source shown and once for each other photo; should one fail, what the earlier calls kept
+  is put back, so nothing is half prepared. *Undo* saves what each call gave back, which puts
+  back a preparation a page had of its own.
+- **Nothing else moves.** The table, the cache key and the job's frozen preparation are as
+  before: a page given a preparation by the range is a page prepared like any other, and only
+  the pages whose preparation changed are read again.
+

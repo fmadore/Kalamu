@@ -1424,11 +1424,12 @@ put four of them first, for what they give a historian, a sociologist or an anth
    changed, and frozen in each job; only the pages changed are read again; the exports put
    regions back on the photograph. Tested on Windows and in Chromium and WebKit, on no real
    photograph from a reading room and with no real model. The job database's layout changes
-   (migration 30). Left: a PDF's pages; one preparation for a range or a whole document; a
-   fold moved from the review; straightening by hand, then automatic crop and deskew; the
-   preparations in a project file; and the input checks made on the page as prepared. Since
-   10 December, every dialog and menu gives the focus back to the button clicked in WebKit,
-   not only *Turn or crop…*.
+   (migration 30). Since 10 December, the page shown's preparation can be given to every
+   other photo in New job's list, or to a range of a document's pages, at once, and *Undo*
+   puts each page back. Left: a PDF's pages; a fold moved from the review; straightening by
+   hand, then automatic crop and deskew; the preparations in a project file; and the input
+   checks made on the page as prepared. Since 10 December, every dialog and menu gives the
+   focus back to the button clicked in WebKit, not only *Turn or crop…*.
 4. **Entries that run over a page and the neighbouring pages' context**
    ([#171](https://github.com/fmadore/Kalamu/issues/171),
    [#54](https://github.com/fmadore/Kalamu/issues/54)): "the 14th of the said month" read
