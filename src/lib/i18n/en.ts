@@ -228,6 +228,13 @@ export const en = {
 				? `1 document has not been read against “${question}” yet.`
 				: `${n} documents have not been read against “${question}” yet.`,
 		askAgain: 'Read the new documents against this question',
+		/** Documents answered in a text read again since: another reading preferred. */
+		readAgainSince: (n: number, question: string) =>
+			n === 1
+				? `1 document was read again since it was read against “${question}”: its answer is for the earlier text.`
+				: `${n} documents were read again since they were read against “${question}”: their answers are for the earlier texts.`,
+		/** In place of `askAgain` when some documents were read again since. */
+		askAgainAll: 'Read them against this question',
 		/** Beside a question asked under two versions of its prompt, in the filter. */
 		askedSince: (when: string) => `first asked ${when}`,
 		/** Asked again after its prompt was edited: the answers form a group of their own. */

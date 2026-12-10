@@ -1,8 +1,8 @@
 //! What a project's analyses answered, by document: the choices of each analysis that has any
 //! (whether a document speaks of the researcher's question, a document's tone), for the table of
 //! documents to be filtered by them and to show, in each row, the answer with its reason and its
-//! passages; and the documents a question has not been asked of yet, for it to be asked again of
-//! them alone (the screening of #51). One analysis's answers as a table are in `tabled`.
+//! passages; and the documents a question has not been asked of yet, or was asked of in a text
+//! read again since, for it to be asked again of them alone (the screening of #51). One analysis's answers as a table are in `tabled`.
 //!
 //! Analyses that asked the same question with the same prompt and model are one question kept
 //! with the project: their answers stand together, a document's newest answer counting, so asking
@@ -19,15 +19,15 @@ use std::collections::HashMap;
 
 use kalamu_core::analysis::cited::Evidence;
 use kalamu_core::{
-    Correction, DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, Job, JobId,
-    LanguageChoice, PieceState, ProjectError, ProjectId, ProviderId, Setup, SetupId, SourceId,
-    StoreError, Task, Timestamp,
+    Correction, DocumentId, DocumentLink, Field, FieldAnswer, FieldKind, FieldValue, InputKind,
+    Job, JobId, LanguageChoice, PieceState, ProjectError, ProjectId, ProviderId, Setup, SetupId,
+    SourceFile, SourceId, StoreError, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::Projects;
-use crate::texts::TextOf;
+use crate::texts::{TEXT_TASKS, TextOf};
 
 /// One choice field of the analyses that asked a question alike (one job's set-up, or several
 /// that asked the same question with the same prompt and model), and the answer given each
@@ -63,6 +63,12 @@ pub struct ChoiceAnswers {
     /// to be read in: those added since, or one whose reading failed. Empty for an analysis
     /// asked no question.
     pub unread: Vec<DocumentId>,
+    /// For a question, the project's documents it was answered for in a text read again since:
+    /// another reading preferred, or a text file read since and no longer sent as its own words.
+    /// Their answer stands for the text it read, and asking again reads the new one. A text
+    /// corrected since in the same reading is not among them. Empty for an analysis asked no
+    /// question.
+    pub read_again: Vec<DocumentId>,
 }
 
 /// One document's answer, with what the row shows beside it.
@@ -274,6 +280,7 @@ impl Projects {
                             field: field.clone(),
                             answers,
                             unread: Vec::new(),
+                            read_again: Vec::new(),
                         },
                         setup,
                     ));
@@ -281,16 +288,19 @@ impl Projects {
             }
         }
         let mut out: Vec<ChoiceAnswers> = out.into_iter().map(|(g, _)| g).collect();
-        self.fill_unread(project, &mut out)?;
+        self.fill_unread(project, &mut out, loaded, links)?;
         Ok(out)
     }
 
     /// For each group asked a question, the project's documents it has no answer for that have
-    /// a text to be read in, as the screening dialog would read them.
+    /// a text to be read in, as the screening dialog would read them, and those it answered in a
+    /// text that has been read again since.
     fn fill_unread(
         &self,
         project: ProjectId,
         groups: &mut [ChoiceAnswers],
+        loaded: &LoadedJobs,
+        links: &[DocumentLink],
     ) -> Result<(), ProjectError> {
         if !groups.iter().any(|g| g.question.is_some()) {
             return Ok(());
@@ -301,31 +311,74 @@ impl Projects {
             .into_iter()
             .map(|d| d.id)
             .collect();
-        let unanswered: Vec<DocumentId> = documents
-            .iter()
-            .copied()
-            .filter(|d| {
-                groups
-                    .iter()
-                    .any(|g| g.question.is_some() && !g.answers.iter().any(|a| a.document == *d))
-            })
-            .collect();
-        if unanswered.is_empty() {
-            return Ok(());
-        }
-        let readable: Vec<DocumentId> = self
-            .document_texts(project, &unanswered)?
+        // Each document's text as the dialog would read it now, when it has one.
+        let now: HashMap<DocumentId, TextOf> = self
+            .document_texts(project, &documents)?
             .into_iter()
             .filter(|t| matches!(t.text, TextOf::Result { .. } | TextOf::Own(_)))
-            .map(|t| t.document)
+            .map(|t| (t.document, t.text))
             .collect();
         for group in groups.iter_mut().filter(|g| g.question.is_some()) {
-            group.unread = readable
+            group.unread = documents
                 .iter()
                 .copied()
+                .filter(|d| now.contains_key(d))
                 .filter(|d| !group.answers.iter().any(|a| a.document == *d))
+                .collect();
+            group.read_again = group
+                .answers
+                .iter()
+                .filter(|a| {
+                    now.get(&a.document)
+                        .is_some_and(|text| read_again(text, read_by(a, loaded, links), loaded))
+                })
+                .map(|a| a.document)
                 .collect();
         }
         Ok(())
+    }
+}
+
+/// The text an answer read: the source of its analysis the document is tied to.
+fn read_by<'a>(
+    answer: &DocumentAnswer,
+    loaded: &'a LoadedJobs,
+    links: &[DocumentLink],
+) -> Option<&'a SourceFile> {
+    let link = links
+        .iter()
+        .find(|l| l.job_id == answer.job_id && l.document_id == answer.document)?;
+    let (job, _, _) = loaded.get(&answer.job_id)?;
+    job.sources.iter().find(|s| s.id == link.source_id)
+}
+
+/// Whether a document's text now is another than the one its answer read: a text frozen from
+/// another reading of it, or a reading where the answer read a text file's own words (and the
+/// reverse). An answer that read something else than the dialog would (a scan or a recording
+/// itself, a translation), or whose source cannot be found, is left as it stands.
+fn read_again(now: &TextOf, read: Option<&SourceFile>, loaded: &LoadedJobs) -> bool {
+    let Some(read) = read else {
+        return false;
+    };
+    let reading = |job: &JobId| {
+        loaded
+            .get(job)
+            .is_some_and(|(j, _, _)| TEXT_TASKS.contains(&j.task))
+    };
+    match (now, &read.derived_from) {
+        (
+            TextOf::Result {
+                job_id,
+                setup_id,
+                source_id,
+            },
+            Some(from),
+        ) => {
+            reading(&from.job_id)
+                && (from.job_id, from.setup_id, from.source_id) != (*job_id, *setup_id, *source_id)
+        }
+        (TextOf::Result { .. }, None) => read.kind == InputKind::Text,
+        (TextOf::Own(_), Some(from)) => reading(&from.job_id),
+        _ => false,
     }
 }

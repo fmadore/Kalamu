@@ -135,5 +135,23 @@ the one refusal left.
 - The question kept with a prompt, for another project (the interview's *Keep this*).
 - The filter remembered on the computer with the tag and the sort.
 - Keep and Set aside from the review itself.
-- A document whose text was read again since the question was asked is not offered again: its
-  answer stands for the text it read.
+- A document whose text was read again since the question was asked: offered again since
+  10 December (see the amendment below).
+
+## Amendment, 10 December 2026: a document read again since
+
+- **`ChoiceAnswers.read_again`**: the documents a question was answered for in a text that is
+  no longer the one the screening dialog would send. The answer's source is found through the
+  project's link to its analysis; its `derived_from` names the reading it was frozen from, which
+  is compared with the document's text now (`document_texts`). Read again: another reading
+  preferred (a second extraction, a correction by a model), or a text file once sent as its own
+  words and since corrected by a model, and the reverse.
+- **Not read again**: two readings and none preferred (the dialog would leave the document out
+  until the researcher chooses); a correction by hand in the same reading (the answer read the
+  text as corrected then, and a typo fixed is not a reason to pay again); an analysis that read
+  a scan, a photograph or a recording itself, or a translation, which the dialog never sends.
+- **One line, one button, as for new documents.** *1 document was read again since it was read
+  against “…”: its answer is for the earlier text.* beside the line for new documents, and the
+  button reads *Read them against this question* when there are any. Asked again, the new answer
+  is the newest and replaces the old one in the table and the filter; the old job keeps its own.
+- No table, command or store trait is added: the view's group gains one list.

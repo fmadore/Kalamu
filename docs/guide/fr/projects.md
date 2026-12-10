@@ -54,6 +54,10 @@ ont été faites.
   tableau** crée un tableur dont les colonnes `job_id` et `prompt_fingerprint` indiquent quel
   traitement et quelle version du prompt ont produit chaque réponse. Si vous ajoutez des
   documents par la suite, **Poser cette question aux nouveaux documents** n’analyse que ceux-là.
+  Un document relu depuis (une autre lecture préférée, ou un fichier texte corrigé par un modèle)
+  est signalé aussi : sa réponse porte sur le texte d’avant, et le bouton devient **Leur poser
+  cette question**, qui le relit avec les autres ; sa nouvelle réponse remplace l’ancienne dans
+  le tableau. Une correction faite à la main dans la même lecture ne compte pas.
   Si le prompt a été modifié depuis la première interrogation, Kalamu range les nouvelles
   réponses à part et affiche les deux séries dans le filtre avec la mention « posée la première
   fois le » suivie de la date.

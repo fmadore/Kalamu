@@ -15,6 +15,7 @@ function group(over: Partial<ChoiceAnswers> = {}): ChoiceAnswers {
 		prompt: 'prompt-a',
 		first_asked: 1000,
 		unread: [],
+		read_again: [],
 		field: {
 			key: 'relevance',
 			label: 'Relevance',

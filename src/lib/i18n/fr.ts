@@ -658,6 +658,11 @@ export const fr: Messages = {
 				? `1 document n’a pas encore été lu avec la question « ${question} ».`
 				: `${n} documents n’ont pas encore été lus avec la question « ${question} ».`,
 		askAgain: 'Poser cette question aux nouveaux documents',
+		readAgainSince: (n: number, question: string) =>
+			n === 1
+				? `1 document a été relu depuis qu’il a été lu avec la question « ${question} » : sa réponse porte sur le texte d’avant.`
+				: `${n} documents ont été relus depuis qu’ils ont été lus avec la question « ${question} » : leurs réponses portent sur les textes d’avant.`,
+		askAgainAll: 'Leur poser cette question',
 		askedSince: (when: string) => `posée la première fois le ${when}`,
 		promptChanged:
 			'Le prompt a changé depuis que cette question a été posée. Les nouvelles réponses seront rangées à part des précédentes, dans le filtre comme dans le tableau exporté.'

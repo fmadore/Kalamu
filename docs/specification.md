@@ -296,7 +296,10 @@ question asked under a preset edited since is a group of its own, followed in th
 *first asked* and the date it was first asked, and the dialog asking it again says the prompt
 has changed); once documents have been added since, one line under the
 table's filters says *3 documents have not been read against “…” yet* with *Read the new
-documents against this question*, which opens the same dialog over those documents alone with the
+documents against this question*; a document whose answer was read in a text read again since
+(another reading preferred, or a text file corrected by a model, not a correction by hand) is
+said on the same line, *its answer is for the earlier text*, and the button then reads *Read
+them against this question*. It opens the same dialog over those documents alone with the
 question, the model and the languages it was asked with, so only they are paid for, and their
 answers join the others in the filter, the rows and the table exported
 ([decision](decisions/2026-11-20-research-question-screening.md),
