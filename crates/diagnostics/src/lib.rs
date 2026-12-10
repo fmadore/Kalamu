@@ -9,6 +9,7 @@
 
 mod layout;
 mod scrub;
+mod servers;
 mod system;
 
 pub use layout::{
@@ -17,4 +18,5 @@ pub use layout::{
     panic_log_full, prepare, recent_logs, text_from_tail,
 };
 pub use scrub::{LINE_MAX, Scrubber};
+pub use servers::{LoadedModel, SERVERS_RUNNING, ServerRunning};
 pub use system::{macos_version, windows_version};

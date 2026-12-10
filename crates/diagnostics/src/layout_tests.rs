@@ -3,6 +3,7 @@
 use std::io::{Cursor, Read};
 
 use super::*;
+use crate::{LoadedModel, SERVERS_RUNNING, ServerRunning};
 
 const KEY: &str = "sk-proj-Zx9Qw3Er5Ty7Ui9Op1As3Df5Gh7Jk9L";
 const GOOGLE_KEY: &str = "AIzaSyB4n7Q2wE9rT1yU3iO5pA7sD9fG1hJ3kL5";
@@ -63,6 +64,16 @@ fn planted() -> Inputs {
             "Labo GPU".into(),
             "http://10.0.0.5:11434".into(),
         ],
+        servers: vec![ServerRunning {
+            server: 0,
+            version: Some("0.40.21".into()),
+            loaded: vec![LoadedModel {
+                model: "gemma3:4b".into(),
+                size_bytes: 3_100_000_000,
+                graphics_bytes: 0,
+                context: Some(32_768),
+            }],
+        }],
     }
 }
 
@@ -128,6 +139,41 @@ fn the_file_holds_no_key_no_document_text_and_no_user_name() {
     assert!(everything.contains("…\\src\\queue.rs:120:9"));
     assert!(everything.contains("…/src/backtrace.rs:331:13"));
     assert!(everything.contains("server (private) did not answer at (a server's address)"));
+}
+
+/// What a server said of its models goes into `about.json`, matched to its entry by place, with
+/// nothing of its name or address (#375).
+#[test]
+fn what_a_server_holds_in_memory_is_said_without_naming_it() {
+    let files = written(&planted());
+    let about = &files
+        .iter()
+        .find(|(name, _)| name == "about.json")
+        .unwrap()
+        .1;
+    let json: serde_json::Value = serde_json::from_str(about).unwrap();
+    let running = &json[SERVERS_RUNNING][0];
+    assert_eq!(running["server"], 0);
+    assert_eq!(running["version"], "0.40.21");
+    assert_eq!(running["loaded"][0]["model"], "gemma3:4b");
+    assert_eq!(running["loaded"][0]["size_bytes"], 3_100_000_000u64);
+    assert_eq!(running["loaded"][0]["graphics_bytes"], 0);
+    assert_eq!(running["loaded"][0]["context"], 32_768);
+    for planted in ["Labo GPU", "10.0.0.5", "11434"] {
+        assert!(!about.contains(planted), "{planted:?} in {about}");
+    }
+    // A server that said nothing adds nothing.
+    let quiet = Inputs {
+        about: serde_json::json!({ "app": "1.13.0" }),
+        ..Inputs::default()
+    };
+    let files = written(&quiet);
+    let about = &files
+        .iter()
+        .find(|(name, _)| name == "about.json")
+        .unwrap()
+        .1;
+    assert!(!about.contains(SERVERS_RUNNING));
 }
 
 #[test]

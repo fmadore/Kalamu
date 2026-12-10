@@ -83,6 +83,9 @@ pub struct Inputs {
     /// Words to take out wherever they are: the user name, the names and addresses of the
     /// researcher's own servers.
     pub private: Vec<String>,
+    /// What the researcher's servers said as the file was made: their version and the models
+    /// they hold in memory (#375), written into `about.json`.
+    pub servers: Vec<crate::ServerRunning>,
 }
 
 /// The files of the zip, cut down and ready to write.
@@ -111,8 +114,9 @@ it to a report on GitHub (https://github.com/fmadore/Kalamu/issues) if you choos
 
 about.json      Kalamu's version and build, the system and its version, the webview, the
                 versions of FFmpeg, llama.cpp and Tesseract, the offline models installed,
-                where each runs, the graphics processor found, and how many servers of your
-                own are set up (not their names or addresses).
+                where each runs, the graphics processor found, how many servers of your
+                own are set up (not their names or addresses), and for each that says,
+                its program's version and the models it holds in memory with their sizes.
 settings.json   Your settings, with the folders you chose left out.
 logs/           The last seven daily logs.
 panic.log       What Kalamu wrote when it crashed, if it ever did.
@@ -163,7 +167,10 @@ pub fn prepare(inputs: &Inputs) -> Prepared {
     add(
         "about.json".into(),
         DiagnosticsPart::About,
-        pretty(&scrubber.json(inputs.about.clone())),
+        pretty(&scrubber.json(crate::servers::with_servers(
+            inputs.about.clone(),
+            &inputs.servers,
+        ))),
     );
     add(
         "settings.json".into(),

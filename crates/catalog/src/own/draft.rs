@@ -202,6 +202,11 @@ pub struct ModelTrial {
     #[serde(default)]
     #[ts(optional, as = "Option<Vec<TrialReason>>")]
     pub reasons: Vec<TrialReason>,
+    /// How the model runs on the server once the trial loaded it, where the server says
+    /// (Ollama's `/api/ps`, #375): Settings says when it is not wholly in graphics memory.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub load: Option<kalamu_core::ModelLoad>,
 }
 
 /// One reason of [`ModelTrial::reasons`]: a code the interface words (`no_pictures`,

@@ -23,6 +23,7 @@ pub mod review;
 pub mod sample;
 pub mod search;
 pub mod servers;
+mod servers_running;
 pub mod settings;
 pub mod spending;
 pub mod storage;
