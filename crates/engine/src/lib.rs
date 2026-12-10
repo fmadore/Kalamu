@@ -94,7 +94,7 @@ pub use meaning::{
     AnswerAsk, AnswerEstimate, AnswerPassage, AnswerQuote, AnswerSentence, Meaning, MeaningError,
     MeaningProgress, MeaningStatus, ProjectAnswer, Ready,
 };
-pub use prepared::{PageToPrepare, PreparedView};
+pub use prepared::{PageChange, PageToPrepare, PreparationsSaved, PreparedView};
 pub use reference::{MeasuredAgainst, ReviewedSource};
 pub use rest::RestEstimate;
 pub use review::{ListedAdded, PieceAsLeft, PieceView};

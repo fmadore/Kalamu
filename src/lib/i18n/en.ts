@@ -228,6 +228,13 @@ export const en = {
 				? `1 document has not been read against “${question}” yet.`
 				: `${n} documents have not been read against “${question}” yet.`,
 		askAgain: 'Read the new documents against this question',
+		/** Documents answered in a text read again since: another reading preferred. */
+		readAgainSince: (n: number, question: string) =>
+			n === 1
+				? `1 document was read again since it was read against “${question}”: its answer is for the earlier text.`
+				: `${n} documents were read again since they were read against “${question}”: their answers are for the earlier texts.`,
+		/** In place of `askAgain` when some documents were read again since. */
+		askAgainAll: 'Read them against this question',
 		/** Beside a question asked under two versions of its prompt, in the filter. */
 		askedSince: (when: string) => `first asked ${when}`,
 		/** Asked again after its prompt was edited: the answers form a group of their own. */
@@ -1852,7 +1859,28 @@ export const en = {
 		picture: (name: string) => `${name}, as photographed`,
 		prepared: (n: number) =>
 			n === 1 ? '1 page turned or cropped' : `${n} pages turned or cropped`,
-		saved: (name: string) => `Changes kept for ${name}`
+		saved: (name: string) => `Changes kept for ${name}`,
+		same: 'Do the same for pages',
+		sameFirst: 'First page',
+		sameLast: 'Last page',
+		sameTo: 'to',
+		sameHint: (page: number, from: number, to: number) =>
+			`Pages ${from} to ${to} will be turned, cropped and split as page ${page} is. Pages you changed outside them keep their own changes.`,
+		sameAsPhotographed: (from: number, to: number) =>
+			`Pages ${from} to ${to} will be read as photographed.`,
+		sameOrder: 'The first page must come before the last.',
+		sameOthers: (n: number) =>
+			n === 1 ? 'Do the same for the other photo' : `Do the same for the ${n} other photos`,
+		sameOthersHint: (n: number): string =>
+			n === 1
+				? 'It will be turned, cropped and split as the page shown is, and kept for its own photo.'
+				: 'They will be turned, cropped and split as the page shown is, each kept for its own photo.',
+		sameOthersPhotographed: (n: number): string =>
+			n === 1 ? 'It will be read as photographed.' : 'They will be read as photographed.',
+		savedOthers: (name: string, n: number) =>
+			n === 1
+				? `Changes kept for ${name} and 1 other photo`
+				: `Changes kept for ${name} and ${n} other photos`
 	},
 	/** References from a bibliography file exported from Zotero (#217), filling descriptions. */
 	references: {

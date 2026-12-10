@@ -5,18 +5,22 @@
 	// of a document is prepared on its own; nothing is kept until *Keep*, and Escape or *Cancel*
 	// leaves without keeping anything. *As photographed* puts a page back. Usable from the
 	// keyboard alone: buttons, a checkbox, a slider for the fold, and the crop box moved by the
-	// arrow keys and resized with Shift, as the review's regions are.
+	// arrow keys and resized with Shift, as the review's regions are. *Do the same for pages … to
+	// …* keeps the page shown's preparation for a range of a document's pages at once, the pages
+	// not shown included, and *Do the same for the other photos* for every other photo in New
+	// job's list; *Undo* puts each page back as it was.
 	import Dialog from './Dialog.svelte';
 	import PageImage from './PageImage.svelte';
 	import type { PhotoToPrepare } from '#lib/bindings/PhotoToPrepare.js';
+	import type { PageChange } from '#lib/bindings/PageChange.js';
 	import type { Preparation } from '#lib/bindings/Preparation.js';
-	import type { PreparedPage } from '#lib/bindings/PreparedPage.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { isMac } from '#lib/platform.js';
 	import {
 		type Draft,
+		type Kept,
 		firstCrop,
 		foldWithin,
 		keepsEnough,
@@ -34,6 +38,7 @@
 	let {
 		source,
 		name,
+		others = [],
 		onclose,
 		onkept
 	}: {
@@ -41,9 +46,12 @@
 		source: SourceFile;
 		/** Its name, as the file list shows it. */
 		name: string;
+		/** The other photos in New job's list that can be prepared, offered the same. */
+		others?: SourceFile[];
 		onclose: () => void;
-		/** The source's preparations as now kept, and what puts back the ones before. */
-		onkept: (prepared: PreparedPage[], undo: () => Promise<PreparedPage[]>) => void;
+		/** Each source changed, with its preparations as now kept, how many other photos were
+		 * given the same, and what puts back the ones before. */
+		onkept: (kept: Kept[], othersChanged: number, undo: () => Promise<Kept[]>) => void;
 	} = $props();
 	const m = messages();
 	const p = m.prepare;
@@ -89,6 +97,27 @@
 
 	const changed = $derived(Object.values(pages).some((o) => !sameDraft(o.draft, o.initial)));
 
+	/* *Do the same for pages … to …*: the page shown's preparation, kept for the range. */
+	let same = $state(false);
+	let sameFrom = $state(1);
+	let sameTo = $state(count);
+	const rangeOk = $derived(
+		Number.isInteger(sameFrom) &&
+			Number.isInteger(sameTo) &&
+			sameFrom >= 1 &&
+			sameTo <= count &&
+			sameFrom <= sameTo
+	);
+	const shownAsPhotographed = $derived(
+		!!opened && !!draft && sameDraft(draft, photographed(opened.view.page.split_as_photographed))
+	);
+	/* *Do the same for the other photos*: the page shown's preparation, kept for every page of
+	   every other photo in the list. */
+	let sameOthers = $state(false);
+	const canKeep = $derived(
+		!saving && (same || sameOthers ? (!same || rangeOk) && !!opened : changed)
+	);
+
 	/** The photograph's proportions as drawn now, width over height. */
 	const aspect = $derived.by(() => {
 		if (!opened || !draft) return 0.75;
@@ -97,33 +126,68 @@
 		return sideways ? height / width : width / height;
 	});
 
+	/** What *Keep* saves, page by page: each page changed on its own, then the range given the
+	 * page shown's preparation, which wins over a change made to a page within it. */
+	function changesToKeep(): PageChange[] {
+		const out = new Map<number, Preparation>();
+		for (const [at, o] of Object.entries(pages)) {
+			if (sameDraft(o.draft, o.initial)) continue;
+			out.set(Number(at), toPreparation(o.draft, o.view.page.split_as_photographed));
+		}
+		if (same && opened && draft) {
+			const shown = toPreparation(draft, opened.view.page.split_as_photographed);
+			for (let at = sameFrom; at <= sameTo; at++) out.set(at, shown);
+		}
+		return [...out.entries()]
+			.sort(([a], [b]) => a - b)
+			.map(([page, preparation]) => ({ page, preparation }));
+	}
+
+	/** Every page of `other`, given `preparation`. */
+	function allPages(other: SourceFile, preparation: Preparation): PageChange[] {
+		const pages = Math.max(other.page_count ?? 1, 1);
+		return Array.from({ length: pages }, (_, i) => ({ page: i + 1, preparation }));
+	}
+
 	async function keep() {
+		if (!canKeep || !opened || !draft) return;
 		saving = true;
 		error = null;
-		const before: [number, Preparation][] = [];
-		let kept: PreparedPage[] | null = null;
+		const shown = toPreparation(draft, opened.view.page.split_as_photographed);
+		const plan: [SourceFile, PageChange[]][] = [
+			[$state.snapshot(source) as SourceFile, changesToKeep()]
+		];
+		if (sameOthers) {
+			for (const other of others) {
+				const snapshot = $state.snapshot(other) as SourceFile;
+				plan.push([snapshot, allPages(snapshot, shown)]);
+			}
+		}
+		const kept: Kept[] = [];
+		const before: [SourceFile, PageChange[]][] = [];
+		const putBack = async () => {
+			const back: Kept[] = [];
+			for (const [s, changes] of before) {
+				back.push({ source: s.id, prepared: (await api.savePreparations(s, changes)).prepared });
+			}
+			return back;
+		};
 		try {
-			for (const [at, o] of Object.entries(pages)) {
-				if (sameDraft(o.draft, o.initial)) continue;
-				const split = o.view.page.split_as_photographed;
-				const snapshot = $state.snapshot(source) as SourceFile;
-				before.push([Number(at), toPreparation(o.initial, split)]);
-				kept = await api.savePreparation(snapshot, Number(at), toPreparation(o.draft, split));
+			for (const [s, changes] of plan) {
+				if (changes.length === 0) continue;
+				const saved = await api.savePreparations(s, changes);
+				kept.push({ source: s.id, prepared: saved.prepared });
+				before.push([s, saved.before]);
 			}
 		} catch (e) {
+			// Nothing half kept: what was kept before the failure is put back.
 			error = describeError(e, m);
+			await putBack().catch(() => undefined);
 			saving = false;
 			return;
 		}
 		saving = false;
-		const undo = async () => {
-			let back: PreparedPage[] = [];
-			for (const [at, prep] of before) {
-				back = await api.savePreparation($state.snapshot(source) as SourceFile, at, prep);
-			}
-			return back;
-		};
-		if (kept) onkept(kept, undo);
+		onkept(kept, sameOthers ? others.length : 0, putBack);
 		onclose();
 	}
 
@@ -333,12 +397,63 @@
 		{#if draft.crop}<p class="muted small" id="prepare-crop-hint">{p.cropHint(shift)}</p>{/if}
 	{/if}
 
+	{#if count > 1 && draft}
+		<div class="same">
+			<label class="inline">
+				<input type="checkbox" bind:checked={same} />
+				{p.same}
+			</label>
+			<input
+				type="number"
+				min="1"
+				max={count}
+				aria-label={p.sameFirst}
+				disabled={!same}
+				bind:value={sameFrom}
+			/>
+			<span class="small">{p.sameTo}</span>
+			<input
+				type="number"
+				min="1"
+				max={count}
+				aria-label={p.sameLast}
+				disabled={!same}
+				bind:value={sameTo}
+			/>
+		</div>
+		{#if same}
+			<p class="muted small" aria-live="polite">
+				{#if !rangeOk}
+					{p.sameOrder}
+				{:else if shownAsPhotographed}
+					{p.sameAsPhotographed(sameFrom, sameTo)}
+				{:else}
+					{p.sameHint(page, sameFrom, sameTo)}
+				{/if}
+			</p>
+		{/if}
+	{/if}
+
+	{#if others.length > 0 && draft}
+		<label class="inline">
+			<input type="checkbox" bind:checked={sameOthers} />
+			{p.sameOthers(others.length)}
+		</label>
+		{#if sameOthers}
+			<p class="muted small" aria-live="polite">
+				{shownAsPhotographed
+					? p.sameOthersPhotographed(others.length)
+					: p.sameOthersHint(others.length)}
+			</p>
+		{/if}
+	{/if}
+
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
 	<p class="muted small">{p.kept}</p>
 
 	<div class="actions">
 		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
-		<button class="btn primary" disabled={!changed || saving} onclick={keep}>{p.keep}</button>
+		<button class="btn primary" disabled={!canKeep} onclick={keep}>{p.keep}</button>
 	</div>
 </Dialog>
 
@@ -355,6 +470,7 @@
 	}
 	.paging,
 	.tools,
+	.same,
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -385,6 +501,9 @@
 	}
 	.fold-control input {
 		width: 10rem;
+	}
+	.same input[type='number'] {
+		width: 5rem;
 	}
 	.marks {
 		position: absolute;

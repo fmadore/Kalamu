@@ -1424,11 +1424,12 @@ put four of them first, for what they give a historian, a sociologist or an anth
    changed, and frozen in each job; only the pages changed are read again; the exports put
    regions back on the photograph. Tested on Windows and in Chromium and WebKit, on no real
    photograph from a reading room and with no real model. The job database's layout changes
-   (migration 30). Left: a PDF's pages; one preparation for a range or a whole document; a
-   fold moved from the review; straightening by hand, then automatic crop and deskew; the
-   preparations in a project file; and the input checks made on the page as prepared. Since
-   10 December, every dialog and menu gives the focus back to the button clicked in WebKit,
-   not only *Turn or crop…*.
+   (migration 30). Since 10 December, the page shown's preparation can be given to every
+   other photo in New job's list, or to a range of a document's pages, at once, and *Undo*
+   puts each page back. Left: a PDF's pages; a fold moved from the review; straightening by
+   hand, then automatic crop and deskew; the preparations in a project file; and the input
+   checks made on the page as prepared. Since 10 December, every dialog and menu gives the
+   focus back to the button clicked in WebKit, not only *Turn or crop…*.
 4. **Entries that run over a page and the neighbouring pages' context**
    ([#171](https://github.com/fmadore/Kalamu/issues/171),
    [#54](https://github.com/fmadore/Kalamu/issues/54)): "the 14th of the said month" read
@@ -1461,8 +1462,8 @@ tried with a real model, on a real Mac or on real photographs:
   documents; relevance, a reason and up to three passages found word for word with their
   page; the table filtered by any analysis's answer, kept or set aside as tags, exported as a
   workbook and CSV ([decision](decisions/2026-11-20-research-question-screening.md)).
-  Left: a document too long for the model still refuses the job (the parts built for #38 are
-  the way), the question kept for the next documents, the answer shown in the table's rows.
+  What it left (a document too long for the model, the question asked of the next documents,
+  the answer shown in the table's rows) the second increment below does.
 - **#216**: New job compares its photographs on the computer and says which show the same
   page twice and which are blurred, the sharper one suggested, nothing left out unless the
   researcher chooses
@@ -1480,7 +1481,8 @@ A second round the same day, gathered the same way and as little tried:
   alone are paid
   ([decision](decisions/2026-11-20-screening-long-documents-rows-question.md)). Since 10
   December, New job asks for the question under the screening prompt, one for every model
-  compared, and Start waits for it. To try: whether a real model
+  compared, and Start waits for it; and a document read again since it was asked (another
+  reading preferred) is offered again with the new ones. To try: whether a real model
   follows the prompt's rule for a document read in parts (relevant if any part is).
 - **#215**: New job offers, for an extraction of a document of more than 15 pages, to try
   three pages spread through it, alone or with two models; the sample's page runs the rest

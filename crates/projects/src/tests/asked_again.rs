@@ -219,3 +219,85 @@ fn runs_with_identical_frozen_prompts_stay_one_group() {
     assert_eq!(rows, [("a", first_id.as_str()), ("b", again_id.as_str())]);
     assert_eq!(table.rows[0][5], table.rows[1][5], "one prompt");
 }
+
+/// The text `reading`'s result of `source` frozen, as the screening dialog sends it.
+fn frozen(f: &Fixture, reading: &Job, source: &SourceFile) -> SourceFile {
+    let mut text = f.file(&format!("{}.txt", source.file_name), "frozen");
+    text.kind = InputKind::Text;
+    text.derived_from = Some(kalamu_core::DerivedFrom {
+        snapshot_id: format!("snap-{}", reading.id),
+        job_id: reading.id,
+        setup_id: reading.setups[0].id,
+        source_id: source.id,
+        original_path: source.path.clone(),
+        unit: None,
+        timed: false,
+    });
+    text
+}
+
+/// A document answered in one reading, then read again and that reading preferred, is offered
+/// again; so is a text file answered in its own words and corrected since by a model. One read
+/// a second time with no reading preferred is not, nor one whose scan the analysis read itself.
+#[test]
+fn a_document_read_again_since_it_was_asked_is_offered_again() {
+    let f = fixture();
+    let p = f.projects.create("Market", "").unwrap();
+    let scan = f.file("conseil.pdf", "conseil");
+    let mut notes = f.file("notes.txt", "notes");
+    notes.kind = InputKind::Text;
+    let photo = f.file("photo.pdf", "photo");
+    let docs = f
+        .projects
+        .add_documents(p.id, vec![scan.clone(), notes.clone(), photo.clone()], None)
+        .unwrap();
+    let reading = f.job(Task::TextExtraction, vec![scan.clone()]);
+    f.projects.link_job(p.id, reading.id, None).unwrap();
+    let asked = f.screening(
+        vec![frozen(&f, &reading, &scan), notes.clone(), photo.clone()],
+        &["Relevant", "Unsure", "Not relevant"],
+    );
+    f.projects.link_job(p.id, asked.id, None).unwrap();
+    let group = |f: &Fixture| f.projects.view(p.id).unwrap().choices.remove(0);
+    assert_eq!(group(&f).answers.len(), 3);
+    assert!(group(&f).read_again.is_empty(), "nothing read since");
+    assert!(group(&f).unread.is_empty());
+
+    // Read again: two readings, none preferred, so not yet.
+    let again = f.job(Task::TextExtraction, vec![scan.clone()]);
+    f.projects.link_job(p.id, again.id, None).unwrap();
+    assert!(group(&f).read_again.is_empty(), "no reading chosen");
+    f.projects
+        .set_preferred(
+            p.id,
+            docs[0],
+            Task::TextExtraction,
+            Some((again.id, again.setups[0].id)),
+        )
+        .unwrap();
+    assert_eq!(group(&f).read_again, vec![docs[0]]);
+
+    // The notes corrected by a model: their text is now that result. The photo read into
+    // text: its answer read the scan itself, and stands.
+    let corrected = f.job(Task::TextCorrection, vec![notes.clone()]);
+    let photo_read = f.job(Task::TextExtraction, vec![photo.clone()]);
+    f.projects
+        .link_jobs(p.id, &[corrected.id, photo_read.id], None)
+        .unwrap();
+    let mut read_again = group(&f).read_again;
+    read_again.sort();
+    let mut expected = vec![docs[0], docs[1]];
+    expected.sort();
+    assert_eq!(read_again, expected);
+
+    // Asked again of them: the newest answers read the new texts, and nothing is offered.
+    std::thread::sleep(std::time::Duration::from_millis(5));
+    let newer = f.screening(
+        vec![frozen(&f, &again, &scan), frozen(&f, &corrected, &notes)],
+        &["Partly relevant", "Relevant"],
+    );
+    f.projects.link_job(p.id, newer.id, None).unwrap();
+    let after = group(&f);
+    assert!(after.read_again.is_empty(), "{:?}", after.read_again);
+    assert_eq!(after.answers.len(), 3);
+}

@@ -52,4 +52,12 @@ field: Field, answers: Array<DocumentAnswer>,
  * to be read in: those added since, or one whose reading failed. Empty for an analysis
  * asked no question.
  */
-unread: Array<DocumentId>, };
+unread: Array<DocumentId>, 
+/**
+ * For a question, the project's documents it was answered for in a text read again since:
+ * another reading preferred, or a text file read since and no longer sent as its own words.
+ * Their answer stands for the text it read, and asking again reads the new one. A text
+ * corrected since in the same reading is not among them. Empty for an analysis asked no
+ * question.
+ */
+read_again: Array<DocumentId>, };

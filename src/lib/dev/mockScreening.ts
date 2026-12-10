@@ -86,6 +86,9 @@ export function screeningChoices(documents: Document[]): ChoiceAnswers[] {
 	if (search.has('no-screening')) return [];
 	// With `screening-new`, the bulletin stands for a document added since the question was asked.
 	const added = (title: string) => search.has('screening-new') && title === 'Bulletin, May 1957';
+	// With `screening-read-again`, the interview stands for a document read again since.
+	const readAgain = (title: string) =>
+		search.has('screening-read-again') && title === 'Interview with the imam';
 	const answers = documents
 		.filter((d) => ANSWERS[d.title] && !added(d.title))
 		.map((d) => ({
@@ -108,6 +111,7 @@ export function screeningChoices(documents: Document[]): ChoiceAnswers[] {
 			prompt: SCREENING_PROMPT,
 			first_asked: Date.UTC(2026, 10, 12, 14, 5),
 			unread: documents.filter((d) => added(d.title)).map((d) => d.id),
+			read_again: documents.filter((d) => readAgain(d.title)).map((d) => d.id),
 			field: {
 				key: 'relevance',
 				label: 'Relevance',

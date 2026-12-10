@@ -4,6 +4,8 @@
 
 use kalamu_core::{PieceRef, Preparation, PreparedPage};
 
+use crate::PageChange;
+
 use super::ordered::pages;
 use super::*;
 
@@ -246,4 +248,122 @@ async fn a_photograph_left_alone_beside_one_changed_is_not_read_again() {
     let second = job(again);
     assert_eq!(p.run(second.id).await, JobStatus::Completed);
     assert_eq!(calls(&p), 4, "only the page whose crop changed");
+}
+
+/// *Do the same for pages … to …* (#53): one preparation kept for a range of a document's pages
+/// at once, the job then reading only those pages again, and what they had before given back
+/// so *Undo* puts each page back as it was, its own preparation included.
+#[tokio::test]
+async fn a_range_of_pages_is_prepared_at_once_and_put_back_as_each_was() {
+    let p = pages();
+    let files = p.images(&["r1.png", "r2.png", "r3.png", "r4.png"]);
+    let made = p
+        .engine
+        .image_document("Register", &files)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let first = p.job(made.source.clone());
+    assert_eq!(p.run(first.id).await, JobStatus::Completed);
+    assert_eq!(calls(&p), 4);
+
+    // Page 3 already had a preparation of its own.
+    let own = Preparation {
+        turns: 2,
+        ..Preparation::default()
+    };
+    p.engine
+        .save_preparation(&made.source, 3, own)
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let cropped = Preparation {
+        turns: 1,
+        crop: Some([500, 500, 9_500, 9_500]),
+        fold: None,
+    };
+    let changes: Vec<PageChange> = (2..=4)
+        .map(|page| PageChange {
+            page,
+            preparation: cropped,
+        })
+        .collect();
+    let saved = p
+        .engine
+        .save_preparations(&made.source, &changes)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(saved.prepared.len(), 3, "pages 2 to 4");
+    assert!(saved.prepared.iter().all(|k| k.preparation == cropped));
+    assert_eq!(
+        saved.before,
+        vec![
+            PageChange {
+                page: 2,
+                preparation: Preparation::default()
+            },
+            PageChange {
+                page: 3,
+                preparation: own
+            },
+            PageChange {
+                page: 4,
+                preparation: Preparation::default()
+            },
+        ]
+    );
+
+    let mut source = made.source.clone();
+    source.prepared = saved.prepared.clone();
+    let second = p.job(source);
+    assert_eq!(p.run(second.id).await, JobStatus::Completed);
+    assert_eq!(
+        calls(&p),
+        7,
+        "pages 2 to 4 read again, page 1 from the cache"
+    );
+
+    // Undo: each page back as it was, page 3 with its own turn.
+    let back = p
+        .engine
+        .save_preparations(&made.source, &saved.before)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        back.prepared,
+        vec![PreparedPage {
+            sha256: files[2].sha256.clone(),
+            frame: 1,
+            preparation: own,
+        }]
+    );
+}
+
+/// A change that cannot be kept refuses them all: no page is half prepared.
+#[tokio::test]
+async fn one_refused_change_keeps_none() {
+    let p = pages();
+    let files = p.images(&["s1.png", "s2.png"]);
+    let made = p
+        .engine
+        .image_document("Two", &files)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let turned = Preparation {
+        turns: 1,
+        ..Preparation::default()
+    };
+    let refused = p.engine.save_preparations(
+        &made.source,
+        &[
+            PageChange {
+                page: 1,
+                preparation: turned,
+            },
+            PageChange {
+                page: 3,
+                preparation: turned,
+            },
+        ],
+    );
+    assert!(refused.is_err(), "there is no page 3");
+    let view = p
+        .engine
+        .page_to_prepare(&made.source, 1)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(view.page.preparation, None, "page 1 not kept either");
 }

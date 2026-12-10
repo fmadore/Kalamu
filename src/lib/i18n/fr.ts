@@ -658,6 +658,11 @@ export const fr: Messages = {
 				? `1 document n’a pas encore été lu avec la question « ${question} ».`
 				: `${n} documents n’ont pas encore été lus avec la question « ${question} ».`,
 		askAgain: 'Poser cette question aux nouveaux documents',
+		readAgainSince: (n: number, question: string) =>
+			n === 1
+				? `1 document a été relu depuis qu’il a été lu avec la question « ${question} » : sa réponse porte sur le texte d’avant.`
+				: `${n} documents ont été relus depuis qu’ils ont été lus avec la question « ${question} » : leurs réponses portent sur les textes d’avant.`,
+		askAgainAll: 'Leur poser cette question',
 		askedSince: (when: string) => `posée la première fois le ${when}`,
 		promptChanged:
 			'Le prompt a changé depuis que cette question a été posée. Les nouvelles réponses seront rangées à part des précédentes, dans le filtre comme dans le tableau exporté.'
@@ -2281,7 +2286,28 @@ export const fr: Messages = {
 		picture: (name: string) => `${name}, telle que photographiée`,
 		prepared: (n: number) =>
 			n === 1 ? '1 page tournée ou recadrée' : `${n} pages tournées ou recadrées`,
-		saved: (name: string) => `Modifications gardées pour ${name}`
+		saved: (name: string) => `Modifications gardées pour ${name}`,
+		same: 'Faire de même pour les pages',
+		sameFirst: 'Première page',
+		sameLast: 'Dernière page',
+		sameTo: 'à',
+		sameHint: (page: number, from: number, to: number) =>
+			`Les pages ${from} à ${to} seront tournées, recadrées et coupées comme la page ${page}. Les pages modifiées en dehors gardent leurs propres modifications.`,
+		sameAsPhotographed: (from: number, to: number) =>
+			`Les pages ${from} à ${to} seront lues comme sur la photo.`,
+		sameOrder: 'La première page doit venir avant la dernière.',
+		sameOthers: (n: number) =>
+			n === 1 ? 'Faire de même pour l’autre photo' : `Faire de même pour les ${n} autres photos`,
+		sameOthersHint: (n: number) =>
+			n === 1
+				? 'Elle sera tournée, recadrée et coupée comme la page affichée, et gardée pour sa propre photo.'
+				: 'Elles seront tournées, recadrées et coupées comme la page affichée, chacune gardée pour sa propre photo.',
+		sameOthersPhotographed: (n: number) =>
+			n === 1 ? 'Elle sera lue comme sur la photo.' : 'Elles seront lues comme sur la photo.',
+		savedOthers: (name: string, n: number) =>
+			n === 1
+				? `Modifications gardées pour ${name} et 1 autre photo`
+				: `Modifications gardées pour ${name} et ${n} autres photos`
 	},
 	/** Références tirées d’un fichier exporté de Zotero (#217), qui remplissent les descriptions. */
 	references: {

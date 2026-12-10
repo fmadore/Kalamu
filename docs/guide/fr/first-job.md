@@ -94,10 +94,17 @@ qui sera lu dessiné dessus :
   **Scinder les doubles pages** pour le reste du fichier.
 - **Comme sur la photo** remet la page comme elle était. Pour un document de plusieurs images,
   **Page précédente** et **Page suivante** passent d’une page à l’autre, chacune préparée à part.
+- **Faire de même pour les 3 autres photos** (le nombre est celui des autres images de la
+  liste) donne à toutes les autres photos la préparation de la page affichée, quand elles ont
+  toutes été prises de la même façon : un dossier entier tourné, ou recadré de même, en une fois.
+  Pour un document de plusieurs pages, **Faire de même pour les pages** avec une première et une
+  dernière page fait de même pour une suite de ses pages. Les pages que vous n’avez pas ouvertes
+  sont comprises ; chacune est gardée pour sa propre photo.
 
 **Garder** enregistre les modifications ; **Annuler** ou <kbd>Échap</kbd> ferme sans rien
 enregistrer. La ligne dit ensuite combien de pages sont préparées (*1 page tournée ou
-recadrée*), et le message qui le confirme propose **Annuler**.
+recadrée*), et le message qui le confirme propose **Annuler**, qui remet chaque page modifiée
+comme elle était, préparation propre comprise.
 
 Kalamu garde la préparation avec la photo, pas avec le traitement : la même photo ajoutée à un
 traitement suivant, seule ou dans un autre document, est lue de la même façon sans rien vous

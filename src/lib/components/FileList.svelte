@@ -7,6 +7,7 @@
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
 	import type { InputWarning } from '#lib/bindings/InputWarning.js';
 	import type { PreparedPage } from '#lib/bindings/PreparedPage.js';
+	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -259,13 +260,22 @@
 		<PagePrepare
 			{source}
 			{name}
+			others={files
+				.map((f) => f.source)
+				.filter((s): s is SourceFile => preparable(s) && s?.id !== source.id)}
 			onclose={() => closePrepare(source.id)}
-			onkept={(kept, undo) => {
-				setPrepared(source.id, kept);
-				toast(m.prepare.saved(name), {
+			onkept={(kept, othersChanged, undo) => {
+				for (const k of kept) setPrepared(k.source, k.prepared);
+				const said = othersChanged
+					? m.prepare.savedOthers(name, othersChanged)
+					: m.prepare.saved(name);
+				toast(said, {
 					action: {
 						label: m.common.undo,
-						run: () => void undo().then((back) => setPrepared(source.id, back))
+						run: () =>
+							void undo().then((back) => {
+								for (const k of back) setPrepared(k.source, k.prepared);
+							})
 					}
 				});
 			}}

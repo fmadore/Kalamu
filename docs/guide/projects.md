@@ -46,7 +46,11 @@ recording) with every transcription, extraction and analysis made of it.
   shows **Kept and set aside: choose one** beside the buttons; clicking either settles it.
   **Export the whole table** writes a spreadsheet whose `job_id` and `prompt_fingerprint`
   columns record which job and prompt version produced each answer. When you add documents
-  later, **Read the new documents against this question** screens only the new ones. If you
+  later, **Read the new documents against this question** screens only the new ones. A
+  document read again since (another reading preferred, or a text file corrected by a model) is
+  listed too: its answer is for the earlier text, and the button then reads **Read them against
+  this question**, which screens it again with the others; its new answer replaces the old one in
+  the table. A correction made by hand in the same reading does not count. If you
   edited the prompt since first asking, Kalamu stores the new answers separately and lists both
   runs in the filter with their "first asked" date.
 

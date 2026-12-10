@@ -316,6 +316,23 @@ test('the question is asked again of the documents added since, as it was asked'
 	expect(created?.settings.languages).toEqual({ mode: 'explicit', languages: ['fr'] });
 });
 
+test('a document read again since is offered again with the new ones', async ({ page }) => {
+	const main = await open(page, '&screening-new&screening-read-again');
+	await expect(
+		main.getByText(/^1 document has not been read against “How Catholic and Muslim/)
+	).toBeVisible();
+	await expect(
+		main.getByText(
+			/^1 document was read again since it was read against “How Catholic and Muslim.*its answer is for the earlier text\.$/
+		)
+	).toBeVisible();
+	await main.getByRole('button', { name: 'Read them against this question' }).click();
+	const dialog = page.getByRole('dialog', {
+		name: 'Which of these documents speak of my question?'
+	});
+	await expect(dialog.getByText('2 documents will be read.')).toBeVisible();
+});
+
 test('asked again after its prompt was edited, the dialog says the answers stand apart', async ({
 	page
 }) => {

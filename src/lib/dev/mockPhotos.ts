@@ -4,8 +4,10 @@
 
 import type { InputWarning } from '../bindings/InputWarning.js';
 import type { PhotoChecks } from '../bindings/PhotoChecks.js';
+import type { PageChange } from '../bindings/PageChange.js';
 import type { PhotoToPrepare } from '../bindings/PhotoToPrepare.js';
 import type { Preparation } from '../bindings/Preparation.js';
+import type { PreparationsSaved } from '../bindings/PreparationsSaved.js';
 import type { PreparedPage } from '../bindings/PreparedPage.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import SAMPLE_SCAN from './sample-scan.jpg?inline';
@@ -96,13 +98,21 @@ export function photoCommand(cmd: string, a: Record<string, unknown>): unknown {
 			};
 			return answer;
 		}
-		case 'save_preparation': {
+		case 'save_preparations': {
 			const source = a.source as SourceFile;
-			const preparation = a.preparation as Preparation;
-			const { sha256, frame } = identity(source, a.page as number);
-			if (asPhotographed(preparation)) kept.delete(`${sha256}:${frame}`);
-			else kept.set(`${sha256}:${frame}`, { sha256, frame, preparation });
-			return keptFor(source);
+			const changes = a.changes as PageChange[];
+			const before: PageChange[] = changes.map(({ page }) => {
+				const { sha256, frame } = identity(source, page);
+				const had = kept.get(`${sha256}:${frame}`)?.preparation;
+				return { page, preparation: had ?? { turns: 0, crop: null, fold: null } };
+			});
+			for (const { page, preparation } of changes) {
+				const { sha256, frame } = identity(source, page);
+				if (asPhotographed(preparation)) kept.delete(`${sha256}:${frame}`);
+				else kept.set(`${sha256}:${frame}`, { sha256, frame, preparation });
+			}
+			const saved: PreparationsSaved = { prepared: keptFor(source), before };
+			return saved;
 		}
 		case 'check_photos':
 			// A moment, as the engine takes to read the photographs.
