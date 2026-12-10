@@ -58,6 +58,8 @@ impl Engine {
         let mut merge_cost: Option<f64> = None;
         let mut versions = BTreeSet::new();
         let mut merge_versions = BTreeSet::new();
+        // Where each piece was read, as kept with its result (#372).
+        let (mut read_on, mut merge_read_on) = (Vec::new(), None);
         let (mut request, mut merge_request) = (Vec::new(), Vec::new());
         let mut detected = BTreeSet::new();
         let mut first_read: Option<Timestamp> = None;
@@ -147,6 +149,11 @@ impl Engine {
                 } else if v != &setup.model {
                     versions.insert(v.clone());
                 }
+            }
+            if combined {
+                merge_read_on = result.read_on.clone();
+            } else {
+                read_on.push((state.index + 1, result.read_on.clone()));
             }
             if stepped && !combined {
                 continue;
@@ -331,6 +338,7 @@ impl Engine {
             server,
             model: setup.model.clone(),
             model_versions: versions.into_iter().collect(),
+            read_on: kalamu_core::ProvenanceReadOn::grouped(read_on),
             request,
             prompt: ProvenancePrompt::from_snapshot(&setup.prompt),
             merge: setup
@@ -342,6 +350,7 @@ impl Engine {
                     server: self.server_of(&m.provider),
                     model: m.model.clone(),
                     model_versions: merge_versions.into_iter().collect(),
+                    read_on: merge_read_on,
                     request: merge_request,
                     prompt: ProvenancePrompt::from_snapshot(&m.prompt),
                     usage: merge_usage,

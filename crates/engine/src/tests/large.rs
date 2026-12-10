@@ -253,6 +253,7 @@ async fn large_job() {
                     cost_usd: Some(0.001),
                     duration_ms: 1200,
                     created_at: Timestamp::now(),
+                    read_on: None,
                 })
                 .unwrap_or_else(|e| panic!("{e}"));
             pieces.push(PieceState {
@@ -543,6 +544,7 @@ async fn long_document_correction() {
                 cost_usd: Some(0.001),
                 duration_ms: 1200,
                 created_at: Timestamp::now(),
+                read_on: None,
             })
             .unwrap_or_else(|e| panic!("{e}"));
         pieces.push(PieceState {

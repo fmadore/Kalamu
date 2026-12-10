@@ -60,6 +60,8 @@ impl Engine {
         {
             return Ok(JobStatus::Paused);
         }
+        // The exact model behind each set-up, asked once for this run ([`crate::identity`]).
+        self.ask_identities(&job).await;
         // The computer kept awake while the job sends at once; not while it waits for a batch.
         let awake = self.stay_awake();
         self.store.set_job_status(job_id, JobStatus::Running)?;

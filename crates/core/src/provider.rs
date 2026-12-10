@@ -418,6 +418,16 @@ pub trait Provider: Send + Sync {
         None
     }
 
+    /// What the provider can say of the exact model it serves as `model`: asked once at a job's
+    /// start and at each resume, recorded with each result read in that run, and its digest
+    /// part of what the cache serves ([`crate::identity`]). `None` by default: a company's
+    /// service names its versions in its answers (`model_version`), and an engine inside Kalamu
+    /// in its own.
+    async fn identity(&self, key: &ApiKey, model: &str) -> Option<crate::ModelIdentity> {
+        let _ = (key, model);
+        None
+    }
+
     /// Whether `model` can run now on the job's `languages`: an offline engine checks that its
     /// model and language data were downloaded and that this processor can run it, before the
     /// job starts.

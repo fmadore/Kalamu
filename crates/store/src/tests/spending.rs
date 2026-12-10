@@ -275,6 +275,7 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
             cost_usd: Some(0.04),
             duration_ms: 1,
             created_at: MARCH,
+            read_on: None,
         })?;
         store.upsert_piece(&piece(&job, 0, PieceStatus::Done))?;
         // The same answer taken from the cache by a second piece: not paid again.
@@ -298,7 +299,7 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
             "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
              DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
              DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
-             DROP TABLE frozen_references; PRAGMA user_version = {};",
+             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on; PRAGMA user_version = {};",
             migrations::before(crate::spending::MIGRATION)
         ))
         .map_err(db)?;

@@ -198,6 +198,12 @@ async fn ollama_reads_a_page_asking_for_no_cut() {
     let settings = ollama.sent_settings(&request(Task::TextExtraction, &input, &NEVER), false);
     for setting in settings {
         let at = format!("/{}", setting.name.replace('.', "/"));
+        // The temperature left to the server and the seed are recorded as not sent (#372).
+        if setting.value.starts_with("not sent") {
+            assert!(body.pointer(&at).is_none(), "{at} sent");
+            assert!(body.pointer("/options/temperature").is_none());
+            continue;
+        }
         let sent = body.pointer(&at).unwrap_or_else(|| panic!("{at} not sent"));
         assert_eq!(sent.to_string(), setting.value, "{at}");
     }
@@ -696,8 +702,14 @@ async fn an_openai_style_server_reads_a_page_with_only_portable_fields() {
         assert!(body.get(absent).is_none(), "{absent} sent");
     }
     let settings = chat.sent_settings(&request(Task::TextExtraction, &input, &NEVER), false);
-    assert_eq!(settings.len(), 1);
-    assert_eq!(settings[0].name, "max_tokens");
+    let names: Vec<&str> = settings.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(names, ["max_tokens", "temperature", "seed"]);
+    assert!(
+        settings[1..]
+            .iter()
+            .all(|s| s.value.starts_with("not sent"))
+    );
+    assert!(body.get("temperature").is_none() && body.get("seed").is_none());
     assert_eq!(body["max_tokens"].to_string(), settings[0].value);
 }
 

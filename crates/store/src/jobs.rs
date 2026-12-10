@@ -426,25 +426,28 @@ pub(crate) fn cached_result(
     let row = store
         .conn()
         .query_row(
-            "SELECT provider, model, output, cost_usd, duration_ms, created_at, request
+            "SELECT provider, model, output, cost_usd, duration_ms, created_at, request, read_on
              FROM results WHERE cache_key = ?1",
             [key.as_str()],
             |row| {
                 Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                    row.get::<_, Option<f64>>(3)?,
+                    (
+                        row.get::<_, String>(0)?,
+                        row.get::<_, String>(1)?,
+                        row.get::<_, String>(2)?,
+                        row.get::<_, Option<f64>>(3)?,
+                    ),
                     row.get::<_, i64>(4)?,
                     row.get::<_, i64>(5)?,
                     row.get::<_, Option<String>>(6)?,
+                    row.get::<_, Option<String>>(7)?,
                 ))
             },
         )
         .optional()
         .map_err(db)?;
     row.map(
-        |(provider, model, output, cost_usd, duration_ms, created_at, request)| {
+        |((provider, model, output, cost_usd), duration_ms, created_at, request, read_on)| {
             Ok(StoredResult {
                 cache_key: key.0.clone(),
                 provider: ProviderId(provider),
@@ -458,6 +461,11 @@ pub(crate) fn cached_result(
                 cost_usd,
                 duration_ms: u64::try_from(duration_ms).unwrap_or_default(),
                 created_at: Timestamp(created_at),
+                // Results read before it was kept, and a company's, have none.
+                read_on: read_on
+                    .map(|json| serde_json::from_str(&json))
+                    .transpose()
+                    .map_err(corrupt)?,
             })
         },
     )
@@ -494,7 +502,8 @@ pub(crate) const PRUNE_RESULTS: &str = concat!("DELETE FROM results WHERE ", unu
 pub(crate) const COUNT_UNUSED_RESULTS: &str = concat!(
     "SELECT COUNT(*), COALESCE(SUM(LENGTH(CAST(cache_key AS BLOB))
         + LENGTH(CAST(provider AS BLOB)) + LENGTH(CAST(model AS BLOB))
-        + LENGTH(CAST(output AS BLOB)) + COALESCE(LENGTH(CAST(request AS BLOB)), 0)), 0)
+        + LENGTH(CAST(output AS BLOB)) + COALESCE(LENGTH(CAST(request AS BLOB)), 0)
+        + COALESCE(LENGTH(CAST(read_on AS BLOB)), 0)), 0)
      FROM results WHERE ",
     unused_results!()
 );
@@ -541,8 +550,8 @@ pub(crate) fn put_result(store: &SqliteStore, result: &StoredResult) -> Result<(
         .execute(
             "INSERT OR IGNORE INTO results
                 (cache_key, provider, model, output, cost_usd, duration_ms, created_at,
-                 request, truncated)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                 request, truncated, read_on)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 result.cache_key,
                 result.provider.as_str(),
@@ -553,6 +562,7 @@ pub(crate) fn put_result(store: &SqliteStore, result: &StoredResult) -> Result<(
                 result.created_at.0,
                 to_json(&result.request)?,
                 result.output.truncated,
+                result.read_on.as_ref().map(to_json).transpose()?,
             ],
         )
         .map_err(db)?;

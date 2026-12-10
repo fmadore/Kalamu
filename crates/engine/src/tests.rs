@@ -32,6 +32,7 @@ mod drawn_export;
 mod drawn_regions;
 mod economy_priced;
 mod full;
+mod identity;
 mod images;
 mod kept;
 mod large;

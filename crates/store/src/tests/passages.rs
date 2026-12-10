@@ -139,6 +139,7 @@ fn a_passage_s_answer_is_kept_from_pruning_and_goes_with_its_job() -> Result<(),
         cost_usd: Some(0.002),
         duration_ms: 10,
         created_at: Timestamp::now(),
+        read_on: None,
     })?;
     store.put_passage(
         &proposal(&job, "p1", ProposalStatus::Answered, Some(0.002)),

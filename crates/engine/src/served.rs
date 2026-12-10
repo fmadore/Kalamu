@@ -1,9 +1,20 @@
-//! What the cache serves a piece (#413): the answer stored under its key, unless that answer was
-//! cut off at a smaller longest answer than its model would be asked for now
-//! ([`kalamu_core::cut_off`]). Then the piece is read again and its answer kept under a key of
-//! its own, so the first stays as it was for the jobs that hold it. The same for every provider:
-//! the limit is read from what the request carried and what it would carry now, as each
-//! provider records it, never from a provider's name.
+//! What the cache serves a piece: the answer stored for its set-up, unless that answer is
+//! another model's or was cut off short. Two rules, one walk over the keys a piece's answers
+//! may be kept under, all made from the set-up's key (its root):
+//!
+//! - **Another model under the same name** (#372, [`kalamu_core::identity`]): an answer whose
+//!   record names a digest other than the one the model's provider gave at the job's start is
+//!   not served; the piece is read again and kept under the root followed by `@` and the digest
+//!   ([`CacheKey::identified`]). An answer that names no digest, or a model whose digest is not
+//!   known, is served as before.
+//! - **An answer cut off short** (#413, [`kalamu_core::cut_off`]): an answer cut off at a smaller
+//!   longest answer than its model would be asked for now is not served; the piece is read again
+//!   and kept under the key followed by `+` and that longest answer ([`CacheKey::longer`]).
+//!
+//! The first answer for a piece always stays under the root, so the jobs that hold it keep it as
+//! it was; each answer read again is kept beside it. The same for every provider: the digest is
+//! what a provider says of its model ([`kalamu_core::Provider::identity`]) and the limit what its
+//! requests record, never a provider's name.
 
 use kalamu_core::cut_off::longest_answer;
 use kalamu_core::{CacheKey, ProviderId, StoreError, StoredResult, Task};
@@ -13,7 +24,8 @@ use crate::Engine;
 impl Engine {
     /// The key a piece of `task` read by `model` of `provider` at the `reasoning` level is kept
     /// under, and the answer the cache serves it under that key, if any. `key` is the key the
-    /// set-up gives, or one already made longer.
+    /// set-up gives, or one a piece already holds (made longer, or for another digest); `digest`
+    /// is what the provider said of the model at this run's start, `None` when not known.
     pub(crate) fn served(
         &self,
         task: Task,
@@ -21,37 +33,59 @@ impl Engine {
         model: &str,
         reasoning: Option<&str>,
         key: &CacheKey,
+        digest: Option<&str>,
     ) -> Result<(CacheKey, Option<StoredResult>), StoreError> {
         // A model no longer served is never asked again: what the cache holds is all there is.
         let retired = self.retired(provider, model).is_some();
         let now = || self.longest_answer_now(task, provider, model, reasoning);
-        let base = CacheKey(key.base().to_string());
-        // A piece already read again keeps its longer answer while it would still be served,
-        // even once the first answer is gone from the cache.
-        if key.0 != base.0
+        let serves = |r: &StoredResult| r.made_by(digest) && (retired || r.serves(now()));
+        let root = CacheKey(key.root().to_string());
+        // A piece already read again keeps that answer while it would still be served, even
+        // once the first answer is gone from the cache.
+        if key.0 != root.0
             && let Some(again) = self.store.cached_result(key)?
-            && (retired || again.serves(now()))
+            && serves(&again)
         {
             return Ok((key.clone(), Some(again)));
         }
-        let Some(first) = self.store.cached_result(&base)? else {
-            return Ok((base, None));
-        };
-        if !first.cut_at_limit() || retired {
-            return Ok((base, Some(first)));
-        }
-        match now() {
-            Some(now) if !first.serves(Some(now)) => {
-                let longer = base.longer(now);
-                let again = self.store.cached_result(&longer)?;
-                Ok((longer, again))
+        // The root first; past an answer of another model, the slot of this one's digest.
+        let mut bases = vec![root.clone()];
+        bases.extend(digest.map(|d| root.identified(d)));
+        for base in &bases {
+            let Some(first) = self.store.cached_result(base)? else {
+                return Ok((base.clone(), None));
+            };
+            if !first.made_by(digest) {
+                continue;
             }
-            _ => Ok((base, Some(first))),
+            if !first.cut_at_limit() || retired {
+                return Ok((base.clone(), Some(first)));
+            }
+            return match now() {
+                Some(now) if !first.serves(Some(now)) => {
+                    let mut longer = base.longer(now);
+                    let mut again = self.store.cached_result(&longer)?;
+                    // Read again longer by another model (before the digest was known here):
+                    // this model's own longer answer is kept apart.
+                    if let (Some(other), Some(d)) = (&again, digest)
+                        && !other.made_by(Some(d))
+                    {
+                        longer = root.identified(d).longer(now);
+                        again = self.store.cached_result(&longer)?;
+                    }
+                    Ok((longer, again.filter(|a| a.made_by(digest))))
+                }
+                _ => Ok((base.clone(), Some(first))),
+            };
         }
+        // Every slot holds another model's answer: unreachable, since this digest's own slot
+        // holds this digest's answer or none. Read again, kept under that slot.
+        Ok((bases.last().cloned().unwrap_or(root), None))
     }
 
     /// Whether the answer stored under `key` would be served to a piece of `task` read by
-    /// `model` of `provider` now: what an estimate counts as taken from the cache.
+    /// `model` of `provider` now: what an estimate counts as taken from the cache. No provider
+    /// is asked what it serves for an estimate, so any model's answer counts.
     pub(crate) fn would_serve(
         &self,
         task: Task,
@@ -61,7 +95,7 @@ impl Engine {
         key: &CacheKey,
     ) -> Result<bool, StoreError> {
         Ok(self
-            .served(task, provider, model, reasoning, key)?
+            .served(task, provider, model, reasoning, key, None)?
             .1
             .is_some())
     }

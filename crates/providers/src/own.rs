@@ -21,9 +21,11 @@ mod address;
 mod chat;
 mod discover;
 mod failure;
+mod identity;
 mod limits;
 mod markers;
 mod ollama;
+mod sampling;
 mod stream;
 mod trial;
 
@@ -32,8 +34,8 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use kalamu_core::{
-    ApiKey, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId, Reach,
-    RequestSetting, ServerRecord, StopSignal, Task, Tuning,
+    ApiKey, ModelIdentity, ProcessOutput, ProcessRequest, Provider, ProviderError, ProviderId,
+    Reach, RequestSetting, ServerRecord, StopSignal, Task, Tuning,
 };
 use reqwest::{Client, RequestBuilder};
 use serde::{Deserialize, Serialize};
@@ -223,13 +225,15 @@ impl OwnServer {
         let name = self.config.name.as_str();
         let output = match self.config.dialect {
             Dialect::Ollama => {
-                let body = ollama::body(request, fields, &limits, name)?;
+                let mut body = ollama::body(request, fields, &limits, name)?;
+                sampling::apply(&mut body, Dialect::Ollama, request.options);
                 let _turn = self.turn(request.stop).await?;
                 self.chat_streamed(&body, key, request).await?
             }
             Dialect::OpenAi => {
                 let openrouter = host_is(&self.config.address, "openrouter.ai");
-                let sent = chat::body(request, fields, &limits, openrouter, name)?;
+                let mut sent = chat::body(request, fields, &limits, openrouter, name)?;
+                sampling::apply(&mut sent.body, Dialect::OpenAi, request.options);
                 let _turn = self.turn(request.stop).await?;
                 let url = format!("{}/chat/completions", self.base());
                 let response = self
@@ -309,6 +313,10 @@ impl Provider for OwnServer {
         })
     }
 
+    async fn identity(&self, key: &ApiKey, model: &str) -> Option<ModelIdentity> {
+        self.identity_of(key, model).await
+    }
+
     /// Every type such a server may read; each model's catalogue entry, written from its trial,
     /// narrows it.
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
@@ -335,6 +343,10 @@ impl Provider for OwnServer {
             request.input.mime.starts_with("image/"),
         ) {
             settings.push(RequestSetting::new("image_max_side", side));
+        }
+        // The temperature sent, or left to the server, and the seed never sent ([`sampling`]).
+        if request.task != Task::AudioTranscription {
+            settings.extend(sampling::recorded(self.config.dialect, request.options));
         }
         settings
     }
