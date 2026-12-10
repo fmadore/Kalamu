@@ -366,6 +366,7 @@
 									return selected.id;
 								await api.deletePreset(selected.id);
 								selectedId = null;
+								return undefined;
 							})}
 					>
 						{m.prompts.delete}
