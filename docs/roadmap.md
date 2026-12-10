@@ -1462,8 +1462,8 @@ tried with a real model, on a real Mac or on real photographs:
   documents; relevance, a reason and up to three passages found word for word with their
   page; the table filtered by any analysis's answer, kept or set aside as tags, exported as a
   workbook and CSV ([decision](decisions/2026-11-20-research-question-screening.md)).
-  Left: a document too long for the model still refuses the job (the parts built for #38 are
-  the way), the question kept for the next documents, the answer shown in the table's rows.
+  What it left (a document too long for the model, the question asked of the next documents,
+  the answer shown in the table's rows) the second increment below does.
 - **#216**: New job compares its photographs on the computer and says which show the same
   page twice and which are blurred, the sharper one suggested, nothing left out unless the
   researcher chooses
