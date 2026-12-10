@@ -788,3 +788,122 @@ refused, a preparation holding its model, and the kept project's rule; the inter
 and type checks. The shell's part (`commands/servers.rs`, `setup.rs`) was written without
 compiling it here. Not against a real server: an embedding model's answers, its refusal of a
 passage too long, the speed of a preparation on a processor alone, and Windows and a Mac.
+
+## Ollama without a terminal, 10 December 2026
+
+[#374](https://github.com/fmadore/Kalamu/issues/374): Ollama's set-up asked two commands in a
+terminal (`ollama pull`, `ollama list`) and an address typed by hand. A researcher who installed
+Ollama should be able to add it and get a model from Kalamu. Decided:
+
+- **Found, not searched for.** When Settings › *Other servers* opens, one request asks
+  `http://localhost:11434/api/version` (`own::OLLAMA_HERE`, `own::ollama_here`), through the
+  client without a proxy for this computer, for two seconds at most; a server that answers
+  without a `version` is not Ollama. No other port, host or address is asked, and the network
+  is never searched: an Ollama elsewhere is added by its address, as before. If it answers and
+  no saved server is at that address, *Ollama is running on this computer.* and *Add it*
+  (`OllamaFound.svelte`) fill the form with *Ollama on this computer* and the address and
+  connect through the usual find-and-try path (`ServerForm`'s `prefill`); nothing is declared,
+  every task is still earned in a trial. If nothing answers, only a link to the guide shows.
+- **One rule for "the same server".** Whether a saved server is at Ollama's address is asked of
+  `core::address::same_server`: both addresses checked by `checked_address`, the same scheme,
+  port (the scheme's default where none is written) and path, and the same host or two names of
+  this computer (`localhost`, `127.0.0.0/8`, `::1`), so a server saved at
+  `http://127.0.0.1:11434/` hides the line. `OwnServers::ollama_here` in the catalogue crate
+  decides from the version and the saved servers; the shell's command (`ollama_here`,
+  `commands/ollama_here.rs`) only asks and hands over.
+- **A suggested model downloaded by Ollama, on this computer only.** The form shows *Download a
+  model* (`OllamaDownload.svelte`) for Ollama at an address of this computer, before the server
+  is saved. *Download* asks Ollama with `POST /api/pull`, `{"model": …, "stream": true}`
+  (`own::pull`), refused in the providers crate for any address not of this computer
+  (`ollama.pull_not_here`), and again in the shell before the disk is looked at. The stream is
+  read line by line with the reader the answers use (`own/frames.rs`, `watched` in
+  `own/stream.rs`): `pulling manifest` is *Starting*, `pulling <digest>` with `total` and
+  `completed` is *Downloading*, the bytes summed over the files, `verifying sha256 digest` is
+  *Checking*, `writing manifest` and `removing any unused layers` *Finishing*, `success` *Done*
+  (`core::pull`). Progress is told only when the stage or the thousandths change, and goes to
+  the interface as the event `ollama-pull`, as the offline downloads' progress does. A line
+  `{"error": …}` is the failure in Ollama's words (`ollama.pull_refused`, the words as its
+  detail), as is an HTTP error; ten minutes of silence (`STREAMED_IDLE`) ends it; a stream that
+  stops before `success` is unfinished; the request has 24 hours in all, a download's length
+  not being a failure. One download at a time (`ollama.pull_busy`). Once done, the form asks
+  the server again for its models and ticks and tries the new one through the usual trial.
+- **Stop closes the connection.** *Stop* ends the request, as a job's pause does. What Ollama
+  then does is its documentation's to say, and it says, of `/api/pull`: "Cancelled pulls are
+  resumed from where they left off, and multiple calls will share the same download progress"
+  (docs/api.md in Ollama's repository). The interface says that Ollama keeps what came down and
+  that *Download* again goes on from there; nothing more is claimed.
+- **The suggested list** is a file shipped with the app, `crates/catalog/ollama_suggested.json`,
+  read by `catalog::ollama_suggested` and never by the downloaded catalogue, whose checks refuse
+  a server; a model already on the server (its name compared with `:latest` added to a name
+  without a tag, case ignored) is not offered again, and the shell refuses a model not on it
+  (`ollama.pull_not_suggested`). Its content is decided here **and is for the maintainer to
+  review**. Only models the runs by hand used, each figure taken from the repository and left
+  out where it says nothing:
+
+  | Model | Suggested for | Download | Ran on | Source |
+  | --- | --- | --- | --- | --- |
+  | `gemma3:4b` | reading pages, analyses | 3,350,272,403 bytes | 8 GB | size: `fixtures/own/ollama_tags.json` (run of 9 December, Ollama 0.40.21); tasks: its trial on 9 December (read the page, filled the form); memory: "An 8 GB M1 Mac ran at 4,096" (#370, above), which names the family, not the size |
+  | `qwen3:4b` | analyses (it thinks) | 2,497,293,931 bytes | 16 GB | size: `ollama_tags.json`; ran on the 16 GB Windows PC on 9 December (above); its trial's form is not recorded, so *analyses* rests on its having answered, to be checked |
+  | `embeddinggemma:latest` | the search by meaning | 621,875,917 bytes | not said | size: `ollama_tags.json`; no run says on what memory |
+
+  No larger Gemma 3 is suggested: the guide names Gemma 4 models for 16 and 32 GB and
+  `qwen3-vl:4b` for 8 GB, none of which a run by hand has used. `gemma3:270m`, which the runs
+  used, fills the form only and is too small to suggest.
+- **The computer's memory is not read.** Nothing in Kalamu reads it (the offline engines'
+  downloads do not), and reading it would be a new platform item for each system. The list is
+  shown whole; each model says the memory of a computer it ran on, and the form says where the
+  system shows the memory (`os.about`: Settings › System › About, Apple menu › About This Mac).
+- **The room on the disk, checked where it can be.** Before asking Ollama, the shell checks, as
+  the offline engines' downloads do (`storage::room_at`, `disk::room_to_write`: the size and a
+  quarter of a gigabyte), the disk of Ollama's models folder: the folder `OLLAMA_MODELS` names in
+  Kalamu's own environment, or else Ollama's default, `.ollama/models` in the user's folder on
+  both systems (Ollama's FAQ) (`own::ollama_models_folder`). Ollama started with another
+  `OLLAMA_MODELS` (set for the Ollama app alone, or a service) cannot be known from Kalamu: the
+  check then measures the wrong disk, and a full disk is said by Ollama's own failure. In the
+  Mac App Store build the user's folder Kalamu is given is presumably its sandbox's container,
+  where no `.ollama` folder exists: the nearest folder above it that exists is measured, as for
+  any folder not made yet, which on an ordinary Mac is the same disk as Ollama's; a disk that
+  cannot say lets the download go. Not tried on a Mac.
+- **Privacy.** The download is Ollama's, from ollama.com, under Ollama's terms; Kalamu sends
+  Ollama on this computer only the model's name. The form, the guide and the privacy policy
+  (new entry of 10 December) say so; the request at Settings' opening is in *Other
+  connections*.
+- **The Mac App Store build.** `src-tauri/appstore/Entitlements.plist` grants
+  `com.apple.security.network.client`, which covers outgoing connections, `localhost` included;
+  Kalamu listens on no port, so no server entitlement is needed. The requests are made by
+  `reqwest` in the shell, not by the webview, so App Transport Security's rules for the
+  webview's `http://` are not in the way, as far as can be told without a Mac. Nothing was
+  changed: the sandbox could not be tried here.
+- **Left out**, as the issue says: removing a model (`/api/delete`; `ollama rm` in a terminal,
+  the guide says), any server on the network, and models that run at ollama.com, still refused.
+
+### Architecture checkpoint
+
+- **Dependencies still point inwards**, and no crate gained an internal one. `core` gained the
+  download's progress (`pull`) and `same_server` beside the one address rule; `providers` two
+  modules (`own/here.rs`, `own/pull.rs`), sharing the stream's reader with the answers (two
+  items of `own/stream.rs` made visible to their parent module); `catalog` two
+  (`own/here.rs`, `own/suggested.rs`) and the list's file; the shell two command modules
+  (`commands/ollama_here.rs`, `commands/ollama_pull.rs`) and one event, kept apart from
+  `commands/servers.rs`, which is past 500 lines.
+- **The trial still decides.** Nothing found or downloaded declares a task: the suggested list
+  says what a model is suggested for, and the trial what it is offered for.
+- **Not through the engine.** A download is not work on the researcher's material, sends none
+  of it, costs nothing, and is Ollama's to resume: like the offline engines' downloads, it is
+  the shell's, not a job, and nothing is cached or recorded in the job database.
+- **Duplication**: none new. The interface's new parts are two components, `ServerForm` gaining
+  only a prefill and the call that tries a downloaded model.
+
+Tested on Linux: `same_server`, the version read against the recorded `ollama_version.json` and
+a stand-in (a web page, a closed port), the stream against fixtures **written from Ollama's
+documentation of `/api/pull`, not recorded** (`fixtures/own/ollama_pull*.ndjson`: the digests
+are `gemma3:4b`'s from `ollama_show.json`, how its 3,350,272,403 bytes split between its files
+is made up, and the error's words are not Ollama's recorded ones), in chunks of every size,
+resumed, throttled, an error line, a stop between lines and in silence, silence and a stream cut
+short; the request against a stand-in (the body sent, an HTTP error, a network address refused,
+a closed port, a stop that closes the connection); the list and its comparisons; the interface
+in Vitest and Playwright against the sample data (found, added, a download with its progress
+and the model tried, a stop, nothing for a network address). The shell's part
+(`commands/ollama_here.rs`, `commands/ollama_pull.rs`, their registration and the event) was
+written without compiling it here. Not against a real Ollama, nor on Windows or a Mac
+([development.md](../development.md#a-server-of-ones-own-by-hand)).

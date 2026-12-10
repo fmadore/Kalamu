@@ -126,6 +126,27 @@ order given there.
 
 ## Done
 
+- **Ollama without a terminal**
+  ([#374](https://github.com/fmadore/Kalamu/issues/374),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#ollama-without-a-terminal-10-december-2026)),
+  written on 10 December: Settings › *Other servers* asks Ollama's usual address on this
+  computer (`http://localhost:11434/api/version`) once when it opens, briefly and without a
+  proxy, never searching the network; when it answers and no saved server is at that address
+  (`127.0.0.1` and `localhost` the same, `core::address::same_server`), *Ollama is running on
+  this computer.* and *Add it* fill the form and connect through the usual path, and when it
+  does not, only a link to the guide shows. For Ollama on this computer only, refused in the
+  providers crate and in the shell for any other address, the form then offers a short list
+  shipped with the app (`crates/catalog/ollama_suggested.json`, never the downloaded
+  catalogue): `gemma3:4b`, `qwen3:4b` and `embeddinggemma`, by what each is for, its download
+  size, the memory of a computer it ran on, less those the server has, to be reviewed by the
+  maintainer. *Download* asks Ollama (`POST /api/pull`, streamed) after checking the room on the
+  disk where Ollama keeps its models by default; its progress read line by line and sent as
+  events, *Stop* closing the connection (Ollama keeps what came down and goes on from there
+  when asked again), an error line said in Ollama's words, and the model tried at once through
+  the usual trial. The download is Ollama's, from ollama.com, and the interface, the guide and
+  the privacy policy say so. The computer's memory is not read: nothing in Kalamu reads it yet.
+  The streams are written from Ollama's documentation and the shell's commands were not
+  compiled where they were written; both are for the next run by hand, on Windows and a Mac.
 - **A server's embedding models for the search by meaning**
   ([#373](https://github.com/fmadore/Kalamu/issues/373),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026)),
@@ -1008,7 +1029,9 @@ workflows) keeps its own order after them.
      at the next run by hand);
    - **without a terminal**: Ollama found on this computer and added in one click, then a
      suggested model downloaded from Kalamu, on this computer only
-     ([#374](https://github.com/fmadore/Kalamu/issues/374)); why a model is slow
+     ([#374](https://github.com/fmadore/Kalamu/issues/374), written on 10 December, see
+     *Done*; its downloads written from Ollama's documentation, to be recorded at the next run
+     by hand); why a model is slow
      (`/api/ps`), how long a page takes, a model kept loaded through a job and set-ups not
      alternating between two models
      ([#375](https://github.com/fmadore/Kalamu/issues/375)).

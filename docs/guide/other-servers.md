@@ -31,8 +31,10 @@ whoever runs it which models read images, then go to
 [Add a server, step by step](#add-a-server-step-by-step).
 
 **Ollama** is free and runs on Windows 10 or 11 and on macOS 14 or later. It is a program that
-runs models on your own computer; Kalamu then talks to it. Setting it up takes four steps, and
-the only typing is two short commands.
+runs models on your own computer; Kalamu then talks to it. Install it (step 1), and Kalamu can
+do the rest without a terminal: it finds Ollama, adds it, and asks it to download a model (see
+[Add Ollama on this computer](#add-ollama-on-this-computer)). Steps 2 to 4 below are the same
+by hand, for those who prefer a terminal or want a model Kalamu does not suggest.
 
 ### 1. Install Ollama
 
@@ -102,18 +104,60 @@ it, on private networks only. In Kalamu, the address is then
 
 ## Add Ollama on this computer
 
-Once Ollama runs and has a model:
+Once Ollama is installed and running (step 1 above):
 
-1. Open **Settings**, then **Other servers**, and choose **Add a server**. Give it a **Name**
-   of your own (it is shown wherever a provider's name is) and the **Address**
-   `http://localhost:11434`. Leave **This server asks for a key** unticked. Press **Connect**.
+1. Open **Settings**, then **Other servers**. Kalamu asks Ollama's usual address on this
+   computer, `http://localhost:11434`, once, and nothing else: it never searches your network
+   or tries other addresses. If Ollama answers, Kalamu says *Ollama is running on this
+   computer.* Press **Add it**: Kalamu fills the **Name** (*Ollama on this computer*, which you
+   can change) and the **Address**, and connects. If Ollama does not answer, there is only a
+   link, *Ollama on this computer: how to install it*, back to this page.
 2. Kalamu says what it found, such as *Ollama 0.40.18, on this computer.*, and lists the
    **Models on this server**. Tick the ones to use.
-3. Press **Try and add**. Kalamu tries each model, shows what it can do, and saves the server.
+3. No model yet, or not the one you want? Under **Download a model**, Kalamu suggests a few (see
+   below). Press **Download** beside one; once Ollama has it, Kalamu ticks it and tries it at
+   once.
+4. Press **Try and add**. Kalamu tries each model, shows what it can do, and saves the server.
    Its models are now in **New job**.
+
+If Ollama runs under another address, or Kalamu does not find it, choose **Add a server**
+instead, give it a **Name** of your own (it is shown wherever a provider's name is) and the
+**Address** `http://localhost:11434`, leave **This server asks for a key** unticked, and press
+**Connect**: the steps are then the same.
 
 The rest of this page explains each step, what the trial decides, and what to do when it does
 not work.
+
+### Download a model from Kalamu
+
+**Download a model** shows only for Ollama on this computer, never for a server on the network.
+It lists models Kalamu was tried with, less those Ollama already has, each with what it is
+suggested for and its download size, said before anything starts:
+
+| Model | Suggested for | Download |
+| --- | --- | --- |
+| `gemma3:4b` | reading pages; analyses, corrections and translations | about 3.4 GB |
+| `qwen3:4b` | analyses, corrections and translations (it thinks before it answers, so it is slower) | about 2.5 GB |
+| `embeddinggemma:latest` | the search by meaning | about 620 MB |
+
+`gemma3:4b` ran on a computer with 8 GB of memory, `qwen3:4b` on one with 16 GB. Kalamu does
+not know how much memory your computer has: find it under **Settings › System › About** on
+Windows, or **Apple menu › About This Mac** on a Mac (step 2 above), and choose a model that
+leaves room to spare. For a larger model, use the terminal (step 3 above).
+
+- **Who downloads it.** Ollama does, from ollama.com, as `ollama pull` would; Kalamu only asks
+  Ollama on this computer for the model by its name and shows the progress. The model is
+  Ollama's, kept where Ollama keeps its models.
+- **Room on the disk.** Before asking, Kalamu checks that the disk where Ollama keeps its
+  models has room for the model and a quarter of a gigabyte more: by default the `.ollama\models`
+  folder in your user folder on Windows, `~/.ollama/models` on a Mac, or the folder
+  `OLLAMA_MODELS` names if Kalamu can see it. If Ollama was told to keep its models elsewhere,
+  Kalamu cannot know: Ollama then stops with its own message when the disk is full.
+- **Stop.** **Stop** ends the download. Ollama keeps what came down: **Download** again goes on
+  from where it stopped, as Ollama's documentation says.
+- **One at a time.** The other **Download** buttons wait until the first download has ended
+  or been stopped.
+- **Removing a model** is not done from Kalamu: in a terminal, `ollama rm` and the model's name.
 
 ## Add a server, step by step
 

@@ -35,8 +35,11 @@ passez à [Ajouter un serveur, étape par étape](#ajouter-un-serveur-etape-par-
 
 **Ollama** est gratuit et fonctionne sous Windows 10 ou 11 et sous macOS 14 ou plus récent.
 C’est un programme qui fait tourner des modèles sur votre propre ordinateur ; Kalamu
-s’adresse ensuite à lui. Il s’installe en quatre étapes, et il n’y a que deux courtes
-commandes à taper.
+s’adresse ensuite à lui. Installez-le (étape 1), et Kalamu peut faire le reste sans
+terminal : il trouve Ollama, l’ajoute et lui demande de télécharger un modèle (voir
+[Ajouter Ollama sur cet ordinateur](#ajouter-ollama-sur-cet-ordinateur)). Les étapes 2 à 4
+ci-dessous font la même chose à la main, pour qui préfère un terminal ou veut un modèle que
+Kalamu ne propose pas.
 
 ### 1. Installer Ollama
 
@@ -110,19 +113,66 @@ l’adresse est alors `http://<nom ou adresse de cet ordinateur>:11434`.
 
 ## Ajouter Ollama sur cet ordinateur
 
-Une fois qu’Ollama tourne et dispose d’un modèle :
+Une fois Ollama installé et lancé (étape 1 ci-dessus) :
 
-1. Ouvrez **Paramètres**, puis **Autres serveurs**, et choisissez **Ajouter un serveur**.
-   Donnez-lui un **Nom** de votre choix (il s’affiche partout où figure le nom d’un
-   fournisseur) et l’**Adresse** `http://localhost:11434`. Laissez **Ce serveur demande une
-   clé** décoché. Cliquez sur **Se connecter**.
+1. Ouvrez **Paramètres**, puis **Autres serveurs**. Kalamu interroge une fois l’adresse
+   habituelle d’Ollama sur cet ordinateur, `http://localhost:11434`, et rien d’autre : il ne
+   cherche jamais sur votre réseau et n’essaie pas d’autres adresses. Si Ollama répond, Kalamu
+   indique *Ollama fonctionne sur cet ordinateur.* Cliquez sur **L’ajouter** : Kalamu
+   remplit le **Nom** (*Ollama sur cet ordinateur*, que vous pouvez changer) et l’**Adresse**,
+   puis se connecte. Si Ollama ne répond pas, il n’y a qu’un lien, *Ollama sur cet
+   ordinateur : comment l’installer*, qui ramène à ce chapitre.
 2. Kalamu indique ce qu’il a trouvé, par exemple *Ollama 0.40.18, sur cet ordinateur.*, et
    liste les **Modèles de ce serveur**. Cochez ceux que vous voulez utiliser.
-3. Cliquez sur **Essayer et ajouter**. Kalamu essaie chaque modèle, montre ce qu’il sait faire
+3. Pas encore de modèle, ou pas celui que vous voulez ? Sous **Télécharger un modèle**, Kalamu
+   en propose quelques-uns (voir ci-dessous). Cliquez sur **Télécharger** à côté de l’un
+   d’eux ; une fois qu’Ollama l’a, Kalamu le coche et l’essaie aussitôt.
+4. Cliquez sur **Essayer et ajouter**. Kalamu essaie chaque modèle, montre ce qu’il sait faire
    et enregistre le serveur. Ses modèles sont désormais dans **Nouveau traitement**.
+
+Si Ollama répond à une autre adresse, ou si Kalamu ne le trouve pas, choisissez plutôt
+**Ajouter un serveur**, donnez-lui un **Nom** de votre choix (il s’affiche partout où figure le
+nom d’un fournisseur) et l’**Adresse** `http://localhost:11434`, laissez **Ce serveur demande
+une clé** décoché et cliquez sur **Se connecter** : la suite est la même.
 
 La suite de ce chapitre détaille chaque étape, ce que décide l’essai et ce qu’il faut faire quand
 quelque chose ne fonctionne pas.
+
+### Télécharger un modèle depuis Kalamu
+
+**Télécharger un modèle** n’apparaît que pour Ollama sur cet ordinateur, jamais pour un serveur
+du réseau. La liste reprend des modèles avec lesquels Kalamu a été essayé, moins ceux
+qu’Ollama a déjà, chacun avec ce pour quoi il est proposé et sa taille de téléchargement,
+indiquée avant que rien ne commence :
+
+| Modèle | Proposé pour | Téléchargement |
+| --- | --- | --- |
+| `gemma3:4b` | la lecture des pages ; les analyses, corrections et traductions | environ 3,4 Go |
+| `qwen3:4b` | les analyses, corrections et traductions (il réfléchit avant de répondre, donc plus lentement) | environ 2,5 Go |
+| `embeddinggemma:latest` | la recherche par le sens | environ 620 Mo |
+
+`gemma3:4b` a fonctionné sur un ordinateur de 8 Go de mémoire, `qwen3:4b` sur un ordinateur de
+16 Go. Kalamu ne sait pas combien de mémoire a votre ordinateur : elle est indiquée dans
+**Paramètres › Système › Informations système** sous Windows, ou **menu Pomme › À propos de ce
+Mac** sur un Mac (étape 2 ci-dessus) ; choisissez un modèle qui laisse de la marge. Pour un
+modèle plus grand, passez par le terminal (étape 3 ci-dessus).
+
+- **Qui télécharge.** Ollama, depuis ollama.com, comme le ferait `ollama pull` ; Kalamu ne
+  fait que demander le modèle par son nom à Ollama sur cet ordinateur et en montrer la
+  progression. Le modèle est celui d’Ollama, rangé là où Ollama range ses modèles.
+- **La place sur le disque.** Avant de demander, Kalamu vérifie que le disque où Ollama range
+  ses modèles a de la place pour le modèle et un quart de gigaoctet de plus : par défaut le
+  dossier `.ollama\models` de votre dossier personnel sous Windows, `~/.ollama/models` sur un
+  Mac, ou le dossier que nomme `OLLAMA_MODELS` si Kalamu le voit. Si Ollama a été réglé pour
+  ranger ses modèles ailleurs, Kalamu ne peut pas le savoir : Ollama s’arrête alors avec son
+  propre message quand le disque est plein.
+- **Arrêter.** **Arrêter** interrompt le téléchargement. Ollama garde ce qui est arrivé :
+  **Télécharger** à nouveau reprend là où il s’est arrêté, comme le dit la documentation
+  d’Ollama.
+- **Un à la fois.** Les autres boutons **Télécharger** attendent que le premier téléchargement
+  soit terminé ou arrêté.
+- **Retirer un modèle** ne se fait pas depuis Kalamu : dans un terminal, `ollama rm` suivi
+  du nom du modèle.
 
 ## Ajouter un serveur, étape par étape {#ajouter-un-serveur-etape-par-etape}
 
