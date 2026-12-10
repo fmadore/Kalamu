@@ -2225,5 +2225,20 @@
 				update();
 			})();
 		</script>
+		<script>
+			// The Mac button downloads the disk image itself: the latest release's .dmg is asked of
+			// GitHub when the page opens. Without script, or if GitHub does not answer, the button
+			// still opens the release's page.
+			(() => {
+				const button = document.querySelector('.mac-button');
+				fetch('https://api.github.com/repos/fmadore/Kalamu/releases/latest')
+					.then((response) => (response.ok ? response.json() : null))
+					.then((release) => {
+						const dmg = release?.assets?.find((asset) => asset.name.endsWith('_aarch64.dmg'));
+						if (dmg) button.href = dmg.browser_download_url;
+					})
+					.catch(() => {});
+			})();
+		</script>
 	</body>
 </html>
