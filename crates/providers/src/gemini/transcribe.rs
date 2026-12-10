@@ -1,6 +1,7 @@
-//! Google's speech-to-text models (`gemini-3.5-transcribe`): the recording and
-//! `audioTranscriptionConfig` only, no prompt, system instruction or thinking. Speakers and word
-//! timings come back beside the text, one part per utterance, and become timed segments.
+//! Google's speech-to-text models (`gemini-transcribe-1`, `gemini-3.5-transcribe` before it): the
+//! recording and `audioTranscriptionConfig` only, no prompt, system instruction or thinking.
+//! Speakers and word timings come back beside the text, one part per utterance, and become timed
+//! segments. Google describes Transcribe 1 as taking the same request as 3.5 Transcribe.
 //!
 //! Google's transcription page now shows only the Interactions API; `generateContent` still
 //! takes `generationConfig.audioTranscriptionConfig`, with `diarization`, `wordTimestamp` and
@@ -16,7 +17,8 @@ use serde_json::{Value, json};
 use super::Gemini;
 use crate::http::{base64, join_turns, speaker_label};
 
-/// The language codes Gemini 3.5 Transcribe documents, the only ones its hints take. The
+/// The language codes Gemini 3.5 Transcribe documents, the only ones its hints take; Gemini
+/// Transcribe 1 documents the same, with three more regional variants a hint never needs. The
 /// catalogue lists the same languages, by Kalamu's codes, for New job to offer.
 const TRANSCRIBE_LANGUAGES: &[&str] = &[
     "af-ZA",
@@ -276,7 +278,7 @@ fn speaker(label: &str) -> String {
     }
 }
 
-/// Gemini 3.5 Transcribe's code for a language: the first it documents for it, Mandarin for
+/// Google's transcription code for a language: the first it documents for it, Mandarin for
 /// Chinese.
 fn transcribe_language(code: &str) -> Option<&'static str> {
     let code = if code == "zh" { "cmn" } else { code };

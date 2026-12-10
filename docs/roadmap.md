@@ -53,6 +53,11 @@ being prepared. Where each copy stands:
   ([#340](https://github.com/fmadore/Kalamu/issues/340),
   [decision](decisions/2026-12-04-glm-5-4-and-deepseek-images.md)).
   Tested on Windows; none yet on a Mac.
+- **Gemini Transcribe 1** in place of 3.5 Transcribe
+  ([decision](decisions/2026-12-10-gemini-transcribe-1.md)): Google's speech-to-text of
+  10 December, about a third cheaper, becomes Gemini's model for recordings, read in pieces of
+  15 minutes. It reaches installed copies with the model list once merged; no live call has
+  run it yet, and the live check's audio plan now does.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the

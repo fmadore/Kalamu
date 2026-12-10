@@ -29,6 +29,10 @@
 			"id": null,
 			"why": "a transcription model: OpenRouter's list carries none"
 		},
+		"gemini-transcribe-1": {
+			"id": null,
+			"why": "a transcription model: OpenRouter's list carries none"
+		},
 		"gpt-4o-transcribe-diarize": {
 			"id": null,
 			"why": "a transcription model: OpenRouter's list carries none"

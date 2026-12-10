@@ -48,7 +48,7 @@ describe('new job form', () => {
 		const transcribe = providerDefault(catalog, rule('audio_transcription'), 'gemini', [
 			'audio/mpeg'
 		]);
-		expect(transcribe).toBe('gemini-3.5-transcribe');
+		expect(transcribe).toBe('gemini-transcribe-1');
 		expect(acceptsPrompt(catalog.models.find((m) => m.id === transcribe))).toBe(false);
 	});
 

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-04",
-  "revision": 8,
+  "updated": "2026-12-10",
+  "revision": 9,
   "latest_version": "1.12.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -209,9 +209,9 @@
     },
     {
       "provider": "gemini",
-      "id": "gemini-3.5-transcribe",
-      "name": "Gemini 3.5 Transcribe",
-      "description": "Google's speech-to-text: speakers and word timings, for the languages listed below. Takes no prompt.",
+      "id": "gemini-transcribe-1",
+      "name": "Gemini Transcribe 1",
+      "description": "Google's speech-to-text (December 2026), which replaces Gemini 3.5 Transcribe at a lower price: speakers and word timings, for the languages listed below. Takes no prompt.",
       "summary": "Speech-to-text with speakers and word timings.",
       "tasks": [
         "audio_transcription"
@@ -312,6 +312,126 @@
       ],
       "accepts_prompt": false,
       "pricing": {
+        "per_minute": 0.0032,
+        "input_per_mtok": 1.25,
+        "output_per_mtok": 7.5,
+        "note": "Google's estimate: $0.0019 a minute of audio read and $0.0013 written ($1.25 and $7.50 per million tokens). Billed by the tokens counted."
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_audio_minutes": 15
+      },
+      "translations": {
+        "fr": {
+          "description": "La reconnaissance vocale de Google (décembre 2026), qui remplace Gemini 3.5 Transcribe à moindre prix : locuteurs et minutage de chaque mot, pour les langues listées ci-dessous. Ne prend pas de prompt.",
+          "summary": "Reconnaissance vocale avec locuteurs et minutage des mots."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.5-transcribe",
+      "name": "Gemini 3.5 Transcribe",
+      "description": "Google's speech-to-text before Gemini Transcribe 1, which replaces it; Google still serves it. Speakers and word timings, for the languages listed below. Takes no prompt.",
+      "summary": "Speech-to-text with speakers and word timings.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm"
+      ],
+      "languages": [
+        "af",
+        "ja",
+        "am",
+        "jv",
+        "ar",
+        "kea",
+        "hy",
+        "kn",
+        "as",
+        "kk",
+        "az",
+        "ko",
+        "be",
+        "ky",
+        "bn",
+        "lv",
+        "ln",
+        "bs",
+        "lt",
+        "bg",
+        "mk",
+        "rup",
+        "ms",
+        "my",
+        "ml",
+        "yue",
+        "mt",
+        "ca",
+        "zh",
+        "ceb",
+        "mr",
+        "km",
+        "mn",
+        "hr",
+        "ne",
+        "cs",
+        "nb",
+        "da",
+        "or",
+        "nl",
+        "pl",
+        "en",
+        "pt",
+        "pa",
+        "et",
+        "fa",
+        "ro",
+        "fil",
+        "ru",
+        "fi",
+        "sr",
+        "fr",
+        "sd",
+        "gl",
+        "sk",
+        "ka",
+        "sl",
+        "de",
+        "es",
+        "el",
+        "gu",
+        "sw",
+        "ha",
+        "sv",
+        "he",
+        "tg",
+        "hi",
+        "te",
+        "hu",
+        "th",
+        "is",
+        "tr",
+        "uk",
+        "id",
+        "uz",
+        "it",
+        "vi"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "successor": "gemini-transcribe-1",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "pricing": {
         "per_minute": 0.005,
         "input_per_mtok": 2.0,
         "output_per_mtok": 12.0,
@@ -323,7 +443,7 @@
       },
       "translations": {
         "fr": {
-          "description": "La reconnaissance vocale de Google : locuteurs et minutage de chaque mot, pour les langues listées ci-dessous. Ne prend pas de prompt.",
+          "description": "La reconnaissance vocale de Google avant Gemini Transcribe 1, qui la remplace ; Google la sert encore. Locuteurs et minutage de chaque mot, pour les langues listées ci-dessous. Ne prend pas de prompt.",
           "summary": "Reconnaissance vocale avec locuteurs et minutage des mots."
         }
       }
