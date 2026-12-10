@@ -1359,15 +1359,21 @@ text ([decision](decisions/2026-11-18-search-by-meaning-map-passage-correction-a
   [#323](https://github.com/fmadore/Kalamu/issues/323)).
 
 - **A model the researcher chooses**, from the catalogue's embedding models: Gemini
-  Embedding 2, OpenAI's two, Mistral Embed, or EmbeddingGemma 2 run on this computer after a
-  download in Settings. They are a list of their own, never offered by New job. Numbers from
-  two models, or of two lengths, are never compared: a project has one current model, and
-  another's numbers are kept until removed, their size shown.
+  Embedding 2, OpenAI's two, Mistral Embed, EmbeddingGemma 2 run on this computer after a
+  download in Settings, or an embedding model of an Ollama server of the researcher's own
+  that passed its trial (#373). They are a list of their own, never offered by New job.
+  Numbers from two models, or of two lengths, are never compared: a project has one current
+  model, and another's numbers are kept until removed, their size shown. A server's model
+  pulled again under the same name is another model: its digest, asked of the server before
+  each preparation and question, tells them apart, and the text is prepared again.
 - **Nothing without the researcher starting it.** Before a preparation the screen gives an
   estimate (pieces, stretches of text, characters, tokens and cost, said to be an estimate)
   or says that nothing is sent. A cloud model needs consent for that project and model,
-  naming the provider and what is sent: the corrected text now, each question afterwards. A
-  question is refused without it. After corrections the screen says how many pieces changed
+  naming the provider and what is sent: the corrected text now, each question afterwards; a
+  server's model on the network too, naming the server and its host, asked again when its
+  address changes; one on this computer needs none, has nothing to pay, and is the only kind
+  of server's model offered to a project kept on this computer. A question is refused
+  without it. After corrections the screen says how many pieces changed
   and offers an update; it never updates by itself.
 - **Through the engine, and resumable.** A preparation is cut into calls within the model's
   limits, with the engine's retries, a pause and a cancel; each call's numbers are kept as
@@ -1614,8 +1620,12 @@ job, workflows and every dialog, under its name, usable at once without a restar
   its size on disk and in parameters, its quantisation, and whether it reads images. Those
   Ollama runs at ollama.com rather than on the server are shown as not on it and cannot be
   chosen: an address on this computer must not send a page to a company unseen, and their
-  details are never asked for. A model the server says writes no answer (an embedding or speech
-  model, without Ollama's `completion`) is listed apart, with what it is, and cannot be chosen.
+  details are never asked for. A model the server says writes no answer (a speech model or
+  another without Ollama's `completion`) is listed apart, with what it is, and cannot be
+  chosen. An embedding model (Ollama's `embedding` without `completion`) can be chosen for the
+  search by meaning alone: its trial is one short text, which must come back as a vector of the
+  length the server says, finite and not all zeros
+  ([decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026)).
 - **Each model chosen is tried before it is offered**, with three small requests that carry
   Kalamu's own material only: a one-line question, which any answer passes; a small picture
   bundled with Kalamu that holds a number, which the answer must contain; and a form of two
@@ -1711,9 +1721,10 @@ job, workflows and every dialog, under its name, usable at once without a restar
   *Other servers* and that a server added again is a new one, to start a new job with. A saved
   pipeline or workflow that names a removed server fails with the same sentence.
 - **Not in this version:** transcription (no model of such a server is offered for recordings;
-  Whisper covers the need), economy mode's batches, embeddings for the search by meaning,
-  reasoning levels, and the models Ollama runs at ollama.com. Services that need a sign-in of
-  their own (Azure OpenAI, Vertex AI, Bedrock) are not reached this way.
+  Whisper covers the need), economy mode's batches, embeddings through an OpenAI-style
+  server's `/v1/embeddings`, reasoning levels, and the models Ollama runs at ollama.com.
+  Services that need a sign-in of their own (Azure OpenAI, Vertex AI, Bedrock) are not
+  reached this way.
 
 ## Privacy
 
@@ -1750,7 +1761,10 @@ server's address changed, or made by an older version or brought in a project fi
 about as a new one is. Offline
 engines, and servers at an address of this computer, are never asked about. Apple's Guideline 5.1.2(i) asks for this in
 the Mac App Store; it applies on Windows too
-([decision](decisions/2026-11-04-ai-consent.md)).
+([decision](decisions/2026-11-04-ai-consent.md)). The search by meaning asks its own consent,
+for each project, before a project's text goes to a cloud embedding model or to a server's
+embedding model on the network; a server's address changed or the server removed withdraws it
+for every project.
 
 A project **kept on this computer** sends nothing of its documents to a cloud provider or to a
 server on the network, consent given or not: the engine and the shell refuse such work wherever

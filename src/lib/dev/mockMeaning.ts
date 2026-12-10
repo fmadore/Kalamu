@@ -197,7 +197,10 @@ function status(): MeaningStatus {
 					skipped: left > 0 ? 1 : 0
 				}
 			: null,
-		estimated_cost_usd: mod && !mod.local ? (Math.ceil(chars / 4) * 0.15) / 1e6 : null,
+		estimated_cost_usd:
+			mod && !mod.local && mod.input_price !== null
+				? (Math.ceil(chars / 4) * mod.input_price) / 1e6
+				: null,
 		running: running
 			? {
 					project_id: PROJECT_ID,

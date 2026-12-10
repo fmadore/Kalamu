@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 9 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 10 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -106,8 +106,11 @@ yours beyond your key, if you gave one; Ollama is also asked about each model it
 name), and then tries each model
 you choose with three small requests: a one-line question about the word "Kalamu", a small
 picture bundled with Kalamu that holds a number, and a two-field form about one sentence bundled
-with Kalamu. These carry none of your material. A server of your own is never sent batches
-(economy mode) or text for the search by meaning.
+with Kalamu. These carry none of your material. An embedding model on an Ollama server is
+tried instead with one short sentence bundled with Kalamu, which it turns into numbers. A server
+of your own is never sent batches (economy mode); it is sent text for the search by meaning only
+when you choose one of its embedding models for a project (see *Search by meaning and the
+project map* below).
 
 **In cheaper mode (economy)**, pieces are submitted to your provider's batch service rather than
 sent one by one. The provider retains the batch, its inputs, and its answers in your account for
@@ -189,6 +192,16 @@ computed from the text. Nothing is computed until you choose a model and start p
   free-tier content may be used and reviewed by humans, and that it does not log calls to its
   embedding models in the project's logs (see *Google's logs* above); for Mistral, see its
   privacy policy below. Provider terms can change, so verify them directly.
+- **With an embedding model of a server of your own** (Ollama), the same text and later each
+  query are sent to the address you gave for that server, in calls of a few passages, with the
+  model's name and your key if the server asks for one; before each preparation and each query,
+  Kalamu also asks the server for its list of models (sending nothing of yours) to tell whether
+  the model was replaced under its name. At an address of this computer nothing leaves the
+  computer and no confirmation is asked; such a model is also allowed for a project kept on this
+  computer. On a network, Kalamu asks for confirmation for that project, naming the server and its
+  host, and a project kept on this computer cannot use it. Changing the server's address, or
+  removing the server, withdraws that confirmation for every project. What the server keeps is
+  up to whoever runs it, as for its other work.
 
 ### Correcting a selected passage with a model
 
@@ -669,6 +682,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **10 December 2026**: an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.
 - **9 December 2026 (streamed answers)**: a server of the user's own at an address of this computer is asked directly, never through the proxy the system's network settings name.
 - **9 December 2026**: adds the request each saved server of the user's own is sent when Settings › Other servers opens (its list of models, with its saved key if any, none of the user's material), to tell a model changed on the server since its trial.
 - **8 December 2026**: lists `embedding-models` (`EmbeddingGemma 2`, `ggml-org/embeddinggemma-2-GGUF`) among the offline models and Hugging Face downloads, notes the monthly spending ceiling in `settings.json` and local-only Zotero bibliography import, and corrects two internal cross-references.

@@ -126,6 +126,24 @@ order given there.
 
 ## Done
 
+- **A server's embedding models for the search by meaning**
+  ([#373](https://github.com/fmadore/Kalamu/issues/373),
+  [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026)),
+  written on 10 December: an Ollama model with the `embedding` capability is no longer set
+  apart but offered for the search by meaning, the documents' neighbours and their map, and
+  for nothing else; the length of its vectors read from `/api/show`, earned in a trial of one
+  short text (a vector of that length, finite and not all zeros), never declared; several
+  passages a call to `/api/embed`, a passage too long refused rather than cut; offered at once
+  when the server is added, a project whose model is unticked or whose server is removed
+  keeping its vectors and asked to choose another; a model pulled again under its name told
+  apart by its digest, carried in the space's model (`name@digest`) so that no stored format
+  changed, and the text prepared again; consent naming the server and its host on the network,
+  withdrawn for every project when the address changes, none on this computer, where it has
+  nothing to pay and is allowed for a project kept there. An OpenAI-style server's
+  `/v1/embeddings` left out. Architecture checkpoint written in the decision. Tested on Linux
+  against answers written from Ollama's documentation, in the engine with a stand-in embedder,
+  and in Vitest; the shell's part not compiled here; not yet against a real Ollama, nor on
+  Windows or a Mac.
 - **A context and pictures that fit the machine's memory**
   ([#370](https://github.com/fmadore/Kalamu/issues/370),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-context-and-pictures-that-fit-the-machines-memory-370)),
@@ -985,7 +1003,9 @@ workflows) keeps its own order after them.
      piece, a model changed on the server said, temperature and seed decided
      ([#372](https://github.com/fmadore/Kalamu/issues/372)), which benchmarking's
      comparisons of models rest on; embedding models through `/api/embed` for the search by
-     meaning and the map ([#373](https://github.com/fmadore/Kalamu/issues/373));
+     meaning and the map ([#373](https://github.com/fmadore/Kalamu/issues/373), written on
+     10 December, see *Done*; its answers written from Ollama's documentation, to be recorded
+     at the next run by hand);
    - **without a terminal**: Ollama found on this computer and added in one click, then a
      suggested model downloaded from Kalamu, on this computer only
      ([#374](https://github.com/fmadore/Kalamu/issues/374)); why a model is slow

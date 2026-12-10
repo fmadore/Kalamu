@@ -140,9 +140,13 @@ it cannot be added.* cannot be ticked: Ollama would pass your pages on to a comp
 unseen behind an address on your own computer.
 
 Models that the server says write no answer are listed apart, under **Not offered for work**,
-with what each is, such as *An embedding model: it turns texts into numbers for searching.* or
-*A speech model: it hears recordings and writes no answer.* They can neither read a page nor
-fill a form, so they have no box to tick and are never tried.
+with what each is, such as *A speech model: it hears recordings and writes no answer.* They
+can neither read a page nor fill a form, so they have no box to tick and are never tried.
+
+An embedding model (Ollama's `embeddinggemma` or `nomic-embed-text`, for instance) is not set
+apart: it can be ticked, for the [search by meaning](#for-the-search-by-meaning) alone. Beside
+its name, Kalamu says what the server says of it: *An embedding model: it turns texts into 768
+numbers, the server says. Tried for the search by meaning only.*
 
 ### 3. More choices, if you need them
 
@@ -174,6 +178,9 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
   if your institution charges. Left empty, a job's cost reads as *nothing to pay, on this
   computer* for a server on this computer, and as *not priced* for one on the network, which may
   cost something. A price typed is always used, on this computer too.
+
+An embedding model's **More choices** hold **Reads up to** alone, in tokens: *the longest
+passage it is sent at once. Kalamu cuts the text to fit, counting two tokens a character.*
 
 Below the models, the server's own **More choices** holds **Requests at the same time**, from 1
 to 8, one by default. More is faster only if the server answers several at once.
@@ -226,6 +233,11 @@ just as confident doing it.
   there now.* A server that does not answer at that moment shows nothing new. With Ollama this
   works for every model; a server that does not say which version of a model it holds is never
   said to have changed.
+- **An embedding model** is tried with one short sentence instead, which it must turn into as
+  many numbers as the server said, none of them missing and not all zero. Its one line reads
+  **For the search by meaning** **Yes**, *turned the trial's text into 768 numbers: offered for
+  the search by meaning, the documents' neighbours and their map, and for nothing else*. A
+  server whose only models embed can be saved.
 - **"No" for Reads pages** usually means a model that reads only text; choose one that reads
   images. **"No" for the form** usually means a model too small to keep to a form; choose a
   larger one.
@@ -235,8 +247,34 @@ just as confident doing it.
 In **New job**, the server's models sit under their own heading, **Other servers**, each named
 with the name you gave the server, and only for the tasks its trial showed. They read one page
 at a time. The cheaper mode does not apply to them. They are not offered for transcribing
-recordings (Whisper, under [Offline models](offline.md), does that on your computer) nor for
-the [search by meaning](projects.md#search-by-meaning-and-the-map).
+recordings (Whisper, under [Offline models](offline.md), does that on your computer).
+
+### For the search by meaning
+
+An embedding model that passed its trial is offered in the project's **Search** › **Meaning**,
+among the [search by meaning](projects.md#search-by-meaning-and-the-map)'s models, under its
+name on the server; Kalamu's own and the companies' are still there. Beside it, Kalamu says
+where the text goes: *On this computer, through* (the server)*: nothing leaves it*, or *Sent to*
+(the server)*, a server at* (its host).
+
+- **On this computer**, nothing is asked and nothing is paid, and the model is offered for a
+  project kept on this computer.
+- **On the network**, Kalamu asks first, for each project, naming the server and its host
+  (*Send this project's text to* … *at* …*?*), then **Agree to send it**. It asks again if the
+  server's address changes, or after the server is removed and added again. A project kept on
+  this computer is not offered it. The cost reads *The price of this model is not known.*
+- Kalamu sends a few passages at a time. A passage longer than **Reads up to** is refused, never
+  cut: the preparation stops with *A passage is longer than* (the model) *reads on* (the
+  server)*: nothing of it was embedded.* Raise **Reads up to**, or choose another model.
+- **A model pulled again** under the same name (after `ollama pull`) is another model: its
+  numbers cannot be compared with the old. Kalamu asks the server before each preparation and
+  each question; a question then says *The model changed on its server since this project's
+  text was prepared…*, and preparing again makes new numbers beside the old, which are kept
+  until you remove them.
+- **A model unticked, or its server removed**, leaves the project's numbers, map and
+  neighbours as they were; the search says *The model chosen for this project is no longer
+  offered.* and asks you to choose another. While a preparation runs on a server, its address
+  cannot be changed, nor the model unticked, nor the server removed.
 
 ### While a page is read
 
@@ -271,6 +309,9 @@ there, such an answer runs to its end and is marked cut off.
 ## What is sent, and where
 
 - **On this computer** (`localhost`), nothing leaves it, and Kalamu asks nothing.
+- **For the search by meaning**, a project's corrected text and each question go to the server
+  only once you choose one of its embedding models for that project, and, on the network,
+  agree for that project ([above](#for-the-search-by-meaning)).
 - **On the network**, your files go to a machine someone runs, under that person's or
   institution's rules, not to a company under your account. Before the first job, Kalamu asks
   once, naming the server and its host (*Send your files to another server?*), and asks again

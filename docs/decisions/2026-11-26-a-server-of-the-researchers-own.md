@@ -660,3 +660,131 @@ Decided:
 
 The asks made from the review (a passage, a region) and an answer from the search's passages
 keep their own keys and stored answers, and are not covered by the rule.
+
+## A server's embedding models for the search by meaning, 10 December 2026
+
+[#373](https://github.com/fmadore/Kalamu/issues/373): until now a model that only embeds was
+listed under *Not offered for work* (#368, above), and the search by meaning, the documents'
+neighbours and their map had only the companies' embedding models and Kalamu's own on this
+computer. Ollama embeds through `POST /api/embed`. Decided:
+
+- **Offered for the search by meaning only.** A model whose `/api/show` lists `embedding`
+  among its capabilities and not `completion` is found as an embedding model
+  (`FoundServerModel.embeds`), leaves *Not offered for work*, and can be ticked; Settings says
+  beside its name what the server says of it ("An embedding model: it turns texts into 768
+  numbers, the server says. Tried for the search by meaning only."), and its *More choices*
+  hold *Reads up to* alone. The length of its vectors is read from `/api/show`'s `model_info`,
+  the key ending in `.embedding_length` (`gemma3.embedding_length: 768` in the recorded
+  `ollama_show_embedding.json`); its context as for any model, *Reads up to* suggested the same
+  way. It is offered for nothing else: a job, a workflow step, a passage asked never see it.
+- **Earned in a trial, never declared.** Its trial is one `/api/embed` request with a short
+  text at the trial's context (4,096): one vector must come back, of the length the server
+  said where it said one, every number finite and not all zeros, read with the checks every
+  embedder shares (`providers/src/embed.rs`). What came back is kept: `servers.json` records
+  the length in the model's entry (`embeds`), and only a model with it is offered. A server
+  whose only models embed is saved. The interface's words for it: *For the search by meaning*,
+  "turned the trial's text into 768 numbers".
+- **The catalogue** (`catalog/src/own/embedding.rs`) lists such a model among its embedding
+  models (`Catalog::with_servers`, so through the shell's one `use_catalog`): one length of
+  vector, its trial's; its longest text from *Reads up to* by the rule every embedder counts
+  with (two tokens a character); no price; `local` set by the address alone, as everything a
+  server sends; its languages not claimed, since the server does not say.
+- **The embedder** (`providers/src/own/embed.rs`) is the server's provider seen as an
+  `Embedder`, one per server speaking Ollama's way: eight texts a call
+  (`own::TEXTS_PER_CALL`), the model's *Reads up to* as `options.num_ctx`, `truncate: false`,
+  so a passage longer than the model reads is refused ("A passage is longer than … reads on …:
+  nothing of it was embedded.") rather than embedded in part; other refusals read with the chat
+  way's failures; the tokens read (`prompt_eval_count`) counted; the client without a proxy for
+  a server on this computer; a stop closes the connection, as for answers. Its pace is its own:
+  the embedder is a second instance of the server's provider, so a preparation and a job on the
+  same server each keep *At once* rather than sharing it. Left so, since a preparation is
+  started by hand and rarely runs beside a job on the same small server.
+- **No answer of `/api/embed` was recorded.** The run by hand of 9 December recorded
+  `/api/show` for an embedding model and never asked it to embed, so
+  `fixtures/own/ollama_embed.json` is written from Ollama's documentation (its fields; the
+  vectors made up), and `ollama_embed_overflow.json` from Ollama's source (the embed handler's
+  words, "the input length exceeds the context length", with status 400). Both are to be
+  replaced by real answers at the next run by hand.
+- **A model pulled again is another space.** A name on a server (`embeddinggemma:latest`) can
+  later stand for another model, whose numbers cannot be compared with the old. An embedder now
+  says what version of a model it serves (`Embedder::version`, none by default: a company's or
+  Kalamu's own names stand for one model); a server's is the digest `/api/tags` lists for the
+  model, asked before each preparation and each question. The version is carried in the
+  space's model, as `embeddinggemma:latest@85462619ee72` (the id, `@`, the digest's first 12
+  hexadecimal digits, as `ollama list` shows them: `EmbeddingSpace::versioned`, read back by
+  `model_id`). So **no stored format changed**: the job database's `meaning_spaces` and
+  `embedding_runs` and the vector index file keep the space's model as the string they kept,
+  and no release needs a new fixture; the spending ledger's line names the model without its
+  version. Where the digest differs from the project's space, the preparation moves the
+  project to the new space and prepares it there, the consent given standing (it was given to
+  the server, which is the same); the old vectors stay apart in their own space, listed with
+  the others and removable as today. A question asked before that is refused with
+  `meaning.model_changed` ("The model changed on its server since this project's text was
+  prepared…"), as an outdated preparation is said. A model removed from the server fails the
+  preparation with its name. A model changed on the server during a preparation is not seen
+  until the next: the digest is asked once a run, not once a call.
+- **Replaced while the app runs.** The search by meaning's models and its servers' embedders
+  are handed in whenever the engine's providers and catalogue are (`Meaning::set_models`,
+  `Meaning::set_server_embedders`, from the shell's `hand_over` and `use_catalog`), so a server
+  added in Settings is offered at once. A model unticked or a server removed while a project's
+  vectors were made with it does what a company's model retired does: the project keeps its
+  vectors, its map and its neighbours, and is asked to choose another model before preparing
+  or searching. A server's address changed, or the server removed, is refused while a
+  preparation embeds with one of its models, as for a job (`Meaning::models_in_use` added to
+  the engine's), and otherwise withdraws every project's consent to send its text there
+  (`EmbeddingLog::withdraw_consent`), besides the consent its jobs had.
+- **Consent and a project kept on this computer.** Whether the project's text needs consent is
+  now asked of the embedder's `reach()`, not of the model's `local`. A server on this computer
+  asks none and is offered for a project kept on this computer; one on the network asks consent
+  naming the server and its host ("Send this project's text to … at …?"), and is refused for a
+  kept project in the engine, for a preparation and for a question (`tests/kept.rs`).
+- **Cost**, by #412's rule: such a model on this computer reads as nothing to pay and nothing
+  billed, one on the network as not priced ("The price of this model is not known.").
+  `spending::priced_here` is not called: it prices `Catalog.models`, a job's models, while an
+  embedding model carries the same rule as its `local` flag and its empty price, which the
+  search by meaning already read that way.
+- **An OpenAI-style server's `/v1/embeddings` is left out.** Its `/v1/models` does not say
+  which models embed, so each would have to be tried as a chat model is; the cloud OpenAI
+  embedder's request asks for a key and a length of vector the model may not take; and its
+  answer's count of tokens cannot be held to the text sent as `prompt_eval_count` is. Its own
+  issue, if a researcher asks. `Apart::Embeddings` is no longer given (an embedding model is
+  not apart) and is kept for the interface's type.
+
+### Architecture checkpoint: the first embedder whose models are not in the downloaded list
+
+Reviewed against AGENTS.md before writing:
+
+- **Dependencies still point inwards.** `providers` gained the embedder and its trial in two
+  new modules, `catalog` the embedding model in one, `engine` what changes under the search by
+  meaning in one (`meaning/servers.rs`); the shell wires them in two places. No crate gained an
+  internal dependency.
+- **`Embedder` held**, with one addition: `version()`, defaulted, so the cloud and local
+  embedders are untouched. `reach()` was already on the trait and is now what consent asks,
+  as for jobs. The engine never matches on a provider's or model's name.
+- **What was fixed at launch is not any more.** The search by meaning took its embedders and
+  models once, at start-up; a server's come and go, so the engine's `Meaning` holds the fixed
+  embedders and, apart, the servers' and the models, replaced as `Engine::set_providers` and
+  `set_catalog` are. The rule *the shell hands the engine its catalogue in one place* holds:
+  `use_catalog` now hands the search by meaning its models too.
+- **The space's identity was the provider, the model's name and the length.** A name is not a
+  model on a server of the researcher's own; the version joins the name rather than becoming a
+  column, which kept every stored format and every reader of a space. A space is compared
+  whole (`==`), and a model matched by `is_model`, which reads past the version.
+- **Duplication**: none new. The embedder reuses the shared checks of `providers/src/embed.rs`,
+  the server's client, failures and stop; the trial reuses the trial's context and failures.
+  `local` and `reach()` say the same thing of a server's model from two places (the catalogue
+  and the provider), both from the address; they cannot disagree, but the engine now asks only
+  `reach()`.
+- **Resume, cache, progress and provenance**: a preparation on a server is recorded, resumed,
+  paused and costed as any other; the version is decided before it starts, so a run resumed
+  after a model was pulled again moves to the new space rather than mixing.
+
+Tested on Linux: the embedder against the written fixtures and a stand-in server (several texts
+a call, `truncate` and `num_ctx` sent, a passage too long refused, a stop, the digest read), the
+trial (length, zeros, a length other than said), discovery, the catalogue's entry and its
+checks, the store's consent withdrawn, and in the engine a server added while running, consent
+asked on the network and withdrawn, a model pulled again prepared apart and its question
+refused, a preparation holding its model, and the kept project's rule; the interface in Vitest
+and type checks. The shell's part (`commands/servers.rs`, `setup.rs`) was written without
+compiling it here. Not against a real server: an embedding model's answers, its refusal of a
+passage too long, the speed of a preparation on a processor alone, and Windows and a Mac.

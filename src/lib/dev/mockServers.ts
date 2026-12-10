@@ -38,6 +38,29 @@ const refuse = (id: string, params?: Record<string, string>): never => {
 };
 
 const servers: OwnServer[] = [];
+// `?server-embeds`: a server on the network already saved with an embedding model, for the
+// search by meaning's specs, which open on a project rather than in Settings (#373).
+if (typeof location !== 'undefined' && new URLSearchParams(location.search).has('server-embeds'))
+	servers.push({
+		id: 'own-0000beef',
+		name: 'Lab Ollama',
+		address: 'http://192.168.1.20:11434',
+		dialect: 'ollama',
+		key: false,
+		at_once: 1,
+		models: [
+			{
+				id: 'embeddinggemma:latest',
+				reads_pages: false,
+				fills_forms: false,
+				context: 2_048,
+				max_output: 0,
+				image_max_side: 2_048,
+				embeds: 768,
+				think: null
+			}
+		]
+	});
 /** Trials made, by address and model. */
 const trials = new Map<
 	string,

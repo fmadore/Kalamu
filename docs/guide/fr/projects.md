@@ -265,7 +265,11 @@ préparer une première fois :
    **Paramètres › Modèles hors ligne** : rien n’est envoyé et rien n’est facturé. Gemini, OpenAI
    et Mistral sont plus rapides et coûtent un peu. Pour eux, Kalamu vous demande d’abord votre
    accord, en précisant que le texte corrigé des documents du projet sera envoyé à ce
-   fournisseur, puis chaque question que vous taperez.
+   fournisseur, puis chaque question que vous taperez. Un modèle de plongements d’un serveur
+   Ollama à vous est aussi proposé ici, une fois son essai réussi dans
+   **Paramètres › Autres serveurs** : sur cet ordinateur, rien n’en sort et rien n’est facturé ;
+   sur le réseau, Kalamu demande d’abord votre accord, en nommant le serveur et son hôte
+   ([Autres serveurs](other-servers.md#pour-la-recherche-par-le-sens)).
 2. Avant tout envoi, Kalamu montre une estimation du coût de la préparation. Lancez-la ; vous
    pouvez la mettre en pause, et elle reprend là où elle s’était arrêtée.
 3. Tapez une question ou une description. Les documents sont classés selon leur meilleur

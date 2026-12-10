@@ -203,7 +203,7 @@ written from the first run's `/api/show` answers alone. On the next run, also:
   `thinking.values`; `curl http://localhost:11434/api/show -d '{"model":"<name>"}'` shows them):
   its requests carry `think: false` and its answers come without reasoning; a thinking-only
   model (`qwen3:4b`, `values: [true]`) is sent no `think`. Keep both answers as fixtures;
-- **an embedding model** (`embeddinggemma`) listed under *Not offered for work*, with no box;
+- **an embedding model** (`embeddinggemma`) offered for the search by meaning alone (below);
 - **a server with many models**: Connect answers within a few seconds.
 
 The context and picture size a server's model is suggested
@@ -224,6 +224,30 @@ family. On the next run, on the 8 GB Mac and the 16 GB Windows PC, also:
   Connect suggests 8,192 for *Reads up to* where `/api/show`'s `parameters` give `num_ctx`
   (it may not: then keep the answer, so discovery reads the setting from where Ollama does say
   it).
+
+A server's embedding models for the search by meaning
+([#373](https://github.com/fmadore/Kalamu/issues/373),
+[decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#a-servers-embedding-models-for-the-search-by-meaning-10-december-2026))
+were written from Ollama's documentation: `fixtures/own/ollama_embed.json` and
+`ollama_embed_overflow.json` are not recorded. With `ollama pull embeddinggemma` (and, for a
+second family, `nomic-embed-text`), on the next run:
+
+- **the trial**: the model is listed with its vector length (*turns texts into 768 numbers*),
+  can be ticked, and its trial passes; keep `curl http://localhost:11434/api/embed -d
+  '{"model":"embeddinggemma","input":["Réunion à Bamako."],"truncate":false}'` as
+  `ollama_embed.json`;
+- **a passage too long**: set its *Reads up to* to 256 and prepare a project with long
+  paragraphs: the preparation stops saying *A passage is longer than*… and nothing of it is
+  embedded; keep Ollama's answer as `ollama_embed_overflow.json` (or a `curl` with a long input
+  and `"options":{"num_ctx":256}`), so `overflows` reads its real words;
+- **a preparation**: a project of a few hundred pages prepared on the processor alone, the time
+  written down, then a search, its neighbours and its map; *Pause* during a call stops within a
+  second and `ollama ps` shows the model no longer busy;
+- **a model pulled again**: `ollama cp nomic-embed-text embeddinggemma` (or a pull of a newer
+  version) after a preparation: a question says the model changed, preparing again makes a
+  second set of numbers listed beside the first;
+- **across a network**: the consent names the server and its host, is asked again after the
+  address changes, and a project kept on this computer does not offer the model.
 
 ## Live checks
 

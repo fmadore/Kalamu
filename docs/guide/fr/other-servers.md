@@ -150,10 +150,15 @@ donc pas être ajouté.* ne peut pas être coché : Ollama transmettrait vos pa
 d’une entreprise, sans que rien ne le montre derrière une adresse de votre propre ordinateur.
 
 Les modèles dont le serveur dit qu’ils n’écrivent pas de réponse sont listés à part, sous
-**Non proposés pour le travail**, avec ce qu’est chacun, par exemple *Un modèle de plongements : il
-change les textes en nombres pour la recherche.* ou *Un modèle de parole : il écoute des
-enregistrements et n’écrit pas de réponse.* Ils ne peuvent ni lire une page ni remplir un
-formulaire : ils n’ont pas de case à cocher et ne sont jamais essayés.
+**Non proposés pour le travail**, avec ce qu’est chacun, par exemple *Un modèle de parole : il
+écoute des enregistrements et n’écrit pas de réponse.* Ils ne peuvent ni lire une page ni
+remplir un formulaire : ils n’ont pas de case à cocher et ne sont jamais essayés.
+
+Un modèle de plongements (`embeddinggemma` ou `nomic-embed-text` d’Ollama, par exemple) n’est
+pas mis à part : il peut être coché, pour la seule
+[recherche par le sens](#pour-la-recherche-par-le-sens). À côté de son nom, Kalamu dit ce
+qu’en dit le serveur : *Un modèle de plongements : il transforme les textes en 768 nombres, dit
+le serveur. Essayé pour la recherche par le sens seulement.*
 
 ### 3. Plus de choix, si besoin
 
@@ -188,6 +193,10 @@ ses propres **Plus de choix** :
   « rien à payer, sur cet ordinateur » pour un serveur sur cet ordinateur, et
   « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose. Un prix saisi
   est toujours utilisé, sur cet ordinateur aussi.
+
+Les **Plus de choix** d’un modèle de plongements ne contiennent que **Lit jusqu’à**, *en
+jetons : le plus long passage qui lui est envoyé d’un coup. Kalamu découpe le texte en
+conséquence, en comptant deux jetons par caractère.*
 
 Sous les modèles, les **Plus de choix** du serveur lui-même contiennent **Requêtes
 simultanées**, de 1 à 8, une par défaut. Davantage n’accélère que si le serveur répond à
@@ -247,6 +256,12 @@ inventée ou vide, avec la même assurance.
   répond pas à ce moment-là n’affiche rien de nouveau. Avec Ollama, cela vaut pour chaque
   modèle ; un serveur qui ne dit pas quelle version d’un modèle il contient n’est jamais dit
   modifié.
+- **Un modèle de plongements** est essayé avec une seule phrase courte, qu’il doit transformer
+  en autant de nombres que le serveur l’a dit, sans nombre manquant et pas tous nuls. Sa seule
+  ligne indique **Pour la recherche par le sens** **Oui**, *a transformé le texte de l’essai en
+  768 nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte,
+  et pour rien d’autre*. Un serveur dont les seuls modèles font des plongements peut être
+  enregistré.
 - **« Non » pour Lit les pages** signifie le plus souvent un modèle qui ne lit que du
   texte : choisissez-en un qui lit les images. **« Non » pour le formulaire** signifie le plus
   souvent un modèle trop petit pour s’en tenir à un formulaire : choisissez-en un plus grand.
@@ -256,9 +271,38 @@ inventée ou vide, avec la même assurance.
 Dans **Nouveau traitement**, les modèles du serveur sont réunis sous leur propre titre,
 **Autres serveurs**, chacun accompagné du nom que vous avez donné au serveur, et seulement pour
 les tâches validées par son essai. Ils lisent une page à la fois. Le mode moins cher ne
-s’applique pas à eux. Ils ne sont proposés ni pour transcrire des enregistrements (Whisper,
-dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur) ni pour la
-[recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte).
+s’applique pas à eux. Ils ne sont pas proposés pour transcrire des enregistrements (Whisper,
+dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur).
+
+### Pour la recherche par le sens {#pour-la-recherche-par-le-sens}
+
+Un modèle de plongements qui a réussi son essai est proposé dans la **Recherche** › **Sens** du
+projet, parmi les modèles de la
+[recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte), sous son nom sur le
+serveur ; ceux de Kalamu et des entreprises y restent. À côté, Kalamu dit où va le texte :
+*Sur cet ordinateur, par* (le serveur) *: rien n’en sort*, ou *Envoyé à* (le serveur)*, un
+serveur à l’adresse* (son hôte).
+
+- **Sur cet ordinateur**, rien n’est demandé ni facturé, et le modèle est proposé pour un
+  projet gardé sur cet ordinateur.
+- **Sur le réseau**, Kalamu demande d’abord votre accord, pour chaque projet, en nommant le
+  serveur et son hôte (*Envoyer le texte de ce projet à* … (…) *?*), puis
+  **J’accepte de l’envoyer**. Il le redemande si l’adresse du serveur change, ou après que le
+  serveur a été retiré puis ajouté de nouveau. Un projet gardé sur cet ordinateur ne se le voit
+  pas proposer. Le coût indique *Le prix de ce modèle n’est pas connu.*
+- Kalamu envoie quelques passages à la fois. Un passage plus long que **Lit jusqu’à** est
+  refusé, jamais coupé : la préparation s’arrête avec *A passage is longer than* (le modèle)
+  *reads on* (le serveur)*: nothing of it was embedded.* (en anglais). Augmentez
+  **Lit jusqu’à**, ou choisissez un autre modèle.
+- **Un modèle téléchargé de nouveau** sous le même nom (après `ollama pull`) est un autre
+  modèle : ses nombres ne peuvent pas être comparés aux anciens. Kalamu interroge le serveur
+  avant chaque préparation et chaque question ; une question indique alors *Le modèle a changé
+  sur son serveur depuis la préparation du texte de ce projet…*, et préparer de nouveau fait de
+  nouveaux nombres à côté des anciens, gardés jusqu’à ce que vous les supprimiez.
+- **Un modèle décoché, ou son serveur retiré**, laisse les nombres, la carte et les voisins du
+  projet tels qu’ils étaient ; la recherche indique *Le modèle choisi pour ce projet n’est plus
+  proposé.* et vous demande d’en choisir un autre. Pendant qu’une préparation tourne sur un
+  serveur, son adresse ne peut pas changer, ni le modèle être décoché, ni le serveur retiré.
 
 ### Pendant la lecture d’une page
 
@@ -297,6 +341,9 @@ comme coupée.
 ## Ce qui est envoyé, et où {#ce-qui-est-envoye-et-ou}
 
 - **Sur cet ordinateur** (`localhost`), rien n’en sort, et Kalamu ne demande rien.
+- **Pour la recherche par le sens**, le texte corrigé d’un projet et chaque question ne vont au
+  serveur qu’une fois l’un de ses modèles de plongements choisi pour ce projet, et, sur le
+  réseau, votre accord donné pour ce projet ([plus haut](#pour-la-recherche-par-le-sens)).
 - **Sur le réseau**, vos fichiers vont à une machine que quelqu’un fait tourner, selon les
   règles de cette personne ou de cet établissement, et non à une entreprise sous votre compte.
   Avant le premier traitement, Kalamu pose la question une fois, en nommant le serveur et son

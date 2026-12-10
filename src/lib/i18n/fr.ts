@@ -3964,10 +3964,10 @@ export const fr: Messages = {
 			`a transformé le texte de l’essai en ${n} nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte, et pour rien d’autre`,
 		embedsAbout: (n: number | null) =>
 			n
-				? `Un modèle d’embeddings : il transforme les textes en ${n} nombres, dit le serveur. Essayé pour la recherche par le sens seulement.`
-				: 'Un modèle d’embeddings : il transforme les textes en nombres. Essayé pour la recherche par le sens seulement.',
+				? `Un modèle de plongements : il transforme les textes en ${n} nombres, dit le serveur. Essayé pour la recherche par le sens seulement.`
+				: 'Un modèle de plongements : il transforme les textes en nombres. Essayé pour la recherche par le sens seulement.',
 		embedsContextHint:
-			'En tokens : le plus long passage qui lui est envoyé d’un coup. Kalamu découpe le texte en conséquence, en comptant deux tokens par caractère.',
+			'En jetons : le plus long passage qui lui est envoyé d’un coup. Kalamu découpe le texte en conséquence, en comptant deux jetons par caractère.',
 		noAnswer: (reason: string) => `Le modèle n’a pas répondu. ${reason}`,
 		said: 'Le serveur a répondu :',
 		kept: (day: string) => `Essayé le ${day} à cette adresse : gardé tel quel.`,
@@ -4636,7 +4636,7 @@ export const fr: Messages = {
 			'La clé d’un serveur se règle avec le serveur, dans Paramètres › Autres serveurs.',
 		'server.trial_stopped': (p: Record<string, string>) => `L’essai de ${p.model} a été arrêté.`,
 		'server.in_use': (p: Record<string, string>) =>
-			`« ${p.server} » est utilisé par un traitement en cours. Mettez le traitement en pause, ou laissez-le se terminer, puis modifiez ou retirez le serveur.`,
+			`« ${p.server} » est utilisé par un traitement en cours, ou par une préparation de la recherche par le sens. Mettez-le en pause, ou laissez-le se terminer, puis modifiez ou retirez le serveur.`,
 		'server.removed':
 			'Ceci utilise un serveur retiré dans Paramètres › Autres serveurs. Ajoutez le serveur de nouveau, puis lancez un nouveau traitement avec lui : un serveur ajouté de nouveau est un nouveau serveur, que les traitements précédents ne nomment pas.'
 	}
