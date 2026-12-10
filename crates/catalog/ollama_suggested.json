@@ -1,18 +1,32 @@
 {
-  "notes": "Models Kalamu suggests downloading to Ollama on this computer (#374), shipped with the app and never downloaded, unlike catalog.json beside it. Only models the runs by hand used. download_bytes is the model's size on disk as Ollama 0.40.21 listed it on the run by hand of 9 December 2026 (crates/providers/tests/fixtures/own/ollama_tags.json). seen_on_memory_gb is the least memory of a computer the model was seen running on in those runs (docs/decisions/2026-11-26-a-server-of-the-researchers-own.md), not a measured requirement; left out where no run says. To be reviewed by the maintainer.",
+  "notes": "Models Kalamu suggests downloading to Ollama on this computer (#374), shipped with the app and never downloaded, unlike catalog.json beside it. Gemma 4 by the computer's memory, qwen3:4b for analyses, and an embedding model, as the maintainer chose on 10 December 2026. download_bytes is, for the Gemma 4 models and embeddinggemma:latest, the sum of the model's layers in Ollama's registry manifest (registry.ollama.ai, read on 10 December 2026); for gemma4:e2b and embeddinggemma:latest it equals to the byte the size Ollama 0.40.21 listed on the run by hand of 9 December 2026 (crates/providers/tests/fixtures/own/ollama_tags.json). qwen3:4b's is the size that same Ollama listed (ollama_tags.json). for_memory_gb is the memory of a computer the model is suggested for, from the guide's recommendation table (docs/guide/other-servers.md: 16 GB gemma4:12b, 32 GB or more gemma4:26b) with gemma4:e2b for 8 GB, and qwen3:4b for 8 GB from its 2.5 GB download (it was seen running only on the 16 GB PC, on 9 December 2026): recommendations, not measurements, since no run by hand has yet read a page with a Gemma 4 model nor run qwen3:4b on 8 GB; left out where nothing is recommended. thinks is true for qwen3:4b, whose recorded /api/show lists only true among its thinking values (crates/providers/tests/fixtures/own/ollama_show_thinking.json): it cannot be told not to. thinks is false for Gemma 4 because it is not known: Ollama lists the thinking capability for gemma4:e2b, but no recorded /api/show says whether its thinking can be turned off. See docs/decisions/2026-11-26-a-server-of-the-researchers-own.md.",
   "models": [
     {
-      "id": "gemma3:4b",
+      "id": "gemma4:e2b",
       "tasks": ["read_pages", "analyse"],
-      "download_bytes": 3350272403,
-      "seen_on_memory_gb": 8,
+      "download_bytes": 4587156505,
+      "for_memory_gb": 8,
+      "thinks": false
+    },
+    {
+      "id": "gemma4:12b",
+      "tasks": ["read_pages", "analyse"],
+      "download_bytes": 8021618941,
+      "for_memory_gb": 16,
+      "thinks": false
+    },
+    {
+      "id": "gemma4:26b",
+      "tasks": ["read_pages", "analyse"],
+      "download_bytes": 18731025629,
+      "for_memory_gb": 32,
       "thinks": false
     },
     {
       "id": "qwen3:4b",
       "tasks": ["analyse"],
       "download_bytes": 2497293931,
-      "seen_on_memory_gb": 16,
+      "for_memory_gb": 8,
       "thinks": true
     },
     {

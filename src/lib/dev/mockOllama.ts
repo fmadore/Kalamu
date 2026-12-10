@@ -16,27 +16,45 @@ const HERE = 'http://localhost:11434';
 /** As `crates/catalog/ollama_suggested.json` lists them. */
 const SUGGESTED: SuggestedModel[] = [
 	{
-		id: 'gemma3:4b',
+		id: 'gemma4:e2b',
 		tasks: ['read_pages', 'analyse'],
-		download_bytes: 3_350_272_403,
-		seen_on_memory_gb: 8,
+		download_bytes: 4_587_156_505,
+		for_memory_gb: 8,
+		thinks: false
+	},
+	{
+		id: 'gemma4:12b',
+		tasks: ['read_pages', 'analyse'],
+		download_bytes: 8_021_618_941,
+		for_memory_gb: 16,
+		thinks: false
+	},
+	{
+		id: 'gemma4:26b',
+		tasks: ['read_pages', 'analyse'],
+		download_bytes: 18_731_025_629,
+		for_memory_gb: 32,
 		thinks: false
 	},
 	{
 		id: 'qwen3:4b',
 		tasks: ['analyse'],
 		download_bytes: 2_497_293_931,
-		seen_on_memory_gb: 16,
+		for_memory_gb: 8,
 		thinks: true
 	},
 	{
 		id: 'embeddinggemma:latest',
 		tasks: ['search_by_meaning'],
 		download_bytes: 621_875_917,
-		seen_on_memory_gb: null,
+		for_memory_gb: null,
 		thinks: false
 	}
 ];
+
+/** A suggested model's download size, which Ollama then lists as its size; none for another. */
+export const suggestedBytes = (id: string): number | null =>
+	SUGGESTED.find((x) => sameModel(x.id, id))?.download_bytes ?? null;
 
 /** The models downloaded here, which Ollama then lists (`mockServers.ts`). */
 const pulled = new Set<string>();

@@ -2,9 +2,9 @@
 //! shipped with the app in a file of its own (`ollama_suggested.json`), beside the catalogue
 //! and never part of it. The downloaded catalogue may not name a server of one's own, and this
 //! list names none: it names models by Ollama's names, each with the tasks it is suggested for,
-//! its download size and the least memory of a computer it was seen running on, where the runs
-//! by hand say. A suggestion promises nothing: the model earns each task in its trial once
-//! downloaded, as every model of a server does.
+//! its download size and the memory of a computer it is suggested for, a recommendation rather
+//! than a measurement. A suggestion promises nothing: the model earns each task in its trial
+//! once downloaded, as every model of a server does.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -29,18 +29,19 @@ pub enum SuggestedTask {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SuggestedModel {
-    /// Ollama's name for it, with its tag (`gemma3:4b`, `embeddinggemma:latest`).
+    /// Ollama's name for it, with its tag (`gemma4:e2b`, `embeddinggemma:latest`).
     pub id: String,
     pub tasks: Vec<SuggestedTask>,
     /// What Ollama downloads, said before the download starts; none where unknown.
     #[serde(default)]
     #[ts(type = "number | null")]
     pub download_bytes: Option<u64>,
-    /// The least memory, in GB, of a computer the model was seen running on; none where no run
-    /// says. Not a requirement Kalamu measured.
+    /// The memory, in GB, of a computer the model is suggested for, that much or more; none
+    /// where nothing is recommended. A recommendation, not a requirement Kalamu measured.
     #[serde(default)]
-    pub seen_on_memory_gb: Option<u32>,
-    /// It thinks before it answers, and cannot be told not to: slower.
+    pub for_memory_gb: Option<u32>,
+    /// It thinks before it answers, and cannot be told not to: slower. False where that is not
+    /// known.
     #[serde(default)]
     pub thinks: bool,
 }
@@ -121,11 +122,11 @@ mod tests {
     fn a_model_on_the_server_is_not_offered_again_whatever_its_tag_or_case() {
         let all = ollama_suggested().len();
         assert_eq!(ollama_suggested_without(&[]).len(), all);
-        let left = ollama_suggested_without(&["embeddinggemma".into(), "Gemma3:4B".into()]);
+        let left = ollama_suggested_without(&["embeddinggemma".into(), "Gemma4:E2B".into()]);
         assert_eq!(left.len(), all - 2);
-        assert!(left.iter().all(|s| s.id != "gemma3:4b"));
+        assert!(left.iter().all(|s| s.id != "gemma4:e2b"));
         // Another size of the same family is another model.
-        assert_eq!(ollama_suggested_without(&["gemma3:12b".into()]).len(), all);
+        assert_eq!(ollama_suggested_without(&["gemma4:e4b".into()]).len(), all);
     }
 
     #[test]
@@ -134,7 +135,9 @@ mod tests {
             ollama_suggestion("embeddinggemma").map(|s| s.id),
             Some("embeddinggemma:latest".into())
         );
-        assert!(ollama_suggestion("gemma3:4b").is_some());
+        assert!(ollama_suggestion("gemma4:12b").is_some());
+        // A model of the earlier list is no longer suggested.
+        assert_eq!(ollama_suggestion("gemma3:4b"), None);
         assert_eq!(ollama_suggestion("llama3.1:405b"), None);
         assert_eq!(ollama_suggestion(""), None);
     }

@@ -52,9 +52,9 @@ Windows, or **Apple menu › About This Mac** on a Mac, then pick:
 
 | Your computer's memory | A model to start with | Download |
 | --- | --- | --- |
-| 8 GB | `qwen3-vl:4b` or `gemma3:4b` | about 3.5 GB |
+| 8 GB | `gemma4:e2b` | about 4.6 GB |
 | 16 GB | `gemma4:12b` | about 8 GB |
-| 32 GB or more | `gemma4:26b` | about 17 GB |
+| 32 GB or more | `gemma4:26b` | about 18.7 GB |
 
 A larger model reads better and more slowly. A graphics card (NVIDIA or AMD) on Windows, or any
 Mac with Apple Silicon, makes it much faster; without one, a page can take minutes. These names
@@ -131,19 +131,23 @@ not work.
 ### Download a model from Kalamu
 
 **Download a model** shows only for Ollama on this computer, never for a server on the network.
-It lists models Kalamu was tried with, less those Ollama already has, each with what it is
-suggested for and its download size, said before anything starts:
+It lists the models Kalamu suggests, less those Ollama already has, each with what it is
+suggested for, its download size and the memory of a computer it suits, said before anything
+starts:
 
-| Model | Suggested for | Download |
-| --- | --- | --- |
-| `gemma3:4b` | reading pages; analyses, corrections and translations | about 3.4 GB |
-| `qwen3:4b` | analyses, corrections and translations (it thinks before it answers, so it is slower) | about 2.5 GB |
-| `embeddinggemma:latest` | the search by meaning | about 620 MB |
+| Model | Suggested for | Download | For a computer with |
+| --- | --- | --- | --- |
+| `gemma4:e2b` | reading pages; analyses, corrections and translations | about 4.6 GB | 8 GB of memory or more |
+| `gemma4:12b` | reading pages; analyses, corrections and translations | about 8 GB | 16 GB of memory or more |
+| `gemma4:26b` | reading pages; analyses, corrections and translations | about 18.7 GB | 32 GB of memory or more |
+| `qwen3:4b` | analyses, corrections and translations (it thinks before it answers, so it is slower) | about 2.5 GB | 8 GB of memory or more |
+| `embeddinggemma:latest` | the search by meaning | about 620 MB | |
 
-`gemma3:4b` ran on a computer with 8 GB of memory, `qwen3:4b` on one with 16 GB. Kalamu does
-not know how much memory your computer has: find it under **Settings › System › About** on
-Windows, or **Apple menu › About This Mac** on a Mac (step 2 above), and choose a model that
-leaves room to spare. For a larger model, use the terminal (step 3 above).
+The memory is a suggestion, as in step 2, not a measurement: Kalamu's own tests have not yet
+timed a Gemma 4 model reading pages. Kalamu does not know how much memory your computer has:
+find it under **Settings › System › About** on Windows, or **Apple menu › About This Mac** on a
+Mac (step 2 above), and choose a model that leaves room to spare. For a model not on the list,
+use the terminal (step 3 above).
 
 - **Who downloads it.** Ollama does, from ollama.com, as `ollama pull` would; Kalamu only asks
   Ollama on this computer for the model by its name and shows the progress. The model is

@@ -3,16 +3,16 @@ import { en } from './i18n/en.js';
 import { pullWords, suggestionWords } from './ollamaPull.js';
 
 describe('a model suggested for Ollama on this computer', () => {
-	it('says what it is for, its download size, the memory it ran on, and that it thinks', () => {
+	it('says what it is for, its download size, the memory it is suggested for, and that it thinks', () => {
 		const words = suggestionWords(en, {
 			id: 'qwen3:4b',
 			tasks: ['analyse'],
 			download_bytes: 2_497_293_931,
-			seen_on_memory_gb: 16,
+			for_memory_gb: 8,
 			thinks: true
 		});
 		expect(words).toBe(
-			`Suggested for analyses, corrections and translations · a ${en.settings.size(2_497_293_931)} download · ran on a computer with 16 GB of memory · thinks before it answers, so it is slower`
+			`Suggested for analyses, corrections and translations · ${en.settings.size(2_497_293_931)} to download · for a computer with 8 GB of memory or more · thinks before it answers, so it is slower`
 		);
 	});
 
@@ -21,7 +21,7 @@ describe('a model suggested for Ollama on this computer', () => {
 			id: 'embeddinggemma:latest',
 			tasks: ['search_by_meaning'],
 			download_bytes: null,
-			seen_on_memory_gb: null,
+			for_memory_gb: null,
 			thinks: false
 		});
 		expect(words).toBe('Suggested for the search by meaning');
@@ -29,10 +29,10 @@ describe('a model suggested for Ollama on this computer', () => {
 
 	it('names every task it is suggested for', () => {
 		const words = suggestionWords(en, {
-			id: 'gemma3:4b',
+			id: 'gemma4:e2b',
 			tasks: ['read_pages', 'analyse'],
 			download_bytes: null,
-			seen_on_memory_gb: null,
+			for_memory_gb: null,
 			thinks: false
 		});
 		expect(words).toBe('Suggested for reading pages and analyses, corrections and translations');
@@ -41,7 +41,7 @@ describe('a model suggested for Ollama on this computer', () => {
 
 describe('where a download stands', () => {
 	const at = (stage: 'starting' | 'downloading' | 'checking' | 'finishing' | 'done', total = 0) =>
-		pullWords(en, { model: 'gemma3:4b', stage, total, completed: total / 2 });
+		pullWords(en, { model: 'gemma4:e2b', stage, total, completed: total / 2 });
 
 	it('says each stage in words', () => {
 		expect(at('starting')).toBe(en.ollamaHere.stage.starting);

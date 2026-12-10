@@ -4214,7 +4214,7 @@ export const fr: Messages = {
 		installSection: 'avant-de-commencer',
 		downloadTitle: 'Télécharger un modèle',
 		downloadIntro:
-			'Des modèles que Kalamu propose, parmi ceux avec lesquels il a été essayé. Ollama télécharge le modèle depuis ollama.com, pas Kalamu, et le garde sur cet ordinateur ; Kalamu l’essaie ensuite, comme tout modèle.',
+			'Des modèles que Kalamu propose, selon la mémoire de l’ordinateur. Ollama télécharge le modèle depuis ollama.com, pas Kalamu, et le garde sur cet ordinateur ; Kalamu l’essaie ensuite, comme tout modèle.',
 		memory: (about: string) =>
 			`Kalamu ne sait pas combien de mémoire a cet ordinateur : ${about}. Choisissez un modèle qui laisse de la marge.`,
 		allThere: 'Tous les modèles que Kalamu propose sont déjà sur cet ordinateur.',
@@ -4225,7 +4225,7 @@ export const fr: Messages = {
 			search_by_meaning: 'la recherche par le sens'
 		},
 		downloadSize: (size: string) => `${size} à télécharger`,
-		seenOn: (gb: number) => `a fonctionné sur un ordinateur de ${gb} Go de mémoire`,
+		forMemory: (gb: number) => `pour un ordinateur de ${gb} Go de mémoire ou plus`,
 		thinks: 'réfléchit avant de répondre, donc plus lent',
 		download: 'Télécharger',
 		downloadLabel: (model: string) => `Télécharger ${model}`,

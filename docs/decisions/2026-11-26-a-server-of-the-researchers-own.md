@@ -980,23 +980,38 @@ Ollama should be able to add it and get a model from Kalamu. Decided:
   read by `catalog::ollama_suggested` and never by the downloaded catalogue, whose checks refuse
   a server; a model already on the server (its name compared with `:latest` added to a name
   without a tag, case ignored) is not offered again, and the shell refuses a model not on it
-  (`ollama.pull_not_suggested`). Its content is decided here **and is for the maintainer to
-  review**. Only models the runs by hand used, each figure taken from the repository and left
-  out where it says nothing:
+  (`ollama.pull_not_suggested`). Its content was first decided here from the models the runs
+  by hand used (`gemma3:4b`, `qwen3:4b`, `embeddinggemma:latest`, each with the least memory of
+  a computer it was seen running on); **on 10 December the maintainer chose Gemma 4 instead of
+  Gemma 3, kept `qwen3:4b`**, and the list became the one the guide already recommended by
+  memory. Each model now says the memory of a computer it is suggested for (`for_memory_gb`,
+  renamed from `seen_on_memory_gb`, which these figures would have made false):
 
-  | Model | Suggested for | Download | Ran on | Source |
+  | Model | Suggested for | Download | For a computer with | Source |
   | --- | --- | --- | --- | --- |
-  | `gemma3:4b` | reading pages, analyses | 3,350,272,403 bytes | 8 GB | size: `fixtures/own/ollama_tags.json` (run of 9 December, Ollama 0.40.21); tasks: its trial on 9 December (read the page, filled the form); memory: "An 8 GB M1 Mac ran at 4,096" (#370, above), which names the family, not the size |
-  | `qwen3:4b` | analyses (it thinks) | 2,497,293,931 bytes | 16 GB | size: `ollama_tags.json`; ran on the 16 GB Windows PC on 9 December (above); its trial's form is not recorded, so *analyses* rests on its having answered, to be checked |
-  | `embeddinggemma:latest` | the search by meaning | 621,875,917 bytes | not said | size: `ollama_tags.json`; no run says on what memory |
+  | `gemma4:e2b` | reading pages, analyses | 4,587,156,505 bytes | 8 GB or more | size: the sum of its layers in Ollama's registry manifest (registry.ollama.ai, read on 10 December), equal, to the byte, to the size Ollama 0.40.21 listed on 9 December (`fixtures/own/ollama_tags.json`); memory: the guide's table extended to 8 GB |
+  | `gemma4:12b` | reading pages, analyses | 8,021,618,941 bytes | 16 GB or more | size: the registry manifest, 10 December; memory: the guide's table (16 GB) |
+  | `gemma4:26b` | reading pages, analyses | 18,731,025,629 bytes | 32 GB or more | size: the registry manifest, 10 December (the guide said about 17 GB, now about 18.7 GB); memory: the guide's table (32 GB or more) |
+  | `qwen3:4b` | analyses (it thinks) | 2,497,293,931 bytes | 8 GB or more | size: `ollama_tags.json`; memory: a recommendation from its 2.5 GB download, though it was seen running only on the 16 GB Windows PC on 9 December (above); its trial's form is not recorded, so *analyses* rests on its having answered, to be checked |
+  | `embeddinggemma:latest` | the search by meaning | 621,875,917 bytes | not said | size: the registry manifest, equal, to the byte, to `ollama_tags.json`'s; no run says on what memory |
 
-  No larger Gemma 3 is suggested: the guide names Gemma 4 models for 16 and 32 GB and
-  `qwen3-vl:4b` for 8 GB, none of which a run by hand has used. `gemma3:270m`, which the runs
-  used, fills the form only and is too small to suggest.
+  **The memory figures are recommendations, not measurements.** No run by hand has yet read a
+  page with a Gemma 4 model: the runs of 6 and 9 December used `gemma3:4b`, `gemma3:270m` and
+  `qwen3:4b`. `gemma4:e2b` is only listed by the real Ollama of 9 December, not tried. Gemma 4's
+  tasks are suggested from what Ollama lists for `gemma4:e2b` (`vision`, `thinking`), and each
+  is earned in its trial once downloaded. Ollama lists `thinking` for `gemma4:e2b`, but no
+  recorded `/api/show` of a Gemma 4 model says whether its thinking can be turned off (only
+  `qwen3:4b`'s, `values: [true]`, `fixtures/own/ollama_show_thinking.json`): its `thinks`, which
+  says that a model cannot be told not to think, is left false as not known, and `qwen3:4b`'s
+  stays true. `gemma3:4b` is no longer suggested; the pull's fixtures, written with its files'
+  names, still stand in for any model, the providers' pull taking any name. The guide's 8 GB row
+  named `qwen3-vl:4b` or `gemma3:4b`; it names `gemma4:e2b`, and `qwen3:4b`, which reads no
+  pictures, is in the suggested list only.
 - **The computer's memory is not read.** Nothing in Kalamu reads it (the offline engines'
   downloads do not), and reading it would be a new platform item for each system. The list is
-  shown whole; each model says the memory of a computer it ran on, and the form says where the
-  system shows the memory (`os.about`: Settings › System › About, Apple menu › About This Mac).
+  shown whole; each model says the memory of a computer it is suggested for, and the form says
+  where the system shows the memory (`os.about`: Settings › System › About, Apple menu › About
+  This Mac).
 - **The room on the disk, checked where it can be.** Before asking Ollama, the shell checks, as
   the offline engines' downloads do (`storage::room_at`, `disk::room_to_write`: the size and a
   quarter of a gigabyte), the disk of Ollama's models folder: the folder `OLLAMA_MODELS` names in

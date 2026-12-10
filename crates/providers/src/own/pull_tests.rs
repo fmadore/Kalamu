@@ -55,6 +55,9 @@ impl Chunks for Script {
     }
 }
 
+/// The model the fixture's files were written for. No longer on the suggested list (Gemma 4 since
+/// 10 December 2026), which does not matter here: the pull takes any name, and only the shell
+/// refuses one not suggested.
 const MODEL: &str = "gemma3:4b";
 /// `gemma3:4b`'s size on disk as Ollama listed it on the first run by hand (`ollama_tags.json`),
 /// which the fixture's files add up to.

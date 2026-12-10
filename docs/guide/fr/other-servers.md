@@ -58,9 +58,9 @@ Windows, ou **menu Pomme › À propos de ce Mac** sur un Mac. Choisissez ensuit
 
 | Mémoire de votre ordinateur | Un modèle pour commencer | Téléchargement |
 | --- | --- | --- |
-| 8 Go | `qwen3-vl:4b` ou `gemma3:4b` | environ 3,5 Go |
+| 8 Go | `gemma4:e2b` | environ 4,6 Go |
 | 16 Go | `gemma4:12b` | environ 8 Go |
-| 32 Go ou plus | `gemma4:26b` | environ 17 Go |
+| 32 Go ou plus | `gemma4:26b` | environ 18,7 Go |
 
 Un modèle plus grand lit mieux, et plus lentement. Une carte graphique (NVIDIA ou AMD) sous
 Windows, ou n’importe quel Mac à puce Apple, le rend beaucoup plus rapide ; sans elle, une page
@@ -141,21 +141,24 @@ quelque chose ne fonctionne pas.
 ### Télécharger un modèle depuis Kalamu
 
 **Télécharger un modèle** n’apparaît que pour Ollama sur cet ordinateur, jamais pour un serveur
-du réseau. La liste reprend des modèles avec lesquels Kalamu a été essayé, moins ceux
-qu’Ollama a déjà, chacun avec ce pour quoi il est proposé et sa taille de téléchargement,
-indiquée avant que rien ne commence :
+du réseau. La liste reprend les modèles que Kalamu propose, moins ceux qu’Ollama a déjà, chacun
+avec ce pour quoi il est proposé, sa taille de téléchargement et la mémoire de l’ordinateur
+auquel il convient, indiquées avant que rien ne commence :
 
-| Modèle | Proposé pour | Téléchargement |
-| --- | --- | --- |
-| `gemma3:4b` | la lecture des pages ; les analyses, corrections et traductions | environ 3,4 Go |
-| `qwen3:4b` | les analyses, corrections et traductions (il réfléchit avant de répondre, donc plus lentement) | environ 2,5 Go |
-| `embeddinggemma:latest` | la recherche par le sens | environ 620 Mo |
+| Modèle | Proposé pour | Téléchargement | Pour un ordinateur de |
+| --- | --- | --- | --- |
+| `gemma4:e2b` | la lecture des pages ; les analyses, corrections et traductions | environ 4,6 Go | 8 Go de mémoire ou plus |
+| `gemma4:12b` | la lecture des pages ; les analyses, corrections et traductions | environ 8 Go | 16 Go de mémoire ou plus |
+| `gemma4:26b` | la lecture des pages ; les analyses, corrections et traductions | environ 18,7 Go | 32 Go de mémoire ou plus |
+| `qwen3:4b` | les analyses, corrections et traductions (il réfléchit avant de répondre, donc plus lentement) | environ 2,5 Go | 8 Go de mémoire ou plus |
+| `embeddinggemma:latest` | la recherche par le sens | environ 620 Mo | |
 
-`gemma3:4b` a fonctionné sur un ordinateur de 8 Go de mémoire, `qwen3:4b` sur un ordinateur de
-16 Go. Kalamu ne sait pas combien de mémoire a votre ordinateur : elle est indiquée dans
-**Paramètres › Système › Informations système** sous Windows, ou **menu Pomme › À propos de ce
-Mac** sur un Mac (étape 2 ci-dessus) ; choisissez un modèle qui laisse de la marge. Pour un
-modèle plus grand, passez par le terminal (étape 3 ci-dessus).
+La mémoire est une suggestion, comme à l’étape 2, et non une mesure : les essais de Kalamu
+n’ont pas encore chronométré un modèle Gemma 4 lisant des pages. Kalamu ne sait pas combien de
+mémoire a votre ordinateur : elle est indiquée dans **Paramètres › Système › Informations
+système** sous Windows, ou **menu Pomme › À propos de ce Mac** sur un Mac (étape 2 ci-dessus) ;
+choisissez un modèle qui laisse de la marge. Pour un modèle absent de la liste, passez par le
+terminal (étape 3 ci-dessus).
 
 - **Qui télécharge.** Ollama, depuis ollama.com, comme le ferait `ollama pull` ; Kalamu ne
   fait que demander le modèle par son nom à Ollama sur cet ordinateur et en montrer la

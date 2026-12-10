@@ -3852,7 +3852,7 @@ export const en = {
 		installSection: 'before-you-start',
 		downloadTitle: 'Download a model',
 		downloadIntro:
-			'Models Kalamu suggests, from those it was tried with. Ollama downloads the model from ollama.com, not Kalamu, and keeps it on this computer; Kalamu then tries it, as any model.',
+			'Models Kalamu suggests, by how much memory the computer has. Ollama downloads the model from ollama.com, not Kalamu, and keeps it on this computer; Kalamu then tries it, as any model.',
 		/** `about` is where the system shows its memory: `os.about`. */
 		memory: (about: string) =>
 			`Kalamu does not know how much memory this computer has: ${about}. Choose a model that leaves room to spare.`,
@@ -3864,8 +3864,8 @@ export const en = {
 			analyse: 'analyses, corrections and translations',
 			search_by_meaning: 'the search by meaning'
 		},
-		downloadSize: (size: string) => `a ${size} download`,
-		seenOn: (gb: number) => `ran on a computer with ${gb} GB of memory`,
+		downloadSize: (size: string) => `${size} to download`,
+		forMemory: (gb: number) => `for a computer with ${gb} GB of memory or more`,
 		thinks: 'thinks before it answers, so it is slower',
 		download: 'Download',
 		downloadLabel: (model: string) => `Download ${model}`,

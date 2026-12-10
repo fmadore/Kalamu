@@ -6,7 +6,7 @@ import type { SuggestedTask } from "./SuggestedTask";
  */
 export type SuggestedModel = { 
 /**
- * Ollama's name for it, with its tag (`gemma3:4b`, `embeddinggemma:latest`).
+ * Ollama's name for it, with its tag (`gemma4:e2b`, `embeddinggemma:latest`).
  */
 id: string, tasks: Array<SuggestedTask>, 
 /**
@@ -14,11 +14,12 @@ id: string, tasks: Array<SuggestedTask>,
  */
 download_bytes: number | null, 
 /**
- * The least memory, in GB, of a computer the model was seen running on; none where no run
- * says. Not a requirement Kalamu measured.
+ * The memory, in GB, of a computer the model is suggested for, that much or more; none
+ * where nothing is recommended. A recommendation, not a requirement Kalamu measured.
  */
-seen_on_memory_gb: number | null, 
+for_memory_gb: number | null, 
 /**
- * It thinks before it answers, and cannot be told not to: slower.
+ * It thinks before it answers, and cannot be told not to: slower. False where that is not
+ * known.
  */
 thinks: boolean, };

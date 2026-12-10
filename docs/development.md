@@ -317,7 +317,14 @@ no server saved at `http://localhost:11434`:
   in its words: keep them;
 - **the suggested list**: the sizes said match what `ollama list` gives once downloaded, and
   each model's trial gives what the list suggests it for (`qwen3:4b` filling the form has not
-  been seen yet).
+  been seen yet);
+- **Gemma 4**, which no run by hand has yet read a page with (the list's memory figures are the
+  guide's recommendations, not measurements): each suggested Gemma 4 model's trial (whether it
+  reads the page and fills the form); the time and the memory a page takes with `gemma4:12b`
+  (and `gemma4:e2b`) on the 16 GB PC and with `gemma4:e2b` on the 8 GB Mac; whether
+  `gemma4:e2b` is usable on 8 GB at all; and whether Gemma 4's thinking can be turned off: keep
+  `curl http://localhost:11434/api/show -d '{"model":"gemma4:e2b"}'` as a fixture, to read its
+  `thinking.values` (the list's `thinks` is false for Gemma 4 only because it is not known).
 
 ## Live checks
 

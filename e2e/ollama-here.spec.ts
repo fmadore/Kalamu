@@ -55,22 +55,29 @@ test('a suggested model is downloaded by Ollama on this computer, then tried and
 	// server (embeddinggemma) is not offered again.
 	await expect(
 		main.getByText(
-			'Suggested for reading pages and analyses, corrections and translations · a 3.4 GB download · ran on a computer with 8 GB of memory'
+			'Suggested for reading pages and analyses, corrections and translations · 4.6 GB to download · for a computer with 8 GB of memory or more'
 		)
 	).toBeVisible();
 	await expect(main.getByRole('button', { name: 'Download qwen3:4b' })).toBeVisible();
+	await expect(
+		main.getByText(
+			'Suggested for reading pages and analyses, corrections and translations · 18.7 GB to download · for a computer with 32 GB of memory or more'
+		)
+	).toBeVisible();
 	await expect(main.getByRole('button', { name: 'Download embeddinggemma:latest' })).toHaveCount(0);
 
-	await main.getByRole('button', { name: 'Download gemma3:4b' }).click();
-	await expect(main.getByText(/^Downloading… .* of 3\.4 GB$/)).toBeVisible();
+	await main.getByRole('button', { name: 'Download gemma4:e2b' }).click();
+	await expect(main.getByText(/^Downloading… .* of 4\.6 GB$/)).toBeVisible();
 	// One download at a time.
 	await expect(main.getByRole('button', { name: 'Download qwen3:4b' })).toBeDisabled();
 
 	// Once there, the model is listed, ticked and tried as any other.
-	await expect(main.getByText('gemma3:4b is on this computer. Kalamu tries it now.')).toBeVisible();
-	await expect(main.getByRole('checkbox', { name: /gemma3:4b/ })).toBeChecked();
+	await expect(
+		main.getByText('gemma4:e2b is on this computer. Kalamu tries it now.')
+	).toBeVisible();
+	await expect(main.getByRole('checkbox', { name: /gemma4:e2b/ })).toBeChecked();
 	await expect(main.getByText('offered for text extraction', { exact: true })).toBeVisible();
-	await expect(main.getByRole('button', { name: 'Download gemma3:4b' })).toHaveCount(0);
+	await expect(main.getByRole('button', { name: 'Download gemma4:e2b' })).toHaveCount(0);
 
 	await main.getByRole('button', { name: 'Try and add' }).click();
 	await expect(
