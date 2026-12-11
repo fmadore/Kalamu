@@ -487,3 +487,80 @@ async fn an_audio_comparison_preserves_the_earlier_set_up_s_cached_segments() {
         "earlier set-up must come from cache without being re-called"
     );
 }
+
+#[tokio::test]
+async fn a_chained_comparison_merges_newly_reviewed_missing_pages_into_its_reference() {
+    let f = fixture();
+    let doc = f.pdf("dossier.pdf", 2);
+    let j1 = f.new_job_for(Task::TextExtraction, vec![doc.clone()], &["fake-model"]);
+    assert_eq!(f.run(j1.id).await, JobStatus::Completed);
+
+    // Review only page 1 on J1 (page 2 missing from the frozen reference).
+    f.store
+        .put_correction(&kalamu_core::Correction {
+            job_id: j1.id,
+            setup_id: j1.setups[0].id,
+            source_id: doc.id,
+            index: 0,
+            text: Some("Corrected page 1".into()),
+            fields: None,
+            reviewed: true,
+            updated_at: Timestamp::now(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let c1 = f
+        .engine
+        .compare_job(asked(&j1, "pro", None))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(c1.id).await, JobStatus::Completed);
+
+    // Now correct the missing page 2 inside C1.
+    f.store
+        .put_correction(&kalamu_core::Correction {
+            job_id: c1.id,
+            setup_id: c1.setups[1].id,
+            source_id: doc.id,
+            index: 1,
+            text: Some("Corrected page 2".into()),
+            fields: None,
+            reviewed: true,
+            updated_at: Timestamp::now(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    // `reviewed_sources` on C1 reports both pages reviewed (0 missing).
+    let reviewed = f
+        .engine
+        .reviewed_sources(c1.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(reviewed.len(), 1);
+    assert_eq!(
+        (
+            reviewed[0].pages,
+            reviewed[0].corrected_pages,
+            reviewed[0].of_pages
+        ),
+        (2, 2, 2)
+    );
+
+    // Making C2 from C1 merges page 2 into the frozen reference so both pages are scored.
+    let c2 = f
+        .engine
+        .compare_job(crate::CompareRequest {
+            job: c1.id,
+            provider: ProviderId::new("fake"),
+            model: "fake-model".into(),
+            preset_id: Some("text_extraction.handwritten".into()),
+            options: None,
+            sources: None,
+            name: "Third".into(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(c2.id).await, JobStatus::Completed);
+
+    let scores = f.engine.job_scores(c2.id).unwrap_or_else(|e| panic!("{e}"));
+    let against = scores.against.unwrap_or_else(|| panic!("frozen reference"));
+    assert_eq!((against.pages, against.corrected_pages), (2, 2));
+    assert!(scores.total.iter().all(|s| s.scored_pages == 2));
+}
