@@ -63,16 +63,19 @@ export class Screening {
 		if (typed !== null) this.question = typed;
 		if (!again) return;
 		this.question = typed ?? again.question;
-		this.draft = {
-			...newDraft(
-				this.catalog,
-				rulesFor(app.rules, 'analysis'),
-				again.presetId ?? SCREENING_PRESET,
-				canRun
-			),
-			provider: again.provider,
-			model: again.model
-		};
+		const base = newDraft(
+			this.catalog,
+			rulesFor(app.rules, 'analysis'),
+			again.presetId ?? SCREENING_PRESET,
+			canRun
+		);
+		this.draft = this.catalog.providers.some((p) => p.id === again.provider)
+			? {
+					...base,
+					provider: again.provider,
+					model: again.model
+				}
+			: base;
 		if (again.languages.mode === 'explicit') {
 			this.languageMode = 'explicit';
 			this.languages = [...again.languages.languages];
@@ -118,7 +121,7 @@ export class Screening {
 			this.readable.length > 0 &&
 			this.keyed &&
 			this.installed &&
-			!!this.draft.model &&
+			!!this.model &&
 			!this.busy
 	);
 

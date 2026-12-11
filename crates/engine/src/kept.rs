@@ -145,6 +145,14 @@ impl Engine {
         self.refuse_leaving(project, None, &new.sources, &providers)
     }
 
+    /// The workflow run's project for `id`, if `id` is a step of a run tied to a project.
+    pub(crate) fn job_project(&self, id: JobId) -> Result<Option<ProjectId>, StoreError> {
+        Ok(match self.store.run_of_job(id)? {
+            Some((run, _)) => self.store.run(run)?.project,
+            None => None,
+        })
+    }
+
     /// Refuses starting, resuming or retrying the job `id` when what it, or a workflow step it
     /// may start, sends to would take a kept project's files off this computer: its documents
     /// may have joined a kept project since it was made, or the project been kept since.
@@ -154,10 +162,7 @@ impl Engine {
             return Ok(());
         }
         let job = self.store.job(id)?;
-        let project = match self.store.run_of_job(id)? {
-            Some((run, _)) => self.store.run(run)?.project,
-            None => None,
-        };
+        let project = self.job_project(id)?;
         self.refuse_leaving(project, Some(id), &job.sources, &providers)
     }
 
@@ -204,7 +209,33 @@ impl Engine {
             .into_iter()
             .filter(|s| s.id == source)
             .collect();
-        self.refuse_leaving(None, Some(job), &sources, std::slice::from_ref(provider))
+        let project = self.job_project(job)?;
+        self.refuse_leaving(project, Some(job), &sources, std::slice::from_ref(provider))
+    }
+
+    /// Refuses `providers` for work derived from `job` (a sample's next step or a comparison,
+    /// restricted to `sources` when given) when it touches a project kept on this computer.
+    /// Asked by the shell before provider consent so `project.kept_here` takes precedence.
+    pub fn check_kept_from_job(
+        &self,
+        job: JobId,
+        sources: Option<&[SourceId]>,
+        providers: &[ProviderId],
+    ) -> Result<(), EngineError> {
+        if self.leaving(providers)?.is_none() {
+            return Ok(());
+        }
+        let found = self.store.job(job)?;
+        let filtered: Vec<SourceFile> = match sources {
+            None => found.sources,
+            Some(ids) => found
+                .sources
+                .into_iter()
+                .filter(|s| ids.contains(&s.id))
+                .collect(),
+        };
+        let project = self.job_project(job)?;
+        self.refuse_leaving(project, Some(job), &filtered, providers)
     }
 
     /// Refuses work made for `project` by name (its dictionary's proposals) with `setup`, when
@@ -240,7 +271,8 @@ impl Engine {
             .into_iter()
             .filter(|s| source.is_none_or(|one| s.id == one))
             .collect();
-        Ok(self.kept_among(&kept, None, Some(id), &sources))
+        let project = self.job_project(id)?;
+        Ok(self.kept_among(&kept, project, Some(id), &sources))
     }
 
     /// The kept project files chosen for new work belong to, by the same bytes as one of its

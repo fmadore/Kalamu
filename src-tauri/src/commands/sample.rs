@@ -34,9 +34,12 @@ pub fn rest_of_sample(
 ) -> CmdResult<Job> {
     let sample = state.engine.job(job)?;
     if let Some(chosen) = sample.setups.iter().find(|s| s.id == setup) {
-        super::consented(&state, &chosen.provider)?;
-        if let Some(merge) = &chosen.merge {
-            super::consented(&state, &merge.provider)?;
+        let providers: Vec<_> = std::iter::once(chosen.provider.clone())
+            .chain(chosen.merge.as_ref().map(|m| m.provider.clone()))
+            .collect();
+        state.engine.check_kept_from_job(job, None, &providers)?;
+        for provider in &providers {
+            super::consented(&state, provider)?;
         }
     }
     let made = state.engine.rest_of_sample(job, setup, name)?;
@@ -54,6 +57,9 @@ pub fn compare_sample(
     model: String,
     name: String,
 ) -> CmdResult<Job> {
+    state
+        .engine
+        .check_kept_from_job(job, None, std::slice::from_ref(&provider))?;
     super::consented(&state, &provider)?;
     let sample = state.engine.job(job)?;
     let made = state.engine.compare_sample(job, provider, model, name)?;
@@ -66,6 +72,11 @@ pub fn compare_sample(
 /// pages on them are frozen as its reference.
 #[tauri::command]
 pub fn compare_job(state: State<'_, AppState>, request: CompareRequest) -> CmdResult<Job> {
+    state.engine.check_kept_from_job(
+        request.job,
+        request.sources.as_deref(),
+        std::slice::from_ref(&request.provider),
+    )?;
     super::consented(&state, &request.provider)?;
     let earlier = state.engine.job(request.job)?;
     let made = state.engine.compare_job(request)?;

@@ -103,7 +103,8 @@ impl Engine {
         let providers: Vec<_> = std::iter::once(chosen.provider.clone())
             .chain(chosen.merge.as_ref().map(|m| m.provider.clone()))
             .collect();
-        self.refuse_leaving(None, Some(sample), &job.sources, &providers)?;
+        let project = self.job_project(sample)?;
+        self.refuse_leaving(project, Some(sample), &job.sources, &providers)?;
         chosen.id = SetupId::new();
         let mut settings = job.settings.clone();
         settings.sample_pages = None;

@@ -194,14 +194,40 @@ impl Engine {
     /// the new set-up is one of the earlier ones, and as New job refuses the new set-up.
     pub fn compare_job(&self, request: CompareRequest) -> Result<Job, EngineError> {
         let (earlier, sources) = self.compared_sources(&request)?;
-        // Only the new set-up sends anything: the earlier ones' pieces come from the cache.
-        self.refuse_leaving(
-            None,
-            Some(earlier.id),
-            &sources,
-            std::slice::from_ref(&request.provider),
-        )?;
         let earlier_pieces = self.store.pieces(earlier.id)?;
+        // Check the new set-up's provider, plus any earlier set-up whose pieces on `sources` are
+        // not all held in the cache and will therefore be sent again when the comparison runs.
+        let mut providers = vec![request.provider.clone()];
+        for setup in &earlier.setups {
+            let uncached = earlier_pieces
+                .iter()
+                .filter(|p| p.setup_id == setup.id && sources.iter().any(|s| s.id == p.source_id))
+                .any(|piece| match &piece.cache_key {
+                    Some(key) if piece.status.is_finished() => !self
+                        .would_serve(
+                            earlier.task,
+                            &setup.provider,
+                            &setup.model,
+                            setup.options.reasoning.as_deref(),
+                            &CacheKey(key.clone()),
+                        )
+                        .unwrap_or(false),
+                    _ => true,
+                });
+            if uncached {
+                if self.provider(&setup.provider).is_ok() && !providers.contains(&setup.provider) {
+                    providers.push(setup.provider.clone());
+                }
+                if let Some(merge) = &setup.merge
+                    && self.provider(&merge.provider).is_ok()
+                    && !providers.contains(&merge.provider)
+                {
+                    providers.push(merge.provider.clone());
+                }
+            }
+        }
+        let project = self.job_project(earlier.id)?;
+        self.refuse_leaving(project, Some(earlier.id), &sources, &providers)?;
         let read = earlier_pieces
             .iter()
             .any(|p| p.status.is_finished() && sources.iter().any(|s| s.id == p.source_id));
