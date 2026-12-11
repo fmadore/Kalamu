@@ -174,6 +174,11 @@ pub struct TrialModel {
     /// [`FoundServerModel::vector_length`].
     #[serde(default)]
     pub vector_length: Option<u32>,
+    /// [`FoundServerModel::context`]: used to cap an embedding trial's `num_ctx` to the model's
+    /// own context window so smaller models are not sent a larger context than they support.
+    #[serde(default)]
+    #[ts(optional)]
+    pub context: Option<u32>,
     /// [`FoundServerModel::think_values`], kept with the trial: the model's reasoning levels.
     #[serde(default)]
     #[ts(optional, as = "Option<Vec<String>>")]

@@ -20,6 +20,9 @@ const TIMEOUT: Duration = Duration::from_secs(10);
 
 /// The most entries kept from an OpenAI-style list, so a list that says much stays a record.
 const MOST_LISTED: usize = 16;
+/// The longest key or value kept from an OpenAI-style list entry, in bytes.
+const MAX_LISTED_KEY: usize = 128;
+const MAX_LISTED_VALUE: usize = 256;
 
 impl OwnServer {
     /// What the server says of `model` now; `None` when it says nothing.
@@ -74,9 +77,11 @@ fn ollama(
         .into_iter()
         .flatten()
         .find(|t| {
-            ["name", "model"]
-                .iter()
-                .any(|k| t.get(k).and_then(Value::as_str) == Some(model))
+            ["name", "model"].iter().any(|k| {
+                t.get(k)
+                    .and_then(Value::as_str)
+                    .is_some_and(|listed| super::same_model_name(listed, model))
+            })
         });
     let text = |v: Option<&Value>| {
         v.and_then(Value::as_str)
@@ -123,9 +128,12 @@ fn listed(model: &str, list: &Value) -> ModelIdentity {
         .find(|m| m.get("id").and_then(Value::as_str) == Some(model));
     let mut listed = BTreeMap::new();
     let mut keep = |name: String, value: &Value| {
+        if name.len() > MAX_LISTED_KEY {
+            return;
+        }
         let value = match value {
-            Value::String(s) if !s.is_empty() => s.clone(),
-            Value::Number(n) => n.to_string(),
+            Value::String(s) if !s.is_empty() => truncate_bytes(s, MAX_LISTED_VALUE),
+            Value::Number(n) => truncate_bytes(&n.to_string(), MAX_LISTED_VALUE),
             Value::Bool(b) => b.to_string(),
             _ => return,
         };
@@ -152,6 +160,17 @@ fn listed(model: &str, list: &Value) -> ModelIdentity {
         listed,
         ..ModelIdentity::default()
     }
+}
+
+fn truncate_bytes(text: &str, max: usize) -> String {
+    if text.len() <= max {
+        return text.to_string();
+    }
+    let mut end = max;
+    while end > 0 && !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    format!("{}…", &text[..end])
 }
 
 #[cfg(test)]

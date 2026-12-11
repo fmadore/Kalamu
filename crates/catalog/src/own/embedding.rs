@@ -30,7 +30,7 @@ impl OwnModel {
             provider: server.id.clone(),
             name: self.id.clone(),
             dimensions: vec![dimensions],
-            max_chars: (self.context / TOKENS_PER_CHAR).max(100),
+            max_chars: ((self.context.max(200) / TOKENS_PER_CHAR) / 100 * 100).max(100),
             input_price: None,
             // Decided by the address alone, as everything a server sends.
             local: kalamu_core::address::on_this_computer(&server.address),
@@ -70,7 +70,7 @@ mod tests {
             .embedding_model(&server, "embeddinggemma:latest")
             .unwrap_or_else(|| panic!("listed"));
         assert_eq!(embedding.dimensions, [768]);
-        assert_eq!(embedding.max_chars, 1024);
+        assert_eq!(embedding.max_chars, 1000);
         assert!(embedding.local, "on this computer");
         assert_eq!(embedding.input_price, None);
         // Not a model for jobs; the model that answers is not an embedding model.

@@ -21,20 +21,25 @@ pub struct EmbeddingTrial {
     pub embeds: Result<u32, TrialFailure>,
 }
 
-/// Tries `model` on `server` with a context of [`TRIAL_CONTEXT`]. `said` is the length of
-/// vector the server says the model gives (`*.embedding_length`): a vector of another length is
-/// refused; where the server does not say, the length returned is kept.
+/// Tries `model` on `server` with a context of `context` capped at [`TRIAL_CONTEXT`] (or
+/// [`TRIAL_CONTEXT`] where none is given). `said` is the length of vector the server says the
+/// model gives (`*.embedding_length`): a vector of another length is refused; where the server
+/// does not say, the length returned is kept.
 pub async fn try_embedding(
     client: &Client,
     server: &ServerConfig,
     model: &str,
     said: Option<u32>,
+    context: Option<u32>,
     key: Option<&ApiKey>,
 ) -> EmbeddingTrial {
+    let context = context
+        .filter(|c| *c > 0)
+        .map_or(TRIAL_CONTEXT, |c| c.min(TRIAL_CONTEXT));
     let config = ServerConfig {
         models: vec![ModelConfig {
             id: model.to_string(),
-            context: TRIAL_CONTEXT,
+            context,
         }],
         at_once: 1,
         ..server.clone()
@@ -77,12 +82,7 @@ pub async fn try_embedding(
 /// `<architecture>.embedding_length` among its `model_info` (`gemma3.embedding_length: 768`
 /// for the recorded embedding model). Read for every model; only an embedding model's is used.
 pub(super) fn vector_length(shown: Option<&Value>) -> Option<u32> {
-    shown?
-        .get("model_info")?
-        .as_object()?
-        .iter()
-        .find(|(key, _)| key.ends_with(".embedding_length"))
-        .and_then(|(_, v)| v.as_u64())
+    super::discover::arch_info_u64(shown, "embedding_length")
         .and_then(|n| u32::try_from(n).ok())
         .filter(|n| *n > 0)
 }

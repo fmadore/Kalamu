@@ -139,7 +139,8 @@ export function trialModel(x: FoundServerModel): TrialModel {
 		// A plain copy: the model as found may be kept in a form's state.
 		think_values: [...x.think_values],
 		embeds: x.embeds,
-		vector_length: x.vector_length
+		vector_length: x.vector_length,
+		context: x.context
 	};
 }
 

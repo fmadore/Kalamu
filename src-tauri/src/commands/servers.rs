@@ -278,11 +278,12 @@ pub async fn try_server_model(
     let tried = model.id.trim().to_string();
     let http = state.http.clone();
     let (vision, think) = (model.vision, model.think);
-    let (embeds, said) = (model.embeds, model.vector_length);
+    let (embeds, said, context) = (model.embeds, model.vector_length, model.context);
     let running = tokio::spawn(async move {
         if embeds {
             // An embedding model earns the search by meaning alone: one vector (#373).
-            let trial = own::try_embedding(&http, &config, &tried, said, key.as_ref()).await;
+            let trial =
+                own::try_embedding(&http, &config, &tried, said, context, key.as_ref()).await;
             return Tried::Embeds(trial.embeds);
         }
         Tried::Answers(own::try_model(&http, &config, &tried, vision, think, key.as_ref()).await)
