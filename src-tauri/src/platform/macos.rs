@@ -198,6 +198,12 @@ fn request_quit(app: &AppHandle) {
     }
 }
 
+/// Whether a keychain error means there is no keychain to keep keys in: never on macOS, whose
+/// login keychain every account has.
+pub fn keychain_missing(_error: &keyring::Error) -> bool {
+    false
+}
+
 /// Brings the app back after Cmd+H hid it.
 pub fn show_app(app: &AppHandle) {
     let _ = app.show();

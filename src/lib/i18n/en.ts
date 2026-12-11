@@ -4371,6 +4371,8 @@ export const en = {
 		'storage.busy': 'A move of the data folder is already under way.',
 		'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',
 		'keys.keychain': 'The system’s keychain refused the request.',
+		'keys.no_keychain':
+			'No keyring is open on this desktop, so the key was not saved. Create or unlock one in your desktop’s password manager (Passwords and Keys on GNOME, KWallet on KDE), then save the key again. Kalamu never keeps keys in a plain file.',
 		'keys.format': 'This key contains a character no API key has, so it was not saved.',
 		'settings.write': 'The settings could not be saved.',
 		'catalog.download': 'The model list could not be downloaded.',

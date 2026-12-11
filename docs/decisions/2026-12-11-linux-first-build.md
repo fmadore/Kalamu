@@ -24,7 +24,17 @@ WebKitGTK 2.52, no graphics processor).
   API* on a session with no login keyring (automatic login, no password): GNOME's daemon ran
   but held no collection, and `keyring` does not ask for one to be made. The interface showed
   the error and kept nothing; no key was written in plain text. Not yet tried: a session with
-  an unlocked login keyring, KDE's KWallet, a locked keyring.
+  an unlocked login keyring, KDE's KWallet, a locked keyring. Since then the platform layer
+  tells this case apart (`keychain_missing`: on Linux the Secret Service's `NoStorageAccess`
+  and `PlatformFailure`), and the interface says to create or unlock a keyring in the
+  desktop's password manager (`keys.no_keychain`) rather than that the keychain refused.
+- **Room on the disk.** A release build takes 2.8 GB of `target/`; a debug build of the
+  workspace with its tests passed 10 GB before the VM's disk filled. CI's Ubuntu lane removes
+  the image's Android SDK, .NET and Haskell toolchains first.
+- **The AppImage** needs `patchelf` on the build machine: with `bundleMediaFramework`,
+  linuxdeploy's GStreamer plugin patches the libraries it copies, and stops without it. With
+  it, the AppImage is 167 MB (WebKitGTK and GStreamer inside) and opens on Ubuntu 24.04 without
+  `libfuse2`, which that release no longer installs: its runtime does not need it.
 - **What the shell needed.** Windows and macOS shared nothing for ending the programs the app
   starts; macOS's process-id list now lives in `platform/unix.rs` for both macOS and Linux. The
   start-up failure's message names WebKitGTK and its package. `rfd` takes its GTK backend.
@@ -45,6 +55,6 @@ WebKitGTK 2.52, no graphics processor).
 ## Still to do before #87 can close
 
 The bundled programs (FFmpeg, llama.cpp, the Whisper helper) for Linux x86-64; audio playback
-and offline Whisper tried in the packaged app; the keyring's missing-collection case told in
-words a researcher understands; the AppImage; a Linux job in CI and `release.yml`; Wayland; the
-guide, README, privacy policy and store listing.
+and offline Whisper tried in the packaged app; the AppImage tried on a clean machine; Linux in
+`release.yml` (CI's Rust matrix has it); Wayland; the guide, README, privacy policy and store
+listing.

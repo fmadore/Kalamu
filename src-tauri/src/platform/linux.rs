@@ -111,6 +111,17 @@ pub fn on_run_event(_app: &AppHandle, event: RunEvent) {
 /// The programs the app started end when it quits ([`super::unix::keep_children`]).
 pub use super::unix::keep_children;
 
+/// Whether a keychain error means there is no keyring to keep keys in: the Secret Service
+/// could not be reached, or holds no collection (a session that logged in without a password
+/// never made one), or its keyring stays locked. Seen on Ubuntu 24.04 with automatic login:
+/// *result not returned from SS API*.
+pub fn keychain_missing(error: &keyring::Error) -> bool {
+    matches!(
+        error,
+        keyring::Error::NoStorageAccess(_) | keyring::Error::PlatformFailure(_)
+    )
+}
+
 /// Nothing beyond the window itself to bring back.
 pub fn show_app(_app: &AppHandle) {}
 

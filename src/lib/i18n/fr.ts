@@ -4722,6 +4722,8 @@ export const fr: Messages = {
 		'storage.store_build':
 			'Le Kalamu du Mac App Store ne peut pas déplacer son dossier des données.',
 		'keys.keychain': 'Le trousseau du système a refusé la demande.',
+		'keys.no_keychain':
+			'Aucun trousseau n’est ouvert sur ce bureau : la clé n’a pas été enregistrée. Créez ou déverrouillez-en un dans le gestionnaire de mots de passe du bureau (Mots de passe et clés sur GNOME, KWallet sur KDE), puis enregistrez de nouveau la clé. Kalamu ne garde jamais de clé dans un simple fichier.',
 		'keys.format':
 			'Cette clé contient un caractère qu’aucune clé d’API ne comporte : elle n’a pas été enregistrée.',
 		'settings.write': 'Les paramètres n’ont pas pu être enregistrés.',

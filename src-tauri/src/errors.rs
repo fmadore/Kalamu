@@ -225,6 +225,8 @@ impl From<kalamu_catalog::CatalogError> for AppError {
 /// that each has a sentence.
 pub mod id {
     pub const KEYCHAIN: &str = "keys.keychain";
+    /// No keychain to keep keys in: on Linux, no keyring open in the desktop's Secret Service.
+    pub const NO_KEYCHAIN: &str = "keys.no_keychain";
     pub const KEY_FORMAT: &str = "keys.format";
     pub const SETTINGS: &str = "settings.write";
     pub const CATALOG_DOWNLOAD: &str = "catalog.download";
