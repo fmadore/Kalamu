@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 10 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 11 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -360,6 +360,11 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   article, a letter) to a new job, a PDF of each item's pages, cut from the user's file, so
   that a later change to the item does not change what the job read. It is sent only to the
   provider of that job, as the file itself would be, and kept until the app is uninstalled.
+- **A comparison's frozen reference** (`frozen_references` in `jobs.sqlite`): when you compare a
+  finished job with another model, a copy of the earlier job's corrected and reviewed pages on the
+  documents chosen, kept in the job database so the comparison's error rates stay reproducible even
+  if the earlier job is edited or deleted afterwards. It is never sent to any provider, and is
+  deleted when the comparison job (and any comparison made from it) is deleted.
   The items themselves (their titles, pages and fields) are kept in the job database with the
   table of contents, and deleted with it.
 - **Requests for proposed merges** (`dictionary`): the `provenance.json` of each, naming the
@@ -695,7 +700,9 @@ processed under the rules of whoever runs it: you, your institution or computing
 colleague, or the service behind the address (OpenRouter's address, for one, reaches
 OpenRouter under its own terms and your account there). Ask its owner how long it keeps
 requests and who can read them. Model downloads are covered by the
-[Hugging Face privacy policy](https://huggingface.co/privacy), the catalogue and Tesseract's
+[Hugging Face privacy policy](https://huggingface.co/privacy), models Ollama downloads from
+ollama.com at your request by the [Ollama privacy policy](https://ollama.com/privacy), the
+catalogue and Tesseract's
 language data by the
 [GitHub privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement),
 and YouTube by the
@@ -714,6 +721,7 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **11 December 2026**: notes that Gemini Transcribe 1 receives *Names and words to spell* as custom vocabulary (up to 1,000 terms); documents that a comparison's frozen reference (`frozen_references` in `jobs.sqlite`) stays in the job database after the earlier job is deleted until the comparison (and any comparison made from it) is deleted; and links the Ollama privacy policy for models pulled from ollama.com.
 - **10 December 2026 (Ollama without a terminal)**: Settings › Other servers asks Ollama's usual address on this computer for its version once when it opens, directly and never beyond the computer; a model Kalamu suggests can be downloaded by Ollama on this computer, from ollama.com, with Kalamu sending Ollama only the model's name.
 - **10 December 2026**: a server of the user's own is also asked which models it has before a job on it starts, resumes or retries its failed pages, and on the page of such a job whose pages failed; and, as the job starts or resumes, which exact model it holds under the job's model name (Ollama's version, list of models and the model's settings), kept with each result in the job database and written into `provenance.json`. None of the user's material is in these requests. Ollama is also asked which models it holds in memory (`/api/ps`) after a model's trial, once in each run of a job and when a diagnostics file is saved, which then holds its version and those models (sizes, context), never the server's name or address; each answer's durations are kept with its result and summed in `provenance.json`; and a job's requests to a server on this computer ask it to keep the model loaded fifteen minutes (`keep_alive`), never a server on a network. And an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.
 - **9 December 2026 (streamed answers)**: a server of the user's own at an address of this computer is asked directly, never through the proxy the system's network settings name.

@@ -147,9 +147,9 @@ Files travel directly from your computer to the provider you select, authenticat
 API key stored in Windows Credential Manager or the macOS Keychain. In offline mode, nothing
 leaves your machine. Since 1.11.0, you can also add a server of your own in Settings (such as
 Ollama or a university's OpenAI-style service) by its address; Kalamu tests each model before
-offering it. This feature has not yet been tested against a real server
-([roadmap](docs/roadmap.md)). AI output can sound fluent while being wrong, so always check a
-sample against the original source before relying on it.
+offering it. Ollama on Windows has been tried by hand; OpenAI-style servers have so far been
+tested against recorded responses only ([roadmap](docs/roadmap.md)). AI output can sound fluent
+while being wrong, so always check a sample against the original source before relying on it.
 
 ## Install
 

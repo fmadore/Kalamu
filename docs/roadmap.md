@@ -7,62 +7,43 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
 ## Status (11 December 2026)
 
 **Version 1.13.0** ([notes](release-1.13.0.md)) is the latest published release, out on
-9 December. **1.14.0 is being prepared**: the version files say 1.14.0, and its candidate
-`v1.14.0-rc1` is to be tried on Windows, what 1.14.0 added first
+9 December. **1.14.0 is being prepared** ([notes](release-1.14.0.md)): the version files say
+1.14.0, and after its post-`v1.14.0-rc1` audit fixes a `v1.14.0-rc2` candidate is to be tried on
+Windows, what 1.14.0 added first
 ([Part J](windows-test-pass.md#part-j-what-1140-added-3-hours)): a comparison made from finished
 work, Ollama found and fed without a terminal, the review's *Copy text*, Gemini Transcribe 1.
-The paragraphs below were written before 1.13.0 went out. Where each copy stood on 8 December:
+Where each copy stands:
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.12.0](https://github.com/fmadore/Kalamu/releases/tag/v1.12.0) (`v1.13.0-rc2` candidate) | 1 December 2026 |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.13.0 to follow | 8 December 2026 |
+| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.13.0](https://github.com/fmadore/Kalamu/releases/tag/v1.13.0) (`1.14.0` candidate next) | 9 December 2026 |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.13.0 / 1.14.0 to follow | 8 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review, the first version there | 24 November 2026 |
 
-- **1.13.0 is being prepared** ([notes](release-1.13.0.md)): the version files say 1.13.0, and
-  its candidate `v1.13.0-rc1` is tried on Windows
-  ([Part I](windows-test-pass.md#part-i-what-1130-added-3-hours), then what 1.12.0's pass left
-  untried) and on a rented Mac mini M1, the second [day on a Mac](mac-test-day.md): Parts A to
-  E, never run since 1.6.0, what 1.12.0 and 1.13.0 added there (Parts G and H), and the Mac
-  App Store's ten screenshots taken again in both languages (Part F), the set there being
-  1.5.0's. The day closes [#329](https://github.com/fmadore/Kalamu/issues/329);
-  [what else it can close](mac-test-day.md#what-the-day-can-close) is listed with it.
+- **1.13.0** ([notes](release-1.13.0.md)) was published on 9 December after the second
+  [day on a Mac](mac-test-day/2026-12-06/results.md) (6 December, on a rented M1 Mac mini,
+  which closed [#329](https://github.com/fmadore/Kalamu/issues/329) and took the Mac App Store's
+  ten screenshots in both languages): turning and cropping photographs, registers read with the
+  page before, references from Zotero, pseudonymised copies, an answer written from a search's
+  passages, a safety copy in a second place, a monthly spending ceiling, and New job's prompt
+  step.
 - **1.12.0** ([notes](release-1.12.0.md)) was published on 1 December after its test pass on
   Windows (`rc1` to `rc3`, [results](windows-test-pass.md#results)): a project kept on this
   computer, a spending ceiling and record, a provider's limits and a lost connection handled
   for the whole job, Storage and a data folder that can be moved, text size, a volume from a
-  library's IIIF address and a diagnostics file. Its Mac share is
-  [#329](https://github.com/fmadore/Kalamu/issues/329); Zenodo minted its DOI
-  ([#328](https://github.com/fmadore/Kalamu/pull/328)), which reaches the app in the next release.
-- **Since 1.12.0**, waiting for the next release: a pseudonymised copy from the project's
-  dictionary ([#334](https://github.com/fmadore/Kalamu/pull/334)), safety copies sent to a
-  second place ([#333](https://github.com/fmadore/Kalamu/pull/333)), references from a Zotero
-  bibliography file ([#335](https://github.com/fmadore/Kalamu/pull/335)), a photograph turned,
-  cropped and its fold set ([#336](https://github.com/fmadore/Kalamu/pull/336)), a records page
-  read with the page before ([#337](https://github.com/fmadore/Kalamu/pull/337)), an answer
-  written from a search's passages ([#338](https://github.com/fmadore/Kalamu/pull/338)), New
-  job's model chosen before its prompt ([#339](https://github.com/fmadore/Kalamu/pull/339)),
-  and the providers' audits ([#341](https://github.com/fmadore/Kalamu/pull/341),
-  [#343](https://github.com/fmadore/Kalamu/pull/343)). An architecture checkpoint before the
-  candidate brought the newest paid paths under the main loop's rules
-  ([decision](decisions/2026-12-04-checkpoint-before-1-13.md)).
-- Also since 1.12.0, two audits of `main` were checked and what held fixed for the next release
-  ([decision](decisions/2026-12-04-reliability-before-release.md)): a server's key sent only
-  to the address it was saved for; each file a Mistral batch uploads recorded as it arrives; the
-  second place's earlier copy removed until it is gone; one paid call per project answer and
-  the month's ceiling between its attempts; a moved data folder's stored paths pointed at the
-  new folder; IPv6 addresses carrying a local IPv4 one, and names leading there through a
-  proxy, refused for a library's pages; the fixtures of 1.11.0 and 1.12.0; `npm audit` in CI.
-  Z.ai GLM 5.4 replaces GLM 5.3 through Mistral, and DeepSeek V4.1 Flash reads PDFs and images
-  ([#340](https://github.com/fmadore/Kalamu/issues/340),
-  [decision](decisions/2026-12-04-glm-5-4-and-deepseek-images.md)).
-  Tested on Windows; none yet on a Mac.
-- **Gemini Transcribe 1** in place of 3.5 Transcribe
-  ([decision](decisions/2026-12-10-gemini-transcribe-1.md)): Google's speech-to-text of
-  10 December, about a third cheaper, becomes Gemini's model for recordings, read in pieces of
-  12 minutes (its limit with speakers is 15), or of an hour with *Label speakers* off; New job's note on a long recording and its diagram
-  count the pieces at that length. It reaches installed copies with the model list once merged; no live call has
-  run it yet, and the live check's audio plan now does.
+  library's IIIF address and a diagnostics file. Zenodo minted its DOI
+  ([#328](https://github.com/fmadore/Kalamu/pull/328)).
+- **Since 1.13.0**, ready for 1.14.0: comparing finished work against another model with frozen
+  references ([#361](https://github.com/fmadore/Kalamu/issues/361)), Ollama found and fed
+  without a terminal plus live streaming, model digests, memory/pace reporting and Ollama
+  embedding models ([#367](https://github.com/fmadore/Kalamu/issues/367) to
+  [#375](https://github.com/fmadore/Kalamu/issues/375),
+  [#410](https://github.com/fmadore/Kalamu/issues/410) to
+  [#413](https://github.com/fmadore/Kalamu/issues/413)), the review's *Copy text*, batch
+  photograph preparation ([#53](https://github.com/fmadore/Kalamu/issues/53)), and Gemini
+  Transcribe 1 ([decision](decisions/2026-12-10-gemini-transcribe-1.md)). Ollama on Windows was
+  tried by hand on 10 December (#367, #418); OpenAI-style servers and Gemini Transcribe 1 still
+  await live runs.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
@@ -91,10 +72,9 @@ extraction, transcription, analyses and translation have also run against the li
 OpenAI, Claude and Mistral APIs with real keys, at once and in economy mode
 (`cargo run --example live`, see [development.md](development.md) and the
 [live runs](decisions/2026-11-03-live-runs.md)). The last test passes by hand are in
-[windows-test-pass.md](windows-test-pass.md#results) (1.8.0-rc1, 1.10.0-rc1 and rc2, on
-Windows ARM64). Most of what 1.9.0 and later added has run against recorded answers only, the
-live runs of the pass's Part F are still to do, and nothing written since 1.6.0 has run on a
-real Mac.
+[windows-test-pass.md](windows-test-pass.md#results) (1.8.0-rc1, 1.10.0-rc1 and rc2, and
+1.12.0-rc1 to rc3 on Windows ARM64) and [mac-test-day/2026-12-06/results.md](mac-test-day/2026-12-06/results.md)
+(1.13.0 on an M1 Mac mini). Parts I and J on Windows and the live runs of Part F are still owed.
 
 A [review on 25 November](decisions/2026-11-25-review-safety-nets.md) of the repository, the
 roadmap and the issues confirmed what the review of 20 November found, that Kalamu is ahead of
