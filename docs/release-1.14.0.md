@@ -1,10 +1,19 @@
-Kalamu 1.14.0 lets you compare any finished job against another model, makes Ollama on your
-computer work without a terminal, adds **Copy text** to the review screen, and switches Google's
+Kalamu 1.14.0 is the first release for Linux, lets you compare any finished job against another
+model, makes Ollama on your computer work without a terminal, adds **Copy text** to the review screen, and switches Google's
 speech-to-text to Gemini Transcribe 1. For what 1.13.0 changed, see the
 [1.13.0 release](https://github.com/fmadore/Kalamu/releases/tag/v1.13.0).
 
 ## What is new since 1.13.0
 
+- **Kalamu for Linux**
+  ([#87](https://github.com/fmadore/Kalamu/issues/87),
+  [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-11-linux-first-build.md)).
+  A `.deb` package for Ubuntu 24.04 or later, Debian and their derivatives, and an AppImage for
+  other distributions with a C library as recent (glibc 2.39 or later, such as Fedora 41). It has
+  the same features as on Windows and macOS, offline ones included: Whisper, Tesseract and the
+  offline OCR and language models run on the processor. API keys are kept in your desktop's
+  keyring through the Secret Service (GNOME Keyring, KWallet), and Kalamu says so if none is open.
+  The [guide](https://kalamu.frederickmadore.com/guide/) explains installing it.
 - **Compare with another model, from finished work**
   ([#361](https://github.com/fmadore/Kalamu/issues/361),
   [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-09-compare-from-finished-work.md)).
@@ -106,6 +115,11 @@ says what each sends and keeps.
 - `Kalamu_1.14.0_arm64-setup.exe`: Windows 11 on ARM64 (Snapdragon laptops).
 - `Kalamu_1.14.0_aarch64.dmg`: macOS 14 or later on a Mac with Apple Silicon (M1 and later).
   Open it and drag Kalamu to Applications.
+- `Kalamu_1.14.0_amd64.deb`: Linux on x86-64 (Ubuntu 24.04 or later, Debian and their
+  derivatives). Install it with `sudo apt install ./Kalamu_1.14.0_amd64.deb`, which also installs
+  what it needs.
+- `Kalamu_1.14.0_amd64.AppImage`: Linux on x86-64, other distributions with glibc 2.39 or later.
+  Make it executable (`chmod +x`) and open it.
 - `kalamu-samples.zip`: a short recording, scanned pages, a newspaper issue and a text to try
   the app with.
 - `Kalamu_1.14.0.msixbundle` and the two `.msix` packages are the Store submission and its
@@ -125,6 +139,13 @@ index for model timings. Once 1.14.0 has opened it, an earlier version refuses i
 Those of [1.13.0](https://github.com/fmadore/Kalamu/blob/main/docs/release-1.13.0.md#known-limitations)
 still hold. What this version adds:
 
+- **Linux**: the packages are unsigned, so check them against `SHA256SUMS`, and they do not
+  update themselves: install a later `.deb` over this one, or replace the AppImage. The offline
+  models run on the processor only; graphics processors (Vulkan) are not used yet. Kalamu was
+  tried on Ubuntu 24.04 (GNOME) and its AppImage on Fedora 45; KDE and a GNOME Wayland session
+  on real graphics hardware have not been tried yet. The tray icon needs an AppIndicator
+  extension on GNOME, which Ubuntu installs and Fedora does not.
+
 - **Other servers (OpenAI-style)**: Ollama on Windows has been tried by hand; OpenAI-style servers
   (vLLM, LM Studio, OpenRouter) are still tested against recorded responses only, and their
   embedding endpoints are not used yet.
@@ -137,3 +158,8 @@ still hold. What this version adds:
 
 Unchanged since 1.10.0: see
 [the 1.10.0 notes](https://github.com/fmadore/Kalamu/blob/main/docs/release-1.10.0.md#included-software).
+The Linux packages bundle the same FFmpeg and llama.cpp, built for Linux. The AppImage also
+carries the system libraries it needs on other distributions (WebKitGTK, GTK, GStreamer's core,
+base and good plugins, and the libraries they load), copied unchanged from Ubuntu 24.04. Each is
+listed with its licence and where Ubuntu publishes its source in
+`usr/lib/Kalamu/licenses/APPIMAGE-LIBRARIES.txt` inside the AppImage.
