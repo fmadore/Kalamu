@@ -50,6 +50,16 @@ WebKitGTK 2.52, no graphics processor).
   llama.cpp's programs the C and C++ runtimes. Built on the VM and packed into a `.deb`, they
   were found by the installed app, which logged none of the *not found* warnings earlier
   launches did.
+- **The packaged app, built as a release is.** With both archives pinned and fetched from
+  their releases, `tauri build --bundles deb,appimage` with `tauri.ffmpeg.linux.conf.json` made
+  a 48 MB `.deb` and a 194 MB AppImage. Installed on the VM (four processor cores, no graphics
+  processor, no sound card), the `.deb`'s app: read a recording's length through `ffprobe`;
+  transcribed the sample interview offline with Whisper Small on the processor in under a
+  minute; played it in the review through GStreamer to PipeWire (a stand-in output), the
+  transcript following the sound; read the French sample page with Tesseract once its language
+  was downloaded; and read it with LightOnOCR-3 1B through `/usr/lib/Kalamu/bin/llama-mtmd-cli`
+  in 341 seconds on the processor. While each job ran a systemd inhibitor lock named Kalamu
+  blocked sleep, and it was gone when the job ended.
 
 ## Decisions
 
@@ -72,9 +82,10 @@ WebKitGTK 2.52, no graphics processor).
 
 ## Still to do before #87 can close
 
-The archives of the Linux FFmpeg and llama.cpp pinned in `scripts/ffmpeg.json` and
-`scripts/llama.json` (their workflows run, then their SHA-256 filled); audio playback, offline
-OCR and offline Whisper tried in the packaged app; the AppImage tried on a clean machine; the
+The AppImage tried on a clean machine and on a distribution other than Ubuntu (Fedora); the
 licences of the libraries the AppImage carries (WebKitGTK, GStreamer and their own) in its
-notices; Wayland; the guide, README, privacy policy and store listing. The Whisper helper is
-Windows-only, as on macOS: Whisper runs inside the app.
+notices; Wayland; the offline models on a graphics processor (Vulkan), which the Linux builds
+leave out for now; a release with `LINUX_PACKAGES` set. The Whisper helper is Windows-only, as
+on macOS: Whisper runs inside the app. Done since this note was first written: the Linux FFmpeg
+and llama.cpp archives built and pinned, the packaged app's engines tried (above), and the
+README, guide, privacy policy and website.
