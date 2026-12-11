@@ -1,32 +1,35 @@
 {
 	"comment": "The llama.cpp program bundled with the app to run the offline OCR models: archives produced by .github/workflows/llama.yml and published as assets of the GitHub release named in `release`. Fill `sha256` from the run's .zip.sha256 files; fetch-llama refuses an archive whose hash differs.",
-	"release": "llama-b12110-4",
+	"release": "llama-b12110-5",
 	"version": "b12110",
 	"archives": {
 		"x86_64-pc-windows-msvc": {
-			"sha256": "a6e60535a9fac0c0682372275336cb32e8dbca5f965800410a9b19c4a57ffeb0"
+			"sha256": "b6f80e708bbb014c5b331a5129514b985caf576a61c52db951a080279bb14036"
 		},
 		"aarch64-pc-windows-msvc": {
-			"sha256": "34d7c0b2056b4c4d3ea5cc57bc3b40739142ae78cf0eff887d27f75f356667bf"
+			"sha256": "1c9d12af6acc7f95c88657d3445655c01f22e33c1a657fee34340e277c4203c1"
 		},
 		"aarch64-apple-darwin": {
-			"sha256": "099178459b60e4fab7960734bc09034cf633f571899d93ee6808af48fb33ba14"
+			"sha256": "b91ad7ef5c25814e1288e71e4bfefc3c006293615fac449fa126dc31843fb0fd"
 		},
 		"x86_64-unknown-linux-gnu": {
-			"sha256": "26d8e0729311de0e6cb39045ceef780f7d9b35d27beb8b14451d248339130e68"
+			"sha256": "87ad5b5942dfeb598504d1c981e8b2407632d1c874fda1a3abeb69a014b4df3c"
 		}
 	},
 	"vulkan": {
 		"x86_64-pc-windows-msvc": {
-			"sha256": "93b3fff624bd8a21aa7e9a26c4344c1a9e46837af81533795db6b3d148363166"
+			"sha256": "d89dbc318378afd3c80b5fbf105247630c88c8e3ed96ccc677362607b836c8e1"
 		},
 		"aarch64-pc-windows-msvc": {
-			"sha256": "b8b2a10bbae1548d4c86cf8afabbe11ee32289008d12f9f2c9e75bf418488807"
+			"sha256": "fb1019f03c4c820f3e401737a89a5ef04a565f5efe0fb396182444b4be33f90e"
+		},
+		"x86_64-unknown-linux-gnu": {
+			"sha256": "c2e19d2f761e90cd9fe26c3dac97d4f93e5694acf8ebecc5706b8737b668ceea"
 		}
 	},
 	"opencl": {
 		"aarch64-pc-windows-msvc": {
-			"sha256": "789cfc75a41668600c1c7768472d35861c74fd8f44aae9394eb5943acd2b1804"
+			"sha256": "8d6513977b3144b37570064228c2f5d38647b8047ce676914ebbc0d1cb8d6858"
 		}
 	},
 	"programs": ["llama-mtmd-cli", "llama-completion", "llama-embedding"]
