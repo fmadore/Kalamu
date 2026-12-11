@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	alted,
 	backShortcut,
+	forSystem,
 	isBack,
 	modifier,
 	osNames,
@@ -41,9 +42,17 @@ describe('platform', () => {
 	});
 
 	it('names the keychain and the tray for each system', () => {
-		expect(osNames(false).keychain).toContain('Credential Manager');
-		expect(osNames(true).keychain).toContain('Keychain');
-		expect(osNames(true).tray).toContain('menu bar');
+		expect(osNames('windows').keychain).toContain('Credential Manager');
+		expect(osNames('macos').keychain).toContain('Keychain');
+		expect(osNames('macos').tray).toContain('menu bar');
+		expect(osNames('linux').keychain).toContain('Secret Service');
+	});
+
+	it('picks the words written for each system', () => {
+		const show = { windows: 'File Explorer', macos: 'Finder', linux: 'File Manager' };
+		expect(forSystem(show, 'windows')).toBe('File Explorer');
+		expect(forSystem(show, 'macos')).toBe('Finder');
+		expect(forSystem(show, 'linux')).toBe('File Manager');
 	});
 
 	it('goes back with Alt and the left arrow, and with ⌘[ on a Mac only', () => {

@@ -3,9 +3,8 @@
 //! back, and Quit asks first while jobs run or changes are not saved. In the Mac App Store's
 //! build, the App Sandbox's grants are kept as security-scoped bookmarks.
 
-use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, PoisonError};
 
 use kalamu_media::Playback;
 use objc2::runtime::Bool;
@@ -175,50 +174,14 @@ fn open_url(app: &AppHandle, url: &str) {
 pub fn on_run_event(app: &AppHandle, event: RunEvent) {
     match event {
         RunEvent::Reopen { .. } => show_main_window(app),
-        RunEvent::Exit => end_children(),
+        RunEvent::Exit => super::unix::end_children(),
         _ => {}
     }
 }
 
-/// The programs the app started (FFmpeg and ffprobe, llama.cpp, the Whisper helper) are kept
-/// by process id while they run, and ended when the app quits by any of its own ways: Quit,
-/// a second Quit, the window closed while idle, logging out.
-///
-/// macOS has no Job Object, and nothing ends a child when its parent dies: after a crash, a
-/// Force Quit or a `kill`, a program goes on until it next writes to a pipe of the app's, which
-/// then ends it; one that is computing in silence, or hung, runs to its end. A program's id is
-/// forgotten once it was reaped, so the app never ends a later process that was given it.
-pub fn keep_children() {
-    kalamu_media::program::keep_with(kalamu_media::program::Keeper {
-        adopt: |child| {
-            running().insert(child.id());
-        },
-        release: |id| {
-            running().remove(&id);
-        },
-    });
-}
-
-/// The process ids of the programs the app started and has not reaped yet.
-static RUNNING: Mutex<BTreeSet<u32>> = Mutex::new(BTreeSet::new());
-
-fn running() -> MutexGuard<'static, BTreeSet<u32>> {
-    RUNNING.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
-/// Ends every program the app started that still runs, as `Child::kill` does.
-// The crate denies unsafe code; `kill` is the exception, since every call to the C library is
-// unsafe.
-#[allow(unsafe_code)]
-fn end_children() {
-    for id in std::mem::take(&mut *running()) {
-        if let Ok(pid) = libc::pid_t::try_from(id) {
-            // SAFETY: `kill` takes plain numbers; the id is a child of this process not yet
-            // reaped, so it names no other process.
-            unsafe { libc::kill(pid, libc::SIGKILL) };
-        }
-    }
-}
+/// The programs the app started end when it quits ([`super::unix::keep_children`]). macOS
+/// has no Job Object, and nothing ends a child when its parent dies.
+pub use super::unix::keep_children;
 
 /// Quit from the application menu (Cmd+Q): at once when idle; otherwise the window comes back
 /// and the interface asks first, whether to leave changes not saved, then whether to pause the

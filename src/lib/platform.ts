@@ -8,6 +8,15 @@ import { messages } from './i18n/index.js';
 export const isMac =
 	typeof navigator !== 'undefined' && /Macintosh|Mac OS X/.test(navigator.userAgent);
 
+/** The system the interface runs on, from the webview's user agent: WebKitGTK names Linux.
+ *  Shortcuts follow `isMac` alone, since Linux writes them as Windows does. */
+export type System = 'windows' | 'macos' | 'linux';
+export const system: System = isMac
+	? 'macos'
+	: typeof navigator !== 'undefined' && /Linux/.test(navigator.userAgent)
+		? 'linux'
+		: 'windows';
+
 /** Whether the shortcut modifier is held: Command on a Mac, Ctrl elsewhere. */
 export function primary(e: KeyboardEvent | MouseEvent, mac = isMac): boolean {
 	return mac ? e.metaKey : e.ctrlKey;
@@ -57,11 +66,11 @@ export function backShortcut(inReview = false, mac = isMac): string | null {
 }
 
 /** Of words written for each system (`Show in File Explorer`, `Show in Finder`), this one's. */
-export function forSystem<T>(choices: { windows: T; macos: T }, mac = isMac): T {
-	return mac ? choices.macos : choices.windows;
+export function forSystem<T>(choices: Record<System, T>, on: System = system): T {
+	return choices[on];
 }
 
 /** What this system calls its keychain and the place the tray icon sits. */
-export function osNames(mac = isMac) {
-	return messages().os[mac ? 'macos' : 'windows'];
+export function osNames(on: System = system) {
+	return messages().os[on];
 }

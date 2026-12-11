@@ -15,8 +15,19 @@ mod macos;
 #[cfg(target_os = "macos")]
 pub use macos::*;
 
-#[cfg(not(any(windows, target_os = "macos")))]
-compile_error!("Kalamu ships for Windows and macOS: add src-tauri/src/platform/<os>.rs first.");
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::*;
+
+/// What macOS and Linux share, which Windows does with a Job Object.
+#[cfg(any(target_os = "macos", target_os = "linux"))]
+mod unix;
+
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+compile_error!(
+    "Kalamu ships for Windows, macOS and Linux: add src-tauri/src/platform/<os>.rs first."
+);
 
 use std::path::PathBuf;
 
