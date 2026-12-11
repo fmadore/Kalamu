@@ -4,9 +4,12 @@
 	let pressed = false;
 	if (typeof window !== 'undefined') {
 		const held = (e: PointerEvent) => (pressed = e.buttons !== 0);
+		const clear = () => (pressed = false);
 		for (const type of ['pointerdown', 'pointerup', 'pointercancel'] as const) {
 			window.addEventListener(type, held, true);
 		}
+		window.addEventListener('blur', clear, true);
+		window.addEventListener('keydown', clear, true);
 	}
 </script>
 

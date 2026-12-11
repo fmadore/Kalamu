@@ -178,7 +178,13 @@
 	}
 </script>
 
-<Dialog labelledby="compare-title" size="medium" onescape={onclose}>
+<Dialog
+	labelledby="compare-title"
+	size="medium"
+	onescape={() => {
+		if (!busy) onclose();
+	}}
+>
 	<h2 id="compare-title">{m.newJob.compareAdd}</h2>
 	<p class="lede">{t.lede(earlierModels)}</p>
 	{#if kept}
@@ -272,7 +278,7 @@
 	</div>
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
 	<div class="actions">
-		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
+		<button class="btn" disabled={busy} onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
 			disabled={busy || !draft.model || !canRun(draft.provider, draft.model) || !offered}

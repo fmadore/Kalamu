@@ -444,9 +444,10 @@ pub async fn save_server(
     // The key saved was given for the address as it stood: at another address it is asked for
     // again, never sent on there.
     let key_stays = had_key && !saved.address_changed();
-    let keys = state.keys.clone();
+    let mut clear_old_key = false;
     match (asks_key, typed) {
         (true, Some(typed)) => {
+            let keys = state.keys.clone();
             let provider = provider.clone();
             super::off_thread(move || keys.set(&provider, &typed)).await?;
         }
@@ -458,17 +459,26 @@ pub async fn save_server(
             ));
         }
         (false, _) if had_key => {
-            let provider = provider.clone();
-            super::off_thread(move || keys.clear(&provider)).await?;
+            clear_old_key = true;
         }
         (false, _) => {}
     }
     write(&state, &next)?;
     *lock(&state.servers) = next;
-    if saved.address_changed() {
-        forget_consent(&state, &provider)?;
+    if clear_old_key {
+        let keys = state.keys.clone();
+        let target = provider.clone();
+        if let Err(e) = super::off_thread(move || keys.clear(&target)).await {
+            tracing::warn!(server = %provider, error = %e, "an old server key was left in the keychain");
+        }
     }
+    let consent = if saved.address_changed() {
+        forget_consent(&state, &provider)
+    } else {
+        Ok(())
+    };
     hand_over(&app, &state);
+    consent?;
     tracing::info!(server = %provider, "a server of the researcher's own saved");
     Ok(saved.server)
 }
@@ -499,8 +509,9 @@ pub async fn remove_server(
             tracing::warn!(server = %id, error = %e, "a removed server's key left in the keychain");
         }
     }
-    forget_consent(&state, &id)?;
+    let consent = forget_consent(&state, &id);
     hand_over(&app, &state);
+    consent?;
     tracing::info!(server = %id, "a server of the researcher's own removed");
     Ok(())
 }

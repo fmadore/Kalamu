@@ -324,7 +324,13 @@
 	{/if}
 {/snippet}
 
-<Dialog labelledby="prepare-title" size="wide" onescape={onclose}>
+<Dialog
+	labelledby="prepare-title"
+	size="wide"
+	onescape={() => {
+		if (!saving) onclose();
+	}}
+>
 	<h2 id="prepare-title">{p.title(name)}</h2>
 	<p class="muted small">{p.what}</p>
 
@@ -453,7 +459,7 @@
 	<p class="muted small">{p.kept}</p>
 
 	<div class="actions">
-		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
+		<button class="btn" disabled={saving} onclick={onclose}>{m.common.cancel}</button>
 		<button class="btn primary" disabled={!canKeep} onclick={keep}>{p.keep}</button>
 	</div>
 </Dialog>
