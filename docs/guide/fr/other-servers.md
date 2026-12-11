@@ -45,7 +45,8 @@ Kalamu ne propose pas.
 
 Téléchargez-le sur [ollama.com](https://ollama.com) et installez-le comme n’importe quel
 programme. Il tourne ensuite en arrière-plan, avec son icône dans la zone de notification sous
-Windows et dans la barre des menus sur un Mac. Si vous le quittez, rouvrez-le depuis le menu
+Windows et dans la barre des menus sur un Mac ; sous Linux, son programme d’installation en fait
+un service qui démarre avec l’ordinateur. Si vous le quittez, rouvrez-le depuis le menu
 Démarrer ou le dossier Applications avant de vous en servir dans Kalamu.
 
 ### 2. Choisir un modèle adapté à votre ordinateur
@@ -478,8 +479,8 @@ charger chacun encore et encore.
   adresse en `https://` à la personne qui gère le serveur.
 - **Kalamu ne connaît que l’adresse.** Ce que le programme qui s’y trouve garde, et qui peut le
   lire, dépend de la personne qui le fait tourner : demandez-le-lui.
-- **La clé** est gardée dans le Gestionnaire d’identification de Windows ou dans le Trousseau
-  de macOS, et n’est envoyée qu’à ce serveur. Si vous changez l’adresse du serveur, la clé
+- **La clé** est gardée dans le Gestionnaire d’identification de Windows, dans le Trousseau
+  de macOS ou dans le trousseau de votre bureau Linux, et n’est envoyée qu’à ce serveur. Si vous changez l’adresse du serveur, la clé
   enregistrée n’est pas envoyée à la nouvelle : les Paramètres indiquent *La clé enregistrée
   valait pour l’ancienne adresse : saisissez-la de nouveau pour celle-ci.*
 

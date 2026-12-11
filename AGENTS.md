@@ -4,7 +4,13 @@ Read by Claude Code (through `CLAUDE.md`) and Codex. [docs/specification.md](doc
 says what the app must do, [docs/roadmap.md](docs/roadmap.md) what is built; this file says how
 to build it. The [README](README.md) is the short public introduction.
 
-## Windows and macOS, always both
+## Windows and macOS, always both, and Linux
+
+Linux x86-64 (Ubuntu 24.04 and later) is the third system: it has its own file in each layer
+below (`platform/linux.rs`, `forSystem`'s `linux`, `tauri.linux.conf.json`), CI builds and tests
+it, and its packages ship once the repository variable `LINUX_PACKAGES` is set
+([decision](docs/decisions/2026-12-11-linux-first-build.md)). What follows names Windows and macOS
+because they came first; a change keeps Linux working too.
 
 Kalamu is developed for Windows (x64 and ARM64) and macOS (Apple Silicon) alike, and every
 change ships to both. The maintainer works on Windows, so the Mac is the side to remember:

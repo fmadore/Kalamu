@@ -1,12 +1,12 @@
 # Kalamu
 
 [![Release](https://img.shields.io/github/v/release/fmadore/Kalamu?label=Release&color=2d4a5e)](https://github.com/fmadore/Kalamu/releases)
-[![Platforms](https://img.shields.io/badge/Platforms-Windows%2011%20%7C%20macOS%2014%2B-3a3d42)](#install)
+[![Platforms](https://img.shields.io/badge/Platforms-Windows%2011%20%7C%20macOS%2014%2B%20%7C%20Linux-3a3d42)](#install)
 [![Licence: MIT](https://img.shields.io/badge/Licence-MIT-3a3d42)](LICENSE)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24730622.svg)](https://doi.org/10.5281/zenodo.24730622)
 [![Website](https://img.shields.io/badge/Website-kalamu.frederickmadore.com-2d4a5e)](https://kalamu.frederickmadore.com/)
 
-A desktop app for Windows and macOS for reading scanned and handwritten documents, transcribing
+A desktop app for Windows, macOS and Linux for reading scanned and handwritten documents, transcribing
 interviews and analysing texts with your choice of AI provider, a server of your own or offline,
 without Python, Colab or the command line. Every result opens side by side with its original
 source: differences between models are highlighted, and your corrections never overwrite the AI
@@ -14,9 +14,9 @@ output.
 
 *Kalamu* is Swahili for pen, from the Arabic *qalam*.
 
-**Windows 11 (x64 and ARM64) · macOS 14 and later (Apple Silicon) · English and French interface (German planned) · MIT licence**
+**Windows 11 (x64 and ARM64) · macOS 14 and later (Apple Silicon) · Linux x86-64 (Ubuntu 24.04 and later) · English and French interface (German planned) · MIT licence**
 
-<a href="https://apps.microsoft.com/detail/9MXT5555BZ1H?referrer=appbadge&mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="48"></a>&nbsp;&nbsp;<a href="https://github.com/fmadore/Kalamu/releases"><img src="https://img.shields.io/badge/Download_for_macOS_%26_Windows-GitHub_Releases-24292f?style=for-the-badge&logo=github&logoColor=white" alt="Download for macOS and Windows on GitHub Releases" height="48"></a>&nbsp;&nbsp;<a href="https://buymeacoffee.com/fmadore"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="48"></a>
+<a href="https://apps.microsoft.com/detail/9MXT5555BZ1H?referrer=appbadge&mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get it from Microsoft" height="48"></a>&nbsp;&nbsp;<a href="https://github.com/fmadore/Kalamu/releases"><img src="https://img.shields.io/badge/Download_for_Windows%2C_macOS_%26_Linux-GitHub_Releases-24292f?style=for-the-badge&logo=github&logoColor=white" alt="Download for Windows, macOS and Linux on GitHub Releases" height="48"></a>&nbsp;&nbsp;<a href="https://buymeacoffee.com/fmadore"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy me a coffee" height="48"></a>
 
 Free, with every feature included. Browse the [website](https://kalamu.frederickmadore.com/) and
 [user guide](https://kalamu.frederickmadore.com/guide/) (also
@@ -40,7 +40,8 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   using Gemini, OpenAI, Claude or Mistral. Offline, Tesseract handles clean print for free with
   word-level coordinates on the page (speed depends on your CPU), while local OCR vision models
   (LightOnOCR-3, GLM-OCR) handle degraded print, multi-column newspapers and tables. Vision models
-  run slowly on a CPU and much faster on a GPU (Apple Silicon or Vulkan on Windows), and like any
+  run slowly on a CPU and much faster on a GPU (Apple Silicon or Vulkan on Windows; on Linux they
+  run on the CPU), and like any
   language model they can hallucinate text that is not on the page. Keep original line breaks or
   join lines into running text, and process pages individually or in small batches while still
   reviewing page by page. You can also read a folder of photographed pages as a single document
@@ -48,7 +49,8 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   photographed spread, with each preparation remembered for later jobs. You can also control
   reasoning effort and let answers use a model's full output limit.
 - **Transcribe audio and video** with speaker labels and timestamps, in the cloud or offline with
-  Whisper (GPU-accelerated via Metal on macOS and Vulkan on Windows), automatically skipping
+  Whisper (GPU-accelerated via Metal on macOS and Vulkan on Windows, on the CPU on Linux),
+  automatically skipping
   silence and music. Rename speakers with their real names, or transcribe public YouTube videos
   directly from their URL with Gemini without downloading them.
 - **Analyse texts and interviews** with structured fields you define: summaries, named people,
@@ -144,7 +146,8 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   and related terms for colleagues new to AI workflows.
 
 Files travel directly from your computer to the provider you select, authenticated with your own
-API key stored in Windows Credential Manager or the macOS Keychain. In offline mode, nothing
+API key stored in Windows Credential Manager, the macOS Keychain or your Linux desktop's keyring.
+In offline mode, nothing
 leaves your machine. Since 1.11.0, you can also add a server of your own in Settings (such as
 Ollama or a university's OpenAI-style service) by its address; Kalamu tests each model before
 offering it. This feature has not yet been tested against a real server
@@ -158,6 +161,7 @@ sample against the original source before relying on it.
 | **Windows 11 (x64, Intel/AMD)** | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) (signed, auto-updates; or `winget install 9MXT5555BZ1H -s msstore`) | [`Kalamu_<version>_x64-setup.exe`](https://github.com/fmadore/Kalamu/releases) (unsigned; verify with `SHA256SUMS`) |
 | **Windows 11 (ARM64, Snapdragon)** | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) (signed, auto-updates; or `winget install 9MXT5555BZ1H -s msstore`) | [`Kalamu_<version>_arm64-setup.exe`](https://github.com/fmadore/Kalamu/releases) (unsigned; verify with `SHA256SUMS`) |
 | **macOS 14+ (Apple Silicon)** | [`Kalamu_<version>_aarch64.dmg`](https://github.com/fmadore/Kalamu/releases) (Developer ID signed and notarised; Mac App Store in review) | Same `.dmg` on [GitHub Releases](https://github.com/fmadore/Kalamu/releases) |
+| **Linux x86-64 (Ubuntu 24.04+)** | [`Kalamu_<version>_amd64.deb`](https://github.com/fmadore/Kalamu/releases) (Ubuntu, Debian and their derivatives; unsigned; verify with `SHA256SUMS`) | [`Kalamu_<version>_amd64.AppImage`](https://github.com/fmadore/Kalamu/releases) (other distributions) |
 | **Sample material** | [`kalamu-samples.zip`](https://github.com/fmadore/Kalamu/releases): short recording, scanned pages, newspaper issue and text to try the app | Included on every release |
 
 **Windows 11 (x64 and ARM64):** install Kalamu from the
@@ -184,6 +188,22 @@ standard downloaded-app prompt. If you are upgrading from version 1.3.0 or earli
 Developer ID signed), macOS will ask once for permission to access your saved Keychain items:
 choose **Always Allow**. Shortcuts use ⌘ in place of Ctrl; closing the window leaves Kalamu in the
 Dock, and ⌘Q prompts before quitting while jobs are running.
+
+**Linux x86-64:** on Ubuntu 24.04 or later, Debian 13 or a distribution built on them, download
+`Kalamu_<version>_amd64.deb` from the [releases page](https://github.com/fmadore/Kalamu/releases),
+check it against `SHA256SUMS` ([checking a download](docs/checking-downloads.md)), and install it:
+
+```
+sudo apt install ./Kalamu_<version>_amd64.deb
+```
+
+On another distribution with a C library as recent (glibc 2.39 or later, such as Fedora 41),
+download `Kalamu_<version>_amd64.AppImage`, make it executable (`chmod +x`) and open it. API keys
+are kept in your desktop's keyring through the Secret Service (GNOME Keyring, KWallet): if none is
+open, as after a login without a password, Kalamu says so and saves nothing until you create or
+unlock one. The offline models run on the processor. Closing the window quits Kalamu unless a job
+is running; a tray icon appears where the desktop shows one (on GNOME, with the AppIndicator
+extension Ubuntu installs).
 
 ## Documentation
 

@@ -40,8 +40,8 @@ by hand, for those who prefer a terminal or want a model Kalamu does not suggest
 
 Download it from [ollama.com](https://ollama.com) and install it like any other program. It
 then runs in the background, its icon in the notification area on Windows and in the menu bar
-on a Mac. If you quit it, open it again from the Start menu or Applications before using it
-in Kalamu.
+on a Mac; on Linux, Ollama's installer sets it up as a service that starts with the computer. If
+you quit it, open it again from the Start menu or Applications before using it in Kalamu.
 
 ### 2. Choose a model for your computer
 
@@ -430,7 +430,8 @@ which would make Ollama load each again and again.
   `https://` address.
 - **Kalamu knows only the address.** What the program there keeps, and who can read it, is up
   to whoever runs it: ask them.
-- **The key** is kept in Windows Credential Manager or the macOS Keychain, and sent only to
+- **The key** is kept in Windows Credential Manager, the macOS Keychain or your Linux desktop's
+  keyring, and sent only to
   that server. Change the server's address and the saved key is not sent to the new one:
   Settings says *The saved key was given for the address as it was: type it again for this
   address.*

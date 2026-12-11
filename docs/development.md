@@ -9,6 +9,12 @@ coding rules are in [AGENTS.md](../AGENTS.md).
 - Node.js 22 or 24.
 - On Windows, the WebView2 runtime, which ships with Windows 11. On macOS (Apple Silicon), the
   Xcode command-line tools (`xcode-select --install`) and CMake; nothing else needs setting.
+- On Linux (x86-64, Ubuntu 24.04 or later; [decision](decisions/2026-12-11-linux-first-build.md)),
+  the libraries CI installs: `sudo apt install build-essential cmake clang libclang-dev
+  libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libssl-dev`, plus
+  `patchelf` to make the AppImage. To play recordings, GStreamer's good plugins
+  (`gstreamer1.0-plugins-good`, and `gstreamer1.0-libav` for AAC and MP4); to save keys, an open
+  keyring that speaks the Secret Service (GNOME Keyring, KWallet).
 - On Windows, for offline transcription and text extraction, which compile whisper.cpp and
   Tesseract with Leptonica (through `kreuzberg-tesseract`; on ARM64 with
   `crates/offline/cmake/windows-arm64.cmake`, named in `.cargo/config.toml`): LLVM (`clang-cl`), CMake and Ninja

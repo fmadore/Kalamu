@@ -14,7 +14,7 @@ existing tools work, but they assume some technical comfort:
 - [iwac-ai-pipelines](https://github.com/fmadore/iwac-ai-pipelines) offers many more tasks and
   providers, but needs Python, a terminal and an `.env` file.
 
-Kalamu packages the same workflows as an ordinary desktop app for Windows and macOS, built with
+Kalamu packages the same workflows as an ordinary desktop app for Windows and macOS, and Linux (x86-64) beside them, built with
 Rust and Tauri.
 Install it, paste an API key, pick a file or a folder, press **Start**. Its users are
 researchers, historians first, who are not technical: every screen must stay plain and
