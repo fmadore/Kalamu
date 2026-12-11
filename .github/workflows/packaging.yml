@@ -8,7 +8,7 @@ name: Packaging dry run
 # .deb, the AppImage with its chosen GStreamer plugins and the notices of what it carries.
 #
 # Kept affordable: a debug build (no full LTO), with a copy of FFmpeg standing in for Whisper's
-# Vulkan helper (CI's x64 lane builds the helper itself), and on pull requests x64 only. Run it by
+# Vulkan helper (CI's Windows x64 and Linux lanes build the helper itself), and on pull requests x64 only. Run it by
 # hand (Actions tab -> Run workflow) for both architectures, before tagging a release whose
 # packaging changed. A run on main, or by hand, saves the Rust cache pull requests restore. The
 # packages it makes are not kept: the run passes or fails. Keep the two path lists the same.
@@ -127,4 +127,5 @@ jobs:
         uses: ./.github/actions/linux-packages
         with:
           profile: debug
+          whisper-vulkan: placeholder
           save-cache: ${{ github.event_name != 'pull_request' }}

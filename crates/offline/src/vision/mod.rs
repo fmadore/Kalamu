@@ -5,7 +5,7 @@
 //!
 //! The models run in llama.cpp's own program, shipped next to the app (`llama/`), one page at
 //! a time: each page takes the whole processor, or the graphics processor with Metal on a Mac and
-//! through Vulkan on Windows when there is one (`device.rs`).
+//! through Vulkan on Windows and Linux when there is one (`device.rs`).
 //! Each model is two files from Hugging Face at a pinned revision, the language model and its
 //! image encoder, downloaded together and checked against their SHA-256 before use.
 //!

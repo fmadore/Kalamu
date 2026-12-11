@@ -10,8 +10,9 @@ speech-to-text to Gemini Transcribe 1. For what 1.13.0 changed, see the
   [decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-11-linux-first-build.md)).
   A `.deb` package for Ubuntu 24.04 or later, Debian and their derivatives, and an AppImage for
   other distributions with a C library as recent (glibc 2.39 or later, such as Fedora 41). It has
-  the same features as on Windows and macOS, offline ones included: Whisper, Tesseract and the
-  offline OCR and language models run on the processor. API keys are kept in your desktop's
+  the same features as on Windows and macOS, offline ones included: Whisper and the offline OCR
+  and language models use a graphics card through Vulkan when Kalamu finds a usable one, as on
+  Windows, and the processor otherwise. API keys are kept in your desktop's
   keyring through the Secret Service (GNOME Keyring, KWallet), and Kalamu says so if none is open.
   The [guide](https://kalamu.frederickmadore.com/guide/) explains installing it.
 - **Compare with another model, from finished work**
@@ -128,7 +129,7 @@ says what each sends and keeps.
   crash report on Windows; nobody needs to download them to use Kalamu.
 
 Every download bundles FFmpeg, llama.cpp, offline Whisper and offline Tesseract, and the Windows
-downloads Whisper's Vulkan helper; their models and language data are downloaded from Settings
+and Linux downloads Whisper's Vulkan helper; their models and language data are downloaded from Settings
 when wanted. Installing 1.14.0 over an earlier version keeps your jobs, settings, presets and
 keys, and makes a safety copy before the update. **The job database's layout changes**: its
 first launch adds frozen comparison references, per-result model identities (`read_on`) and an
@@ -141,9 +142,9 @@ still hold. What this version adds:
 
 - **Linux**: the packages are unsigned, so check them against `SHA256SUMS`, and they do not
   update themselves: install a later `.deb` over this one, or replace the AppImage. The offline
-  models run on the processor only; graphics processors (Vulkan) are not used yet. Kalamu was
-  tried on Ubuntu 24.04 (GNOME) and its AppImage on Fedora 45; KDE and a GNOME Wayland session
-  on real graphics hardware have not been tried yet. The tray icon needs an AppIndicator
+  models on a graphics card (Vulkan) were built and checked to fall back to the processor, but
+  not yet tried on a real card. Kalamu was tried on Ubuntu 24.04 (GNOME) and its AppImage on
+  Fedora 45; KDE and a GNOME Wayland session on real graphics hardware have not been tried yet. The tray icon needs an AppIndicator
   extension on GNOME, which Ubuntu installs and Fedora does not.
 
 - **Other servers (OpenAI-style)**: Ollama on Windows has been tried by hand; OpenAI-style servers

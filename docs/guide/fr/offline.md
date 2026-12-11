@@ -53,11 +53,11 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
 
 - **Sur un Mac avec une puce Apple**, les modèles hors ligne utilisent le processeur graphique
   (Metal) et donnent le meilleur d’eux-mêmes.
-- **Sous Windows**, Whisper et les modèles de vision et de langue passent par la carte graphique
-  avec Vulkan quand le PC en a une utilisable. Sinon, ils tournent sur le processeur, ce qui est
-  plus lent, parfois beaucoup plus pour les modèles de vision et de langue.
-- **Sous Linux**, Whisper et les modèles de vision et de langue tournent pour l’instant sur le
-  processeur.
+- **Sous Windows et Linux**, Whisper et les modèles de vision et de langue passent par la carte
+  graphique avec Vulkan quand l’ordinateur en a une utilisable. Sinon, ils tournent sur le
+  processeur, ce qui est plus lent, parfois beaucoup plus pour les modèles de vision et de langue.
+  Sous Linux, le pilote Vulkan de la carte doit être installé : celui de Mesa pour Intel et AMD,
+  que la plupart des distributions installent, ou celui de NVIDIA pour ses cartes.
 - Tesseract tourne toujours sur le processeur, et il est rapide partout.
 
 Essayez d’abord un enregistrement ou quelques pages pour voir ce que votre ordinateur peut faire,

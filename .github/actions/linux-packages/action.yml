@@ -1,7 +1,8 @@
 name: Linux packages
 description: >-
   Builds the app once for Linux x86-64 and makes both of its packages from that build: the .deb
-  and the AppImage, each with FFmpeg, llama.cpp and the licences, the AppImage also with the
+  and the AppImage, each with FFmpeg, llama.cpp (on the processor and through Vulkan), Whisper's
+  Vulkan helper and the licences, the AppImage also with the
   GStreamer plugins the player needs and the notices of every library it carries. Nothing is
   signed or uploaded: release.yml attaches what this makes, and packaging.yml runs it on pull
   requests that touch the packaging. Run it after actions/checkout on ubuntu-24.04, the oldest
@@ -14,6 +15,12 @@ inputs:
       release for what a tag ships (full LTO); debug for a dry run, which checks the packaging
       in a fraction of the time.
     default: release
+  whisper-vulkan:
+    description: >-
+      build to build Whisper's Vulkan helper (helpers/whisper-vulkan) as a release does;
+      placeholder to stand a copy of FFmpeg in for it, so a dry run checks that the packages
+      carry it without spending a build of whisper.cpp on it (CI's Linux lane builds it).
+    default: build
   save-cache:
     description: Whether the Rust cache is saved at the end ("true" or "false").
     default: "false"
@@ -33,7 +40,12 @@ runs:
       shell: bash
       env:
         PROFILE: ${{ inputs.profile }}
+        WHISPER_VULKAN: ${{ inputs.whisper-vulkan }}
       run: |
+        case "$WHISPER_VULKAN" in
+          build | placeholder) ;;
+          *) echo "::error::whisper-vulkan must be build or placeholder, not '$WHISPER_VULKAN'"; exit 1 ;;
+        esac
         case "$PROFILE" in
           release) echo "KALAMU_PROFILE_DIR=release" >> "$GITHUB_ENV" ;;
           debug) echo "KALAMU_PROFILE_DIR=debug" >> "$GITHUB_ENV" ;;
@@ -95,6 +107,24 @@ runs:
         GH_TOKEN: ${{ github.token }}
       run: node scripts/fetch-llama.mjs "$KALAMU_TARGET"
 
+    # Whisper on the graphics processor through Vulkan, a helper built from the workspace and
+    # shipped beside llama.cpp's programs (docs/decisions/2026-11-08-whisper-graphics-processor.md).
+    - name: Vulkan SDK
+      if: inputs.whisper-vulkan == 'build'
+      uses: ./.github/actions/vulkan-sdk
+
+    - name: Build Whisper's Vulkan helper
+      if: inputs.whisper-vulkan == 'build'
+      shell: bash
+      run: node scripts/build-whisper-vulkan.mjs "$KALAMU_TARGET"
+
+    - name: Stand in for Whisper's Vulkan helper
+      if: inputs.whisper-vulkan == 'placeholder'
+      shell: bash
+      run: >-
+        cp "src-tauri/binaries/ffmpeg-$KALAMU_TARGET"
+        "src-tauri/binaries/whisper-vulkan-$KALAMU_TARGET"
+
     - name: Write the third-party notices
       shell: bash
       run: node scripts/third-party-notices.mjs "$KALAMU_TARGET"
@@ -130,16 +160,30 @@ runs:
         dpkg-deb -x "$deb" "$RUNNER_TEMP/deb-root"
         (cd "$RUNNER_TEMP" && "$OLDPWD/$appimage" --appimage-extract >/dev/null)
         for root in "$RUNNER_TEMP/deb-root/usr/lib/Kalamu" "$RUNNER_TEMP/squashfs-root/usr/lib/Kalamu"; do
-          for program in ffmpeg ffprobe llama-mtmd-cli llama-completion llama-embedding; do
+          for program in ffmpeg ffprobe llama-mtmd-cli llama-completion llama-embedding \
+            llama-mtmd-cli-vulkan llama-completion-vulkan whisper-vulkan; do
             test -x "$root/bin/$program" \
               || { echo "::error::$program is not executable in $root/bin"; exit 1; }
           done
-          for licence in THIRD-PARTY-NOTICES.txt FFmpeg-LGPL-2.1.txt Opus-BSD-3-Clause.txt llama.cpp-MIT.txt; do
+          for licence in THIRD-PARTY-NOTICES.txt FFmpeg-LGPL-2.1.txt Opus-BSD-3-Clause.txt \
+            llama.cpp-MIT.txt Vulkan-Headers-MIT.txt; do
             test -s "$root/licenses/$licence" \
               || { echo "::error::$licence is missing from $root/licenses"; exit 1; }
           done
         done
         test -s "$RUNNER_TEMP/squashfs-root/usr/lib/Kalamu/licenses/APPIMAGE-LIBRARIES.txt"
+        # The Vulkan loader comes with the graphics driver, never with the AppImage.
+        if find "$RUNNER_TEMP/squashfs-root" -name 'libvulkan.so*' | grep .; then
+          echo "::error::the AppImage carries a Vulkan loader"; exit 1
+        fi
+        # The bundled programs need the C and C++ runtimes every distribution has and, for the
+        # graphics-processor ones, the Vulkan loader the .deb depends on; nothing else.
+        allowed='linux-vdso\.so|/lib64/ld-linux-x86-64\.so|lib(c|m|stdc\+\+|gcc_s|pthread|dl|rt)\.so|libvulkan\.so\.1'
+        for program in "$RUNNER_TEMP/deb-root/usr/lib/Kalamu/bin/"*; do
+          if ldd "$program" | grep -v -E "^\s+($allowed)"; then
+            echo "::error::$(basename "$program") links a library a Linux distribution may not have."; exit 1
+          fi
+        done
         "$RUNNER_TEMP/deb-root/usr/lib/Kalamu/bin/ffmpeg" -hide_banner -version | sed -n 1p
         "$RUNNER_TEMP/deb-root/usr/lib/Kalamu/bin/llama-completion" --version
         carried=$(ls "$RUNNER_TEMP/squashfs-root/usr/lib/gstreamer-1.0" | sort)

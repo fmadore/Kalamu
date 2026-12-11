@@ -40,8 +40,8 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   using Gemini, OpenAI, Claude or Mistral. Offline, Tesseract handles clean print for free with
   word-level coordinates on the page (speed depends on your CPU), while local OCR vision models
   (LightOnOCR-3, GLM-OCR) handle degraded print, multi-column newspapers and tables. Vision models
-  run slowly on a CPU and much faster on a GPU (Apple Silicon or Vulkan on Windows; on Linux they
-  run on the CPU), and like any
+  run slowly on a CPU and much faster on a GPU (Apple Silicon, or Vulkan on Windows and Linux),
+  and like any
   language model they can hallucinate text that is not on the page. Keep original line breaks or
   join lines into running text, and process pages individually or in small batches while still
   reviewing page by page. You can also read a folder of photographed pages as a single document
@@ -49,7 +49,7 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   photographed spread, with each preparation remembered for later jobs. You can also control
   reasoning effort and let answers use a model's full output limit.
 - **Transcribe audio and video** with speaker labels and timestamps, in the cloud or offline with
-  Whisper (GPU-accelerated via Metal on macOS and Vulkan on Windows, on the CPU on Linux),
+  Whisper (GPU-accelerated via Metal on macOS and Vulkan on Windows and Linux),
   automatically skipping
   silence and music. Rename speakers with their real names, or transcribe public YouTube videos
   directly from their URL with Gemini without downloading them.
@@ -201,7 +201,9 @@ On another distribution with a C library as recent (glibc 2.39 or later, such as
 download `Kalamu_<version>_amd64.AppImage`, make it executable (`chmod +x`) and open it. API keys
 are kept in your desktop's keyring through the Secret Service (GNOME Keyring, KWallet): if none is
 open, as after a login without a password, Kalamu says so and saves nothing until you create or
-unlock one. The offline models run on the processor. Closing the window quits Kalamu unless a job
+unlock one. The offline models use a graphics card through Vulkan when Kalamu finds a usable one
+(the `.deb` installs the Vulkan loader; Mesa's drivers cover Intel and AMD, NVIDIA's its own
+cards), and the processor otherwise. Closing the window quits Kalamu unless a job
 is running; a tray icon appears where the desktop shows one (on GNOME, with the AppIndicator
 extension Ubuntu installs).
 

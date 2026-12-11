@@ -111,9 +111,11 @@ WebKitGTK 2.52, no graphics processor).
 
 ## Still to do before #87 can close
 
-Wayland; the offline models on a graphics processor (Vulkan), which the Linux builds leave out
-for now; the first release with `LINUX_PACKAGES` set (it is, since 11 December 2026). The
-Whisper helper is Windows-only, as on macOS: Whisper runs inside the app. Done since this note
-was first written: the Linux FFmpeg and llama.cpp archives built and pinned, the packaged app's
+Wayland; the offline models on a real graphics card (Vulkan), which no test machine has had;
+the first release with `LINUX_PACKAGES` set (it is, since 11 December 2026). Done since this note
+was first written: llama.cpp's Vulkan programs and Whisper's Vulkan helper, built for Linux as for
+Windows and shipped in both packages, the `.deb` depending on the Vulkan loader (`libvulkan1`) and
+recommending Mesa's drivers; the app already looked for them beside itself and fell back to the
+processor without matching on the system, so only the builds and packaging changed; the Linux FFmpeg and llama.cpp archives built and pinned, the packaged app's
 engines tried (above), the README, guide, privacy policy and website, the AppImage's own
 libraries and their licences, and the AppImage on Fedora.

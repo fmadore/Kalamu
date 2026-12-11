@@ -132,16 +132,16 @@ jobs:
       - name: Front-end stub
         shell: bash
         run: mkdir -p build && echo '<!doctype html><title>stub</title>' > build/index.html
-      # Whisper's Vulkan helper (helpers/whisper-vulkan) needs LunarG's SDK on Windows. The x64
-      # lane builds, lints and tests it; the others leave it out, and release.yml builds it for
-      # both Windows architectures.
+      # Whisper's Vulkan helper (helpers/whisper-vulkan) needs LunarG's SDK. The Windows x64 and
+      # Linux lanes build, lint and test it; the others leave it out, and release.yml builds it
+      # for both Windows architectures and Linux.
       - name: Vulkan SDK
-        if: matrix.os == 'windows-latest'
+        if: matrix.os == 'windows-latest' || matrix.os == 'ubuntu-24.04'
         uses: ./.github/actions/vulkan-sdk
       - name: Which crates
         shell: bash
         run: |
-          if [ "${{ matrix.os }}" = windows-latest ]; then
+          if [ "${{ matrix.os }}" = windows-latest ] || [ "${{ matrix.os }}" = ubuntu-24.04 ]; then
             echo "WORKSPACE_ARGS=--workspace" >> "$GITHUB_ENV"
           else
             echo "WORKSPACE_ARGS=--workspace --exclude whisper-vulkan" >> "$GITHUB_ENV"

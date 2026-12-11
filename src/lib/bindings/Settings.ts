@@ -39,7 +39,7 @@ last_folder: string | null,
 ai_consent: Array<ProviderId>, 
 /**
  * Offline OCR models read on the graphics processor when Kalamu finds one it can use
- * (Windows, through Vulkan); off, they read on the processor.
+ * (Windows and Linux, through Vulkan); off, they read on the processor.
  */
 ocr_graphics_processor: boolean, 
 /**

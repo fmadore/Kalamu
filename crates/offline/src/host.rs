@@ -55,8 +55,8 @@ pub(crate) fn sweep_idle<I: Send + Sync + 'static>(
 pub struct LlamaHost {
     /// The processor build (Metal on a Mac), `None` when this copy of the app has none.
     llama: Option<Llama>,
-    /// The Windows builds that read on the graphics processor (Vulkan, and OpenCL on ARM64),
-    /// those shipped.
+    /// The builds that read on the graphics processor (Vulkan on Windows and Linux, and OpenCL
+    /// on Windows ARM64), those shipped.
     graphics: Vec<Graphics>,
     /// The engine's build, asked once.
     version: OnceLock<String>,

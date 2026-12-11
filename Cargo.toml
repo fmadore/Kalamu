@@ -1,8 +1,8 @@
 [workspace]
 resolver = "3"
 # `helpers/whisper-vulkan` is Whisper on the graphics processor through Vulkan, a program of its
-# own beside the app (`crates/offline/src/whisper/helper.rs`). It needs LunarG's Vulkan SDK on
-# Windows, so `--workspace` commands that run where there is none exclude it.
+# own beside the app (`crates/offline/src/whisper/helper.rs`) on Windows and Linux. It needs
+# LunarG's Vulkan SDK, so `--workspace` commands that run where there is none exclude it.
 members = ["crates/*", "src-tauri", "helpers/whisper-vulkan"]
 default-members = ["crates/*"]
 

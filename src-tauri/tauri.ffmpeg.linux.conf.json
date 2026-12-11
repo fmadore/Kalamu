@@ -7,6 +7,9 @@
       "binaries/llama-mtmd-cli-x86_64-unknown-linux-gnu": "bin/llama-mtmd-cli",
       "binaries/llama-completion-x86_64-unknown-linux-gnu": "bin/llama-completion",
       "binaries/llama-embedding-x86_64-unknown-linux-gnu": "bin/llama-embedding",
+      "binaries/llama-mtmd-cli-vulkan-x86_64-unknown-linux-gnu": "bin/llama-mtmd-cli-vulkan",
+      "binaries/llama-completion-vulkan-x86_64-unknown-linux-gnu": "bin/llama-completion-vulkan",
+      "binaries/whisper-vulkan-x86_64-unknown-linux-gnu": "bin/whisper-vulkan",
       "binaries/licenses/*": "licenses/"
     }
   }

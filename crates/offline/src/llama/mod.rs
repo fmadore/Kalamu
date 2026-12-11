@@ -15,10 +15,11 @@
 //! from one file, separated by a marker, and prints their vectors, the model loaded once.
 //!
 //! The program is built for the same processors as Whisper (`.cargo/config.toml`), on the
-//! processor on Windows and on the graphics processor with Metal on a Mac, by
-//! `.github/workflows/llama.yml`, and pinned in `scripts/llama.json`. On Windows a second build,
-//! `llama-mtmd-cli-vulkan`, uses the graphics processor through Vulkan; it is run only when it
-//! lists a device (`device.rs`), since it needs the Vulkan loader graphics drivers install.
+//! processor on Windows and Linux and on the graphics processor with Metal on a Mac, by
+//! `.github/workflows/llama.yml`, and pinned in `scripts/llama.json`. On Windows and Linux a
+//! second build, `llama-mtmd-cli-vulkan`, uses the graphics processor through Vulkan; it is run
+//! only when it lists a device (`device.rs`), since it needs the Vulkan loader graphics drivers
+//! install.
 
 mod files;
 
@@ -44,7 +45,7 @@ pub const TEXT_PROGRAM: &str = "llama-completion";
 /// The embedding program's name; only the processor build (Metal on a Mac) has one.
 pub const EMBEDDING_PROGRAM: &str = "llama-embedding";
 
-/// The Windows build that uses the graphics processor through Vulkan.
+/// The Windows and Linux build that uses the graphics processor through Vulkan.
 pub const VULKAN_PROGRAM: &str = "llama-mtmd-cli-vulkan";
 
 /// The Windows ARM64 build for Snapdragon's Adreno through OpenCL.
@@ -159,8 +160,9 @@ impl Llama {
         Self::locate_program(PROGRAM, dirs)
     }
 
-    /// The Vulkan build, looked for in the same places. Only the Windows packages ship it
-    /// (`tauri.ffmpeg.windows-*.conf.json`), so elsewhere it is simply not found.
+    /// The Vulkan build, looked for in the same places. Only the Windows and Linux packages ship
+    /// it (`tauri.ffmpeg.windows-*.conf.json`, `tauri.ffmpeg.linux.conf.json`), so on a Mac it is
+    /// simply not found.
     pub fn locate_vulkan(dirs: &[PathBuf]) -> Option<Self> {
         Self::locate_program(VULKAN_PROGRAM, dirs)
     }

@@ -17,7 +17,7 @@ It is never linked into the app: whisper.cpp already links a copy of ggml, and l
 copy would clash with it ([decision](decisions/2026-11-06-ocr-vision-models.md)). llama.cpp is
 MIT licensed; its licence and the exact build line are installed in the app's licences folder.
 
-On Windows a second build, `llama-mtmd-cli-vulkan` with `llama-completion-vulkan`, runs on the
+On Windows and Linux a second build, `llama-mtmd-cli-vulkan` with `llama-completion-vulkan`, runs on the
 graphics processor through Vulkan ([decision](decisions/2026-11-06-ocr-graphics-processor.md)), and on Windows ARM64 a
 third, `llama-mtmd-cli-opencl`, runs GLM-OCR's image encoder on Snapdragon's Adreno through
 OpenCL ([decision](decisions/2026-11-06-ocr-opencl-adreno.md)). On a Mac the one build already
