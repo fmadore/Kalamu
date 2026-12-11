@@ -172,6 +172,10 @@ runs:
           done
         done
         test -s "$RUNNER_TEMP/squashfs-root/usr/lib/Kalamu/licenses/APPIMAGE-LIBRARIES.txt"
+        # The Vulkan loader comes with the graphics driver, never with the AppImage.
+        if find "$RUNNER_TEMP/squashfs-root" -name 'libvulkan.so*' | grep .; then
+          echo "::error::the AppImage carries a Vulkan loader"; exit 1
+        fi
         # The bundled programs need the C and C++ runtimes every distribution has and, for the
         # graphics-processor ones, the Vulkan loader the .deb depends on; nothing else.
         allowed='linux-vdso\.so|/lib64/ld-linux-x86-64\.so|lib(c|m|stdc\+\+|gcc_s|pthread|dl|rt)\.so|libvulkan\.so\.1'

@@ -6,7 +6,9 @@
 # build machine. Most are under the LGPL, which asks that each come with its licence and a way to
 # get its source. This script, run on that machine after `tauri build`:
 #
-#   1. unpacks the AppImage and finds, for every program and library in it that is not
+#   1. unpacks the AppImage, takes out the Vulkan loader linuxdeploy copies in for the
+#      graphics-processor programs (it belongs with the graphics driver, as on Windows: without
+#      one those programs do not start and Kalamu reads on the processor), and finds, for every program and library in it that is not
 #      Kalamu's own, the Ubuntu package it was copied from (dpkg -S);
 #   2. writes usr/lib/Kalamu/licenses/APPIMAGE-LIBRARIES.txt: each package with its version, its
 #      source package and where Ubuntu publishes that source, then each package's copyright file;
@@ -29,6 +31,8 @@ notice_dir="$root/usr/lib/Kalamu/licenses"
 notice="$notice_dir/APPIMAGE-LIBRARIES.txt"
 test -d "$notice_dir" || { echo "error: $notice_dir is missing: was the AppImage built with tauri.ffmpeg.linux.conf.json?" >&2; exit 1; }
 
+find "$root" -name 'libvulkan.so*' -print -delete
+
 # Added by the tools, not copied from a package: their licences are named in the notice.
 from_tools='^(AppRun|AppRun\.wrapped|usr/lib/gstreamer-1\.0/libgsttauriasset\.so)$'
 
@@ -42,8 +46,10 @@ while IFS= read -r -d '' file; do
 	file -b "$file" | grep -q '^ELF' || continue
 	[[ "$relative" =~ $from_tools ]] && continue
 	base=$(basename "$file")
-	# Every package holding a file of that name; a runtime package before its -dev symlink.
-	packages=$(dpkg -S "*/$base" 2>/dev/null | cut -d: -f1 | tr ',' '\n' | sed 's/^ *//' | sort -u || true)
+	# Every package holding a file of that name in a system library or program folder (not, say,
+	# a browser's private copy under /opt); a runtime package before its -dev symlink.
+	packages=$(dpkg -S "*/$base" 2>/dev/null | grep -E ': /(usr/)?(lib|bin|libexec)/' |
+		cut -d: -f1 | tr ',' '\n' | sed 's/^ *//' | sort -u || true)
 	runtime=$(grep -v -- '-dev$' <<<"$packages" || true)
 	chosen=$(head -n1 <<<"${runtime:-$packages}")
 	if [ -z "$chosen" ]; then
