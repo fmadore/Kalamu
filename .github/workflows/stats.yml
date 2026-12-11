@@ -25,7 +25,7 @@ concurrency:
 jobs:
   record:
     if: github.repository_owner == 'fmadore'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,14 +37,18 @@ jobs:
           node-version: 24
 
       # The data lives on its own branch, created by the first run, so daily commits never touch
-      # the default branch or start CI.
+      # the default branch or start CI. Auth stays in a per-command header rather than the remote
+      # URL on disk.
       - name: Check out the stats branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          if git ls-remote --exit-code --heads "$remote" stats > /dev/null; then
-            git clone --depth 1 --branch stats --single-branch "$remote" "$RUNNER_TEMP/stats"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          remote="https://github.com/${GITHUB_REPOSITORY}.git"
+          if git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            ls-remote --exit-code --heads "$remote" stats > /dev/null; then
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+              clone --depth 1 --branch stats --single-branch "$remote" "$RUNNER_TEMP/stats"
           else
             git init -b stats "$RUNNER_TEMP/stats"
             git -C "$RUNNER_TEMP/stats" remote add origin "$remote"
@@ -57,6 +61,8 @@ jobs:
         run: node scripts/repo-stats.mjs "$RUNNER_TEMP/stats"
 
       - name: Commit
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cd "$RUNNER_TEMP/stats"
           git config user.name "github-actions[bot]"
@@ -67,4 +73,5 @@ jobs:
             exit 0
           fi
           git commit -m "Statistics for $(date -u +%F)"
-          git push origin stats
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin stats

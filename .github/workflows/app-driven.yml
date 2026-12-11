@@ -24,15 +24,15 @@ on:
   pull_request:
     paths:
       - .github/workflows/app-driven.yml
+      - src/**
       - src-tauri/**
-      - crates/core/**
-      - crates/engine/**
-      - crates/providers/**
-      - crates/store/**
+      - crates/**
       - e2e-app/**
       - playwright.app.config.ts
       - scripts/app-driven/**
+      - Cargo.toml
       - Cargo.lock
+      - package.json
       - package-lock.json
       - rust-toolchain.toml
   push:
@@ -40,15 +40,15 @@ on:
     tags: ["v*-rc*"]
     paths:
       - .github/workflows/app-driven.yml
+      - src/**
       - src-tauri/**
-      - crates/core/**
-      - crates/engine/**
-      - crates/providers/**
-      - crates/store/**
+      - crates/**
       - e2e-app/**
       - playwright.app.config.ts
       - scripts/app-driven/**
+      - Cargo.toml
       - Cargo.lock
+      - package.json
       - package-lock.json
       - rust-toolchain.toml
 
