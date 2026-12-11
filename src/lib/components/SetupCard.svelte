@@ -348,8 +348,10 @@
 	:global(.compare) > .setup > :global(.thinking) {
 		max-width: none;
 	}
+	/* The label's text field fills its column; the transcription's checkboxes keep their own
+	   size, which WebKit (macOS) shrank to nothing in their labels under this rule. */
 	.setup :global(.thinking select),
-	.setup input {
+	.setup input[type='text'] {
 		width: 100%;
 		min-width: 0;
 	}
