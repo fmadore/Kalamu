@@ -1,10 +1,11 @@
 name: Packaging dry run
 
-# What a tag runs to package the Windows app, short of signing and uploading: the bundled
+# What a tag runs to package the Windows and Linux apps, short of signing and uploading: the bundled
 # programs fetched against their pins, the sidecar configuration, scripts/bundle-msix.mjs and
 # both bundlers, through the same action release.yml uses (.github/actions/windows-packages). A
 # pull request that breaks the installer's or the Store package's configuration fails here
-# rather than on a tag.
+# rather than on a tag. The Linux job does the same through .github/actions/linux-packages: the
+# .deb, the AppImage with its chosen GStreamer plugins and the notices of what it carries.
 #
 # Kept affordable: a debug build (no full LTO), with a copy of FFmpeg standing in for Whisper's
 # Vulkan helper (CI's x64 lane builds the helper itself), and on pull requests x64 only. Run it by
@@ -19,6 +20,11 @@ on:
       - .github/workflows/packaging.yml
       - .github/workflows/release.yml
       - .github/actions/windows-packages/**
+      - .github/actions/linux-packages/**
+      - scripts/appimage-gstreamer.sh
+      - scripts/appimage-notices.sh
+      - src-tauri/tauri.linux.conf.json
+      - src-tauri/tauri.ffmpeg.linux.conf.json
       - .github/actions/clang-for-msvc/**
       - .github/actions/vulkan-sdk/**
       - scripts/bundle-msix.mjs
@@ -47,6 +53,11 @@ on:
       - .github/workflows/packaging.yml
       - .github/workflows/release.yml
       - .github/actions/windows-packages/**
+      - .github/actions/linux-packages/**
+      - scripts/appimage-gstreamer.sh
+      - scripts/appimage-notices.sh
+      - src-tauri/tauri.linux.conf.json
+      - src-tauri/tauri.ffmpeg.linux.conf.json
       - .github/actions/clang-for-msvc/**
       - .github/actions/vulkan-sdk/**
       - scripts/bundle-msix.mjs
@@ -101,4 +112,19 @@ jobs:
           arch: ${{ matrix.arch }}
           profile: debug
           whisper-vulkan: placeholder
+          save-cache: ${{ github.event_name != 'pull_request' }}
+
+  linux:
+    name: Debian package and AppImage (x86-64, dry run)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and package
+        uses: ./.github/actions/linux-packages
+        with:
+          profile: debug
           save-cache: ${{ github.event_name != 'pull_request' }}

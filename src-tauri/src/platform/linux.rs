@@ -31,11 +31,10 @@ pub const TRAY_MENU_ON_LEFT_CLICK: bool = true;
 /// The tray shows icons in colour: the bundle icon, as on Windows.
 pub const TRAY_TEMPLATE: Option<Image<'static>> = None;
 
-/// What the review view's player (WebKitGTK, through GStreamer) plays. WebKit's profile, whose
-/// copies are FLAC and WAV: GStreamer's *good* plugins, which every desktop distribution
-/// installs, play both. The originals it lists beyond them (MP3, AAC) need plugins a
-/// distribution may leave out.
-pub const PLAYBACK: Playback = Playback::WEBKIT;
+/// What the review view's player (WebKitGTK, through GStreamer) plays: what GStreamer's base
+/// and good plugins decode, which the AppImage carries (`scripts/appimage-gstreamer.sh`) and
+/// the `.deb` depends on. AAC is converted by Kalamu's FFmpeg.
+pub const PLAYBACK: Playback = Playback::WEBKITGTK;
 
 /// What draws the window, named when it cannot be made: WebKitGTK.
 pub const WEBVIEW: Webview = Webview::WebKitGtk;
@@ -114,11 +113,14 @@ pub use super::unix::keep_children;
 /// Whether a keychain error means there is no keyring to keep keys in: the Secret Service
 /// could not be reached, or holds no collection (a session that logged in without a password
 /// never made one), or its keyring stays locked. Seen on Ubuntu 24.04 with automatic login:
-/// *result not returned from SS API*.
+/// *result not returned from SS API*; and, where no session bus answers at all (the AppImage
+/// in a container on Fedora 45), the store could not be made: `NoDefaultStore`.
 pub fn keychain_missing(error: &keyring::Error) -> bool {
     matches!(
         error,
-        keyring::Error::NoStorageAccess(_) | keyring::Error::PlatformFailure(_)
+        keyring::Error::NoStorageAccess(_)
+            | keyring::Error::PlatformFailure(_)
+            | keyring::Error::NoDefaultStore
     )
 }
 

@@ -77,15 +77,43 @@ WebKitGTK 2.52, no graphics processor).
 - **Releases carry Linux packages only while the repository variable `LINUX_PACKAGES` is
   `true`.** Until then `release.yml` skips its `linux` job and `publish` neither waits for the
   packages nor asks for them, so a release is what it was.
-- The player uses WebKit's profile for now, its copies FLAC and WAV, which GStreamer's *good*
-  plugins play; the `.deb` depends on them and recommends `gstreamer1.0-libav`.
+- **The player plays only what GStreamer's base and good plugins decode** (`Playback::WEBKITGTK`:
+  MP3, WAV, FLAC, Ogg Vorbis and Opus); AAC, in `.m4a`, `.aac` and `.mp4`, is converted to FLAC
+  by Kalamu's own FFmpeg first, as Ogg is on macOS. The `.deb` depends on those two plugin sets,
+  which every desktop distribution installs, and no longer recommends `gstreamer1.0-libav`.
+- **The AppImage carries 23 chosen GStreamer plugins, not the build machine's whole set.** By
+  default Tauri's AppImage step copies every plugin installed, which on Ubuntu holds the *bad*
+  and *ugly* sets and gst-libav, with Ubuntu's FFmpeg and its GPL encoders (x264, x265, Xvid):
+  447 programs and libraries in the first AppImage. Kalamu ships an LGPL-only FFmpeg on purpose,
+  so `scripts/appimage-gstreamer.sh` gathers only what the player needs, all from GStreamer's
+  core, base and good sets (LGPL 2.1 or later), and the build points `GSTREAMER_PLUGINS_DIR` at
+  them. The dry run fails if the AppImage carries any other.
+- **The AppImage lists every library it carries, with its licence and where to get its
+  source**: `scripts/appimage-notices.sh`, run after the build, traces each file to the Ubuntu
+  package it was copied from and writes `usr/lib/Kalamu/licenses/APPIMAGE-LIBRARIES.txt` (each
+  package, its version, its source package with Ubuntu's address for it, then each copyright
+  file), then packs the image again behind the same runtime. A file it cannot trace stops the
+  build.
+- **The Linux packaging is one action, `.github/actions/linux-packages`**, which `release.yml`
+  runs on a tag and `packaging.yml` on pull requests that touch the packaging, in a debug build,
+  as Windows has `windows-packages`.
+- **The AppImage tried on Fedora 45** (glibc 2.44), in a container on the Ubuntu VM drawing on
+  its screen and sound server, with only the libraries a Fedora desktop always has: the window
+  opened, Whisper Small transcribed an AAC `.m4a` correctly through the bundled FFmpeg, and the
+  review played it through a FLAC copy, its stream running in PipeWire. The AppImage leaves out,
+  as AppImages do, what every desktop installs: on a minimal Fedora it asked for `fribidi`,
+  `alsa-lib`, `libglvnd-gles` (WebKit stops without `libGLESv2`), `shared-mime-info` and an icon
+  theme (GTK stops without them), each part of Fedora Workstation. Where no session bus answers,
+  the keyring could not even be opened (`NoDefaultStore`); that now counts as no keyring, like
+  the Secret Service's other refusals, so Settings says so rather than showing an error.
+- **`libmp3lame` stays in the AppImage**: `libsndfile`, which PulseAudio's client library
+  needs, links to it. LAME's library is LGPL, as GStreamer is, and the notice lists it.
 
 ## Still to do before #87 can close
 
-The AppImage tried on a clean machine and on a distribution other than Ubuntu (Fedora); the
-licences of the libraries the AppImage carries (WebKitGTK, GStreamer and their own) in its
-notices; Wayland; the offline models on a graphics processor (Vulkan), which the Linux builds
-leave out for now; a release with `LINUX_PACKAGES` set. The Whisper helper is Windows-only, as
-on macOS: Whisper runs inside the app. Done since this note was first written: the Linux FFmpeg
-and llama.cpp archives built and pinned, the packaged app's engines tried (above), and the
-README, guide, privacy policy and website.
+Wayland; the offline models on a graphics processor (Vulkan), which the Linux builds leave out
+for now; the first release with `LINUX_PACKAGES` set (it is, since 11 December 2026). The
+Whisper helper is Windows-only, as on macOS: Whisper runs inside the app. Done since this note
+was first written: the Linux FFmpeg and llama.cpp archives built and pinned, the packaged app's
+engines tried (above), the README, guide, privacy policy and website, the AppImage's own
+libraries and their licences, and the AppImage on Fedora.

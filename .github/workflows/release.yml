@@ -400,75 +400,23 @@ jobs:
     if: vars.LINUX_PACKAGES == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
-    env:
-      TARGET: x86_64-unknown-linux-gnu
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
           persist-credentials: false
 
-      # What Tauri links (WebKitGTK, GTK, the tray's AppIndicator, librsvg), what whisper.cpp and
-      # Tesseract build with, and patchelf, without which the AppImage's GStreamer step stops.
-      - name: Linux libraries
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
-            libssl-dev libclang-dev patchelf
-
-      - run: rustup toolchain install
-
-      - name: Keep Tesseract's build outside the cached target folder
-        run: echo "TESSERACT_RS_CACHE_DIR=$RUNNER_TEMP/tesseract" >> "$GITHUB_ENV"
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          prefix-key: whisper-cpu-${{ runner.arch }}-v2
-          save-if: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      - name: Fetch the bundled FFmpeg
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/fetch-ffmpeg.mjs "$TARGET"
-
-      - name: Fetch the bundled llama.cpp
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/fetch-llama.mjs "$TARGET"
-
-      - name: Write the third-party notices
-        run: node scripts/third-party-notices.mjs "$TARGET"
-
-      - name: Build the packages
-        run: >-
-          npx tauri build --target "$TARGET" --bundles deb,appimage
-          --config src-tauri/tauri.ffmpeg.linux.conf.json
-
-      # The programs where the app looks for them, executable, and the licences beside them.
-      - name: Check the packages
+      - name: Build and package
         id: packages
+        uses: ./.github/actions/linux-packages
+
+      - name: Gather the packages
+        env:
+          DEB: ${{ steps.packages.outputs.deb }}
+          APPIMAGE: ${{ steps.packages.outputs.appimage }}
         run: |
-          deb=$(ls "target/$TARGET/release/bundle/deb/"*.deb)
-          appimage=$(ls "target/$TARGET/release/bundle/appimage/"*.AppImage)
-          dpkg-deb -x "$deb" deb-root
-          for program in ffmpeg ffprobe llama-mtmd-cli llama-completion llama-embedding; do
-            test -x "deb-root/usr/lib/Kalamu/bin/$program" \
-              || { echo "::error::$program is not executable in /usr/lib/Kalamu/bin"; exit 1; }
-          done
-          deb-root/usr/lib/Kalamu/bin/ffmpeg -hide_banner -version | sed -n 1p
-          deb-root/usr/lib/Kalamu/bin/llama-completion --version
-          for licence in THIRD-PARTY-NOTICES.txt FFmpeg-LGPL-2.1.txt Opus-BSD-3-Clause.txt llama.cpp-MIT.txt; do
-            test -s "deb-root/usr/lib/Kalamu/licenses/$licence"
-          done
           mkdir -p linux-assets
-          cp "$deb" "$appimage" linux-assets/
+          cp "$DEB" "$APPIMAGE" linux-assets/
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

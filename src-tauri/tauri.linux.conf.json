@@ -10,9 +10,8 @@
     "linux": {
       "deb": {
         "section": "science",
-        "depends": ["gstreamer1.0-plugins-good"],
+        "depends": ["gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"],
         "recommends": [
-          "gstreamer1.0-libav",
           "libayatana-appindicator3-1",
           "gnome-keyring"
         ]
