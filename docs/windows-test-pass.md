@@ -7,13 +7,13 @@ it has been opened in an installed copy. The first pass, before 1.8.0, is in
 [Results](#results); the second, for 1.10.0 on `v1.10.0-rc1` and `rc2`, is there too. 1.11.0's
 pass left no results here, so its [Part G](#part-g-what-1101-and-1110-added-3-hours) is still
 owed. The fourth, for 1.12.0 on `v1.12.0-rc1` to `rc3`, is in Results with what it left
-untried. This is the fifth, for 1.13.0 on `v1.13.0-rc2` (rc1 went to the
-[Mac day](mac-test-day.md), whose fixes rc2 carries and I12 tries):
-[Part I](#part-i-what-1130-added-3-hours) is what 1.13.0 added and comes first, then the steps
-of [Part H](#part-h-what-1120-added-4-hours) the fourth pass did not try, then Part G, then
-Parts A to F as 1.10.0's pass left them. A step that passed on `v1.10.0-rc2` or on
-`v1.12.0-rc3` and that nothing since has touched may be left out, and Results says so; the
-steps no pass has tried are still owed. [What each step can close](#what-each-step-can-close) says which open
+untried. The fifth, for 1.13.0 on `v1.13.0-rc2` and `rc3`, left no results here, so its
+[Part I](#part-i-what-1130-added-3-hours) is owed too. This is the sixth, for 1.14.0 on
+`v1.14.0-rc1`: [Part J](#part-j-what-1140-added-3-hours) is what 1.14.0 added and comes first,
+then Part I, then the steps of [Part H](#part-h-what-1120-added-4-hours) the fourth pass did not
+try, then Part G, then Parts A to F as 1.10.0's pass left them. A step that passed on
+`v1.10.0-rc2` or on `v1.12.0-rc3` and that nothing since has touched may be left out, and
+Results says so; the steps no pass has tried are still owed. [What each step can close](#what-each-step-can-close) says which open
 issue each step settles. The Mac's
 share is in [mac-test-day.md](mac-test-day.md).
 
@@ -59,6 +59,10 @@ shorter.
   Zotero collection of a few items with their PDFs, exported once as BibTeX and once as CSL
   JSON, with those PDFs; a recording of 30 MB or more (a WAV of five minutes does); and a USB
   stick, H12's.
+- [ ] **For Part J**: Ollama running on this computer with `gemma4:e2b` pulled (it reads
+  pictures and thinks) and room for one more small model; a recording of 20 minutes or more
+  for J8 (yours, in `mine`); a screening project of a few documents already read, for J7 (F18's
+  will do).
 - [ ] **A spreadsheet** (Excel or LibreOffice Calc), and for Part D **Narrator**
   (Ctrl + Windows + Enter).
 
@@ -105,11 +109,11 @@ This is a test pass of Kalamu, a desktop app for researchers (https://github.com
 2. Download the validation build <tag> into this folder with `gh release download <tag> --repo fmadore/Kalamu` (the installer for this PC's architecture, SHA256SUMS and kalamu-samples.zip), check the installer against SHA256SUMS, and unzip the samples into samples\.
 3. Install Kalamu by opening that installer in File Explorer with computer use, never from your terminal: your terminal sees a private copy of AppData, and an install from it would not reach the real Kalamu. Then check Settings → About gives the build's version.
 4. Ask me to paste the keys into Settings → API keys (Gemini and Mistral first; OpenAI and Claude before Part F). You never type a key or a password.
-5. Work through Part I first, then the steps of Part H that Results lists as not tried on 1.12.0, then Part G, then Parts A to F in order, leaving out the steps that passed on v1.10.0-rc2 or v1.12.0-rc3 and that nothing since has touched (say which in results.md). Use only the files in samples\ and, for Part I, in mine\. Check results by reading the files Kalamu writes beside them and Kalamu's logs, never Kalamu's database.
+5. Work through Part J first, then Part I, then the steps of Part H that Results lists as not tried on 1.12.0, then Part G, then Parts A to F in order, leaving out the steps that passed on v1.10.0-rc2 or v1.12.0-rc3 and that nothing since has touched (say which in results.md). Use only the files in samples\ and, for Parts I and J, in mine\. Check results by reading the files Kalamu writes beside them and Kalamu's logs, never Kalamu's database.
 6. Write results.md in this folder after each step, not at the end: the step's letter and number, then passed, failed or not tried. For a failure: what you did, what you expected, what happened, and a screenshot in problems\. For "not tried": why.
 7. I agree now to: the consent dialog at the first send to Gemini, Mistral, OpenAI and Claude, for the sample files only; any job the checklist asks for whose estimate, which you read before starting, is under $0.25, up to $3 in all; and Clear unused results in step A4. Ask me for anything beyond that.
 8. Ask me for what the checklist keeps mine: system settings (networking, another account, powercfg as administrator, contrast themes and text size), the USB stick of H12, H13 and I9, Narrator's voice, the providers' web pages, the damaged database of G2 and the second computer of G9.
-9. Change nothing outside this folder, Kalamu and its own data, and install nothing else: Ollama and its models are already installed for G8 to G10 and H2. For H16 and H17 you may read public IIIF manifests from Gallica, the Bodleian or the Internet Archive and fetch up to 20 pages from each.
+9. Change nothing outside this folder, Kalamu and its own data, and install nothing else: Ollama and its models are already installed for G8 to G10, H2 and Part J, and in J4 Kalamu may have Ollama download one suggested model of under 1 GB. For H16 and H17 you may read public IIIF manifests from Gallica, the Bodleian or the Internet Archive and fetch up to 20 pages from each.
 At the end, summarise what failed, what you could not try, and what passed, in that order.
 ```
 
@@ -632,7 +636,7 @@ are written in the release notes' *Known limitations* with a follow-up issue.
 | [#289](https://github.com/fmadore/Kalamu/issues/289) Diagnostics | G14, G15 | D5, D6 |
 | [#148](https://github.com/fmadore/Kalamu/issues/148) The shell | A1 to A9 | Part A, D4 |
 | [#144](https://github.com/fmadore/Kalamu/issues/144) Offline engines | B and C's offline steps | D1 to D3 |
-| [#53](https://github.com/fmadore/Kalamu/issues/53) A photograph's preparation | I3, I4 | H3 |
+| [#53](https://github.com/fmadore/Kalamu/issues/53) A photograph's preparation | I3, I4, J6 | H3 |
 | [#54](https://github.com/fmadore/Kalamu/issues/54) The page before | I5 | |
 | [#214](https://github.com/fmadore/Kalamu/issues/214) Pseudonyms | I7 | H5 |
 | [#217](https://github.com/fmadore/Kalamu/issues/217) References from Zotero | I6 | H4 |
@@ -768,6 +772,96 @@ starting*, a Gemini key, and Gemma 4 E2B downloaded. The sends stay under the br
   copy is now kept there too*. H12's moved folder with the stick unplugged: the question at
   launch has **Quit** first and chosen; Enter or the window's cross quits. In French: *1
   segment sur 1*, *Texte de … documents comparés sur …*, *Arrêter à ($US)*.
+
+## Part J: what 1.14.0 added (3 hours)
+
+What reached `main` between `v1.13.0` (9 December) and `v1.14.0-rc1`, each from its decision:
+a comparison made from finished work, Ollama found and fed without a terminal, the review's
+*Copy text*, Gemini Transcribe 1, and the fixes of the Mac day's second half and of the Ollama
+runs by hand. Ollama was tried by hand on a test build of `main`
+([decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#tried-by-hand-again-10-december-2026)),
+never in an installed copy, and Gemini Transcribe 1 has had no live call. Sends stay under the
+brief's limits; the Ollama steps cost nothing.
+
+**Install over your 1.13.0 first**, with your own job database: J1 is that update.
+
+- [ ] **J1. The update**: the first launch of the candidate over 1.13.0 opens with every job
+  and project there; **Settings › About** gives 1.14.0 and the DOI line. **Settings ›
+  Spending** shows a line **On this computer, nothing to pay** where the month holds a
+  Tesseract or Ollama job, never *$0.000*.
+- [ ] **J2. Compare with another model, from a finished job** (#361,
+  [decision](decisions/2026-12-09-compare-from-finished-work.md)): a finished extraction of two
+  or three pages with Gemini, one page corrected and one marked as reviewed. **Compare with
+  another model** from the job's page, then from the job's menu in the sidebar (right click,
+  the menu key and its ⋯ button). The dialog: the model first, *Other settings* holding the
+  prompt and *Thinking*; *Documents* offers **Only the documents you corrected or reviewed
+  (N)** first; before Start, *About $… for …* for the new model only and *The results of … cost
+  nothing*. The same model asked the same is said before Start. Choose Mistral OCR and Start:
+  the earlier model's pages are not paid again (Settings › Spending), and the job's error
+  rates say *Measured against the text you corrected or marked as reviewed in “…”, as it stood
+  on …*, the job's name a link. Correct the earlier job again: the scores do not move. Then
+  with `gemma4:e2b` on Ollama: *Nothing to pay for …: it runs on this computer.*, and the
+  page's scores come without leaving and reopening it. From a project, select two documents
+  read by one job: **Compare with another model** is offered; with documents of two jobs, it
+  says why not. Make the same comparison twice: the second's files do not write over the
+  first's.
+- [ ] **J3. Copy text, and the job page's latest result**
+  ([decision](decisions/2026-12-09-copy-text-is-the-text-file.md),
+  [decision](decisions/2026-12-09-latest-result-as-corrected.md)): in a review of a document of
+  several pages with a correction, **Copy text** and paste into Notepad: the page shown, with
+  the correction, as the `.txt` writes it, with no empty line after it. The arrow beside it,
+  **Copy the whole document’s text**: every page, with page lines. The button is reached by Tab
+  after the search. On the job's page, the latest result shows the corrected text under *As
+  corrected in the review*.
+- [ ] **J4. Ollama without a terminal** (#374): with Ollama running and no server added,
+  **Settings › Other servers** says *Ollama is running on this computer.*; **Add it** fills the
+  name and address and lists the models with their size. Under **Download a model**, the list
+  is chosen by the computer's memory; **Download** a model of under 1 GB (an embedding model
+  will do), **Stop** it part way: *Stopped. Ollama keeps what it downloaded*; **Download**
+  again goes on from where it stopped, then *… is on this computer. Kalamu tries it now.*, and
+  the list says what it does.
+- [ ] **J5. Ollama's models at work** (#367 to #375, #410 to #413): New job with `gemma4:e2b`
+  reading `bulletin-page.jpg`. *Thinking* offers *None (suggested)* and *High*; the cost reads
+  *nothing to pay, on this computer*; after the first page, New job says how long a page takes
+  on this server. `provenance.json`'s `read_on` names the server, the model's digest, its
+  quantisation and Ollama's version. Pause while a page is read: the job pauses within seconds
+  (Ollama's log shows the request ended). In a terminal of yours, `ollama cp` another model onto
+  `gemma4:e2b`'s name: the next job asks first, with **Start anyway** and **Try again first**,
+  and the trial again says what the model now does; `ollama pull gemma4:e2b` puts it back. The
+  search by meaning in B10's project with J4's embedding model, marked *On this computer,
+  through …: nothing leaves it*, then *Write an answer from these passages* with
+  `gemma4:e2b`. **Save a diagnostics file…** lists Ollama's version and what it holds in
+  memory, without the server's address.
+- [ ] **J6. One preparation for several photographs** (#53): New job, Extract text, three of
+  your photographs. **Turn or crop…** on the first, **Turn right**, then **Do the same for the
+  2 other photos**: *Changes kept for … and 2 other photos*, and Undo. On a PDF, **Do the same
+  for pages**, from 2 to 4: the hint names the pages; a first page after the last is refused in
+  a sentence; pages changed outside the range keep their own. **Turn or crop…** reads as a
+  button in its row (#394).
+- [ ] **J7. Screening** (#51): New job, Analyse, the screening prompt: the research question is
+  asked right under the analysis chosen, and Start waits for it (*Write your research question
+  under the analysis chosen.*). In a project already screened, read one document again with
+  another model and prefer that reading: the screening says *1 document was read again since it
+  was read against “…”* and offers **Read them against this question**, which pays for that
+  document only. An answer shows across its row, not in the Document column.
+- [ ] **J8. Gemini Transcribe 1** ([decision](decisions/2026-12-10-gemini-transcribe-1.md)):
+  New job, Transcribe audio, your recording of 20 minutes or more with Gemini. With **Label
+  speakers** on, the note under it says *Cut at pauses into … pieces of about 12 min*; off,
+  pieces of up to an hour; the diagram counts the same pieces, and changes as the model does.
+  Run it with speakers: the transcript reads straight across each cut, speakers named
+  throughout, the cost near the estimate. `provenance.json` names Gemini Transcribe 1. Then
+  **Analyse this interview**: its files are named after the recording, not after the
+  transcript's `.txt`. Write down any word lost or repeated at a cut.
+- [ ] **J9. Smaller things**: in **Prompts**, **Delete** and **Reset to default** each ask
+  first, naming the prompt, and cancelling keeps it (#388). New job's diagram for **Try on 3
+  pages** numbers the pages the sample reads (#215). H6's ceiling at `0.02` with **Pages sent at
+  the same time** at 8: the job stops near the ceiling, counting the pages in flight, not
+  far past it (#383). A dialog or menu closed gives the focus back to the button that opened it.
+  In French at 1280 × 800 (#387): the counts, a screening job's name and the review's header fit.
+- [ ] **J10. The second place again** (#381): I9's second place set, then the copy there deleted
+  by hand in File Explorer: at the next launch Kalamu sends it again. While a project is kept on
+  this computer, the refusal is said at once. After H12's move back to C:, the folder the data
+  left says how to come back to it, never as an error.
 
 ## The sign-off
 

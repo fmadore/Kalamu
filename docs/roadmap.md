@@ -4,10 +4,14 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (8 December 2026)
+## Status (11 December 2026)
 
-**Version 1.12.0** ([notes](release-1.12.0.md)) is the latest published release, with **1.13.0**
-being prepared. Where each copy stands:
+**Version 1.13.0** ([notes](release-1.13.0.md)) is the latest published release, out on
+9 December. **1.14.0 is being prepared**: the version files say 1.14.0, and its candidate
+`v1.14.0-rc1` is to be tried on Windows, what 1.14.0 added first
+([Part J](windows-test-pass.md#part-j-what-1140-added-3-hours)): a comparison made from finished
+work, Ollama found and fed without a terminal, the review's *Copy text*, Gemini Transcribe 1.
+The paragraphs below were written before 1.13.0 went out. Where each copy stood on 8 December:
 
 | Where | Version | Since |
 | --- | --- | --- |
