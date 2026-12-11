@@ -34,7 +34,7 @@ pub struct Settings {
     /// courtesy on Windows too). Only ever added to.
     pub ai_consent: Vec<ProviderId>,
     /// Offline OCR models read on the graphics processor when Kalamu finds one it can use
-    /// (Windows, through Vulkan); off, they read on the processor.
+    /// (Windows and Linux, through Vulkan); off, they read on the processor.
     pub ocr_graphics_processor: bool,
     /// The most requests a minute each cloud provider is sent, set under *More choices* for
     /// an account whose tier allows few; a provider left out is sent as fast as it answers.

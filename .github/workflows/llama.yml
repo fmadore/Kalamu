@@ -13,9 +13,10 @@ name: llama.cpp
 #
 # - The processor build, one self-contained executable each for Windows x64 and ARM64, and for
 #   macOS on Apple Silicon, where it uses the graphics processor through Metal.
-# - The graphics-processor build for Windows x64 and ARM64 (`llama-mtmd-cli-vulkan`), through
-#   Vulkan, which the app runs instead when it finds a usable graphics processor. It needs the
-#   Vulkan loader that graphics drivers install (vulkan-1.dll), nothing else.
+# - The graphics-processor build for Windows x64 and ARM64 and for Linux x86-64
+#   (`llama-mtmd-cli-vulkan`), through Vulkan, which the app runs instead when it finds a usable
+#   graphics processor. It needs the Vulkan loader that graphics drivers install (vulkan-1.dll on
+#   Windows, libvulkan.so.1 on Linux), nothing else.
 # - The build for Snapdragon's Adreno graphics processor through OpenCL
 #   (`llama-mtmd-cli-opencl`, Windows ARM64), with Qualcomm's own kernels. Vulkan reads wrongly
 #   on the Adreno; through OpenCL, GLM-OCR's image encoder reads correctly in less than half the
@@ -39,6 +40,7 @@ on:
     paths:
       - .github/workflows/llama.yml
       - .github/actions/clang-for-msvc/**
+      - .github/actions/vulkan-sdk/**
 
 permissions:
   contents: read
@@ -47,9 +49,9 @@ env:
   # The release llama.cpp names v0.9.0 (4 November 2026), and the SHA-256 of its source archive.
   LLAMA_TAG: "b12110"
   LLAMA_SHA256: "442a8ec2c5e8b8895175abfcede851964572370f0a56b33166c94905260da008"
-  # LunarG's Vulkan SDK, for the headers, the loader's import library and the shader compiler;
-  # nothing from it is shipped but the headers' licence. The installers' SHA-256 are the ones
-  # LunarG publishes (https://vulkan.lunarg.com/sdk/sha/<version>/<platform>/<file>.txt).
+  # LunarG's Vulkan SDK, installed by .github/actions/vulkan-sdk (which pins the same version
+  # and LunarG's published SHA-256), for the headers, the loader to link against and the shader
+  # compiler; nothing from it is shipped but the headers' licence.
   VULKAN_SDK_VERSION: "1.4.363.1"
   VULKAN_HEADERS_TAG: "vulkan-sdk-1.4.363.0"
   # Khronos's OpenCL headers (compiled in) and loader (its import library only), for the Adreno
@@ -112,9 +114,6 @@ jobs:
             program: llama-mtmd-cli-vulkan
             text: llama-completion-vulkan
             archive: llama-vulkan
-            sdk: X64
-            sdk_platform: windows
-            sdk_sha256: c02932bd9a968b22d404536108adaacac908c081cd6b0113f5bfefc523dd0a6a
             flags: >-
               -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON
               -DGGML_SSE42=ON -DGGML_VULKAN=ON
@@ -124,10 +123,17 @@ jobs:
             program: llama-mtmd-cli-vulkan
             text: llama-completion-vulkan
             archive: llama-vulkan
-            sdk: ARM64
-            sdk_platform: warm
-            sdk_sha256: 29d925e3ee4793f9c3977f34389ccb0273c0347bfacf2f08dd70104d6d096ceb
             flags: -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16 -DGGML_VULKAN=ON
+          # Linux x86-64's processor code, plus Vulkan, as on Windows x64 (#87).
+          - triple: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            variant: vulkan
+            program: llama-mtmd-cli-vulkan
+            text: llama-completion-vulkan
+            archive: llama-vulkan
+            flags: >-
+              -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON
+              -DGGML_SSE42=ON -DGGML_VULKAN=ON
           # Adreno's own OpenCL kernels, as llama.cpp's windows-opencl-adreno build.
           - triple: aarch64-pc-windows-msvc
             runner: windows-11-arm
@@ -160,23 +166,11 @@ jobs:
           echo "${LLAMA_SHA256}  llama.cpp-${LLAMA_TAG}.tar.gz" | $SHA256 -c -
           tar -xzf "llama.cpp-${LLAMA_TAG}.tar.gz"
 
-      # The SDK for this runner's own architecture (`warm` is LunarG's name for Windows on Arm),
-      # so its shader compiler runs natively while ggml builds its shaders.
+      # The SDK for this runner's own system and architecture, so its shader compiler runs
+      # natively while ggml builds its shaders.
       - name: Vulkan SDK
         if: matrix.variant == 'vulkan'
-        shell: pwsh
-        run: |
-          $name = "vulkansdk-windows-${{ matrix.sdk }}-$env:VULKAN_SDK_VERSION.exe"
-          $installer = Join-Path $env:RUNNER_TEMP $name
-          curl.exe -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o $installer `
-            "https://sdk.lunarg.com/sdk/download/$env:VULKAN_SDK_VERSION/${{ matrix.sdk_platform }}/$name"
-          $hash = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLower()
-          if ($hash -ne '${{ matrix.sdk_sha256 }}') { throw "$name has SHA-256 $hash, expected ${{ matrix.sdk_sha256 }}" }
-          $root = "C:\VulkanSDK\$env:VULKAN_SDK_VERSION"
-          & $installer --root $root --accept-licenses --default-answer --confirm-command install
-          if ($LASTEXITCODE -ne 0) { throw "The Vulkan SDK did not install ($LASTEXITCODE)." }
-          "VULKAN_SDK=$root" >> $env:GITHUB_ENV
-          "$root\Bin" >> $env:GITHUB_PATH
+        uses: ./.github/actions/vulkan-sdk
 
       # Built with the compiler below, into a folder the llama.cpp build is pointed at. The
       # loader is not shipped: on a Snapdragon, Qualcomm's driver installs its own OpenCL.dll.
@@ -294,17 +288,23 @@ jobs:
           for exe_name in "${names[@]}"; do
             "$dir/$exe_name" --version
             # Nothing but the system's own libraries, and for the graphics-processor builds the
-            # loader graphics drivers install (vulkan-1.dll, OpenCL.dll).
+            # loader graphics drivers install (vulkan-1.dll, OpenCL.dll, libvulkan.so.1).
             if [ "$RUNNER_OS" = macOS ]; then
               otool -L "$dir/$exe_name" | tee deps.txt
               if tail -n +2 deps.txt | grep -v -E '^\s+(/usr/lib/|/System/Library/)'; then
                 echo "::error::$exe_name links a library macOS does not have."; exit 1
               fi
             elif [ "$RUNNER_OS" = Linux ]; then
-              # The C and C++ runtimes every distribution has, nothing else.
+              # The C and C++ runtimes every distribution has, and for the Vulkan build the
+              # Vulkan loader; nothing else.
               ldd "$dir/$exe_name" | tee deps.txt
-              if grep -v -E '^\s+(linux-vdso\.so|/lib64/ld-linux-x86-64\.so|lib(c|m|stdc\+\+|gcc_s|pthread|dl|rt)\.so)' deps.txt; then
+              allowed='linux-vdso\.so|/lib64/ld-linux-x86-64\.so|lib(c|m|stdc\+\+|gcc_s|pthread|dl|rt)\.so'
+              [ "${{ matrix.variant }}" = vulkan ] && allowed="$allowed|libvulkan\.so\.1"
+              if grep -v -E "^\s+($allowed)" deps.txt; then
                 echo "::error::$exe_name links a library a Linux distribution may not have."; exit 1
+              fi
+              if [ "${{ matrix.variant }}" = vulkan ] && ! grep -q 'libvulkan\.so\.1' deps.txt; then
+                echo "::error::$exe_name was built without Vulkan."; exit 1
               fi
             else
               dumpbin //dependents "$dir/$exe_name" | tee deps.txt
@@ -584,7 +584,7 @@ jobs:
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TRIPLES: x86_64-pc-windows-msvc aarch64-pc-windows-msvc aarch64-apple-darwin x86_64-unknown-linux-gnu
-      VULKAN_TRIPLES: x86_64-pc-windows-msvc aarch64-pc-windows-msvc
+      VULKAN_TRIPLES: x86_64-pc-windows-msvc aarch64-pc-windows-msvc x86_64-unknown-linux-gnu
       OPENCL_TRIPLES: aarch64-pc-windows-msvc
     steps:
       # Credentials kept, unlike the other jobs: this one pushes the pins.
@@ -600,7 +600,7 @@ jobs:
               and .programs == ["llama-mtmd-cli", "llama-completion", "llama-embedding"]
               and ([.archives[].sha256] | all(length == 64))
               and (.archives | has("x86_64-unknown-linux-gnu"))
-              and ((.vulkan // {}) | has("x86_64-pc-windows-msvc") and has("aarch64-pc-windows-msvc"))
+              and ((.vulkan // {}) | has("x86_64-pc-windows-msvc") and has("aarch64-pc-windows-msvc") and has("x86_64-unknown-linux-gnu"))
               and ([.vulkan[].sha256] | all(length == 64))
               and ((.opencl // {}) | has("aarch64-pc-windows-msvc"))
               and ([.opencl[].sha256] | all(length == 64))' scripts/llama.json > /dev/null; then
@@ -628,7 +628,7 @@ jobs:
           for t in $VULKAN_TRIPLES; do files+=("dist/llama-vulkan-${LLAMA_TAG}-${t}.zip"); done
           for t in $OPENCL_TRIPLES; do files+=("dist/llama-opencl-${LLAMA_TAG}-${t}.zip"); done
           {
-            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG}, static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, and for Windows x64 and ARM64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
+            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG}, static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, and for Windows x64 and ARM64 and Linux x86-64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
             echo
             echo "- **Licence**: MIT (\`licenses/llama.cpp-MIT.txt\` in each archive; the Vulkan and OpenCL builds add their headers' licences). llama.cpp is not modified."
             echo "- **Source**: [${LLAMA_TAG}](https://github.com/ggml-org/llama.cpp/releases/tag/${LLAMA_TAG}), source archive SHA-256 \`${LLAMA_SHA256}\`; each archive's \`BUILD.txt\` gives the build line."

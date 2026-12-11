@@ -10,11 +10,12 @@
     "linux": {
       "deb": {
         "section": "science",
-        "depends": ["gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good"],
-        "recommends": [
-          "libayatana-appindicator3-1",
-          "gnome-keyring"
-        ]
+        "depends": [
+          "gstreamer1.0-plugins-base",
+          "gstreamer1.0-plugins-good",
+          "libvulkan1"
+        ],
+        "recommends": ["gnome-keyring", "mesa-vulkan-drivers"]
       },
       "appimage": {
         "bundleMediaFramework": true

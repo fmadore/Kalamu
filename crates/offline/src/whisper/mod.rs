@@ -16,8 +16,8 @@
 //! English when asked. Lines invented over silence, loops, the prompt read back and subtitle
 //! credits are cut.
 //!
-//! Where it runs: on a Mac, the graphics processor through Metal, in the app; on Windows, the
-//! graphics processor through Vulkan, in a helper program (`helper.rs`), when it is shipped,
+//! Where it runs: on a Mac, the graphics processor through Metal, in the app; on Windows and
+//! Linux, the graphics processor through Vulkan, in a helper program (`helper.rs`), when it is shipped,
 //! finds a usable device and Settings allows it; otherwise the processor. A piece that fails on
 //! the graphics processor is transcribed again on the processor, which the rest of the session
 //! keeps to.
@@ -152,7 +152,7 @@ impl Whisper {
         Self::with_helper(models, None, false)
     }
 
-    /// With the Vulkan `helper` program (Windows), used when `use_graphics` (Settings) and it
+    /// With the Vulkan `helper` program (Windows, Linux), used when `use_graphics` (Settings) and it
     /// finds a graphics processor.
     pub fn with_helper(models: ModelManager, helper: Option<PathBuf>, use_graphics: bool) -> Self {
         Self {

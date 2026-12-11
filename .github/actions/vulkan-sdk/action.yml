@@ -1,13 +1,15 @@
 name: Vulkan SDK
 description: >-
-  LunarG's Vulkan SDK for the runner's own architecture, checked against the SHA-256 LunarG
-  publishes, for building the Whisper Vulkan helper (headers, the loader's import library and
-  the shader compiler). The same version and hashes as llama.yml.
+  LunarG's Vulkan SDK for the runner's own system and architecture (Windows x64 and ARM64, Linux
+  x86-64), checked against the SHA-256 LunarG publishes, for building the Whisper Vulkan helper
+  and llama.cpp's Vulkan programs (headers, the loader to link against and the shader compiler).
+  Nothing from it is shipped but the headers' licence.
 
 runs:
   using: composite
   steps:
-    - name: Install the Vulkan SDK
+    - name: Install the Vulkan SDK (Windows)
+      if: runner.os == 'Windows'
       shell: pwsh
       env:
         VULKAN_SDK_VERSION: "1.4.363.1"
@@ -31,3 +33,29 @@ runs:
         if ($LASTEXITCODE -ne 0) { throw "The Vulkan SDK did not install ($LASTEXITCODE)." }
         "VULKAN_SDK=$root" >> $env:GITHUB_ENV
         "$root\Bin" >> $env:GITHUB_PATH
+
+    # The tarball holds the SDK for x86-64 in a folder of that name: the shader compiler in its
+    # bin and the headers in its include. Its loader sits in a folder of its own, where neither
+    # CMake's FindVulkan nor whisper-rs-sys looks, so the programs link Ubuntu's (libvulkan-dev),
+    # by the name every distribution's loader has: libvulkan.so.1.
+    - name: Install the Vulkan SDK (Linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        VULKAN_SDK_VERSION: "1.4.363.1"
+        EXPECTED: b7867d8ca658563813af666f34b93db87f1b1c7d9d69d97e924c210c7ba33eb8
+      run: |
+        if [ "$RUNNER_ARCH" != X64 ]; then echo "::error::LunarG's Linux SDK is for x86-64 only."; exit 1; fi
+        sudo apt-get install -y -q --no-install-recommends libvulkan-dev
+        name="vulkansdk-linux-x86_64-${VULKAN_SDK_VERSION}.tar.xz"
+        archive="$RUNNER_TEMP/$name"
+        curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "$archive" \
+          "https://sdk.lunarg.com/sdk/download/${VULKAN_SDK_VERSION}/linux/$name"
+        echo "${EXPECTED}  $archive" | sha256sum -c -
+        root="$RUNNER_TEMP/vulkansdk"
+        mkdir -p "$root"
+        tar -xJf "$archive" -C "$root"
+        sdk="$root/${VULKAN_SDK_VERSION}/x86_64"
+        [ -x "$sdk/bin/glslc" ] || { echo "::error::No shader compiler in $sdk/bin."; exit 1; }
+        echo "VULKAN_SDK=$sdk" >> "$GITHUB_ENV"
+        echo "$sdk/bin" >> "$GITHUB_PATH"

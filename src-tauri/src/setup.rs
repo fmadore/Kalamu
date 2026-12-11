@@ -330,7 +330,7 @@ fn assemble(
             "llama.cpp's embedding program not found: the offline search by meaning is unavailable"
         );
     }
-    // On Windows, its builds for the graphics processor (Vulkan; OpenCL for Snapdragon's
+    // On Windows and Linux, its builds for the graphics processor (Vulkan; OpenCL for Snapdragon's
     // Adreno), asked which one they find once the app is set up (`find_graphics_processor`).
     let graphics = [
         kalamu_offline::Llama::locate_vulkan(&app_dir)
@@ -367,7 +367,7 @@ fn assemble(
         ),
         llama.clone(),
     ));
-    // Whisper on Windows also has a helper for the graphics processor (Vulkan), which follows
+    // Whisper on Windows and Linux also has a helper for the graphics processor (Vulkan), which follows
     // the same Settings choice as the OCR and language models.
     let whisper = Arc::new(kalamu_offline::Whisper::with_helper(
         models.clone(),

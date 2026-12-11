@@ -29,7 +29,7 @@ pub struct OfflineStatus {
     /// Where each model's next page goes: `cpu`, `metal`, `vulkan` or `opencl` (the image
     /// encoder on the graphics processor, the rest on the processor).
     pub ocr_devices: std::collections::BTreeMap<String, String>,
-    /// The graphics processor Kalamu found for the OCR and language models on Windows, whether
+    /// The graphics processor Kalamu found for the OCR and language models on Windows and Linux, whether
     /// or not Settings lets them use it; `None` when there is none it can use.
     pub ocr_graphics_processor: Option<String>,
     /// The offline language models, each counted with its encoder.

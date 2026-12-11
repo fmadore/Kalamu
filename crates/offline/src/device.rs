@@ -1,7 +1,7 @@
 //! Where the OCR models' engine reads a page: the processor, the graphics processor through
-//! Metal on a Mac (the processor build already uses it), or, on Windows, the graphics processor
-//! with a second build of llama.cpp's program: through Vulkan, or through OpenCL on Snapdragon's
-//! Adreno, where Vulkan reads wrongly (docs/decisions/2026-11-06-ocr-graphics-processor.md).
+//! Metal on a Mac (the processor build already uses it), or, on Windows and Linux, the graphics
+//! processor with a second build of llama.cpp's program: through Vulkan, or through OpenCL on
+//! Snapdragon's Adreno, where Vulkan reads wrongly (docs/decisions/2026-11-06-ocr-graphics-processor.md).
 //!
 //! Each graphics build is asked once a session which devices it finds. It is used only when it
 //! starts (it needs the loader the graphics driver installs) and finds a device it is known to
@@ -26,7 +26,7 @@ const MIN_MEMORY_MIB: u64 = 2048;
 /// A build of the program for a graphics processor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Backend {
-    /// `llama-mtmd-cli-vulkan`, Windows x64 and ARM64: the model and its image encoder on the
+    /// `llama-mtmd-cli-vulkan`, Windows x64 and ARM64 and Linux x86-64: the model and its image encoder on the
     /// device.
     Vulkan,
     /// `llama-mtmd-cli-opencl`, Windows ARM64: the image encoder on Snapdragon's Adreno, the

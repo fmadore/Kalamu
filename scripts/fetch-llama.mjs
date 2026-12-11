@@ -1,9 +1,9 @@
 // Puts the bundled llama.cpp programs, which run the offline OCR and language models, where
 // `tauri build` expects them with the bundling configuration (src-tauri/tauri.ffmpeg.conf.json,
-// or tauri.ffmpeg.windows-<arch>.conf.json on Windows): src-tauri/binaries/llama-mtmd-cli-<target>
-// and llama-completion-<target> (with `.exe` on Windows), on Windows also
-// llama-mtmd-cli-vulkan-<target>.exe and llama-completion-vulkan-<target>.exe, which use the
-// graphics processor, and on Windows ARM64 llama-mtmd-cli-opencl-<target>.exe, for Snapdragon's
+// tauri.ffmpeg.windows-<arch>.conf.json on Windows, tauri.ffmpeg.linux.conf.json on Linux):
+// src-tauri/binaries/llama-mtmd-cli-<target> and llama-completion-<target> (with `.exe` on
+// Windows), on Windows and Linux also llama-mtmd-cli-vulkan-<target> and
+// llama-completion-vulkan-<target>, which use the graphics processor, and on Windows ARM64 llama-mtmd-cli-opencl-<target>.exe, for Snapdragon's
 // Adreno, plus their licences. The processor build also brings llama-embedding-<target>, which
 // runs the offline search by meaning's model. Downloads only the archives pinned in scripts/llama.json and
 // checks their SHA-256 first.
@@ -30,8 +30,8 @@ const target = process.argv[2] ?? hostTarget();
 const windows = target.includes('windows');
 const exe = windows ? '.exe' : '';
 
-// The processor build everywhere; the Vulkan build on Windows only (a Mac's build already uses
-// the graphics processor through Metal); the OpenCL build on Windows ARM64 only.
+// The processor build everywhere; the Vulkan build on Windows and Linux (a Mac's build already
+// uses the graphics processor through Metal); the OpenCL build on Windows ARM64 only.
 // `text`: the build's text program, for the language models; the OpenCL build has none.
 // `embedding`: the embedding program, for the search by meaning; the processor build's only.
 const builds = [
@@ -44,7 +44,7 @@ const builds = [
 		build: ''
 	}
 ];
-if (windows) {
+if (windows || target.includes('linux')) {
 	builds.push({
 		archive: 'llama-vulkan',
 		program: 'llama-mtmd-cli-vulkan',
