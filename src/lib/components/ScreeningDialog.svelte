@@ -48,6 +48,10 @@
 		() => ({ task: 'analysis', sources: s.sources ?? [], setups: [s.request], sample_pages: null }),
 		(estimate) => {
 			s.cost = estimate?.total_usd ?? null;
+			s.nothingToPay =
+				estimate !== null &&
+				estimate.rows.length > 0 &&
+				estimate.rows.every((r) => r.nothing_to_pay);
 			s.tooLong = tooLongOf(estimate, s.catalog, m);
 		}
 	);
@@ -100,9 +104,11 @@
 
 	<p class="model">
 		<span>{t.model(s.model?.name ?? s.draft.model, s.providerName)}</span>
-		{#if s.cost !== null && s.readable.length > 0}<span class="cost">
-				{t.cost(formatUsd(s.cost))}
-			</span>{/if}
+		{#if s.readable.length > 0 && s.nothingToPay}
+			<span class="cost">{m.newJob.estimateHere}</span>
+		{:else if s.cost !== null && s.readable.length > 0}
+			<span class="cost">{t.cost(formatUsd(s.cost))}</span>
+		{/if}
 	</p>
 	{#if s.promptChanged}
 		<p class="notice" role="status">{t.promptChanged}</p>

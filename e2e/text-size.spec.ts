@@ -132,6 +132,22 @@ test.describe('at the largest size, from the smallest window', () => {
 			}
 		});
 	}
+
+	test('Export descriptions modal fits the smallest window at 150%', async ({ page }) => {
+		await open(page, 'project');
+		await page.getByRole('button', { name: 'Export descriptions' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Export descriptions' });
+		await expect(dialog).toBeVisible();
+		const width = page.viewportSize()?.width ?? 0;
+		const box = await dialog.boundingBox();
+		expect(box).not.toBeNull();
+		expect(box!.x).toBeGreaterThanOrEqual(0);
+		expect(box!.x + box!.width).toBeLessThanOrEqual(width + 1);
+		const select = dialog.getByRole('combobox').first();
+		const sBox = await select.boundingBox();
+		expect(sBox).not.toBeNull();
+		expect(sBox!.x + sBox!.width).toBeLessThanOrEqual(width + 1);
+	});
 });
 
 test('the size of the interface is changed from the keyboard and remembered', async ({ page }) => {

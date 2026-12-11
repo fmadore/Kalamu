@@ -209,17 +209,29 @@
 		if (job) readProgress(drawn ? drawn.split(' ') : []);
 	});
 
-	// Read again as progress arrives, at most twice a second.
+	// Read again as progress arrives, at most twice a second while running, and at once when the
+	// job pauses or ends so the file counts match Pieces immediately (1.14.0-rc2's J9).
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	$effect(() => {
 		void summary?.pieces_finished;
 		void summary?.pieces_failed;
-		void summary?.status;
+		const status = summary?.status;
+		if (status && status !== 'running') {
+			if (timer) {
+				clearTimeout(timer);
+				timer = null;
+			}
+			if (job) readProgress(drawnSources);
+			return;
+		}
 		if (timer) return;
 		timer = setTimeout(() => {
 			timer = null;
 			if (job) readProgress(drawnSources);
 		}, 500);
+	});
+	onMount(() => () => {
+		if (timer) clearTimeout(timer);
 	});
 
 	/** Pauses, cancels, retries or starts the job, its progress followed live. */

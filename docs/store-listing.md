@@ -781,9 +781,10 @@ each estimate before starting: only the first run is large (36 pages read, then 
    column on the agricultural students or the dramatic club with one set of readings open.
 3. **Extract text, handwriting** (scene 3): `dodington-1755.jpg` with Claude or Mistral (Gemini
    refuses it), lines kept as on the page; correct one word.
-4. **Transcribe audio** (scene 6): `interview-two-speakers.wav` in French with Mistral Voxtral
-   Small Transcribe 3, *Label speakers* ticked, which named both speakers on the Mac test day
-   where Gemini 3.5 Transcribe labelled none (#384); give both speakers names in the review.
+4. **Transcribe audio** (scene 6): `interview-two-speakers.wav` in French with Gemini Transcribe 1
+   or Mistral Voxtral Small Transcribe 3, *Label speakers* ticked (both label the two speakers
+   throughout; Gemini 3.5 Transcribe had labelled none, #384); give both speakers names in the
+   review.
 5. **Analyse texts, two set-ups** (the guide's analysis image): from the corrected result of the 5 April issue,
    send its text into a new analysis whose prompt asks for a summary, people, places and a tone
    with its reason (in Prompts, a copy of *People, places and organisations* with a summary and
@@ -831,11 +832,15 @@ so their type is about a fifth larger. Scenes 8 and 10 were retaken on 1.12.0-rc
 2026) at the same 1280 × 720 at 150 %, sidebar folded, for New job's set-up cards: scene 8 the
 nine issues with set-up A Gemini 4 Hydrogen on *Newspaper or magazine* and B Mistral OCR 4.1,
 not started, the estimate $1.57; scene 10 Tesseract with French chosen, so *Start* is active.
-Scene 8 is to retake once more on a 1.13.0 candidate, in both languages: New job now gives the
-prompt a step of its own, and the guide uses the same picture.
+Scene 8 was retaken on 1.14.0-rc2 (11 December 2026) at 1280 × 720 at 150 %, sidebar folded,
+in both languages, for New job's separate model and prompt steps (`03 Which model should do the
+work?` / `03 Quel modèle doit faire le travail ?`, `$1.57` / `1,57 $US`, FR `Arrêter à ($US)`);
+scene 10 was retaken in the same session on **Settings › Offline models** (Whisper Small/Base
+and Tesseract 5.5.2), matching the guide's `offline.md` alt text, and the guide's
+`sample-first.png` was retaken in both languages on the 36-page *Daily Nebraskan* PDF.
 Scene 4 shows, in English, the run stopped after its
-first step with *Continue*, and in French the workflow's drawing with French step names; scene
-10 New job with Tesseract on `bulletin-page.jpg`. In scene 1 the readings open are *Hatheway*
+first step with *Continue*, and in French the workflow's drawing with French step names. In
+scene 1 the readings open are *Hatheway*
 against *Hathawey* in the 5 April cast list, with no page reviewed yet, so its footer shows no
 error rates. Scene 6's text pane shows the line on the paper's coverage of religious feasts,
 as 1.4.1's did. Read each image again at full size before uploading it.

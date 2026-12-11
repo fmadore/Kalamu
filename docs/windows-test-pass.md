@@ -838,7 +838,8 @@ brief's limits; the Ollama steps cost nothing.
   memory, without the server's address.
 - [ ] **J6. One preparation for several photographs** (#53): New job, Extract text, three of
   your photographs. **Turn or crop…** on the first, **Turn right**, then **Do the same for the
-  2 other photos**: *Changes kept for … and 2 other photos*, and Undo. On a PDF, **Do the same
+  2 other photos**: *Changes kept for … and 2 other photos*, and Undo. On a multi-page image
+  file (a multi-page TIFF or pages fetched from a digital library), **Do the same
   for pages**, from 2 to 4: the hint names the pages; a first page after the last is refused in
   a sentence; pages changed outside the range keep their own. **Turn or crop…** reads as a
   button in its row (#394).

@@ -28,7 +28,7 @@ its models a price in Settings, its jobs read *nothing to pay, on this computer*
 this computer, as Kalamu's own engines do, and *not priced* when it is on the network.
 
 A photograph or a scan given as an image costs more on some older models than a PDF's page: the
-older GPT-6 Astra (now replaced by GPT-6.2 Astra) reads pictures at their full size, which costs
+older GPT-6 Astra (now replaced by GPT-6.3 Astra) reads pictures at their full size, which costs
 about four times what OpenAI's other models charge for the same picture.
 
 A rule of thumb: try the smallest model first on a few typical pages. Many collections of

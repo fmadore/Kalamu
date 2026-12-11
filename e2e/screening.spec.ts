@@ -92,6 +92,44 @@ test('the estimate prices the model the dialog names, and again when it is chang
 	await expect.poll(async () => (await estimated()).at(-1)).toBe('gemini-3.5-flash-lite');
 });
 
+test('a model on this computer says nothing to pay rather than $0.000', async ({ page }) => {
+	// Add a local Ollama server first, then screen with its model in the project.
+	await page.goto('/?mock&view=settings-servers');
+	await page.waitForLoadState('networkidle');
+	const settingsMain = page.getByRole('main');
+	await settingsMain.getByRole('button', { name: 'Add a server' }).click();
+	await settingsMain.getByRole('textbox', { name: 'Name' }).fill('Desk');
+	await settingsMain.getByRole('textbox', { name: 'Address' }).fill('http://localhost:11434');
+	await settingsMain.getByRole('button', { name: 'Connect' }).click();
+	await settingsMain.getByRole('checkbox', { name: /gemma3:12b/ }).check();
+	await settingsMain.getByRole('button', { name: 'Try and add' }).click();
+	await settingsMain.getByRole('button', { name: 'Done' }).click();
+
+	await page
+		.getByRole('navigation')
+		.getByRole('button', { name: /Missions in French West Africa/ })
+		.click();
+	const main = page.getByRole('main');
+	await expect(main.getByRole('table')).toBeVisible();
+	await main.getByRole('checkbox', { name: 'Select all documents shown' }).check();
+	await main
+		.getByRole('toolbar')
+		.getByRole('button', { name: 'Which of these speak of my question?' })
+		.click();
+	const dialog = page.getByRole('dialog', {
+		name: 'Which of these documents speak of my question?'
+	});
+	await dialog.locator('details.more summary').click();
+	await dialog.getByRole('combobox', { name: /^Model/ }).click();
+	await page
+		.getByRole('listbox', { name: 'Model' })
+		.getByRole('group', { name: 'Other servers' })
+		.getByRole('option', { name: /^gemma3:12b/ })
+		.click();
+	await expect(dialog).toContainText('nothing to pay, on this computer');
+	await expect(dialog).not.toContainText('$0.000');
+});
+
 test('a document too long for the model even in parts is left out, the others read', async ({
 	page
 }) => {

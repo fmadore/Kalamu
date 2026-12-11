@@ -73,24 +73,25 @@
 		{:else if estimates.length > 0}
 			<ul class="rows">
 				{#each estimates as row, i (`${i}/${row.provider}/${row.model}/${row.merge}`)}
+					{@const rowPrice = row.nothing_to_pay ? null : cost(row)}
 					<li>
-						<span>
-							<span class="mono">{row.merge ? m.newJob.mergeRow(row.model) : row.model}</span>
-							<!-- How long a page took on the server, from the pages it read there (#375). -->
-							{#if row.pace}<span class="pace">{paceSentence(m, row.pace)}</span>{/if}
+						<span class="model-name mono">
+							{row.merge ? m.newJob.mergeRow(row.model) : row.model}
 						</span>
-						<span class="mono">
+						<span class="cost" class:mono={rowPrice !== null} class:cost-text={rowPrice === null}>
 							<!-- Nothing to pay on this computer, as the engine decides it (#412). -->
 							{row.nothing_to_pay
 								? m.newJob.estimateHere
-								: cost(row) !== null
-									? formatUsd(cost(row) ?? 0)
+								: rowPrice !== null
+									? formatUsd(rowPrice)
 									: lengthUnknown
 										? m.newJob.estimateLength
 										: ownOf(app.catalog, row.provider)
 											? m.newJob.estimateNotPriced
 											: m.newJob.estimateUnknown}
 						</span>
+						<!-- How long a page took on the server, from the pages it read there (#375). -->
+						{#if row.pace}<span class="pace">{paceSentence(m, row.pace)}</span>{/if}
 					</li>
 				{/each}
 			</ul>
@@ -202,22 +203,32 @@
 	}
 	.rows li {
 		display: flex;
+		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: var(--space-3);
+		align-items: baseline;
+		gap: var(--space-1) var(--space-3);
 		padding: var(--space-2) 0;
 		border-bottom: 1px solid var(--line);
 		font-size: var(--type-xs);
 	}
-	/* A model's name, and what it does, wraps; its cost stays whole beside it. */
-	.rows li > :first-child {
+	/* A model's name stays readable beside a short price; a sentence ("nothing to pay, on this
+	   computer") and a pace line take full width beneath it rather than crushing the name. */
+	.model-name {
+		flex: 1 1 7rem;
 		min-width: 0;
 		overflow-wrap: anywhere;
 	}
-	.rows li > :last-child {
+	.cost {
 		flex: none;
+		margin-inline-start: auto;
+	}
+	.cost-text {
+		flex: 1 0 100%;
+		margin-inline-start: 0;
+		color: var(--text-secondary);
 	}
 	.pace {
-		display: block;
+		flex: 1 0 100%;
 		color: var(--text-muted);
 	}
 	.wrap-chip {
