@@ -106,7 +106,7 @@ dès sa réponse, avec sa date, le fournisseur, le modèle, le traitement, le pr
 comptés et le prix appliqué alors : supprimer un traitement ou un projet laisse ce qu’il a coûté
 dans son mois, et une liste de prix plus récente ne change rien à ce qui a été dépensé. Un moteur
 sur cet ordinateur, ou un serveur à vous installé là sans prix, est compté à part sous **Sur cet
-ordinateur**, sans rien à payer ; un serveur à vous sur le réseau sans prix est compté à part
+ordinateur, rien à payer** ; un serveur à vous sur le réseau sans prix est compté à part
 sous **Sans prix**, jamais additionné comme s’il ne coûtait rien. Une page reprise de ce que Kalamu a déjà lu ne coûte rien
 et n’est pas comptée.
 

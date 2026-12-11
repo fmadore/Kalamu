@@ -115,6 +115,7 @@ export function referenceNote(
 	const pages = counted.reduce((n, r) => n + r.pages, 0);
 	if (pages === 0) return m.jobs.compare.noReference;
 	return m.jobs.compare.scoredOn(
+		pages,
 		amountOf(pages, audio, m),
 		m.jobs.compare.documents(counted.length)
 	);

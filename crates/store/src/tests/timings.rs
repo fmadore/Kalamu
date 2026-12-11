@@ -65,3 +65,29 @@ fn a_model_s_timings_are_read_newest_first_for_the_task_asked() -> Result<(), St
     );
     Ok(())
 }
+
+#[test]
+fn untimed_text_mentioning_timing_does_not_starve_real_timings() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let mut job = job();
+    job.setups[0].provider = ProviderId::new("own-1");
+    job.setups[0].model = "gemma3:4b".into();
+    store.create_job(&job)?;
+    let pieces: Vec<PieceState> = (0..4).map(|i| piece(&job, i, PieceStatus::Done)).collect();
+    store.upsert_pieces(&pieces)?;
+    store.put_result(&result("key-0", "gemma3:4b", Some(timed(12_000)), 1))?;
+    store.put_result(&result("key-1", "gemma3:4b", Some(timed(15_000)), 2))?;
+    // Two newer untimed answers whose OCR text literally contains `"timing"`.
+    for (idx, at) in [(2, 10), (3, 11)] {
+        let mut untimed = result(&format!("key-{idx}"), "gemma3:4b", None, at);
+        untimed.output.text = r#"The JSON had a "timing" field in the appendix."#.into();
+        store.put_result(&untimed)?;
+    }
+
+    let provider = ProviderId::new("own-1");
+    assert_eq!(
+        store.answer_timings(&provider, "gemma3:4b", Task::TextExtraction, 2)?,
+        vec![timed(15_000), timed(12_000)]
+    );
+    Ok(())
+}

@@ -14,6 +14,11 @@ fn as_photographed_does_nothing_and_adds_nothing() {
         ..Preparation::default()
     };
     assert!(!turned.is_as_photographed());
+    let keep_whole = Preparation {
+        keep_whole: true,
+        ..Preparation::default()
+    };
+    assert!(!keep_whole.is_as_photographed());
     assert_eq!(Preparation::default().fix(), "prepared:1:t0:c-:f-");
 }
 
@@ -23,6 +28,7 @@ fn the_same_preparation_gives_the_same_fix_and_any_change_another() {
         turns: 1,
         crop: Some([100, 200, 9_800, 9_900]),
         fold: Some(4_800),
+        keep_whole: false,
     };
     assert_eq!(base.fix(), "prepared:1:t1:c100,200,9800,9900:f4800");
     assert_eq!(base.fix(), base.fix());
@@ -50,6 +56,7 @@ fn what_cannot_be_a_preparation_is_refused_not_clamped() {
         turns: 2,
         crop: Some([0, 0, 1_000, 10_000]),
         fold: Some(500),
+        keep_whole: false,
     };
     assert_eq!(ok.checked(), Ok(ok));
     let refused = [
@@ -163,7 +170,12 @@ fn every_turn_crop_and_fold_together_come_back_to_the_same_place() {
     for turns in 0..4 {
         for crop in [None, Some([1_200, 800, 9_100, 9_600])] {
             for fold in [None, Some(3_700), Some(6_100)] {
-                let prep = Preparation { turns, crop, fold };
+                let prep = Preparation {
+                    turns,
+                    crop,
+                    fold,
+                    keep_whole: false,
+                };
                 for point in points {
                     let (half, x, y) = forward(&prep, point);
                     if !(0.0..=1.0).contains(&x) || !(0.0..=1.0).contains(&y) {

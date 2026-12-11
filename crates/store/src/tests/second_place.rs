@@ -315,6 +315,12 @@ fn choosing_again_and_forgetting() -> Result<(), StoreError> {
     let again = protection.set_second_place(&place.chosen)?;
     assert!(again.sent.is_some());
     assert_eq!(protection.send_at(day(0)), Some(Sending::AlreadyThere));
+    // Removing the copy on disk and re-selecting the same folder reports `sent: None`.
+    for entry in files(&place.there()) {
+        std::fs::remove_file(place.there().join(&entry)).map_err(io_err)?;
+    }
+    assert_eq!(protection.set_second_place(&place.chosen)?.sent, None);
+    assert!(matches!(protection.send_at(day(0)), Some(Sending::Sent(_))));
 
     let elsewhere = place.dir.path().join("Dropbox");
     std::fs::create_dir_all(&elsewhere).map_err(io_err)?;

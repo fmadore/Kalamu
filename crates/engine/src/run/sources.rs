@@ -142,10 +142,15 @@ impl Engine {
             if tally.unread.contains(&source.id) {
                 continue;
             }
+            let mut completed = Vec::new();
             for setup in &setups {
                 if stop_requested(run.control).is_some()
                     || self.hold_if_over(job.id, run.limits, run.spent, run.stop)
                 {
+                    if !completed.is_empty() {
+                        tally.failed |=
+                            self.export_finished(job, run.names, source.id, &completed)?;
+                    }
                     tally.interrupted = true;
                     return Ok(());
                 }
@@ -153,10 +158,14 @@ impl Engine {
                     .merge_pages(job, source, setup, run.spent, run.stop)
                     .await?
                 {
-                    Outcome::Finished => {}
+                    Outcome::Finished => completed.push(*setup),
                     Outcome::Interrupted => tally.interrupted = true,
                     Outcome::Failed => tally.failed = true,
                     Outcome::Fatal(message) => {
+                        if !completed.is_empty() {
+                            tally.failed |=
+                                self.export_finished(job, run.names, source.id, &completed)?;
+                        }
                         stop_for(run.control, job.id, &message);
                         tally.failed = true;
                         return Ok(());

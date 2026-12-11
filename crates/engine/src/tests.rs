@@ -223,6 +223,17 @@ impl Provider for Fake {
                 ..ProcessOutput::default()
             });
         }
+        if mime.starts_with("audio/") {
+            return Ok(ProcessOutput {
+                text: format!("{} {}", request.model, piece.label()),
+                usage: Usage {
+                    input_tokens: 1000,
+                    output_tokens: 100,
+                    ..Usage::default()
+                },
+                ..ProcessOutput::default()
+            });
+        }
         assert!(bytes.starts_with(b"%PDF"), "a page arrives as a PDF");
         // Several pages in one file: one text, each page after its mark.
         if let Some(range) = request
@@ -2466,6 +2477,8 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
                 .await
                 .unwrap_or_else(|e| panic!("{e}"))
                 .unwrap_or_else(|e| panic!("{e}"))
+                .for_setup(job.setups[0].id)
+                .to_vec()
         }
     };
 

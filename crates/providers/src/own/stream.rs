@@ -46,16 +46,21 @@ impl OwnServer {
             Waited::Silent => return Err(self.silent()),
         };
         if !response.status().is_success() {
-            let answer = exchanged(response)
-                .await
-                .map_err(|e| self.unreachable(&e))?;
+            let answer = match watched(exchanged(response), stop, STREAMED_IDLE).await {
+                Waited::Got(answer) => answer.map_err(|e| self.unreachable(&e))?,
+                Waited::Stopped => return Err(ProviderError::Interrupted),
+                Waited::Silent => return Err(self.silent()),
+            };
             return Err(self.refused(&answer, Some(model)));
         }
         let lines = response
             .headers()
             .get(reqwest::header::CONTENT_TYPE)
             .and_then(|v| v.to_str().ok())
-            .is_some_and(|t| t.starts_with("application/x-ndjson"));
+            .is_some_and(|t| {
+                let lower = t.to_ascii_lowercase();
+                lower.starts_with("application/x-ndjson") || lower.starts_with("application/ndjson")
+            });
         let mut body = Body {
             response,
             server: self,
@@ -231,7 +236,8 @@ async fn read_whole(
 struct Answer {
     frames: Frames,
     content: String,
-    /// Lines that brought content.
+    thinking: String,
+    /// Lines that brought content or thinking.
     lines: u64,
 }
 
@@ -258,22 +264,41 @@ impl Answer {
             .pointer("/message/content")
             .and_then(Value::as_str)
             .unwrap_or_default();
+        let thinking = value
+            .pointer("/message/thinking")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
         if !content.is_empty() {
             self.content.push_str(content);
             self.lines += 1;
+        } else if !thinking.is_empty() {
+            self.lines += 1;
         }
-        if value.get("done").and_then(Value::as_bool) == Some(true) {
-            return Ok(Some(Ended::Done {
-                content: std::mem::take(&mut self.content),
-                last: value,
-            }));
+        if !thinking.is_empty() {
+            self.thinking.push_str(thinking);
         }
+        // Check for repetition before `done: true` so both streamed and buffered (`read_whole`)
+        // answers catch content loops as well as thinking-only loops.
         if !content.is_empty()
             && let Some(found) = looping(&self.content)
         {
             return Ok(Some(Ended::Looping {
                 found,
                 lines: self.lines,
+            }));
+        }
+        if !thinking.is_empty()
+            && let Some(found) = looping(&self.thinking)
+        {
+            return Ok(Some(Ended::Looping {
+                found,
+                lines: self.lines,
+            }));
+        }
+        if value.get("done").and_then(Value::as_bool) == Some(true) {
+            return Ok(Some(Ended::Done {
+                content: std::mem::take(&mut self.content),
+                last: value,
             }));
         }
         Ok(None)

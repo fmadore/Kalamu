@@ -14,19 +14,23 @@ const TOKENS_PER_CHAR: u32 = 2;
 impl OwnModel {
     /// It only embeds: it neither reads pages nor fills forms, and writes no answer.
     pub fn embeds_only(&self) -> bool {
-        self.embeds.is_some() && !self.reads_pages && !self.fills_forms
+        self.embeds.is_some_and(|d| d > 0) && !self.reads_pages && !self.fills_forms
     }
 
     /// The model as a catalogue's embedding model of `server`: offered for the search by
-    /// meaning at the length its trial returned; none for a model that did not embed.
+    /// meaning at the length its trial returned; none for a model that did not embed or an
+    /// OpenAI-style server.
     pub fn embedding_model(&self, server: &OwnServer) -> Option<EmbeddingModel> {
+        if server.dialect != super::Dialect::Ollama {
+            return None;
+        }
         let dimensions = self.embeds.filter(|d| *d > 0)?;
         Some(EmbeddingModel {
             id: self.id.clone(),
             provider: server.id.clone(),
             name: self.id.clone(),
             dimensions: vec![dimensions],
-            max_chars: (self.context / TOKENS_PER_CHAR).max(100),
+            max_chars: ((self.context.max(200) / TOKENS_PER_CHAR) / 100 * 100).max(100),
             input_price: None,
             // Decided by the address alone, as everything a server sends.
             local: kalamu_core::address::on_this_computer(&server.address),
@@ -66,7 +70,7 @@ mod tests {
             .embedding_model(&server, "embeddinggemma:latest")
             .unwrap_or_else(|| panic!("listed"));
         assert_eq!(embedding.dimensions, [768]);
-        assert_eq!(embedding.max_chars, 1024);
+        assert_eq!(embedding.max_chars, 1000);
         assert!(embedding.local, "on this computer");
         assert_eq!(embedding.input_price, None);
         // Not a model for jobs; the model that answers is not an embedding model.
@@ -117,5 +121,22 @@ mod tests {
             )
             .is_err()
         );
+        // Embedding-only models still need positive context, positive vector length, and Ollama.
+        for bad in [
+            r#"{"servers": [{"id": "own-0000abcd", "name": "Office Mac",
+                "address": "http://localhost:11434", "dialect": "ollama",
+                "models": [{"id": "embeddinggemma:latest", "context": 0, "max_output": 0,
+                            "embeds": 768}]}]}"#,
+            r#"{"servers": [{"id": "own-0000abcd", "name": "Office Mac",
+                "address": "http://localhost:11434", "dialect": "ollama",
+                "models": [{"id": "embeddinggemma:latest", "context": 2048, "max_output": 0,
+                            "embeds": 0}]}]}"#,
+            r#"{"servers": [{"id": "own-0000abcd", "name": "Office Mac",
+                "address": "http://localhost:8000", "dialect": "open_ai",
+                "models": [{"id": "embeddinggemma:latest", "context": 2048, "max_output": 0,
+                            "embeds": 768}]}]}"#,
+        ] {
+            assert!(OwnServers::from_json(bad).is_err(), "{bad}");
+        }
     }
 }

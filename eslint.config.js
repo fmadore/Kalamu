@@ -33,18 +33,10 @@ export default defineConfig(
 				projectService: {
 					allowDefaultProject: [
 						'eslint.config.js',
-						'scripts/*.mjs',
-						'scripts/app-driven/*.mjs',
 						'playwright.config.ts',
-						'playwright.app.config.ts',
-						'e2e/*.ts',
-						'e2e-app/*.ts'
+						'playwright.app.config.ts'
 					],
-					defaultProject: 'tsconfig.json',
-					// The files above, outside tsconfig.json, are linted with a default project:
-					// the scripts and the Playwright specs, above the parser's default of eight. Raise it
-					// when a new spec passes it (65 on 11 December 2026).
-					maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 96
+					defaultProject: 'tsconfig.json'
 				},
 				tsconfigRootDir: import.meta.dirname,
 				extraFileExtensions: ['.svelte']

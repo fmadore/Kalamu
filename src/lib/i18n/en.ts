@@ -2251,7 +2251,7 @@ export const en = {
 			scopeAll: (n: number) => `Every document (${n})`,
 			selected: (n: number) =>
 				n === 1 ? 'On the document selected.' : `On the ${n} documents selected.`,
-			scoredOn: (amount: string, documents: string) =>
+			scoredOn: (_n: number, amount: string, documents: string) =>
 				`Scored against the ${amount} you corrected or marked as reviewed, in ${documents}.`,
 			noReference:
 				'Nothing in these documents was corrected or marked as reviewed, so the comparison will show where the models differ, but no error rates.',

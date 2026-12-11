@@ -166,32 +166,50 @@ pub async fn discover(
         host: host_of(&address),
         key,
     };
-    if let Some(answer) = probe
+    let mut auth_error = None;
+    match probe
         .json(probe.get(format!("{address}/api/version")))
-        .await?
-        && let Some(version) = answer.get("version").and_then(Value::as_str)
+        .await
     {
-        let models = ollama_models(&probe, &address).await?;
-        return Ok(Found {
-            dialect: Dialect::Ollama,
-            address,
-            version: Some(version.to_string()),
-            models,
-        });
+        Ok(Some(answer)) => {
+            if let Some(version) = answer.get("version").and_then(Value::as_str) {
+                let models = ollama_models(&probe, &address).await?;
+                return Ok(Found {
+                    dialect: Dialect::Ollama,
+                    address,
+                    version: Some(version.to_string()),
+                    models,
+                });
+            }
+        }
+        Ok(None) => {}
+        // An OpenAI-style gateway may answer 401/403 on an unknown `/api/version` route while
+        // serving `/models` or `/v1/models`; keep the auth failure only if those fail too.
+        Err(err @ (DiscoverError::KeyNeeded { .. } | DiscoverError::KeyRefused { .. })) => {
+            auth_error = Some(err);
+        }
+        Err(err) => return Err(err),
     }
     for base in [address.clone(), format!("{address}/v1")] {
-        if let Some(list) = probe.json(probe.get(format!("{base}/models"))).await?
-            && let Some(data) = list.get("data").and_then(Value::as_array)
-        {
-            return Ok(Found {
-                dialect: Dialect::OpenAi,
-                address: base,
-                version: None,
-                models: data.iter().filter_map(openai_model).collect(),
-            });
+        match probe.json(probe.get(format!("{base}/models"))).await {
+            Ok(Some(list)) => {
+                if let Some(data) = list.get("data").and_then(Value::as_array) {
+                    return Ok(Found {
+                        dialect: Dialect::OpenAi,
+                        address: base,
+                        version: None,
+                        models: data.iter().filter_map(openai_model).collect(),
+                    });
+                }
+            }
+            Ok(None) => {}
+            Err(err @ (DiscoverError::KeyNeeded { .. } | DiscoverError::KeyRefused { .. })) => {
+                auth_error = Some(err);
+            }
+            Err(err) => return Err(err),
         }
     }
-    Err(DiscoverError::NotAServer { host: probe.host })
+    Err(auth_error.unwrap_or(DiscoverError::NotAServer { host: probe.host }))
 }
 
 struct Probe<'a> {
@@ -309,18 +327,10 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
         .or_else(|| tag.get("capabilities"))
         .and_then(Value::as_array);
     let can = |what: &str| capabilities.map(|c| c.iter().any(|v| v.as_str() == Some(what)));
-    let trained = shown
-        .and_then(|s| s.get("model_info"))
-        .and_then(Value::as_object)
-        .and_then(|info| {
-            info.iter()
-                .find(|(key, _)| key.ends_with(".context_length"))
-                .and_then(|(_, v)| v.as_u64())
-        })
-        .or_else(|| {
-            tag.pointer("/details/context_length")
-                .and_then(Value::as_u64)
-        });
+    let trained = arch_info_u64(shown, "context_length").or_else(|| {
+        tag.pointer("/details/context_length")
+            .and_then(Value::as_u64)
+    });
     let detail = |key: &str| {
         let at = format!("/details/{key}");
         shown
@@ -351,9 +361,16 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
         think_values,
         context: trained.map(tokens),
         serving_context: shown
-            .and_then(|s| s.get("parameters"))
-            .and_then(Value::as_str)
-            .and_then(num_ctx),
+            .and_then(|s| s.get("serving_context_length"))
+            .and_then(Value::as_u64)
+            .filter(|n| *n > 0)
+            .map(tokens)
+            .or_else(|| {
+                shown
+                    .and_then(|s| s.get("parameters"))
+                    .and_then(Value::as_str)
+                    .and_then(num_ctx)
+            }),
         parameter_size: detail("parameter_size"),
         quantisation: detail("quantization_level"),
         elsewhere: remote_host(tag).map(str::to_string),
@@ -363,6 +380,28 @@ fn ollama_model(id: &str, tag: &Value, shown: Option<&Value>) -> FoundModel {
             .and_then(Value::as_str)
             .map(str::to_string),
     }
+}
+
+/// Reads `<general.architecture>.<suffix>` from `/api/show`'s `model_info` first, so multimodal
+/// models with `<arch>.vision.<suffix>` keys do not shadow the main language/embedding value; falls
+/// back to any non-vision `.<suffix>` key, then any `.<suffix>` key.
+pub(super) fn arch_info_u64(shown: Option<&Value>, suffix: &str) -> Option<u64> {
+    let info = shown?.get("model_info")?.as_object()?;
+    if let Some(arch) = info
+        .get("general.architecture")
+        .and_then(Value::as_str)
+        .filter(|a| !a.is_empty())
+        && let Some(value) = info
+            .get(&format!("{arch}.{suffix}"))
+            .and_then(Value::as_u64)
+    {
+        return Some(value);
+    }
+    let dot = format!(".{suffix}");
+    info.iter()
+        .find(|(key, _)| key.ends_with(&dot) && !key.contains(".vision."))
+        .or_else(|| info.iter().find(|(key, _)| key.ends_with(&dot)))
+        .and_then(|(_, v)| v.as_u64())
 }
 
 /// `num_ctx` among a model's `parameters`, which Ollama writes one a line: the name, spaces,
@@ -460,5 +499,25 @@ mod tests {
         // One that cannot stop (the recorded qwen3:4b, `values: [true]`), or takes levels only.
         assert_eq!(model(Some(true), &["true"]).think(), None);
         assert_eq!(model(Some(true), &["low", "medium", "high"]).think(), None);
+    }
+
+    #[test]
+    fn multimodal_model_info_prefers_general_architecture_and_serving_context_length() {
+        let shown = json!({
+            "capabilities": ["completion", "vision"],
+            "serving_context_length": 8192,
+            "parameters": "num_ctx 2048",
+            "model_info": {
+                "general.architecture": "qwen2vl",
+                "qwen2vl.vision.embedding_length": 1152,
+                "qwen2vl.embedding_length": 3584,
+                "qwen2vl.vision.context_length": 1024,
+                "qwen2vl.context_length": 32768
+            }
+        });
+        let found = ollama_model("qwen2.5vl:7b", &json!({}), Some(&shown));
+        assert_eq!(found.context, Some(32_768));
+        assert_eq!(found.vector_length, Some(3_584));
+        assert_eq!(found.serving_context, Some(8_192));
     }
 }

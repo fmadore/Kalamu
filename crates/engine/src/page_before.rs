@@ -141,7 +141,10 @@ impl Engine {
         let Some(schema) = setup.prompt.schema.clone() else {
             return Ok(Outcome::Failed);
         };
-        let fixes = crate::output::preprocessing(source);
+        let mut fixes = crate::output::preprocessing(source);
+        if let Some(side) = self.image_max_side(&setup.provider, &setup.model) {
+            fixes.push(format!("image_max_side:{side}"));
+        }
         let mut failed = false;
         let mut previous: Option<Previous> = None;
         for mut state in items {
@@ -149,7 +152,7 @@ impl Engine {
                 return Ok(Outcome::Interrupted);
             }
             let before = self.page_before(&schema, &state, previous.as_ref())?;
-            let mut page_fixes = fixes.clone();
+            let mut page_fixes = crate::plan::piece_fixes(&fixes, source, &state.piece);
             page_fixes.push(before.fix(&schema));
             let (content, place) = source.cache_identity(&state.piece);
             let key = CacheKey::compute(

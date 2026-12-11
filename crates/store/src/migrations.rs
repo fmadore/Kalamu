@@ -156,6 +156,8 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     // they stood, and what its provider said of the model at the run's start. NULL for every
     // result stored before, and for a company's service.
     "ALTER TABLE results ADD COLUMN read_on TEXT;",
+    // Newest results of one provider's model, for reading its answer timings (#375).
+    "CREATE INDEX IF NOT EXISTS results_by_model ON results(provider, model, created_at DESC);",
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

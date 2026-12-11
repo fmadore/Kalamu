@@ -635,6 +635,7 @@ jobs:
           assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.assets[].name')
           for asset in "Kalamu_${VERSION}_x64-setup.exe" "Kalamu_${VERSION}_arm64-setup.exe" \
             "Kalamu_${VERSION}_x64.msix" "Kalamu_${VERSION}_arm64.msix" "Kalamu_${VERSION}.msixbundle" \
+            "Kalamu_${VERSION}_x64-symbols.zip" "Kalamu_${VERSION}_arm64-symbols.zip" \
             "Kalamu_${VERSION}_aarch64.dmg" kalamu-samples.zip SHA256SUMS; do
             if ! grep -qx "$asset" <<< "$assets"; then
               echo "::error::$asset is not attached; the release stays a draft."

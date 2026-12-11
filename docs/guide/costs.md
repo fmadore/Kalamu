@@ -89,7 +89,7 @@ Kalamu writes a line for every paid call as it is answered, with its date, provi
 project, the tokens counted and the price applied then, so deleting a job or a project leaves
 what it cost in its month, and a later price list changes nothing already spent. An engine on
 this computer, or a server of your own there given no price, is counted apart under **On this
-computer**, with nothing to pay; a server of your own on the network given no price is counted
+computer, nothing to pay**; a server of your own on the network given no price is counted
 apart under **Not priced**, never as nothing. A page taken from what Kalamu already read costs nothing and is not counted.
 
 ![Settings › Spending: two months, one open on what each provider and each project cost, engines on this computer counted apart as not priced](images/en/spending.png)

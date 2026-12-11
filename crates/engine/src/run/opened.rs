@@ -147,11 +147,11 @@ impl Engine {
             Ok(quotable) => quotable,
             Err(error) => return unread(tally, &error),
         };
-        let pieces = match self
+        let plan = match self
             .plan(job, source, &opened, existing, lines.as_deref())
             .await?
         {
-            Ok(pieces) => pieces,
+            Ok(plan) => plan,
             // Paused or cancelled while a recording's pauses were found: nothing is
             // planned, and the job ends as asked.
             Err(_) if stop_requested(run.control).is_some() => return Ok(Prepared::Stopped),
@@ -160,13 +160,13 @@ impl Engine {
         self.emit(ProgressEvent::SourcePrepared {
             job_id: job.id,
             source_id: source.id,
-            pieces: pieces.len() as u32,
+            pieces: plan.piece_count() as u32,
         });
 
         let mut work = self.record_pieces_quoting(
             job,
             source,
-            &pieces,
+            &plan,
             existing,
             lines.as_deref(),
             quotable.as_deref(),
@@ -211,7 +211,7 @@ impl Engine {
             tally.batch.merge(outcome);
         }
 
-        let costs = self.source_costs(job, source, pieces.len());
+        let costs = self.source_costs(job, source, &plan);
         let queue = self.units(job, source, work).into_iter();
         Ok(Prepared::Ready(Opened {
             source,
@@ -267,7 +267,7 @@ impl Engine {
                 Unit::Group(setup, items) => {
                     let _reserved = reserved;
                     engine
-                        .process_group(&job, &source, &setup, items, opened, spent, &stop)
+                        .process_group(&job, &source, &setup, items, opened, spent, &stop, &limits)
                         .await
                 }
                 Unit::Chain(setup, pages) => {
@@ -331,22 +331,46 @@ impl Engine {
 
         // A table of contents: combine the pages of each set-up that read them all.
         if job.task == Task::Contents && !stopped {
+            let mut first = true;
             for setup in merging() {
+                if !std::mem::take(&mut first)
+                    && (stop_requested(run.control).is_some()
+                        || self.hold_if_over(job.id, run.limits, run.spent, run.stop))
+                {
+                    tally.interrupted = true;
+                    break;
+                }
                 let outcome = self
                     .merge_pages(job, source, setup, run.spent, run.stop)
                     .await?;
+                let fatal = matches!(outcome, Outcome::Fatal(_));
                 settle(outcome, tally);
+                if fatal {
+                    break;
+                }
             }
         }
 
         // A long text read in parts: bring the parts of each set-up together.
         if let Some(text) = done.quotable.as_ref().filter(|_| !stopped) {
+            let mut first = true;
             for setup in mine.iter().copied().filter(|s| text.parts(s).is_some()) {
+                if !std::mem::take(&mut first)
+                    && (stop_requested(run.control).is_some()
+                        || self.hold_if_over(job.id, run.limits, run.spent, run.stop))
+                {
+                    tally.interrupted = true;
+                    break;
+                }
                 let how = crate::windows::BringTogether { source, setup };
                 let outcome = self
                     .second_step(job, source, setup, run.spent, run.stop, &how)
                     .await?;
+                let fatal = matches!(outcome, Outcome::Fatal(_));
                 settle(outcome, tally);
+                if fatal {
+                    break;
+                }
             }
         }
         drop(reserved);

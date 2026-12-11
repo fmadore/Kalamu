@@ -20,12 +20,9 @@ impl Engine {
         let job = self.store.job(job_id)?;
         let mut document = self.export_document(&job, setup_id, source_id)?;
         if let Some(index) = index {
-            let piece = self
-                .store
-                .source_pieces(job_id, setup_id, source_id)?
-                .into_iter()
-                .find(|s| s.index == index)
-                .map(|s| s.piece)
+            let pieces = self.store.source_pieces(job_id, setup_id, source_id)?;
+            let piece = crate::windows::answered(&pieces, index)
+                .map(|s| s.piece.clone())
                 .ok_or(EngineError::Store(StoreError::NotFound))?;
             // One part alone carries no page marker, as a document of one page has none.
             document.parts.retain(|p| p.piece == piece);

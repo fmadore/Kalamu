@@ -54,6 +54,11 @@ pub struct Preparation {
     /// left edge. `None` reads it as one page, even in a file whose spreads are split.
     #[serde(default)]
     pub fold: Option<u16>,
+    /// Explicitly kept as a single page even when the file's spreads are split (unticking
+    /// *Two pages side by side* on a spread without turning or cropping).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub keep_whole: bool,
 }
 
 /// A page's preparation and the page it belongs to.
@@ -94,11 +99,14 @@ impl Preparation {
     /// Whether it does nothing: the page is read as photographed (split, or not, as its file's
     /// choice says).
     pub fn is_as_photographed(&self) -> bool {
-        self.turns.is_multiple_of(4) && self.crop.is_none() && self.fold.is_none()
+        self.turns.is_multiple_of(4)
+            && self.crop.is_none()
+            && self.fold.is_none()
+            && !self.keep_whole
     }
 
     /// The preparation, refused when a value lies outside what [`Preparation`] allows.
-    pub fn checked(self) -> Result<Self, PreparationError> {
+    pub fn checked(mut self) -> Result<Self, PreparationError> {
         if self.turns > 3 {
             return Err(PreparationError::Turns);
         }
@@ -110,10 +118,11 @@ impl Preparation {
                 return Err(PreparationError::Crop);
             }
         }
-        if let Some(fold) = self.fold
-            && !(FOLD_MARGIN..=WHOLE - FOLD_MARGIN).contains(&fold)
-        {
-            return Err(PreparationError::Fold);
+        if let Some(fold) = self.fold {
+            if !(FOLD_MARGIN..=WHOLE - FOLD_MARGIN).contains(&fold) {
+                return Err(PreparationError::Fold);
+            }
+            self.keep_whole = false;
         }
         Ok(self)
     }

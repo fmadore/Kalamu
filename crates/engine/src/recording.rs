@@ -4,7 +4,7 @@
 //! only when the pieces are written in Opus. The job's plan cuts at that length; New job counts
 //! the pieces at it, before the pauses are known.
 
-use kalamu_core::{InputKind, Job, ProviderId, SetupOptions, SourceFile, SourceId, Task};
+use kalamu_core::{InputKind, Job, ProviderId, Setup, SetupOptions, SourceFile, SourceId, Task};
 use serde::Serialize;
 use ts_rs::TS;
 
@@ -72,6 +72,18 @@ impl Engine {
         )
     }
 
+    /// How long a recording's pieces may be for one set-up of a job.
+    pub(crate) fn setup_piece_length(&self, task: Task, setup: &Setup) -> u64 {
+        let catalog = self.current_catalog();
+        self.setup_length(
+            &catalog,
+            task,
+            &setup.provider,
+            &setup.model,
+            &setup.options,
+        )
+    }
+
     /// The length that suits every set-up: the shortest of theirs, twenty minutes when none
     /// is given.
     fn length_for<'a>(
@@ -83,25 +95,37 @@ impl Engine {
         let usual = kalamu_media::DEFAULT_PIECE_MS;
         setups
             .map(|(provider, model, options)| {
-                // A model the catalogue does not know is sent the usual length.
-                let Some(info) = catalog.model(provider, model) else {
-                    return usual;
-                };
-                let limits = &info.limits;
-                // Without speakers, a model that reaches further then (Gemini Transcribe 1) is
-                // sent longer pieces than the usual twenty minutes, when they are written in
-                // Opus: an hour is about 15 MB of it, and FLAC would weigh ten times that.
-                let without = limits
-                    .max_audio_minutes_without_speakers
-                    .filter(|_| !options.diarize && self.writes_opus(task, provider, info));
-                match (without, limits.max_audio_minutes) {
-                    (Some(minutes), _) => u64::from(minutes) * 60_000 * 4 / 5,
-                    (None, Some(minutes)) => (u64::from(minutes) * 60_000 * 4 / 5).min(usual),
-                    (None, None) => usual,
-                }
+                self.setup_length(&catalog, task, provider, model, options)
             })
             .min()
             .unwrap_or(usual)
+    }
+
+    fn setup_length(
+        &self,
+        catalog: &kalamu_catalog::Catalog,
+        task: Task,
+        provider: &ProviderId,
+        model: &str,
+        options: &SetupOptions,
+    ) -> u64 {
+        let usual = kalamu_media::DEFAULT_PIECE_MS;
+        // A model the catalogue does not know is sent the usual length.
+        let Some(info) = catalog.model(provider, model) else {
+            return usual;
+        };
+        let limits = &info.limits;
+        // Without speakers, a model that reaches further then (Gemini Transcribe 1) is
+        // sent longer pieces than the usual twenty minutes, when they are written in
+        // Opus: an hour is about 15 MB of it, and FLAC would weigh ten times that.
+        let without = limits
+            .max_audio_minutes_without_speakers
+            .filter(|_| !options.diarize && self.writes_opus(task, provider, info));
+        match (without, limits.max_audio_minutes) {
+            (Some(minutes), _) => u64::from(minutes) * 60_000 * 4 / 5,
+            (None, Some(minutes)) => (u64::from(minutes) * 60_000 * 4 / 5).min(usual),
+            (None, None) => usual,
+        }
     }
 
     /// Whether a set-up's pieces are written in Opus: the bundled FFmpeg has its encoder and

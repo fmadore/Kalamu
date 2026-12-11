@@ -26,6 +26,7 @@
 		apartWords,
 		changedModel,
 		didSomething,
+		embedContextProblem,
 		embedsOnly,
 		forWork,
 		foundWords,
@@ -85,6 +86,8 @@
 	let atOnce = $state(start?.at_once ?? 1);
 	let trials = $state<Record<string, TrialState>>({});
 	let running = $state(false);
+	let downloading = $state(false);
+	const busy = $derived(running || downloading);
 	let error = $state<string | null>(null);
 	let saved = $state<OwnServer | null>(null);
 	/** Each model's *More choices*, open or not: opened on a save its limits refuse. */
@@ -141,28 +144,33 @@
 	 *  its models, what was ticked and tried kept, and the new model ticked and tried at once
 	 *  through the usual trial. */
 	async function pulled(model: string) {
-		let answer: FoundServer;
+		running = true;
 		try {
-			answer = await api.findServer(address, typedKey(), start?.id ?? null, asksKey);
-		} catch (e) {
-			connectError = describeError(e, m);
-			return;
+			let answer: FoundServer;
+			try {
+				answer = await api.findServer(address, typedKey(), start?.id ?? null, asksKey);
+			} catch (e) {
+				connectError = describeError(e, m);
+				return;
+			}
+			for (const x of answer.models) choices[x.id] ??= choiceOf(x);
+			found = answer;
+			const x = answer.models.find((y) => y.id === model);
+			if (!x) return;
+			ticked[model] = true;
+			await tryOne(
+				{
+					id: start?.id ?? null,
+					name: name.trim(),
+					address: answer.address,
+					dialect: answer.dialect,
+					asks_key: asksKey
+				},
+				x
+			);
+		} finally {
+			running = false;
 		}
-		for (const x of answer.models) choices[x.id] ??= choiceOf(x);
-		found = answer;
-		const x = answer.models.find((y) => y.id === model);
-		if (!x) return;
-		ticked[model] = true;
-		await tryOne(
-			{
-				id: start?.id ?? null,
-				name: name.trim(),
-				address: answer.address,
-				dialect: answer.dialect,
-				asks_key: asksKey
-			},
-			x
-		);
 	}
 
 	/** The address changed: what was found there no longer stands. */
@@ -197,12 +205,18 @@
 	 *  opened and the field at fault focused, its sentence already under the two fields. The shell
 	 *  checks again on saving. */
 	async function limitsRefused(): Promise<boolean> {
-		const faulty = chosen.find(
-			(x) => !embedsOnly(x) && (limitsProblem(choices[x.id]) !== null || sideProblem(choices[x.id]))
+		const faulty = chosen.find((x) =>
+			embedsOnly(x)
+				? embedContextProblem(choices[x.id])
+				: limitsProblem(choices[x.id]) !== null || sideProblem(choices[x.id])
 		);
 		if (!faulty) return false;
 		moreOpen[faulty.id] = true;
 		await tick();
+		if (embedsOnly(faulty)) {
+			document.getElementById(`${id}-${faulty.id}-context`)?.focus();
+			return true;
+		}
 		const problem = limitsProblem(choices[faulty.id]);
 		const field =
 			problem === 'no_answer_room' ? 'max' : problem === 'context_too_small' ? 'context' : 'side';
@@ -277,7 +291,7 @@
 	/** The models that may be tried, and those the server says write no answer, shown apart. */
 	const offered = $derived(found?.models.filter((x) => x.apart === null) ?? []);
 	const apart = $derived(found?.models.filter((x) => x.apart !== null) ?? []);
-	const locked = $derived(running || saved !== null);
+	const locked = $derived(busy || saved !== null);
 </script>
 
 <section class="form" aria-labelledby="{id}-title">
@@ -346,7 +360,7 @@
 					{connecting ? s.connecting : s.connect}
 				</button>
 				{#if !saved}
-					<button type="button" class="btn ghost" disabled={running} onclick={onclose}>
+					<button type="button" class="btn ghost" disabled={busy} onclick={onclose}>
 						{m.common.cancel}
 					</button>
 				{/if}
@@ -394,6 +408,7 @@
 								</p>
 							{/if}
 							{#if ticked[x.id] && x.elsewhere === null && !saved && embedsOnly(x)}
+								{@const badContext = embedContextProblem(choices[x.id])}
 								<details class="more" bind:open={moreOpen[x.id]}>
 									<summary>{s.more}</summary>
 									<div class="limits">
@@ -405,10 +420,16 @@
 												step="1"
 												bind:value={choices[x.id].context}
 												id="{id}-{x.id}-context"
+												aria-invalid={badContext || undefined}
 												disabled={locked}
 											/>
 											<small>{s.embedsContextHint}</small>
 										</label>
+										{#if badContext}
+											<p class="err small" role="alert">
+												{describeError({ id: 'server.context_too_small' }, m)}
+											</p>
+										{/if}
 									</div>
 								</details>
 							{:else if ticked[x.id] && x.elsewhere === null && !saved}
@@ -521,6 +542,7 @@
 					present={at.models.map((x) => x.id)}
 					disabled={running}
 					onpulled={pulled}
+					onbusy={(b) => (downloading = b)}
 				/>
 			{/if}
 			{#if apart.length > 0 && !saved}
@@ -551,7 +573,7 @@
 					<button
 						type="button"
 						class="btn primary"
-						disabled={running || chosen.length === 0}
+						disabled={busy || chosen.length === 0}
 						onclick={tryAndAdd}
 					>
 						{toTry.length > 0 || chosen.length === 0

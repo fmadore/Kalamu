@@ -39,11 +39,16 @@ for tag in "$@"; do
         -e 's|^members = .*|members = ["crates/core", "crates/store"]|' \
         -e 's|^default-members = .*|default-members = ["crates/core", "crates/store"]|' \
         "$src/Cargo.toml"
+    read_on_filter='cat'
+    if ! grep -q 'pub read_on' "$src/crates/core/src/result.rs"; then
+        read_on_filter='sed /READ-ON-BEGIN/,/READ-ON-END/d'
+    fi
     if [ -f "$src/crates/store/src/tests/projects.rs" ]; then
-        cat "$here/generator.rs" >> "$src/crates/store/src/tests/projects.rs"
+        $read_on_filter "$here/generator.rs" >> "$src/crates/store/src/tests/projects.rs"
         test=tests::projects::write_fixture
     else
-        sed '/PROJECTS-BEGIN/,/PROJECTS-END/d' "$here/generator.rs" \
+        $read_on_filter "$here/generator.rs" \
+            | sed '/PROJECTS-BEGIN/,/PROJECTS-END/d' \
             >> "$src/crates/store/src/tests.rs"
         test=tests::write_fixture
     fi

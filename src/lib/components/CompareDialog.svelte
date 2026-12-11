@@ -86,7 +86,7 @@
 	const info = $derived(modelInfo(catalog, draft));
 	const takesPrompt = $derived(acceptsPrompt(info));
 	const earlierModels = $derived(
-		listNames([...new Set(job.setups.map((s) => modelNameOf(catalog, s.provider, s.model)))])
+		listNames([...new Set(job.setups.map((s) => modelNameOf(app.catalog!, s.provider, s.model)))])
 	);
 	/** Several documents, none fixed by a selection: which of them is asked. */
 	const choosing = $derived(!fixed && job.sources.length > 1);
@@ -178,7 +178,13 @@
 	}
 </script>
 
-<Dialog labelledby="compare-title" size="medium" onescape={onclose}>
+<Dialog
+	labelledby="compare-title"
+	size="medium"
+	onescape={() => {
+		if (!busy) onclose();
+	}}
+>
 	<h2 id="compare-title">{m.newJob.compareAdd}</h2>
 	<p class="lede">{t.lede(earlierModels)}</p>
 	{#if kept}
@@ -265,14 +271,14 @@
 			<p>{referenceNote(reviewed, sources, audio, m)}</p>
 		{/if}
 		{#if estimate && offered}
-			{#each costNotes(job, draft, estimate, catalog, m) as note, i (i)}
+			{#each costNotes(job, draft, estimate, app.catalog!, m) as note, i (i)}
 				<p class:cost={i === 0}>{note}</p>
 			{/each}
 		{/if}
 	</div>
 	{#if error}<p class="chip danger" role="alert">{error}</p>{/if}
 	<div class="actions">
-		<button class="btn" onclick={onclose}>{m.common.cancel}</button>
+		<button class="btn" disabled={busy} onclick={onclose}>{m.common.cancel}</button>
 		<button
 			class="btn primary"
 			disabled={busy || !draft.model || !canRun(draft.provider, draft.model) || !offered}

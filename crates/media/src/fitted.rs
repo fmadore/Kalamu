@@ -9,10 +9,16 @@
 
 use std::io::Cursor;
 
-use image::{ImageFormat, imageops::FilterType};
+use image::{
+    ExtendedColorType, ImageFormat, ImageReader, codecs::jpeg::JpegEncoder, imageops::FilterType,
+};
 use kalamu_core::PreparedInput;
 
 use crate::MediaError;
+
+/// Quality used when re-encoding a resized JPEG page: preserves handwriting and small print
+/// without inflating file size unnecessarily.
+const JPEG_QUALITY: u8 = 92;
 
 /// `input`, no larger than `max_side` pixels on its longest side.
 pub fn within_side(input: PreparedInput, max_side: u32) -> Result<PreparedInput, MediaError> {
@@ -22,19 +28,29 @@ pub fn within_side(input: PreparedInput, max_side: u32) -> Result<PreparedInput,
         _ => return Ok(input),
     };
     let max_side = max_side.max(1);
-    let picture = image::load_from_memory_with_format(&input.bytes, format)
+    let (width, height) = ImageReader::with_format(Cursor::new(&input.bytes), format)
+        .into_dimensions()
         .map_err(|e| MediaError::Image(e.to_string()))?;
-    if picture.width().max(picture.height()) <= max_side {
+    if width.max(height) <= max_side {
         return Ok(input);
     }
+    let picture = image::load_from_memory_with_format(&input.bytes, format)
+        .map_err(|e| MediaError::Image(e.to_string()))?;
     // Triangle, as a photograph shown is made smaller: a page is rarely made much smaller (a
     // 300 dpi A4 page, 2,480 by 3,508 pixels, to 2,048), and Lanczos takes several times longer.
     let fitted = picture.resize(max_side, max_side, FilterType::Triangle);
     let mut bytes = Vec::new();
     let written = match format {
-        // JPEG holds no transparency: written from its colours alone.
-        ImageFormat::Jpeg => image::DynamicImage::ImageRgb8(fitted.to_rgb8())
-            .write_to(&mut Cursor::new(&mut bytes), format),
+        // JPEG holds no transparency: written from its colours alone at high quality.
+        ImageFormat::Jpeg => {
+            let rgb = fitted.to_rgb8();
+            JpegEncoder::new_with_quality(&mut bytes, JPEG_QUALITY).encode(
+                rgb.as_raw(),
+                rgb.width(),
+                rgb.height(),
+                ExtendedColorType::Rgb8,
+            )
+        }
         _ => fitted.write_to(&mut Cursor::new(&mut bytes), format),
     };
     written.map_err(|e| MediaError::Image(e.to_string()))?;

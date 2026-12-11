@@ -456,7 +456,7 @@ Nothing, unless your institution charges. Without prices under **More choices**:
 
 Type a price under **More choices** and it is used instead, on this computer too, for instance
 to count a shared machine's cost. In Settings › **Spending**, calls with nothing to pay are
-counted under **On this computer**, those not priced under **Not priced**; neither is added to
+counted under **On this computer, nothing to pay**, those not priced under **Not priced**; neither is added to
 what was spent, so neither reaches a spending ceiling. The column is read from where the server
 is now: a server removed, or moved to another computer, counts its earlier calls as *not
 priced*.

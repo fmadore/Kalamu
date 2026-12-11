@@ -17,6 +17,7 @@
 //! (left for later, decision of 10 December 2026).
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use kalamu_core::{
@@ -35,6 +36,9 @@ use crate::http::{error_message, exchange};
 /// written after each.
 pub const TEXTS_PER_CALL: usize = 8;
 
+/// How long `/api/tags` waits when checking an embedding model's digest.
+const TAGS_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// The embedders of the servers the researcher added that speak Ollama's own way, sharing one
 /// HTTP client: the registration line beside [`super::providers`]. The models offered are those
 /// the catalogue lists for each server, as its trial showed them.
@@ -52,7 +56,7 @@ impl OwnServer {
         self.config
             .models
             .iter()
-            .find(|m| m.id == model)
+            .find(|m| m.id == model || super::same_model_name(&m.id, model))
             .map(|m| m.context)
             .filter(|c| *c > 0)
             .unwrap_or(DEFAULT_CONTEXT)
@@ -127,16 +131,20 @@ impl OwnServer {
     /// The digest `/api/tags` gives for `model` now.
     async fn digest_now(&self, key: &ApiKey, model: &str) -> Result<Option<String>, ProviderError> {
         let url = format!("{}/api/tags", self.base());
-        let tags = self.send(self.client.get(url), key, None).await?;
+        let tags = self
+            .send(self.client.get(url).timeout(TAGS_TIMEOUT), key, None)
+            .await?;
         let listed = tags
             .get("models")
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
             .find(|m| {
-                ["name", "model"]
-                    .iter()
-                    .any(|k| m.get(k).and_then(Value::as_str) == Some(model))
+                ["name", "model"].iter().any(|k| {
+                    m.get(k)
+                        .and_then(Value::as_str)
+                        .is_some_and(|listed| super::same_model_name(listed, model))
+                })
             })
             .ok_or_else(|| {
                 ProviderError::InvalidRequest(format!(

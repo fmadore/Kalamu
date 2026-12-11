@@ -33,15 +33,17 @@ musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne 
 Vous pouvez donner leur vrai nom aux locuteurs, une seule fois pour tout l’enregistrement, sous
 **Locuteurs**, sous la transcription dans sa relecture.
 
-Avec Whisper, GPT Transcribe d’OpenAI ou Voxtral de Mistral, Nouveau traitement propose **Noms
-et mots à orthographier** : personnes, lieux et termes tels que vous les écrivez, un par ligne,
-ou **Ajouter les noms du dictionnaire de ce projet**. Whisper les lit sur votre ordinateur ;
-GPT Transcribe les reçoit avec chaque partie de l’enregistrement, sur les serveurs d’OpenAI,
-comme mots à reconnaître, et Voxtral sur ceux de Mistral (les 6 000 premiers caractères environ).
-Ce sont des indications : le modèle n’écrit un nom que s’il l’entend. Ni GPT Transcribe ni
-Voxtral ne prennent de prompt (un texte brut n’en demande pas) ; tous deux sont facturés à la
-minute d’enregistrement. Quand il détecte la langue lui-même, Voxtral indique laquelle il a
-reconnue.
+Avec Whisper, Gemini Transcribe 1, GPT Transcribe d’OpenAI ou Voxtral de Mistral, Nouveau
+traitement propose **Noms et mots à orthographier** : personnes, lieux et termes tels que vous
+les écrivez, un par ligne, ou **Ajouter les noms du dictionnaire de ce projet**. Whisper les lit
+sur votre ordinateur ; Gemini Transcribe 1 reçoit jusqu’à 1 000 termes sur les serveurs de Google
+comme vocabulaire personnalisé, GPT Transcribe les reçoit avec chaque partie de l’enregistrement
+sur les serveurs d’OpenAI comme mots à reconnaître, et Voxtral sur ceux de Mistral (les 6 000
+premiers caractères environ). Ce sont des indications : le modèle n’écrit un nom que s’il
+l’entend. Ni Gemini Transcribe 1, ni GPT Transcribe ni Voxtral ne prennent de prompt (un texte
+brut n’en demande pas) ; GPT Transcribe et Voxtral sont facturés à la minute d’enregistrement,
+et Gemini Transcribe 1 aux jetons lus et écrits. Quand ils détectent la langue eux-mêmes, Gemini
+Transcribe 1 et Voxtral indiquent laquelle ils ont reconnue.
 
 GPT Transcribe rend le texte sans horodatage : Nouveau traitement laisse alors **Horodatage**
 décoché et indique *Ce modèle ne sait pas donner l’horodatage*, et ses transcriptions ne peuvent

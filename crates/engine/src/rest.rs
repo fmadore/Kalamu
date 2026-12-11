@@ -103,13 +103,15 @@ impl Engine {
         let providers: Vec<_> = std::iter::once(chosen.provider.clone())
             .chain(chosen.merge.as_ref().map(|m| m.provider.clone()))
             .collect();
-        self.refuse_leaving(None, Some(sample), &job.sources, &providers)?;
+        let project = self.job_project(sample)?;
+        self.refuse_leaving(project, Some(sample), &job.sources, &providers)?;
         chosen.id = SetupId::new();
         let mut settings = job.settings.clone();
         settings.sample_pages = None;
         settings.sample_spread = false;
+        let rest_est = self.rest_estimate(sample, setup).ok();
         // The whole document's files take over the sample's names, which were a first look.
-        self.insert_job_continuing(
+        let made = self.insert_job_continuing(
             name,
             job.task,
             job.sources,
@@ -117,7 +119,11 @@ impl Engine {
             settings,
             job.output,
             Some(sample),
-        )
+        )?;
+        if let Some(rest_est) = rest_est {
+            let _ = self.preset_estimate(made.id, job.settings.pace, &rest_est.estimate);
+        }
+        Ok(made)
     }
 }
 

@@ -30,14 +30,16 @@ skips silence and music. In the review, the player follows the text: choose a li
 Speakers can be given their real names once, for the whole recording, under **Speakers** below
 the transcript in its review.
 
-With Whisper, OpenAI's GPT Transcribe or Mistral's Voxtral, New job offers **Names and words to
-spell**: people, places and terms as you write them, one per line, or **Add the names in this
-project's dictionary**. Whisper reads them on your computer; GPT Transcribe receives them with
-each part of the recording, on OpenAI's servers, as words to listen for, and Voxtral on
-Mistral's (the first 6,000 characters or so). They are hints: the model writes a name only
-when it hears it. Neither GPT Transcribe nor Voxtral takes a prompt (a plain transcript needs
-none), and both are billed by the minute of recording. Left to detect the language, Voxtral says
-which one it heard.
+With Whisper, Gemini Transcribe 1, OpenAI's GPT Transcribe or Mistral's Voxtral, New job offers
+**Names and words to spell**: people, places and terms as you write them, one per line, or **Add
+the names in this project's dictionary**. Whisper reads them on your computer; Gemini Transcribe
+1 receives up to 1,000 terms on Google's servers as custom vocabulary, GPT Transcribe receives
+them with each part of the recording on OpenAI's servers as words to listen for, and Voxtral on
+Mistral's (the first 6,000 characters or so). They are hints: the model writes a name only when
+it hears it. Neither Gemini Transcribe 1, GPT Transcribe nor Voxtral takes a prompt (a plain
+transcript needs none); GPT Transcribe and Voxtral are billed by the minute of recording, and
+Gemini Transcribe 1 by the tokens it reads and writes. Left to detect the language, both Gemini
+Transcribe 1 and Voxtral say which one they heard.
 
 GPT Transcribe returns the text without timestamps: New job leaves **Timestamps** off for it and
 says *This model cannot give timestamps*, and its transcripts cannot be exported as subtitles.

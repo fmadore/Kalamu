@@ -167,13 +167,13 @@
 			wasChanged[at] = changedOnServer(model, there);
 			again[at] = { stage: 'done', result };
 			if (result.failure) return;
+			await api.saveServer(draftOfSaved(server, didSomething(result) ? [] : [model.id]), null);
 			if (!didSomething(result)) {
 				leftOut[server.id] = [
 					...(leftOut[server.id] ?? []).filter((x) => x.model !== model.id),
 					{ model: model.id, result }
 				];
 			}
-			await api.saveServer(draftOfSaved(server, didSomething(result) ? [] : [model.id]), null);
 			await changed();
 		} catch (e) {
 			again[at] =
@@ -247,7 +247,7 @@
 											type="button"
 											class="btn sm ghost"
 											aria-label={s.tryAgainLabel(model.id)}
-											disabled={state?.stage === 'trying' || form !== null}
+											disabled={busy(server) || form !== null}
 											onclick={() => void tryAgain(server, model)}
 										>
 											{s.tryAgain}

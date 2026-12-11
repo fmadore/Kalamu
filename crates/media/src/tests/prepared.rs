@@ -71,6 +71,7 @@ fn a_turned_cropped_and_split_page_is_found_again_on_the_photograph() -> Result<
             turns,
             crop: Some([700, 900, 9_350, 9_100]),
             fold: Some(4_300),
+            keep_whole: false,
         }
         .checked()
         .unwrap_or_else(|e| panic!("{e}"));
@@ -137,6 +138,19 @@ fn a_preparation_decides_the_split_and_is_never_the_file_sent_as_it_is() -> Resu
     let sent = kept.prepare(&PieceRef::page(1), &["image/png"], "p")?;
     assert_ne!(sent.bytes, bytes, "the crop is sent, not the file");
     assert_eq!(decoded(&sent.bytes).dimensions(), (270, 200));
+
+    // A spread explicitly kept whole without turning or cropping also overrides split_spreads.
+    let unsplit = Preparation {
+        keep_whole: true,
+        ..Preparation::default()
+    };
+    let unsplit_src = OpenSource::Image(
+        ImageSource::from_bytes(bytes.clone(), "png")?.prepared_by(&one(unsplit), "photo"),
+    );
+    assert_eq!(
+        unsplit_src.pieces(true, PageSample::All, 0),
+        vec![PieceRef::page(1)]
+    );
 
     // A preparation for another file changes nothing here.
     let other = ImageSource::from_bytes(bytes.clone(), "png")?.prepared_by(&one(whole), "other");

@@ -42,7 +42,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
     };
     let ocr = |preset: Option<&'static str>| {
         vec![
-            setup("gemini", "gemini-3.8-flash", preset, plain()),
+            setup("gemini", "gemini-4-hydrogen", preset, plain()),
             setup("openai", "gpt-6-luna", preset, plain()),
             setup("anthropic", "claude-haiku-5-5", preset, plain()),
             setup("mistral", "mistral-ocr-4-1", None, plain()),
@@ -50,7 +50,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
     };
     let analysis = |preset: &'static str| {
         vec![
-            setup("gemini", "gemini-3.8-flash", Some(preset), plain()),
+            setup("gemini", "gemini-4-hydrogen", Some(preset), plain()),
             setup("openai", "gpt-6-luna", Some(preset), plain()),
             setup("anthropic", "claude-haiku-5-5", Some(preset), plain()),
             setup("mistral", "mistral-small-2603", Some(preset), plain()),
@@ -104,7 +104,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             vec![
                 setup(
                     "gemini",
-                    "gemini-3.8-flash",
+                    "gemini-4-hydrogen",
                     Some("text_extraction.newspaper"),
                     plain(),
                 ),
@@ -126,7 +126,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             Task::AudioTranscription,
             &["interview.wav"],
             vec![
-                setup("gemini", "gemini-3.8-flash", None, interview()),
+                setup("gemini", "gemini-4-hydrogen", None, interview()),
                 setup("openai", "gpt-4o-transcribe-diarize", None, interview()),
                 setup("mistral", "voxtral-mini-transcribe-3-0", None, interview()),
             ],
@@ -171,7 +171,10 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             "audio-transcribe",
             Task::AudioTranscription,
             &["interview.wav"],
-            vec![setup("gemini", "gemini-transcribe-1", None, interview())],
+            vec![
+                setup("gemini", "gemini-transcribe-1", None, interview()),
+                setup("openai", "gpt-transcribe", None, plain()),
+            ],
             JobSettings::default(),
             vec![ExportFormat::Txt, ExportFormat::Srt, ExportFormat::Json],
         ),
@@ -191,12 +194,6 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
                 setup(
                     "openai",
                     "gpt-6.1-terra",
-                    Some("analysis.entities"),
-                    plain(),
-                ),
-                setup(
-                    "mistral",
-                    "mistral-medium-3-5",
                     Some("analysis.entities"),
                     plain(),
                 ),
@@ -241,7 +238,7 @@ pub fn release(offline_ocr: bool) -> Vec<Step> {
             Task::TextExtraction,
             &["page-10.jpg", "page-1.jpg", "page-2.jpg"],
             vec![
-                setup("gemini", "gemini-3.8-flash", None, plain()),
+                setup("gemini", "gemini-4-hydrogen", None, plain()),
                 setup("anthropic", "claude-haiku-5-5", None, plain()),
             ],
             JobSettings::default(),

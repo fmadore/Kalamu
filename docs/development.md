@@ -137,10 +137,10 @@ $env:KALAMU_TEST_DATA = "$env:TEMP\kalamu-test"; $env:KALAMU_TEST_PROVIDERS = 'h
 ## A server of one's own, by hand
 
 A server of the researcher's own (Settings › *Other servers*,
-[decision](decisions/2026-11-26-a-server-of-the-researchers-own.md)) is tested against answers
-written from Ollama's documentation and source (Ollama 0.40.18, 26 November 2026); no real
-server has answered it yet. To try it, on a Mac or a Windows PC, with [Ollama](https://ollama.com)
-installed:
+[decision](decisions/2026-11-26-a-server-of-the-researchers-own.md)) was tried by hand against
+Ollama on Windows on 10 December 2026 (recorded answers in `crates/providers/tests/fixtures/own/`);
+OpenAI-style servers are still tested against recorded responses only. To try it, on a Mac or a
+Windows PC, with [Ollama](https://ollama.com) installed:
 
 ```bash
 ollama serve                 # not needed when the Ollama app is running
