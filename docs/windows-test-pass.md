@@ -898,13 +898,14 @@ candidate") had no pass to sign off; its release notes say so at their top.
 One line per failure, and an issue for each real problem. The first pass's steps are named as
 that pass numbered them, in order within each part; its checklist is in the file's history.
 
-### 11 December 2026, 1.14.0-rc2 on the Snapdragon (Windows 11 ARM64)
+### 11 December 2026, 1.14.0-rc2 and rc4 on the Snapdragon (Windows 11 ARM64)
 
 The `v1.14.0-rc2` ARM64 installer, checked against `SHA256SUMS` (along with `kalamu-samples.zip`
 and `Kalamu_1.14.0_arm64-symbols.zip`) and installed silently over the maintainer's 1.13.0 and
 own job database, driven against the installed app with local Ollama `0.40.21` running and saved
-API keys. About $0.17 of cloud calls in all ($0.032 Mistral OCR 4.1, $0.033 OpenAI GPT-6.2 Sol,
-$0.103 Gemini Transcribe 1).
+API keys, followed by a targeted re-check on `v1.14.0-rc4` (`SHA256SUMS` `45efcb83…2f0b`,
+installed silently over `rc2`). About $0.24 of cloud calls in all ($0.032 Mistral OCR 4.1,
+$0.033 OpenAI GPT-6.2 Sol, $0.071 OpenAI GPT-6.3 Astra, $0.103 Gemini Transcribe 1).
 
 **Passed**: J1 (update safety copy, 89 jobs and 5 projects intact, DOI in About, local models
 under *On this computer, nothing to pay* in Spending); J2 (compare from job page, sidebar menu
@@ -932,7 +933,18 @@ message), G15 (`kalamu.pdb` resolving Kalamu's Rust frames), B3, B8 and G3.
 | J6 | New job file list | Beside the outlined *Turn or crop…* button (#394) and page-status text, photograph filenames collapsed to ~2 characters wide at 1280 px | `FileList.svelte` lets the action controls wrap beneath the filename cleanly; Playwright check in `e2e/prepare-pages.spec.ts` |
 | H14 | 640 px @ 150% | *Export descriptions* modal clipped off the right edge at 640 × 560 and 150% text size | `Dialog.svelte` and `ExportDialog.svelte` size within the viewport with scroll; Playwright check in `e2e/text-size.spec.ts` |
 | J7 | Screening cost wording | Screening dialog showed `Estimated cost: $0.000` for local Ollama `gemma4:e2b` | `ScreeningDialog.svelte` shows *nothing to pay, on this computer*; Playwright check in `e2e/screening.spec.ts` |
-| J9 | Ceiling file counter | When a job paused at its ceiling (`5 of 12 pieces`), the `Files` row briefly lagged at `4/12` | `JobDetail.svelte` flushes `readProgress` immediately on pause or end |
+| J9 | Ceiling file counter | When a job paused at its ceiling (`5 of 12 pieces`), the `Files` row briefly lagged at `4/12` | `JobDetail.svelte` flushes `readProgress` immediately on pause or end (untracked, so filtered lists never loop) |
+
+**rc4 verification (11 December 2026)**: all fixes above passed on the installed `v1.14.0-rc4`
+ARM64 build — *New job*'s right rail renders `gemma4:e2b`, its pace note and Tesseract 5 at full
+width (`287 px`) above *nothing to pay, on this computer*; `sideways-page-75.jpg` renders on one
+line (`238 px`) above *Turn or crop…*; *Export descriptions* fits inside `640 × 560` at 150% text
+size with zero overflow (`Close` and `Export…` inside the viewport); the screening dialog displays
+*nothing to pay, on this computer* for local models (no `$0.000`); a renamed copy of
+`dodington-1755.jpg` was blocked from cloud providers by content hash (H3); and **GPT-6.3 Astra**
+passed a live API extraction on `sideways-page-75.jpg` (`gpt-6.3-astra` only in the picker,
+replacing `gpt-6.2-astra`; 18.1 s, 4,029 input / 970 output tokens, `$0.071` billed against
+`$0.072` estimated, 3,762 characters of French prose, zero errors).
 
 Faults left open (none holds 1.14.0): after removing an older Ollama server and re-adding Ollama,
 historical Spending entries for the removed server display its raw server id (`own-36a21ed8`) and

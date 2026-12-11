@@ -166,8 +166,8 @@ still hold. What this version adds:
 - **Gemini Transcribe 1**: live API runs passed on a 35-minute French recording (three 12-minute
   pieces, four speakers) and a two-speaker interview; at 12-minute cuts, speaker numbering restarts
   per piece and a short phrase at the boundary can repeat once.
-- **GPT-6.3 Astra**: checked against OpenAI's API documentation and unit tests; a live run against
-  historical pages has not been held yet.
+- **macOS**: no Mac test day was held on 1.14.0; the signed and notarised disk image is built and
+  launch-tested in CI, and the interface suite runs in WebKit on macOS.
 - **Ollama downloads**: downloading a suggested model from Kalamu works only for Ollama on this
   computer, never for a server on the network.
 
