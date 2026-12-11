@@ -104,6 +104,13 @@ pub struct Estimate {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<u32>>")]
     pub sample_page_numbers: Vec<u32>,
+    /// How many pieces each recording is sent in with the set-ups chosen, for New job's note
+    /// on a long recording and its diagram: the count the file's own note gave when it was
+    /// added assumed twenty minutes a piece, before any model was chosen. Left out when there
+    /// is no recording, or none whose length is known.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::RecordingPieces>>")]
+    pub recording_pieces: Vec<crate::RecordingPieces>,
 }
 
 /// The texts of a cited analysis some of which are too long for its model: how many parts those
@@ -523,6 +530,7 @@ impl Engine {
             total_economy_usd: total(true),
             rows,
             sample_page_numbers: sampled(request),
+            recording_pieces: self.recording_pieces_for(request),
         }
     }
 }

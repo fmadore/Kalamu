@@ -2475,10 +2475,10 @@ export const fr: Messages = {
 		exampleFields: ['Résumé', 'Personnes', 'Lieux', 'Tonalité'],
 		document: (n: number) => `Document ${n}`,
 		audioSource: 'Un enregistrement',
-		audioCut: (pieces: number) =>
+		audioCut: (pieces: number, minutes: number) =>
 			pieces === 1
 				? 'Assez court pour être envoyé en entier : un segment'
-				: `Coupé aux pauses en ${pieces} segments de 20 min au plus`,
+				: `Coupé aux pauses en ${pieces} segments d’environ ${minutes} min`,
 		audioCutExample: 'Coupé aux pauses en segments de 20 min au plus',
 		audioRead: (model: string) => `${model} transcrit chaque segment`,
 		audioJoin: 'Réuni en une transcription horodatée',

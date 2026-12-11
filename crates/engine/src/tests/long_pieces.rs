@@ -107,3 +107,61 @@ fn without_opus_the_pieces_stay_short() {
         12 * MIN
     );
 }
+
+/// New job counts a recording's pieces with the set-ups chosen, as the job will cut it: the
+/// note given when the file was added assumed twenty minutes.
+#[test]
+fn new_job_counts_a_recording_s_pieces_with_the_models_chosen() {
+    let Some(ffmpeg) = opus_ffmpeg() else {
+        eprintln!("skipped: no FFmpeg writing Opus on PATH");
+        return;
+    };
+    let f = with_transcribe(Some(ffmpeg));
+    let mut recording = f.pdf("interview.pdf", 1);
+    recording.kind = InputKind::Audio;
+    recording.page_count = None;
+    recording.duration_ms = Some(120 * MIN);
+    let document = f.pdf("letter.pdf", 1);
+    let pieces = |models: &[&str], diarize: bool| {
+        let setups = models
+            .iter()
+            .map(|m| SetupRequest {
+                provider: ProviderId::new("fake"),
+                model: (*m).into(),
+                preset_id: None,
+                label: None,
+                options: kalamu_core::SetupOptions {
+                    diarize,
+                    ..Default::default()
+                },
+                merge: None,
+            })
+            .collect();
+        f.engine
+            .estimate(&EstimateRequest {
+                task: Task::AudioTranscription,
+                sources: vec![recording.clone(), document.clone()],
+                setups,
+                sample_pages: None,
+                sample_spread: false,
+            })
+            .recording_pieces
+    };
+    let counted = |pieces, piece_minutes| {
+        vec![crate::RecordingPieces {
+            source_id: recording.id,
+            pieces,
+            piece_minutes,
+        }]
+    };
+    // Two hours: two pieces of an hour without speakers, ten of 12 minutes with them, six of
+    // twenty before any model is chosen; the document has none.
+    assert_eq!(pieces(&["transcribe-model"], false), counted(2, 60));
+    assert_eq!(pieces(&["transcribe-model"], true), counted(10, 12));
+    assert_eq!(pieces(&[], false), counted(6, 20));
+    assert_eq!(
+        Engine::recording_pieces(&recording),
+        Some(6),
+        "the count given when the file is added"
+    );
+}

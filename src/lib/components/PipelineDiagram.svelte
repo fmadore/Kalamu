@@ -42,6 +42,7 @@
 		untimed = [],
 		sample = null,
 		samplePageNumbers = [],
+		pieceMinutes,
 		play
 	}: {
 		mode: Mode;
@@ -65,6 +66,9 @@
 		/** The page numbers the sample reads of the first document, as the engine chooses them
 		 * (spread through it, #215); empty while not known, the pages then counted from 1. */
 		samplePageNumbers?: number[];
+		/** How long a recording's pieces are with the models chosen, in minutes; twenty while
+		 * not known. */
+		pieceMinutes?: number;
 		/** Counts the times a task was chosen; each one plays the diagram again. */
 		play: number;
 	} = $props();
@@ -78,7 +82,10 @@
 	const first = $derived(sources[0]);
 	const fieldNames = $derived(fieldNamesOf(fields, m));
 	const stages = $derived(
-		stagesFor({ mode, files, fields, records, models, mergeModels, searchable, untimed }, m)
+		stagesFor(
+			{ mode, files, fields, records, models, mergeModels, searchable, untimed, pieceMinutes },
+			m
+		)
 	);
 
 	/** The pages the job reads: a sample's few, not the document's. */

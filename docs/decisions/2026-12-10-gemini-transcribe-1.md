@@ -76,7 +76,17 @@ it in one request. Kalamu now sends it an hour at a time:
   requests for one to eight hours; an hour inline stays within what the request takes now, and
   a longer reach would need both.
 
-Consequences: an hour's interview without speakers is read in one request, with no seam; New
-job's note on a long recording still counts its pieces at 20 minutes, as it already did for
-models with shorter limits. No live call has yet sent Transcribe 1 an hour; the live check's
+Consequences: an hour's interview without speakers is read in one request, with no seam. No
+live call has yet sent Transcribe 1 an hour; the live check's
 next run, started by the maintainer, reads its usual short recording.
+
+## Amendment, 11 December: New job counts the pieces it will send
+
+New job's note on a recording of more than two hours, and its diagram, counted the pieces at
+20 minutes, the count made when the file was added, before any model was chosen: 8 pieces for
+two hours and a half that Transcribe 1 sends in 13 with speakers and in 3 without. The estimate,
+asked again whenever the set-ups change, now carries each recording's count at the length the
+job will cut (`Estimate.recording_pieces`, from the same `Engine::piece_length` rules, moved to
+`recording.rs`), and the note and the diagram read it; the diagram says the length too (*of
+about 12 min*). The count made when a file is added stays, for the moment before a model is
+chosen.

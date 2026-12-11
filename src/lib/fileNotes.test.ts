@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { warningText } from './fileNotes.js';
+import { recounted, warningText } from './fileNotes.js';
+import type { InspectedFile } from './bindings/InspectedFile.js';
+import type { SourceFile } from './bindings/SourceFile.js';
 import { en } from './i18n/index.js';
 
 describe('new job form', () => {
@@ -19,5 +21,22 @@ describe('new job form', () => {
 		expect(warningText({ source_id: 'a', kind: 'blurred' }, en, (id) => names[id])).toBe(
 			'IMG_0142.jpg looks blurred'
 		);
+	});
+
+	it('counts a long recording’s pieces with the models chosen, once the estimate says', () => {
+		const file: InspectedFile = {
+			path: 'interview.m4a',
+			source: { id: 'rec' } as SourceFile,
+			warnings: [{ source_id: 'rec', kind: 'long_recording', minutes: 150, pieces: 8 }],
+			error: null,
+			pieces: 8
+		};
+		// Before the estimate, twenty minutes a piece, as the file was added.
+		expect(recounted(file, [])).toBe(file);
+		const counted = recounted(file, [{ source_id: 'rec', pieces: 3, piece_minutes: 60 }]);
+		expect(counted.pieces).toBe(3);
+		expect(warningText(counted.warnings[0], en)).toContain('sent in 3 pieces');
+		// Another file's count leaves it as it was.
+		expect(recounted(file, [{ source_id: 'other', pieces: 3, piece_minutes: 60 }])).toBe(file);
 	});
 });

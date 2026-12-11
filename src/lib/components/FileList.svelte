@@ -11,7 +11,8 @@
 	import type { Task } from '#lib/bindings/Task.js';
 	import { describeError } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { duration, warningText } from '#lib/fileNotes.js';
+	import { duration, recounted, warningText } from '#lib/fileNotes.js';
+	import type { RecordingPieces } from '#lib/bindings/RecordingPieces.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import type { JobPhotos } from '#lib/newJobPhotos.svelte.js';
 	import { baseName } from '#lib/paths.js';
@@ -26,7 +27,8 @@
 		onadd,
 		photos = null,
 		onleaveout,
-		onlibrary
+		onlibrary,
+		recordings = []
 	}: {
 		files: InspectedFile[];
 		task: Task;
@@ -39,6 +41,9 @@
 		/** Opens *Add from a digital library (IIIF)*, beside the other ways of adding sources,
 		 * for a task that reads documents of pages; absent, the button is not offered. */
 		onlibrary?: () => void;
+		/** Each recording's pieces with the models chosen, from the estimate: a long
+		 * recording's note counts them, not the twenty minutes assumed when it was added. */
+		recordings?: RecordingPieces[];
 	} = $props();
 
 	const m = messages();
@@ -89,7 +94,7 @@
 	function shownWarnings(file: (typeof files)[number]): InputWarning[] {
 		const rule = rulesFor(app.rules, task);
 		const prepared = preparedPageNumbers(file.source);
-		return file.warnings.flatMap((w): InputWarning[] => {
+		return recounted(file, recordings).warnings.flatMap((w): InputWarning[] => {
 			if (w.kind === 'double_page_spread') {
 				if (!rule.splits_spreads) return [];
 				const pages = w.pages.filter((p) => !prepared.has(p));

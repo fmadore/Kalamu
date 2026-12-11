@@ -380,7 +380,8 @@ export function installMock(): void {
 					rows,
 					total_usd: total(false),
 					total_economy_usd: total(true),
-					...samplePageNumbers(request)
+					...samplePageNumbers(request),
+					...recordingPieces(request)
 				};
 			}
 			case 'expand_paths': {
@@ -436,15 +437,18 @@ export function installMock(): void {
 				return (a.paths as string[]).map((path, i) => {
 					const id = `00000000-0000-0000-0000-0000000001${i}0`;
 					const file_name = path.split('\\').pop();
-					// Recordings of 42 and 65 minutes, cut in 20-minute pieces as the engine plans.
+					// Recordings of 42 minutes and two hours and a half, cut in 20-minute pieces as the
+					// engine plans before any model is chosen; the longer noted as long.
 					if (/\.(m4a|mp3|wav)$/.test(path)) {
-						const minutes = i === 0 ? 42 : 65;
+						const minutes = i === 0 ? 42 : 150;
+						const pieces = piecesAt(minutes, 20);
 						return {
 							path,
 							source: { ...recording, id, path, file_name, duration_ms: minutes * 60_000 },
-							warnings: [],
+							warnings:
+								minutes > 120 ? [{ source_id: id, kind: 'long_recording', minutes, pieces }] : [],
 							error: null,
-							pieces: minutes > 25 ? Math.ceil((minutes - 25) / 20) + 1 : 1
+							pieces
 						};
 					}
 					// A photograph: one page, its own content.
@@ -574,6 +578,41 @@ export function installMock(): void {
 	(
 		window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (path: string) => string } }
 	).__TAURI_INTERNALS__.convertFileSrc = (path) => path;
+}
+
+/** A recording's pieces cut every `length` minutes, the last running a quarter over, as the
+ * engine's `plan` counts them before the pauses are known. */
+function piecesAt(minutes: number, length: number): number {
+	return minutes > length * 1.25 ? Math.ceil((minutes - length * 1.25) / length) + 1 : 1;
+}
+
+/** Each recording's pieces with the set-ups chosen, as the engine's `piece_length` cuts them:
+ * the shortest set-up's length; without speakers, four fifths of a model's longer reach then
+ * (this FFmpeg writes Opus); else four fifths of its limit, twenty minutes at most. */
+function recordingPieces(request: EstimateRequest): {
+	recording_pieces?: { source_id: string; pieces: number; piece_minutes: number }[];
+} {
+	const lengths = request.setups.map((s) => {
+		const limits = catalog.models.find(
+			(m) => m.provider === s.provider && m.id === s.model
+		)?.limits;
+		const without = limits?.max_audio_minutes_without_speakers;
+		if (without && !s.options.diarize) return (without * 4) / 5;
+		return limits?.max_audio_minutes ? Math.min((limits.max_audio_minutes * 4) / 5, 20) : 20;
+	});
+	const length = lengths.length > 0 ? Math.min(...lengths) : 20;
+	const counted = request.sources.flatMap((source) =>
+		(source.kind === 'audio' || source.kind === 'video') && source.duration_ms
+			? [
+					{
+						source_id: source.id,
+						pieces: piecesAt(Number(source.duration_ms) / 60_000, length),
+						piece_minutes: length
+					}
+				]
+			: []
+	);
+	return counted.length > 0 ? { recording_pieces: counted } : {};
 }
 
 /** The pages a sample reads of the request's first document, as the engine's `PageSample`

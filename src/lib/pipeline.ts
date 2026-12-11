@@ -62,6 +62,9 @@ export interface Diagram {
 	searchable: string[];
 	/** Names of the chosen transcription models that give no timestamps (GPT Transcribe). */
 	untimed?: string[];
+	/** How long a recording's pieces are with the models chosen, in minutes; twenty while not
+	 * known. */
+	pieceMinutes?: number;
 }
 
 /** The files read, each with its pieces. */
@@ -165,7 +168,9 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 				{ art: 'wave', caption: m.pipeline.audioSource, detail: fileDetail },
 				{
 					art: 'cut',
-					caption: first?.pieces ? m.pipeline.audioCut(pieces) : m.pipeline.audioCutExample
+					caption: first?.pieces
+						? m.pipeline.audioCut(pieces, d.pieceMinutes ?? 20)
+						: m.pipeline.audioCutExample
 				},
 				{ art: 'transcribe', caption: m.pipeline.audioRead(model) },
 				{

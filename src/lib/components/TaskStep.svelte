@@ -7,12 +7,14 @@
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
 	import type { ModelInfo } from '#lib/bindings/ModelInfo.js';
 	import type { Preset } from '#lib/bindings/Preset.js';
+	import type { RecordingPieces } from '#lib/bindings/RecordingPieces.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { TaskRules } from '#lib/bindings/TaskRules.js';
 	import { localiseFields, messages } from '#lib/i18n/index.js';
 	import { type Mode, offeredFormats } from '#lib/newJob.js';
 	import { type Draft, givesTimestamps, mergeInfo } from '#lib/newJobModels.js';
 	import { columnsOf } from '#lib/records.js';
+	import { recounted } from '#lib/fileNotes.js';
 
 	let {
 		mode,
@@ -26,6 +28,7 @@
 		namesOf,
 		sample,
 		samplePageNumbers = [],
+		recordings = [],
 		play,
 		onpick
 	}: {
@@ -45,6 +48,8 @@
 		sample: number | null;
 		/** The page numbers the sample reads of the first document, as the estimate gives them. */
 		samplePageNumbers?: number[];
+		/** Each recording's pieces with the models chosen, as the estimate counts them. */
+		recordings?: RecordingPieces[];
 		/** Times a task was picked, so its diagram plays; opening New job shows it at rest. */
 		play: number;
 		onpick: (mode: Mode) => void;
@@ -53,15 +58,17 @@
 
 	/** The files as the job reads them, for the diagram: the document in place of its images. */
 	const readFiles = $derived<InspectedFile[]>(
-		sources.map(
-			(s) =>
+		sources.map((s) =>
+			recounted(
 				files.find((f) => f.source?.id === s.id) ?? {
 					path: s.path,
 					source: s,
 					warnings: [],
 					error: null,
 					pieces: null
-				}
+				},
+				recordings
+			)
 		)
 	);
 	/** The chosen analysis's fields; for records, the columns of their repeating group. */
@@ -96,6 +103,7 @@
 		untimed={namesOf((model) => model !== undefined && !givesTimestamps(model))}
 		{sample}
 		{samplePageNumbers}
+		pieceMinutes={recordings[0]?.piece_minutes}
 		{play}
 	/>
 </section>

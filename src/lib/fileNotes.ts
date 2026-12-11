@@ -2,6 +2,8 @@
 // recording lasts.
 
 import type { InputWarning } from './bindings/InputWarning.js';
+import type { InspectedFile } from './bindings/InspectedFile.js';
+import type { RecordingPieces } from './bindings/RecordingPieces.js';
 import type { Messages } from './i18n/index.js';
 
 /** A warning in words; `nameOf` gives the file name of a source a warning points at (the
@@ -37,6 +39,20 @@ export function warningText(
 		case 'blurred':
 			return m.warning.blurred(nameOf(w.source_id));
 	}
+}
+
+/** A file as New job shows it once the estimate has counted its recording's pieces with the
+ * models chosen: the count given when it was added assumed twenty minutes a piece. */
+export function recounted(file: InspectedFile, counts: RecordingPieces[]): InspectedFile {
+	const counted = counts.find((c) => c.source_id === file.source?.id);
+	if (!counted) return file;
+	return {
+		...file,
+		pieces: counted.pieces,
+		warnings: file.warnings.map((w) =>
+			w.kind === 'long_recording' ? { ...w, pieces: counted.pieces } : w
+		)
+	};
 }
 
 /** "1 h 05 min", "12 min", "45 s". */
