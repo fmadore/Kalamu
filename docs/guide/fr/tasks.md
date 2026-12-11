@@ -52,7 +52,10 @@ transcription : des parties de 20 minutes au plus, ou moins quand un modèle en 
 (12 minutes avec Gemini Transcribe 1, qui n’identifie les locuteurs que sur 15 minutes au plus).
 Les locuteurs peuvent changer de nom d’une partie à l’autre. Avec **Identifier les locuteurs**
 décoché, Gemini Transcribe 1 reçoit une heure à la fois : moins de raccords, au même prix,
-puisqu’il est facturé selon ce qu’il lit et écrit.
+puisqu’il est facturé selon ce qu’il lit et écrit. Nouveau traitement compte les parties avec le
+modèle et les réglages choisis : dans son schéma (*Coupé aux pauses en 3 segments d’environ
+60 min*) et, sous un enregistrement de plus de deux heures, dans la note *Enregistrement long
+(…) : il sera envoyé en 3 segments*.
 
 **Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
 Gemini. Rien n’est téléchargé sur votre ordinateur. Dans la relecture, la vidéo se lit depuis

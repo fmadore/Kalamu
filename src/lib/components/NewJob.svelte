@@ -385,6 +385,7 @@
 			namesOf={choices.namesOf}
 			sample={choices.sample && choices.paged ? choices.samplePages : null}
 			samplePageNumbers={estimate?.sample_page_numbers ?? []}
+			recordings={estimate?.recording_pieces ?? []}
 			play={picked}
 			onpick={(t) => {
 				picked++;
@@ -410,6 +411,7 @@
 				photos={files.photos}
 				onleaveout={(id) => files.leaveOut(id)}
 				onlibrary={rule.page_documents ? () => (libraryOpen = true) : undefined}
+				recordings={estimate?.recording_pieces ?? []}
 			/>
 			{#if files.oneOffered}
 				<PageOrder

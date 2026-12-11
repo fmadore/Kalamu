@@ -2054,10 +2054,10 @@ export const en = {
 		document: (n: number) => `Document ${n}`,
 		audioSource: 'A recording',
 		// The length of a piece is DEFAULT_PIECE_MS in crates/media/src/audio.rs.
-		audioCut: (pieces: number) =>
+		audioCut: (pieces: number, minutes: number): string =>
 			pieces === 1
 				? 'Short enough to send whole: one piece'
-				: `Cut at pauses into ${pieces} pieces of at most 20 min`,
+				: `Cut at pauses into ${pieces} pieces of about ${minutes} min`,
 		audioCutExample: 'Cut at pauses into pieces of at most 20 min',
 		audioRead: (model: string) => `${model} transcribes each piece`,
 		audioJoin: 'Joined into one transcript, with timestamps',

@@ -686,6 +686,8 @@ together, so that a researcher knows what is sent and what comes back:
   speaker labels may differ between pieces. A model that reaches further when no speakers are
   asked (`max_audio_minutes_without_speakers`, Gemini Transcribe 1) is sent pieces of four
   fifths of that reach, an hour, when no speakers are asked and the pieces are written in Opus.
+  New job's diagram and its note on a recording of more than two hours count the pieces at the
+  length the set-ups chosen will be cut at, which the estimate gives (`recording_pieces`).
 - **Transcribe YouTube**: only the link leaves the PC; Gemini watches the whole video at once.
 - **Detailed table of contents**: each page read for its articles or items, their titles marked
   and an article continued overleaf followed; the pages combined by the second model, named;

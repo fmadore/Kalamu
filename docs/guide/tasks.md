@@ -46,7 +46,9 @@ A long recording is sent in parts cut at pauses, joined again in one transcript:
 20 minutes, or shorter where a model takes less (12 minutes with Gemini Transcribe 1, which
 labels speakers in no more than 15). Speakers' labels may differ from one part to the next. With
 **Label speakers** off, Gemini Transcribe 1 is sent an hour at a time: fewer seams, at the same
-price, since it is billed by what it reads and writes.
+price, since it is billed by what it reads and writes. New job counts the parts with the model
+and settings chosen: in its diagram (*Cut at pauses into 3 pieces of about 60 min*) and, under a
+recording of more than two hours, in the note *Long recording (…): it will be sent in 3 pieces*.
 
 **Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.
 Nothing is downloaded to your computer. In the review, the video plays from YouTube beside its

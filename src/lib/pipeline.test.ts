@@ -136,7 +136,13 @@ describe('New job’s diagram', () => {
 
 	it('counts a recording’s pieces and a scan’s pages, spreads twice', () => {
 		const heard = stagesFor(diagram({ mode: 'audio_transcription', files: [file({}, 4)] }), en);
-		expect(heard[1].caption).toBe(en.pipeline.audioCut(4));
+		expect(heard[1].caption).toBe(en.pipeline.audioCut(4, 20));
+		// At the length the chosen models are sent, once the estimate has said it.
+		const hour = stagesFor(
+			diagram({ mode: 'audio_transcription', files: [file({}, 3)], pieceMinutes: 60 }),
+			en
+		);
+		expect(hour[1].caption).toBe('Cut at pauses into 3 pieces of about 60 min');
 		expect(heard[3].note).toBe(en.pipeline.audioSpeakers);
 		const [spread] = diagramSources([file({ page_count: 5, split_spreads: true })]);
 		expect(pageCount(spread)).toBe(10);
