@@ -75,7 +75,8 @@ the page-reading provider, and the resulting page entries go as text to the merg
 (which may be a different provider). For a YouTube link, Gemini fetches the public video
 directly from YouTube; Kalamu does not download it. The *Names and words to spell* you write
 for a transcription (or add from a project's dictionary) go to the model with each segment when
-it takes them: to Whisper on your computer, with GPT Transcribe to OpenAI, as keywords sent
+it takes them: to Whisper on your computer, with Gemini Transcribe 1 to Google as custom
+vocabulary (up to 1,000 terms), with GPT Transcribe to OpenAI, as keywords sent
 with the recording, and with Voxtral to Mistral, as context sent with the recording (up to about
 6,000 characters); they are not sent to a model that does not use them. When a register or a list is read with
 *Read each page with the page before*, each page after the first also carries, as text, the
