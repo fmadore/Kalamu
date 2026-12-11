@@ -91,7 +91,7 @@ runs:
         prefix-key: whisper-cpu-${{ runner.arch }}-v2
         save-if: ${{ inputs.save-cache }}
 
-    - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version: 24
         cache: npm
@@ -219,10 +219,22 @@ runs:
       shell: pwsh
       env:
         MSIX: ${{ steps.packages.outputs.msix }}
+        ARCH: ${{ inputs.arch }}
       run: |
         Add-Type -AssemblyName System.IO.Compression.FileSystem
         $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $env:MSIX).Path)
         try { $entries = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' } } finally { $zip.Dispose() }
-        $missing = @('kalamu.exe', 'whisper-vulkan.exe', 'llama-mtmd-cli-vulkan.exe') | Where-Object { $_ -notin $entries }
+        $required = @(
+          'kalamu.exe', 'ffmpeg.exe', 'ffprobe.exe',
+          'whisper-vulkan.exe',
+          'llama-mtmd-cli.exe', 'llama-mtmd-cli-vulkan.exe',
+          'llama-completion.exe', 'llama-completion-vulkan.exe',
+          'llama-embedding.exe'
+        )
+        if ($env:ARCH -eq 'arm64') { $required += 'llama-mtmd-cli-opencl.exe' }
+        $missing = $required | Where-Object { $_ -notin $entries }
         if ($missing) { throw "The package lacks: $($missing -join ', ')" }
+        if (-not ($entries | Where-Object { $_ -like 'licenses/*' })) {
+          throw 'The package lacks third-party notices under licenses/.'
+        }
         Write-Output "The package carries every required file."

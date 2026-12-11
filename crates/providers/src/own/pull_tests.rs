@@ -241,3 +241,20 @@ fn ollama_s_models_folder_is_its_usual_one_unless_kalamu_is_told_another() {
     );
     assert_eq!(ollama_models_folder(None, None), None);
 }
+
+#[tokio::test(start_paused = true)]
+async fn missing_completed_keeps_prior_progress() {
+    let stop = StopSignal::default();
+    let lines = concat!(
+        "{\"status\":\"pulling sha256:aaa\",\"digest\":\"sha256:aaa\",\"total\":1000,\"completed\":600}\n",
+        "{\"status\":\"pulling sha256:aaa\",\"digest\":\"sha256:aaa\",\"total\":1000}\n",
+        "{\"status\":\"success\"}\n"
+    );
+    let mut script = Script::chunks(lines, 128, &stop);
+    let (end, told) = read_all(&mut script, &stop).await;
+    assert_eq!(end, Ok(PullEnd::Done));
+    assert!(
+        told.iter().all(|p| p.completed >= 600 || p.total == 0),
+        "completed must not regress to 0: {told:?}"
+    );
+}

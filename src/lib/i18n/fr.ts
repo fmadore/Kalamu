@@ -2523,9 +2523,9 @@ export const fr: Messages = {
 		parts: (n: number) => (n === 1 ? 'sur 1 partie relue' : `sur ${n} parties relues`),
 		note: 'Calculé sur les pages que vous avez corrigées ou marquées comme relues : les erreurs qui vous ont échappé ne sont pas comptées.',
 		against: (date: string, amount: string, documents: string, corrected: number) =>
-			`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans « {job} », tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} corrigées.`,
+			`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans « {job} », tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} ${corrected <= 1 ? 'corrigée' : 'corrigées'}.`,
 		againstDeleted: (date: string, amount: string, documents: string, corrected: number) =>
-			`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans un traitement supprimé depuis, tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} corrigées.`,
+			`Évalué par rapport au texte que vous avez corrigé ou marqué comme relu dans un traitement supprimé depuis, tel qu’il était le ${date} : ${amount} de ${documents}, dont ${corrected} ${corrected <= 1 ? 'corrigée' : 'corrigées'}.`,
 		againstShort: 'par rapport à vos corrections précédentes',
 		unscored: (n: number, amount: string) =>
 			n === 1
@@ -2661,8 +2661,10 @@ export const fr: Messages = {
 			scopeAll: (n: number) => `Tous les documents (${n})`,
 			selected: (n: number) =>
 				n === 1 ? 'Sur le document sélectionné.' : `Sur les ${n} documents sélectionnés.`,
-			scoredOn: (amount: string, documents: string) =>
-				`Évalué par rapport aux ${amount} que vous avez corrigées ou marquées comme relues, dans ${documents}.`,
+			scoredOn: (n: number, amount: string, documents: string) =>
+				n === 1
+					? `Évalué par rapport à la ${amount.replace(/^1\s+/, '')} que vous avez corrigée ou marquée comme relue, dans ${documents}.`
+					: `Évalué par rapport aux ${amount} que vous avez corrigées ou marquées comme relues, dans ${documents}.`,
 			noReference:
 				'Rien n’a été corrigé ni marqué comme relu dans ces documents : la comparaison montrera où les modèles diffèrent, mais pas de taux d’erreur.',
 			cost: (cost: string, model: string) => `Environ ${cost} pour ${model}.`,

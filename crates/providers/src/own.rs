@@ -101,6 +101,11 @@ pub struct ModelConfig {
     pub context: u32,
 }
 
+/// Whether two Ollama model names refer to the same model, treating an omitted tag as `:latest`.
+pub(super) fn same_model_name(a: &str, b: &str) -> bool {
+    a.strip_suffix(":latest").unwrap_or(a) == b.strip_suffix(":latest").unwrap_or(b)
+}
+
 /// The providers for the servers the researcher added, sharing one HTTP client: the
 /// registration line.
 pub fn providers(client: Client, servers: &[ServerConfig]) -> Vec<Arc<dyn Provider>> {

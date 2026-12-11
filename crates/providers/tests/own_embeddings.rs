@@ -195,6 +195,13 @@ async fn the_model_s_version_is_the_digest_the_server_gives_now() {
             "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1".into()
         ))
     );
+    assert_eq!(
+        ollama.version(None, "embeddinggemma").await,
+        Ok(Some(
+            "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1".into()
+        )),
+        "omitted :latest matches the :latest entry in /api/tags"
+    );
     assert!(matches!(
         ollama.version(None, "nomic-embed-text:latest").await,
         Err(ProviderError::InvalidRequest(m)) if m.contains("no longer on Office Mac")
@@ -225,7 +232,15 @@ async fn an_embedding_model_earns_the_search_by_meaning_in_a_trial() {
     let mock =
         answering(ResponseTemplate::new(200).set_body_json(fixture("ollama_embed.json"))).await;
     // The fixture answers two vectors for one text: refused, as every answer is.
-    let tried = try_embedding(&client(), &config(&mock.uri()), MODEL, Some(768), None).await;
+    let tried = try_embedding(
+        &client(),
+        &config(&mock.uri()),
+        MODEL,
+        Some(768),
+        None,
+        None,
+    )
+    .await;
     assert!(tried.embeds.is_err());
 
     let one = |length: usize| {
@@ -234,7 +249,15 @@ async fn an_embedding_model_earns_the_search_by_meaning_in_a_trial() {
             .set_body_json(json!({ "model": MODEL, "embeddings": [v], "prompt_eval_count": 20 }))
     };
     let mock = answering(one(768)).await;
-    let tried = try_embedding(&client(), &config(&mock.uri()), MODEL, Some(768), None).await;
+    let tried = try_embedding(
+        &client(),
+        &config(&mock.uri()),
+        MODEL,
+        Some(768),
+        None,
+        None,
+    )
+    .await;
     assert_eq!(tried.embeds, Ok(768));
     let body: Value = mock.received_requests().await.unwrap_or_default()[0]
         .body_json()
@@ -242,16 +265,39 @@ async fn an_embedding_model_earns_the_search_by_meaning_in_a_trial() {
     assert_eq!(
         body["options"]["num_ctx"],
         json!(4_096),
-        "the trial's context"
+        "the trial's context when none is given"
     );
     assert_eq!(body["truncate"], json!(false));
+    // A model with a smaller context is tried at its own context rather than 4,096.
+    let tried = try_embedding(
+        &client(),
+        &config(&mock.uri()),
+        MODEL,
+        Some(768),
+        Some(512),
+        None,
+    )
+    .await;
+    assert_eq!(tried.embeds, Ok(768));
+    let body: Value = mock.received_requests().await.unwrap_or_default()[1]
+        .body_json()
+        .unwrap_or_default();
+    assert_eq!(body["options"]["num_ctx"], json!(512));
     // Where the server does not say, what came back is kept.
-    let tried = try_embedding(&client(), &config(&mock.uri()), MODEL, None, None).await;
+    let tried = try_embedding(&client(), &config(&mock.uri()), MODEL, None, None, None).await;
     assert_eq!(tried.embeds, Ok(768));
 
     // Another length than the server said, or no number but zeros: not offered.
     let mock = answering(one(384)).await;
-    let tried = try_embedding(&client(), &config(&mock.uri()), MODEL, Some(768), None).await;
+    let tried = try_embedding(
+        &client(),
+        &config(&mock.uri()),
+        MODEL,
+        Some(768),
+        None,
+        None,
+    )
+    .await;
     let Err(failed) = tried.embeds else {
         panic!("a vector of the wrong length was taken");
     };
@@ -260,7 +306,15 @@ async fn an_embedding_model_earns_the_search_by_meaning_in_a_trial() {
         json!({ "model": MODEL, "embeddings": [vec![0.0; 768]], "prompt_eval_count": 20 }),
     ))
     .await;
-    let tried = try_embedding(&client(), &config(&zeros.uri()), MODEL, Some(768), None).await;
+    let tried = try_embedding(
+        &client(),
+        &config(&zeros.uri()),
+        MODEL,
+        Some(768),
+        None,
+        None,
+    )
+    .await;
     assert!(tried.embeds.is_err());
     // A model that refuses: its failure, in its words.
     let refused = answering(
@@ -268,7 +322,15 @@ async fn an_embedding_model_earns_the_search_by_meaning_in_a_trial() {
             .set_body_json(json!({ "error": "\"gemma3:4b\" does not support embeddings" })),
     )
     .await;
-    let tried = try_embedding(&client(), &config(&refused.uri()), MODEL, Some(768), None).await;
+    let tried = try_embedding(
+        &client(),
+        &config(&refused.uri()),
+        MODEL,
+        Some(768),
+        None,
+        None,
+    )
+    .await;
     let Err(failed) = tried.embeds else {
         panic!("a refusal was taken");
     };

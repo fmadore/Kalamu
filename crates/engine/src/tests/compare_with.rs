@@ -356,3 +356,211 @@ async fn a_retired_model_is_copied_from_the_cache_and_never_asked_again() {
         "{said}"
     );
 }
+
+#[tokio::test]
+async fn an_audio_comparison_preserves_the_earlier_set_up_s_cached_segments() {
+    let f = fixture();
+    // Two audio models on `fake` with different piece lengths: `long-audio` sends up to 60 min
+    // pieces, while `short-audio` is capped at 15 min (12 min pieces).
+    let mut catalog = f.engine.catalog();
+    let mut long_audio = catalog
+        .models
+        .iter()
+        .find(|m| m.id == "gemini-transcribe-1")
+        .cloned()
+        .unwrap_or_else(|| panic!("gemini-transcribe-1 in catalog"));
+    long_audio.provider = ProviderId::new("fake");
+    long_audio.id = "long-audio".into();
+    long_audio.limits.max_audio_minutes = Some(75);
+    long_audio.limits.max_audio_minutes_without_speakers = None;
+    let mut short_audio = long_audio.clone();
+    short_audio.id = "short-audio".into();
+    short_audio.limits.max_audio_minutes = Some(15);
+    catalog.models.extend([long_audio, short_audio]);
+    f.engine.set_catalog(catalog);
+    f.fake.takes_audio.store(true, Ordering::SeqCst);
+
+    // An Ogg file on disk with two segments seeded in cache on `earlier` (different from the
+    // single whole segment `try_pieces` plans without FFmpeg), proving each set-up keeps its
+    // own segment cuts when compared.
+    let path = f.dir.path().join("interview.ogg");
+    std::fs::write(&path, b"OggS-fake-audio-bytes").unwrap_or_else(|e| panic!("{e}"));
+    let mut source = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    source.duration_ms = Some(36 * 60_000);
+
+    let earlier = f.new_job_for(
+        Task::AudioTranscription,
+        vec![source.clone()],
+        &["long-audio"],
+    );
+    let earlier_segments = [
+        PieceRef::Segment {
+            index: 0,
+            start_ms: 0,
+            end_ms: 18 * 60_000,
+        },
+        PieceRef::Segment {
+            index: 1,
+            start_ms: 18 * 60_000,
+            end_ms: 36 * 60_000,
+        },
+    ];
+    for (idx, seg) in earlier_segments.iter().enumerate() {
+        let (content, at) = source.cache_identity(seg);
+        let key = kalamu_core::CacheKey::compute(
+            Task::AudioTranscription,
+            content,
+            &at,
+            &earlier.setups[0],
+            &earlier.settings.languages,
+            &[],
+        );
+        let stored = kalamu_core::StoredResult {
+            cache_key: key.0.clone(),
+            provider: earlier.setups[0].provider.clone(),
+            model: earlier.setups[0].model.clone(),
+            read_on: None,
+            output: kalamu_core::ProcessOutput {
+                text: format!("Segment {}", idx + 1),
+                ..Default::default()
+            },
+            cost_usd: Some(0.05),
+            created_at: Timestamp::now(),
+            request: Vec::new(),
+            duration_ms: 0,
+        };
+        f.store
+            .put_result(&stored)
+            .unwrap_or_else(|e| panic!("{e}"));
+        f.store
+            .upsert_piece(&kalamu_core::PieceState {
+                job_id: earlier.id,
+                setup_id: earlier.setups[0].id,
+                source_id: source.id,
+                index: idx as u32,
+                piece: seg.clone(),
+                status: PieceStatus::Done,
+                cache_key: Some(key.0.clone()),
+                error: None,
+                attempts: 1,
+                updated_at: Timestamp::now(),
+                alone: false,
+            })
+            .unwrap_or_else(|e| panic!("{e}"));
+    }
+
+    let compared = f
+        .engine
+        .compare_job(asked(&earlier, "short-audio", None))
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    // Earlier set-up's two segments are preserved on the comparison job.
+    let seeded: Vec<PieceRef> = f
+        .store
+        .pieces(compared.id)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|p| p.setup_id == compared.setups[0].id)
+        .map(|p| p.piece)
+        .collect();
+    assert_eq!(seeded, earlier_segments);
+
+    // Running the comparison hits the cache for `long-audio` (0 calls) and calls `fake` only
+    // for `short-audio`'s freshly planned segment.
+    let calls_before = f.fake.calls();
+    assert_eq!(f.run(compared.id).await, JobStatus::Completed);
+    let pieces = f.store.pieces(compared.id).unwrap_or_default();
+    let old_pieces: Vec<_> = pieces
+        .iter()
+        .filter(|p| p.setup_id == compared.setups[0].id)
+        .collect();
+    let new_pieces: Vec<_> = pieces
+        .iter()
+        .filter(|p| p.setup_id == compared.setups[1].id)
+        .collect();
+    assert_eq!(old_pieces.len(), 2);
+    assert!(old_pieces.iter().all(|p| p.status == PieceStatus::Cached));
+    assert_eq!(new_pieces.len(), 1);
+    assert_eq!(
+        f.fake.calls() - calls_before,
+        new_pieces.len(),
+        "earlier set-up must come from cache without being re-called"
+    );
+}
+
+#[tokio::test]
+async fn a_chained_comparison_merges_newly_reviewed_missing_pages_into_its_reference() {
+    let f = fixture();
+    let doc = f.pdf("dossier.pdf", 2);
+    let j1 = f.new_job_for(Task::TextExtraction, vec![doc.clone()], &["fake-model"]);
+    assert_eq!(f.run(j1.id).await, JobStatus::Completed);
+
+    // Review only page 1 on J1 (page 2 missing from the frozen reference).
+    f.store
+        .put_correction(&kalamu_core::Correction {
+            job_id: j1.id,
+            setup_id: j1.setups[0].id,
+            source_id: doc.id,
+            index: 0,
+            text: Some("Corrected page 1".into()),
+            fields: None,
+            reviewed: true,
+            updated_at: Timestamp::now(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    let c1 = f
+        .engine
+        .compare_job(asked(&j1, "pro", None))
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(c1.id).await, JobStatus::Completed);
+
+    // Now correct the missing page 2 inside C1.
+    f.store
+        .put_correction(&kalamu_core::Correction {
+            job_id: c1.id,
+            setup_id: c1.setups[1].id,
+            source_id: doc.id,
+            index: 1,
+            text: Some("Corrected page 2".into()),
+            fields: None,
+            reviewed: true,
+            updated_at: Timestamp::now(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    // `reviewed_sources` on C1 reports both pages reviewed (0 missing).
+    let reviewed = f
+        .engine
+        .reviewed_sources(c1.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(reviewed.len(), 1);
+    assert_eq!(
+        (
+            reviewed[0].pages,
+            reviewed[0].corrected_pages,
+            reviewed[0].of_pages
+        ),
+        (2, 2, 2)
+    );
+
+    // Making C2 from C1 merges page 2 into the frozen reference so both pages are scored.
+    let c2 = f
+        .engine
+        .compare_job(crate::CompareRequest {
+            job: c1.id,
+            provider: ProviderId::new("fake"),
+            model: "fake-model".into(),
+            preset_id: Some("text_extraction.handwritten".into()),
+            options: None,
+            sources: None,
+            name: "Third".into(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(c2.id).await, JobStatus::Completed);
+
+    let scores = f.engine.job_scores(c2.id).unwrap_or_else(|e| panic!("{e}"));
+    let against = scores.against.unwrap_or_else(|| panic!("frozen reference"));
+    assert_eq!((against.pages, against.corrected_pages), (2, 2));
+    assert!(scores.total.iter().all(|s| s.scored_pages == 2));
+}

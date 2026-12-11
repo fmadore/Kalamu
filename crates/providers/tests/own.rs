@@ -1555,8 +1555,8 @@ async fn a_model_that_does_not_answer_stops_the_trial_with_the_server_s_words() 
         .respond_with(ResponseTemplate::new(500).set_body_json(json!({
             "error": "model requires more system memory (12.4 GiB) than is available (7.1 GiB)"
         })))
-        // The text question, then the picture, since the server said the model reads pictures.
-        .expect(2)
+        // OOM is systemic: the trial stops at once instead of retrying with the picture.
+        .expect(1)
         .mount(&mock)
         .await;
     let result = try_model(

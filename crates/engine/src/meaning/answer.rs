@@ -294,7 +294,7 @@ impl Meaning {
             let checked = asked::read(&stored.output.fields, &plan.passages);
             return Ok(shown(&ask, &plan.found, checked, None, true));
         }
-        if self.engine.month_ceiling_reached() {
+        if self.engine.month_ceiling_blocks(&ask.provider, &ask.model) {
             return Err(MeaningError::MonthCeiling);
         }
         let api_key = if plan.provider.needs_key() {
@@ -322,7 +322,7 @@ impl Meaning {
                     let checked = asked::read(&stored.output.fields, &plan.passages);
                     return Ok(shown(&ask, &plan.found, checked, None, true));
                 }
-                if me.engine.month_ceiling_reached() {
+                if me.engine.month_ceiling_blocks(&ask.provider, &ask.model) {
                     return Err(MeaningError::MonthCeiling);
                 }
                 me.call_and_keep(project, &ask, plan, api_key).await
@@ -438,7 +438,11 @@ impl Meaning {
                 return Called::Stopped;
             }
             // What a refused answer cost counts at once: past the ceiling, nothing more is sent.
-            if !std::mem::take(&mut first) && self.engine.month_ceiling_reached() {
+            if !std::mem::take(&mut first)
+                && self
+                    .engine
+                    .month_ceiling_blocks(&plan.setup.provider, &plan.setup.model)
+            {
                 return Called::Ceiling;
             }
             let request = ProcessRequest {

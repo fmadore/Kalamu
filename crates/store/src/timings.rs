@@ -21,7 +21,7 @@ pub(crate) fn answer_timings(
     let mut statement = conn
         .prepare(
             "SELECT output FROM results
-             WHERE provider = ?1 AND model = ?2 AND instr(output, '\"timing\"') > 0
+             WHERE provider = ?1 AND model = ?2 AND json_extract(output, '$.timing') IS NOT NULL
                AND cache_key IN (
                    SELECT p.cache_key FROM pieces p JOIN jobs j ON j.id = p.job_id
                    WHERE j.task = ?3 AND p.cache_key IS NOT NULL)

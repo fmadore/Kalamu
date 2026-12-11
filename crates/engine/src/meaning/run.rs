@@ -345,6 +345,10 @@ impl Meaning {
         if now.space != choice.space {
             return Err(MeaningError::ModelChanged(model.name.clone()));
         }
+        let price = (!model.local).then_some(model.input_price).flatten();
+        if price.is_some_and(|p| p > 0.0) && self.engine.month_ceiling_reached() {
+            return Err(MeaningError::MonthCeiling);
+        }
         let stop = StopSignal::default();
         let answer = match self
             .call(&ready, EmbedRole::Query, std::slice::from_ref(&text), &stop)
@@ -354,7 +358,6 @@ impl Meaning {
             Called::Stopped => return Err(MeaningError::Provider(ProviderError::Interrupted)),
             Called::Failed(e) => return Err(MeaningError::Provider(e)),
         };
-        let price = (!model.local).then_some(model.input_price).flatten();
         self.log.add_query(
             choice.project_id,
             &choice.space,

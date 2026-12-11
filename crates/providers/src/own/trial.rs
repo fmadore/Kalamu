@@ -127,7 +127,10 @@ async fn tried(trial: &Trial<'_>, name: &str, vision: Option<bool>) -> TrialResu
         };
         // A model that says it reads pictures may answer nothing but a picture: it is shown one,
         // and offered for reading pages only if it reads it. The form, a text, is not tried.
+        // Skip the second request when the failure is systemic (auth, unreachable, timeout, OOM,
+        // or the model is gone): sending a picture cannot succeed then either.
         if vision == Some(true)
+            && worth_trying_picture(&e)
             && let Ok(out) = trial.reads_picture().await
             && out.text.contains(NUMBER)
         {
@@ -281,6 +284,21 @@ impl Trial<'_> {
             Some(&fields),
         )
         .await
+    }
+}
+
+/// Whether a failed text question still warrants trying the bundled picture for a vision model.
+fn worth_trying_picture(error: &ProviderError) -> bool {
+    match error {
+        ProviderError::Auth(_)
+        | ProviderError::Unreachable(_)
+        | ProviderError::Interrupted
+        | ProviderError::RateLimited { .. } => false,
+        ProviderError::InvalidRequest(m) => {
+            !m.contains("has not the memory to run") && !m.contains("is no longer on")
+        }
+        ProviderError::Transient(m) => !m.contains("in time") && !m.contains("sent nothing for"),
+        _ => true,
     }
 }
 

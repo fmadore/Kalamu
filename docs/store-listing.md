@@ -1,7 +1,7 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.12.0 is live and 1.13.0's *What's new* and certification notes are ready below
+first, where 1.13.0 is live or following and 1.14.0's *What's new* and certification notes are ready below
 (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where 1.10.1, the
@@ -58,7 +58,21 @@ Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Kalamu is an independent project, not affiliated with or endorsed by any of them.
 ```
 
-### What's new in this version — 1.13.0
+### What's new in this version — 1.14.0
+
+```text
+Compare any finished job against another model, use Ollama on this computer without a terminal, copy corrected text straight from the review, and transcribe recordings with Gemini Transcribe 1.
+
+Compare with another model…, on any finished job's page, in its menu or on a project selection, runs a new model (or the same model with another prompt or thinking level) beside the earlier set-ups. Earlier results come from Kalamu's cache at no cost, and your corrected and reviewed pages are frozen as the reference for error rates.
+
+Ollama without a terminal: Settings › Other servers detects Ollama on this computer and adds it in one click, suggests models sized for your memory to download directly, streams answers live, stops looping replies, records the exact model digest in provenance, runs multiple models one by one to avoid reloading, and supports Ollama embedding models for Search by meaning.
+
+Copy text in the review copies the current page or the whole document as corrected. Turn or crop… can apply one preparation across several photographs or a page range. Gemini Transcribe 1 replaces Gemini 3.5 Transcribe at roughly a third lower cost, sending Names and words to spell as custom vocabulary.
+
+Fixed: spending ceilings count calls in flight, audio comparisons preserve cached segment cuts, and deleting a second-place safety copy sends it again.
+```
+
+The 1.13.0 text:
 
 ```text
 Turn or crop a photograph before it is read, follow a register's entries over the page, take references from Zotero, and share a transcript with its names replaced.
@@ -381,7 +395,21 @@ Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
-### Nouveautés de cette version — 1.13.0
+### Nouveautés de cette version — 1.14.0
+
+```text
+Comparez n’importe quel traitement terminé avec un autre modèle, utilisez Ollama sur cet ordinateur sans terminal, copiez le texte corrigé depuis la relecture et transcrivez avec Gemini Transcribe 1.
+
+Comparer avec un autre modèle…, depuis la page d’un traitement terminé, son menu ou une sélection de projet, lance un nouveau modèle (ou le même avec un autre prompt ou niveau de réflexion) à côté des résultats précédents. Ceux-ci viennent du cache sans coût, et vos pages corrigées ou relues sont figées comme référence pour les taux d’erreur.
+
+Ollama sans terminal : Paramètres › Autres serveurs détecte Ollama sur cet ordinateur, l’ajoute en un clic, propose des modèles adaptés à votre mémoire à télécharger directement, diffuse les réponses en continu, coupe les boucles, inscrit l’empreinte exacte du modèle dans provenance.json, passe d’un modèle à l’autre par lots et prend en charge les modèles d’embeddings d’Ollama pour la recherche par le sens.
+
+Copier le texte, en relecture, copie la page ou le document corrigé. Tourner ou recadrer… s’applique à plusieurs photos ou une plage de pages. Gemini Transcribe 1 remplace Gemini 3.5 Transcribe à un tiers de coût en moins, avec les noms et mots à orthographier en vocabulaire personnalisé.
+
+Corrigé : plafonds de dépense sur les appels en cours, découpage audio conservé en comparaison et renvoi d’une copie de sécurité supprimée.
+```
+
+Le texte de 1.13.0 :
 
 ```text
 Tourner ou recadrer une photo avant sa lecture, suivre les entrées d’un registre d’une page à l’autre, reprendre des références de Zotero et partager une transcription aux noms remplacés.
@@ -622,9 +650,9 @@ Fill in the bracketed parts at submission. These notes are seen only by the cert
 team; a test key may be given here, never in the listing.
 
 ```text
-Product: Kalamu. Version: 1.13.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address; no such server is needed to review the app. New in 1.13.0, none needing a key: Turn or crop… prepares photographs before reading without altering originals; Read each page with the page before follows register entries across page breaks; Fill descriptions from Zotero reads an exported BibTeX or CSL JSON file locally; Pseudonyms creates pseudonymised copies on the PC; Write an answer from these passages checks every quotation word for word; Settings › General › Safety copies can keep a daily database copy in a second folder chosen by the user; Settings › Spending adds a monthly spending ceiling.
+Product: Kalamu. Version: 1.14.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address, detects Ollama at http://localhost:11434 when that tab opens, and can ask local Ollama to pull a suggested model; no such server is needed to review the app. New in 1.14.0, none needing a key: Compare with another model… runs a new model beside a finished job's cached results and freezes its corrections as the scoring reference; Settings › Other servers adds local Ollama in one click with streaming, model digests, memory/pace reporting and Ollama embedding models; Copy text copies the corrected page or document from the review; Turn or crop… applies one preparation across several photographs; Gemini Transcribe 1 replaces Gemini 3.5 Transcribe.
 
-Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.13.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
+Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.14.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
 
 Offline route, with no account or key:
 1. On a first launch, with no key and nothing installed, Kalamu opens on Settings with a welcome; choose Use a model on this computer, or Settings › Offline models, and under Transcription with Whisper download Whisper Base (about 60 MB; internet needed once). The download can be cancelled.
@@ -643,7 +671,7 @@ Generative AI (Store Policy 11.16): every result is text generated by the AI mod
 
 Voluntary support link (Store Policy 10.8.2): Buy me a coffee, at the foot of the sidebar and in Settings › About, under Support development, opens https://buymeacoffee.com/fmadore in the default browser. Buy Me a Coffee, a third-party service, takes any payment on its own site. The app has no in-app purchase, collects no payment information, and a donation unlocks, removes or changes nothing. The Product declaration "This product allows users to make purchases, but does not use the Microsoft Store commerce system" is ticked for this link.
 
-The full-trust desktop process reads the files the user selects, converts audio with bundled FFmpeg executables (LGPL; source published with each release, licence terms in the listing), runs Whisper and Tesseract on the CPU, or Whisper on the graphics processor through a bundled helper executable (whisper-vulkan.exe, built from this app's source, started and stopped only by it) when the PC has one the app can use, keeps the PC from sleeping through a Windows power request only while a job runs, runs the OCR and language models in a bundled llama.cpp executable (MIT) started once per page or text, or in its second build that uses the graphics processor through Vulkan when the PC has one the app can use, stores API keys in Windows Credential Manager and writes results where the user chooses. It connects only to the provider the user selects, to Hugging Face for the Whisper, OCR and language model downloads the user requests, to GitHub for the public model catalogue and Tesseract's language data the user requests, to YouTube as described above, and to a digital library's server when the user pastes the address of a IIIF manifest (the manifest, thumbnails and the page images the user chooses, over https only; nothing of the user's is sent). There is no developer server, telemetry, driver, service or auto-start task.
+The full-trust desktop process reads the files the user selects, converts audio with bundled FFmpeg executables (LGPL; source published with each release, licence terms in the listing), runs Whisper and Tesseract on the CPU, or Whisper on the graphics processor through a bundled helper executable (whisper-vulkan.exe, built from this app's source, started and stopped only by it) when the PC has one the app can use, keeps the PC from sleeping through a Windows power request only while a job runs, runs the OCR and language models in a bundled llama.cpp executable (MIT) started once per page or text, or in its second build that uses the graphics processor through Vulkan when the PC has one the app can use, stores API keys in Windows Credential Manager and writes results where the user chooses. It connects only to the provider or user-added server the user selects (and checks http://localhost:11434 when Settings › Other servers opens, to detect local Ollama), to Hugging Face for the Whisper, OCR, language and EmbeddingGemma 2 model downloads the user requests, to GitHub for the public model catalogue and Tesseract's language data the user requests, to YouTube as described above, and to a digital library's server when the user pastes the address of a IIIF manifest (the manifest, thumbnails and the page images the user chooses, over https only; nothing of the user's is sent). There is no developer server, telemetry, driver, service or auto-start task.
 ```
 
 ## Hero image
@@ -908,7 +936,7 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
 1.10.1, the first, was submitted. For the next version sent there, the Microsoft Store's
-[1.13.0 text](#whats-new-in-this-version--1130) works as is: it never mentions "File Explorer",
+[1.14.0 text](#whats-new-in-this-version--1140) works as is: it never mentions "File Explorer",
 uses "this computer" throughout, and names nothing specific to Windows; the versions between are
 summed up by their own texts above it. Kept for the record:
 what was added since 1.6.0, the version withdrawn before 1.10.1 (Apple allows 4,000
@@ -956,7 +984,7 @@ given here, never in the listing. Notes:
 ```text
 Kalamu extracts text from documents, transcribes recordings and analyses texts with a cloud AI provider using the user's own API key (Gemini, OpenAI, Claude or Mistral), or offline with Whisper (transcription), Tesseract and two OCR models, LightOnOCR-3 and GLM-OCR (printed text), Gemma 4 E4B/E2B (analyses, corrections, translations), and EmbeddingGemma 2 (search by meaning). No sign-in: the app has no account and sells nothing; provider usage is billed directly to the user's own account.
 
-Sample files: https://github.com/fmadore/Kalamu/releases/download/v1.13.0/kalamu-samples.zip (interview.wav, bulletin-page.jpg, dodington-1755.jpg, daily-nebraskan-1911.pdf, bulletin.txt).
+Sample files: https://github.com/fmadore/Kalamu/releases/download/v1.14.0/kalamu-samples.zip (interview.wav, bulletin-page.jpg, dodington-1755.jpg, daily-nebraskan-1911.pdf, bulletin.txt).
 
 Offline route (no key needed):
 1. Settings › Offline models › Transcription with Whisper: download Whisper Base (~60 MB, once).
@@ -970,7 +998,7 @@ Cloud features need the user's own key, stored in the Keychain. [Either: Test Ge
 
 Downloads (2.4.5(iv), 2.5.2): Whisper, OCR, language and embedding models (Hugging Face) and Tesseract language data (GitHub) are weights/data files, not code; features are built in and downloads are optional in Settings, each SHA-256 verified. The model catalogue refreshed at start is a JSON price/model list from GitHub, not code. No self-updater.
 
-Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe and llama.cpp executables (llama-mtmd-cli, llama-completion, llama-embedding) are signed to inherit the sandbox and make no network calls. Outgoing connections only: the user's chosen provider or server, Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube videos open in the browser rather than an embedded player), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
+Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe and llama.cpp executables (llama-mtmd-cli, llama-completion, llama-embedding) are signed to inherit the sandbox and make no network calls. Outgoing connections only: the user's chosen provider or server (and http://localhost:11434 when Settings › Other servers opens, to detect local Ollama), Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube videos open in the browser rather than an embedded player), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
 
 All outputs are AI-generated and shown beside their source for verification. Report a problem (flag in every review and Settings › About) opens GitHub issue forms in the browser. The developer receives no data, files, keys or telemetry.
 ```

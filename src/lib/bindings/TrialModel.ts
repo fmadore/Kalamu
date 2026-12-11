@@ -26,6 +26,11 @@ embeds: boolean,
  */
 vector_length: number | null, 
 /**
+ * [`FoundServerModel::context`]: used to cap an embedding trial's `num_ctx` to the model's
+ * own context window so smaller models are not sent a larger context than they support.
+ */
+context?: number, 
+/**
  * [`FoundServerModel::think_values`], kept with the trial: the model's reasoning levels.
  */
 think_values?: Array<string>, };

@@ -11,8 +11,8 @@
 //! ([`crate::reference`]) when it is made, and its scores read them at once.
 
 use kalamu_core::{
-    CacheKey, Job, JobId, ProviderId, Setup, SetupId, SetupOptions, SetupRequest, SourceFile,
-    SourceId, StoreError, Task,
+    CacheKey, InputKind, Job, JobId, PieceState, PieceStatus, ProviderId, Setup, SetupId,
+    SetupOptions, SetupRequest, SourceFile, SourceId, StoreError, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -194,16 +194,41 @@ impl Engine {
     /// the new set-up is one of the earlier ones, and as New job refuses the new set-up.
     pub fn compare_job(&self, request: CompareRequest) -> Result<Job, EngineError> {
         let (earlier, sources) = self.compared_sources(&request)?;
-        // Only the new set-up sends anything: the earlier ones' pieces come from the cache.
-        self.refuse_leaving(
-            None,
-            Some(earlier.id),
-            &sources,
-            std::slice::from_ref(&request.provider),
-        )?;
-        let read = self
-            .store
-            .pieces(earlier.id)?
+        let earlier_pieces = self.store.pieces(earlier.id)?;
+        // Check the new set-up's provider, plus any earlier set-up whose pieces on `sources` are
+        // not all held in the cache and will therefore be sent again when the comparison runs.
+        let mut providers = vec![request.provider.clone()];
+        for setup in &earlier.setups {
+            let uncached = earlier_pieces
+                .iter()
+                .filter(|p| p.setup_id == setup.id && sources.iter().any(|s| s.id == p.source_id))
+                .any(|piece| match &piece.cache_key {
+                    Some(key) if piece.status.is_finished() => !self
+                        .would_serve(
+                            earlier.task,
+                            &setup.provider,
+                            &setup.model,
+                            setup.options.reasoning.as_deref(),
+                            &CacheKey(key.clone()),
+                        )
+                        .unwrap_or(false),
+                    _ => true,
+                });
+            if uncached {
+                if self.provider(&setup.provider).is_ok() && !providers.contains(&setup.provider) {
+                    providers.push(setup.provider.clone());
+                }
+                if let Some(merge) = &setup.merge
+                    && self.provider(&merge.provider).is_ok()
+                    && !providers.contains(&merge.provider)
+                {
+                    providers.push(merge.provider.clone());
+                }
+            }
+        }
+        let project = self.job_project(earlier.id)?;
+        self.refuse_leaving(project, Some(earlier.id), &sources, &providers)?;
+        let read = earlier_pieces
             .iter()
             .any(|p| p.status.is_finished() && sources.iter().any(|s| s.id == p.source_id));
         if !read {
@@ -225,7 +250,12 @@ impl Engine {
         self.check_new(&catalog, &new)?;
         self.check_length(&catalog, &new)?;
         let mut added = self
-            .freeze_setups(&catalog, earlier.task, &earlier.settings, &[asked])?
+            .freeze_setups(
+                &catalog,
+                earlier.task,
+                &earlier.settings,
+                std::slice::from_ref(&asked),
+            )?
             .pop()
             .ok_or(EngineError::EmptyJob)?;
         let same = |s: &Setup| {
@@ -266,11 +296,48 @@ impl Engine {
         let job = self.insert_job(
             request.name,
             earlier.task,
-            sources,
+            sources.clone(),
             setups,
             earlier.settings.clone(),
             output,
         )?;
+        // Preserve each earlier set-up's audio segment layout so a new set-up with a different
+        // piece length does not re-cut and re-bill cached segments.
+        let seeded: Vec<PieceState> =
+            sources
+                .iter()
+                .filter(|s| matches!(s.kind, InputKind::Audio | InputKind::Video))
+                .flat_map(|source| {
+                    earlier.setups.iter().zip(job.setups.iter()).flat_map(
+                        |(old_setup, new_setup)| {
+                            crate::plan::gapless_segments(&earlier_pieces, old_setup.id, source)
+                                .into_iter()
+                                .enumerate()
+                                .map(|(index, piece)| PieceState {
+                                    job_id: job.id,
+                                    setup_id: new_setup.id,
+                                    source_id: source.id,
+                                    index: index as u32,
+                                    piece,
+                                    status: PieceStatus::Pending,
+                                    cache_key: None,
+                                    error: None,
+                                    attempts: 0,
+                                    updated_at: Timestamp::now(),
+                                    alone: false,
+                                })
+                        },
+                    )
+                })
+                .collect();
+        if !seeded.is_empty()
+            && let Err(e) = self.store.upsert_pieces(&seeded)
+        {
+            if let Err(gone) = self.store.delete_job(job.id) {
+                tracing::warn!(job = %job.id, error = %gone, "a comparison left without its audio segments");
+            }
+            return Err(e.into());
+        }
         // A comparison without the reference it was made with is not kept.
         if let Err(e) = self.keep_reference(job.id, &earlier, planned) {
             if let Err(gone) = self.store.delete_job(job.id) {
@@ -278,6 +345,15 @@ impl Engine {
             }
             return Err(e);
         }
+        // Price only the new set-up for `pause_past_estimate`: earlier set-ups come from cache.
+        let new_estimate = self.estimate(&EstimateRequest {
+            task: earlier.task,
+            sources,
+            setups: vec![asked],
+            sample_pages: earlier.settings.sample_pages,
+            sample_spread: earlier.settings.sample_spread,
+        });
+        let _ = self.preset_estimate(job.id, earlier.settings.pace, &new_estimate);
         Ok(job)
     }
 

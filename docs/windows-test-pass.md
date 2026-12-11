@@ -28,8 +28,8 @@ that touches the shell or the engine and on every release candidate
 correction found after a restart, a project saved to a file and opened, a paused job resumed
 after a restart, a batch collected after a restart. It drives the built executable, not the
 installed copy. A step marked **CI** below is done there whole and need not be done by hand;
-one marked **CI, in part** says what CI does and what is still yours. Of the 115 steps, 1 is
-done whole by CI (A9) and 4 in part (A1, A3, F6, F22): **114 are left by hand**, 4 of them
+one marked **CI, in part** says what CI does and what is still yours. Of the 126 steps, 1 is
+done whole by CI (A9) and 4 in part (A1, A3, F6, F22): **125 are left by hand**, 4 of them
 shorter.
 
 ## Before starting
@@ -641,6 +641,10 @@ are written in the release notes' *Known limitations* with a follow-up issue.
 | [#214](https://github.com/fmadore/Kalamu/issues/214) Pseudonyms | I7 | H5 |
 | [#217](https://github.com/fmadore/Kalamu/issues/217) References from Zotero | I6 | H4 |
 | [#323](https://github.com/fmadore/Kalamu/issues/323) An answer from passages | I8 | H6 |
+| [#51](https://github.com/fmadore/Kalamu/issues/51) Screening | J7 | |
+| [#361](https://github.com/fmadore/Kalamu/issues/361) Compare from finished work | J2 | |
+| [#367](https://github.com/fmadore/Kalamu/issues/367)–[#375](https://github.com/fmadore/Kalamu/issues/375), [#410](https://github.com/fmadore/Kalamu/issues/410)–[#413](https://github.com/fmadore/Kalamu/issues/413) Ollama at work and without a terminal | J4, J5 | |
+| [#381](https://github.com/fmadore/Kalamu/issues/381) Second place resend | J10 | |
 
 #281, #282, #284 and #286 to #289 were closed after 1.12.0 went out, with the steps the fourth
 pass left untried (H9, H10, H12, H13, H15) still owed here: a fault one of them finds gets an

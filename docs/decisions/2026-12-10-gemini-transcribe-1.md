@@ -90,3 +90,22 @@ job will cut (`Estimate.recording_pieces`, from the same `Engine::piece_length` 
 `recording.rs`), and the note and the diagram read it; the diagram says the length too (*of
 about 12 min*). The count made when a file is added stays, for the moment before a model is
 chosen.
+
+## Amendment, 11 December (audit): custom vocabulary, detected language and upload headroom
+
+A review against Google's 10 December 2026 `gemini-transcribe-1` specification showed that:
+
+- **`customVocabulary` (up to 1,000 terms)** is supported alongside `diarization`, `wordTimestamp`
+  and `languageCodes`. `gemini-transcribe-1` now declares `"vocabulary": true` in `catalog.json`
+  (revision 11) and sends *Names and words to spell* as `customVocabulary`.
+- **`audioTranscription.languageCode`** is returned in `VERBATIM` mode; `transcribe::parse` now
+  normalises it to `detected_language` (`cmn` -> `zh`).
+- **Regional codes**: `en-AU`, `fr-CA` and `es-ES` are listed, with Supported codes (`en-US`,
+  `es-ES`, `fr-FR`) ordered before Experimental ones (`es-419`), so hinting `"es"` sends `es-ES`.
+- **Fallback & timeout**: `transcribe::parse` falls back to `audioTranscription.text` (and handles
+  `MAX_TOKENS` responses carrying transcript data only inside `audioTranscription`), and the request
+  uses `upload_timeout(payload.len()).max(900 s)` so slow uplinks on 18–24 MB inline audio do not
+  eat into the 15-minute ceiling. Google still notes that synchronous `generateContent` above 15
+  minutes can hit client RPC timeouts and recommends the Files API plus background Interactions;
+  the next live run of a 60-minute recording should confirm whether synchronous inline holds or
+  requires that switch.

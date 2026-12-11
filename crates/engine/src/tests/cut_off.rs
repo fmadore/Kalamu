@@ -302,3 +302,25 @@ async fn the_rest_of_a_sample_counts_a_page_to_read_again_as_paid() {
     b.set_limits(32_768, 8_192);
     assert_eq!(cached(&b), 0, "each cut-off page will be read again");
 }
+
+#[tokio::test]
+async fn a_longer_cached_answer_is_still_found_after_the_first_job_is_deleted_and_cleared() {
+    let b = bench(500);
+    let first = b.read("first").await;
+    b.set_limits(32_768, 8_192);
+    let longer = b.read("longer").await;
+    assert_eq!(b.calls(), 4);
+    assert_eq!(b.answers(&longer), vec![whole(1, 8_192), whole(2, 8_192)]);
+
+    // Delete the first (cut-off) job and clear unused results so only the longer cache slots remain.
+    b.store
+        .delete_job(first.id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let cleared = b.store.prune_results().unwrap_or_else(|e| panic!("{e}"));
+    assert!(cleared.results >= 2, "cut-off root results were removed");
+
+    // A third job at the same higher limit still hits the longer cached results.
+    let third = b.read("third").await;
+    assert_eq!(b.calls(), 4, "no paid re-read after clearing root results");
+    assert_eq!(b.answers(&third), vec![whole(1, 8_192), whole(2, 8_192)]);
+}

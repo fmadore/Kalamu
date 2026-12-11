@@ -509,7 +509,7 @@ Rien, sauf si votre établissement facture. Sans prix dans **Plus de choix** :
 
 Saisissez un prix dans **Plus de choix** et il est utilisé à la place, sur cet ordinateur aussi,
 par exemple pour compter le coût d’une machine partagée. Dans Paramètres › **Dépenses**, les
-appels qui ne coûtent rien sont comptés sous **Sur cet ordinateur**, ceux sans prix sous
+appels qui ne coûtent rien sont comptés sous **Sur cet ordinateur, rien à payer**, ceux sans prix sous
 **Sans prix** ; aucun n’est ajouté à ce qui a été dépensé, si bien qu’aucun n’atteint un
 plafond de dépenses. La colonne se lit d’après l’endroit où se trouve le serveur aujourd’hui :
 un serveur supprimé, ou déplacé sur un autre ordinateur, compte ses appels antérieurs comme

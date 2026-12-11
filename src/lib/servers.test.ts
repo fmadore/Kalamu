@@ -340,7 +340,8 @@ describe('a server saved', () => {
 			think: null,
 			think_values: [],
 			embeds: true,
-			vector_length: 768
+			vector_length: 768,
+			context: 2048
 		});
 		expect(aboutWords(en, gemma)).toBe(
 			'622 MB · 307.58M parameters · BF16 · An embedding model: it turns texts into 768 numbers, the server says. Tried for the search by meaning only.'

@@ -122,6 +122,29 @@ fn reference_parts(pieces: &[Scored]) -> (Vec<Part>, Vec<u32>) {
     (parts, missing)
 }
 
+/// Newly corrected or reviewed pieces of an earlier comparison whose frozen reference left those
+/// 1-based piece numbers missing.
+fn newly_reviewed(pieces: &[Scored], missing: &BTreeSet<u32>) -> (Vec<Part>, Vec<u32>) {
+    let mut parts = Vec::new();
+    let mut remaining = Vec::new();
+    for &num in missing {
+        let Some(index) = num.checked_sub(1) else {
+            continue;
+        };
+        match reference_of(pieces, index) {
+            Some((from, text)) => parts.push(Part {
+                setup_id: from.setup_id,
+                piece: from.piece.clone(),
+                text: text.to_string(),
+                corrected: from.corrected_text.is_some(),
+                reviewed: from.reviewed,
+            }),
+            None => remaining.push(num),
+        }
+    }
+    (parts, remaining)
+}
+
 /// Where a piece stands in its document, for a reference drawn from several set-ups: pages by
 /// number and half, a recording's parts by their start.
 fn reading_order(piece: &PieceRef) -> (u64, u64) {
@@ -161,15 +184,22 @@ impl Engine {
                 frozen.iter().filter(|r| r.source_id == source.id).collect();
             if !carried.is_empty() {
                 let parts = carried.iter().flat_map(|r| &r.snapshot.parts);
-                let (pages, corrected_pages) = parts.fold((0u32, 0u32), |(n, c), p| {
+                let (mut pages, mut corrected_pages) = parts.fold((0u32, 0u32), |(n, c), p| {
                     (n + 1, c + u32::from(p.corrected))
                 });
-                // Each set-up's snapshot names the same pieces missing from the document.
-                let missing = carried
+                let missing_nums: BTreeSet<u32> = carried
                     .iter()
-                    .map(|r| r.snapshot.missing.len() as u32)
-                    .max()
-                    .unwrap_or(0);
+                    .flat_map(|r| r.snapshot.missing.iter().copied())
+                    .collect();
+                let missing = if missing_nums.is_empty() {
+                    0
+                } else {
+                    let pieces = self.scored_pieces(&job, source.id)?;
+                    let (extra, remaining) = newly_reviewed(&pieces, &missing_nums);
+                    pages += extra.len() as u32;
+                    corrected_pages += extra.iter().filter(|p| p.corrected).count() as u32;
+                    remaining.len() as u32
+                };
                 out.push(ReviewedSource {
                     source_id: source.id,
                     file_name: source.file_name.clone(),
@@ -210,12 +240,36 @@ impl Engine {
         let mut out = ReferencePlan::default();
         let frozen = self.store.references(earlier.id)?;
         for source in sources {
-            let carried: Vec<FrozenReference> = frozen
+            let mut carried: Vec<FrozenReference> = frozen
                 .iter()
                 .filter(|r| r.source_id == source.id)
                 .cloned()
                 .collect();
             if !carried.is_empty() {
+                let missing_nums: BTreeSet<u32> = carried
+                    .iter()
+                    .flat_map(|r| r.snapshot.missing.iter().copied())
+                    .collect();
+                if !missing_nums.is_empty() {
+                    let pieces = self.scored_pieces(earlier, source.id)?;
+                    let (extra, remaining) = newly_reviewed(&pieces, &missing_nums);
+                    if !extra.is_empty() {
+                        // Fresh snapshot ids so `INSERT OR IGNORE` writes the narrowed `missing`
+                        // list without mutating the earlier comparison's stored snapshots.
+                        for reference in &mut carried {
+                            reference.snapshot.id = Snapshot::new_id();
+                            reference.snapshot.missing = remaining.clone();
+                        }
+                        out.carried.extend(carried);
+                        out.read.push(Planned {
+                            source_id: source.id,
+                            original_path: source.path.clone(),
+                            parts: extra,
+                            missing: remaining,
+                        });
+                        continue;
+                    }
+                }
                 out.carried.extend(carried);
                 continue;
             }

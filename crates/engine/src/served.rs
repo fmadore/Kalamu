@@ -48,12 +48,25 @@ impl Engine {
         {
             return Ok((key.clone(), Some(again)));
         }
-        // The root first; past an answer of another model, the slot of this one's digest.
+        // The root first; past an answer of another model, or past a root purged from the cache,
+        // still check the longer and digest-keyed slots before declaring a miss.
         let mut bases = vec![root.clone()];
         bases.extend(digest.map(|d| root.identified(d)));
+        let mut first_empty = None;
         for base in &bases {
             let Some(first) = self.store.cached_result(base)? else {
-                return Ok((base.clone(), None));
+                if !retired && let Some(limit) = now() {
+                    let longer = base.longer(limit);
+                    if let Some(again) = self.store.cached_result(&longer)?
+                        && serves(&again)
+                    {
+                        return Ok((longer, Some(again)));
+                    }
+                }
+                if first_empty.is_none() {
+                    first_empty = Some(base.clone());
+                }
+                continue;
             };
             if !first.made_by(digest) {
                 continue;
@@ -78,9 +91,12 @@ impl Engine {
                 _ => Ok((base.clone(), Some(first))),
             };
         }
-        // Every slot holds another model's answer: unreachable, since this digest's own slot
-        // holds this digest's answer or none. Read again, kept under that slot.
-        Ok((bases.last().cloned().unwrap_or(root), None))
+        // No slot held a usable answer: write into the first empty slot (root, or this digest's
+        // slot when root held another model's answer).
+        Ok((
+            first_empty.unwrap_or_else(|| bases.last().cloned().unwrap_or(root)),
+            None,
+        ))
     }
 
     /// Whether the answer stored under `key` would be served to a piece of `task` read by

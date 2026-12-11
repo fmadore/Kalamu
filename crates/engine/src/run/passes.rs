@@ -64,11 +64,12 @@ impl Engine {
                 key.clone_from(&model);
             }
             pass.sending.insert(setup.id);
-            // A combining step by another model on such a provider waits for the pass's end.
+            // A combining step by another model on a costly provider waits for the pass's end,
+            // even when pages themselves were read by a cloud provider.
             let merged_elsewhere = setup.merge.as_ref().is_some_and(|m| {
                 (m.provider != setup.provider || m.model != setup.model) && costly(&m.provider)
             });
-            if job.task == Task::Contents && model.is_some() && merged_elsewhere {
+            if job.task == Task::Contents && merged_elsewhere {
                 pass.merge_later.insert(setup.id);
             }
         }

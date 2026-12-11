@@ -15,7 +15,7 @@
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{
-    CacheKey, InputKind, Job, Pace, PieceRef, PieceState, PieceStatus, ProcessOutput,
+    CacheKey, InputKind, Job, JobLimits, Pace, PieceRef, PieceState, PieceStatus, ProcessOutput,
     RequestSetting, Setup, SourceFile, StopSignal, pages,
 };
 use kalamu_media::OpenSource;
@@ -185,6 +185,7 @@ impl Engine {
         opened: Arc<OpenSource>,
         spent: Arc<Mutex<f64>>,
         stop: &StopSignal,
+        limits: &JobLimits,
     ) -> Result<Outcome, EngineError> {
         let step = setup.step();
         let mut outcomes = Vec::new();
@@ -221,12 +222,16 @@ impl Engine {
         let (Some(&first), Some(&last), true) = (numbers.first(), numbers.last(), consecutive)
         else {
             return self
-                .one_by_one(job, source, setup, left, &opened, &spent, stop, outcomes)
+                .one_by_one(
+                    job, source, setup, left, &opened, &spent, stop, limits, outcomes,
+                )
                 .await;
         };
         if first == last {
             return self
-                .one_by_one(job, source, setup, left, &opened, &spent, stop, outcomes)
+                .one_by_one(
+                    job, source, setup, left, &opened, &spent, stop, limits, outcomes,
+                )
                 .await;
         }
 
@@ -253,7 +258,9 @@ impl Engine {
             // Too large to send together, or not to be cut: each page alone.
             _ => {
                 return self
-                    .one_by_one(job, source, setup, left, &opened, &spent, stop, outcomes)
+                    .one_by_one(
+                        job, source, setup, left, &opened, &spent, stop, limits, outcomes,
+                    )
                     .await;
             }
         };
@@ -347,8 +354,10 @@ impl Engine {
                         "pages not marked in the answer: read again one by one"
                     );
                 }
-                self.one_by_one(job, source, setup, missing, &opened, &spent, stop, outcomes)
-                    .await
+                self.one_by_one(
+                    job, source, setup, missing, &opened, &spent, stop, limits, outcomes,
+                )
+                .await
             }
             Called::Interrupted => {
                 for (mut state, _) in left {
@@ -371,8 +380,10 @@ impl Engine {
             // The pages together could not be read: each is tried on its own, with its own
             // retries, before any is marked as failed.
             Called::Failed(_) => {
-                self.one_by_one(job, source, setup, left, &opened, &spent, stop, outcomes)
-                    .await
+                self.one_by_one(
+                    job, source, setup, left, &opened, &spent, stop, limits, outcomes,
+                )
+                .await
             }
         }
     }
@@ -388,10 +399,11 @@ impl Engine {
         opened: &Arc<OpenSource>,
         spent: &Arc<Mutex<f64>>,
         stop: &StopSignal,
+        limits: &JobLimits,
         mut outcomes: Vec<Outcome>,
     ) -> Result<Outcome, EngineError> {
         for (state, key) in items {
-            if stop.is_stopped() {
+            if stop.is_stopped() || self.hold_if_over(job.id, limits, spent, stop) {
                 let mut state = state;
                 state.status = PieceStatus::Pending;
                 self.save(&mut state, None)?;

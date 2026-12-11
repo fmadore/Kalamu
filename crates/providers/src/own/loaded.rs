@@ -63,7 +63,7 @@ impl OwnServer {
         self.loaded_now(key)
             .await?
             .into_iter()
-            .find(|load| load.model == model)
+            .find(|load| super::same_model_name(&load.model, model))
     }
 
     /// What the diagnostics file says of the server: Ollama's version and what it holds in

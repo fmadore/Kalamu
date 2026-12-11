@@ -60,6 +60,7 @@ pub fn create_project(
 
 #[tauri::command]
 pub fn update_project(
+    app: AppHandle,
     state: State<'_, AppState>,
     id: ProjectId,
     name: String,
@@ -67,6 +68,7 @@ pub fn update_project(
 ) -> CmdResult<Project> {
     let project = state.projects.update(id, &name, &description)?;
     refresh_provenance(&state, state.projects.sources_of(id, None)?);
+    crate::database::kept_changed(&app);
     Ok(project)
 }
 
@@ -83,14 +85,20 @@ pub fn archive_project(
 /// the provenance of its results already written says it, written again away from the
 /// command. The second place for the safety copies is told at once (#381).
 #[tauri::command]
-pub fn set_project_kept_here(
+pub async fn set_project_kept_here(
     app: AppHandle,
     state: State<'_, AppState>,
     id: ProjectId,
     kept: bool,
 ) -> CmdResult<Project> {
-    let project = state.projects.set_kept_here(id, kept)?;
-    refresh_provenance(&state, state.projects.sources_of(id, None)?);
+    let projects = state.projects.clone();
+    let (project, sources) = super::off_thread(move || {
+        let project = projects.set_kept_here(id, kept)?;
+        let sources = projects.sources_of(id, None)?;
+        Ok((project, sources))
+    })
+    .await?;
+    refresh_provenance(&state, sources);
     crate::database::kept_changed(&app);
     Ok(project)
 }
@@ -126,7 +134,7 @@ pub async fn sources_kept_here(
 /// a file kept elsewhere. A file that cannot be removed is logged and tried again at the next
 /// launch; the project stays deleted.
 #[tauri::command]
-pub fn delete_project(state: State<'_, AppState>, id: ProjectId) -> CmdResult<()> {
+pub fn delete_project(app: AppHandle, state: State<'_, AppState>, id: ProjectId) -> CmdResult<()> {
     let sources = state.projects.sources_of(id, None)?;
     state.projects.delete(id)?;
     let archive = state.archive.clone();
@@ -147,6 +155,7 @@ pub fn delete_project(state: State<'_, AppState>, id: ProjectId) -> CmdResult<()
         }
     });
     refresh_provenance(&state, sources);
+    crate::database::kept_changed(&app);
     Ok(())
 }
 

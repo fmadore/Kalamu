@@ -50,6 +50,7 @@ async fn an_unchanged_preparation_costs_nothing_and_a_changed_one_reads_only_its
         turns: 1,
         crop: Some([0, 500, 10_000, 9_500]),
         fold: None,
+        keep_whole: false,
     };
     let kept = p
         .engine
@@ -199,11 +200,13 @@ async fn a_photograph_left_alone_beside_one_changed_is_not_read_again() {
         turns: 0,
         crop: None,
         fold: Some(4_800),
+        keep_whole: false,
     };
     let crop = Preparation {
         turns: 1,
         crop: Some([1075, 1175, 9500, 9500]),
         fold: None,
+        keep_whole: false,
     };
     for (file, prep) in [(&files[0], fold), (&files[1], crop)] {
         p.engine
@@ -278,6 +281,7 @@ async fn a_range_of_pages_is_prepared_at_once_and_put_back_as_each_was() {
         turns: 1,
         crop: Some([500, 500, 9_500, 9_500]),
         fold: None,
+        keep_whole: false,
     };
     let changes: Vec<PageChange> = (2..=4)
         .map(|page| PageChange {

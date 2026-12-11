@@ -37,6 +37,8 @@ mod embed;
 mod stream;
 mod transcribe;
 
+use std::time::Duration;
+
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, BatchContext, BatchLimits, BatchProgress, CutReason, ProcessOutput, ProcessRequest,
@@ -47,7 +49,7 @@ use reqwest::Client;
 use serde_json::{Value, json};
 
 use crate::analysis;
-use crate::http::{STREAMED_LIMIT, base64, receive_streamed, send_json};
+use crate::http::{STREAMED_LIMIT, base64, receive_streamed, send_json, upload_timeout};
 
 const BASE_URL: &str = "https://generativelanguage.googleapis.com/v1beta";
 
@@ -200,16 +202,17 @@ impl Gemini {
                     .collect()
             })
             .unwrap_or_default();
+        let has_content = !text.is_empty() || transcribe::has_transcript(candidate);
         match finish {
             "STOP" | "FINISH_REASON_UNSPECIFIED" => {}
             // Keep what was read, marked as cut off (`truncated`).
-            "MAX_TOKENS" if !text.is_empty() => {}
+            "MAX_TOKENS" if has_content => {}
             "RECITATION" => {
                 return Err(blocked(
                     "Gemini's copyright filter stopped this page (RECITATION)".into(),
                 ));
             }
-            other if text.is_empty() => return Err(blocked(refusal(other))),
+            other if !has_content => return Err(blocked(refusal(other))),
             // Stopped early for another reason (a filter, a language it will not write): what
             // was written is kept, marked as cut off like an answer at the output limit.
             _ => {}
@@ -323,11 +326,16 @@ impl Provider for Gemini {
                 )));
             }
             let url = format!("{}/models/{}:generateContent", self.base_url, request.model);
+            let payload = serde_json::to_vec(&transcribe::body(&request))
+                .map_err(|e| ProviderError::Other(e.to_string()))?;
+            let timeout = upload_timeout(payload.len()).max(Duration::from_secs(900));
             let response = send_json(
                 self.client
                     .post(url)
                     .header("x-goog-api-key", key.expose())
-                    .json(&transcribe::body(&request)),
+                    .header(reqwest::header::CONTENT_TYPE, "application/json")
+                    .timeout(timeout)
+                    .body(payload),
             )
             .await?;
             return transcribe::parse(&response, request.options.diarize);

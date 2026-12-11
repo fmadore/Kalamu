@@ -9,9 +9,11 @@ name: Mac App Store
 #   has no provisioning profile), starts it, and checks that the data folder is in the container,
 #   that the disk image's data was copied there, and that FFmpeg runs inside the sandbox. With
 #   `screenshots` ticked, it then takes the store's screenshots (scripts/store-screenshots.sh).
-# - `upload` runs only on demand, with `upload` ticked, on the tag or branch chosen: it signs
-#   the app and the installer package with the Apple Distribution and Mac Installer
-#   Distribution certificates, embeds the provisioning profile, and uploads the package.
+# - `build-store` and `upload` run only on demand, with `upload` ticked, on the tag or branch
+#   chosen. Secrets stay away from build code (#145): `build-store` compiles the app with no
+#   secret and hands `Kalamu.app` on as an artifact; `upload` embeds the provisioning profile,
+#   signs the app and installer package with the Apple Distribution and Mac Installer Distribution
+#   certificates, and uploads the package — no `npm ci`, no Cargo, no build scripts.
 
 on:
   workflow_dispatch:
@@ -144,6 +146,10 @@ jobs:
             echo "::error::The app did not find llama.cpp's text program inside the sandbox."
             exit 1
           fi
+          if grep -q "llama.cpp's embedding program not found" "$logs"/kalamu.log*; then
+            echo "::error::The app did not find llama.cpp's embedding program inside the sandbox."
+            exit 1
+          fi
 
       - name: Take the store's screenshots
         if: github.event_name == 'workflow_dispatch' && inputs.screenshots
@@ -157,8 +163,8 @@ jobs:
           path: ${{ runner.temp }}/screenshots
           if-no-files-found: warn
 
-  upload:
-    name: Sign and upload to App Store Connect
+  build-store:
+    name: Build for Mac App Store (Apple Silicon)
     if: github.event_name == 'workflow_dispatch' && inputs.upload
     needs: sandbox
     runs-on: macos-latest
@@ -167,6 +173,71 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - run: rustup toolchain install
+
+      - name: Keep Tesseract's build outside the cached target folder
+        run: echo "TESSERACT_RS_CACHE_DIR=$RUNNER_TEMP/tesseract" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: whisper-cpu-${{ runner.arch }}-v2
+          save-if: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Fetch the bundled FFmpeg
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch-ffmpeg.mjs "$TARGET"
+
+      # llama.cpp's program for the offline OCR models, checked against scripts/llama.json.
+      - name: Fetch the bundled llama.cpp
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/fetch-llama.mjs "$TARGET"
+
+      - name: Write the third-party notices
+        run: node scripts/third-party-notices.mjs "$TARGET"
+
+      # CFBundleVersion must rise with every upload, rejected ones included: this workflow's run
+      # number always does. Built without secrets; `upload` embeds the provisioning profile and
+      # signs the bundle.
+      - name: Build the app with the store's configuration
+        run: >-
+          npx tauri build --target "$TARGET" --bundles app --no-sign
+          --config src-tauri/tauri.ffmpeg.conf.json
+          --config src-tauri/tauri.appstore.conf.json
+          --config '{"bundle":{"macOS":{"bundleVersion":"${{ github.run_number }}"}}}'
+
+      - name: Archive the unsigned bundle
+        run: tar -czf "$RUNNER_TEMP/Kalamu.app.tar.gz" -C "target/$TARGET/release/bundle/macos" Kalamu.app
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-app-store-unsigned
+          path: ${{ runner.temp }}/Kalamu.app.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  upload:
+    name: Sign and upload to App Store Connect
+    if: github.event_name == 'workflow_dispatch' && inputs.upload
+    needs: build-store
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      # Only the signing script and entitlements are read; no `npm ci`, no Cargo, no build code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/sign-app-store.sh
+            src-tauri/appstore
 
       - name: Check the store's secrets
         env:
@@ -199,35 +270,18 @@ jobs:
             exit 1
           fi
 
-      - run: rustup toolchain install
-
-      - name: Keep Tesseract's build outside the cached target folder
-        run: echo "TESSERACT_RS_CACHE_DIR=$RUNNER_TEMP/tesseract" >> "$GITHUB_ENV"
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          prefix-key: whisper-cpu-${{ runner.arch }}-v2
-          save-if: false
+          name: macos-app-store-unsigned
+          path: ${{ runner.temp }}/unsigned
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-
-      - run: npm ci
-
-      - name: Fetch the bundled FFmpeg
+      - name: Unpack the bundle and embed the provisioning profile
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/fetch-ffmpeg.mjs "$TARGET"
-
-      # llama.cpp's program for the offline OCR models, checked against scripts/llama.json.
-      - name: Fetch the bundled llama.cpp
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/fetch-llama.mjs "$TARGET"
-
-      - name: Write the third-party notices
-        run: node scripts/third-party-notices.mjs "$TARGET"
+          APPLE_PROVISIONING_PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bundle"
+          tar -xzf "$RUNNER_TEMP/unsigned/Kalamu.app.tar.gz" -C "$RUNNER_TEMP/bundle"
+          echo "$APPLE_PROVISIONING_PROFILE" | base64 --decode > "$RUNNER_TEMP/bundle/Kalamu.app/Contents/embedded.provisionprofile"
 
       - name: Import the certificates into a temporary keychain
         env:
@@ -251,26 +305,12 @@ jobs:
           security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain"
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
 
-      - name: Write the provisioning profile
-        env:
-          APPLE_PROVISIONING_PROFILE: ${{ secrets.APPLE_PROVISIONING_PROFILE }}
-        run: echo "$APPLE_PROVISIONING_PROFILE" | base64 --decode > src-tauri/appstore/embedded.provisionprofile
-
-      # CFBundleVersion must rise with every upload, rejected ones included: this workflow's run
-      # number always does.
-      - name: Build the app with the store's configuration and profile
-        run: >-
-          npx tauri build --target "$TARGET" --bundles app --no-sign
-          --config src-tauri/tauri.ffmpeg.conf.json
-          --config src-tauri/tauri.appstore.conf.json
-          --config '{"bundle":{"macOS":{"bundleVersion":"${{ github.run_number }}","files":{"embedded.provisionprofile":"./appstore/embedded.provisionprofile"}}}}'
-
       - name: Sign the app and the installer package
         env:
           APPLE_DISTRIBUTION_IDENTITY: ${{ secrets.APPLE_DISTRIBUTION_IDENTITY }}
           APPLE_INSTALLER_IDENTITY: ${{ secrets.APPLE_INSTALLER_IDENTITY }}
         run: |
-          app="target/$TARGET/release/bundle/macos/Kalamu.app"
+          app="$RUNNER_TEMP/bundle/Kalamu.app"
           scripts/sign-app-store.sh "$app" "$APPLE_DISTRIBUTION_IDENTITY" src-tauri/appstore/Entitlements.plist
           xcrun productbuild --sign "$APPLE_INSTALLER_IDENTITY" \
             --component "$app" /Applications "$RUNNER_TEMP/Kalamu.pkg"
@@ -288,7 +328,7 @@ jobs:
           set -o pipefail
           mkdir -p "$HOME/.appstoreconnect/private_keys"
           printf '%s\n' "$APPLE_API_KEY" > "$HOME/.appstoreconnect/private_keys/AuthKey_$APPLE_API_KEY_ID.p8"
-          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$RUNNER_TEMP/bundle/Kalamu.app/Contents/Info.plist")
           # Its success lines read "No errors validating" and "No errors uploading".
           failed() {
             if grep -Ei 'error|failed' "$1" | grep -viq 'no errors'; then
@@ -309,4 +349,4 @@ jobs:
         if: always()
         run: |
           security delete-keychain "$RUNNER_TEMP/store.keychain-db" || true
-          rm -rf "$HOME/.appstoreconnect" src-tauri/appstore/embedded.provisionprofile
+          rm -rf "$HOME/.appstoreconnect" "$RUNNER_TEMP/bundle" "$RUNNER_TEMP/unsigned"

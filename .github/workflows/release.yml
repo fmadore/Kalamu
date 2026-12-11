@@ -727,6 +727,7 @@ jobs:
           assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.assets[].name')
           required=("Kalamu_${VERSION}_x64-setup.exe" "Kalamu_${VERSION}_arm64-setup.exe"
             "Kalamu_${VERSION}_x64.msix" "Kalamu_${VERSION}_arm64.msix" "Kalamu_${VERSION}.msixbundle"
+            "Kalamu_${VERSION}_x64-symbols.zip" "Kalamu_${VERSION}_arm64-symbols.zip"
             "Kalamu_${VERSION}_aarch64.dmg" kalamu-samples.zip SHA256SUMS)
           if [ "$LINUX_PACKAGES" = true ]; then
             required+=("Kalamu_${VERSION}_amd64.deb" "Kalamu_${VERSION}_amd64.AppImage")

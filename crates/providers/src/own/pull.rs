@@ -137,9 +137,15 @@ pub async fn pull(
         }
     };
     if !response.status().is_success() {
-        let words = match exchanged(response).await {
-            Ok(answer) => error_message(&answer.body, answer.status, "Ollama"),
-            Err(e) => shortened(&e.to_string()),
+        let words = match watched(exchanged(response), stop, STREAMED_IDLE).await {
+            Waited::Got(Ok(answer)) => error_message(&answer.body, answer.status, "Ollama"),
+            Waited::Got(Err(e)) => shortened(&e.to_string()),
+            Waited::Stopped => return Ok(PullEnd::Stopped),
+            Waited::Silent => {
+                return Err(PullError::Silent {
+                    model: model.to_string(),
+                });
+            }
         };
         return Err(PullError::Refused {
             model: model.to_string(),
@@ -160,7 +166,7 @@ impl Chunks for Body {
     async fn chunk(&mut self) -> Result<Option<Vec<u8>>, ProviderError> {
         match self.response.chunk().await {
             Ok(bytes) => Ok(bytes.map(|b| b.to_vec())),
-            Err(e) => Err(ProviderError::Transient(e.to_string())),
+            Err(e) => Err(ProviderError::Other(e.to_string())),
         }
     }
 }
@@ -180,9 +186,18 @@ pub(super) async fn read_pull(
         let bytes = match watched(chunks.chunk(), stop, idle).await {
             Waited::Got(Ok(bytes)) => bytes,
             Waited::Got(Err(e)) => {
+                let raw = match &e {
+                    ProviderError::Other(msg) | ProviderError::Transient(msg) => msg.as_str(),
+                    _ => "",
+                };
+                let words = if raw.is_empty() {
+                    shortened(&e.to_string())
+                } else {
+                    shortened(raw)
+                };
                 return Err(PullError::Refused {
                     model: model.to_string(),
-                    words: shortened(&e.to_string()),
+                    words,
                 });
             }
             Waited::Stopped => return Ok(PullEnd::Stopped),
@@ -265,7 +280,11 @@ impl Tally {
             value.get("digest").and_then(Value::as_str),
             value.get("total").and_then(Value::as_u64),
         ) {
-            let completed = value.get("completed").and_then(Value::as_u64).unwrap_or(0);
+            let prev = self.files.get(digest).map_or(0, |(_, c)| *c);
+            let completed = value
+                .get("completed")
+                .and_then(Value::as_u64)
+                .unwrap_or(prev);
             self.files
                 .insert(digest.to_string(), (total, completed.min(total)));
         }

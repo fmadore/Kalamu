@@ -127,6 +127,9 @@ pub enum EngineError {
     /// A file Kalamu writes that the disk had no room for: the folder it was written into.
     #[error("The disk is full: {0} could not be written. Free some space, then try again")]
     DiskFull(String),
+    /// This month's spending reached the ceiling set in Settings › Spending.
+    #[error("This month's spending has reached the ceiling set in Settings › Spending")]
+    MonthCeiling,
 }
 
 impl EngineError {
@@ -203,6 +206,7 @@ impl EngineError {
             Self::Cited(e) => e.code(),
             Self::KeptHere { .. } => "project.kept_here",
             Self::SameSetup(_) => "job.same_setup",
+            Self::MonthCeiling => "spending.month_ceiling",
         }
     }
 }

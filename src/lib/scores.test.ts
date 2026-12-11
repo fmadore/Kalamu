@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SetupScore } from './bindings/SetupScore.js';
 import { en } from './i18n/index.js';
+import { fr } from './i18n/fr.js';
 import { describeAgainst, describeScore, oneIn, scoreNotes } from './scores.js';
 
 const score = (cer: number | null, wer: number | null, pages: number): SetupScore => ({
@@ -77,6 +78,19 @@ describe('a comparison made from finished work', () => {
 		).toBe(
 			'Measured against the text you corrected or marked as reviewed in a job since deleted, as it stood on Mar 12, 2026: 1 part of 12 documents, 18 of them corrected.'
 		);
+		expect(
+			describeAgainst({ ...against, pages: 1, corrected_pages: 1 }, 'text_extraction', fr)
+		).toContain('dont 1 corrigée.');
+		expect(
+			describeAgainst(
+				{ ...against, job_name: null, pages: 1, corrected_pages: 0 },
+				'text_extraction',
+				fr
+			)
+		).toContain('dont 0 corrigée.');
+		expect(
+			describeAgainst({ ...against, pages: 3, corrected_pages: 2 }, 'text_extraction', fr)
+		).toContain('dont 2 corrigées.');
 	});
 
 	it('says what a set-up could not be scored on, and what it scored whole', () => {

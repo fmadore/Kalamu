@@ -31,6 +31,21 @@ pub struct LoadedModel {
     pub context: Option<u32>,
 }
 
+/// Scrubs scheme-less private registry hostnames/ports (`host[:port]/ns/model:tag`) from a
+/// loaded model name so internal registries never leak into `about.json`.
+fn scrub_model_name(model: &str) -> String {
+    let Some((first, rest)) = model.split_once('/') else {
+        return model.to_string();
+    };
+    let is_host =
+        first.contains('.') || first.contains(':') || first.eq_ignore_ascii_case("localhost");
+    if !is_host {
+        return model.to_string();
+    }
+    let tail = rest.rsplit('/').next().unwrap_or(rest);
+    format!("(registry)/{tail}")
+}
+
 /// `about` with what the servers said under [`SERVERS_RUNNING`]; as it was when they said
 /// nothing.
 pub(crate) fn with_servers(
@@ -39,12 +54,49 @@ pub(crate) fn with_servers(
 ) -> serde_json::Value {
     match about {
         serde_json::Value::Object(mut map) if !servers.is_empty() => {
+            let scrubbed: Vec<ServerRunning> = servers
+                .iter()
+                .map(|server| ServerRunning {
+                    loaded: server
+                        .loaded
+                        .iter()
+                        .map(|m| LoadedModel {
+                            model: scrub_model_name(&m.model),
+                            ..m.clone()
+                        })
+                        .collect(),
+                    ..server.clone()
+                })
+                .collect();
             map.insert(
                 SERVERS_RUNNING.into(),
-                serde_json::to_value(servers).unwrap_or_default(),
+                serde_json::to_value(&scrubbed).unwrap_or_default(),
             );
             serde_json::Value::Object(map)
         }
         other => other,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scrub_model_name;
+
+    #[test]
+    fn private_registry_prefixes_are_scrubbed_from_loaded_model_names() {
+        assert_eq!(scrub_model_name("gemma3:12b"), "gemma3:12b");
+        assert_eq!(scrub_model_name("library/gemma3:12b"), "library/gemma3:12b");
+        assert_eq!(
+            scrub_model_name("registry.uni.example:5000/lab/gemma3:12b"),
+            "(registry)/gemma3:12b"
+        );
+        assert_eq!(
+            scrub_model_name("10.0.0.5/team/qwen3:4b"),
+            "(registry)/qwen3:4b"
+        );
+        assert_eq!(
+            scrub_model_name("localhost:5000/custom:latest"),
+            "(registry)/custom:latest"
+        );
     }
 }

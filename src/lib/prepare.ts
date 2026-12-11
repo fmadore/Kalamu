@@ -56,9 +56,12 @@ export function toDraft(kept: Preparation | null, splitByDefault: boolean): Draf
 }
 
 /** What a draft is kept as. The page as photographed is kept as nothing at all, so that the
- * engine forgets the page's preparation rather than keeping one that does nothing. */
+ * engine forgets the page's preparation rather than keeping one that does nothing. A spread
+ * explicitly kept whole (unticking *Two pages side by side* without turning or cropping) sets
+ * `keep_whole: true` so the engine persists it and overrides `split_spreads`. */
 export function toPreparation(draft: Draft, splitByDefault: boolean): Preparation {
 	if (sameDraft(draft, photographed(splitByDefault))) return { turns: 0, crop: null, fold: null };
+	const turns = ((draft.turns % 4) + 4) % 4;
 	const crop = draft.crop
 		? ([
 				units(draft.crop.x),
@@ -67,11 +70,18 @@ export function toPreparation(draft: Draft, splitByDefault: boolean): Preparatio
 				units(draft.crop.y + draft.crop.height)
 			] as [number, number, number, number])
 		: null;
-	return {
-		turns: ((draft.turns % 4) + 4) % 4,
-		crop,
-		fold: draft.fold === null ? null : units(draft.fold)
-	};
+	const fold = draft.fold === null ? null : units(draft.fold);
+	const keep_whole = splitByDefault && fold === null && turns === 0 && crop === null;
+	return keep_whole ? { turns, crop, fold, keep_whole: true } : { turns, crop, fold };
+}
+
+/** What a draft applies to other pages or photographs in a batch: an active fold (even 50% on a
+ * spread) stays an explicit fold instead of resetting the target pages, while unticking *Two
+ * pages* on a spread keeps the target spreads whole. */
+export function batchPreparation(draft: Draft, fromSplitByDefault: boolean): Preparation {
+	return draft.fold !== null
+		? toPreparation(draft, false)
+		: toPreparation(draft, fromSplitByDefault);
 }
 
 /** Whether two drafts would be kept as the same preparation. */
@@ -127,7 +137,11 @@ export function firstCrop(): Box {
 /** How many pages of a source are prepared, as the engine attached them. */
 export function preparedPages(source: SourceFile | null | undefined): number {
 	return (source?.prepared ?? []).filter(
-		(p) => p.preparation.turns % 4 !== 0 || p.preparation.crop || p.preparation.fold !== null
+		(p) =>
+			p.preparation.turns % 4 !== 0 ||
+			p.preparation.crop ||
+			p.preparation.fold !== null ||
+			!!p.preparation.keep_whole
 	).length;
 }
 
@@ -135,7 +149,11 @@ export function preparedPages(source: SourceFile | null | undefined): number {
  * finds them (`SourceFile::preparation`): by each page's file and frame. */
 export function preparedPageNumbers(source: SourceFile | null | undefined): Set<number> {
 	const kept = (source?.prepared ?? []).filter(
-		(p) => p.preparation.turns % 4 !== 0 || p.preparation.crop || p.preparation.fold !== null
+		(p) =>
+			p.preparation.turns % 4 !== 0 ||
+			p.preparation.crop ||
+			p.preparation.fold !== null ||
+			!!p.preparation.keep_whole
 	);
 	const numbers = new Set<number>();
 	if (!source || kept.length === 0) return numbers;

@@ -168,6 +168,29 @@ impl Engine {
         Ok(limits)
     }
 
+    /// Records the pre-computed new-work estimate for a job whose earlier pieces come from the
+    /// cache (a comparison made from finished work, or the rest of a sample), so
+    /// `pause_past_estimate` measures only what this job will pay.
+    pub(crate) fn preset_estimate(
+        &self,
+        job: JobId,
+        pace: Pace,
+        estimate: &crate::Estimate,
+    ) -> Result<(), StoreError> {
+        let estimate_usd = match pace {
+            Pace::Economy => estimate.total_economy_usd.or(estimate.total_usd),
+            _ => estimate.total_usd,
+        };
+        let mut limits = self.store.job_limits(job)?.unwrap_or(JobLimits {
+            job,
+            ceiling_usd: self.spending_rules().default_ceiling_usd,
+            ..JobLimits::default()
+        });
+        limits.estimate_usd = estimate_usd;
+        limits.estimated = true;
+        self.store.put_job_limits(&limits)
+    }
+
     /// What the whole job was estimated to cost at its pace, as New job showed it.
     fn job_estimate(&self, job: &Job) -> Option<f64> {
         let request = EstimateRequest {
@@ -292,6 +315,12 @@ impl Engine {
     pub(crate) fn month_ceiling_reached(&self) -> bool {
         self.month_hold(self.spending_rules().month_ceiling_usd)
             .is_some()
+    }
+
+    /// Whether the monthly ceiling blocks a call to `model` of `provider`: only models that
+    /// carry a price are blocked; free local/offline models still run.
+    pub(crate) fn month_ceiling_blocks(&self, provider: &ProviderId, model: &str) -> bool {
+        self.priced(provider, model) && self.month_ceiling_reached()
     }
 
     /// The cost a ledger line of `provider` is written with: none for an engine inside Kalamu,

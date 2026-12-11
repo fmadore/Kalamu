@@ -191,6 +191,11 @@ impl Engine {
             answered_at: None,
             decided_at: None,
         };
+        if self.store.cached_result(&key)?.is_none()
+            && self.month_ceiling_blocks(&ask.provider, &setup.model)
+        {
+            return Err(EngineError::MonthCeiling);
+        }
         if self.asked_or_cached(&mut proposal, &key)? {
             return Ok(proposal);
         }

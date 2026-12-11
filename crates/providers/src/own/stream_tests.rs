@@ -238,3 +238,28 @@ async fn a_line_cut_short_at_the_end_or_an_answer_without_its_end_are_told_apart
         "{err:?}"
     );
 }
+
+#[tokio::test(start_paused = true)]
+async fn thinking_loops_and_buffered_whole_loops_are_stopped() {
+    let stop = StopSignal::default();
+    let repeated = "Wait let me think. ".repeat(220);
+    // Streamed thinking-only loop: stopped before done.
+    let ndjson: String = (0..220)
+        .map(|_| {
+            "{\"message\":{\"role\":\"assistant\",\"content\":\"\",\"thinking\":\"Wait let me think. \"},\"done\":false}\n"
+        })
+        .collect();
+    let ended = read_all(&mut Script::chunks(&ndjson, 80, &stop), &stop).await;
+    assert!(matches!(ended, Ended::Looping { .. }), "{ended:?}");
+
+    // Buffered whole response with `done: true` still catches repetition.
+    let whole = serde_json::json!({
+        "message": { "role": "assistant", "content": repeated },
+        "done": true
+    })
+    .to_string();
+    let ended = read_whole(&mut Script::chunks(&whole, 256, &stop), &stop, "Office Mac")
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(matches!(ended, Ended::Looping { .. }), "{ended:?}");
+}

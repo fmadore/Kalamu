@@ -618,6 +618,7 @@ fn a_prepared_page_s_regions_are_put_back_on_the_photograph() {
             turns: 1,
             crop: None,
             fold: Some(4_000),
+            keep_whole: false,
         },
     }];
     let corner = kalamu_core::TextRegion::block(0.0, 0.0, 0.5, 0.25, "Bamako");

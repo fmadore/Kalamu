@@ -139,7 +139,8 @@ export function trialModel(x: FoundServerModel): TrialModel {
 		// A plain copy: the model as found may be kept in a form's state.
 		think_values: [...x.think_values],
 		embeds: x.embeds,
-		vector_length: x.vector_length
+		vector_length: x.vector_length,
+		context: x.context
 	};
 }
 
@@ -284,6 +285,13 @@ export function limitsProblem(
 	const context = tokensOf(c.context);
 	if (context === null || context <= most) return 'context_too_small';
 	return null;
+}
+
+/** The problem with an embedding-only model's *Reads up to* as typed: must be positive. */
+export function embedContextProblem(c: Pick<ModelChoices, 'context'> | undefined): boolean {
+	if (!c) return false;
+	const context = tokensOf(c.context);
+	return context === null || context <= 0;
 }
 
 /** A largest side of a picture typed outside what the shell takes (`server.picture_side`). */

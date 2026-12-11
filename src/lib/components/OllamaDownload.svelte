@@ -5,7 +5,7 @@
 	// says what it is suggested for and its download size before anything starts. Ollama makes the
 	// download, from ollama.com; its progress comes as events, Stop closes the connection, Ollama
 	// keeping what came down. Once downloaded, the form connects again and tries the model.
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import type { PullProgress } from '#lib/bindings/PullProgress.js';
 	import type { SuggestedModel } from '#lib/bindings/SuggestedModel.js';
 	import { describeError } from '#lib/errors.js';
@@ -19,7 +19,8 @@
 		address,
 		present,
 		disabled = false,
-		onpulled
+		onpulled,
+		onbusy
 	}: {
 		/** Ollama's address on this computer, as the form found it. */
 		address: string;
@@ -29,6 +30,8 @@
 		/** A model is on the server now: the form connects again and tries it, done when the
 		 *  trial has ended. */
 		onpulled: (model: string) => Promise<void>;
+		/** Called whenever a download starts or stops so the enclosing form stays locked. */
+		onbusy?: (busy: boolean) => void;
 	} = $props();
 
 	const m = messages();
@@ -46,11 +49,28 @@
 	let tried = $state(false);
 
 	$effect(() => {
+		let active = true;
 		const models = [...present];
 		void api
 			.ollamaSuggestions(models)
-			.then((list) => (suggested = list))
-			.catch(() => (suggested = []));
+			.then((list) => {
+				if (active) suggested = list;
+			})
+			.catch(() => {
+				if (active) suggested = [];
+			});
+		return () => {
+			active = false;
+		};
+	});
+
+	$effect(() => {
+		onbusy?.(pulling !== null);
+	});
+
+	onDestroy(() => {
+		if (pulling !== null) void api.stopOllamaPull().catch(() => undefined);
+		onbusy?.(false);
 	});
 
 	onMount(() =>

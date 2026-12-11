@@ -751,3 +751,47 @@ async fn a_servers_embedding_model_reads_a_kept_project_on_this_computer_only() 
     assert!(!here.calls().is_empty());
     assert!(away.calls().is_empty());
 }
+
+#[tokio::test]
+async fn compare_job_refuses_an_uncached_earlier_cloud_setup_for_a_kept_project() {
+    let k = kept();
+    let local = Own::new(Reach::ThisComputer, "http://localhost:11434", false);
+    let catalog = (*k.f.engine.current_catalog())
+        .clone()
+        .with_servers(&servers("http://localhost:11434"));
+    k.f.engine.set_catalog(catalog);
+    k.f.engine.set_providers(vec![k.f.fake.clone(), local]);
+
+    let interview = k.f.pdf("entretien.pdf", 2);
+    let earlier =
+        k.f.engine
+            .create_job(cloud_job(Task::TextExtraction, vec![interview.clone()]))
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(k.f.run(earlier.id).await, JobStatus::Completed);
+
+    // Clear the cache entry of page 2 so the earlier cloud set-up would have to send it again.
+    let pieces = k.f.store.pieces(earlier.id).unwrap_or_default();
+    assert_eq!(pieces.len(), 2);
+    k.f.store
+        .upsert_piece(&kalamu_core::PieceState {
+            status: PieceStatus::Failed,
+            cache_key: None,
+            ..pieces[1].clone()
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+
+    k.add(&interview);
+    k.link(earlier.id);
+    k.keep(true);
+
+    // Even when the new set-up runs locally, an uncached earlier cloud piece is refused.
+    refused(k.f.engine.compare_job(crate::CompareRequest {
+        job: earlier.id,
+        provider: ProviderId::new(SERVER),
+        model: "gemma3:12b".into(),
+        preset_id: None,
+        options: None,
+        sources: None,
+        name: "Comparison".into(),
+    }));
+}
