@@ -27,7 +27,7 @@ plus récente sur son dépôt (**Vérifier au démarrage** dans **Paramètres �
 utilisée, **Paramètres** l’indique sous la date de la liste, et Kalamu garde celle qu’il a.
 
 Une photographie ou un scan donné en image coûte plus cher sur certains anciens modèles qu’une
-page de PDF : l’ancien GPT-6 Astra (remplacé par GPT-6.2 Astra) lit les images à leur pleine
+page de PDF : l’ancien GPT-6 Astra (remplacé par GPT-6.3 Astra) lit les images à leur pleine
 taille, ce qui coûte environ quatre fois ce que les autres modèles d’OpenAI facturent pour la même
 image.
 

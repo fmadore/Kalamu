@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-11",
-  "revision": 11,
+  "revision": 12,
   "latest_version": "1.13.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -915,9 +915,9 @@
     },
     {
       "provider": "openai",
-      "id": "gpt-6.2-astra",
-      "name": "GPT-6.2 Astra",
-      "description": "OpenAI's most capable and most expensive model (November 2026), for the most difficult material; it replaces GPT-6 Astra at a lower price.",
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "description": "OpenAI's most capable and most expensive model (December 2026), for the most difficult material; it replaces GPT-6.2 Astra at the same price.",
       "summary": "OpenAI's most capable and most expensive, for the hardest material.",
       "tasks": [
         "text_extraction",
@@ -962,8 +962,63 @@
       "image_page_tokens": 3000,
       "translations": {
         "fr": {
-          "description": "Le modèle le plus puissant et le plus cher d’OpenAI (novembre 2026), pour les documents les plus difficiles ; il remplace GPT-6 Astra pour moins cher.",
+          "description": "Le modèle le plus puissant et le plus cher d’OpenAI (décembre 2026), pour les documents les plus difficiles ; il remplace GPT-6.2 Astra au même prix.",
           "summary": "Le plus puissant et le plus cher d’OpenAI, pour les documents les plus difficiles."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "description": "The previous Astra: GPT-6.3 Astra replaces it at the same price. OpenAI still serves it.",
+      "summary": "Previous Astra, replaced by GPT-6.3 Astra.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "successor": "gpt-6.3-astra",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "pricing": {
+        "input_per_mtok": 8.0,
+        "output_per_mtok": 40.0,
+        "cached_input_per_mtok": 0.4,
+        "cache_write_per_mtok": 10.0,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 20.0
+      },
+      "limits": {
+        "max_request_mb": 32,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 922000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "page_thinking": 100,
+      "image_page_tokens": 3000,
+      "translations": {
+        "fr": {
+          "description": "Le précédent Astra : GPT-6.3 Astra le remplace au même prix. OpenAI le sert toujours.",
+          "summary": "Ancien Astra, remplacé par GPT-6.3 Astra."
         }
       }
     },

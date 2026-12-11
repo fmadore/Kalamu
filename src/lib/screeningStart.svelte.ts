@@ -91,6 +91,8 @@ export class Screening {
 	undecided = $state<string[]>([]);
 	/** What the job would cost, in dollars, when the engine can tell. */
 	cost = $state<number | null>(null);
+	/** Nothing to pay on this computer, as the engine decides it (#412). */
+	nothingToPay = $state(false);
 	/** The documents the model chosen cannot read even in parts, left out of the job, and the
 	 * sentence that names them; none when all can be read. */
 	tooLong = $state<{ sources: string[]; said: string } | null>(null);

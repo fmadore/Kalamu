@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import CompareDialog from './CompareDialog.svelte';
 	import Icon from './Icon.svelte';
 	import JobAgreement from './JobAgreement.svelte';
@@ -209,17 +209,33 @@
 		if (job) readProgress(drawn ? drawn.split(' ') : []);
 	});
 
-	// Read again as progress arrives, at most twice a second.
+	// Read again as progress arrives, at most twice a second while running, and at once when the
+	// job pauses or ends so the file counts match Pieces immediately (1.14.0-rc2's J9).
 	let timer: ReturnType<typeof setTimeout> | null = null;
 	$effect(() => {
 		void summary?.pieces_finished;
 		void summary?.pieces_failed;
-		void summary?.status;
+		const status = summary?.status;
+		if (status && status !== 'running') {
+			if (timer) {
+				clearTimeout(timer);
+				timer = null;
+			}
+			// Read job and drawnSources untracked: drawnSources is a new array whenever progress
+			// updates, so tracking it here would re-fetch progress in a loop on filtered lists.
+			untrack(() => {
+				if (job) readProgress(drawnSources);
+			});
+			return;
+		}
 		if (timer) return;
 		timer = setTimeout(() => {
 			timer = null;
 			if (job) readProgress(drawnSources);
 		}, 500);
+	});
+	onMount(() => () => {
+		if (timer) clearTimeout(timer);
 	});
 
 	/** Pauses, cancels, retries or starts the job, its progress followed live. */

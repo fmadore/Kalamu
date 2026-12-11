@@ -50,6 +50,12 @@ test('a photo is turned, cropped and split, kept, and put back with Undo', async
 	await expect(dialog).toHaveCount(0);
 	await expect(main.getByText('1 page turned or cropped')).toBeVisible();
 	await expect(page.getByText('Changes kept for IMG_10.jpg')).toBeVisible();
+	// The file name stays readable beside the preparation note and the *Turn or crop…* button.
+	const nameBox = await main
+		.locator('li', { hasText: 'IMG_10.jpg' })
+		.locator('.file-name')
+		.boundingBox();
+	expect(nameBox && nameBox.width).toBeGreaterThan(100);
 
 	// Opened again, the page is as kept: Keep waits for a change, As photographed is offered.
 	await main.getByRole('button', { name: 'Turn or crop… IMG_10.jpg' }).click();

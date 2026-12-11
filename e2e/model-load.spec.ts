@@ -55,9 +55,14 @@ test('a model partly in the graphics memory is said so after its trial, on its j
 	await expect(main.getByText(slowed)).toBeVisible();
 	await main.getByRole('button', { name: 'Pause' }).click();
 
-	// Pages read: New job says how long one took, the loading apart.
+	// Pages read: New job says how long one took, the loading apart, and neither the model name
+	// nor its pace sentence is crushed beside "nothing to pay, on this computer".
 	await pickServerModel(page, main);
 	await expect(estimate).toContainText(
 		'about 14 s a page on this server, and 9.5 s more for the first while the model loads'
 	);
+	const modelBox = await estimate.locator('.model-name').first().boundingBox();
+	const paceBox = await estimate.locator('.pace').first().boundingBox();
+	expect(modelBox && modelBox.width).toBeGreaterThan(100);
+	expect(paceBox && paceBox.width).toBeGreaterThan(120);
 });

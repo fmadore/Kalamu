@@ -56,8 +56,15 @@ speech-to-text to Gemini Transcribe 1. For what 1.13.0 changed, see the
   languages.
 - **One preparation for several photographs**
   ([#53](https://github.com/fmadore/Kalamu/issues/53)). **Turn or crop…** can apply the same turn,
-  crop or spread split across all photographs in a job or a page range, and lets you explicitly
-  mark a spread page to keep whole.
+  crop or spread split across all photographs in a job or a page range of a multi-page image file
+  (a multi-page TIFF or pages fetched from a digital library), and lets you mark a spread page to
+  keep whole.
+- **GPT-6.3 Astra**
+  ([decision](https://github.com/fmadore/Kalamu/blob/main/docs/decisions/2026-12-11-gpt-6-3-astra.md)).
+  Replaces GPT-6.2 Astra as OpenAI's frontier model at the same price ($8 per million input tokens,
+  $40 per million output tokens), with the same context window (922,000 tokens), reasoning levels
+  (`low` to `max`) and 50% cheaper-mode discount. Saved pipelines and workflows pointing at
+  GPT-6.2 Astra offer a one-click upgrade.
 - **Screening and New job improvements**
   ([#51](https://github.com/fmadore/Kalamu/issues/51),
   [#215](https://github.com/fmadore/Kalamu/issues/215)). New job asks for the research question
@@ -97,6 +104,12 @@ says what each sends and keeps.
   button release and recover on window blur; dictionary proposal reasons match lowercase row
   references without double-quoting; French singular/plural agreement in comparison scores;
   improved error-rate display past 100% (#418).
+- **Layout, local cost wording and ceiling counts**: New job's right rail no longer crushes a
+  local model's name or pace note beside *nothing to pay, on this computer*; prepared photograph
+  names stay readable beside **Turn or crop…** (#394); dialogs fit at 640 × 560 and 150% text
+  size without clipping **Export**; the screening dialog shows *nothing to pay, on this computer*
+  instead of `$0.000` for local models; and the job page refreshes its file count as soon as a job
+  pauses at a spending ceiling.
 
 ## Behind the scenes
 
@@ -150,8 +163,11 @@ still hold. What this version adds:
 - **Other servers (OpenAI-style)**: Ollama on Windows has been tried by hand; OpenAI-style servers
   (vLLM, LM Studio, OpenRouter) are still tested against recorded responses only, and their
   embedding endpoints are not used yet.
-- **Gemini Transcribe 1**: tested against recorded responses; a live API run is part of the
-  release test pass.
+- **Gemini Transcribe 1**: live API runs passed on a 35-minute French recording (three 12-minute
+  pieces, four speakers) and a two-speaker interview; at 12-minute cuts, speaker numbering restarts
+  per piece and a short phrase at the boundary can repeat once.
+- **GPT-6.3 Astra**: checked against OpenAI's API documentation and unit tests; a live run against
+  historical pages has not been held yet.
 - **Ollama downloads**: downloading a suggested model from Kalamu works only for Ollama on this
   computer, never for a server on the network.
 

@@ -123,15 +123,19 @@
 		inset: 0;
 		background: var(--modal-scrim);
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		place-items: center;
 		z-index: 50;
 		padding: var(--space-4);
 	}
 	.dialog {
+		max-width: 100%;
+		min-width: 0;
 		max-height: 90vh;
 		overflow: auto;
 		padding: var(--space-5);
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-4);
 		box-shadow:
 			0 0 0 1px var(--line),
@@ -142,17 +146,15 @@
 	.dialog:focus {
 		outline: none;
 	}
-	.narrow {
-		max-width: 32rem;
-	}
 	/* A dialog of a set width keeps its content to that width, so a long select or table
-	   inside never pushes it past a small window's edge. */
+	   inside never pushes it past a small window's edge (including narrow at 640 px @ 150%). */
+	.narrow {
+		width: min(32rem, 100%);
+	}
 	.medium {
 		width: min(40rem, 100%);
-		grid-template-columns: minmax(0, 1fr);
 	}
 	.wide {
 		width: min(48rem, 100%);
-		grid-template-columns: minmax(0, 1fr);
 	}
 </style>

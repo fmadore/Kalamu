@@ -838,7 +838,8 @@ brief's limits; the Ollama steps cost nothing.
   memory, without the server's address.
 - [ ] **J6. One preparation for several photographs** (#53): New job, Extract text, three of
   your photographs. **Turn or crop…** on the first, **Turn right**, then **Do the same for the
-  2 other photos**: *Changes kept for … and 2 other photos*, and Undo. On a PDF, **Do the same
+  2 other photos**: *Changes kept for … and 2 other photos*, and Undo. On a multi-page image
+  file (a multi-page TIFF or pages fetched from a digital library), **Do the same
   for pages**, from 2 to 4: the hint names the pages; a first page after the last is refused in
   a sentence; pages changed outside the range keep their own. **Turn or crop…** reads as a
   button in its row (#394).
@@ -896,6 +897,55 @@ candidate") had no pass to sign off; its release notes say so at their top.
 
 One line per failure, and an issue for each real problem. The first pass's steps are named as
 that pass numbered them, in order within each part; its checklist is in the file's history.
+
+### 11 December 2026, 1.14.0-rc2 on the Snapdragon (Windows 11 ARM64)
+
+The `v1.14.0-rc2` ARM64 installer, checked against `SHA256SUMS` (along with `kalamu-samples.zip`
+and `Kalamu_1.14.0_arm64-symbols.zip`) and installed silently over the maintainer's 1.13.0 and
+own job database, driven against the installed app with local Ollama `0.40.21` running and saved
+API keys. About $0.17 of cloud calls in all ($0.032 Mistral OCR 4.1, $0.033 OpenAI GPT-6.2 Sol,
+$0.103 Gemini Transcribe 1).
+
+**Passed**: J1 (update safety copy, 89 jobs and 5 projects intact, DOI in About, local models
+under *On this computer, nothing to pay* in Spending); J2 (compare from job page, sidebar menu
+and project selection, zero re-billing of cached Gemini pages, frozen scores unchanged after later
+edits, Ollama comparison and live score update); J3 (*Copy text* with no trailing newline, *Copy
+the whole document's text*, *As corrected in the review* on the job page); J4 (local Ollama
+detected and added in one click, `embeddinggemma:latest` downloaded, stopped mid-way, resumed and
+tried); J5 (in part: `gemma4:e2b` streaming, `read_on` digest and `timing` in `provenance.json`,
+mid-page pause cancelling Ollama in 0.5 s, changed-digest prompt after `ollama cp`, local search
+by meaning and answer, diagnostics zip without server address); J6 (in part: outlined *Turn or
+crop…* button #394, *Do the same for the 2 other photos* with Undo, *Do the same for pages* on a
+4-page TIFF with range check); J7 (in part: research question under analysis, full-row answer
+#406, re-read offer after Tesseract); J8 (live Gemini Transcribe 1 on 35-minute CERFI recording:
+3 of 3 pieces in 38 s for $0.098, four speakers labelled, interview analysis named after the
+recording; `#384` verified on `interview-two-speakers.wav`, 11 of 11 turns with speakers labelled
+for $0.005); J9 (Prompts delete/reset dialogs #388, sampled page numbers #215, $0.02 ceiling at
+concurrency 8 pausing at exact $0.020 #383, Escape focus return, French 1280 × 800 fit #387); J10
+(kept-project refusal and re-send after deleting the second-place copy); plus previously untried
+checks I12 (Tesseract and French remembered on cold restart), A6 (missing WebView2 native
+message), G15 (`kalamu.pdb` resolving Kalamu's Rust frames), B3, B8 and G3.
+
+| Part | Step | What happened | Fix |
+| --- | --- | --- | --- |
+| J5 | New job right rail | With *nothing to pay, on this computer* (Ollama and Tesseract), the model name and pace note wrapped into a narrow vertical column | `StartPanel.svelte` wraps the cost onto its own row when needed; Playwright check in `e2e/model-load.spec.ts` |
+| J6 | New job file list | Beside the outlined *Turn or crop…* button (#394) and page-status text, photograph filenames collapsed to ~2 characters wide at 1280 px | `FileList.svelte` lets the action controls wrap beneath the filename cleanly; Playwright check in `e2e/prepare-pages.spec.ts` |
+| H14 | 640 px @ 150% | *Export descriptions* modal clipped off the right edge at 640 × 560 and 150% text size | `Dialog.svelte` and `ExportDialog.svelte` size within the viewport with scroll; Playwright check in `e2e/text-size.spec.ts` |
+| J7 | Screening cost wording | Screening dialog showed `Estimated cost: $0.000` for local Ollama `gemma4:e2b` | `ScreeningDialog.svelte` shows *nothing to pay, on this computer*; Playwright check in `e2e/screening.spec.ts` |
+| J9 | Ceiling file counter | When a job paused at its ceiling (`5 of 12 pieces`), the `Files` row briefly lagged at `4/12` | `JobDetail.svelte` flushes `readProgress` immediately on pause or end |
+
+Faults left open (none holds 1.14.0): after removing an older Ollama server and re-adding Ollama,
+historical Spending entries for the removed server display its raw server id (`own-36a21ed8`) and
+`Not priced`; at Gemini Transcribe 1's 12-minute cuts, speaker numbering restarts per piece and a
+short phrase at the boundary can repeat once; two different models screening the same question show
+stacked re-offer banners without naming which model each banner belongs to.
+
+**Not tried**: J10's move back to `C:` notice (requires moving the data folder to an external
+drive / H12); maintainer-only and hardware-dependent steps from Parts A to I (A7, D6 Narrator,
+F1–F3/F5 provider dashboards, F8–F10/F15, F22 Mac, G2 damaged database, G9 second PC, H9/H10/H12/
+H13/H15, I9 USB/date checks, Store MSIX copy in G14/I9). Six Store and guide screenshots
+(`08-new-job.png`, `10-offline.png` and `sample-first.png`, EN and FR) were retaken at 1920 × 1080
+(1280 × 720 at 150%, light theme, folded sidebar).
 
 ### 30 November to 1 December 2026, 1.12.0-rc1 to rc3 on the Snapdragon (Windows 11 ARM64)
 

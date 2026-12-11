@@ -410,7 +410,20 @@
 	.pick,
 	.editor {
 		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		min-width: 0;
 		gap: var(--space-3);
+	}
+	.pick :global(.field),
+	.editor :global(.field) {
+		min-width: 0;
+	}
+	.pick select,
+	.editor select,
+	.editor input {
+		min-width: 0;
+		max-width: 100%;
+		width: 100%;
 	}
 	.row {
 		display: flex;

@@ -61,15 +61,15 @@ Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of
 ### What's new in this version — 1.14.0
 
 ```text
-Compare any finished job against another model, use Ollama on this computer without a terminal, copy corrected text straight from the review, and transcribe recordings with Gemini Transcribe 1.
+Compare any finished job against another model, use Ollama on this computer without a terminal, copy corrected text from the review, and use Gemini Transcribe 1 and GPT-6.3 Astra.
 
 Compare with another model…, on any finished job's page, in its menu or on a project selection, runs a new model (or the same model with another prompt or thinking level) beside the earlier set-ups. Earlier results come from Kalamu's cache at no cost, and your corrected and reviewed pages are frozen as the reference for error rates.
 
-Ollama without a terminal: Settings › Other servers detects Ollama on this computer and adds it in one click, suggests models sized for your memory to download directly, streams answers live, stops looping replies, records the exact model digest in provenance, runs multiple models one by one to avoid reloading, and supports Ollama embedding models for Search by meaning.
+Ollama without a terminal: Settings › Other servers detects Ollama on this computer and adds it in one click, suggests models sized for your memory to download directly, streams answers live, stops looping replies, records the exact model digest in provenance.json, runs multiple models one by one to avoid reloading, and supports Ollama embedding models for Search by meaning.
 
-Copy text in the review copies the current page or the whole document as corrected. Turn or crop… can apply one preparation across several photographs or a page range. Gemini Transcribe 1 replaces Gemini 3.5 Transcribe at roughly a third lower cost, sending Names and words to spell as custom vocabulary.
+Copy text in the review copies the current page or the whole document as corrected. Turn or crop… applies one preparation across several photographs or a multi-page image file's page range. Gemini Transcribe 1 replaces Gemini 3.5 Transcribe at roughly a third lower cost, sending Names and words to spell as custom vocabulary; GPT-6.3 Astra replaces GPT-6.2 Astra at the same price.
 
-Fixed: spending ceilings count calls in flight, audio comparisons preserve cached segment cuts, and deleting a second-place safety copy sends it again.
+Fixed: spending ceilings count calls in flight, audio comparisons keep cached segment cuts, deleting a second-place safety copy sends it again, and layout fixes for local models and narrow windows.
 ```
 
 The 1.13.0 text:
@@ -398,15 +398,15 @@ Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque
 ### Nouveautés de cette version — 1.14.0
 
 ```text
-Comparez n’importe quel traitement terminé avec un autre modèle, utilisez Ollama sur cet ordinateur sans terminal, copiez le texte corrigé depuis la relecture et transcrivez avec Gemini Transcribe 1.
+Comparez tout traitement terminé avec un autre modèle, lancez Ollama sur cet ordinateur sans terminal, copiez le texte corrigé en relecture et passez à Gemini Transcribe 1 et GPT-6.3 Astra.
 
 Comparer avec un autre modèle…, depuis la page d’un traitement terminé, son menu ou une sélection de projet, lance un nouveau modèle (ou le même avec un autre prompt ou niveau de réflexion) à côté des résultats précédents. Ceux-ci viennent du cache sans coût, et vos pages corrigées ou relues sont figées comme référence pour les taux d’erreur.
 
-Ollama sans terminal : Paramètres › Autres serveurs détecte Ollama sur cet ordinateur, l’ajoute en un clic, propose des modèles adaptés à votre mémoire à télécharger directement, diffuse les réponses en continu, coupe les boucles, inscrit l’empreinte exacte du modèle dans provenance.json, passe d’un modèle à l’autre par lots et prend en charge les modèles d’embeddings d’Ollama pour la recherche par le sens.
+Ollama sans terminal : Paramètres › Autres serveurs détecte Ollama sur cet ordinateur, l’ajoute en un clic, propose des modèles adaptés à votre mémoire, diffuse les réponses en continu, coupe les boucles, inscrit l’empreinte du modèle dans provenance.json, change de modèle par lots et gère les embeddings d’Ollama pour la recherche par le sens.
 
-Copier le texte, en relecture, copie la page ou le document corrigé. Tourner ou recadrer… s’applique à plusieurs photos ou une plage de pages. Gemini Transcribe 1 remplace Gemini 3.5 Transcribe à un tiers de coût en moins, avec les noms et mots à orthographier en vocabulaire personnalisé.
+Copier le texte, en relecture, copie la page ou le document corrigé. Tourner ou recadrer… s’applique à plusieurs photos ou à une plage de pages (images multipages). Gemini Transcribe 1 remplace Gemini 3.5 Transcribe pour un tiers moins cher, avec Noms et mots à orthographier ; GPT-6.3 Astra remplace GPT-6.2 Astra au même tarif.
 
-Corrigé : plafonds de dépense sur les appels en cours, découpage audio conservé en comparaison et renvoi d’une copie de sécurité supprimée.
+Corrigé : plafonds sur les appels en cours, découpage audio gardé en comparaison, renvoi d’une copie de sécurité supprimée, et mise en page des modèles locaux et fenêtres étroites.
 ```
 
 Le texte de 1.13.0 :
@@ -650,7 +650,7 @@ Fill in the bracketed parts at submission. These notes are seen only by the cert
 team; a test key may be given here, never in the listing.
 
 ```text
-Product: Kalamu. Version: 1.14.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address, detects Ollama at http://localhost:11434 when that tab opens, and can ask local Ollama to pull a suggested model; no such server is needed to review the app. New in 1.14.0, none needing a key: Compare with another model… runs a new model beside a finished job's cached results and freezes its corrections as the scoring reference; Settings › Other servers adds local Ollama in one click with streaming, model digests, memory/pace reporting and Ollama embedding models; Copy text copies the corrected page or document from the review; Turn or crop… applies one preparation across several photographs; Gemini Transcribe 1 replaces Gemini 3.5 Transcribe.
+Product: Kalamu. Version: 1.14.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address, detects Ollama at http://localhost:11434 when that tab opens, and can ask local Ollama to pull a suggested model; no such server is needed to review the app. New in 1.14.0, none needing a key: Compare with another model… runs a new model beside a finished job's cached results and freezes its corrections as the scoring reference; Settings › Other servers adds local Ollama in one click with streaming, model digests, memory/pace reporting and Ollama embedding models; Copy text copies the corrected page or document from the review; Turn or crop… applies one preparation across several photographs; Gemini Transcribe 1 replaces Gemini 3.5 Transcribe; GPT-6.3 Astra replaces GPT-6.2 Astra.
 
 Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.14.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
 
@@ -781,9 +781,10 @@ each estimate before starting: only the first run is large (36 pages read, then 
    column on the agricultural students or the dramatic club with one set of readings open.
 3. **Extract text, handwriting** (scene 3): `dodington-1755.jpg` with Claude or Mistral (Gemini
    refuses it), lines kept as on the page; correct one word.
-4. **Transcribe audio** (scene 6): `interview-two-speakers.wav` in French with Mistral Voxtral
-   Small Transcribe 3, *Label speakers* ticked, which named both speakers on the Mac test day
-   where Gemini 3.5 Transcribe labelled none (#384); give both speakers names in the review.
+4. **Transcribe audio** (scene 6): `interview-two-speakers.wav` in French with Gemini Transcribe 1
+   or Mistral Voxtral Small Transcribe 3, *Label speakers* ticked (both label the two speakers
+   throughout; Gemini 3.5 Transcribe had labelled none, #384); give both speakers names in the
+   review.
 5. **Analyse texts, two set-ups** (the guide's analysis image): from the corrected result of the 5 April issue,
    send its text into a new analysis whose prompt asks for a summary, people, places and a tone
    with its reason (in Prompts, a copy of *People, places and organisations* with a summary and
@@ -831,11 +832,15 @@ so their type is about a fifth larger. Scenes 8 and 10 were retaken on 1.12.0-rc
 2026) at the same 1280 × 720 at 150 %, sidebar folded, for New job's set-up cards: scene 8 the
 nine issues with set-up A Gemini 4 Hydrogen on *Newspaper or magazine* and B Mistral OCR 4.1,
 not started, the estimate $1.57; scene 10 Tesseract with French chosen, so *Start* is active.
-Scene 8 is to retake once more on a 1.13.0 candidate, in both languages: New job now gives the
-prompt a step of its own, and the guide uses the same picture.
+Scene 8 was retaken on 1.14.0-rc2 (11 December 2026) at 1280 × 720 at 150 %, sidebar folded,
+in both languages, for New job's separate model and prompt steps (`03 Which model should do the
+work?` / `03 Quel modèle doit faire le travail ?`, `$1.57` / `1,57 $US`, FR `Arrêter à ($US)`);
+scene 10 was retaken in the same session on **Settings › Offline models** (Whisper Small/Base
+and Tesseract 5.5.2), matching the guide's `offline.md` alt text, and the guide's
+`sample-first.png` was retaken in both languages on the 36-page *Daily Nebraskan* PDF.
 Scene 4 shows, in English, the run stopped after its
-first step with *Continue*, and in French the workflow's drawing with French step names; scene
-10 New job with Tesseract on `bulletin-page.jpg`. In scene 1 the readings open are *Hatheway*
+first step with *Continue*, and in French the workflow's drawing with French step names. In
+scene 1 the readings open are *Hatheway*
 against *Hathawey* in the 5 April cast list, with no page reviewed yet, so its footer shows no
 error rates. Scene 6's text pane shows the line on the paper's coverage of religious feasts,
 as 1.4.1's did. Read each image again at full size before uploading it.

@@ -179,37 +179,37 @@
 				>
 					<div class="file">
 						<span class="file-name mono">{fileName}</span>
-						<span class="meta mono">
-							{#if file.source?.derived_from}{file.source.derived_from.unit
-									? m.newJob.itemPages
-									: m.newJob.frozenText}{/if}
-							{#if file.source?.page_count}{m.newJob.pages(file.source.page_count)}{/if}
-							{#if file.source?.duration_ms}{duration(Number(file.source.duration_ms), m)}{/if}
-							{#if preparedPages(file.source)}<span class="prepared">
-									{m.prepare.prepared(preparedPages(file.source))}
-								</span>{/if}
-						</span>
-						{#if file.source && preparable(file.source)}
-							{@const id = file.source.id}
+						<div class="file-controls">
+							<span class="meta mono">
+								{#if file.source?.derived_from}{file.source.derived_from.unit
+										? m.newJob.itemPages
+										: m.newJob.frozenText}{/if}
+								{#if file.source?.page_count}{m.newJob.pages(file.source.page_count)}{/if}
+								{#if file.source?.duration_ms}{duration(Number(file.source.duration_ms), m)}{/if}
+								{#if preparedPages(file.source)}<span class="prepared">
+										{m.prepare.prepared(preparedPages(file.source))}
+									</span>{/if}
+							</span>
+							{#if file.source && preparable(file.source)}
+								{@const id = file.source.id}
+								<button
+									class="btn sm prepare"
+									title={m.prepare.openHint}
+									aria-label="{m.prepare.open} {fileName}"
+									onclick={() => (preparing = id)}
+								>
+									<Icon name="crop" size={14} />{m.prepare.open}
+								</button>
+							{/if}
 							<button
-								class="btn sm prepare"
-								title={m.prepare.openHint}
-								aria-label="{m.prepare.open} {fileName}"
-								onclick={() => (preparing = id)}
+								class="btn sm icon ghost remove"
+								aria-label="{m.newJob.remove} {fileName}"
+								title={m.newJob.remove}
+								onclick={() => (files = files.filter((_, j) => j !== i))}
 							>
-								<Icon name="crop" size={14} />{m.prepare.open}
+								<Icon name="close" size={14} />
 							</button>
-						{:else}
-							<span></span>
-						{/if}
-						<button
-							class="btn sm icon ghost remove"
-							aria-label="{m.newJob.remove} {fileName}"
-							title={m.newJob.remove}
-							onclick={() => (files = files.filter((_, j) => j !== i))}
-						>
-							<Icon name="close" size={14} />
-						</button>
+						</div>
 					</div>
 					{#if file.error}
 						<p class="problem danger">{describeError(file.error, m)}</p>
@@ -356,14 +356,27 @@
 		border-top: 0;
 	}
 	.file {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto auto auto;
-		gap: var(--space-4);
+		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
+		gap: var(--space-2) var(--space-3);
 	}
+	/* Keep the file name at a readable width: when page counts, preparation notes and
+	   *Turn or crop…* do not fit beside it, the controls wrap cleanly onto a second line. */
 	.file-name {
+		flex: 1 1 12rem;
+		min-width: 0;
 		overflow-wrap: anywhere;
 		color: var(--text-bright);
+	}
+	.file-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--space-2) var(--space-3);
+		margin-inline-start: auto;
+		max-width: 100%;
 	}
 	.file-name::before {
 		content: '';
