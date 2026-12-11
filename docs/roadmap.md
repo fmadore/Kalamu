@@ -1800,6 +1800,8 @@ in AGENTS.md and updates the specification and user-facing documentation when fe
   `platform.ts`, `tauri.linux.conf.json`) and WebKitGTK as a third webview. A first `.deb`
   built and opened on Ubuntu 24.04 on 11 December, without the bundled programs
   ([decision](decisions/2026-12-11-linux-first-build.md)); the rest of
-  [#87](https://github.com/fmadore/Kalamu/issues/87) to do. Low in the order since
+  [#87](https://github.com/fmadore/Kalamu/issues/87) to do. The offline models on the graphics
+  processor through Vulkan, as on Windows: llama.cpp's Vulkan programs and Whisper's helper built
+  for Linux and shipped in both packages, not yet tried on a real graphics card. Low in the order since
   20 November: a third webview, keyring and set of codecs would slow every release for few of
   the researchers Kalamu is for.

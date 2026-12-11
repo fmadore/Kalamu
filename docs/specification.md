@@ -1542,7 +1542,7 @@ workbook by default. The same table gives the same workbook, byte for byte
 
 - **Audio transcription with Whisper** (whisper.cpp), with models downloaded once from Hugging
   Face from Settings and verified before use. It runs on the graphics processor: through Metal
-  on a Mac, and on Windows through Vulkan in a helper program shipped beside the app, when it
+  on a Mac, and on Windows and Linux through Vulkan in a helper program shipped beside the app, when it
   finds a usable graphics processor and Settings allows it; otherwise on the processor, and a
   recording that fails on the graphics processor is transcribed again on the processor
   ([decision](decisions/2026-11-08-whisper-graphics-processor.md)). Where the voice-activity
@@ -1576,7 +1576,7 @@ workbook by default. The same table gives the same workbook, byte for byte
   Hugging Face (about 1.1 and 1.4 GB), and verified before use. They run in llama.cpp's own
   program, shipped next to the app rather than linked into it, one page at a time: on the
   processor, from tens of seconds to over a minute a page, or on the graphics processor,
-  several times faster: through Metal on a Mac, and on Windows through Vulkan with a second
+  several times faster: through Metal on a Mac, and on Windows and Linux through Vulkan with a second
   build of the program, used when it finds a graphics processor with memory enough (a discrete
   card before integrated graphics), and on Snapdragon's Adreno, where Vulkan reads wrongly,
   through OpenCL for GLM-OCR's image encoder alone, the only model and part measured correct
@@ -1606,7 +1606,7 @@ workbook by default. The same table gives the same workbook, byte for byte
   fields as it is written (llama.cpp turns their schema into a grammar), then checked as every
   provider's is; decoding is greedy, thinking off. They read a text of up to about 11,000 words
   at once (a context of 32K tokens), and New job names a longer text above Start, which stays off; a PDF is analysed once its
-  text is extracted. On a Mac they run on Metal; on Windows they follow the OCR models' graphics
+  text is extracted. On a Mac they run on Metal; on Windows and Linux they follow the OCR models' graphics
   processor and Settings choice, with as many of their layers there as its memory holds and the
   rest on the processor, so a card with little memory of its own still helps. Snapdragon's
   Adreno runs them on the processor until OpenCL is measured correct for them. They are far
@@ -1963,7 +1963,7 @@ text alone, and a scan has its text extracted first. The tools ship inside the a
 Licences matter for an MIT app in the Store. hayro is MIT or Apache 2.0; Tesseract (Apache 2.0)
 and Leptonica (BSD-2-Clause) are compiled into the app, their licences in the third-party
 notices, and Tesseract's language data is Apache 2.0. llama.cpp (MIT) is our own build of its
-multimodal program, shipped beside the app with its licence (on Windows also its Vulkan build,
+multimodal program, shipped beside the app with its licence (on Windows and Linux also its Vulkan build,
 with Vulkan's headers, MIT, compiled in, and on Windows ARM64 its OpenCL build, with Khronos's
 OpenCL headers, Apache 2.0; the loaders come with the graphics driver);
 LightOnOCR-3 (Apache 2.0) and
@@ -1984,8 +1984,8 @@ Microsoft's standard terms forbid the reverse engineering the LGPL must allow. D
   [kreuzberg-tesseract](https://crates.io/crates/kreuzberg-tesseract), for offline text
   extraction, and [hayro](https://crates.io/crates/hayro) to draw PDF pages for it.
 - [llama.cpp](https://github.com/ggml-org/llama.cpp)'s `llama-mtmd-cli`, built from a pinned
-  release and run as a separate program, for the offline OCR models; on Windows a second build
-  of it with Vulkan for the graphics processor, and on Windows ARM64 a third with OpenCL for
+  release and run as a separate program, for the offline OCR models; on Windows and Linux a
+  second build of it with Vulkan for the graphics processor, and on Windows ARM64 a third with OpenCL for
   Snapdragon's Adreno.
 - Native builds for Windows x64 and ARM64, and macOS on Apple Silicon. What differs between the
   systems lives in one place per layer ([AGENTS.md](../AGENTS.md)).

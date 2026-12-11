@@ -92,7 +92,7 @@ depends on one it may not; a new crate goes into both.
 | `app` | Tauri shell: commands, events, settings, the system keychain, the researcher's servers (`servers.json`, `commands/servers.rs`), what differs between Windows and macOS (`platform/`), packaging; the test build's overrides (`test_overrides.rs`, debug builds only, never released); the logs, `panic.log` and gathering the diagnostics file (`commands/diagnostics.rs`, `commands/servers_running.rs`); the data folder settled at launch and Settings' *Storage* (`storage.rs`, `commands/storage.rs`). Ollama found on this computer and a suggested model's download (`commands/ollama_here.rs`, `commands/ollama_pull.rs`), outside the engine as the offline engines' downloads are. | `engine`, `projects`, `dictionary`, `search`, `diagnostics`, `storage`, and others only to wire them up |
 
 Beside the crates, `helpers/whisper-vulkan` is a program, not a library: whisper.cpp built with
-Vulkan, shipped next to the app on Windows like llama.cpp's programs and started by `offline`
+Vulkan, shipped next to the app on Windows and Linux like llama.cpp's programs and started by `offline`
 (`whisper/helper.rs`). It depends on no internal crate; it includes `offline`'s
 `whisper/engine.rs` by path, so both decode the same way. It needs LunarG's Vulkan SDK, so
 `--workspace` commands exclude it where there is none
