@@ -17,4 +17,9 @@ crop: [number, number, number, number] | null,
  * Where the kept part is split into two pages, in ten-thousandths of its width from its
  * left edge. `None` reads it as one page, even in a file whose spreads are split.
  */
-fold: number | null, };
+fold: number | null, 
+/**
+ * Explicitly kept as a single page even when the file's spreads are split (unticking
+ * *Two pages side by side* on a spread without turning or cropping).
+ */
+keep_whole?: boolean, };

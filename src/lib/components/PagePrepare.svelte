@@ -21,6 +21,7 @@
 	import {
 		type Draft,
 		type Kept,
+		batchPreparation,
 		firstCrop,
 		foldWithin,
 		keepsEnough,
@@ -135,7 +136,7 @@
 			out.set(Number(at), toPreparation(o.draft, o.view.page.split_as_photographed));
 		}
 		if (same && opened && draft) {
-			const shown = toPreparation(draft, opened.view.page.split_as_photographed);
+			const shown = batchPreparation(draft, opened.view.page.split_as_photographed);
 			for (let at = sameFrom; at <= sameTo; at++) out.set(at, shown);
 		}
 		return [...out.entries()]
@@ -153,7 +154,7 @@
 		if (!canKeep || !opened || !draft) return;
 		saving = true;
 		error = null;
-		const shown = toPreparation(draft, opened.view.page.split_as_photographed);
+		const shown = batchPreparation(draft, opened.view.page.split_as_photographed);
 		const plan: [SourceFile, PageChange[]][] = [
 			[$state.snapshot(source) as SourceFile, changesToKeep()]
 		];

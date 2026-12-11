@@ -149,7 +149,7 @@ impl Engine {
                 return Ok(Outcome::Interrupted);
             }
             let before = self.page_before(&schema, &state, previous.as_ref())?;
-            let mut page_fixes = fixes.clone();
+            let mut page_fixes = crate::plan::piece_fixes(&fixes, source, &state.piece);
             page_fixes.push(before.fix(&schema));
             let (content, place) = source.cache_identity(&state.piece);
             let key = CacheKey::compute(

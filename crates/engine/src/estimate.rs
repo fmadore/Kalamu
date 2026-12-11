@@ -166,9 +166,17 @@ fn read_of(task: Task, sources: &[SourceFile], sample_pages: Option<u32>) -> Rea
     for s in sources {
         let n = match s.kind {
             InputKind::Text => (s.size_bytes / TEXT_PAGE_CHARS).max(1) as u32,
-            // Spreads split: every page counted twice, as before. Otherwise each page whose
-            // preparation has a fold of its own (#53) is two.
-            _ if s.split_spreads => s.page_count.unwrap_or(1) * 2,
+            // Spreads split: every page counted twice unless its preparation keeps it whole
+            // (no fold). Otherwise each page whose preparation has a fold of its own (#53) is two.
+            _ if s.split_spreads => {
+                let pages = s.page_count.unwrap_or(1);
+                let unsplit = s
+                    .prepared
+                    .iter()
+                    .filter(|p| !p.preparation.is_as_photographed() && p.preparation.fold.is_none())
+                    .count() as u32;
+                (pages * 2).saturating_sub(unsplit.min(pages))
+            }
             _ => {
                 let folded = s
                     .prepared
@@ -561,5 +569,15 @@ mod prepared_tests {
         assert_eq!(pages(&photos), 4);
         photos.split_spreads = true;
         assert_eq!(pages(&photos), 6);
+        // A prepared page kept whole (no fold) counts as one page even when spreads are split.
+        photos.prepared.push(PreparedPage {
+            sha256: "bb".into(),
+            frame: 1,
+            preparation: Preparation {
+                keep_whole: true,
+                ..Preparation::default()
+            },
+        });
+        assert_eq!(pages(&photos), 5);
     }
 }

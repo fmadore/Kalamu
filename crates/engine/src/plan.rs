@@ -286,22 +286,14 @@ impl Engine {
                 let (content, at) = source.cache_identity(piece);
                 // A page prepared before it is read (#53) is another piece than as
                 // photographed: its preparation enters its key, and only its key.
-                // Whether the file's spreads are split says nothing of a prepared page, which is
-                // split where its own preparation says or not at all: it is left out of its key,
-                // so ticking it for another file never sends this page again.
-                let prepared = source.preparation_fix(piece).map(|fix| {
-                    let mut fixes = fixes.clone();
-                    fixes.retain(|f| f != "split_spreads");
-                    fixes.push(fix);
-                    fixes
-                });
+                let page_fixes = piece_fixes(&fixes, source, piece);
                 let key = CacheKey::compute(
                     job.task,
                     content,
                     &at,
                     setup,
                     &job.settings.languages,
-                    prepared.as_deref().unwrap_or(&fixes),
+                    &page_fixes,
                 );
                 let state = match existing.get(&(setup.id, source.id, index)) {
                     // Finished under this key, or under the key of its answer read again
@@ -370,6 +362,18 @@ impl Engine {
         }
         Ok(())
     }
+}
+
+/// The preprocessing fixes for one piece: when the page has a preparation (#53), `split_spreads`
+/// is left out (a prepared page is split where its own preparation says or not at all) and its
+/// preparation fix is added.
+pub(crate) fn piece_fixes(base: &[String], source: &SourceFile, piece: &PieceRef) -> Vec<String> {
+    let mut fixes = base.to_vec();
+    if let Some(fix) = source.preparation_fix(piece) {
+        fixes.retain(|f| f != "split_spreads");
+        fixes.push(fix);
+    }
+    fixes
 }
 
 /// Whether a job is records: an analysis whose every set-up's fields are one repeating group

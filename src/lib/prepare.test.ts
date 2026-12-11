@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SourceFile } from './bindings/SourceFile.js';
 import {
+	batchPreparation,
 	firstCrop,
 	foldWithin,
 	keepsEnough,
@@ -33,13 +34,26 @@ describe('a preparation edited', () => {
 			});
 			expect(toDraft(null, split)).toEqual(photographed(split));
 		}
-		// A page split by its file, kept whole by its preparation, is a preparation.
+		// A page split by its file, kept whole by its preparation, persists `keep_whole: true`.
 		expect(toPreparation({ turns: 0, crop: null, fold: null }, true)).toEqual({
 			turns: 0,
 			crop: null,
-			fold: null
+			fold: null,
+			keep_whole: true
 		});
 		expect(sameDraft({ turns: 0, crop: null, fold: null }, photographed(true))).toBe(false);
+		// Batch-applying an untouched 50% spread applies an explicit 50% fold rather than clearing.
+		expect(batchPreparation(photographed(true), true)).toEqual({
+			turns: 0,
+			crop: null,
+			fold: 5000
+		});
+		expect(batchPreparation({ turns: 0, crop: null, fold: null }, true)).toEqual({
+			turns: 0,
+			crop: null,
+			fold: null,
+			keep_whole: true
+		});
 	});
 
 	it('turns the crop with the page, so it keeps the same part of the photograph', () => {
