@@ -30,11 +30,16 @@ pub fn client() -> Client {
     builder().build().unwrap_or_default()
 }
 
-/// A client that never goes through a proxy, for a server on this computer: the system's proxy
-/// settings may send even `localhost` through a university's proxy, which cannot reach it. A
-/// server elsewhere keeps [`client`], which follows them. Otherwise the same as [`client`].
+/// A client that never goes through a proxy and never follows redirects, for a server on this
+/// computer: the system's proxy settings may send even `localhost` through a university's proxy,
+/// and a redirect could leave loopback despite `Reach::ThisComputer`. A server elsewhere keeps
+/// [`client`], which follows them. Otherwise the same as [`client`].
 pub(crate) fn client_without_proxy() -> Client {
-    builder().no_proxy().build().unwrap_or_default()
+    builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .unwrap_or_default()
 }
 
 /// What [`client`] and [`client_without_proxy`] share.
@@ -242,7 +247,7 @@ pub(crate) async fn receive_streamed<S: SseCollector>(
         .headers()
         .get(reqwest::header::CONTENT_TYPE)
         .and_then(|v| v.to_str().ok())
-        .is_some_and(|t| t.starts_with("text/event-stream"));
+        .is_some_and(|t| t.to_ascii_lowercase().starts_with("text/event-stream"));
     if !events {
         tracing::debug!(
             provider = who,
