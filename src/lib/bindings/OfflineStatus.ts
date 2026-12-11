@@ -33,7 +33,7 @@ ocr_seconds_per_page: { [key in string]: number },
  */
 ocr_devices: { [key in string]: string }, 
 /**
- * The graphics processor Kalamu found for the OCR and language models on Windows, whether
+ * The graphics processor Kalamu found for the OCR and language models on Windows and Linux, whether
  * or not Settings lets them use it; `None` when there is none it can use.
  */
 ocr_graphics_processor: string | null, 
