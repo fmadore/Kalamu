@@ -22,6 +22,54 @@ pub(crate) type Existing = HashMap<(SetupId, SourceId, u32), PieceState>;
 /// stored under.
 pub(crate) type Work = (Setup, PieceState, CacheKey);
 
+/// A source's planned pieces: shared by every set-up for documents and fresh jobs, or per
+/// set-up when an audio comparison preserves an earlier set-up's cached segment cuts beside a
+/// new set-up cut at its own length.
+#[derive(Debug, Clone)]
+pub(crate) enum SourcePlan {
+    Shared(Vec<PieceRef>),
+    PerSetup(HashMap<SetupId, Vec<PieceRef>>),
+}
+
+impl SourcePlan {
+    pub(crate) fn for_setup(&self, setup: SetupId) -> &[PieceRef] {
+        match self {
+            Self::Shared(pieces) => pieces,
+            Self::PerSetup(by_setup) => by_setup.get(&setup).map_or(&[], Vec::as_slice),
+        }
+    }
+
+    pub(crate) fn piece_count(&self) -> usize {
+        match self {
+            Self::Shared(pieces) => pieces.len(),
+            Self::PerSetup(by_setup) => by_setup.values().map(Vec::len).max().unwrap_or(0),
+        }
+    }
+
+    /// Copies the pieces for `setup`, adding `PieceRef::Whole` when `Task::Contents` needs its
+    /// combining step.
+    fn with_contents(mut self, task: Task) -> Self {
+        if task != Task::Contents {
+            return self;
+        }
+        match &mut self {
+            Self::Shared(pieces) => {
+                if pieces.last() != Some(&PieceRef::Whole) {
+                    pieces.push(PieceRef::Whole);
+                }
+            }
+            Self::PerSetup(by_setup) => {
+                for pieces in by_setup.values_mut() {
+                    if pieces.last() != Some(&PieceRef::Whole) {
+                        pieces.push(PieceRef::Whole);
+                    }
+                }
+            }
+        }
+        self
+    }
+}
+
 impl Engine {
     /// The pieces a source is cut into for the job's task. An error is the source's own (a
     /// correction or a translation of a file with no text), reported and skipped by the caller.
@@ -33,20 +81,17 @@ impl Engine {
         opened: &Arc<OpenSource>,
         existing: &Existing,
         lines: Option<&Lines>,
-    ) -> Result<Result<Vec<PieceRef>, String>, EngineError> {
-        // A recording resumed keeps the pieces planned the first time: planning decodes the
-        // whole file, and the cuts must not move under results already stored.
-        let stored = stored_pieces(existing, job, source);
-        let mut pieces = if let Some(lines) = lines {
+    ) -> Result<Result<SourcePlan, String>, EngineError> {
+        let plan = if let Some(lines) = lines {
             // Timed lines are tried on their first passages: New job spreads a sample only
             // through a document's pages.
-            lines.pieces(job.settings.sample_pages)
+            SourcePlan::Shared(lines.pieces(job.settings.sample_pages))
         } else if job.task == Task::Analysis
             && (!reads_by_page(job) || source.kind == kalamu_core::InputKind::Text)
         {
             // An analysis reads the whole document at once; records read a text file whole too,
             // having no pages to cut it into.
-            vec![PieceRef::Whole]
+            SourcePlan::Shared(vec![PieceRef::Whole])
         } else if job.task.rewrites_text() {
             // A correction or a translation reads the text there is: a PDF's pages, a text
             // file's passages.
@@ -55,10 +100,72 @@ impl Engine {
                 .await
                 .map_err(|e| EngineError::Output(e.to_string()))?;
             match planned {
-                Ok(pieces) => pieces,
+                Ok(pieces) => SourcePlan::Shared(pieces),
                 Err(e) => return Ok(Err(e.to_string())),
             }
-        } else if stored.is_empty() {
+        } else if matches!(
+            source.kind,
+            kalamu_core::InputKind::Audio | kalamu_core::InputKind::Video
+        ) {
+            // A recording resumed or compared keeps each set-up's stored segments so cached
+            // answers are never invalidated when a new set-up uses a different piece length.
+            let mut by_setup: HashMap<SetupId, Vec<PieceRef>> = HashMap::new();
+            let mut by_length: HashMap<u64, Vec<PieceRef>> = HashMap::new();
+            for setup in &job.setups {
+                let stored = stored_pieces_for(existing, setup.id, source);
+                if !stored.is_empty() {
+                    let length = self.setup_piece_length(job.task, setup);
+                    by_length.entry(length).or_insert_with(|| stored.clone());
+                    by_setup.insert(setup.id, stored);
+                }
+            }
+            if by_setup.is_empty() {
+                // Fresh job: plan once at the length shared by every set-up.
+                let (opened, split, sample, length) = (
+                    opened.clone(),
+                    source.split_spreads,
+                    job.settings.page_sample(),
+                    self.piece_length(job),
+                );
+                let planned =
+                    tokio::task::spawn_blocking(move || opened.try_pieces(split, sample, length))
+                        .await
+                        .map_err(|e| EngineError::Output(e.to_string()))?;
+                match planned {
+                    Ok(pieces) => SourcePlan::Shared(pieces),
+                    Err(e) => return Ok(Err(e.to_string())),
+                }
+            } else {
+                for setup in &job.setups {
+                    if by_setup.contains_key(&setup.id) {
+                        continue;
+                    }
+                    let length = self.setup_piece_length(job.task, setup);
+                    let pieces = if let Some(reused) = by_length.get(&length) {
+                        reused.clone()
+                    } else {
+                        let (opened, split, sample) = (
+                            opened.clone(),
+                            source.split_spreads,
+                            job.settings.page_sample(),
+                        );
+                        let planned = tokio::task::spawn_blocking(move || {
+                            opened.try_pieces(split, sample, length)
+                        })
+                        .await
+                        .map_err(|e| EngineError::Output(e.to_string()))?;
+                        let pieces = match planned {
+                            Ok(pieces) => pieces,
+                            Err(e) => return Ok(Err(e.to_string())),
+                        };
+                        by_length.insert(length, pieces.clone());
+                        pieces
+                    };
+                    by_setup.insert(setup.id, pieces);
+                }
+                SourcePlan::PerSetup(by_setup)
+            }
+        } else {
             let (opened, split, sample, length) = (
                 opened.clone(),
                 source.split_spreads,
@@ -71,17 +178,11 @@ impl Engine {
                     .await
                     .map_err(|e| EngineError::Output(e.to_string()))?;
             match planned {
-                Ok(pieces) => pieces,
+                Ok(pieces) => SourcePlan::Shared(pieces),
                 Err(e) => return Ok(Err(e.to_string())),
             }
-        } else {
-            stored
         };
-        // A table of contents ends with the step that combines its pages.
-        if job.task == Task::Contents && pieces.last() != Some(&PieceRef::Whole) {
-            pieces.push(PieceRef::Whole);
-        }
-        Ok(Ok(pieces))
+        Ok(Ok(plan.with_contents(job.task)))
     }
 
     /// Records every piece × set-up of a source, all at once, and returns those still to read:
@@ -96,7 +197,8 @@ impl Engine {
         existing: &Existing,
         lines: Option<&Lines>,
     ) -> Result<Vec<Work>, EngineError> {
-        self.record_pieces_quoting(job, source, pieces, existing, lines, None)
+        let plan = SourcePlan::Shared(pieces.to_vec());
+        self.record_pieces_quoting(job, source, &plan, existing, lines, None)
     }
 
     /// [`Engine::record_pieces`], with the text a cited analysis quotes: its numbered turns
@@ -105,7 +207,7 @@ impl Engine {
         &self,
         job: &Job,
         source: &SourceFile,
-        pieces: &[PieceRef],
+        plan: &SourcePlan,
         existing: &Existing,
         lines: Option<&Lines>,
         quotable: Option<&crate::cited::Quotable>,
@@ -115,6 +217,7 @@ impl Engine {
         // part, which a resume would take for the whole plan.
         let mut rows = Vec::new();
         for setup in &job.setups {
+            let pieces = plan.for_setup(setup.id);
             // Pages read several at a time are answered in another context than alone: their
             // keys say so, and an answer read one way is never reused for the other.
             let mut fixes = crate::output::preprocessing(source);
@@ -307,27 +410,45 @@ fn pending(
     }
 }
 
-/// The pieces already recorded for a recording, in order; empty for documents, whose pages are
-/// cheap to list again, for a recording not started yet or never planned (its one piece is the
-/// whole file that failed, [`Engine::source_failed`]), and for a plan that does not run without
-/// a gap to the recording's end (recorded in part by an earlier version), which is planned
-/// again.
-fn stored_pieces(existing: &Existing, job: &Job, source: &SourceFile) -> Vec<PieceRef> {
-    let audio = matches!(
+/// The audio segments already recorded for `setup` on `source`, in order; empty for
+/// documents, for a recording not started yet or never planned (its one piece is the whole file
+/// that failed, [`Engine::source_failed`]), and for a plan that does not run without a gap to
+/// the recording's end, which is planned again.
+fn stored_pieces_for(existing: &Existing, setup: SetupId, source: &SourceFile) -> Vec<PieceRef> {
+    if !matches!(
         source.kind,
         kalamu_core::InputKind::Audio | kalamu_core::InputKind::Video
-    );
-    let Some(first) = job.setups.first() else {
-        return Vec::new();
-    };
-    if !audio {
+    ) {
         return Vec::new();
     }
-    let mut mine: Vec<&PieceState> = existing
+    let mine: Vec<&PieceState> = existing
         .values()
-        .filter(|p| p.setup_id == first.id && p.source_id == source.id)
-        .filter(|p| matches!(p.piece, PieceRef::Segment { .. }))
+        .filter(|p| p.setup_id == setup && p.source_id == source.id)
         .collect();
+    gapless_segments_of(mine, source)
+}
+
+/// Complete, gapless audio segments for `setup` on `source` among `pieces`.
+pub(crate) fn gapless_segments(
+    pieces: &[PieceState],
+    setup: SetupId,
+    source: &SourceFile,
+) -> Vec<PieceRef> {
+    if !matches!(
+        source.kind,
+        kalamu_core::InputKind::Audio | kalamu_core::InputKind::Video
+    ) {
+        return Vec::new();
+    }
+    let mine: Vec<&PieceState> = pieces
+        .iter()
+        .filter(|p| p.setup_id == setup && p.source_id == source.id)
+        .collect();
+    gapless_segments_of(mine, source)
+}
+
+fn gapless_segments_of(mut mine: Vec<&PieceState>, source: &SourceFile) -> Vec<PieceRef> {
+    mine.retain(|p| matches!(p.piece, PieceRef::Segment { .. }));
     mine.sort_by_key(|p| p.index);
     let gapless = mine.iter().enumerate().all(|(i, p)| p.index == i as u32);
     let to_the_end = match mine.last().map(|p| &p.piece) {

@@ -20,6 +20,7 @@ use tokio::sync::Notify;
 
 use crate::control::lock;
 use crate::group::Unit;
+use crate::plan::SourcePlan;
 use crate::{Engine, EstimateRequest};
 
 /// How long a call waiting for others to come back sleeps at most before it looks again, so
@@ -181,14 +182,16 @@ impl Engine {
     }
 
     /// What `source`'s calls are estimated to cost, from the estimate of the source alone for
-    /// each set-up, shared among its `pieces`. A model without a price costs nothing; a priced
-    /// one whose estimate is unknown (a recording whose length could not be read) is `None`.
-    pub(crate) fn source_costs(&self, job: &Job, source: &SourceFile, pieces: usize) -> Costs {
+    /// each set-up, shared among its planned pieces. A model without a price costs nothing; a
+    /// priced one whose estimate is unknown (a recording whose length could not be read) is
+    /// `None`.
+    pub(crate) fn source_costs(&self, job: &Job, source: &SourceFile, plan: &SourcePlan) -> Costs {
         let mut costs = Costs {
             second: Some(0.0),
             ..Costs::default()
         };
         for setup in &job.setups {
+            let pieces = plan.for_setup(setup.id).len();
             let request = EstimateRequest {
                 task: job.task,
                 sources: vec![source.clone()],

@@ -147,11 +147,11 @@ impl Engine {
             Ok(quotable) => quotable,
             Err(error) => return unread(tally, &error),
         };
-        let pieces = match self
+        let plan = match self
             .plan(job, source, &opened, existing, lines.as_deref())
             .await?
         {
-            Ok(pieces) => pieces,
+            Ok(plan) => plan,
             // Paused or cancelled while a recording's pauses were found: nothing is
             // planned, and the job ends as asked.
             Err(_) if stop_requested(run.control).is_some() => return Ok(Prepared::Stopped),
@@ -160,13 +160,13 @@ impl Engine {
         self.emit(ProgressEvent::SourcePrepared {
             job_id: job.id,
             source_id: source.id,
-            pieces: pieces.len() as u32,
+            pieces: plan.piece_count() as u32,
         });
 
         let mut work = self.record_pieces_quoting(
             job,
             source,
-            &pieces,
+            &plan,
             existing,
             lines.as_deref(),
             quotable.as_deref(),
@@ -211,7 +211,7 @@ impl Engine {
             tally.batch.merge(outcome);
         }
 
-        let costs = self.source_costs(job, source, pieces.len());
+        let costs = self.source_costs(job, source, &plan);
         let queue = self.units(job, source, work).into_iter();
         Ok(Prepared::Ready(Opened {
             source,

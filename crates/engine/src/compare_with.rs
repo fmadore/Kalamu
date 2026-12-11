@@ -11,8 +11,8 @@
 //! ([`crate::reference`]) when it is made, and its scores read them at once.
 
 use kalamu_core::{
-    CacheKey, Job, JobId, ProviderId, Setup, SetupId, SetupOptions, SetupRequest, SourceFile,
-    SourceId, StoreError, Task,
+    CacheKey, InputKind, Job, JobId, PieceState, PieceStatus, ProviderId, Setup, SetupId,
+    SetupOptions, SetupRequest, SourceFile, SourceId, StoreError, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -201,9 +201,8 @@ impl Engine {
             &sources,
             std::slice::from_ref(&request.provider),
         )?;
-        let read = self
-            .store
-            .pieces(earlier.id)?
+        let earlier_pieces = self.store.pieces(earlier.id)?;
+        let read = earlier_pieces
             .iter()
             .any(|p| p.status.is_finished() && sources.iter().any(|s| s.id == p.source_id));
         if !read {
@@ -266,11 +265,48 @@ impl Engine {
         let job = self.insert_job(
             request.name,
             earlier.task,
-            sources,
+            sources.clone(),
             setups,
             earlier.settings.clone(),
             output,
         )?;
+        // Preserve each earlier set-up's audio segment layout so a new set-up with a different
+        // piece length does not re-cut and re-bill cached segments.
+        let seeded: Vec<PieceState> =
+            sources
+                .iter()
+                .filter(|s| matches!(s.kind, InputKind::Audio | InputKind::Video))
+                .flat_map(|source| {
+                    earlier.setups.iter().zip(job.setups.iter()).flat_map(
+                        |(old_setup, new_setup)| {
+                            crate::plan::gapless_segments(&earlier_pieces, old_setup.id, source)
+                                .into_iter()
+                                .enumerate()
+                                .map(|(index, piece)| PieceState {
+                                    job_id: job.id,
+                                    setup_id: new_setup.id,
+                                    source_id: source.id,
+                                    index: index as u32,
+                                    piece,
+                                    status: PieceStatus::Pending,
+                                    cache_key: None,
+                                    error: None,
+                                    attempts: 0,
+                                    updated_at: Timestamp::now(),
+                                    alone: false,
+                                })
+                        },
+                    )
+                })
+                .collect();
+        if !seeded.is_empty()
+            && let Err(e) = self.store.upsert_pieces(&seeded)
+        {
+            if let Err(gone) = self.store.delete_job(job.id) {
+                tracing::warn!(job = %job.id, error = %gone, "a comparison left without its audio segments");
+            }
+            return Err(e.into());
+        }
         // A comparison without the reference it was made with is not kept.
         if let Err(e) = self.keep_reference(job.id, &earlier, planned) {
             if let Err(gone) = self.store.delete_job(job.id) {
