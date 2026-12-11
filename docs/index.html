@@ -64,7 +64,7 @@
 						"description": "A free desktop app for researchers on Windows and Mac: read scanned and handwritten documents, transcribe interviews, and correct, translate and analyse texts with AI or offline, and check every result against its source.",
 						"inLanguage": "en",
 						"applicationCategory": "ProductivityApplication",
-						"operatingSystem": "Windows 11, macOS 14+",
+						"operatingSystem": "Windows 11, macOS 14+, Linux (x86-64)",
 						"softwareVersion": "1.13.0",
 						"isAccessibleForFree": true,
 						"offers": {
@@ -1332,6 +1332,7 @@
 						<li>Free, every feature included</li>
 						<li>Windows 11, x64 and ARM64</li>
 						<li>macOS on Apple Silicon</li>
+						<li>Linux, x86-64</li>
 						<li>English and French interface</li>
 					</ul>
 					<p class="name-note"><i>Kalamu</i> is Swahili for pen, from the Arabic <i>qalam</i>.</p>
@@ -1934,7 +1935,10 @@
 							then go straight to that provider under your own key and terms.
 						</li>
 						<li>
-							<strong>API keys stay in Windows Credential Manager or the macOS Keychain.</strong>
+							<strong
+								>API keys stay in Windows Credential Manager, the macOS Keychain or your Linux
+								desktop's keyring.</strong
+							>
 							They are sent only to their provider.
 						</li>
 						<li>
@@ -2058,6 +2062,24 @@
 							<div class="cta">
 								<a class="button primary" href="https://github.com/fmadore/Kalamu/releases/latest"
 									>Disk image on GitHub</a
+								>
+							</div>
+						</div>
+						<div class="card">
+							<h3>Linux</h3>
+							<ul>
+								<li>
+									An x86-64 computer with Ubuntu 24.04 or later, Debian 13, or a system as recent.
+								</li>
+								<li>
+									A <code>.deb</code> package for Ubuntu and Debian, and an AppImage for other
+									distributions; check either against the release's <code>SHA256SUMS</code>.
+								</li>
+								<li>Keys are kept in your desktop's keyring (GNOME Keyring, KWallet).</li>
+							</ul>
+							<div class="cta">
+								<a class="button primary" href="https://github.com/fmadore/Kalamu/releases/latest"
+									>Packages on GitHub</a
 								>
 							</div>
 						</div>

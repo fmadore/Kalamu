@@ -81,6 +81,19 @@ jobs:
             embedding: llama-embedding
             archive: llama
             flags: -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
+          # Linux x86-64 (#87), on the Ubuntu the app's Linux packages are built on, so the
+          # programs need no newer C library than the app does. Same instruction sets as the
+          # Windows x64 build.
+          - triple: x86_64-unknown-linux-gnu
+            runner: ubuntu-24.04
+            variant: cpu
+            program: llama-mtmd-cli
+            text: llama-completion
+            embedding: llama-embedding
+            archive: llama
+            flags: >-
+              -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON
+              -DGGML_SSE42=ON
           - triple: aarch64-apple-darwin
             runner: macos-latest
             variant: cpu
@@ -286,6 +299,12 @@ jobs:
               otool -L "$dir/$exe_name" | tee deps.txt
               if tail -n +2 deps.txt | grep -v -E '^\s+(/usr/lib/|/System/Library/)'; then
                 echo "::error::$exe_name links a library macOS does not have."; exit 1
+              fi
+            elif [ "$RUNNER_OS" = Linux ]; then
+              # The C and C++ runtimes every distribution has, nothing else.
+              ldd "$dir/$exe_name" | tee deps.txt
+              if grep -v -E '^\s+(linux-vdso\.so|/lib64/ld-linux-x86-64\.so|lib(c|m|stdc\+\+|gcc_s|pthread|dl|rt)\.so)' deps.txt; then
+                echo "::error::$exe_name links a library a Linux distribution may not have."; exit 1
               fi
             else
               dumpbin //dependents "$dir/$exe_name" | tee deps.txt
@@ -564,7 +583,7 @@ jobs:
       # The branch's commit, not the merge commit a pull request's run is checked out at.
       HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TRIPLES: x86_64-pc-windows-msvc aarch64-pc-windows-msvc aarch64-apple-darwin
+      TRIPLES: x86_64-pc-windows-msvc aarch64-pc-windows-msvc aarch64-apple-darwin x86_64-unknown-linux-gnu
       VULKAN_TRIPLES: x86_64-pc-windows-msvc aarch64-pc-windows-msvc
       OPENCL_TRIPLES: aarch64-pc-windows-msvc
     steps:
@@ -580,6 +599,7 @@ jobs:
             '.version == $tag
               and .programs == ["llama-mtmd-cli", "llama-completion", "llama-embedding"]
               and ([.archives[].sha256] | all(length == 64))
+              and (.archives | has("x86_64-unknown-linux-gnu"))
               and ((.vulkan // {}) | has("x86_64-pc-windows-msvc") and has("aarch64-pc-windows-msvc"))
               and ([.vulkan[].sha256] | all(length == 64))
               and ((.opencl // {}) | has("aarch64-pc-windows-msvc"))
@@ -608,7 +628,7 @@ jobs:
           for t in $VULKAN_TRIPLES; do files+=("dist/llama-vulkan-${LLAMA_TAG}-${t}.zip"); done
           for t in $OPENCL_TRIPLES; do files+=("dist/llama-opencl-${LLAMA_TAG}-${t}.zip"); done
           {
-            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG}, static executables for Windows x64, Windows ARM64 and macOS on Apple Silicon (Metal), and for Windows x64 and ARM64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
+            echo "llama.cpp's multimodal program (\`llama-mtmd-cli\`), text program (\`llama-completion\`) and embedding program (\`llama-embedding\`) as bundled with Kalamu to run the offline OCR and language models and the offline search by meaning: llama.cpp ${LLAMA_TAG}, static executables for Windows x64, Windows ARM64, macOS on Apple Silicon (Metal) and Linux x86-64, and for Windows x64 and ARM64 a second pair that uses the graphics processor through Vulkan (\`llama-mtmd-cli-vulkan\`, \`llama-completion-vulkan\`, Vulkan SDK ${VULKAN_SDK_VERSION}), and for Windows ARM64 a multimodal program for Snapdragon's Adreno through OpenCL (\`llama-mtmd-cli-opencl\`, Khronos headers ${OPENCL_TAG}). This release only holds the archives the app is built with; it is not an app release."
             echo
             echo "- **Licence**: MIT (\`licenses/llama.cpp-MIT.txt\` in each archive; the Vulkan and OpenCL builds add their headers' licences). llama.cpp is not modified."
             echo "- **Source**: [${LLAMA_TAG}](https://github.com/ggml-org/llama.cpp/releases/tag/${LLAMA_TAG}), source archive SHA-256 \`${LLAMA_SHA256}\`; each archive's \`BUILD.txt\` gives the build line."

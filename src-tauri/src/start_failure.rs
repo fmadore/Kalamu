@@ -37,6 +37,8 @@ pub(crate) enum Webview {
     WebView2,
     /// The system's own WebKit, part of macOS.
     WebKit,
+    /// WebKitGTK, a package of the Linux distribution that the app's package depends on.
+    WebKitGtk,
 }
 
 /// A launch that failed: what stopped it, and the technical detail for the logs and the
@@ -117,6 +119,16 @@ fn window_advice(webview: Webview, english: bool) -> &'static str {
         (Webview::WebKit, false) => {
             "Kalamu n’a pas pu ouvrir sa fenêtre, que macOS affiche avec son propre WebKit. \
              Redémarrez le Mac, ou mettez macOS à jour, puis rouvrez Kalamu."
+        }
+        (Webview::WebKitGtk, true) => {
+            "Kalamu could not open its window, which Linux draws with WebKitGTK. Install or \
+             update your distribution's WebKitGTK 4.1 package (libwebkit2gtk-4.1), then open \
+             Kalamu again."
+        }
+        (Webview::WebKitGtk, false) => {
+            "Kalamu n’a pas pu ouvrir sa fenêtre, que Linux affiche avec WebKitGTK. Installez \
+             ou mettez à jour le paquet WebKitGTK 4.1 de votre distribution \
+             (libwebkit2gtk-4.1), puis rouvrez Kalamu."
         }
     }
 }

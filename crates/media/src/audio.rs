@@ -78,6 +78,15 @@ impl Playback {
         copy: &["audio/flac", "audio/wav"],
     };
 
+    /// WebKitGTK, on Linux, which plays through GStreamer. Only what GStreamer's base and good
+    /// plugins decode, which every distribution installs and the AppImage carries: MP3, WAV,
+    /// FLAC, Ogg Vorbis and Opus. AAC (`.m4a`, `.aac`, `.mp4`) needs gst-libav, which
+    /// distributions may leave out and the AppImage does not carry, so those are converted.
+    pub const WEBKITGTK: Self = Self {
+        plays: &["mp3", "wav", "flac", "ogg", "oga", "opus"],
+        copy: &["audio/flac", "audio/wav"],
+    };
+
     /// Whether the player plays this file itself, so a piece is heard straight from the
     /// recording, with nothing converted first. A file that turns out not to play (an unusual
     /// codec in a common container) falls back to a converted copy.
@@ -364,7 +373,19 @@ mod tests {
         ] {
             assert!(!Playback::CHROMIUM.plays(Path::new(name)), "{name}");
             assert!(!Playback::WEBKIT.plays(Path::new(name)), "{name}");
+            assert!(!Playback::WEBKITGTK.plays(Path::new(name)), "{name}");
         }
+    }
+
+    #[test]
+    fn webkitgtk_hears_aac_through_a_copy_it_plays() {
+        for name in ["a.mp3", "b.WAV", "c.flac", "d.ogg", "e.oga", "f.opus"] {
+            assert!(Playback::WEBKITGTK.plays(Path::new(name)), "{name}");
+        }
+        for name in ["a.m4a", "b.aac", "c.mp4", "d.webm"] {
+            assert!(!Playback::WEBKITGTK.plays(Path::new(name)), "{name}");
+        }
+        assert_eq!(Playback::WEBKITGTK.copy, ["audio/flac", "audio/wav"]);
     }
 
     #[test]

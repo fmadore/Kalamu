@@ -56,6 +56,8 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
 - **Sous Windows**, Whisper et les modèles de vision et de langue passent par la carte graphique
   avec Vulkan quand le PC en a une utilisable. Sinon, ils tournent sur le processeur, ce qui est
   plus lent, parfois beaucoup plus pour les modèles de vision et de langue.
+- **Sous Linux**, Whisper et les modèles de vision et de langue tournent pour l’instant sur le
+  processeur.
 - Tesseract tourne toujours sur le processeur, et il est rapide partout.
 
 Essayez d’abord un enregistrement ou quelques pages pour voir ce que votre ordinateur peut faire,

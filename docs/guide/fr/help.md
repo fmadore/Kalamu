@@ -126,7 +126,8 @@ jusqu’à ce qu’elles soient remplacées, après trois jours où vous ouvrez 
 ## Ce que Kalamu garde, et la place que cela prend
 
 **Paramètres › Général › Stockage** montre le dossier de données de Kalamu, avec **Afficher
-dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac), et ce que prend
+dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac, **Afficher dans le
+gestionnaire de fichiers** sous Linux), et ce que prend
 chaque partie : modèles hors ligne, fichiers originaux des fichiers de projet, traitements,
 réponses et corrections, textes figés, index de la recherche et vecteurs, copies de sécurité,
 journaux et copies de travail. Sous chacune, une ligne indique ce qu’il en coûte de la vider et
@@ -191,7 +192,8 @@ payées) dans un seul fichier, sa base de données. Il copie ce fichier de lui-m
 chaque jour où vous ouvrez Kalamu, les trois dernières copies étant gardées, et une fois avant
 qu’une mise à jour ne le modifie. Les copies restent sur votre ordinateur. **Paramètres ›
 Général › Copies de sécurité** les liste avec leur date et leur taille, montre leur dossier
-avec **Afficher dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac), et
+avec **Afficher dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac, **Afficher
+dans le gestionnaire de fichiers** sous Linux), et
 **Ouvrir cette copie…** en ouvre une à la place de la base, après vous l’avoir demandé : Kalamu
 redémarre, et la base telle qu’elle était est gardée dans le même dossier, *Mise de côté* ;
 rien n’est donc effacé. Le travail fait après la date de la copie n’apparaît pas. Ouvrir une
@@ -217,7 +219,8 @@ dossier nommé `Kalamu safety copies`, à l’intérieur du dossier choisi, et l
 y avait mise avant est supprimée une fois la nouvelle complète. Une seule copie y est gardée,
 pour ménager l’espace de votre service ; Kalamu ne touche jamais aux autres fichiers de ce
 dossier. Les Paramètres montrent le dossier, avec **Afficher dans l’Explorateur de fichiers**
-(**Afficher dans le Finder** sur un Mac), ainsi que la date et la taille de la copie présente.
+(**Afficher dans le Finder** sur un Mac, **Afficher dans le gestionnaire de fichiers** sous Linux),
+ainsi que la date et la taille de la copie présente.
 Si le dossier est inaccessible (un disque débranché, un service déconnecté), les Paramètres le
 disent, et Kalamu réessaie à sa prochaine ouverture ; de même quand la copie mise là avant ne
 peut pas encore être supprimée, par exemple tant que son service de synchronisation l’utilise.

@@ -3,7 +3,7 @@ layout: guide
 title: Getting started
 nav: Getting started
 order: 1
-lede: Kalamu is a free desktop app for Windows and macOS. It reads scanned and handwritten documents and transcribes recordings, then corrects, translates and analyses the text, with the AI provider you choose or offline, and lets you check every result against its source.
+lede: Kalamu is a free desktop app for Windows, macOS and Linux. It reads scanned and handwritten documents and transcribes recordings, then corrects, translates and analyses the text, with the AI provider you choose or offline, and lets you check every result against its source.
 description: Install Kalamu, add an API key or an offline model, and find your way around the app.
 ---
 
@@ -51,6 +51,15 @@ first time: choose **More info**, then **Run anyway**.
 Applications. The app is signed and notarised by Apple, so macOS opens it after its usual
 question about an app from the internet.
 
+**Linux.** On Ubuntu 24.04 or later, Debian 13 or a system built on them, download
+`Kalamu_<version>_amd64.deb` from the [releases page](https://github.com/fmadore/Kalamu/releases),
+check it against `SHA256SUMS`, and install it with `sudo apt install ./Kalamu_<version>_amd64.deb`
+(or by opening it in your software centre). On another distribution recent enough (a C library of
+version 2.39 or later, such as Fedora 41), download `Kalamu_<version>_amd64.AppImage`, make it
+executable and open it. Kalamu runs on x86-64 computers only. Its tray icon shows where the desktop
+shows one; on GNOME, Ubuntu's AppIndicator extension provides it. Closing the window quits Kalamu,
+after asking whether to keep a running job going.
+
 ## The first launch
 
 The first time Kalamu opens, with no key saved and nothing installed on the computer, it opens
@@ -75,12 +84,13 @@ the **Glossary** and **Settings › About**, opens this guide in the language of
 3. Paste it into Kalamu, **Save**, then **Test**: Kalamu answers with the number of models the
    key can use.
 
-The key is kept in Windows Credential Manager or the macOS Keychain, never in a file of
-Kalamu's, and is sent only to its provider. Your files go straight from your computer to that
+The key is kept in Windows Credential Manager, the macOS Keychain or, on Linux, your desktop's
+keyring (GNOME Keyring or KWallet, through the Secret Service), never in a file of Kalamu's, and is sent only to its provider. On Linux a keyring must be open: if none is, as after a
+login without a password, Kalamu says so and saves nothing until you create or unlock one. Your files go straight from your computer to that
 provider; they never pass through a server of Kalamu's, because there is none.
 
-**Remove**, beside a saved key, asks first: the key is deleted from Windows Credential Manager or
-the macOS Keychain, and using that provider again means pasting a key again. **Cancel** keeps it.
+**Remove**, beside a saved key, asks first: the key is deleted from Windows Credential Manager,
+the macOS Keychain or your desktop's keyring, and using that provider again means pasting a key again. **Cancel** keeps it.
 
 > **Which provider?** Any of them reads print and handwriting well. If you have no preference,
 > start with the one your institution already has an agreement with, or with Gemini, whose

@@ -4,7 +4,7 @@ lang: fr
 title: Premiers pas
 nav: Premiers pas
 order: 1
-lede: "Kalamu est une application de bureau gratuite pour Windows et macOS. Elle lit les documents numérisés et manuscrits et transcrit les enregistrements, puis corrige, traduit et analyse leur texte, avec le fournisseur d’IA de votre choix ou hors ligne, et vous permet de vérifier chaque résultat face à sa source."
+lede: "Kalamu est une application de bureau gratuite pour Windows, macOS et Linux. Elle lit les documents numérisés et manuscrits et transcrit les enregistrements, puis corrige, traduit et analyse leur texte, avec le fournisseur d’IA de votre choix ou hors ligne, et vous permet de vérifier chaque résultat face à sa source."
 description: "Installer Kalamu, ajouter une clé d’API ou un modèle hors ligne, et se repérer dans l’application."
 ---
 
@@ -57,6 +57,16 @@ complémentaires**, puis **Exécuter quand même**.
 Kalamu dans le dossier Applications. L’application est signée et vérifiée par Apple : macOS
 l’ouvre après sa question habituelle sur les applications téléchargées sur internet.
 
+**Linux.** Sous Ubuntu 24.04 ou plus récent, Debian 13 ou un système qui en dérive, téléchargez
+`Kalamu_<version>_amd64.deb` sur la [page des versions](https://github.com/fmadore/Kalamu/releases),
+vérifiez-le avec `SHA256SUMS`, puis installez-le avec
+`sudo apt install ./Kalamu_<version>_amd64.deb` (ou en l’ouvrant dans votre logithèque). Sur une
+autre distribution assez récente (une bibliothèque C en version 2.39 ou plus, comme Fedora 41),
+téléchargez `Kalamu_<version>_amd64.AppImage`, rendez-le exécutable et ouvrez-le. Kalamu ne tourne
+que sur les ordinateurs x86-64. Son icône apparaît dans la zone de notification là où le bureau en
+affiche une ; sous GNOME, l’extension AppIndicator d’Ubuntu la fournit. Fermer la fenêtre quitte
+Kalamu, après vous avoir demandé s’il faut poursuivre un traitement en cours.
+
 ## Le premier lancement
 
 À sa première ouverture, sans clé enregistrée ni rien d’installé sur l’ordinateur, Kalamu
@@ -83,13 +93,17 @@ langue de l’interface.
 3. Collez-la dans Kalamu, cliquez sur **Enregistrer**, puis sur **Tester** : Kalamu répond en
    indiquant le nombre de modèles auxquels la clé donne accès.
 
-La clé est gardée dans le Gestionnaire d’identification de Windows ou dans le Trousseau de
-macOS, jamais dans un fichier de Kalamu, et elle n’est envoyée qu’à son fournisseur. Vos fichiers
+La clé est gardée dans le Gestionnaire d’identification de Windows, dans le Trousseau de macOS
+ou, sous Linux, dans le trousseau de votre bureau (GNOME Keyring ou KWallet, par le Secret
+Service), jamais dans un fichier de Kalamu, et elle n’est envoyée qu’à son fournisseur. Sous Linux,
+un trousseau doit être ouvert : s’il n’y en a aucun, comme après une connexion sans mot de passe,
+Kalamu le signale et n’enregistre rien tant que vous n’en avez pas créé ou déverrouillé un. Vos fichiers
 vont directement de votre ordinateur à ce fournisseur. Ils ne passent jamais par un serveur de
 Kalamu, car il n’y en a pas.
 
 **Retirer**, à côté d’une clé enregistrée, demande d’abord confirmation : la clé est supprimée du
-Gestionnaire d’identification de Windows ou du Trousseau de macOS, et pour utiliser de nouveau ce
+Gestionnaire d’identification de Windows, du Trousseau de macOS ou du trousseau de votre bureau,
+et pour utiliser de nouveau ce
 fournisseur, il faudra coller une clé. **Annuler** la garde.
 
 > **Quel fournisseur choisir ?** Tous lisent bien l’imprimé et l’écriture manuscrite. Si vous

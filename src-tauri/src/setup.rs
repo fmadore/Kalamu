@@ -307,12 +307,9 @@ fn assemble(
         kalamu_offline::ModelManager::new(data.join("whisper-models"), &kalamu_offline::WHISPER);
     let tessdata =
         kalamu_offline::ModelManager::new(data.join("tesseract-data"), &kalamu_offline::TESSDATA);
-    // The bundled FFmpeg and llama.cpp sit next to the executable (Tauri's sidecar layout).
-    let app_dir: Vec<std::path::PathBuf> = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
-        .into_iter()
-        .collect();
+    // The bundled FFmpeg and llama.cpp: next to the executable (Tauri's sidecar layout), or on
+    // Linux in Kalamu's own folder (`platform::PROGRAM_FOLDERS`).
+    let app_dir: Vec<std::path::PathBuf> = crate::platform::program_folders();
     let ffmpeg = kalamu_media::Ffmpeg::locate(&app_dir);
     if ffmpeg.is_none() {
         tracing::warn!("FFmpeg not found: recordings are sent whole and video is unavailable");

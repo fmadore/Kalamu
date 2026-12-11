@@ -13,6 +13,8 @@ name: Release
 #                 Kalamu_<version>.msixbundle        the Store submission (docs/microsoft-store.md)
 #                 Kalamu_<version>_<arch>-symbols.zip  the Windows program's PDB, for panic.log
 #                 Kalamu_<version>_aarch64.dmg       the macOS disk image, signed and notarised
+#                 Kalamu_<version>_amd64.deb         Linux x86-64, while LINUX_PACKAGES is true
+#                 Kalamu_<version>_amd64.AppImage    Linux x86-64, while LINUX_PACKAGES is true
 #                 kalamu-samples.zip                 samples/, the files the certification notes use
 #                 SHA256SUMS                         the SHA-256 of each asset above, attested
 #
@@ -386,6 +388,43 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # Linux x86-64 (#87): the .deb and the AppImage, built on Ubuntu 24.04, whose C library is the
+  # oldest the packages accept, with the bundled FFmpeg and llama.cpp in Kalamu's own folder
+  # (tauri.ffmpeg.linux.conf.json). Only while the repository variable LINUX_PACKAGES is "true":
+  # until Linux ships, a release is what it was, and `publish` neither waits for these packages
+  # nor asks for them. Unsigned, as the Windows installers are; SHA256SUMS and the attestation
+  # cover them.
+  linux:
+    name: Packages (Linux x86-64)
+    needs: prepare
+    if: vars.LINUX_PACKAGES == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Build and package
+        id: packages
+        uses: ./.github/actions/linux-packages
+
+      - name: Gather the packages
+        env:
+          DEB: ${{ steps.packages.outputs.deb }}
+          APPIMAGE: ${{ steps.packages.outputs.appimage }}
+        run: |
+          mkdir -p linux-assets
+          cp "$DEB" "$APPIMAGE" linux-assets/
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: asset-linux
+          path: linux-assets/*
+          retention-days: 1
+          if-no-files-found: error
+
   # The macOS disk image, signed with the Developer ID Application certificate and notarised by
   # Apple, so Gatekeeper opens it without asking (docs/decisions/2026-11-04-macos-notarisation.md).
   # `tauri bundle` makes the .app from the build `macos` left, imports APPLE_CERTIFICATE (the
@@ -511,7 +550,7 @@ jobs:
   # old one, without the disk image whose job had failed (v1.13.0-rc1).
   checksums:
     name: Checksums
-    needs: [prepare, windows, bundle, notarise]
+    needs: [prepare, windows, bundle, notarise, linux]
     if: ${{ !cancelled() && needs.prepare.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -625,6 +664,7 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
           RELEASE_ID: ${{ needs.prepare.outputs.release_id }}
           WITHOUT_CANDIDATE: ${{ needs.prepare.outputs.without_candidate }}
+          LINUX_PACKAGES: ${{ vars.LINUX_PACKAGES }}
         run: |
           draft=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .draft)
           if [ "$draft" != true ]; then
@@ -633,10 +673,14 @@ jobs:
           fi
 
           assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.assets[].name')
-          for asset in "Kalamu_${VERSION}_x64-setup.exe" "Kalamu_${VERSION}_arm64-setup.exe" \
-            "Kalamu_${VERSION}_x64.msix" "Kalamu_${VERSION}_arm64.msix" "Kalamu_${VERSION}.msixbundle" \
-            "Kalamu_${VERSION}_x64-symbols.zip" "Kalamu_${VERSION}_arm64-symbols.zip" \
-            "Kalamu_${VERSION}_aarch64.dmg" kalamu-samples.zip SHA256SUMS; do
+          required=("Kalamu_${VERSION}_x64-setup.exe" "Kalamu_${VERSION}_arm64-setup.exe"
+            "Kalamu_${VERSION}_x64.msix" "Kalamu_${VERSION}_arm64.msix" "Kalamu_${VERSION}.msixbundle"
+            "Kalamu_${VERSION}_x64-symbols.zip" "Kalamu_${VERSION}_arm64-symbols.zip"
+            "Kalamu_${VERSION}_aarch64.dmg" kalamu-samples.zip SHA256SUMS)
+          if [ "$LINUX_PACKAGES" = true ]; then
+            required+=("Kalamu_${VERSION}_amd64.deb" "Kalamu_${VERSION}_amd64.AppImage")
+          fi
+          for asset in "${required[@]}"; do
             if ! grep -qx "$asset" <<< "$assets"; then
               echo "::error::$asset is not attached; the release stays a draft."
               exit 1

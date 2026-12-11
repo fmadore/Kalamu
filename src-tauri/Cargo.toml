@@ -77,6 +77,12 @@ ts-rs.workspace = true
 # is on 0.17).
 rfd = { version = "0.18.0", default-features = false, features = ["common-controls-v6"] }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+# The message shown when the app cannot start, through GTK, which WebKitGTK already brings.
+rfd = { version = "0.18.0", default-features = false, features = ["gtk3"] }
+# Ends the programs the app started when it quits (`src/platform/unix.rs`).
+libc = "0.2.191"
+
 [target.'cfg(windows)'.dependencies]
 # The Job Object that ends FFmpeg, llama.cpp and the Whisper helper with the app, and the power
 # request that keeps the computer awake while a job runs
@@ -90,7 +96,7 @@ windows-sys = { version = "0.61.2", features = [
 ] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
-# Ends the programs the app started when it quits (`src/platform/macos.rs`).
+# Ends the programs the app started when it quits (`src/platform/unix.rs`).
 libc = "0.2.191"
 # Whisper on the graphics processor (Metal), which every Apple Silicon Mac has.
 kalamu-offline = { workspace = true, features = ["metal"] }

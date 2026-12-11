@@ -114,7 +114,8 @@ days on which you open Kalamu.
 ## What Kalamu keeps, and how much room it takes
 
 **Settings › General › Storage** shows Kalamu's data folder, with **Show in File Explorer**
-(**Show in Finder** on a Mac), and what each part takes: offline models, original files from
+(**Show in Finder** on a Mac, **Show in File Manager** on Linux), and what each part takes: offline
+models, original files from
 project files, jobs, answers and corrections, frozen texts, the search's index and vectors,
 safety copies, logs and working copies. Under each, a line says what clearing it costs and
 where it is done: removing an offline model is free to undo by downloading it again, while
@@ -170,7 +171,8 @@ Kalamu keeps everything (your jobs, corrections, projects and the answers you pa
 file, its job database. It copies that file by itself: once each day you open Kalamu, the last
 three kept, and once before an update changes it. The copies stay on your computer. **Settings
 › General › Safety copies** lists them with their date and size, shows the folder with **Show
-in File Explorer** (**Show in Finder** on a Mac), and **Open this copy…** opens one in place of
+in File Explorer** (**Show in Finder** on a Mac, **Show in File Manager** on Linux), and **Open this
+copy…** opens one in place of
 the database, after asking: Kalamu restarts, and the database as it was is kept in the same
 folder, *Set aside*, so nothing is deleted. Work done after the copy's date does not show.
 Opening a copy waits until no job is running.
@@ -193,7 +195,8 @@ From then on, each day you open Kalamu, the newest daily copy goes into a folder
 `Kalamu safety copies` inside the folder you chose, and the copy Kalamu put there before is
 removed once the new one is whole. Only one copy is kept there, to spare your service's
 space; Kalamu never touches the other files in that folder. Settings shows the folder, with
-**Show in File Explorer** (**Show in Finder** on a Mac), and the date and size of the copy
+**Show in File Explorer** (**Show in Finder** on a Mac, **Show in File Manager** on Linux), and the
+date and size of the copy
 there. When the folder cannot be reached (a drive not plugged in, a service signed out),
 Settings says so and Kalamu tries again the next time it opens; so too when the copy put
 there before cannot be removed yet, as while its sync service still holds it. No copy goes there either

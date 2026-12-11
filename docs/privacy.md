@@ -11,7 +11,7 @@ description: Kalamu's privacy policy. What the app sends, to whom, and what it k
 
 ## What this app is
 
-Kalamu is a desktop application for Windows and macOS built for researchers. It extracts text from
+Kalamu is a desktop application for Windows, macOS and Linux built for researchers. It extracts text from
 scanned or handwritten documents, corrects existing text, builds detailed tables of contents for
 long documents, transcribes audio and video, and analyses texts, using whichever mode you choose
 for each job:
@@ -279,7 +279,9 @@ for the installer, and the same folder inside the package's own for the Store ap
 (`%LOCALAPPDATA%\Packages\49346FMadore.Kalamu_…\LocalCache\Local\Kalamu Data`); on macOS
 `~/Library/Application Support/Kalamu`, with the logs in `~/Library/Logs/Kalamu`, and for the
 Mac App Store app the same folders inside its container
-(`~/Library/Containers/io.github.fmadore.kalamu/Data/Library/…`). Versions 1.0
+(`~/Library/Containers/io.github.fmadore.kalamu/Data/Library/…`); on Linux
+`~/.local/share/kalamu` (or `$XDG_DATA_HOME/kalamu`), with the logs in `~/.local/state/kalamu`
+(or `$XDG_STATE_HOME/kalamu`). Versions 1.0
 to 1.1.2 named the folder after the app's bundle identifier, `io.github.fmadore.kalamu`, and
 the Windows test releases up to 0.2, named Scriptorium, kept it in
 `%LOCALAPPDATA%\io.github.fmadore.scriptorium`; the first start of a newer version moves that
@@ -505,8 +507,9 @@ chooses on the computer or a disk attached to it, checks each file, and uses the
 from the next start. Nothing is sent anywhere. The old folder is left as it was, with a short
 `MOVED.txt` saying where the data went, until the user deletes it: until then the data is in
 both places. The logs, the copies for listening and the window's own data (WebView2's, on
-Windows) are not copied. A small file beside the usual data folder (`Kalamu Data location.json`
-in `%LOCALAPPDATA%`, `Kalamu location.json` in `~/Library/Application Support`) holds the new
+Windows, WebKitGTK's on Linux) are not copied. A small file beside the usual data folder
+(`Kalamu Data location.json` in `%LOCALAPPDATA%`, `Kalamu location.json` in
+`~/Library/Application Support`, `kalamu location.json` in `~/.local/share`) holds the new
 folder's path and the old one's, so the app finds it at each start; while a copy waits for the
 restart, the old folder holds `move-at-next-launch.json`, with the path, size, time and SHA-256
 fingerprint of each file copied, and after a move that could not be finished,
@@ -552,8 +555,10 @@ nothing else changes. The newest such copy is kept; the file picked stays where 
 ## API keys
 
 No key is needed for offline transcription, text extraction or analysis. Provider keys are stored in the system's keychain
-(Windows Credential Manager, or the login Keychain on macOS) and read only by the app's native
-core. A key is sent only to the provider that issued
+(Windows Credential Manager, the login Keychain on macOS, or on Linux the desktop's keyring
+through the Secret Service, such as GNOME Keyring or KWallet) and read only by the app's native
+core. On Linux, when no keyring is open, the key is not saved, and never written to a file
+instead. A key is sent only to the provider that issued
 it, to authenticate requests. A key for a server of your own, given only when the server asks
 for one, is kept the same way under that server's entry and sent only to the address you gave
 for it: changing the server's address forgets the key, and Kalamu asks for it again rather than
@@ -646,11 +651,13 @@ proxy setting of its own, and keeps no proxy name or password.
 
 Kalamu does not start with the computer. When the user closes the window or quits during a
 job, the app asks whether to keep the job running; if so, it stays in the notification area
-(the menu bar on macOS) until the job ends or the user quits. On macOS, closing the window
+(the menu bar on macOS, the tray on Linux where the desktop shows one) until the job ends or the
+user quits. On macOS, closing the window
 leaves the app open in the Dock, as Mac apps do, until the user quits it. Jobs waiting for a provider's batch resume when the app is next opened.
 
 While a job runs, Kalamu asks the system to keep the computer from going to sleep (a power
-request on Windows, a power assertion on macOS, each naming Kalamu); the screen may still turn
+request on Windows, a power assertion on macOS, a systemd inhibitor lock on Linux, each naming
+Kalamu); the screen may still turn
 off. It asks nothing while a job only waits for a provider's batch, and lets the computer sleep
 again once no job runs.
 
@@ -721,6 +728,11 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **11 December 2026 (Linux)**: adds Linux: the data folder in `~/.local/share/kalamu` and the
+  logs in `~/.local/state/kalamu`, keys in the desktop's keyring through the Secret Service and
+  never in a file when none is open, the file that points to a moved data folder
+  (`kalamu location.json`), the tray where the desktop shows one, and the computer kept awake
+  through a systemd inhibitor lock. Nothing new is sent.
 - **11 December 2026**: notes that Gemini Transcribe 1 receives *Names and words to spell* as custom vocabulary (up to 1,000 terms); documents that a comparison's frozen reference (`frozen_references` in `jobs.sqlite`) stays in the job database after the earlier job is deleted until the comparison (and any comparison made from it) is deleted; and links the Ollama privacy policy for models pulled from ollama.com.
 - **10 December 2026 (Ollama without a terminal)**: Settings › Other servers asks Ollama's usual address on this computer for its version once when it opens, directly and never beyond the computer; a model Kalamu suggests can be downloaded by Ollama on this computer, from ollama.com, with Kalamu sending Ollama only the model's name.
 - **10 December 2026**: a server of the user's own is also asked which models it has before a job on it starts, resumes or retries its failed pages, and on the page of such a job whose pages failed; and, as the job starts or resumes, which exact model it holds under the job's model name (Ollama's version, list of models and the model's settings), kept with each result in the job database and written into `provenance.json`. None of the user's material is in these requests. Ollama is also asked which models it holds in memory (`/api/ps`) after a model's trial, once in each run of a job and when a diagnostics file is saved, which then holds its version and those models (sizes, context), never the server's name or address; each answer's durations are kept with its result and summed in `provenance.json`; and a job's requests to a server on this computer ask it to keep the model loaded fifteen minutes (`keep_alive`), never a server on a network. And an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.

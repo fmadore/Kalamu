@@ -130,8 +130,8 @@ The record stays on your computer: it is never sent, nor written into a project 
 - **To the provider you chose, and nowhere else.** Files go directly from your computer to
   Google, OpenAI, Anthropic or Mistral, with your own API key. Kalamu has no server: its author
   never sees your files, your keys or your results.
-- **Your keys** are kept in Windows Credential Manager or the macOS Keychain and sent only to
-  their provider.
+- **Your keys** are kept in Windows Credential Manager, the macOS Keychain or your Linux
+  desktop's keyring, and sent only to their provider.
 - **Your results** are kept on your computer, in Kalamu's data folder, until you delete them.
 - **Offline**, nothing leaves the computer.
 - **A server of your own** receives your files at the address you gave: at `localhost` they

@@ -19,4 +19,4 @@ pub use layout::{
 };
 pub use scrub::{LINE_MAX, Scrubber};
 pub use servers::{LoadedModel, SERVERS_RUNNING, ServerRunning};
-pub use system::{macos_version, windows_version};
+pub use system::{linux_version, macos_version, windows_version};

@@ -1,4 +1,5 @@
-//! API keys in the system keychain (Credential Manager on Windows, the Keychain on macOS), one
+//! API keys in the system keychain (Credential Manager on Windows, the Keychain on macOS, the
+//! desktop's Secret Service on Linux), one
 //! entry per provider, adapted from Live Translation's `secrets.rs`. Keys are read on the Rust
 //! side only, when a request needs them; they never reach the interface, the job database,
 //! logs or provenance.
@@ -20,6 +21,16 @@ const SERVICE: &str = "io.github.fmadore.kalamu";
 /// The identifier before the app was renamed from Scriptorium (0.1 and 0.2). A key still
 /// stored under it is moved to `SERVICE` the first time it is read.
 const LEGACY_SERVICE: &str = "io.github.fmadore.scriptorium";
+
+/// A keychain error as the interface tells it: no keychain at all is told apart, with what to do.
+fn keychain_error(error: keyring::Error) -> AppError {
+    let id = if crate::platform::keychain_missing(&error) {
+        id::NO_KEYCHAIN
+    } else {
+        id::KEYCHAIN
+    };
+    AppError::new(id, error)
+}
 
 fn account(provider: &ProviderId) -> String {
     format!("{}-api-key", provider.as_str())
@@ -69,7 +80,7 @@ impl CredentialKeys {
     }
 
     fn entry_in(service: &str, provider: &ProviderId) -> Result<keyring::Entry, AppError> {
-        keyring::Entry::new(service, &account(provider)).map_err(|e| AppError::new(id::KEYCHAIN, e))
+        keyring::Entry::new(service, &account(provider)).map_err(keychain_error)
     }
 
     /// The key stored under `service`: `Ok(None)` when the keychain has none, an error when it
@@ -118,7 +129,7 @@ impl CredentialKeys {
         if KEYCHAIN {
             Self::entry(provider)?
                 .set_password(key)
-                .map_err(|e| AppError::new(id::KEYCHAIN, e))?;
+                .map_err(keychain_error)?;
         }
         self.lock().insert(provider.clone(), Some(key.to_string()));
         Ok(())
@@ -129,7 +140,7 @@ impl CredentialKeys {
         for service in [SERVICE, LEGACY_SERVICE].iter().filter(|_| KEYCHAIN) {
             match Self::entry_in(service, provider)?.delete_credential() {
                 Ok(()) | Err(keyring::Error::NoEntry) => {}
-                Err(e) => return Err(AppError::new(id::KEYCHAIN, e)),
+                Err(e) => return Err(keychain_error(e)),
             }
         }
         self.lock().insert(provider.clone(), None);

@@ -65,12 +65,13 @@ jobs:
       - run: npm run test:webkit
 
   rust:
-    # Every system and architecture the app ships for, natively: Windows x64 and ARM64, and
-    # macOS on Apple Silicon.
+    # Every system and architecture the app ships for, natively: Windows x64 and ARM64, macOS
+    # on Apple Silicon, and Linux x86-64 (#87), built on the oldest Ubuntu its packages
+    # support.
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, windows-11-arm, macos-latest]
+        os: [windows-latest, windows-11-arm, macos-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -81,6 +82,23 @@ jobs:
       - name: A Clang the image's standard library accepts
         if: runner.os == 'Windows' && runner.arch == 'X64'
         uses: ./.github/actions/clang-for-msvc
+      # A debug build of the workspace and its tests takes more than 10 GB, more than the Ubuntu
+      # image leaves free: its Android SDK, .NET and Haskell toolchains go first.
+      - name: Room on the disk
+        if: runner.os == 'Linux'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL
+          df -h /
+      # What Tauri links on Linux (WebKitGTK, GTK, the tray's AppIndicator, librsvg for the
+      # icons) and what whisper.cpp and Tesseract build with; the image has GCC and CMake.
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
+            libssl-dev libclang-dev
       # whisper.cpp and Tesseract (crates/offline) build with clang-cl and Ninja, as in Live
       # Translation: MSVC's compiler lacks ggml's fast paths on ARM64. Both ship with the Windows
       # images. On macOS the image's Apple clang and CMake need no setting.

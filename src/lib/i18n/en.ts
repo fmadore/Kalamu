@@ -1892,7 +1892,9 @@ export const en = {
 			windows:
 				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.',
 			macos:
-				'In Zotero, Control-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.'
+				'In Zotero, Control-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.',
+			linux:
+				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.'
 		},
 		privacy:
 			'Kalamu reads the file on this computer. Nothing is sent anywhere, and nothing is written before you confirm.',
@@ -3086,7 +3088,11 @@ export const en = {
 	database: {
 		title: 'Safety copies',
 		hint: 'Kalamu keeps copies of its job database, which holds your jobs, your corrections, your projects and the answers you paid for: one each day you open Kalamu, the last three kept, and one before an update changes it. They stay on this computer, in this folder:',
-		show: { windows: 'Show in File Explorer', macos: 'Show in Finder' },
+		show: {
+			windows: 'Show in File Explorer',
+			macos: 'Show in Finder',
+			linux: 'Show in File Manager'
+		},
 		none: 'No copy yet: the first is made a moment after Kalamu opens.',
 		listLabel: 'Copies kept',
 		kinds: {
@@ -3199,7 +3205,11 @@ export const en = {
 	storage: {
 		title: 'Storage',
 		hint: 'Everything Kalamu keeps is in its data folder, on this computer:',
-		show: { windows: 'Show in File Explorer', macos: 'Show in Finder' },
+		show: {
+			windows: 'Show in File Explorer',
+			macos: 'Show in Finder',
+			linux: 'Show in File Manager'
+		},
 		measuring: 'Measuring what each part takes…',
 		total: (size: string, files: string) => `${size} in ${files} files.`,
 		free: (size: string) => `${size} free on this disk.`,
@@ -3324,7 +3334,11 @@ export const en = {
 		close: 'Close',
 		saving: 'Saving the file…',
 		saved: (path: string) => `Saved to ${path}. Attach it to your report on GitHub.`,
-		show: { windows: 'Show in File Explorer', macos: 'Show in Finder' },
+		show: {
+			windows: 'Show in File Explorer',
+			macos: 'Show in Finder',
+			linux: 'Show in File Manager'
+		},
 		fileType: 'Zip archive'
 	},
 	/** A failure nobody expected: a screen that broke as it was drawn, or an error no code
@@ -3821,7 +3835,11 @@ export const en = {
 			n === 1
 				? '1 original file was left out: it could not be found, or it changed since it was read.'
 				: `${n} original files were left out: they could not be found, or they changed since they were read.`,
-		show: { windows: 'Show in File Explorer', macos: 'Show in Finder' },
+		show: {
+			windows: 'Show in File Explorer',
+			macos: 'Show in Finder',
+			linux: 'Show in File Manager'
+		},
 		fileType: 'Kalamu project',
 		open: 'Open a project file…',
 		opening: 'Opening the project file…',
@@ -3911,6 +3929,12 @@ export const en = {
 			tray: 'the menu bar',
 			reopen: 'the menu bar or the Dock',
 			about: 'see Apple menu › About This Mac'
+		},
+		linux: {
+			keychain: 'your desktop’s keyring (Secret Service)',
+			tray: 'the tray, if your desktop shows one',
+			reopen: 'the tray (or open Kalamu again from your applications)',
+			about: 'see your system’s settings, under About'
 		}
 	},
 	/** Settings › Other servers: Ollama found on this computer, and a model downloaded there (#374). */
@@ -4347,6 +4371,8 @@ export const en = {
 		'storage.busy': 'A move of the data folder is already under way.',
 		'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',
 		'keys.keychain': 'The system’s keychain refused the request.',
+		'keys.no_keychain':
+			'No keyring is open on this desktop, so the key was not saved. Create or unlock one in your desktop’s password manager (Passwords and Keys on GNOME, KWallet on KDE), then save the key again. Kalamu never keeps keys in a plain file.',
 		'keys.format': 'This key contains a character no API key has, so it was not saved.',
 		'settings.write': 'The settings could not be saved.',
 		'catalog.download': 'The model list could not be downloaded.',

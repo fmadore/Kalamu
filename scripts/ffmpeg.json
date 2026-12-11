@@ -11,6 +11,9 @@
 		},
 		"aarch64-apple-darwin": {
 			"sha256": "e9dad58f83c978cf22900e4162f2a1d2baf6d8a7c4884cc3a3ad344861b2490e"
+		},
+		"x86_64-unknown-linux-gnu": {
+			"sha256": "ac6ee98a138cdd2469283ef99686f9383c36728b6e9eb882bbf3474e675cf034"
 		}
 	}
 }

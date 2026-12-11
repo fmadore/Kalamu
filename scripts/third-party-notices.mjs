@@ -11,10 +11,9 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { hostTarget } from './host.mjs';
 
-const target =
-	process.argv[2] ??
-	`${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}-${process.platform === 'darwin' ? 'apple-darwin' : 'pc-windows-msvc'}`;
+const target = process.argv[2] ?? hostTarget();
 const LICENCE_FILE = /^(licen[cs]e|copying|notice|unlicense)([-._].*)?$/i;
 /** C and C++ libraries a crate compiles in from a folder of its own, with their own licence. */
 const VENDORED = { 'whisper-rs-sys': ['whisper.cpp'] };

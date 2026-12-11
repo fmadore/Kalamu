@@ -2319,7 +2319,9 @@ export const fr: Messages = {
 			windows:
 				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.',
 			macos:
-				'Dans Zotero, faites un Contrôle-clic sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.'
+				'Dans Zotero, faites un Contrôle-clic sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.',
+			linux:
+				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.'
 		},
 		privacy:
 			'Kalamu lit le fichier sur cet ordinateur. Rien n’est envoyé, et rien n’est enregistré avant que vous confirmiez.',
@@ -3498,7 +3500,11 @@ export const fr: Messages = {
 	database: {
 		title: 'Copies de sécurité',
 		hint: 'Kalamu garde des copies de sa base de données, qui contient vos traitements, vos corrections, vos projets et les réponses que vous avez payées : une chaque jour où vous ouvrez Kalamu, les trois dernières étant gardées, et une avant qu’une mise à jour ne la modifie. Elles restent sur cet ordinateur, dans ce dossier :',
-		show: { windows: 'Afficher dans l’Explorateur de fichiers', macos: 'Afficher dans le Finder' },
+		show: {
+			windows: 'Afficher dans l’Explorateur de fichiers',
+			macos: 'Afficher dans le Finder',
+			linux: 'Afficher dans le gestionnaire de fichiers'
+		},
 		none: 'Aucune copie pour l’instant : la première est faite peu après l’ouverture de Kalamu.',
 		listLabel: 'Copies gardées',
 		kinds: {
@@ -3603,7 +3609,11 @@ export const fr: Messages = {
 	storage: {
 		title: 'Stockage',
 		hint: 'Tout ce que Kalamu garde est dans son dossier des données, sur cet ordinateur :',
-		show: { windows: 'Afficher dans l’Explorateur de fichiers', macos: 'Afficher dans le Finder' },
+		show: {
+			windows: 'Afficher dans l’Explorateur de fichiers',
+			macos: 'Afficher dans le Finder',
+			linux: 'Afficher dans le gestionnaire de fichiers'
+		},
 		measuring: 'Mesure de ce que prend chaque partie…',
 		total: (size: string, files: string) => `${size} en ${files} fichiers.`,
 		free: (size: string) => `${size} libres sur ce disque.`,
@@ -3726,7 +3736,11 @@ export const fr: Messages = {
 		close: 'Fermer',
 		saving: 'Enregistrement du fichier…',
 		saved: (path: string) => `Enregistré dans ${path}. Joignez-le à votre signalement sur GitHub.`,
-		show: { windows: 'Afficher dans l’Explorateur de fichiers', macos: 'Afficher dans le Finder' },
+		show: {
+			windows: 'Afficher dans l’Explorateur de fichiers',
+			macos: 'Afficher dans le Finder',
+			linux: 'Afficher dans le gestionnaire de fichiers'
+		},
 		fileType: 'Archive zip'
 	},
 	unexpected: {
@@ -4179,7 +4193,11 @@ export const fr: Messages = {
 			n === 1
 				? '1 fichier d’origine a été laissé de côté : il est introuvable, ou il a changé depuis sa lecture.'
 				: `${n} fichiers d’origine ont été laissés de côté : ils sont introuvables, ou ils ont changé depuis leur lecture.`,
-		show: { windows: 'Afficher dans l’Explorateur de fichiers', macos: 'Afficher dans le Finder' },
+		show: {
+			windows: 'Afficher dans l’Explorateur de fichiers',
+			macos: 'Afficher dans le Finder',
+			linux: 'Afficher dans le gestionnaire de fichiers'
+		},
 		fileType: 'Projet Kalamu',
 		open: 'Ouvrir un fichier de projet…',
 		opening: 'Ouverture du fichier de projet…',
@@ -4268,6 +4286,12 @@ export const fr: Messages = {
 			tray: 'la barre des menus',
 			reopen: 'la barre des menus ou le Dock',
 			about: 'voyez menu Pomme › À propos de ce Mac'
+		},
+		linux: {
+			keychain: 'le trousseau de votre bureau (Secret Service)',
+			tray: 'la zone de notification, si votre bureau en affiche une',
+			reopen: 'la zone de notification (ou rouvrez Kalamu depuis vos applications)',
+			about: 'voyez les paramètres du système, rubrique À propos'
 		}
 	},
 	ollamaHere: {
@@ -4700,6 +4724,8 @@ export const fr: Messages = {
 		'storage.store_build':
 			'Le Kalamu du Mac App Store ne peut pas déplacer son dossier des données.',
 		'keys.keychain': 'Le trousseau du système a refusé la demande.',
+		'keys.no_keychain':
+			'Aucun trousseau n’est ouvert sur ce bureau : la clé n’a pas été enregistrée. Créez ou déverrouillez-en un dans le gestionnaire de mots de passe du bureau (Mots de passe et clés sur GNOME, KWallet sur KDE), puis enregistrez de nouveau la clé. Kalamu ne garde jamais de clé dans un simple fichier.',
 		'keys.format':
 			'Cette clé contient un caractère qu’aucune clé d’API ne comporte : elle n’a pas été enregistrée.',
 		'settings.write': 'Les paramètres n’ont pas pu être enregistrés.',

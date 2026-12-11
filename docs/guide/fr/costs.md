@@ -155,8 +155,8 @@ ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré da
   directement de votre ordinateur à Google, OpenAI, Anthropic ou Mistral, avec votre propre clé
   d’API. Kalamu n’a pas de serveur : son auteur ne voit jamais vos fichiers, vos clés ni vos
   résultats.
-- **Vos clés** sont gardées dans le Gestionnaire d’identification de Windows ou dans le
-  Trousseau de macOS, et ne sont envoyées qu’à leur fournisseur.
+- **Vos clés** sont gardées dans le Gestionnaire d’identification de Windows, dans le
+  Trousseau de macOS ou dans le trousseau de votre bureau Linux, et ne sont envoyées qu’à leur fournisseur.
 - **Vos résultats** sont gardés sur votre ordinateur, dans le dossier de données de Kalamu,
   jusqu’à ce que vous les supprimiez.
 - **Hors ligne**, rien ne quitte l’ordinateur.

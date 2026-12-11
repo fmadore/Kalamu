@@ -1797,7 +1797,9 @@ in AGENTS.md and updates the specification and user-facing documentation when fe
   ([#86](https://github.com/fmadore/Kalamu/issues/86)).
 - Linux x86-64: a `.deb` and an AppImage on GitHub releases, built and tested in CI, for a
   documented range of distributions; a third file in each platform layer (`platform/linux.rs`,
-  `platform.ts`, `tauri.linux.conf.json`) and WebKitGTK as a third webview. Proposed, not yet
-  built: [#87](https://github.com/fmadore/Kalamu/issues/87). Low in the order since
+  `platform.ts`, `tauri.linux.conf.json`) and WebKitGTK as a third webview. A first `.deb`
+  built and opened on Ubuntu 24.04 on 11 December, without the bundled programs
+  ([decision](decisions/2026-12-11-linux-first-build.md)); the rest of
+  [#87](https://github.com/fmadore/Kalamu/issues/87) to do. Low in the order since
   20 November: a third webview, keyring and set of codecs would slow every release for few of
   the researchers Kalamu is for.
