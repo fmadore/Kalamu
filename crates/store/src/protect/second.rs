@@ -129,10 +129,14 @@ impl Protection {
             },
         };
         self.write_record(&record)?;
+        let folder = copies_folder(&record.folder);
+        let sent = record
+            .sent
+            .filter(|s| !gone(&record.folder, &folder, &s.name));
         Ok(SecondPlace {
-            folder: copies_folder(&record.folder),
+            folder,
             chosen: record.folder,
-            sent: record.sent,
+            sent,
         })
     }
 

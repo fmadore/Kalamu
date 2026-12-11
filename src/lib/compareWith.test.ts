@@ -17,6 +17,7 @@ import {
 	type CompareChoice
 } from './compareWith.js';
 import { en } from './i18n/index.js';
+import { fr } from './i18n/fr.js';
 
 const options = { temperature: null, diarize: false, timestamps: false, speakers: null };
 
@@ -121,6 +122,18 @@ describe('what the researcher is told', () => {
 			'Scored against the 2 parts you corrected or marked as reviewed, in 1 document.'
 		);
 		expect(referenceNote(reviewed, ['s2'], false, en)).toBe(en.jobs.compare.noReference);
+		const onePage: ReviewedSource[] = [
+			{ source_id: 's1', file_name: 'a.pdf', pages: 1, corrected_pages: 1, of_pages: 1 }
+		];
+		expect(referenceNote(onePage, undefined, false, fr)).toBe(
+			'Évalué par rapport à la page que vous avez corrigée ou marquée comme relue, dans 1 document.'
+		);
+		expect(referenceNote(onePage, undefined, true, fr)).toBe(
+			'Évalué par rapport à la partie que vous avez corrigée ou marquée comme relue, dans 1 document.'
+		);
+		expect(referenceNote(reviewed, undefined, false, fr)).toBe(
+			'Évalué par rapport aux 6 pages que vous avez corrigées ou marquées comme relues, dans 2 documents.'
+		);
 	});
 
 	const estimate = (c: Partial<CompareEstimate> = {}): CompareEstimate => ({

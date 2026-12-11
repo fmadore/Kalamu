@@ -101,7 +101,7 @@ fn named_rows(reason: &str, name_of: impl Fn(usize) -> Option<String>) -> String
     let mut i = 0;
     while i < chars.len() {
         let starts_word = i == 0 || !chars[i - 1].is_alphanumeric();
-        if chars[i] == 'R' && starts_word {
+        if chars[i].eq_ignore_ascii_case(&'R') && starts_word {
             let digits: String = chars[i + 1..]
                 .iter()
                 .take_while(|c| c.is_ascii_digit())
@@ -116,9 +116,22 @@ fn named_rows(reason: &str, name_of: impl Fn(usize) -> Option<String>) -> String
                     .filter(|n| *n > 0)
                     .and_then(&name_of)
             {
-                out.push('“');
-                out.push_str(&name);
-                out.push('”');
+                let before_quote = chars[..i]
+                    .iter()
+                    .rev()
+                    .find(|c| !matches!(c, ' ' | '\u{00a0}' | '\u{202f}'))
+                    .is_some_and(|c| matches!(c, '“' | '"' | '«' | '\'' | '‘'));
+                let after_quote = chars[end..]
+                    .iter()
+                    .find(|c| !matches!(c, ' ' | '\u{00a0}' | '\u{202f}'))
+                    .is_some_and(|c| matches!(c, '”' | '"' | '»' | '\'' | '’'));
+                if before_quote && after_quote {
+                    out.push_str(&name);
+                } else {
+                    out.push('“');
+                    out.push_str(&name);
+                    out.push('”');
+                }
                 i = end;
                 continue;
             }
@@ -321,5 +334,10 @@ mod named {
             "R9, R2D2, BR1, (“Samory”)"
         );
         assert_eq!(named_rows("R0 R", name), "R0 R");
+        // Lowercase `rN` matches too, and already-quoted references are not double-quoted.
+        assert_eq!(
+            named_rows("r1 and \"R2\" match «\u{00a0}R1\u{00a0}» and “R2”.", name),
+            "“Samory” and \"Almamy Samory Touré\" match «\u{00a0}Samory\u{00a0}» and “Almamy Samory Touré”."
+        );
     }
 }

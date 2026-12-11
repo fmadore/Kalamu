@@ -98,8 +98,6 @@
 		} catch (e) {
 			action.fail(e);
 		}
-		await readScores();
-		await readAgreement();
 		if (job) textSetup = job.setups[0]?.id ?? '';
 		if (job?.sources.some((s) => s.derived_from)) {
 			sourcesFrom = await api.derivedState(jobId).catch(() => []);

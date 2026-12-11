@@ -86,7 +86,7 @@
 	const info = $derived(modelInfo(catalog, draft));
 	const takesPrompt = $derived(acceptsPrompt(info));
 	const earlierModels = $derived(
-		listNames([...new Set(job.setups.map((s) => modelNameOf(catalog, s.provider, s.model)))])
+		listNames([...new Set(job.setups.map((s) => modelNameOf(app.catalog!, s.provider, s.model)))])
 	);
 	/** Several documents, none fixed by a selection: which of them is asked. */
 	const choosing = $derived(!fixed && job.sources.length > 1);
@@ -271,7 +271,7 @@
 			<p>{referenceNote(reviewed, sources, audio, m)}</p>
 		{/if}
 		{#if estimate && offered}
-			{#each costNotes(job, draft, estimate, catalog, m) as note, i (i)}
+			{#each costNotes(job, draft, estimate, app.catalog!, m) as note, i (i)}
 				<p class:cost={i === 0}>{note}</p>
 			{/each}
 		{/if}
