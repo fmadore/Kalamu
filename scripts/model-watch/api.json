@@ -40,7 +40,8 @@
 				"cachedContentTokenCount",
 				"inlinedResponses",
 				"responsesFile",
-				"store"
+				"store",
+				"cacheControl"
 			],
 			"words": [
 				"Batch API",
@@ -56,6 +57,7 @@
 				"media resolution",
 				"thinking level",
 				"implicit caching",
+				"prompt caching",
 				"document understanding",
 				"PDF"
 			]

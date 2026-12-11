@@ -19,11 +19,14 @@
 //! from 26 October 2026, and the request's own `store` takes precedence over the project's
 //! setting. Embedding requests take no such field, and Google does not log them.
 //!
-//! Prompt caching is implicit: the system instruction comes first, and the response reports
-//! the part of the prompt read from Google's cache. Economy mode sends pages and documents
-//! through batch mode ([`batch`]), inline or, for a batch above Google's 20 MB, as a JSON Lines
-//! file uploaded first; recordings and YouTube links, which a batch is not documented to take,
-//! always go one by one.
+//! Prompt caching: the system instruction comes first, and the response reports any part of
+//! the prompt read from Google's cache. On models whose automatic caching bills cache writes
+//! above the base input rate (Gemini 4 from 12 January 2027, at 1.25×, marked
+//! `disable_cache_writes` in the catalogue), each request sets `cacheControl.mode` to `OFF` so
+//! unique pages, documents and recordings stay at the 1.0× base rate. Economy mode sends pages
+//! and documents through batch mode ([`batch`]), inline or, for a batch above Google's 20 MB,
+//! as a JSON Lines file uploaded first; recordings and YouTube links, which a batch is not
+//! documented to take, always go one by one.
 //!
 //! Google's speech-to-text models (`gemini-transcribe-1` and `gemini-3.5-transcribe`, which the
 //! catalogue lists as taking no prompt) take a request of their own: the recording and
@@ -135,7 +138,7 @@ impl Gemini {
             generation["responseMimeType"] = json!("application/json");
             generation["responseJsonSchema"] = analysis::schema(fields);
         }
-        json!({
+        let mut body = json!({
             "systemInstruction": { "parts": [{ "text": request.prompt }] },
             "contents": [{
                 "role": "user",
@@ -147,7 +150,11 @@ impl Gemini {
                 .map(|c| json!({ "category": c, "threshold": SAFETY_THRESHOLD }))
                 .collect::<Vec<_>>(),
             "store": false,
-        })
+        });
+        if request.tuning.disable_cache_writes {
+            body["cacheControl"] = json!({ "mode": "OFF" });
+        }
+        body
     }
 
     /// What a response reports consuming.
@@ -536,6 +543,9 @@ fn settings(mime: &str, tuning: &Tuning) -> Vec<RequestSetting> {
             "generationConfig.mediaResolution",
             resolution,
         ));
+    }
+    if tuning.disable_cache_writes {
+        settings.push(RequestSetting::new("cacheControl.mode", "OFF"));
     }
     settings
 }

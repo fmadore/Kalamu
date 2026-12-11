@@ -249,6 +249,85 @@ async fn gemini_sends_the_speech_request_to_a_model_that_takes_no_prompt() {
 }
 
 #[tokio::test]
+async fn gemini_opts_out_of_cache_writes_from_the_catalogue_not_the_name() {
+    let server = server().await;
+    let gemini = Gemini::with_base_url(client(), &server.uri());
+    let no_writes = Tuning {
+        disable_cache_writes: true,
+        ..Tuning::default()
+    };
+    let input = page();
+    let body = json(
+        &sent(
+            &gemini,
+            &server,
+            Task::TextExtraction,
+            "gemini-next",
+            &input,
+            &no_writes,
+        )
+        .await,
+    );
+    assert_eq!(body["cacheControl"], serde_json::json!({ "mode": "OFF" }));
+    let named = gemini.request_settings(Task::TextExtraction, "gemini-next", &no_writes);
+    assert!(
+        named
+            .iter()
+            .any(|s| s.name == "cacheControl.mode" && s.value == "OFF"),
+        "{named:?}"
+    );
+
+    // Batches carry the same opt-out inside each request.
+    let languages = LanguageChoice::Auto;
+    let options = SetupOptions::default();
+    let batch_request = ProcessRequest {
+        task: Task::TextExtraction,
+        model: "gemini-next",
+        prompt: "Transcribe diplomatically.",
+        user_prompt: "Transcribe this page.",
+        input: &input,
+        languages: &languages,
+        options: &options,
+        tuning: &no_writes,
+        analysis: None,
+        stop: &STOP,
+    };
+    let before = server.received_requests().await.unwrap_or_default().len();
+    let _ = gemini
+        .submit_batch(&ApiKey::new("k"), &[("p1".into(), batch_request)])
+        .await;
+    let received = server.received_requests().await.unwrap_or_default();
+    assert_eq!(received.len(), before + 1);
+    let batch_body = json(
+        received
+            .last()
+            .unwrap_or_else(|| panic!("no batch request")),
+    );
+    assert_eq!(
+        batch_body.pointer("/batch/input_config/requests/requests/0/request/cacheControl"),
+        Some(&serde_json::json!({ "mode": "OFF" })),
+        "{batch_body}"
+    );
+
+    // Named like Gemini 4, without the ability: no cacheControl sent or recorded.
+    let plain = Tuning::default();
+    let body = json(
+        &sent(
+            &gemini,
+            &server,
+            Task::TextExtraction,
+            "gemini-4-hydrogen",
+            &input,
+            &plain,
+        )
+        .await,
+    );
+    assert!(body.get("cacheControl").is_none(), "{body}");
+    let named = gemini.request_settings(Task::TextExtraction, "gemini-4-hydrogen", &plain);
+    assert!(named.iter().all(|s| s.name != "cacheControl.mode"));
+}
+
+#[tokio::test]
 async fn mistral_sends_the_catalogue_s_level_and_guesses_none_from_a_name() {
     let server = server().await;
     let mistral = Mistral::with_base_url(client(), &server.uri());
