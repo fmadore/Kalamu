@@ -14,12 +14,16 @@ const TOKENS_PER_CHAR: u32 = 2;
 impl OwnModel {
     /// It only embeds: it neither reads pages nor fills forms, and writes no answer.
     pub fn embeds_only(&self) -> bool {
-        self.embeds.is_some() && !self.reads_pages && !self.fills_forms
+        self.embeds.is_some_and(|d| d > 0) && !self.reads_pages && !self.fills_forms
     }
 
     /// The model as a catalogue's embedding model of `server`: offered for the search by
-    /// meaning at the length its trial returned; none for a model that did not embed.
+    /// meaning at the length its trial returned; none for a model that did not embed or an
+    /// OpenAI-style server.
     pub fn embedding_model(&self, server: &OwnServer) -> Option<EmbeddingModel> {
+        if server.dialect != super::Dialect::Ollama {
+            return None;
+        }
         let dimensions = self.embeds.filter(|d| *d > 0)?;
         Some(EmbeddingModel {
             id: self.id.clone(),
@@ -117,5 +121,22 @@ mod tests {
             )
             .is_err()
         );
+        // Embedding-only models still need positive context, positive vector length, and Ollama.
+        for bad in [
+            r#"{"servers": [{"id": "own-0000abcd", "name": "Office Mac",
+                "address": "http://localhost:11434", "dialect": "ollama",
+                "models": [{"id": "embeddinggemma:latest", "context": 0, "max_output": 0,
+                            "embeds": 768}]}]}"#,
+            r#"{"servers": [{"id": "own-0000abcd", "name": "Office Mac",
+                "address": "http://localhost:11434", "dialect": "ollama",
+                "models": [{"id": "embeddinggemma:latest", "context": 2048, "max_output": 0,
+                            "embeds": 0}]}]}"#,
+            r#"{"servers": [{"id": "own-0000abcd", "name": "Office Mac",
+                "address": "http://localhost:8000", "dialect": "open_ai",
+                "models": [{"id": "embeddinggemma:latest", "context": 2048, "max_output": 0,
+                            "embeds": 768}]}]}"#,
+        ] {
+            assert!(OwnServers::from_json(bad).is_err(), "{bad}");
+        }
     }
 }

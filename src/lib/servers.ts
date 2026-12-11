@@ -286,6 +286,13 @@ export function limitsProblem(
 	return null;
 }
 
+/** The problem with an embedding-only model's *Reads up to* as typed: must be positive. */
+export function embedContextProblem(c: Pick<ModelChoices, 'context'> | undefined): boolean {
+	if (!c) return false;
+	const context = tokensOf(c.context);
+	return context === null || context <= 0;
+}
+
 /** A largest side of a picture typed outside what the shell takes (`server.picture_side`). */
 export function sideProblem(c: Pick<ModelChoices, 'image_side'> | undefined): boolean {
 	if (!c) return false;

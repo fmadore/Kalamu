@@ -4,11 +4,21 @@
 
 use std::collections::BTreeSet;
 use std::fmt;
+use std::sync::OnceLock;
 
 use kalamu_core::address::{AddressError, checked_address};
 
-use super::{IMAGE_SIDES, MOST_AT_ONCE, OwnServers, is_own_id};
+use super::{Dialect, IMAGE_SIDES, MOST_AT_ONCE, OwnServers, is_own_id};
 use crate::{Catalog, checks};
+
+fn bundled_provider_ids() -> &'static BTreeSet<String> {
+    static BUNDLED_IDS: OnceLock<BTreeSet<String>> = OnceLock::new();
+    BUNDLED_IDS.get_or_init(|| {
+        Catalog::read(crate::BUNDLED)
+            .map(|c| c.providers.into_iter().map(|p| p.id.0).collect())
+            .unwrap_or_default()
+    })
+}
 
 /// One thing wrong in the list. `server` is how the server is named: its name, or its id when
 /// it has none; `model` the model's name on the server.
@@ -194,9 +204,7 @@ impl OwnServers {
     /// within [`IMAGE_SIDES`].
     pub fn problems(&self) -> Vec<ServerProblem> {
         let mut problems = Vec::new();
-        let bundled: BTreeSet<String> = Catalog::read(crate::BUNDLED)
-            .map(|c| c.providers.into_iter().map(|p| p.id.0).collect())
-            .unwrap_or_default();
+        let bundled = bundled_provider_ids();
         let mut ids = BTreeSet::new();
         let mut names = BTreeSet::new();
         for server in &self.servers {
@@ -239,13 +247,18 @@ impl OwnServers {
                     let (server, model) = of();
                     problems.push(ServerProblem::ModelTwice { server, model });
                 }
-                // A model that only embeds writes no answer: its context alone is read.
-                let answers = !model.embeds_only();
+                // A model that only embeds writes no answer: its context alone must be positive.
+                // Embeddings are supported on Ollama only, and a zero vector length is never valid.
+                let embeds_ok =
+                    server.dialect == Dialect::Ollama && model.embeds.is_some_and(|d| d > 0);
+                let answers = !(model.embeds_only() && embeds_ok);
                 if answers && model.max_output == 0 {
                     let (server, model) = of();
                     problems.push(ServerProblem::NoAnswer { server, model });
                 }
-                if answers && model.context <= model.max_output {
+                if (answers && model.context <= model.max_output)
+                    || (!answers && model.context == 0)
+                {
                     let (server, model) = of();
                     problems.push(ServerProblem::ContextTooSmall { server, model });
                 }
