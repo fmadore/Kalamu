@@ -493,6 +493,13 @@ pub struct ModelInfo {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub refusal_fallback: bool,
+    /// Automatic prompt caching bills cache writes above the base input rate (Gemini 4 from
+    /// 12 January 2027, at 1.25×) and accepts a request-level opt-out (`cacheControl.mode = "OFF"`).
+    /// Kalamu's calls are single-turn with unique pages, documents or recordings, so the provider
+    /// turns cache writes off for models that set this. Older builds ignore the field.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub disable_cache_writes: bool,
     /// The model its provider names as this one's replacement, from the same provider. A model
     /// with one is no longer offered for new work, but whatever names it (a pipeline, a job, a
     /// comparison) still finds its name, prices and settings, and runs it while the provider
@@ -587,6 +594,7 @@ impl ModelInfo {
             think: self.think,
             think_levels: self.think_levels,
             image_max_side: self.image_max_side,
+            disable_cache_writes: self.disable_cache_writes,
         }
     }
 

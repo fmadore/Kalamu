@@ -74,7 +74,9 @@ OpenAI, Claude and Mistral APIs with real keys, at once and in economy mode
 [windows-test-pass.md](windows-test-pass.md#results) (1.8.0-rc1, 1.10.0-rc1 and rc2,
 1.12.0-rc1 to rc3, and 1.14.0-rc2 / rc4 on Windows ARM64) and [mac-test-day/2026-12-06/results.md](mac-test-day/2026-12-06/results.md)
 (1.13.0 on an M1 Mac mini). A 1.14.0 Mac pass and the remaining live runs of Part F are still
-owed.
+owed. Before 12 January 2027, also run a live test on `gemini-4-hydrogen` in normal and batch
+modes to confirm Google accepts `cacheControl: { "mode": "OFF" }` on both endpoints
+([decision](decisions/2026-12-11-gemini-4-cache-writes.md)).
 
 A [review on 25 November](decisions/2026-11-25-review-safety-nets.md) of the repository, the
 roadmap and the issues confirmed what the review of 20 November found, that Kalamu is ahead of

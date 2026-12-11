@@ -319,6 +319,7 @@ impl OwnModel {
             translates: false,
             costly: false,
             refusal_fallback: false,
+            disable_cache_writes: false,
             successor: None,
             retired: false,
             pricing: Pricing {

@@ -97,6 +97,13 @@ costly: boolean,
  */
 refusal_fallback?: boolean, 
 /**
+ * Automatic prompt caching bills cache writes above the base input rate (Gemini 4 from
+ * 12 January 2027, at 1.25×) and accepts a request-level opt-out (`cacheControl.mode = "OFF"`).
+ * Kalamu's calls are single-turn with unique pages, documents or recordings, so the provider
+ * turns cache writes off for models that set this. Older builds ignore the field.
+ */
+disable_cache_writes?: boolean, 
+/**
  * The model its provider names as this one's replacement, from the same provider. A model
  * with one is no longer offered for new work, but whatever names it (a pipeline, a job, a
  * comparison) still finds its name, prices and settings, and runs it while the provider

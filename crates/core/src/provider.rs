@@ -146,6 +146,12 @@ pub struct Tuning {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub image_max_side: Option<u32>,
+    /// Opt out of automatic prompt-cache writes (`cacheControl.mode = "OFF"` on Gemini 4), so
+    /// single-turn requests with unique pages or documents are billed at the base input rate
+    /// rather than 1.25×: the catalogue's `disable_cache_writes`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub disable_cache_writes: bool,
 }
 
 impl Tuning {

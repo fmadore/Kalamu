@@ -353,7 +353,7 @@ fn a_servers_model_claims_nothing_the_module_does_not_do() {
     assert!(m.recommended_for.is_empty() && m.provider_default_for.is_empty());
     assert!(m.accepts_prompt && m.takes_language && m.detects_language);
     assert!(!m.speakers && !m.layout && !m.vocabulary && !m.translates);
-    assert!(!m.costly && !m.refusal_fallback && m.is_offered());
+    assert!(!m.costly && !m.refusal_fallback && !m.disable_cache_writes && m.is_offered());
     assert_eq!(m.reasoning, None);
     assert_eq!(m.pricing.batch_discount, None);
     assert_eq!(m.limits.max_pages, Some(1));
@@ -365,7 +365,12 @@ fn a_servers_model_claims_nothing_the_module_does_not_do() {
     let tuning = m.tuning(Task::Analysis, Some("high"));
     assert_eq!(tuning.reasoning, None);
     assert_eq!(tuning.max_output_tokens, Some(8_192));
-    assert!(!tuning.no_prompt && !tuning.speakers && !tuning.refusal_fallback);
+    assert!(
+        !tuning.no_prompt
+            && !tuning.speakers
+            && !tuning.refusal_fallback
+            && !tuning.disable_cache_writes
+    );
     assert_eq!(
         tuning.think, None,
         "a model whose server did not say it thinks"

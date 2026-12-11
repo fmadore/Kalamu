@@ -66,4 +66,10 @@ think_levels?: boolean,
  * smaller to fit before it is sent, and the provider records it. The catalogue's
  * `image_max_side`; `None`, the picture as prepared.
  */
-image_max_side?: number, };
+image_max_side?: number, 
+/**
+ * Opt out of automatic prompt-cache writes (`cacheControl.mode = "OFF"` on Gemini 4), so
+ * single-turn requests with unique pages or documents are billed at the base input rate
+ * rather than 1.25×: the catalogue's `disable_cache_writes`.
+ */
+disable_cache_writes?: boolean, };

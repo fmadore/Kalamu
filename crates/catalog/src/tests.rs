@@ -929,7 +929,14 @@ fn abilities_are_what_providers_once_read_from_names() -> Result<(), CatalogErro
             "openai" if model.does(Task::AudioTranscription) => {
                 assert_eq!(tuning.speakers, id.contains("diarize"), "{id}");
             }
-            "gemini" => assert_eq!(tuning.no_prompt, id.contains("transcribe"), "{id}"),
+            "gemini" => {
+                assert_eq!(tuning.no_prompt, id.contains("transcribe"), "{id}");
+                assert_eq!(
+                    tuning.disable_cache_writes,
+                    id.starts_with("gemini-4-"),
+                    "{id}"
+                );
+            }
             // The guess applied only to a model the catalogue lacks: every chat model listed
             // has its levels, GLM's and DeepSeek's starting at `low`.
             "mistral" if model.tasks == [Task::Analysis] => {
@@ -942,6 +949,7 @@ fn abilities_are_what_providers_once_read_from_names() -> Result<(), CatalogErro
             _ => {}
         }
         assert!(!tuning.refusal_fallback || model.provider.as_str() == "anthropic");
+        assert!(!tuning.disable_cache_writes || model.provider.as_str() == "gemini");
     }
     Ok(())
 }
@@ -959,18 +967,29 @@ fn a_catalogue_without_the_abilities_never_replaces_the_bundled_one() -> Result<
     for model in old["models"].as_array_mut().into_iter().flatten() {
         if let Some(fields) = model.as_object_mut() {
             fields.remove("refusal_fallback");
+            fields.remove("disable_cache_writes");
         }
     }
     let same_day = old.to_string();
     let read = Catalog::from_json(&same_day)?;
     assert!(read.models.iter().all(|m| !m.refusal_fallback));
+    assert!(read.models.iter().all(|m| !m.disable_cache_writes));
     let opus = |c: &Catalog| {
         c.model(&ProviderId::new("anthropic"), "claude-opus-5-5")
             .map(|m| m.tuning(Task::TextExtraction, None).refusal_fallback)
     };
+    let hydrogen = |c: &Catalog| {
+        c.model(&ProviderId::new("gemini"), "gemini-4-hydrogen")
+            .map(|m| m.tuning(Task::TextExtraction, None).disable_cache_writes)
+    };
     assert_eq!(opus(&Catalog::newest(Some(&same_day))), Some(true));
+    assert_eq!(hydrogen(&Catalog::newest(Some(&same_day))), Some(true));
     old["updated"] = "2026-10-01".into();
     assert_eq!(opus(&Catalog::newest(Some(&old.to_string()))), Some(true));
+    assert_eq!(
+        hydrogen(&Catalog::newest(Some(&old.to_string()))),
+        Some(true)
+    );
 
     let mut newer = parse(BUNDLED)?;
     newer["a_field_not_yet_known"] = "9.9.9".into();
