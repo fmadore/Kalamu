@@ -30,6 +30,9 @@ fn write_fixture() -> Result<(), StoreError> {
                 cost_usd: Some(0.01),
                 duration_ms: 10,
                 created_at: kalamu_core::Timestamp(1_790_000_000_000),
+                // READ-ON-BEGIN
+                read_on: None,
+                // READ-ON-END
             })?;
             store.upsert_piece(&piece(&job, index, kalamu_core::PieceStatus::Done))?;
         }
