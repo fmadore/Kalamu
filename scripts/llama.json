@@ -1,29 +1,32 @@
 {
 	"comment": "The llama.cpp program bundled with the app to run the offline OCR models: archives produced by .github/workflows/llama.yml and published as assets of the GitHub release named in `release`. Fill `sha256` from the run's .zip.sha256 files; fetch-llama refuses an archive whose hash differs.",
-	"release": "llama-b12110-2",
+	"release": "llama-b12110-4",
 	"version": "b12110",
 	"archives": {
 		"x86_64-pc-windows-msvc": {
-			"sha256": "92512bbdcf4c839756ebb8c0070da50a706c7ab9bad8ad5da69bfbcdbe6c2eb6"
+			"sha256": "a6e60535a9fac0c0682372275336cb32e8dbca5f965800410a9b19c4a57ffeb0"
 		},
 		"aarch64-pc-windows-msvc": {
-			"sha256": "49a5a4ee70457a9594f17485359897453249bfa00108c960c935cb08bc199385"
+			"sha256": "34d7c0b2056b4c4d3ea5cc57bc3b40739142ae78cf0eff887d27f75f356667bf"
 		},
 		"aarch64-apple-darwin": {
-			"sha256": "7deb4b0da2b280583ef4fb7f61690bd7c3d6d200fddf1711a840a0a1f3b049a1"
+			"sha256": "099178459b60e4fab7960734bc09034cf633f571899d93ee6808af48fb33ba14"
+		},
+		"x86_64-unknown-linux-gnu": {
+			"sha256": "26d8e0729311de0e6cb39045ceef780f7d9b35d27beb8b14451d248339130e68"
 		}
 	},
 	"vulkan": {
 		"x86_64-pc-windows-msvc": {
-			"sha256": "305f4ea40e25fc672173406a56fce323a0e54d1104c76078aaaf0250d4526c28"
+			"sha256": "93b3fff624bd8a21aa7e9a26c4344c1a9e46837af81533795db6b3d148363166"
 		},
 		"aarch64-pc-windows-msvc": {
-			"sha256": "e609a21b7b486f5db936b6557c339608894eaa443637078d41890fc1830617f2"
+			"sha256": "b8b2a10bbae1548d4c86cf8afabbe11ee32289008d12f9f2c9e75bf418488807"
 		}
 	},
 	"opencl": {
 		"aarch64-pc-windows-msvc": {
-			"sha256": "ed3d814ca2a29cc88a7b1f5795f3b11d29e36070c5637c021aa399ef6510b620"
+			"sha256": "789cfc75a41668600c1c7768472d35861c74fd8f44aae9394eb5943acd2b1804"
 		}
 	},
 	"programs": ["llama-mtmd-cli", "llama-completion", "llama-embedding"]
