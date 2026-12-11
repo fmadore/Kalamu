@@ -7,12 +7,11 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
 ## Status (11 December 2026)
 
 **Version 1.13.0** ([notes](release-1.13.0.md)) is the latest published release, out on
-9 December. **1.14.0 is being prepared** ([notes](release-1.14.0.md)): the version files say
-1.14.0, and after its post-`v1.14.0-rc1` audit fixes a `v1.14.0-rc2` candidate is to be tried on
-Windows, what 1.14.0 added first
-([Part J](windows-test-pass.md#part-j-what-1140-added-3-hours)): a comparison made from finished
-work, Ollama found and fed without a terminal, the review's *Copy text*, Gemini Transcribe 1.
-Where each copy stands:
+9 December. **1.14.0 is being prepared** ([notes](release-1.14.0.md)): `v1.14.0-rc2` passed its
+Windows 11 ARM64 test pass on 11 December ([results](windows-test-pass.md#results)), including
+live runs of Gemini Transcribe 1 and local Ollama in an installed copy; the five UI/counter faults
+found, GPT-6.3 Astra and the refreshed screenshots are queued for `v1.14.0-rc3` alongside Linux
+Vulkan support. Where each copy stands:
 
 | Where | Version | Since |
 | --- | --- | --- |
@@ -40,10 +39,11 @@ Where each copy stands:
   [#375](https://github.com/fmadore/Kalamu/issues/375),
   [#410](https://github.com/fmadore/Kalamu/issues/410) to
   [#413](https://github.com/fmadore/Kalamu/issues/413)), the review's *Copy text*, batch
-  photograph preparation ([#53](https://github.com/fmadore/Kalamu/issues/53)), and Gemini
-  Transcribe 1 ([decision](decisions/2026-12-10-gemini-transcribe-1.md)). Ollama on Windows was
-  tried by hand on 10 December (#367, #418); OpenAI-style servers and Gemini Transcribe 1 still
-  await live runs.
+  photograph preparation ([#53](https://github.com/fmadore/Kalamu/issues/53)), Gemini
+  Transcribe 1 ([decision](decisions/2026-12-10-gemini-transcribe-1.md)), and GPT-6.3 Astra
+  ([decision](decisions/2026-12-11-gpt-6-3-astra.md)). Ollama on Windows and Gemini Transcribe 1
+  passed live runs on `v1.14.0-rc2` (11 December); OpenAI-style servers and GPT-6.3 Astra on
+  historical pages still await live runs.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
@@ -72,9 +72,10 @@ extraction, transcription, analyses and translation have also run against the li
 OpenAI, Claude and Mistral APIs with real keys, at once and in economy mode
 (`cargo run --example live`, see [development.md](development.md) and the
 [live runs](decisions/2026-11-03-live-runs.md)). The last test passes by hand are in
-[windows-test-pass.md](windows-test-pass.md#results) (1.8.0-rc1, 1.10.0-rc1 and rc2, and
-1.12.0-rc1 to rc3 on Windows ARM64) and [mac-test-day/2026-12-06/results.md](mac-test-day/2026-12-06/results.md)
-(1.13.0 on an M1 Mac mini). Parts I and J on Windows and the live runs of Part F are still owed.
+[windows-test-pass.md](windows-test-pass.md#results) (1.8.0-rc1, 1.10.0-rc1 and rc2,
+1.12.0-rc1 to rc3, and 1.14.0-rc2 on Windows ARM64) and [mac-test-day/2026-12-06/results.md](mac-test-day/2026-12-06/results.md)
+(1.13.0 on an M1 Mac mini). A quick re-check on `v1.14.0-rc3`, a 1.14.0 Mac pass and the remaining
+live runs of Part F are still owed.
 
 A [review on 25 November](decisions/2026-11-25-review-safety-nets.md) of the repository, the
 roadmap and the issues confirmed what the review of 20 November found, that Kalamu is ahead of
