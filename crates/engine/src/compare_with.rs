@@ -224,7 +224,12 @@ impl Engine {
         self.check_new(&catalog, &new)?;
         self.check_length(&catalog, &new)?;
         let mut added = self
-            .freeze_setups(&catalog, earlier.task, &earlier.settings, &[asked])?
+            .freeze_setups(
+                &catalog,
+                earlier.task,
+                &earlier.settings,
+                std::slice::from_ref(&asked),
+            )?
             .pop()
             .ok_or(EngineError::EmptyJob)?;
         let same = |s: &Setup| {
@@ -314,6 +319,15 @@ impl Engine {
             }
             return Err(e);
         }
+        // Price only the new set-up for `pause_past_estimate`: earlier set-ups come from cache.
+        let new_estimate = self.estimate(&EstimateRequest {
+            task: earlier.task,
+            sources,
+            setups: vec![asked],
+            sample_pages: earlier.settings.sample_pages,
+            sample_spread: earlier.settings.sample_spread,
+        });
+        let _ = self.preset_estimate(job.id, earlier.settings.pace, &new_estimate);
         Ok(job)
     }
 

@@ -267,7 +267,7 @@ impl Engine {
                 Unit::Group(setup, items) => {
                     let _reserved = reserved;
                     engine
-                        .process_group(&job, &source, &setup, items, opened, spent, &stop)
+                        .process_group(&job, &source, &setup, items, opened, spent, &stop, &limits)
                         .await
                 }
                 Unit::Chain(setup, pages) => {
@@ -331,22 +331,46 @@ impl Engine {
 
         // A table of contents: combine the pages of each set-up that read them all.
         if job.task == Task::Contents && !stopped {
+            let mut first = true;
             for setup in merging() {
+                if !std::mem::take(&mut first)
+                    && (stop_requested(run.control).is_some()
+                        || self.hold_if_over(job.id, run.limits, run.spent, run.stop))
+                {
+                    tally.interrupted = true;
+                    break;
+                }
                 let outcome = self
                     .merge_pages(job, source, setup, run.spent, run.stop)
                     .await?;
+                let fatal = matches!(outcome, Outcome::Fatal(_));
                 settle(outcome, tally);
+                if fatal {
+                    break;
+                }
             }
         }
 
         // A long text read in parts: bring the parts of each set-up together.
         if let Some(text) = done.quotable.as_ref().filter(|_| !stopped) {
+            let mut first = true;
             for setup in mine.iter().copied().filter(|s| text.parts(s).is_some()) {
+                if !std::mem::take(&mut first)
+                    && (stop_requested(run.control).is_some()
+                        || self.hold_if_over(job.id, run.limits, run.spent, run.stop))
+                {
+                    tally.interrupted = true;
+                    break;
+                }
                 let how = crate::windows::BringTogether { source, setup };
                 let outcome = self
                     .second_step(job, source, setup, run.spent, run.stop, &how)
                     .await?;
+                let fatal = matches!(outcome, Outcome::Fatal(_));
                 settle(outcome, tally);
+                if fatal {
+                    break;
+                }
             }
         }
         drop(reserved);

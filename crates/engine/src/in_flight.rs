@@ -14,8 +14,10 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use kalamu_core::spending::{InFlight, estimate_limit, may_send};
-use kalamu_core::{Job, JobId, JobLimits, ProviderId, SetupId, SourceFile, StopSignal};
+use kalamu_core::spending::{InFlight, estimate_limit, hold_for, may_send, month_hold};
+use kalamu_core::{
+    Job, JobId, JobLimits, PieceRef, ProviderId, SetupId, SourceFile, StopSignal, Task,
+};
 use tokio::sync::Notify;
 
 use crate::control::lock;
@@ -160,6 +162,16 @@ impl Engine {
         let mut jobs = lock(&self.in_flight.jobs);
         let paid = *lock(spent);
         let month = rules.month_ceiling_usd.and_then(|_| self.month_spent());
+        // Re-check holds against the snapshot read under the in-flight lock so a call that
+        // finished between `hold_if_over` above and locking `jobs` cannot let the next call go
+        // alone past the ceiling.
+        if let Some(hold) = hold_for(limits, paid, rules.pause_past_estimate)
+            .or_else(|| month.and_then(|m| month_hold(rules.month_ceiling_usd, m)))
+        {
+            drop(jobs);
+            self.hold_job(id, hold, stop);
+            return Check::Held;
+        }
         let own = jobs.get(&id).copied().unwrap_or_default();
         let fits = may_send(limits.ceiling_usd, paid, own, next_usd)
             && may_send(
@@ -191,7 +203,12 @@ impl Engine {
             ..Costs::default()
         };
         for setup in &job.setups {
-            let pieces = plan.for_setup(setup.id).len();
+            let planned = plan.for_setup(setup.id);
+            let pieces = if job.task == Task::Contents {
+                planned.iter().filter(|p| **p != PieceRef::Whole).count()
+            } else {
+                planned.len()
+            };
             let request = EstimateRequest {
                 task: job.task,
                 sources: vec![source.clone()],
@@ -212,15 +229,22 @@ impl Engine {
                     })
                     .sum()
             };
-            let piece = usd(false).map(|usd| usd / pieces.max(1) as f64);
+            let windows = estimate
+                .rows
+                .iter()
+                .filter(|r| !r.merge)
+                .find_map(|r| r.parts)
+                .map(|n| n as usize);
+            let divisor = windows.unwrap_or(pieces).max(1) as f64;
+            let piece = usd(false).map(|usd| usd / divisor);
             costs.piece.insert(setup.id, piece);
             costs.second = costs.second.zip(usd(true)).map(|(a, b)| a + b);
         }
         costs
     }
 
-    /// Whether a call to `model` is paid for: a model the catalogue prices, outside Kalamu.
-    fn priced(&self, provider: &ProviderId, model: &str) -> bool {
+    /// Whether a call to `model` is paid for: a model with a non-zero price, outside Kalamu.
+    pub(crate) fn priced(&self, provider: &ProviderId, model: &str) -> bool {
         if self.inside_kalamu(provider) {
             return false;
         }
@@ -228,10 +252,10 @@ impl Engine {
             .model(provider, model)
             .is_some_and(|m| {
                 let p = &m.pricing;
-                p.input_per_mtok.is_some()
-                    || p.output_per_mtok.is_some()
-                    || p.per_minute.is_some()
-                    || p.per_page.is_some()
+                p.input_per_mtok.is_some_and(|v| v > 0.0)
+                    || p.output_per_mtok.is_some_and(|v| v > 0.0)
+                    || p.per_minute.is_some_and(|v| v > 0.0)
+                    || p.per_page.is_some_and(|v| v > 0.0)
             })
     }
 

@@ -532,3 +532,40 @@ async fn a_failed_call_gives_its_estimate_back() {
     assert!(matches!(hold(&f, job.id), Some(JobHold::Ceiling { .. })));
     assert_eq!(f.engine.calls_in_flight(), 0);
 }
+
+#[tokio::test]
+async fn month_ceiling_blocks_priced_models_only_and_not_free_ones() {
+    let f = fixture();
+    priced(&f, 1.0, 10.0);
+    // Add a free model with zero pricing (like an own server on this computer).
+    let mut catalog = f.engine.catalog();
+    let mut free = catalog
+        .models
+        .iter()
+        .find(|m| m.id == "priced-model")
+        .cloned()
+        .unwrap_or_else(|| panic!("priced-model"));
+    free.id = "zero-price-model".into();
+    free.pricing = kalamu_catalog::Pricing::nothing();
+    catalog.models.push(free);
+    f.engine.set_catalog(catalog);
+
+    // Spend one call so this month's total is > $0.001, then cap the month below it.
+    let job = f.new_job(vec![f.pdf("a.pdf", 1)], &["priced-model"]);
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    f.engine.set_spending_rules(SpendingRules {
+        default_ceiling_usd: None,
+        pause_past_estimate: false,
+        month_ceiling_usd: Some(0.5 * CALL),
+    });
+
+    assert!(
+        f.engine
+            .month_ceiling_blocks(&ProviderId::new("fake"), "priced-model")
+    );
+    assert!(
+        !f.engine
+            .month_ceiling_blocks(&ProviderId::new("fake"), "zero-price-model"),
+        "a zero-price model is never blocked by the monthly spending ceiling"
+    );
+}

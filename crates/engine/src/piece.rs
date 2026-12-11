@@ -442,10 +442,25 @@ impl Engine {
         // A refusal for the rate and a connection that could not be made do not count as
         // attempts, being waited out rather than tried again.
         let mut retry = Retry::new(&self.config).patient().spread(state.index);
+        let mut first_attempt = true;
         while retry.may_send() {
             // Paused or cancelled while it waited its turn: nothing sent.
             if gate.ready(stop).await {
                 return Ok(Called::Interrupted);
+            }
+            // Before a retry, check whether what the failed attempt billed reached a spending
+            // ceiling so retries cannot spend past it.
+            if !std::mem::take(&mut first_attempt) {
+                if let Ok(Some(limits)) = self.store.job_limits(job.id)
+                    && self.hold_if_over(job.id, &limits, spent, stop)
+                {
+                    return Ok(Called::Interrupted);
+                }
+                if self.month_ceiling_blocks(step.provider, step.model) {
+                    return Ok(Called::Failed(Some(ProviderError::Other(
+                        EngineError::MonthCeiling.to_string(),
+                    ))));
+                }
             }
             state.attempts += 1;
             let request = ProcessRequest {

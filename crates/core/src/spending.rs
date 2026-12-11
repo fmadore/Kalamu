@@ -289,7 +289,7 @@ pub fn may_send(
     in_flight: InFlight,
     next_usd: Option<f64>,
 ) -> bool {
-    let Some(limit) = limit.filter(|l| l.is_finite()) else {
+    let Some(limit) = limit.filter(|l| l.is_finite() && *l > 0.0) else {
         return true;
     };
     if in_flight.calls == 0 {
@@ -506,5 +506,13 @@ mod tests {
         ] {
             assert_eq!(SpendingKind::parse(kind.as_str()), Some(kind));
         }
+    }
+
+    #[test]
+    fn non_positive_ceiling_does_not_serialise_calls() {
+        let mut flying = InFlight::default();
+        flying.add(Some(0.05));
+        assert!(may_send(Some(0.0), 0.0, flying, Some(0.05)));
+        assert!(may_send(Some(-1.0), 0.0, flying, Some(0.05)));
     }
 }
