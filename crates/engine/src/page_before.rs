@@ -141,7 +141,10 @@ impl Engine {
         let Some(schema) = setup.prompt.schema.clone() else {
             return Ok(Outcome::Failed);
         };
-        let fixes = crate::output::preprocessing(source);
+        let mut fixes = crate::output::preprocessing(source);
+        if let Some(side) = self.image_max_side(&setup.provider, &setup.model) {
+            fixes.push(format!("image_max_side:{side}"));
+        }
         let mut failed = false;
         let mut previous: Option<Previous> = None;
         for mut state in items {

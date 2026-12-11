@@ -221,6 +221,9 @@ impl Engine {
             // Pages read several at a time are answered in another context than alone: their
             // keys say so, and an answer read one way is never reused for the other.
             let mut fixes = crate::output::preprocessing(source);
+            if let Some(side) = self.image_max_side(&setup.provider, &setup.model) {
+                fixes.push(format!("image_max_side:{side}"));
+            }
             let together = self.pages_per_call(job, source, setup);
             if together > 1 {
                 fixes.push(format!("pages_per_call:{together}"));
