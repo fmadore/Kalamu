@@ -21,8 +21,8 @@ repository-code: 'https://github.com/fmadore/Kalamu'
 url: 'https://kalamu.frederickmadore.com/'
 license: MIT
 doi: '10.5281/zenodo.24730622'
-version: '1.13.0'
-date-released: '2026-12-08'
+version: '1.14.0'
+date-released: '2026-12-15'
 keywords:
   - optical character recognition
   - handwritten text recognition
