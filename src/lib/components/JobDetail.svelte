@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import CompareDialog from './CompareDialog.svelte';
 	import Icon from './Icon.svelte';
 	import JobAgreement from './JobAgreement.svelte';
@@ -221,7 +221,11 @@
 				clearTimeout(timer);
 				timer = null;
 			}
-			if (job) readProgress(drawnSources);
+			// Read job and drawnSources untracked: drawnSources is a new array whenever progress
+			// updates, so tracking it here would re-fetch progress in a loop on filtered lists.
+			untrack(() => {
+				if (job) readProgress(drawnSources);
+			});
 			return;
 		}
 		if (timer) return;
