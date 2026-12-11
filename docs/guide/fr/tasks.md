@@ -47,6 +47,13 @@ GPT Transcribe rend le texte sans horodatage : Nouveau traitement laisse alors *
 décoché et indique *Ce modèle ne sait pas donner l’horodatage*, et ses transcriptions ne peuvent
 pas être exportées en sous-titres.
 
+Un long enregistrement est envoyé en parties coupées aux pauses, puis réunies en une seule
+transcription : des parties de 20 minutes au plus, ou moins quand un modèle en prend moins
+(12 minutes avec Gemini Transcribe 1, qui n’identifie les locuteurs que sur 15 minutes au plus).
+Les locuteurs peuvent changer de nom d’une partie à l’autre. Avec **Identifier les locuteurs**
+décoché, Gemini Transcribe 1 reçoit une heure à la fois : moins de raccords, au même prix,
+puisqu’il est facturé selon ce qu’il lit et écrit.
+
 **Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
 Gemini. Rien n’est téléchargé sur votre ordinateur. Dans la relecture, la vidéo se lit depuis
 YouTube à côté de sa transcription. Sur macOS, où le lecteur de YouTube ne lit pas les vidéos

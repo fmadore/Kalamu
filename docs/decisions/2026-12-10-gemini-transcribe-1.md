@@ -32,8 +32,10 @@ confirmed.
   copies receive it with the downloaded list; those from 1.12.0 on, which tell Google's
   speech-to-text models by that field, send it the same request (older copies were not
   checked).
-- **Pieces of at most 15 minutes**, Google's limit with speakers, which *Label speakers* asks
-  for by default; 3.5 Transcribe's pieces stay at 30.
+- **A limit of 15 minutes** (`max_audio_minutes`), Google's limit with speakers, which *Label
+  speakers* asks for by default. The engine cuts a recording into pieces of four fifths of the
+  model's limit, so the last may run a quarter over (`Engine::piece_length`): pieces of 12
+  minutes, where 3.5 Transcribe's limit of 30 met Kalamu's own cap of 20 minutes.
 - **The same languages** as 3.5 Transcribe: the three new codes are regional variants of
   languages already listed, and a hint uses the first code Google documents for a language.
 - **Price** at Google's per-minute estimate for the estimate, and by the tokens counted once a
@@ -47,4 +49,34 @@ confirmed.
   or it labels no speakers (as 3.5 Transcribe did on 6 December, #384), its entry gets the
   `successor` or description it then deserves, and the store listing keeps Voxtral for its
   transcription scene meanwhile.
-- A recording of an hour is read in four pieces rather than two: more seams, at a lower price.
+- With speakers, a recording of an hour is read in five pieces rather than three: more seams,
+  at a lower price. (Corrected on 10 December: this said four rather than two.)
+- Google's 8 hours a request hold without speakers only, and for audio uploaded rather than sent
+  inline as Kalamu sends Gemini's recordings. Until the amendment below, Kalamu's pieces never
+  passed 20 minutes whatever the model allowed.
+
+## Amendment, 10 December: an hour at a time without speakers
+
+A transcript without speakers was cut as finely as one with them, though Google reads hours of
+it in one request. Kalamu now sends it an hour at a time:
+
+- **A second limit in the catalogue**, `max_audio_minutes_without_speakers`, optional, set to 75
+  for Transcribe 1 (revision 10 of the list). Older copies ignore a field they do not know, and
+  keep pieces of 12 minutes.
+- **The engine's cap lifted for it alone** (`Engine::piece_length`): a set-up with *Label
+  speakers* off, on a model with that limit, is cut into pieces of four fifths of it, an hour,
+  the last running to 75 minutes. Every other set-up keeps four fifths of `max_audio_minutes`
+  under the usual 20 minutes, and a job's pieces suit its shortest set-up, so a comparison with
+  another model keeps that model's length; a model the catalogue does not know keeps 20.
+- **Only in Opus.** At 32 kbit/s, 75 minutes weigh about 18 MB, sent inline well within the
+  entry's 50 MB; FLAC, which an FFmpeg without the Opus encoder writes instead, would weigh
+  about 75 MB. Where the pieces would not be Opus (no FFmpeg, no encoder, a model taking no Opus
+  format), the pieces stay at 12 minutes.
+- **Not uploaded, nor sent in the background.** Google suggests its Files API and background
+  requests for one to eight hours; an hour inline stays within what the request takes now, and
+  a longer reach would need both.
+
+Consequences: an hour's interview without speakers is read in one request, with no seam; New
+job's note on a long recording still counts its pieces at 20 minutes, as it already did for
+models with shorter limits. No live call has yet sent Transcribe 1 an hour; the live check's
+next run, started by the maintainer, reads its usual short recording.

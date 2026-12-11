@@ -244,6 +244,10 @@ impl Catalog {
                 ("max_request_mb", l.max_request_mb),
                 ("max_pages", l.max_pages),
                 ("max_audio_minutes", l.max_audio_minutes),
+                (
+                    "max_audio_minutes_without_speakers",
+                    l.max_audio_minutes_without_speakers,
+                ),
                 ("max_output_tokens", l.max_output_tokens),
                 ("max_input_tokens", l.max_input_tokens),
             ] {

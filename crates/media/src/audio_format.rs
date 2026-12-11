@@ -32,7 +32,8 @@ impl AudioFormat {
         }
     }
 
-    pub(crate) fn is_opus(self) -> bool {
+    /// Whether pieces in this format are Opus, a tenth of FLAC's size.
+    pub fn is_opus(self) -> bool {
         matches!(self, Self::OggOpus | Self::WebmOpus)
     }
 

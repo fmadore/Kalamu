@@ -681,8 +681,11 @@ together, so that a researcher knows what is sent and what comes back:
   provider's name.
 - **Analyse texts**: each document read whole, as one piece; the model fills in the prompt's
   fields; one row of answers per document, as in the CSV export.
-- **Transcribe audio**: a recording cut at pauses into pieces of at most 20 minutes, each
-  transcribed, joined with timestamps; speaker labels may differ between pieces.
+- **Transcribe audio**: a recording cut at pauses into pieces of at most 20 minutes (four
+  fifths of a model's limit when it is shorter), each transcribed, joined with timestamps;
+  speaker labels may differ between pieces. A model that reaches further when no speakers are
+  asked (`max_audio_minutes_without_speakers`, Gemini Transcribe 1) is sent pieces of four
+  fifths of that reach, an hour, when no speakers are asked and the pieces are written in Opus.
 - **Transcribe YouTube**: only the link leaves the PC; Gemini watches the whole video at once.
 - **Detailed table of contents**: each page read for its articles or items, their titles marked
   and an article continued overleaf followed; the pages combined by the second model, named;

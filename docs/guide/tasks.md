@@ -42,6 +42,12 @@ which one it heard.
 GPT Transcribe returns the text without timestamps: New job leaves **Timestamps** off for it and
 says *This model cannot give timestamps*, and its transcripts cannot be exported as subtitles.
 
+A long recording is sent in parts cut at pauses, joined again in one transcript: parts of up to
+20 minutes, or shorter where a model takes less (12 minutes with Gemini Transcribe 1, which
+labels speakers in no more than 15). Speakers' labels may differ from one part to the next. With
+**Label speakers** off, Gemini Transcribe 1 is sent an hour at a time: fewer seams, at the same
+price, since it is billed by what it reads and writes.
+
 **Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.
 Nothing is downloaded to your computer. In the review, the video plays from YouTube beside its
 transcript. On macOS, where YouTube's player does not play inside Kalamu, **Open on YouTube**

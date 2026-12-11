@@ -330,6 +330,7 @@ impl OwnModel {
                 max_request_mb: None,
                 max_pages: Some(1),
                 max_audio_minutes: None,
+                max_audio_minutes_without_speakers: None,
                 max_output_tokens: Some(self.max_output),
                 max_input_tokens: reads,
             },

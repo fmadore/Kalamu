@@ -39,6 +39,7 @@ mod large;
 mod later;
 mod latest;
 mod limit;
+mod long_pieces;
 mod missing_model;
 mod model_by_model;
 mod names;
@@ -91,6 +92,8 @@ struct Fake {
     not_downloaded: std::sync::atomic::AtomicBool,
     /// Milliseconds each call takes to answer, as a real provider's do (0: at once).
     slow_ms: std::sync::atomic::AtomicU64,
+    /// Transcriptions take recordings in Ogg too, as Gemini's do.
+    takes_audio: std::sync::atomic::AtomicBool,
 }
 
 impl Fake {
@@ -109,6 +112,7 @@ impl Fake {
             empty_at_low: std::sync::atomic::AtomicBool::new(false),
             not_downloaded: std::sync::atomic::AtomicBool::new(false),
             slow_ms: std::sync::atomic::AtomicU64::new(0),
+            takes_audio: std::sync::atomic::AtomicBool::new(false),
         })
     }
 
@@ -144,6 +148,9 @@ impl Provider for Fake {
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
         match task {
             Task::Analysis => &["application/pdf", "text/plain"],
+            Task::AudioTranscription if self.takes_audio.load(Ordering::SeqCst) => {
+                &[kalamu_core::YOUTUBE_LINK, "audio/ogg"]
+            }
             Task::AudioTranscription => &[kalamu_core::YOUTUBE_LINK],
             _ => &["application/pdf"],
         }
