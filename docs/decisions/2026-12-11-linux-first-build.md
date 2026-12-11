@@ -44,17 +44,37 @@ WebKitGTK 2.52, no graphics processor).
   take a third choice (*Show in File Manager*, the desktop's keyring, the tray "if your desktop
   shows one"). Shortcuts are written as on Windows.
 
+- **The bundled programs.** FFmpeg (audio only, LGPL, libopus inside) and llama.cpp's three
+  programs build natively on Ubuntu 24.04 with the configurations the other systems use
+  (`ffmpeg.yml`'s `build-linux`, `llama.yml`'s Linux entry). FFmpeg links only the C library;
+  llama.cpp's programs the C and C++ runtimes. Built on the VM and packed into a `.deb`, they
+  were found by the installed app, which logged none of the *not found* warnings earlier
+  launches did.
+
 ## Decisions
 
 - Closing the window quits when no job runs, as on Windows (`CLOSE_HIDES_WINDOW = false`): a
   desktop without a tray (GNOME without its extension) would otherwise keep a window no one can
   bring back. Opening Kalamu again shows a window hidden while jobs ran (single instance).
+- **The bundled programs live in Kalamu's own folder on Linux**, `/usr/lib/Kalamu/bin` (and
+  the same place in the AppImage), shipped as resources (`tauri.ffmpeg.linux.conf.json`), not
+  as Tauri's sidecars: those go to `/usr/bin` beside the app, where the distribution's
+  `ffmpeg` package, or Debian's `llama.cpp`, would clash with them. Where the app looks is a
+  platform item (`PROGRAM_FOLDERS`, relative to the executable).
+- **Ubuntu 24.04 is the oldest system the packages run on** (its C library, 2.39, is the one
+  they ask for): GitHub retires its Ubuntu 22.04 runners in April 2027, so building there would
+  not last. Debian 13 and Fedora 41 or later have a C library at least as new.
+- **Releases carry Linux packages only while the repository variable `LINUX_PACKAGES` is
+  `true`.** Until then `release.yml` skips its `linux` job and `publish` neither waits for the
+  packages nor asks for them, so a release is what it was.
 - The player uses WebKit's profile for now, its copies FLAC and WAV, which GStreamer's *good*
   plugins play; the `.deb` depends on them and recommends `gstreamer1.0-libav`.
 
 ## Still to do before #87 can close
 
-The bundled programs (FFmpeg, llama.cpp, the Whisper helper) for Linux x86-64; audio playback
-and offline Whisper tried in the packaged app; the AppImage tried on a clean machine; Linux in
-`release.yml` (CI's Rust matrix has it); Wayland; the guide, README, privacy policy and store
-listing.
+The archives of the Linux FFmpeg and llama.cpp pinned in `scripts/ffmpeg.json` and
+`scripts/llama.json` (their workflows run, then their SHA-256 filled); audio playback, offline
+OCR and offline Whisper tried in the packaged app; the AppImage tried on a clean machine; the
+licences of the libraries the AppImage carries (WebKitGTK, GStreamer and their own) in its
+notices; Wayland; the guide, README, privacy policy and store listing. The Whisper helper is
+Windows-only, as on macOS: Whisper runs inside the app.

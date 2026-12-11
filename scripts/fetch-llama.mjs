@@ -11,7 +11,6 @@
 //   node scripts/fetch-llama.mjs [target-triple]    (default: this machine's system and architecture)
 
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import {
 	chmodSync,
 	copyFileSync,
@@ -23,13 +22,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { hostTarget, unzip } from './host.mjs';
 import { releaseAsset } from './release-asset.mjs';
 
 const pin = JSON.parse(readFileSync('scripts/llama.json', 'utf8'));
-const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
-const target =
-	process.argv[2] ??
-	(process.platform === 'darwin' ? `${arch}-apple-darwin` : `${arch}-pc-windows-msvc`);
+const target = process.argv[2] ?? hostTarget();
 const windows = target.includes('windows');
 const exe = windows ? '.exe' : '';
 
@@ -65,13 +62,6 @@ if (target === 'aarch64-pc-windows-msvc') {
 	});
 }
 
-// bsdtar, shipped with Windows 10 and later, reads zip archives. Named by its full path: from Git
-// Bash, `tar` is GNU tar, which reads `C:` as a remote host.
-const tar =
-	process.platform === 'win32'
-		? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
-		: 'tar';
-
 mkdirSync('src-tauri/binaries/licenses', { recursive: true });
 for (const { archive, program, text, embedding, pins, build } of builds) {
 	const expected = pins[target]?.sha256;
@@ -88,7 +78,7 @@ for (const { archive, program, text, embedding, pins, build } of builds) {
 
 	const work = mkdtempSync(join(tmpdir(), 'kalamu-llama-'));
 	writeFileSync(join(work, name), bytes);
-	execFileSync(tar, ['-xf', join(work, name), '-C', work]);
+	unzip(join(work, name), work);
 
 	const programs = [program, text, embedding].filter(Boolean);
 	for (const name of programs) {

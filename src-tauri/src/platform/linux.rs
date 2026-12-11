@@ -122,6 +122,13 @@ pub fn keychain_missing(error: &keyring::Error) -> bool {
     )
 }
 
+/// Where the bundled programs (FFmpeg, llama.cpp) are, relative to the app's own folder: in
+/// Kalamu's own `lib/Kalamu/bin`, shipped as resources (`tauri.ffmpeg.linux.conf.json`), since
+/// beside the app is `/usr/bin`, where the distribution's own `ffmpeg` or `llama-completion`
+/// may already be. The same place in the AppImage (`$APPDIR/usr/lib/Kalamu/bin`). Beside the
+/// app last, for a development build, as on the other systems.
+pub const PROGRAM_FOLDERS: &[&str] = &["../lib/Kalamu/bin", "."];
+
 /// Nothing beyond the window itself to bring back.
 pub fn show_app(_app: &AppHandle) {}
 

@@ -274,6 +274,10 @@ pub fn keychain_missing(_error: &keyring::Error) -> bool {
     false
 }
 
+/// Where the bundled programs (FFmpeg, llama.cpp, the Whisper helper) are, relative to the
+/// app's own folder: beside it, as Tauri's installer places them.
+pub const PROGRAM_FOLDERS: &[&str] = &["."];
+
 /// Nothing beyond the window itself to bring back.
 pub fn show_app(_app: &AppHandle) {}
 

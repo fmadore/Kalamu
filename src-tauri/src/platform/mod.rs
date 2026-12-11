@@ -31,6 +31,24 @@ compile_error!(
 
 use std::path::PathBuf;
 
+/// The folders the bundled programs are looked for in, in order: each system's
+/// `PROGRAM_FOLDERS`, relative to the folder of the running executable.
+pub fn program_folders() -> Vec<PathBuf> {
+    let Some(exe_dir) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf))
+    else {
+        return Vec::new();
+    };
+    PROGRAM_FOLDERS
+        .iter()
+        .map(|relative| match *relative {
+            "." => exe_dir.clone(),
+            relative => exe_dir.join(relative),
+        })
+        .collect()
+}
+
 use tauri::utils::config::AppDirectoriesOverride;
 
 /// The logs folder of the folders each system's `data_folder` gives, as Tauri resolves it

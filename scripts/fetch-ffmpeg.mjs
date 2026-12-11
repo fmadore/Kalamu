@@ -6,7 +6,6 @@
 //   node scripts/fetch-ffmpeg.mjs [target-triple]    (default: this machine's system and architecture)
 
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import {
 	chmodSync,
 	copyFileSync,
@@ -18,13 +17,11 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { hostTarget, unzip } from './host.mjs';
 import { releaseAsset } from './release-asset.mjs';
 
 const pin = JSON.parse(readFileSync('scripts/ffmpeg.json', 'utf8'));
-const arch = process.arch === 'arm64' ? 'aarch64' : 'x86_64';
-const target =
-	process.argv[2] ??
-	(process.platform === 'darwin' ? `${arch}-apple-darwin` : `${arch}-pc-windows-msvc`);
+const target = process.argv[2] ?? hostTarget();
 const exe = target.includes('windows') ? '.exe' : '';
 const expected = pin.archives[target]?.sha256;
 if (!expected) {
@@ -41,13 +38,7 @@ if (actual !== expected) throw new Error(`${name}: SHA-256 ${actual}, expected $
 
 const work = mkdtempSync(join(tmpdir(), 'kalamu-ffmpeg-'));
 writeFileSync(join(work, name), bytes);
-// bsdtar, shipped with Windows 10 and later, reads zip archives. Named by its full path: from Git
-// Bash, `tar` is GNU tar, which reads `C:` as a remote host.
-const tar =
-	process.platform === 'win32'
-		? join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'tar.exe')
-		: 'tar';
-execFileSync(tar, ['-xf', join(work, name), '-C', work]);
+unzip(join(work, name), work);
 
 mkdirSync('src-tauri/binaries/licenses', { recursive: true });
 for (const tool of ['ffmpeg', 'ffprobe']) {

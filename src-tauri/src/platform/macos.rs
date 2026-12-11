@@ -204,6 +204,10 @@ pub fn keychain_missing(_error: &keyring::Error) -> bool {
     false
 }
 
+/// Where the bundled programs (FFmpeg, llama.cpp) are, relative to the app's own folder:
+/// beside it, in the app bundle's `Contents/MacOS`.
+pub const PROGRAM_FOLDERS: &[&str] = &["."];
+
 /// Brings the app back after Cmd+H hid it.
 pub fn show_app(app: &AppHandle) {
     let _ = app.show();
