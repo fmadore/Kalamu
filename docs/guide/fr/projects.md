@@ -408,7 +408,9 @@ différemment, les analyses faites sur un texte que vous avez corrigé depuis, e
 encore relu. Chaque ligne ouvre sa relecture à la bonne page, sur la lecture du modèle qu’elle
 nomme : dans une comparaison, c’est cette lecture qui s’affiche en premier, celle que vous
 corrigez et marquez comme relue, les autres étant comparées avec elle. Aucun modèle n’est sollicité pour
-construire cette liste.
+construire cette liste. **Retour à la liste** (ou **Retour**) retrouve la liste telle que vous
+l’aviez réglée, le clavier sur la ligne ouverte, ou sur la suivante si la relecture a retiré cette
+ligne de la liste.
 
 Pour un gros projet qu’on ne peut pas relire en entier, cliquez sur **Tirer au hasard** pour
 obtenir un échantillon de pages à relire, de la taille de votre choix. Kalamu affiche le

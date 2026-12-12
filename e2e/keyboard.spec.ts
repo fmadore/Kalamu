@@ -299,6 +299,32 @@ test('Back from a review returns to the list of what to check, as it was set', a
 	await backFromReview(page);
 	await expect(main.getByRole('heading', { level: 2, name: 'To check' })).toBeVisible();
 	await expect(main.getByRole('checkbox', { name: 'Include reviewed' })).toBeChecked();
+	// The focus is back on the line opened, in sight, not at the page's top.
+	await expect(item).toBeFocused();
+	await expect(item).toBeInViewport();
+});
+
+test('back from reviewing an item that left the list, the focus is on the next one', async ({
+	page
+}) => {
+	await open(page, 'queue');
+	const main = page.getByRole('main');
+	const opened = main.getByRole('button', {
+		name: 'Open Bulletin, May 1957, Page 1, in the review'
+	});
+	await opened.focus();
+	await page.keyboard.press('Enter');
+	await expect(main.getByRole('heading', { level: 1, name: 'bulletin-1957-05.pdf' })).toBeVisible();
+	await page.keyboard.press(`${await primary(page)}+Enter`);
+	await expect(main.getByRole('button', { name: /^Reviewed/ }).first()).toBeVisible();
+
+	await backFromReview(page);
+	await expect(main.getByRole('heading', { level: 2, name: 'To check' })).toBeVisible();
+	// Reviewed, page 1 is resolved and no longer listed: the focus is on the line after it.
+	await expect(opened).toHaveCount(0);
+	const next = main.getByRole('button', { name: 'Open Bulletin, May 1957, Page 3, in the review' });
+	await expect(next).toBeFocused();
+	await expect(next).toBeInViewport();
 });
 
 test('Back from a review returns to the document it was opened from', async ({ page }) => {

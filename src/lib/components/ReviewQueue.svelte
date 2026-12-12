@@ -26,6 +26,7 @@
 		grouped,
 		itemKey,
 		keyOf,
+		returnOrder,
 		reviewOf,
 		sampleItems,
 		shownItems,
@@ -89,8 +90,9 @@
 	let ticket = 0;
 
 	/** The item opened last, given the focus back once the list is read again (Back to the
-	 * list): where the keyboard was, not the top of the page. */
-	let returning: string | null = kept?.items[kept.at] ? itemKey(kept.items[kept.at]) : null;
+	 * list): where the keyboard was, not the top of the page. Reviewed, it may have left the
+	 * list: the focus then goes to the next one still listed (`returnOrder`). */
+	let returning: string[] = kept ? returnOrder(kept.items, kept.at) : [];
 
 	async function load() {
 		const mine = ++ticket;
@@ -99,11 +101,18 @@
 		try {
 			const read = await api.reviewQueue(projectId, selectionOf(scope));
 			if (mine === ticket) view = read;
-			if (mine === ticket && returning) {
-				const key = returning;
-				returning = null;
+			if (mine === ticket && returning.length > 0) {
+				const keys = returning;
+				returning = [];
 				await tick();
-				document.querySelector<HTMLElement>(`.queue [data-item="${CSS.escape(key)}"]`)?.focus();
+				const row = keys
+					.map((key) =>
+						document.querySelector<HTMLElement>(`.queue [data-item="${CSS.escape(key)}"]`)
+					)
+					.find((el) => el !== null);
+				// In the middle of the window, as a list scrolled to it would be.
+				row?.focus({ preventScroll: true });
+				row?.scrollIntoView({ block: 'center' });
 			}
 		} catch (e) {
 			if (mine === ticket) action.fail(e);

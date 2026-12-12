@@ -16,6 +16,7 @@ import type { QueueView } from '../bindings/QueueView.js';
 import type { ReasonCounts } from '../bindings/ReasonCounts.js';
 import type { ResultKey } from '../bindings/ResultKey.js';
 import type { SampleSpec } from '../bindings/SampleSpec.js';
+import { markedReviewedHere } from './mockJobCommand.js';
 import { analysisJob, audioJob, job } from './mockJobs.js';
 import { DOCUMENT_ID, documentsIn } from './mockProjects.js';
 
@@ -263,6 +264,15 @@ function reasonsOf(list: QueueItem[]): ReasonCounts {
 	return counts;
 }
 
+/** An item whose piece the review marked as reviewed since: no longer waiting for review, and
+ * resolved, as page 2 is (`Projects::queue` reads the corrections again). */
+function asReviewed(i: QueueItem): QueueItem {
+	if (i.reviewed || i.index === null || !markedReviewedHere(i.setup_id, i.source_id, i.index))
+		return i;
+	const signals = i.signals.filter((s) => s.kind !== 'not_reviewed');
+	return { ...i, reviewed: true, open: false, signals };
+}
+
 function queueView(selection: QueueSelection, excluded: ResultKey[]): QueueView {
 	const documents = documentsIn(
 		selection.kind === 'collection'
@@ -271,7 +281,9 @@ function queueView(selection: QueueSelection, excluded: ResultKey[]): QueueView 
 				? { ids: selection.ids }
 				: {}
 	).map((d) => d.id);
-	const list = items(excluded).filter((i) => documents.includes(i.document_id));
+	const list = items(excluded)
+		.map(asReviewed)
+		.filter((i) => documents.includes(i.document_id));
 	const spec = samples.get(scopeKey(selection)) ?? null;
 	const candidates = documents.includes(INTERVIEW) ? unflagged() : [];
 	const picked = spec ? candidates.slice(0, spec.size) : [];

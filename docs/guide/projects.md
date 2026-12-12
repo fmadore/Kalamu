@@ -361,7 +361,8 @@ you: those that failed or were cut off, those two models read differently, analy
 a text you corrected since, and what is not yet reviewed. Each line opens its review at the
 right page, on the model's reading it names: in a comparison, that reading is the one shown
 first, which you correct and mark as reviewed, the others compared with it. Nothing is sent to
-a model to build it.
+a model to build it. **Back to the list** (or **Back**) finds the list as you set it, the
+keyboard on the line you opened, or on the next one when reviewing took that line off the list.
 
 For a large project that cannot be reviewed in full, draw a **random sample** of pages to
 review, of a size you choose. The sample is drawn from a seed that Kalamu shows, so a
