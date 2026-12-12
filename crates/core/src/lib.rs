@@ -114,7 +114,7 @@ pub use pages::PagesPerCall;
 pub use passage_correction::{PassageAsk, PassageError, PassageProposal, ProposalNote};
 pub use prepared::{Preparation, PreparationError, PreparedPage};
 pub use profile::{ExportProfile, ProfileColumn, ProfileError, ProfileStarter, ProfileValue};
-pub use progress::{ERRORS_LISTED, FileProgress, JobProgress, UnwrittenFiles};
+pub use progress::{ERRORS_LISTED, FileError, FileProgress, JobProgress, UnwrittenFiles};
 pub use project::{
     Collection, DescribedBy, DescriptionField, Document, DocumentLink, PreferredResult, Project,
     ProjectError, ProjectStore, SourceDescription, cleaned, same_tag, tag_name,
@@ -139,8 +139,8 @@ pub use regions::{
     ShownRegion, TextMapping, TextSpan,
 };
 pub use result::{
-    Attempt, Charge, CutReason, PageHalf, PieceRef, PieceState, PieceStatus, ProcessOutput,
-    Segment, StoredResult, TextLine, TextRegion, TextWord, Usage, plain_words,
+    Attempt, Charge, CutReason, FailureReason, PageHalf, PieceRef, PieceState, PieceStatus,
+    ProcessOutput, Segment, StoredResult, TextLine, TextRegion, TextWord, Usage, plain_words,
 };
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, SearchIndex};

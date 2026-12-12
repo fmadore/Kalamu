@@ -239,7 +239,7 @@ fn kind(signal: &Signal) -> String {
 /// What a reason found, where it says more than its kind.
 fn detail(signal: &Signal) -> Option<String> {
     match signal {
-        Signal::Failed { error: Some(e) } => Some(format!("failed: {e}")),
+        Signal::Failed { error: Some(e), .. } => Some(format!("failed: {e}")),
         Signal::Truncated { reason } => Some(format!(
             "truncated: {}",
             match reason {
@@ -267,7 +267,7 @@ fn detail(signal: &Signal) -> Option<String> {
             }
             .into(),
         ),
-        Signal::Failed { error: None } | Signal::NotRead | Signal::NotReviewed => None,
+        Signal::Failed { error: None, .. } | Signal::NotRead | Signal::NotReviewed => None,
     }
 }
 

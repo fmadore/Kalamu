@@ -4840,6 +4840,8 @@ export const fr: Messages = {
 		'provider.unsupported': 'Ce modèle ne sait pas effectuer cette tâche.',
 		'provider.retired':
 			'Son fournisseur ne sert plus ce modèle. Choisissez celui qui le remplace dans Nouveau traitement.',
+		'provider.retired_unkept': (p: Record<string, string>) =>
+			`Son fournisseur ne sert plus ${p.model}, et sa réponse précédente pour cette partie n’est plus conservée : elle ne peut donc pas être relue.`,
 		'provider.cannot_read':
 			'Ce modèle ne sait pas lire certains des fichiers : une image demande un modèle qui lit les images, et l’analyse d’un PDF un modèle qui lit les PDF. Choisissez un autre modèle, ou extrayez d’abord le texte puis analysez le résultat.',
 		'source.unsupported':
@@ -4847,7 +4849,7 @@ export const fr: Messages = {
 		'provider.auth': 'Le fournisseur a refusé la clé d’API. Vérifiez-la dans Paramètres.',
 		'provider.quota': 'Votre compte chez ce fournisseur n’a plus de crédit ni de quota.',
 		'provider.rate_limited':
-			'Le fournisseur a demandé à Kalamu de ralentir ; la page sera relancée.',
+			'La limite de débit du fournisseur a été atteinte, même après attente. Attendez quelques minutes, puis réessayez.',
 		'provider.transient': 'Le fournisseur n’a pas pu être joint.',
 		'provider.unreachable':
 			'Kalamu n’a pas pu se connecter au fournisseur. Vérifiez la connexion à internet ; un traitement se met en pause et reprend de lui-même dès que la connexion revient.',

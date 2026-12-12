@@ -322,6 +322,7 @@ impl Engine {
                                     status: PieceStatus::Pending,
                                     cache_key: None,
                                     error: None,
+                                    reason: None,
                                     attempts: 0,
                                     updated_at: Timestamp::now(),
                                     alone: false,

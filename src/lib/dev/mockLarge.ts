@@ -4,6 +4,7 @@
 // counting of a job's pieces (`job_progress`), which the mock answers like the store.
 
 import type { DictionaryView } from '../bindings/DictionaryView.js';
+import type { FailureReason } from '../bindings/FailureReason.js';
 import type { Job } from '../bindings/Job.js';
 import type { JobProgress } from '../bindings/JobProgress.js';
 import type { JobSummary } from '../bindings/JobSummary.js';
@@ -21,6 +22,7 @@ type Counted = {
 	source_id: string;
 	status: PieceStatus;
 	error: string | null;
+	reason?: FailureReason;
 };
 
 /** The store's `job_progress`: the pieces held and the files that failed over the whole job,
@@ -50,7 +52,9 @@ export function progressOf(pieces: readonly Counted[], sources: readonly string[
 		row.total++;
 		if (p.status === 'done' || p.status === 'cached') row.done++;
 		if (p.status === 'failed') row.failed++;
-		if (p.error && row.errors.length < 3 && !row.errors.includes(p.error)) row.errors.push(p.error);
+		const error = p.error;
+		if (error && row.errors.length < 3 && !row.errors.some((e) => e.error === error))
+			row.errors.push({ error, reason: p.reason });
 	}
 	return { held, failed_sources: [...failed].sort(), files: [...rows.values()], unwritten: [] };
 }

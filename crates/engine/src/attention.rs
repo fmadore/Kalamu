@@ -222,6 +222,7 @@ pub(crate) fn assess(
                 queue.counts.failed += 1;
                 signals.push(Signal::Failed {
                     error: piece.error.clone(),
+                    reason: piece.reason.clone(),
                 });
             }
             status if !status.is_finished() => {

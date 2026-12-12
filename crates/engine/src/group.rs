@@ -49,7 +49,8 @@ type Gathering = (Setup, Vec<(PieceState, CacheKey)>);
 
 /// What the run loop sends: one piece, or several pages of one set-up together.
 pub(crate) enum Unit {
-    One(Work),
+    /// Boxed: a piece's state is large beside a group's list.
+    One(Box<Work>),
     Group(Setup, Vec<(PieceState, CacheKey)>),
     /// Every page of a document for a set-up that reads each with the page before, in order,
     /// sent one after another ([`crate::page_before`]).
@@ -122,7 +123,7 @@ impl Engine {
             if let Some((setup, mut items)) = open.take() {
                 if items.len() == 1 {
                     let (state, key) = items.remove(0);
-                    units.push(Unit::One((setup, state, key)));
+                    units.push(Unit::One(Box::new((setup, state, key))));
                 } else {
                     units.push(Unit::Group(setup, items));
                 }
@@ -141,7 +142,7 @@ impl Engine {
             let page = whole_page(&state.piece);
             let (Some(page), true) = (page, size > 1) else {
                 close(&mut open, &mut units);
-                units.push(Unit::One((setup, state, key)));
+                units.push(Unit::One(Box::new((setup, state, key))));
                 continue;
             };
             let follows = open.as_ref().is_some_and(|(s, items)| {
@@ -338,7 +339,7 @@ impl Engine {
                     )?;
                     state.attempts = lead.attempts;
                     state.status = PieceStatus::Done;
-                    state.error = None;
+                    state.clear_error();
                     self.save(&mut state, Some(preview(&part.text)))?;
                     self.add_cost(job.id, &spent, cost);
                     outcomes.push(Outcome::Finished);
@@ -362,7 +363,7 @@ impl Engine {
             Called::Interrupted => {
                 for (mut state, _) in left {
                     state.status = PieceStatus::Pending;
-                    state.error = None;
+                    state.clear_error();
                     self.save(&mut state, None)?;
                 }
                 outcomes.push(Outcome::Interrupted);
@@ -370,11 +371,20 @@ impl Engine {
             }
             Called::Fatal(err) => {
                 for (mut state, _) in left {
-                    state.status = PieceStatus::Failed;
-                    state.error = Some(err.to_string());
+                    state.fail(&err);
                     self.save(&mut state, None)?;
                 }
                 outcomes.push(Outcome::Fatal(err.to_string()));
+                Ok(worst(outcomes))
+            }
+            // Not tried again past this month's ceiling: every page left fails, as one alone
+            // would.
+            Called::OverCeiling => {
+                for (mut state, _) in left {
+                    crate::piece::over_ceiling(&mut state);
+                    self.save(&mut state, None)?;
+                    outcomes.push(Outcome::Failed);
+                }
                 Ok(worst(outcomes))
             }
             // The pages together could not be read: each is tried on its own, with its own

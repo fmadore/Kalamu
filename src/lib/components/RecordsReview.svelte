@@ -13,6 +13,7 @@
 	import ReviewFrame from './ReviewFrame.svelte';
 	import type { Field } from '#lib/bindings/Field.js';
 	import type { RowEdit } from '#lib/bindings/RowEdit.js';
+	import { failureText } from '#lib/errors.js';
 	import { choiceLabel, messages } from '#lib/i18n/index.js';
 	import { pieceCost, pieceLabel, pieceNumber } from '#lib/pieces.js';
 	import { cellText, columnsOf, pageContextOf, rowsOf } from '#lib/records.js';
@@ -201,7 +202,7 @@
 	{#if !shown || shown.status === 'pending' || shown.status === 'running' || shown.status === 'submitted'}
 		<p class="muted">{m.review.notDone}</p>
 	{:else if shown.status === 'failed'}
-		<p class="error">{shown.error}</p>
+		<p class="error">{failureText(shown.error, shown.reason, m)}</p>
 		<p class="muted">{m.review.rowsNotRead}</p>
 	{:else}
 		{#if shown.truncated}<p class="notice">{m.review.truncated}</p>{/if}

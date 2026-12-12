@@ -25,6 +25,7 @@
 		TITLE,
 		valueText
 	} from '#lib/contents.js';
+	import { failureText } from '#lib/errors.js';
 	import { type Draft, fromDraft, toDraft } from '#lib/fields.js';
 	import { clearFound, markFound } from '#lib/found.js';
 	import { choiceLabel, formatUsd, messages } from '#lib/i18n/index.js';
@@ -243,7 +244,7 @@
 			{/each}
 		</ul>
 	{:else if shownPage?.status === 'failed'}
-		<p class="error small">{shownPage.error}</p>
+		<p class="error small">{failureText(shownPage.error, shownPage.reason, m)}</p>
 	{/if}
 	{#if typeof noteHere === 'string' && noteHere}
 		<p class="muted small">{m.review.pageNote}{m.common.colon} {noteHere}</p>
@@ -361,7 +362,7 @@
 			onshow={showPiece}
 		/>
 	{:else if combined?.status === 'failed'}
-		<p class="error">{combined.error}</p>
+		<p class="error">{failureText(combined.error, combined.reason, m)}</p>
 	{:else if !combined || entries.length === 0}
 		<p class="muted">{m.review.notCombined}</p>
 	{:else}

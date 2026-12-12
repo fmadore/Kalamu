@@ -6,6 +6,7 @@ import type { QueueItem } from './bindings/QueueItem.js';
 import type { QueueItemKey } from './bindings/QueueItemKey.js';
 import type { Signal } from './bindings/Signal.js';
 import lists from './coreLists.json';
+import { failureText } from './errors.js';
 import type { Messages } from './i18n/index.js';
 import { fieldLabel, listNames } from './i18n/index.js';
 import { pieceLabel } from './pieces.js';
@@ -92,7 +93,7 @@ export function reasonText(signal: Signal, m: Messages, wholeResult = false): st
 	const d = m.queue.detail;
 	switch (signal.kind) {
 		case 'failed':
-			return d.failed(signal.error);
+			return d.failed(failureText(signal.error, signal.reason, m) || null);
 		case 'not_read':
 			return wholeResult ? d.neverStarted : d.notRead;
 		case 'truncated':

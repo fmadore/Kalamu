@@ -4360,13 +4360,16 @@ export const en = {
 		'provider.unsupported': 'This model cannot do this task.',
 		'provider.retired':
 			'Its provider no longer serves this model. Choose the model that replaces it in New job.',
+		'provider.retired_unkept': (p: Record<string, string>) =>
+			`${p.model} is no longer served by its provider, and its earlier answer for this part is no longer kept, so it cannot be read again.`,
 		'provider.cannot_read':
 			'This model cannot read some of the files: images need a model that reads images, and an analysis of a PDF a model that reads PDFs. Choose another model, or extract the text first and analyse the result.',
 		'source.unsupported':
 			'One of the files cannot be read for this task. Remove it, or choose another task.',
 		'provider.auth': 'The provider rejected the API key. Check it in Settings.',
 		'provider.quota': 'Your account with this provider has no credit or quota left.',
-		'provider.rate_limited': 'The provider asked Kalamu to slow down; the page will be retried.',
+		'provider.rate_limited':
+			'The provider’s rate limit was reached, even after waiting. Wait a few minutes, then try again.',
 		'provider.transient': 'The provider could not be reached.',
 		'provider.unreachable':
 			'Kalamu could not connect to the provider. Check the internet connection; a job pauses and resumes on its own once the connection is back.',

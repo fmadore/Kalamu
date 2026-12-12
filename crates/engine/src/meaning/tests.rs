@@ -221,6 +221,7 @@ fn project_with_pages(store: &SqliteStore, pages: usize) -> ProjectId {
                 status: PieceStatus::Done,
                 cache_key: Some(key),
                 error: None,
+                reason: None,
                 attempts: 1,
                 updated_at: Timestamp(1),
                 alone: false,

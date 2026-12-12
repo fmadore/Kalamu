@@ -1,8 +1,11 @@
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    FieldAnswer, JobId, LanguageCode, ProviderId, RequestSetting, SetupId, SourceId, Timestamp,
+    FieldAnswer, JobId, LanguageCode, ProviderError, ProviderId, RequestSetting, SetupId, SourceId,
+    Timestamp,
 };
 
 /// One half of an open double-page spread, as seen on screen.
@@ -461,8 +464,14 @@ pub struct PieceState {
     pub piece: PieceRef,
     pub status: PieceStatus,
     pub cache_key: Option<String>,
-    /// A readable reason when the piece failed.
+    /// A readable reason when the piece failed, in English: what the log, the exports and
+    /// provenance write, and what the interface shows when `reason` is absent or unknown to it.
     pub error: Option<String>,
+    /// The same failure as an id the interface words in its own language, when it had one;
+    /// none for a piece that failed before Kalamu kept it, or for a failure without an id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reason: Option<FailureReason>,
     pub attempts: u32,
     pub updated_at: Timestamp,
     /// When true, this piece was refused in a batch and must be sent on its own (so the
@@ -470,4 +479,42 @@ pub struct PieceState {
     #[serde(default)]
     #[ts(skip)]
     pub alone: bool,
+}
+
+impl PieceState {
+    /// Marks the piece failed for `error`: its English sentence, and its id for the interface.
+    pub fn fail(&mut self, error: &ProviderError) {
+        self.status = PieceStatus::Failed;
+        self.error = Some(error.to_string());
+        self.reason = Some(error.reason());
+    }
+
+    /// Marks the piece failed for a reason that has no id: the interface shows the sentence.
+    pub fn fail_saying(&mut self, sentence: impl Into<String>) {
+        self.status = PieceStatus::Failed;
+        self.error = Some(sentence.into());
+        self.reason = None;
+    }
+
+    /// Forgets why the piece failed, as it is read again or was read.
+    pub fn clear_error(&mut self) {
+        self.error = None;
+        self.reason = None;
+    }
+}
+
+/// Why a piece failed, as the interface words it: the same shape as a command's error (an id
+/// its translation files know, the untranslated technical detail shown after the sentence, and
+/// the values the sentence names), so one function turns either into a sentence.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct FailureReason {
+    /// `provider.out_of_memory`, `provider.cut_off_repetition`…
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub detail: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub params: Option<BTreeMap<String, String>>,
 }

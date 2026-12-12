@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -9,8 +10,8 @@ use thiserror::Error;
 use ts_rs::TS;
 
 use crate::{
-    AnalysisSchema, BatchContext, BatchLimits, BatchProgress, CutReason, LanguageChoice, PieceRef,
-    ProcessOutput, ProviderId, SetupOptions, Task, Usage,
+    AnalysisSchema, BatchContext, BatchLimits, BatchProgress, CutReason, FailureReason,
+    LanguageChoice, PieceRef, ProcessOutput, ProviderId, SetupOptions, Task, Usage,
 };
 
 /// An API key, kept out of `Debug` output and logs.
@@ -305,9 +306,47 @@ impl ProviderError {
                 CutReason::Repetition => "provider.cut_off_repetition",
             },
             Self::NotInstalled(_) => "provider.not_installed",
-            Self::Retired(_) => "provider.retired",
+            Self::Retired(_) => "provider.retired_unkept",
             Self::Interrupted => "provider.interrupted",
             Self::OutOfMemory(_) => "provider.out_of_memory",
+        }
+    }
+
+    /// The failure as the interface words it: [`Self::code`], with the technical part the
+    /// provider gave (its message, a reason) as the detail, never Kalamu's own English sentence.
+    /// An offline engine's line for the log stays out; a model no longer served is named.
+    pub fn reason(&self) -> FailureReason {
+        let detail = match self {
+            Self::Auth(s)
+            | Self::QuotaExhausted(s)
+            | Self::Transient(s)
+            | Self::Unreachable(s)
+            | Self::InvalidRequest(s)
+            | Self::Unsupported(s)
+            | Self::Other(s)
+            | Self::NotInstalled(s) => Some(s.as_str()),
+            Self::RateLimited { message, .. } => Some(message.as_str()),
+            Self::Blocked { reason, .. } | Self::InvalidAnswer { reason, .. } => {
+                Some(reason.as_str())
+            }
+            // A whole sentence in English, naming the provider: the id's sentence says it.
+            Self::Proxy(_)
+            | Self::CutOff { .. }
+            | Self::Retired(_)
+            | Self::Interrupted
+            | Self::OutOfMemory(_) => None,
+        };
+        let params = match self {
+            Self::Retired(model) => Some(BTreeMap::from([("model".to_string(), model.clone())])),
+            _ => None,
+        };
+        FailureReason {
+            id: self.code().to_string(),
+            detail: detail
+                .map(str::trim)
+                .filter(|d| !d.is_empty())
+                .map(str::to_string),
+            params,
         }
     }
 

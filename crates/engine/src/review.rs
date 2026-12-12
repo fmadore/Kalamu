@@ -7,8 +7,8 @@ use kalamu_core::list_items::{add_items, holds_item, rename_item, split_items};
 use kalamu_core::speakers::{labels, rename_segments, rename_text, text_as_left};
 use kalamu_core::timed::timed_lines;
 use kalamu_core::{
-    Correction, CutReason, FieldAnswer, FieldKind, JobId, PieceRef, PieceStatus, RowEdit, SetupId,
-    SourceId, Task, Timestamp,
+    Correction, CutReason, FailureReason, FieldAnswer, FieldKind, JobId, PieceRef, PieceStatus,
+    RowEdit, SetupId, SourceId, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -24,7 +24,11 @@ pub struct PieceView {
     pub index: u32,
     pub piece: PieceRef,
     pub status: PieceStatus,
+    /// Why it failed, in English; `reason` is the same as an id the interface words.
     pub error: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reason: Option<FailureReason>,
     /// What the model returned, never edited, with the researcher's speaker names applied.
     pub ai_text: Option<String>,
     /// The user's corrected text, if any, with speaker names applied.
@@ -132,6 +136,7 @@ impl Engine {
                 piece: state.piece.clone(),
                 status: state.status,
                 error: state.error.clone(),
+                reason: state.reason.clone(),
                 ai_text: result
                     .as_ref()
                     .map(|r| rename_text(&r.output.text, &speaker_names)),

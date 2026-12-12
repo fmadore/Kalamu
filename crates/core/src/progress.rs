@@ -5,7 +5,7 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::{SetupId, SourceId};
+use crate::{FailureReason, SetupId, SourceId};
 
 /// How many different errors a file's row lists under one set-up.
 pub const ERRORS_LISTED: usize = 3;
@@ -22,7 +22,18 @@ pub struct FileProgress {
     pub done: u32,
     pub failed: u32,
     /// The first few different reasons its pieces failed, in the pieces' order.
-    pub errors: Vec<String>,
+    pub errors: Vec<FileError>,
+}
+
+/// One reason a file's pieces failed: the English sentence stored, and the id the interface
+/// words it from in its own language, when the failure had one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct FileError {
+    pub error: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub reason: Option<FailureReason>,
 }
 
 /// A file's results under one set-up that could not all be written, and why: a format its

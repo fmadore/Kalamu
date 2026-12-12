@@ -227,7 +227,7 @@ impl Engine {
                     };
                     self.record_spending(paid, &setup.provider, &setup.model, &usage, cost)?;
                     state.status = PieceStatus::Done;
-                    state.error = None;
+                    state.clear_error();
                     self.save(&mut state, Some(preview))?;
                     self.add_cost(job.id, spent, cost);
                 }
@@ -250,12 +250,11 @@ impl Engine {
                     {
                         state.alone = true;
                         state.status = PieceStatus::Pending;
-                        state.error = None;
+                        state.clear_error();
                         self.save(&mut state, None)?;
                     } else {
                         outcome.failed = true;
-                        state.status = PieceStatus::Failed;
-                        state.error = Some(err.to_string());
+                        state.fail(&err);
                         self.save(&mut state, None)?;
                     }
                 }
@@ -302,6 +301,7 @@ impl Engine {
                     PieceStatus::Pending
                 };
                 state.error = reason.clone();
+                state.reason = None;
                 self.save(&mut state, None)?;
             }
         }

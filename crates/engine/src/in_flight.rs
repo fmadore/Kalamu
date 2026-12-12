@@ -89,7 +89,7 @@ impl Costs {
     /// each with its own reservation, so a chain counts one page.
     pub(crate) fn unit(&self, unit: &Unit) -> Option<f64> {
         let (setup, pieces) = match unit {
-            Unit::One((setup, _, _)) => (setup.id, 1),
+            Unit::One(work) => (work.0.id, 1),
             Unit::Group(setup, items) => (setup.id, items.len()),
             Unit::Chain(setup, _) => (setup.id, 1),
         };

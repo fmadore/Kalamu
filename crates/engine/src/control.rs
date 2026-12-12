@@ -190,7 +190,7 @@ impl Engine {
         for mut piece in self.store.pieces(id)? {
             if piece.status == PieceStatus::Failed {
                 piece.status = PieceStatus::Pending;
-                piece.error = None;
+                piece.clear_error();
                 piece.attempts = 0;
                 piece.updated_at = Timestamp::now();
                 self.store.upsert_piece(&piece)?;

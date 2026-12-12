@@ -5,7 +5,8 @@
 use std::collections::HashMap;
 
 use kalamu_core::{
-    ERRORS_LISTED, FileProgress, JobId, JobProgress, SetupId, SourceId, StoreError, UnwrittenFiles,
+    ERRORS_LISTED, FileError, FileProgress, JobId, JobProgress, SetupId, SourceId, StoreError,
+    UnwrittenFiles,
 };
 use rusqlite::params;
 
@@ -50,11 +51,13 @@ pub(crate) const COUNTS: &str = "SELECT source_id, setup_id, COUNT(*),
 
 /// Each file's first few different reasons under each set-up, in the order of the first piece
 /// that gave each.
-pub(crate) const ERRORS: &str = "SELECT source_id, setup_id, error FROM (
-        SELECT source_id, setup_id, error,
+/// Each reason's id is the first piece's that gave it (SQLite takes a bare column from the row
+/// `MIN` chose).
+pub(crate) const ERRORS: &str = "SELECT source_id, setup_id, error, error_reason FROM (
+        SELECT source_id, setup_id, error, error_reason,
             ROW_NUMBER() OVER (PARTITION BY source_id, setup_id ORDER BY first) AS n
         FROM (
-            SELECT source_id, setup_id, error, MIN(idx) AS first
+            SELECT source_id, setup_id, error, error_reason, MIN(idx) AS first
             FROM pieces
             WHERE job_id = ?1 AND source_id IN (SELECT value FROM json_each(?2))
                 AND error IS NOT NULL
@@ -140,14 +143,18 @@ pub(crate) fn job_progress(
                     row.get::<_, String>(0)?,
                     row.get::<_, String>(1)?,
                     row.get::<_, String>(2)?,
+                    row.get::<_, Option<String>>(3)?,
                 ))
             },
         )
         .map_err(db)?;
     for row in rows {
-        let (source, setup, error) = row.map_err(db)?;
+        let (source, setup, error, why) = row.map_err(db)?;
         if let Some(&i) = at.get(&ids(source, setup)?) {
-            files[i].errors.push(error);
+            files[i].errors.push(FileError {
+                error,
+                reason: crate::jobs::reason(why.as_deref()),
+            });
         }
     }
     Ok(JobProgress {

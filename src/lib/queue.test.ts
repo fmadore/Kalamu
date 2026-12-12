@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { QueueItem } from './bindings/QueueItem.js';
 import type { Signal } from './bindings/Signal.js';
 import { en } from './i18n/en.js';
+import { fr } from './i18n/fr.js';
 import {
 	DEFAULT_FILTER,
 	grouped,
@@ -84,6 +85,17 @@ describe('the review queue', () => {
 
 	it('says each reason in words', () => {
 		expect(reasonText({ kind: 'failed', error: '503' }, en)).toBe('Failed: 503');
+		// A failure with an id is worded in the interface's language; the stored sentence otherwise.
+		const memory: Signal = {
+			kind: 'failed',
+			error: 'The computer ran short of memory…',
+			reason: { id: 'provider.out_of_memory' }
+		};
+		expect(reasonText(memory, fr)).toBe(fr.queue.detail.failed(fr.error['provider.out_of_memory']));
+		expect(reasonText({ ...memory, reason: { id: 'provider.unknown_yet' } }, fr)).toBe(
+			fr.queue.detail.failed('The computer ran short of memory…')
+		);
+		expect(reasonText({ kind: 'failed', error: null }, en)).toBe('Failed');
 		expect(reasonText({ kind: 'not_read' }, en, true)).toBe('Not started yet');
 		expect(reasonText({ kind: 'truncated', reason: 'limit' }, en)).toContain('length limit');
 		expect(reasonText({ kind: 'truncated', reason: 'filter' }, en)).toBe(

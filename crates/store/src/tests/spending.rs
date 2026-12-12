@@ -299,7 +299,8 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
             "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
              DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
              DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
-             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on; PRAGMA user_version = {};",
+             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
+             ALTER TABLE pieces DROP COLUMN error_reason; PRAGMA user_version = {};",
             migrations::before(crate::spending::MIGRATION)
         ))
         .map_err(db)?;

@@ -101,6 +101,7 @@ fn answered(f: &Fixture, prepared: &Prepared, groups: &[(&[&str], &str, &str)]) 
             status: PieceStatus::Done,
             cache_key: Some(key),
             error: None,
+            reason: None,
             attempts: 1,
             updated_at: Timestamp::now(),
             alone: false,

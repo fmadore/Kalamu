@@ -38,6 +38,7 @@
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import { citedOf } from '#lib/cited.js';
 	import { CitedAnswers } from '#lib/citedAnswers.svelte.js';
+	import { failureText } from '#lib/errors.js';
 	import { type Draft, fromDraft, toDraft } from '#lib/fields.js';
 	import { clearFound, markFound } from '#lib/found.js';
 	import { choiceLabel, messages } from '#lib/i18n/index.js';
@@ -341,7 +342,7 @@
 		{:else if !lead || (lead.ai_fields.length === 0 && lead.status !== 'failed')}
 			<p class="muted">{m.review.notDone}</p>
 		{:else if lead.status === 'failed'}
-			<p class="error">{lead.error}</p>
+			<p class="error">{failureText(lead.error, lead.reason, m)}</p>
 		{:else}
 			{#if parts}
 				<PartsNotice {jobId} {parts} onerror={(message) => (review.error = message)} />

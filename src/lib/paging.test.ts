@@ -51,7 +51,14 @@ describe("the mock's large sample", () => {
 		expect(progress.held).toBe(2);
 		expect(progress.failed_sources).toEqual(['one']);
 		expect(progress.files).toEqual([
-			{ source_id: 'one', setup_id: 'a', total: 4, done: 2, failed: 2, errors: ['refused'] },
+			{
+				source_id: 'one',
+				setup_id: 'a',
+				total: 4,
+				done: 2,
+				failed: 2,
+				errors: [{ error: 'refused' }]
+			},
 			{ source_id: 'one', setup_id: 'b', total: 1, done: 0, failed: 0, errors: [] }
 		]);
 	});

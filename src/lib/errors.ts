@@ -3,6 +3,7 @@
 // so a newer core is never silent in an older interface.
 
 import type { AppError } from './bindings/AppError.js';
+import type { FailureReason } from './bindings/FailureReason.js';
 import type { Messages } from './i18n/index.js';
 
 export function isAppError(value: unknown): value is AppError {
@@ -30,6 +31,23 @@ export function describeError(value: unknown, m: Messages): string {
 	}
 	if (value instanceof Error) return value.message;
 	return String(value);
+}
+
+/**
+ * Why a piece failed, in the interface's language: the sentence its id names, with the
+ * provider's detail after it, as for a command's error. The English sentence the core stored
+ * stands when there is no id (a piece that failed before ids were kept, a failure without
+ * one) or when this version does not know it.
+ */
+export function failureText(
+	error: string | null | undefined,
+	reason: FailureReason | null | undefined,
+	m: Messages
+): string {
+	if (reason && (m.error as Record<string, Sentence | undefined>)[reason.id]) {
+		return describeError(reason, m);
+	}
+	return error ?? '';
 }
 
 /** The step of a workflow an error names, numbered from 1; none for any other error. */
