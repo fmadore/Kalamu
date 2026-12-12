@@ -19,8 +19,9 @@ vérifiés. Chaque chapitre se lit seul. Si vous débutez, lisez celui-ci, puis
 
 ## Ce qu’il vous faut
 
-- **Un ordinateur** : un PC sous Windows 11 (Intel, AMD ou Snapdragon), ou un Mac avec une puce
-  Apple et macOS 14 ou plus récent.
+- **Un ordinateur** : un PC sous Windows 11 (Intel, AMD ou Snapdragon), un Mac avec une puce
+  Apple et macOS 14 ou plus récent, ou un PC Linux x86-64 (Ubuntu 24.04 ou plus récent,
+  Debian 13 ou une autre distribution récente).
 - **De quoi faire la lecture**, au choix :
   - une **clé d’API** de Google (Gemini), OpenAI, Anthropic (Claude) ou Mistral. Vous payez le
     fournisseur pour ce que vous utilisez, en général quelques centimes pour un premier
@@ -64,7 +65,7 @@ vérifiez-le avec `SHA256SUMS`, puis installez-le avec
 autre distribution assez récente (une bibliothèque C en version 2.39 ou plus, comme Fedora 41),
 téléchargez `Kalamu_<version>_amd64.AppImage`, rendez-le exécutable et ouvrez-le. Kalamu ne tourne
 que sur les ordinateurs x86-64. Son icône apparaît dans la zone de notification là où le bureau en
-affiche une ; sous GNOME, l’extension AppIndicator d’Ubuntu la fournit. Fermer la fenêtre quitte
+affiche une ; sous GNOME, l’extension AppIndicator d’Ubuntu la fournit. Fermer la fenêtre quitte
 Kalamu, après vous avoir demandé s’il faut poursuivre un traitement en cours.
 
 ## Le premier lancement
@@ -86,8 +87,8 @@ langue de l’interface.
 
 ## Ajouter une clé d’API
 
-1. Ouvrez **Paramètres** (<kbd>Ctrl</kbd> <kbd>,</kbd> sous Windows, <kbd>⌘</kbd> <kbd>,</kbd>
-   sur un Mac), puis **Clés d’API**.
+1. Ouvrez **Paramètres** (<kbd>Ctrl</kbd> <kbd>,</kbd> sous Windows et Linux, <kbd>⌘</kbd>
+   <kbd>,</kbd> sur un Mac), puis **Clés d’API**.
 2. À côté du fournisseur choisi, **Obtenir une clé** ouvre la page du fournisseur, où vous créez
    la clé. Copiez-la.
 3. Collez-la dans Kalamu, cliquez sur **Enregistrer**, puis sur **Tester** : Kalamu répond en
@@ -96,7 +97,7 @@ langue de l’interface.
 La clé est gardée dans le Gestionnaire d’identification de Windows, dans le Trousseau de macOS
 ou, sous Linux, dans le trousseau de votre bureau (GNOME Keyring ou KWallet, par le Secret
 Service), jamais dans un fichier de Kalamu, et elle n’est envoyée qu’à son fournisseur. Sous Linux,
-un trousseau doit être ouvert : s’il n’y en a aucun, comme après une connexion sans mot de passe,
+un trousseau doit être ouvert : s’il n’y en a aucun, comme après une connexion sans mot de passe,
 Kalamu le signale et n’enregistre rien tant que vous n’en avez pas créé ou déverrouillé un. Vos fichiers
 vont directement de votre ordinateur à ce fournisseur. Ils ne passent jamais par un serveur de
 Kalamu, car il n’y en a pas.
@@ -126,8 +127,8 @@ Tout se trouve dans la barre latérale, à gauche :
 | **Paramètres** | Les clés d’API, les modèles hors ligne, les autres serveurs, les dépenses, le stockage, la langue, l’apparence et la taille du texte. |
 | **Glossaire** | Des explications simples des mots qu’emploient ces outils, de l’OCR à l’hallucination. |
 
-En dessous, la barre latérale liste vos traitements : en cours, inachevés, à vérifier et
-terminés. Un traitement mis en pause, ou interrompu parce que l’application a été fermée,
+En dessous, la barre latérale liste vos traitements : *En cours*, *Inachevés*, *À vérifier* et
+*Terminés*. Un traitement mis en pause, ou interrompu parce que l’application a été fermée,
 apparaît en bas de la barre latérale avec un bouton **Reprendre**.
 
 ## Trois choses à savoir avant de commencer

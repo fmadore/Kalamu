@@ -24,7 +24,7 @@
 		<title>Kalamu: read, transcribe and analyse sources with AI, checked line by line</title>
 		<meta
 			name="description"
-			content="Free desktop app for Windows and Mac. Read scanned and handwritten documents, transcribe interviews and analyse texts with AI or offline, checked line by line."
+			content="Free desktop app for Windows, Mac and Linux. Read scanned and handwritten documents, transcribe interviews and analyse texts with AI or offline, checked line by line."
 		/>
 		<meta property="og:type" content="website" />
 		<meta property="og:title" content="Kalamu" />
@@ -61,11 +61,11 @@
 						"@id": "https://kalamu.frederickmadore.com/#app",
 						"name": "Kalamu",
 						"url": "https://kalamu.frederickmadore.com/",
-						"description": "A free desktop app for researchers on Windows and Mac: read scanned and handwritten documents, transcribe interviews, and correct, translate and analyse texts with AI or offline, and check every result against its source.",
+						"description": "A free desktop app for researchers on Windows, Mac and Linux: read scanned and handwritten documents, transcribe interviews, and correct, translate and analyse texts with AI or offline, and check every result against its source.",
 						"inLanguage": "en",
 						"applicationCategory": "ProductivityApplication",
 						"operatingSystem": "Windows 11, macOS 14+, Linux (x86-64)",
-						"softwareVersion": "1.13.0",
+						"softwareVersion": "1.14.0",
 						"isAccessibleForFree": true,
 						"offers": {
 							"@type": "Offer",
@@ -321,11 +321,11 @@
 				-webkit-box-decoration-break: clone;
 				box-decoration-break: clone;
 			}
+			/* French words run longer: a step smaller, so the headline keeps to five lines. */
+			.hero h1:lang(fr) {
+				font-size: clamp(2rem, 1.3rem + 2.8vw, 3.15rem);
+			}
 			@media (prefers-reduced-motion: no-preference) {
-				/* French words run longer: a step smaller, so the headline keeps to five lines. */
-				.hero h1:lang(fr) {
-					font-size: clamp(2rem, 1.3rem + 2.8vw, 3.15rem);
-				}
 				.hero mark {
 					animation: draw 900ms 350ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 				}
@@ -432,6 +432,7 @@
 				font-weight: 650;
 				letter-spacing: -0.03em;
 				line-height: 1.05;
+				text-wrap: balance;
 			}
 			.hero mark {
 				--marker: #ffd84d;
@@ -482,7 +483,7 @@
 				height: 56px;
 				width: auto;
 			}
-			.mac-button {
+			.download-button {
 				display: inline-flex;
 				flex-direction: column;
 				justify-content: center;
@@ -494,19 +495,24 @@
 				text-decoration: none;
 				line-height: 1.25;
 			}
-			.band .mac-button {
+			.band .download-button {
 				color: var(--band-ink);
 			}
-			.mac-button:hover {
+			.download-button:hover {
 				background: #fff;
 				border-color: #5d5950;
 			}
-			.mac-button strong {
+			.download-button strong {
 				font-weight: 600;
 			}
-			.mac-button span {
+			.download-button span {
 				font-size: 0.8125rem;
 				color: #5d5950;
+			}
+			@media (max-width: 599px) {
+				.get .download-button {
+					width: 100%;
+				}
 			}
 			.facts {
 				display: flex;
@@ -1088,8 +1094,13 @@
 				list-style: none;
 				display: grid;
 				gap: 10px;
-				grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+				grid-template-columns: 1fr;
 				counter-reset: chapter;
+			}
+			@media (min-width: 640px) {
+				.guides {
+					grid-template-columns: repeat(2, minmax(0, 1fr));
+				}
 			}
 			.guides li {
 				counter-increment: chapter;
@@ -1136,6 +1147,19 @@
 				.requirements {
 					grid-template-columns: 1fr 1fr;
 				}
+			}
+			@media (min-width: 980px) {
+				.requirements {
+					grid-template-columns: repeat(3, minmax(0, 1fr));
+				}
+			}
+			.requirements .card {
+				display: flex;
+				flex-direction: column;
+			}
+			.requirements .cta {
+				margin-top: auto;
+				padding-top: 20px;
 			}
 			.requirements ul {
 				margin: 10px 0 0;
@@ -1255,6 +1279,19 @@
 				width: 20px;
 				height: 20px;
 			}
+			@media (max-width: 639px) {
+				.to-top {
+					width: 38px;
+					height: 38px;
+				}
+				.to-top.shown {
+					opacity: 0.82;
+				}
+				.to-top.shown:hover,
+				.to-top.shown:focus-visible {
+					opacity: 1;
+				}
+			}
 			@media (prefers-reduced-motion: reduce) {
 				.to-top,
 				.to-top.shown {
@@ -1323,9 +1360,21 @@
 								height="56"
 							/>
 						</a>
-						<a class="mac-button" href="https://github.com/fmadore/Kalamu/releases/latest">
+						<a
+							class="download-button"
+							data-asset="_aarch64.dmg"
+							href="https://github.com/fmadore/Kalamu/releases/latest"
+						>
 							<strong>Download for Mac</strong>
 							<span>Disk image on GitHub · Apple Silicon, macOS 14+</span>
+						</a>
+						<a
+							class="download-button"
+							data-asset="_amd64.deb"
+							href="https://github.com/fmadore/Kalamu/releases/latest"
+						>
+							<strong>Download for Linux</strong>
+							<span>.deb package on GitHub · Ubuntu, Debian, x86-64</span>
 						</a>
 					</div>
 					<ul class="facts" aria-label="At a glance">
@@ -2060,7 +2109,10 @@
 								<li>Drag Kalamu to Applications; shortcuts use ⌘ where Windows uses Ctrl.</li>
 							</ul>
 							<div class="cta">
-								<a class="button primary" href="https://github.com/fmadore/Kalamu/releases/latest"
+								<a
+									class="button primary"
+									data-asset="_aarch64.dmg"
+									href="https://github.com/fmadore/Kalamu/releases/latest"
 									>Disk image on GitHub</a
 								>
 							</div>
@@ -2078,8 +2130,17 @@
 								<li>Keys are kept in your desktop's keyring (GNOME Keyring, KWallet).</li>
 							</ul>
 							<div class="cta">
-								<a class="button primary" href="https://github.com/fmadore/Kalamu/releases/latest"
-									>Packages on GitHub</a
+								<a
+									class="button primary"
+									data-asset="_amd64.deb"
+									href="https://github.com/fmadore/Kalamu/releases/latest"
+									>Download .deb</a
+								>
+								<a
+									class="button"
+									data-asset="_amd64.AppImage"
+									href="https://github.com/fmadore/Kalamu/releases/latest"
+									>Download AppImage</a
 								>
 							</div>
 						</div>
@@ -2193,16 +2254,21 @@
 			})();
 		</script>
 		<script>
-			// The Mac button downloads the disk image itself: the latest release's .dmg is asked of
-			// GitHub when the page opens. Without script, or if GitHub does not answer, the button
-			// still opens the release's page.
+			// The Mac and Linux buttons download the installer itself: the latest release's assets are
+			// asked of GitHub when the page opens. Without script, or if GitHub does not answer, each
+			// button still opens the release's page.
 			(() => {
-				const button = document.querySelector('.mac-button');
+				const links = document.querySelectorAll('a[data-asset]');
+				if (!links.length) return;
 				fetch('https://api.github.com/repos/fmadore/Kalamu/releases/latest')
 					.then((response) => (response.ok ? response.json() : null))
 					.then((release) => {
-						const dmg = release?.assets?.find((asset) => asset.name.endsWith('_aarch64.dmg'));
-						if (dmg) button.href = dmg.browser_download_url;
+						const assets = release?.assets;
+						if (!assets) return;
+						for (const link of links) {
+							const match = assets.find((asset) => asset.name.endsWith(link.dataset.asset));
+							if (match) link.href = match.browser_download_url;
+						}
 					})
 					.catch(() => {});
 			})();

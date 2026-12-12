@@ -17,8 +17,9 @@ stands on its own; if you are new, read this one, then [Your first job](first-jo
 
 ## What you need
 
-- **A computer**: Windows 11 (Intel, AMD or Snapdragon) or a Mac with Apple Silicon and macOS 14
-  or later.
+- **A computer**: Windows 11 (Intel, AMD or Snapdragon), a Mac with Apple Silicon and macOS 14
+  or later, or an x86-64 Linux PC (Ubuntu 24.04 or later, Debian 13, or another recent
+  distribution).
 - **One of two things to do the reading**:
   - an **API key** from Google (Gemini), OpenAI, Anthropic (Claude) or Mistral. You pay the
     provider for what you use, usually a few cents for a first job. Kalamu itself is free and
@@ -77,8 +78,8 @@ the **Glossary** and **Settings › About**, opens this guide in the language of
 
 ## Add an API key
 
-1. Open **Settings** (<kbd>Ctrl</kbd> <kbd>,</kbd> on Windows, <kbd>⌘</kbd> <kbd>,</kbd> on a
-   Mac), then **API keys**.
+1. Open **Settings** (<kbd>Ctrl</kbd> <kbd>,</kbd> on Windows and Linux, <kbd>⌘</kbd> <kbd>,</kbd>
+   on a Mac), then **API keys**.
 2. Beside the provider you want, **Get a key** opens the provider's own page, where you create
    the key. Copy it.
 3. Paste it into Kalamu, **Save**, then **Test**: Kalamu answers with the number of models the

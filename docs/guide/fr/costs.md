@@ -90,8 +90,8 @@ le coût en tiennent compte.
   ce contrôle dans **Paramètres › Dépenses** avec **Mettre en pause un traitement dont le coût
   dépasse nettement l’estimation**.
 - **Annuler arrête ce qui n’est pas encore envoyé.** Les pages déjà envoyées quand vous appuyez
-  sur **Annuler**, sur la page du traitement, se terminent d’abord, et sont payées : la page
-  indique *Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.*
+  sur **Annuler**, sur la page du traitement, se terminent d’abord, et sont payées : la page
+  indique *Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.*
   jusqu’à la fin du traitement.
 - **Un modèle très cher est signalé dans la liste.** Dans la liste des modèles de Nouveau
   traitement, un modèle bien plus cher que ce que la tâche demande porte *(très cher)* après son
@@ -110,7 +110,7 @@ ordinateur, rien à payer** ; un serveur à vous sur le réseau sans prix est c
 sous **Sans prix**, jamais additionné comme s’il ne coûtait rien. Une page reprise de ce que Kalamu a déjà lu ne coûte rien
 et n’est pas comptée.
 
-![Paramètres › Dépenses : deux mois, l’un ouvert sur ce qu’ont coûté chaque fournisseur et chaque projet, les moteurs sur cet ordinateur comptés à part, sans prix](../images/fr/spending.png)
+![Paramètres › Dépenses : deux mois, l’un ouvert sur ce qu’ont coûté chaque fournisseur et chaque projet, les moteurs sur cet ordinateur comptés à part, sans rien à payer](../images/fr/spending.png)
 
 **Exporter en tableur…** écrit chaque appel payé de l’année affichée en classeur Excel,
 accompagné d’un fichier CSV, pour vos comptes ou le rapport d’un financement. Les montants sont

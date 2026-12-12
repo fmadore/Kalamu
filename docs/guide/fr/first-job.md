@@ -96,10 +96,10 @@ qui sera lu dessiné dessus :
   **Page précédente** et **Page suivante** passent d’une page à l’autre, chacune préparée à part.
 - **Faire de même pour les 3 autres photos** (le nombre est celui des autres images de la
   liste) donne à toutes les autres photos la préparation de la page affichée, quand elles ont
-  toutes été prises de la même façon : un dossier entier tourné, ou recadré de même, en une fois.
+  toutes été prises de la même façon : un dossier entier tourné, ou recadré de même, en une fois.
   Pour un document de plusieurs pages, **Faire de même pour les pages** avec une première et une
   dernière page fait de même pour une suite de ses pages. Les pages que vous n’avez pas ouvertes
-  sont comprises ; chacune est gardée pour sa propre photo.
+  sont comprises ; chacune est gardée pour sa propre photo.
 
 **Garder** enregistre les modifications ; **Annuler** ou <kbd>Échap</kbd> ferme sans rien
 enregistrer. La ligne dit ensuite combien de pages sont préparées (*1 page tournée ou
@@ -211,7 +211,7 @@ Les fichiers portent le nom de l’original : `lettre.txt` pour `lettre.pdf`. S
 traitement conservé écrit déjà des fichiers pour le même original, ceux du nouveau
 traitement portent aussi le nom de son modèle, `lettre.lightonocr-3-1b.txt`, comme ceux d’une
 comparaison, et aucun ne remplace l’autre. Si ce nom est pris lui aussi, par exemple par
-une comparaison antérieure des mêmes modèles, un numéro le suit :
+une comparaison antérieure des mêmes modèles, un numéro le suit :
 `lettre.lightonocr-3-1b (2).txt`.
 
 ## Et ensuite ?

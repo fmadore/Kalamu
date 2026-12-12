@@ -30,7 +30,7 @@ Nothing about other servers shows in New job until you add one.
 whoever runs it which models read images, then go to
 [Add a server, step by step](#add-a-server-step-by-step).
 
-**Ollama** is free and runs on Windows 10 or 11 and on macOS 14 or later. It is a program that
+**Ollama** is free and runs on Windows 10 or 11, macOS 14 or later, and Linux. It is a program that
 runs models on your own computer; Kalamu then talks to it. Install it (step 1), and Kalamu can
 do the rest without a terminal: it finds Ollama, adds it, and asks it to download a model (see
 [Add Ollama on this computer](#add-ollama-on-this-computer)). Steps 2 to 4 below are the same
@@ -48,7 +48,8 @@ you quit it, open it again from the Start menu or Applications before using it i
 A model must fit in your computer's memory (RAM, or a Mac's unified memory) with room to
 spare, or it runs very slowly or not at all. To read pages it must also read images: Ollama's
 library marks such models *vision*. Find your memory under **Settings › System › About** on
-Windows, or **Apple menu › About This Mac** on a Mac, then pick:
+Windows, **Apple menu › About This Mac** on a Mac, or **Settings › System › About** on Linux
+(or `free -h` in a terminal), then pick:
 
 | Your computer's memory | A model to start with | Download |
 | --- | --- | --- |
@@ -57,8 +58,8 @@ Windows, or **Apple menu › About This Mac** on a Mac, then pick:
 | 32 GB | `gemma4:26b` | about 18.7 GB |
 | 64 GB or more | `qwen4:35b-a3b` | about 37 GB |
 
-A larger model reads better and more slowly. A graphics card (NVIDIA or AMD) on Windows, or any
-Mac with Apple Silicon, makes it much faster; without one, a page can take minutes. These names
+A larger model reads better and more slowly. A graphics card (NVIDIA or AMD) on Windows or Linux,
+or any Mac with Apple Silicon, makes it much faster; without one, a page can take minutes. These names
 were current in December 2026 and change often: if one is gone, look for a model marked
 *vision* in [Ollama's model library](https://ollama.com/search?c=vision), of about the same
 download size. A model that reads only text can still do analyses, corrections and
@@ -67,7 +68,7 @@ translations, but not read pages.
 ### 3. Download the model
 
 Open a terminal: on Windows, **Terminal** from the Start menu; on a Mac, **Terminal** in
-Applications › Utilities. Type `ollama pull` and the model's name, then press <kbd>Enter</kbd>, for
+Applications › Utilities; on Linux, **Terminal** from your desktop's application menu. Type `ollama pull` and the model's name, then press <kbd>Enter</kbd>, for
 instance:
 
 ```
@@ -97,6 +98,8 @@ runs Ollama, set `OLLAMA_HOST` to `0.0.0.0:11434`, then quit Ollama and open it 
   the user variables, choose **New…**, name it `OLLAMA_HOST` and give it the value
   `0.0.0.0:11434`.
 - **Mac**: in Terminal, type `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`.
+- **Linux**: run `sudo systemctl edit ollama.service`, add `Environment="OLLAMA_HOST=0.0.0.0:11434"`
+  under `[Service]`, then reload and restart Ollama.
 
 [Ollama's documentation](https://docs.ollama.com/faq#how-can-i-expose-ollama-on-my-network)
 has the details. If that computer's firewall asks whether Ollama may accept connections, allow
@@ -149,8 +152,8 @@ The memory is a suggestion, as in step 2, not a measurement: Kalamu's own tests 
 timed a Gemma 4 or Qwen 4 model reading pages. `embeddinggemma:latest` is small enough to run on
 the processor alone, without a graphics card, though preparing a large project for the search
 by meaning is then slower. Kalamu does not know how much memory your computer has: find it
-under **Settings › System › About** on Windows, or **Apple menu › About This Mac** on a Mac
-(step 2 above), and choose a model that leaves room to spare. For a model not on the list, use
+under **Settings › System › About** on Windows, **Apple menu › About This Mac** on a Mac, or
+**Settings › System › About** on Linux (or `free -h` in a terminal; step 2 above), and choose a model that leaves room to spare. For a model not on the list, use
 the terminal (step 3 above).
 
 - **Who downloads it.** Ollama does, from ollama.com, as `ollama pull` would; Kalamu only asks
@@ -158,7 +161,7 @@ the terminal (step 3 above).
   Ollama's, kept where Ollama keeps its models.
 - **Room on the disk.** Before asking, Kalamu checks that the disk where Ollama keeps its
   models has room for the model and a quarter of a gigabyte more: by default the `.ollama\models`
-  folder in your user folder on Windows, `~/.ollama/models` on a Mac, or the folder
+  folder in your user folder on Windows, `~/.ollama/models` on a Mac or Linux, or the folder
   `OLLAMA_MODELS` names if Kalamu can see it. If Ollama was told to keep its models elsewhere,
   Kalamu cannot know: Ollama then stops with its own message when the disk is full.
 - **Stop.** **Stop** ends the download. Ollama keeps what came down: **Download** again goes on
@@ -399,7 +402,7 @@ and says it in one sentence, with how much it reads and when Ollama will unload 
   page.* Choose a smaller model, or lower its **Reads up to** in **More choices**: a smaller
   context takes less memory, and the model may then fit.
 - *… runs on the processor, with no graphics memory*: what a computer without a graphics card
-  does, as many laptops and Windows ARM64 PCs are. Nothing is wrong; pages simply take longer,
+  does, as many laptops and Windows ARM64 PCs are. Nothing is wrong; pages take longer,
   and a smaller model reads faster.
 
 Once a model has read pages on a server, **New job** says under its line in the estimate
@@ -488,7 +491,7 @@ no answer given. The same holds for the companies' models when Kalamu's model li
 limit.
 
 With Ollama, Kalamu tells the server to refuse rather than cut. An OpenAI-style server cannot
-be told so: Kalamu compares the number of tokens the server says it read with the text sent,
+be told to refuse: Kalamu compares the number of tokens the server says it read with the text sent,
 and refuses an answer that read only part of it. A server that does not say how much it read
 is trusted on its word.
 

@@ -160,7 +160,7 @@ A file saved by a newer version of Kalamu is refused as when opening it.
 
 ### Open a project file
 
-On the other computer, Windows or Mac, choose **Open a project file…** in the list of
+On the other computer (Windows, macOS or Linux), choose **Open a project file…** in the list of
 projects. It opens as a new project beside the others: nothing you already have is changed.
 When the file holds the original files, Kalamu copies them into its data folder, in a folder
 of the new project's own. **Delete project** removes them with it, and says so before you

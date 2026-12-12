@@ -30,8 +30,8 @@ sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
   texte de page, ni ce bouton.
 - Quand le modèle a situé son texte sur la page (Tesseract, Mistral OCR, LightOnOCR-3), vous
   pouvez afficher les zones sur le scan et en choisir une pour retrouver ses mots dans le texte.
-  À la largeur du panneau, ce sont des blocs ; au-delà d’un zoom de 175 %, des lignes, et
-  au-delà de 350 %, des mots. Là où Mistral OCR ou LightOnOCR-3 a placé un bloc d’un seul tenant,
+  À la largeur du panneau, ce sont des blocs ; au-delà d’un zoom de 175 %, des lignes, et
+  au-delà de 350 %, des mots. Là où Mistral OCR ou LightOnOCR-3 a placé un bloc d’un seul tenant,
   Kalamu estime ses lignes et ses mots et les dessine en pointillés.
 - Un titre qu’un modèle a écrit comme un titre Markdown (Mistral OCR écrit « # The Daily
   Nebraskan ») s’affiche en gras sans son `#` ; le texte et les fichiers gardent ces marques.
@@ -41,7 +41,7 @@ sur votre système.
 
 **Une fenêtre plus étroite.** La barre du haut tient sur une ligne : d’abord le raccourci à côté
 de **Marquer comme relu** disparaît, puis **Comparer** et **Corriger** ne montrent plus que leur
-icône, et leur nom s’affiche quand on pointe dessus. Plus étroite encore, le nom du traitement et
+icône, et leur nom s’affiche quand vous pointez dessus. Plus étroite encore, le nom du traitement et
 celui du fichier prennent une ligne à eux.
 
 **Un texte plus grand.** <kbd>Ctrl</kbd> <kbd>+</kbd> et <kbd>Ctrl</kbd> <kbd>−</kbd>
@@ -88,7 +88,7 @@ en général justes ; quand elles diffèrent, l’une des deux au moins se tro
 
 Avec **Comparer**, le texte de l’autre modèle s’ouvre à côté du vôtre, sous le titre **Texte
 comparé**. Un clic droit dans ce volet (Contrôle-clic sur un Mac, ou la touche de menu sous
-Windows) permet de **Copier** les mots sélectionnés, de **Copier tout le texte comparé** et, sur
+Windows et Linux) permet de **Copier** les mots sélectionnés, de **Copier tout le texte comparé** et, sur
 une différence surlignée, de **Mettre dans le texte** ou d’**Afficher les versions à cet
 endroit**.
 
@@ -109,8 +109,8 @@ corrigées, sans les corriger de nouveau.
 1. Sur la page d’un traitement terminé, choisissez **Comparer avec un autre modèle** en haut. La
    page d’un essai propose la même chose dans son bandeau, et un projet la propose pour une
    sélection de documents (voir [Projets](projects.md#documents-et-collections)). Le menu d’un
-   traitement la propose aussi, dans la barre latérale et dans **Tous les traitements** : faites
-   un clic droit sur le traitement (Contrôle-clic sur un Mac, ou la touche de menu sous Windows)
+   traitement la propose aussi, dans la barre latérale et dans **Tous les traitements** : faites
+   un clic droit sur le traitement (Contrôle-clic sur un Mac, ou la touche de menu sous Windows et Linux)
    ou utilisez son bouton ⋯, puis choisissez **Comparer avec un autre modèle**.
 2. Choisissez le modèle. Pour comparer un modèle avec lui-même autrement réglé, choisissez le
    même modèle, puis ouvrez **Autres réglages** et changez son **Prompt** ou sa **Réflexion**.
@@ -145,7 +145,7 @@ marqué comme relu, la fenêtre dit qu’il y aura des différences, mais pas de
 
 Une analyse se relit champ par champ, à côté de son document. Corrigez une réponse ; pour une
 liste de noms, renommez ou retirez un nom depuis son menu (un clic, <kbd>Entrée</kbd>, ou un
-clic droit / Contrôle-clic sur un Mac sur le nom). Chaque réponse s’accompagne de la justification du modèle : elle vous
+clic droit sur le nom, ou Contrôle-clic sur un Mac). Chaque réponse s’accompagne de la justification du modèle : elle vous
 aide à juger, mais ce n’est pas une preuve. Revenez au texte.
 
 Pour ajouter un nom, un mot-clé ou un thème que le modèle a oublié, utilisez **Ajouter** au bout
@@ -174,7 +174,7 @@ affichées.
   changent sa taille, <kbd>Entrée</kbd> enregistre.
 - Saisissez si vous le voulez un texte dans **Ce qui est écrit ici (facultatif)**, ou cliquez sur
   **Supprimer** pour retirer la zone.
-- Un clic droit sur une zone (Contrôle-clic sur un Mac ; sous Windows, la touche de menu ou
+- Un clic droit sur une zone (Contrôle-clic sur un Mac ; sous Windows et Linux, la touche de menu ou
   <kbd>Maj</kbd> <kbd>F10</kbd> fonctionnent aussi) propose les mêmes actions que son panneau,
   ainsi que **Copier son texte**.
 - Quand le panneau cache ce que vous lisez, faites-le glisser vers le haut ou le bas par sa
@@ -196,7 +196,7 @@ ordinateur. La réponse est une proposition : **En faire le texte de cette zone
 ces mots dans le texte de la page**, **Modifier d’abord**, ou **Écarter**. Les exports ALTO,
 PAGE XML et PDF interrogeable reprennent vos zones. Un cadre du modèle que vous avez déplacé ou
 redimensionné y est écrit là où vous l’avez mis, avec ses mots. Une zone à vous qui contient du
-texte l’emporte sur les mots que le modèle a lus en dessous : ces exports les laissent de côté,
+texte l’emporte sur les mots que le modèle a lus en dessous : ces exports les laissent de côté,
 pour que le texte de la page n’y figure pas deux fois. Kalamu conserve quant à lui les mots et
 les cadres du modèle tels qu’ils ont été lus.
 
