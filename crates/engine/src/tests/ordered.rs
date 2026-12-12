@@ -320,6 +320,20 @@ async fn a_missing_or_replaced_page_fails_alone_and_is_named() {
         error(1)
     );
     assert!(error(2).contains("s3.png"), "{}", error(2));
+    // A page that could not be cut is worded by the interface from media's id, named.
+    let named = |i: usize| {
+        let reason = pieces[i].reason.clone().unwrap_or_else(|| panic!("an id"));
+        let file = reason.params.and_then(|p| p.get("file").cloned());
+        (reason.id, file)
+    };
+    assert_eq!(
+        named(1),
+        ("media.page_changed".to_string(), Some("s2.png".to_string()))
+    );
+    assert_eq!(
+        named(2),
+        ("media.read".to_string(), Some("s3.png".to_string()))
+    );
     assert_eq!(
         p.eye.calls.load(Ordering::SeqCst),
         1,

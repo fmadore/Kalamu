@@ -18,6 +18,7 @@ mod pdf;
 mod photos;
 pub mod program;
 mod readable;
+mod reason;
 mod region;
 mod render;
 mod text_source;
@@ -45,6 +46,7 @@ pub use pdf::PdfSource;
 pub use pdf::sample_pdf;
 pub use photos::{PhotoReport, PhotoView, VIEW_WIDTH, check_photos};
 pub use readable::{Reading, readable};
+pub use reason::Unprepared;
 pub use region::{Crop, MIN_REGION_PIXELS, RegionRefusal};
 pub use render::{THUMBNAIL_MAX_WIDTH, thumbnail};
 pub use text_source::TextSource;
@@ -63,8 +65,9 @@ pub enum MediaError {
     Image(String),
     #[error("Page {0} does not exist in this file")]
     NoSuchPage(String),
-    #[error("{0}")]
-    NeedsConversion(String),
+    /// A file that cannot be given to the model as it is; [`Unprepared::code`] names why.
+    #[error(transparent)]
+    NeedsConversion(#[from] Unprepared),
     #[error("FFmpeg failed: {0}")]
     Tool(String),
     /// The job was paused or cancelled while FFmpeg worked; it was ended, and nothing failed.
@@ -299,11 +302,7 @@ impl OpenSource {
             Self::Pdf(pdf) => (1..=pdf.page_count()).map(PieceRef::page).collect(),
             Self::Text(text) => text.sections()?.into_iter().map(|(p, _)| p).collect(),
             Self::Image(_) | Self::Pages(_) | Self::Audio(_) | Self::YouTube(_) => {
-                return Err(MediaError::NeedsConversion(
-                    "This file holds no text to correct. Extract its text first, then correct \
-                     the result."
-                        .into(),
-                ));
+                return Err(MediaError::NeedsConversion(Unprepared::NoTextToCorrect));
             }
         };
         let kept = sample.pages(pieces.len() as u32);
@@ -327,18 +326,12 @@ impl OpenSource {
                 text.section(piece)?
             }
             _ => {
-                return Err(MediaError::NeedsConversion(
-                    "This model reads text only, and this file has none. Choose a model that \
-                     reads PDFs and images."
-                        .into(),
-                ));
+                return Err(MediaError::NeedsConversion(Unprepared::NoTextForModel));
             }
         };
         if !text.chars().any(char::is_alphanumeric) {
-            return Err(MediaError::NeedsConversion(format!(
-                "Page {} has no text to read: it is a scan without a text layer. Extract its \
-                 text first, or choose a model that reads page images.",
-                piece.label()
+            return Err(MediaError::NeedsConversion(Unprepared::PageWithoutText(
+                piece.label(),
             )));
         }
         Ok(text)
@@ -369,9 +362,7 @@ impl OpenSource {
             return Err(MediaError::UnsupportedKind);
         };
         if !accepted.contains(&"application/pdf") {
-            return Err(MediaError::NeedsConversion(
-                "This model does not read PDFs of several pages.".into(),
-            ));
+            return Err(MediaError::NeedsConversion(Unprepared::NoPdfOfPages));
         }
         Ok(PreparedInput {
             piece: PieceRef::page(first),
@@ -415,9 +406,7 @@ impl OpenSource {
         let text_only = accepted == ["text/plain"];
         if text_only || matches!(piece, PieceRef::Passage { .. }) || matches!(self, Self::Text(_)) {
             if !accepted.contains(&"text/plain") {
-                return Err(MediaError::NeedsConversion(
-                    "This model cannot read text files.".into(),
-                ));
+                return Err(MediaError::NeedsConversion(Unprepared::NoTextFiles));
             }
             let text = self.piece_text(piece)?;
             let label = piece.descriptor().replace(':', "-");
@@ -444,9 +433,7 @@ impl OpenSource {
                     // An engine that reads images only (Tesseract): the same page, drawn.
                     ("image/png".to_string(), render::first_page_png(&page)?)
                 } else {
-                    return Err(MediaError::NeedsConversion(
-                        "This model reads neither PDF pages nor page images.".into(),
-                    ));
+                    return Err(MediaError::NeedsConversion(Unprepared::NoPagesNorImages));
                 }
             }
             Self::Image(img) => img.prepare(*number, *half, accepted)?,
@@ -537,9 +524,7 @@ impl OpenSource {
         let img = match self {
             Self::Image(img) => {
                 if !img.is_decodable() {
-                    return Err(MediaError::NeedsConversion(
-                        "This photograph cannot be shown: convert it to JPEG or PNG first.".into(),
-                    ));
+                    return Err(MediaError::NeedsConversion(Unprepared::PhotographFormat));
                 }
                 img.photographed(number)?
             }
@@ -616,24 +601,17 @@ impl OpenSource {
             // Several files are not one request; the engine refuses an analysis of them before
             // this is reached.
             Self::Pages(_) => {
-                return Err(MediaError::NeedsConversion(
-                    "An analysis reads a document as one file. Extract the text of these pages first, then analyse the result."
-                        .into(),
-                ));
+                return Err(MediaError::NeedsConversion(Unprepared::AnalysisOfPages));
             }
             // One image per call: the pages of a multi-page TIFF would be read apart.
             Self::Image(img) if img.page_count() > 1 => {
-                return Err(MediaError::NeedsConversion(format!(
-                    "This image holds {} pages, and an analysis reads a document as one. Save \
-                     the pages as a single PDF to analyse them together.",
-                    img.page_count()
-                )));
+                return Err(MediaError::NeedsConversion(
+                    Unprepared::AnalysisOfImagePages(img.page_count()),
+                ));
             }
             Self::Image(img) => img.prepare(1, None, accepted)?,
             _ => {
-                return Err(MediaError::NeedsConversion(
-                    "This model cannot read this kind of document.".into(),
-                ));
+                return Err(MediaError::NeedsConversion(Unprepared::DocumentKind));
             }
         };
         let ext = mime
@@ -682,9 +660,7 @@ fn youtube_link(
     file_stem: &str,
 ) -> Result<PreparedInput, MediaError> {
     if !accepted.contains(&YOUTUBE_LINK) {
-        return Err(MediaError::NeedsConversion(
-            "This model cannot read YouTube videos. Choose a Gemini model that reads them.".into(),
-        ));
+        return Err(MediaError::NeedsConversion(Unprepared::NoYouTube));
     }
     Ok(PreparedInput {
         piece: piece.clone(),

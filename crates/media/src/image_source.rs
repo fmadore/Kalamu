@@ -5,8 +5,8 @@ use std::path::Path;
 use image::{DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader};
 use kalamu_core::{PageHalf, Preparation, PreparedPage};
 
-use crate::MediaError;
 use crate::region::{MIN_REGION_PIXELS, RegionRefusal, pixel_box};
+use crate::{MediaError, Unprepared};
 
 /// Longest side sent to a provider; larger scans are scaled down (Claude refuses above 8000 px).
 const MAX_SIDE: u32 = 7_680;
@@ -216,10 +216,8 @@ impl ImageSource {
     /// no preparation; what the researcher prepares it from.
     pub fn photographed(&self, number: u32) -> Result<DynamicImage, MediaError> {
         if !self.is_decodable() {
-            return Err(MediaError::NeedsConversion(format!(
-                "This model does not accept {} images and they cannot be converted yet. Convert \
-                 them to JPEG or PNG, or choose Gemini, which reads them directly.",
-                self.mime.trim_start_matches("image/").to_uppercase()
+            return Err(MediaError::NeedsConversion(Unprepared::ImageFormat(
+                self.mime.trim_start_matches("image/").to_uppercase(),
             )));
         }
         // A single image has page 1 only; `decode` reads it whatever the number asked.
@@ -302,9 +300,7 @@ pub(crate) fn encode(
             .map_err(|e| MediaError::Image(e.to_string()))?;
         return Ok(("image/jpeg".into(), out));
     }
-    Err(MediaError::NeedsConversion(
-        "This model does not accept images.".into(),
-    ))
+    Err(MediaError::NeedsConversion(Unprepared::NoImages))
 }
 
 fn tiff_err(e: tiff::TiffError) -> MediaError {

@@ -489,11 +489,13 @@ impl PieceState {
         self.reason = Some(error.reason());
     }
 
-    /// Marks the piece failed for a reason that has no id: the interface shows the sentence.
-    pub fn fail_saying(&mut self, sentence: impl Into<String>) {
+    /// Marks the piece failed for a reason that is not a provider's error: its English
+    /// `sentence`, and the id the interface words it from (a file that could not be cut, a
+    /// source not opened, a table of contents not combined, a batch given up on).
+    pub fn fail_saying(&mut self, sentence: impl Into<String>, reason: FailureReason) {
         self.status = PieceStatus::Failed;
         self.error = Some(sentence.into());
-        self.reason = None;
+        self.reason = Some(reason);
     }
 
     /// Forgets why the piece failed, as it is read again or was read.
@@ -517,4 +519,31 @@ pub struct FailureReason {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub params: Option<BTreeMap<String, String>>,
+}
+
+impl FailureReason {
+    /// The id alone, for a sentence that needs nothing more.
+    pub fn new(id: impl Into<String>) -> Self {
+        Self {
+            id: id.into(),
+            detail: None,
+            params: None,
+        }
+    }
+
+    /// With the untranslated technical words shown after the sentence (a library's or FFmpeg's
+    /// own), left out when there are none.
+    pub fn with_detail(mut self, detail: &str) -> Self {
+        let detail = detail.trim();
+        self.detail = (!detail.is_empty()).then(|| detail.to_string());
+        self
+    }
+
+    /// With a value the sentence names (`page`, `file`).
+    pub fn with_param(mut self, key: &str, value: impl Into<String>) -> Self {
+        self.params
+            .get_or_insert_with(BTreeMap::new)
+            .insert(key.to_string(), value.into());
+        self
+    }
 }

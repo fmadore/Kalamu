@@ -7,7 +7,7 @@
 
 use kalamu_core::{InputKind, YOUTUBE_LINK};
 
-use crate::MediaError;
+use crate::{MediaError, Unprepared};
 
 /// How a task reads its sources.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,45 +26,32 @@ pub fn readable(kind: InputKind, reading: Reading, accepted: &[&str]) -> Result<
     let has = |mime: &str| accepted.contains(&mime);
     let images = accepted.iter().any(|m| m.starts_with("image/"));
     let text_only = accepted == ["text/plain"];
-    let refuse = |message: &str| Err(MediaError::NeedsConversion(message.into()));
+    let refuse = |why: Unprepared| Err(MediaError::NeedsConversion(why));
     match (kind, reading) {
         (InputKind::Audio | InputKind::Video, _) => Ok(()),
         (InputKind::YouTube, _) if has(YOUTUBE_LINK) => Ok(()),
-        (InputKind::YouTube, _) => {
-            refuse("This model cannot read YouTube videos. Choose a Gemini model that reads them.")
-        }
+        (InputKind::YouTube, _) => refuse(Unprepared::NoYouTube),
         (InputKind::Text, _) if has("text/plain") => Ok(()),
-        (InputKind::Text, _) => refuse("This model cannot read text files."),
+        (InputKind::Text, _) => refuse(Unprepared::NoTextFiles),
         (InputKind::Pdf, Reading::Whole) if has("application/pdf") => Ok(()),
         (InputKind::Image, Reading::Whole) if images => Ok(()),
-        (InputKind::Pdf | InputKind::Image, Reading::Whole) if text_only => refuse(
-            "This model reads text only. Extract the text first, then analyse the result, or \
-             choose a model that reads PDFs and images.",
-        ),
+        (InputKind::Pdf | InputKind::Image, Reading::Whole) if text_only => {
+            refuse(Unprepared::AnalysisOfTextOnly)
+        }
         // A model that reads texts and single page images, not whole PDFs (the offline language
         // models).
-        (InputKind::Pdf, Reading::Whole) => refuse(
-            "This model does not read PDFs whole. Extract the text first, then analyse the \
-             result, or choose a model that reads PDFs.",
-        ),
-        (InputKind::Image, Reading::Whole) => {
-            refuse("This model cannot read this kind of document.")
-        }
+        (InputKind::Pdf, Reading::Whole) => refuse(Unprepared::NoWholePdf),
+        (InputKind::Image, Reading::Whole) => refuse(Unprepared::DocumentKind),
         // A model that reads text only gets a PDF page's text layer.
         (InputKind::Pdf, Reading::Pieces)
             if text_only || has("application/pdf") || has("image/png") =>
         {
             Ok(())
         }
-        (InputKind::Pdf, Reading::Pieces) => {
-            refuse("This model reads neither PDF pages nor page images.")
-        }
-        (InputKind::Image, Reading::Pieces) if text_only => refuse(
-            "This model reads text only, and this file has none. Choose a model that reads PDFs \
-             and images.",
-        ),
+        (InputKind::Pdf, Reading::Pieces) => refuse(Unprepared::NoPagesNorImages),
+        (InputKind::Image, Reading::Pieces) if text_only => refuse(Unprepared::NoTextForModel),
         (InputKind::Image, Reading::Pieces) if images => Ok(()),
-        (InputKind::Image, Reading::Pieces) => refuse("This model does not accept images."),
+        (InputKind::Image, Reading::Pieces) => refuse(Unprepared::NoImages),
     }
 }
 

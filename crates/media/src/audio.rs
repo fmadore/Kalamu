@@ -10,8 +10,8 @@ use std::path::{Path, PathBuf};
 
 use kalamu_core::{InputKind, PieceRef, PreparedInput, SourceFile, StopSignal, WarningKind};
 
-use crate::MediaError;
 use crate::ffmpeg::{Ffmpeg, Probe};
+use crate::{MediaError, Unprepared};
 
 /// Default length of a piece: what iwac-ai-pipelines found works for Gemini, and short
 /// enough that a failed or interrupted piece costs little to redo.
@@ -151,9 +151,7 @@ impl AudioSource {
             _ => None,
         };
         if mime.is_none() && ffmpeg.is_none() {
-            return Err(MediaError::NeedsConversion(
-                "Reading this file needs FFmpeg, which was not found next to the app.".into(),
-            ));
+            return Err(MediaError::NeedsConversion(Unprepared::ReadingNeedsFfmpeg));
         }
         Ok(Self {
             path,
@@ -243,16 +241,12 @@ impl AudioSource {
                 bytes,
             });
         }
-        let ffmpeg = self.ffmpeg.as_ref().ok_or_else(|| {
-            MediaError::NeedsConversion(
-                "This model needs the recording converted or split, which needs FFmpeg; it was \
-                 not found next to the app."
-                    .into(),
-            )
-        })?;
-        let format = ffmpeg.choose(accepted).ok_or_else(|| {
-            MediaError::NeedsConversion("No audio format this model takes can be written.".into())
-        })?;
+        let ffmpeg = self.ffmpeg.as_ref().ok_or(MediaError::NeedsConversion(
+            Unprepared::ConvertingNeedsFfmpeg,
+        ))?;
+        let format = ffmpeg
+            .choose(accepted)
+            .ok_or(MediaError::NeedsConversion(Unprepared::NoAudioFormat))?;
         let end = if *end_ms == 0 { u64::MAX / 2 } else { *end_ms };
         let bytes = ffmpeg.extract_with_stop(
             &self.path,
@@ -286,14 +280,13 @@ impl AudioSource {
         else {
             return Err(MediaError::NoSuchPage(piece.label()));
         };
-        let ffmpeg = self.ffmpeg.as_ref().ok_or_else(|| {
-            MediaError::NeedsConversion(
-                "Playing this recording needs FFmpeg, which was not found next to the app.".into(),
-            )
-        })?;
+        let ffmpeg = self
+            .ffmpeg
+            .as_ref()
+            .ok_or(MediaError::NeedsConversion(Unprepared::PlayingNeedsFfmpeg))?;
         let format = ffmpeg
             .choose(playback.copy)
-            .ok_or_else(|| MediaError::NeedsConversion("No audio format to play".into()))?;
+            .ok_or(MediaError::NeedsConversion(Unprepared::NoPlayingFormat))?;
         let end = if *end_ms == 0 { u64::MAX / 2 } else { *end_ms };
         let bytes = ffmpeg.extract_to_listen(&self.path, *start_ms, end, format)?;
         Ok(PreparedInput {

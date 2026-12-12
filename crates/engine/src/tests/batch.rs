@@ -809,6 +809,14 @@ async fn an_expired_batch_fails_its_pages_for_a_later_retry() {
     let pieces = e.f.store.pieces(job.id).unwrap_or_default();
     assert_eq!(count(&pieces, PieceStatus::Failed), 2);
     assert!(pieces[0].error.as_deref() == Some("the batch expired"));
+    // The provider's words follow the interface's sentence, untranslated.
+    assert_eq!(
+        pieces[0]
+            .reason
+            .as_ref()
+            .map(|r| (r.id.as_str(), r.detail.as_deref())),
+        Some(("job.batch_ended", Some("the batch expired")))
+    );
 
     // Retried, the pages go in a new batch.
     e.batchy.expire.store(false, Ordering::SeqCst);
@@ -842,6 +850,14 @@ async fn a_batch_that_cannot_be_read_is_given_up_on_with_the_reason() {
             .error
             .as_deref()
             .is_some_and(|e| e.contains("batch not found"))),
+        "{pieces:?}"
+    );
+    assert!(
+        pieces.iter().all(|p| p
+            .reason
+            .as_ref()
+            .map(|r| (r.id.as_str(), r.detail.as_deref()))
+            == Some(("job.batch_unreadable", Some("batch not found")))),
         "{pieces:?}"
     );
     let batches = e.f.store.batches(job.id).unwrap_or_default();
@@ -891,6 +907,14 @@ async fn a_batch_unreachable_long_after_it_was_due_is_given_up_on() {
             .all(|p| p.error.as_deref().is_some_and(|e| e.contains("503"))),
         "{pieces:?}"
     );
+    assert!(
+        pieces.iter().all(|p| p
+            .reason
+            .as_ref()
+            .map(|r| (r.id.as_str(), r.detail.as_deref()))
+            == Some(("job.batch_overdue", Some("503")))),
+        "{pieces:?}"
+    );
     let batches = e.f.store.batches(job.id).unwrap_or_default();
     assert!(batches.iter().all(|b| b.phase == BatchPhase::Abandoned));
 }
@@ -929,4 +953,57 @@ async fn pausing_ends_the_wait_for_a_rate_limit_before_a_batch_is_sent() {
     assert_eq!(count(&pieces, PieceStatus::Pending), 2);
     let batches = e.f.store.batches(job.id).unwrap_or_default();
     assert!(batches.iter().all(|b| b.phase == BatchPhase::Abandoned));
+}
+
+/// A page that cannot be prepared for a batch fails alone, worded by the interface from
+/// media's id, the English sentence kept where it is written.
+#[tokio::test]
+async fn a_page_that_cannot_be_prepared_for_a_batch_keeps_its_id() {
+    let e = economy();
+    let job = e.job(1, Pace::Economy);
+    let (source, setup) = (&job.sources[0], &job.setups[0]);
+    let opened =
+        Arc::new(kalamu_media::OpenSource::open(source, None).unwrap_or_else(|e| panic!("{e}")));
+    // A page the file does not have.
+    let state = kalamu_core::PieceState {
+        job_id: job.id,
+        setup_id: setup.id,
+        source_id: source.id,
+        index: 4,
+        piece: kalamu_core::PieceRef::page(5),
+        status: PieceStatus::Pending,
+        cache_key: None,
+        error: None,
+        reason: None,
+        attempts: 0,
+        updated_at: Timestamp::now(),
+        alone: false,
+    };
+    let outcome =
+        e.f.engine
+            .gather(
+                &job,
+                source,
+                setup,
+                state,
+                &CacheKey("page-5".into()),
+                &opened,
+                &mut HashMap::new(),
+                &kalamu_core::StopSignal::default(),
+            )
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert!(outcome.failed);
+    let failed =
+        e.f.store
+            .pieces(job.id)
+            .unwrap_or_default()
+            .into_iter()
+            .find(|p| p.index == 4)
+            .unwrap_or_else(|| panic!("the page saved"));
+    assert_eq!(failed.status, PieceStatus::Failed);
+    let reason = failed.reason.unwrap_or_else(|| panic!("an id"));
+    assert!(reason.id.starts_with("media."), "{reason:?}");
+    assert!(failed.error.is_some_and(|e| !e.contains("media.")));
+    assert_eq!(e.batchy.submitted(), 0, "nothing sent");
 }

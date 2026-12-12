@@ -237,7 +237,7 @@ impl Engine {
                 return Ok(Outcome::Interrupted);
             }
             Err(e) => {
-                state.fail_saying(e.to_string());
+                crate::failure::Failure::media(&e, source).mark(&mut state);
                 self.save(&mut state, None)?;
                 return Ok(Outcome::Failed);
             }
@@ -714,10 +714,5 @@ pub(crate) fn fitted(input: PreparedInput, side: Option<u32>) -> Result<Prepared
 /// interface from the engine's own id.
 pub(crate) fn over_ceiling(state: &mut PieceState) {
     let ceiling = EngineError::MonthCeiling;
-    state.fail_saying(ceiling.to_string());
-    state.reason = Some(FailureReason {
-        id: ceiling.code().to_string(),
-        detail: None,
-        params: None,
-    });
+    state.fail_saying(ceiling.to_string(), FailureReason::new(ceiling.code()));
 }

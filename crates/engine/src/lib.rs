@@ -21,6 +21,7 @@ mod disk;
 mod document;
 mod error;
 mod estimate;
+mod failure;
 mod gate;
 mod group;
 mod held;

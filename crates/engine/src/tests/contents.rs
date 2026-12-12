@@ -467,6 +467,17 @@ async fn a_page_that_fails_holds_the_combining_until_it_is_retried() {
         .find(|p| p.piece == PieceRef::Whole)
         .unwrap_or_else(|| panic!("no merge piece"));
     assert_eq!(merge.status, PieceStatus::Failed);
+    // Said in English where it is written, worded by the interface from its id.
+    assert_eq!(
+        (
+            merge.error.as_deref(),
+            merge.reason.as_ref().map(|r| r.id.as_str())
+        ),
+        (
+            Some("Some pages could not be read. Retry them, and their pages will be combined."),
+            Some("job.pages_unread")
+        )
+    );
     assert!(!t.dir.path().join("issue.contents.md").exists());
 
     t.reader

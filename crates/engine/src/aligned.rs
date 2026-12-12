@@ -137,7 +137,7 @@ impl Engine {
         &self,
         job: &Job,
         source: &SourceFile,
-    ) -> Result<Option<Arc<Lines>>, String> {
+    ) -> Result<Option<Arc<Lines>>, crate::failure::Failure> {
         let from = match source.derived_from.as_ref() {
             Some(from) if crate::batched::reads_timed_lines(job.task, source) => from,
             _ => return Ok(None),
@@ -146,11 +146,7 @@ impl Engine {
             Ok(snapshot) if !snapshot.lines.is_empty() => {
                 Ok(Some(Arc::new(Lines::new(snapshot.lines))))
             }
-            _ => Err(
-                "The timed lines of the transcript this text was taken from cannot be \
-                      read. Send the transcript on again with Use this text in a new job."
-                    .into(),
-            ),
+            _ => Err(crate::failure::Failure::lines_unreadable()),
         }
     }
 }

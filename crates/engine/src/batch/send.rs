@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use kalamu_core::{
     ApiKey, BatchItem, BatchPhase, BatchRecord, CacheKey, Job, JobId, PieceState, PieceStatus,
-    ProcessRequest, Provider, ProviderError, Setup, SetupId, SourceId, StopSignal, Timestamp,
+    ProcessRequest, Provider, ProviderError, Setup, SetupId, SourceFile, SourceId, StopSignal,
+    Timestamp,
 };
 use kalamu_media::OpenSource;
 
@@ -54,7 +55,7 @@ impl Engine {
     pub(crate) async fn gather(
         &self,
         job: &Job,
-        source_name: &str,
+        source: &SourceFile,
         setup: &Setup,
         mut state: PieceState,
         key: &CacheKey,
@@ -97,7 +98,7 @@ impl Engine {
             let (opened, piece, stem) = (
                 opened.clone(),
                 state.piece.clone(),
-                source_stem(source_name, "page"),
+                source_stem(&source.file_name, "page"),
             );
             tokio::task::spawn_blocking(move || {
                 opened
@@ -112,7 +113,7 @@ impl Engine {
             // Paused or cancelled while FFmpeg cut the piece: it stays pending, for the resume.
             Err(kalamu_media::MediaError::Stopped) => return Ok(BatchOutcome::default()),
             Err(e) => {
-                state.fail_saying(e.to_string());
+                crate::failure::Failure::media(&e, source).mark(&mut state);
                 self.save(&mut state, None)?;
                 return Ok(BatchOutcome {
                     failed: true,

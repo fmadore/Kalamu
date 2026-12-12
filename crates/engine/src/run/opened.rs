@@ -14,6 +14,7 @@ use super::{stop_for, stop_requested};
 use crate::aligned::Lines;
 use crate::batch::{BatchOutcome, Gathered};
 use crate::cited::Quotable;
+use crate::failure::Failure;
 use crate::group::Unit;
 use crate::in_flight::{Costs, Reservation};
 use crate::output::OutputNames;
@@ -127,15 +128,15 @@ impl Engine {
                 .await
                 .map_err(|e| EngineError::Output(e.to_string()))?;
         }
-        let unread = |tally: &mut Tally, error: &str| {
+        let unread = |tally: &mut Tally, failure: &Failure| {
             tally.failed = true;
             tally.unread.insert(source.id);
-            self.source_failed(job, source, existing, error)
+            self.source_failed(job, source, existing, failure)
                 .map(|()| Prepared::Unread)
         };
         let opened = match opened {
             Ok(o) => Arc::new(o),
-            Err(e) => return unread(tally, &e.to_string()),
+            Err(e) => return unread(tally, &Failure::media(&e, source)),
         };
         // A translation of a transcript that kept its times reads its lines.
         let lines = match self.timed_lines(job, source) {
@@ -196,7 +197,7 @@ impl Engine {
             let outcome = self
                 .gather(
                     job,
-                    &source.file_name,
+                    source,
                     &setup,
                     state,
                     &key,
