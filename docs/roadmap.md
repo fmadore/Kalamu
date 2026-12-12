@@ -43,6 +43,28 @@ alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
   ([decision](decisions/2026-12-11-gpt-6-3-astra.md)). Ollama on Windows, Gemini Transcribe 1 and
   GPT-6.3 Astra passed live runs on `v1.14.0-rc2` and `v1.14.0-rc4` (11 December); OpenAI-style
   servers still await live runs.
+- **Written on 12 December, for the release after 1.14.0**, from the
+  [day on a Mac](mac-test-day/2026-12-06/results.md) of 6 December; none of it has been seen on
+  a Mac since:
+  - An offline engine that runs short of memory, or of graphics memory, reads the page once
+    more by itself; if it runs short again, the page fails saying to close other apps, then
+    click *Retry failed pages*, and the engine's own line is in the log
+    ([#380](https://github.com/fmadore/Kalamu/issues/380)). A processor-only second try on a
+    Mac is not built: the Mac's build has no placement on the processor alone.
+  - On macOS and Linux, where the app is served from `tauri://localhost` and WebKit sends
+    YouTube no referrer, the review does not load YouTube's player: it says at once that the
+    player does not play inside Kalamu on this computer and offers *Open on YouTube*
+    ([#377](https://github.com/fmadore/Kalamu/issues/377)). Making it play there waits for a
+    Mac to try it on ([decision](decisions/2026-12-12-youtube-player-outside-windows.md)).
+  - The small notes of [#388](https://github.com/fmadore/Kalamu/issues/388), all but two: a
+    shortcut matches only the modifiers it names (⌃⌘F is no longer ⌘F), a skip link past the
+    sidebar, the language picker's option drawn, *What to check*'s note box and the focus back
+    from a review, an offline model no longer "In use by a job" once its job ended, one
+    download at a time said at once, *Connect* refused without the key a server asks for, a
+    searchable PDF offered for PDFs only, an answer that says whether the model said no or
+    its quotations failed the check, the scroll kept on the way back from a review, and the
+    review and New job's cost at 640 points wide. Left open: LightOnOCR-3's Markdown marks
+    kept in its text, and **Pause** stopping an offline page at once rather than after it.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
