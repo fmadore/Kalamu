@@ -149,8 +149,7 @@
 
 	/** The skip link moves the focus, not only the view, into the work area: focusable for that
 	 *  moment, so a click there later does not take the focus from the page. */
-	function skipToWork(e: MouseEvent) {
-		e.preventDefault();
+	function skipToWork() {
 		if (!work) return;
 		work.tabIndex = -1;
 		work.addEventListener('blur', () => work?.removeAttribute('tabindex'), { once: true });
@@ -345,11 +344,13 @@
 {#key app.locale}
 	<!-- Tab's first stop, seen once it has the focus: past the sidebar's many stops, to the
 	     screen's own. -->
-	<a class="skip" href="#work" onclick={skipToWork}>{m.shell.skipToContent}</a>
+	<!-- A button, not a link: WebKit's Tab passes over links unless the system is set to stop
+	     at them, so on a Mac a link here would never be reached. -->
+	<button type="button" class="skip" onclick={skipToWork}>{m.shell.skipToContent}</button>
 	<div class="shell" class:collapsed={folded}>
 		<Sidebar bind:collapsed={() => folded, fold} />
 
-		<main id="work" bind:this={work}>
+		<main bind:this={work}>
 			<!-- A screen that breaks as it is drawn is replaced by what happened and the way out;
 			     the sidebar beside it keeps working, and opening another screen draws it afresh.
 			     The failure goes to the log from `hooks.client.ts`, where it is still whole. -->
@@ -507,13 +508,15 @@
 		left: var(--space-2);
 		z-index: 50;
 		padding: var(--space-2) var(--space-3);
+		border: 0;
 		border-radius: var(--radius-control);
+		font-family: inherit;
+		cursor: pointer;
 		background: var(--ink);
 		color: var(--on-ink);
 		box-shadow: var(--shadow-flyout);
 		font-size: var(--type-sm);
 		font-weight: 500;
-		text-decoration: none;
 		transform: translateY(calc(-100% - var(--space-4)));
 	}
 	.skip:focus-visible,

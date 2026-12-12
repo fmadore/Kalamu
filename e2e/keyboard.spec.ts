@@ -428,7 +428,7 @@ test('the skip link is Tab’s first stop on every screen and takes the focus pa
 		await open(page, view);
 		const main = page.getByRole('main');
 		await expect(main.getByRole('heading', { level: 1 }).first()).toBeVisible();
-		const skip = page.getByRole('link', { name: 'Skip to main content' });
+		const skip = page.getByRole('button', { name: 'Skip to main content' });
 		// Out of sight until the focus reaches it.
 		await expect(skip).not.toBeInViewport();
 		await page.locator('body').focus();
