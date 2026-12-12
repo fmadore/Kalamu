@@ -36,18 +36,18 @@ anyhow = "1.0.104"
 async-trait = "0.1.92"
 base64 = "0.23.1"
 # Reads the workbooks back in the export crate's tests (MIT).
-calamine = { version = "0.39.0", default-features = false }
+calamine = { version = "0.40.0", default-features = false }
 csv = "1.4.0"
 docx-rs = "0.4.22"
 futures = "0.3.34"
 # Pure-Rust PDF rasterizer (no unsafe code), with the standard fonts and CMaps built in: page
 # images for engines that read images (Tesseract).
-hayro = "0.9.0"
+hayro = "0.10.0"
 # Free space on the models' drive before a download (MIT or Apache-2.0).
 fs4 = "1.1.0"
 hex = "0.4.3"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "tiff", "webp", "bmp"] }
-lopdf = { version = "0.47.0", default-features = false }
+lopdf = { version = "0.48.0", default-features = false }
 tiff = "0.11.3"
 # Excel workbooks (.xlsx) for the tables Kalamu writes as CSV: pure Rust, MIT OR Apache-2.0;
 # its zip deflates with zopfli and zlib-rs, no C library.
