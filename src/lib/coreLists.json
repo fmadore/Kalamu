@@ -64,6 +64,9 @@
     "max": 4000,
     "min": 3
   },
+  "pdf_formats": [
+    "searchable_pdf"
+  ],
   "queue_reasons": [
     "failed",
     "not_read",

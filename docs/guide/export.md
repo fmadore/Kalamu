@@ -23,7 +23,7 @@ under *Some files could not be written:* with the reason.
 | Spreadsheet for Excel (`.xlsx`) | Reading, sorting and filtering a table in Excel, LibreOffice or Numbers: it opens with a double click, whatever language your spreadsheet is set to. Analyses export one row per document, or one per entry for a register. |
 | Table for other tools (`.csv`), JSON | The same table for R, Python, statistics software or a database import. |
 | Subtitles | Transcripts with their timestamps, to lay over a video. |
-| Searchable PDF | The original scan with the text behind it, so it can be searched and copied. |
+| Searchable PDF | The original PDF with the text behind it, so it can be searched and copied. Made only from a PDF: in New job it cannot be ticked when no file chosen is one, and an image beside a PDF gets the other formats only. |
 | ALTO XML, PAGE XML | Each word with its place on the page, for digital libraries and editions. Your corrections are included. |
 
 Exports always use the text **as you corrected it**. The [output formats](../formats.md) page

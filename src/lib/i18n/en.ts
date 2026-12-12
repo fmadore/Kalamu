@@ -1706,6 +1706,12 @@ export const en = {
 		formats: 'Formats',
 		subtitlesNeedTimes:
 			'Subtitles (SRT, WebVTT) are offered for the translation of a transcript with times, sent here from its job with Use this text in a new job.',
+		/** Under the formats when no chosen file is a PDF: the searchable PDF cannot be ticked. */
+		searchablePdfNone:
+			'A searchable PDF is made only from a PDF, and none of the files chosen is one.',
+		/** Under the formats when some chosen files are PDFs and others are not. */
+		searchablePdfSome:
+			'Only the PDFs get a searchable PDF; the other files are written in the other formats.',
 		besideSources: 'Next to the original files',
 		inFolder: 'In a folder',
 		chooseFolder: 'Choose…',

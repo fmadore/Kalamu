@@ -61,6 +61,12 @@ impl ExportFormat {
         matches!(self, Self::SearchablePdf | Self::Alto | Self::PageXml)
     }
 
+    /// Written only for a PDF source: a searchable PDF is the original PDF with its text laid
+    /// over it, so an image, or a document of images, gets none and the format is skipped for it.
+    pub fn needs_pdf_source(self) -> bool {
+        self == Self::SearchablePdf
+    }
+
     /// Written as one file per page rather than one per document: PAGE XML, whose file holds
     /// a single page.
     pub fn per_page(self) -> bool {

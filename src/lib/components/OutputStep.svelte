@@ -10,7 +10,14 @@
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { type Mode, keepsTimes, offeredFormats, rulesFor } from '#lib/newJob.js';
+	import {
+		type Mode,
+		keepsTimes,
+		offeredFormats,
+		PDF_FORMATS,
+		pdfReach,
+		rulesFor
+	} from '#lib/newJob.js';
 	import type { Draft } from '#lib/newJobModels.js';
 	import { pickFolder } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
@@ -57,6 +64,12 @@
 	/** A translation of text without times: its subtitles are not offered, and the hint says
 	 * why. */
 	const untimed = $derived(task === 'translation' && !keepsTimes(rule, sources));
+	/** Which chosen files get a searchable PDF: the engine writes one only for a PDF and skips
+	 * it for an image, so with no PDF chosen it cannot be ticked, and with some the note says
+	 * which. */
+	const pdfReached = $derived(pdfReach(sources));
+	const pdfOffered = $derived(offered.some((f) => PDF_FORMATS.includes(f)));
+	const pdfSkipped = (f: ExportFormat) => pdfReached === 'none' && PDF_FORMATS.includes(f);
 	/** Pages fetched from a library lie in the data folder: a folder must be chosen, as for a
 	 * video. */
 	const fetched = $derived(mode !== 'youtube' && sources.some(fromLibrary));
@@ -98,7 +111,11 @@
 				<label class="inline">
 					<input
 						type="checkbox"
-						checked={formats.includes(f)}
+						checked={formats.includes(f) && !pdfSkipped(f)}
+						disabled={pdfSkipped(f)}
+						aria-describedby={PDF_FORMATS.includes(f) && pdfReached !== 'all'
+							? 'pdf-only-note'
+							: undefined}
 						onchange={(e) =>
 							(formats = e.currentTarget.checked
 								? [...formats, f]
@@ -110,6 +127,11 @@
 		</div>
 		{#if untimed}
 			<p class="muted">{m.newJob.subtitlesNeedTimes}</p>
+		{/if}
+		{#if pdfOffered && pdfReached !== 'all'}
+			<p class="muted" id="pdf-only-note">
+				{pdfReached === 'none' ? m.newJob.searchablePdfNone : m.newJob.searchablePdfSome}
+			</p>
 		{/if}
 	</fieldset>
 	{#if mode === 'youtube' || fetched}

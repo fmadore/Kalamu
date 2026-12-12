@@ -2132,6 +2132,10 @@ export const fr: Messages = {
 		formats: 'Formats',
 		subtitlesNeedTimes:
 			'Les sous-titres (SRT, WebVTT) sont proposés pour la traduction d’une transcription minutée, envoyée ici depuis son traitement avec Utiliser ce texte dans un nouveau traitement.',
+		searchablePdfNone:
+			'Un PDF interrogeable n’est produit qu’à partir d’un PDF, et aucun des fichiers choisis n’en est un.',
+		searchablePdfSome:
+			'Seuls les PDF reçoivent un PDF interrogeable ; les autres fichiers sont écrits dans les autres formats.',
 		besideSources: 'À côté des fichiers originaux',
 		inFolder: 'Dans un dossier',
 		chooseFolder: 'Choisir…',

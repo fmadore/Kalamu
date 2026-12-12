@@ -25,7 +25,7 @@ n’ont pas pu être écrits :*, avec la raison.
 | Tableur pour Excel (`.xlsx`) | Lire, trier et filtrer un tableau dans Excel, LibreOffice ou Numbers : il s’ouvre d’un double-clic, quelle que soit la langue de votre tableur. Les analyses s’exportent avec une ligne par document, ou une ligne par entrée pour un registre. |
 | Tableau pour d’autres outils (`.csv`), JSON | Le même tableau pour R, Python, un logiciel de statistiques ou l’import dans une base de données. |
 | Sous-titres | Les transcriptions avec leur horodatage, à superposer à une vidéo. |
-| PDF interrogeable | Le scan d’origine avec le texte derrière, pour pouvoir y chercher et en copier des passages. |
+| PDF interrogeable | Le PDF d’origine avec le texte derrière, pour pouvoir y chercher et en copier des passages. Produit seulement à partir d’un PDF : dans Nouveau traitement, il ne peut pas être coché quand aucun des fichiers choisis n’en est un, et une image placée à côté d’un PDF reçoit seulement les autres formats. |
 | ALTO XML, PAGE XML | Chaque mot avec sa place sur la page, pour les bibliothèques numériques et les éditions. Vos corrections sont incluses. |
 
 Les exports utilisent toujours le texte **tel que vous l’avez corrigé**. La page sur les

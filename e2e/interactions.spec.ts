@@ -457,6 +457,34 @@ test('New job offers a translation of text without times no subtitles, and says 
 	await expect(main.getByText('are offered for the translation of a transcript')).toHaveCount(0);
 });
 
+test('New job says a searchable PDF is made only from a PDF, and offers none for an image alone', async ({
+	page
+}) => {
+	// #388: it could be ticked for an image, which the engine skips without a word.
+	await open(page, 'new');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Add files' }).click();
+	await main
+		.getByRole('combobox', { name: 'Provider' })
+		.first()
+		.selectOption({ label: 'Tesseract (on this computer)' });
+	const formats = main.getByRole('group', { name: /^Formats/ });
+	const searchable = formats.getByRole('checkbox', { name: 'Searchable PDF' });
+	// A PDF and a photograph: only the PDF gets one, and the form says so.
+	await expect(searchable).toBeEnabled();
+	await expect(searchable).toHaveAccessibleDescription(
+		'Only the PDFs get a searchable PDF; the other files are written in the other formats.'
+	);
+	await searchable.check();
+	// The photograph alone: it cannot be ticked, and the form says why.
+	await main.getByRole('button', { name: 'Remove bulletin-1957-06.pdf' }).click();
+	await expect(searchable).toBeDisabled();
+	await expect(searchable).not.toBeChecked();
+	await expect(searchable).toHaveAccessibleDescription(
+		'A searchable PDF is made only from a PDF, and none of the files chosen is one.'
+	);
+});
+
 test('the language box opens its list, moves through it with the arrows and takes the first found with Enter', async ({
 	page
 }) => {

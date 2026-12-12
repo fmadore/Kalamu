@@ -23,6 +23,8 @@ import {
 	nameOfFile,
 	offeredFormats,
 	pagesPerCallOf,
+	PDF_FORMATS,
+	pdfReach,
 	readersOf,
 	readsKind,
 	type Rules,
@@ -328,6 +330,15 @@ describe('the files each task’s picker offers', () => {
 	it('names the formats that need a model reporting layout, from Rust', () => {
 		expect(LAYOUT_FORMATS).toEqual(['searchable_pdf', 'alto', 'page_xml']);
 		expect(TIMED_FORMATS).toEqual(['srt', 'vtt']);
+	});
+
+	it('says which chosen sources get a searchable PDF: the PDFs only, as the engine writes it', () => {
+		expect(PDF_FORMATS).toEqual(['searchable_pdf']);
+		const of = (...kinds: SourceFile['kind'][]) => kinds.map((kind) => ({ kind }) as SourceFile);
+		expect(pdfReach(of())).toBe('all');
+		expect(pdfReach(of('pdf', 'pdf'))).toBe('all');
+		expect(pdfReach(of('pdf', 'image'))).toBe('some');
+		expect(pdfReach(of('image'))).toBe('none');
 	});
 
 	it('offers a translation subtitles only of a transcript sent on with its times', () => {

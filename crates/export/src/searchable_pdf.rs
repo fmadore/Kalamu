@@ -45,7 +45,7 @@ impl Exporter for SearchablePdfExporter {
     }
 
     fn export(&self, doc: &ExportDocument) -> Result<Vec<u8>, ExportError> {
-        if doc.source.kind != InputKind::Pdf {
+        if self.format().needs_pdf_source() && doc.source.kind != InputKind::Pdf {
             return Err(ExportError::Unsupported(
                 "Searchable PDF (from a PDF source)",
             ));
