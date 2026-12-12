@@ -65,19 +65,9 @@ fn hold(folder: &Path) -> bool {
     if held.as_ref().is_some_and(|(f, _)| f == folder) {
         return true;
     }
-    // At a first launch the folder is not made yet; setup would make it a moment later.
-    let _ = std::fs::create_dir_all(folder);
-    let Ok(file) = std::fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(folder.join(kalamu_storage::LOCK))
-    else {
+    let Some(file) = kalamu_storage::lock::hold(folder) else {
         return false;
     };
-    if file.try_lock().is_err() {
-        return false;
-    }
     // The old one let go, so the folder left behind can be removed while this Kalamu runs.
     *held = Some((folder.to_path_buf(), file));
     true
@@ -108,6 +98,18 @@ pub fn settle(folders: AppDirectoriesOverride) -> AppDirectoriesOverride {
     // Held for as long as this Kalamu runs, in the folder it uses; a second launch, which the
     // single-instance plugin ends a moment later, finds it held.
     hold(&settled.folder);
+    // `kalamu-cli` is not ended by that plugin: while it uses the folder, the app does not open
+    // it, so the two never run the same jobs on one database (#345).
+    if kalamu_storage::lock::held_by_command_line(&settled.folder) {
+        crate::start_failure::tell(
+            &crate::start_failure::StartError::new(
+                crate::start_failure::Cause::CommandLine,
+                settled.folder.display(),
+            ),
+            None,
+        );
+        std::process::exit(1);
+    }
     if let Switch::Missing { folder } = &settled.switch
         && !crate::start_failure::ask_missing_folder(folder, &usual)
     {

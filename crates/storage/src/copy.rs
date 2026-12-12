@@ -13,6 +13,7 @@ use std::time::UNIX_EPOCH;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+use crate::lock::COMMAND_LINE_LOCK;
 use crate::plan::{Plan, real};
 use crate::walk::{from_parts, parts, top, walk};
 use crate::{DATABASES, FAILED, LOCK, MARKER, MOVED_NOTE, MoveError, REQUEST, write_atomic};
@@ -85,7 +86,7 @@ pub(crate) struct Marker {
 pub(crate) fn left_behind(rel: &Path, extra: &[String]) -> bool {
     let top = top(rel);
     let own = rel.components().count() == 1
-        && ([REQUEST, MARKER, FAILED, MOVED_NOTE, LOCK].contains(&top.as_str())
+        && ([REQUEST, MARKER, FAILED, MOVED_NOTE, LOCK, COMMAND_LINE_LOCK].contains(&top.as_str())
             || top.ends_with(".partial"));
     own || NEVER_MOVED.contains(&top.as_str()) || extra.contains(&top)
 }
