@@ -2736,6 +2736,9 @@ export const fr: Messages = {
 		cancel: 'Annuler',
 		cancelling:
 			'Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.',
+		pausing:
+			'Mise en pause : les pages en cours se terminent d’abord, et sont gardées. Arrêter maintenant interrompt aussitôt le travail sur cet ordinateur ou sur l’un de vos serveurs ; il est refait à la reprise.',
+		stopNow: 'Arrêter maintenant',
 		save: 'Enregistrer',
 		retry: 'Relancer les pages en échec',
 		delete: 'Supprimer',

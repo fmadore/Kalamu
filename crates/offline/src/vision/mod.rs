@@ -374,6 +374,9 @@ impl Provider for Vision {
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
+            // The page is being read from here: a pause lets it finish, only a stop at once
+            // ends it.
+            let stop = stop.in_flight();
             // A page failed on the graphics processor, or Settings changed, while this one
             // waited: sent again, its record names where it is read.
             let placement = inner.placement(recipe, true);

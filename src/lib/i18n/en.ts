@@ -2178,6 +2178,11 @@ export const en = {
 		pause: 'Pause',
 		cancel: 'Cancel',
 		cancelling: 'Cancelling: the pages already sent finish first, and are paid for.',
+		/** Pause pressed, or Kalamu paused the job: the pages in flight finish first (#388). */
+		pausing:
+			'Pausing: the pages in progress finish first, and are kept. Stop now ends the work on this computer or on one of your servers at once; it is done again when you resume.',
+		/** Pause pressed again, while the job is pausing. */
+		stopNow: 'Stop now',
 		save: 'Save',
 		retry: 'Retry failed pages',
 		delete: 'Delete',

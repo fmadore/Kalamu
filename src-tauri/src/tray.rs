@@ -203,7 +203,7 @@ fn on_menu_event(app: &AppHandle, id: &str) {
     match id {
         ID_OPEN => show_main_window(app),
         ID_PAUSE => {
-            pause_running(&app.state::<AppState>());
+            pause_running(&app.state::<AppState>(), false);
         }
         ID_QUIT => {
             let app = app.clone();

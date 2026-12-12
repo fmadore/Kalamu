@@ -1,8 +1,9 @@
 //! A job on Ollama through the real provider, its answers streamed by a stand-in server on this
-//! computer: a page paused between two lines of its answer is done again on resume, nothing
-//! lost and nothing repeated; a page whose answer repeats itself is stopped, reported as failed
-//! with its reason, never kept, and read when its failed pages are retried; every page's
-//! request reads in the model's one context, its picture no larger than the model's side.
+//! computer: a page paused between two lines of its answer is waited for, and one then stopped
+//! at once is done again on resume, nothing lost and nothing repeated; a page whose answer
+//! repeats itself is stopped, reported as failed with its reason, never kept, and read when its
+//! failed pages are retried; every page's request reads in the model's one context, its picture
+//! no larger than the model's side.
 
 use std::sync::atomic::AtomicBool;
 
@@ -277,7 +278,7 @@ impl Bench {
 }
 
 #[tokio::test]
-async fn a_page_paused_mid_answer_is_read_again_on_resume_nothing_lost_nothing_repeated() {
+async fn a_page_stopped_mid_answer_is_read_again_on_resume_nothing_lost_nothing_repeated() {
     // The second request is answered in part: its first words, then nothing.
     let half: String = stream_of("Lettre perdue, première")
         .lines()
@@ -299,6 +300,15 @@ async fn a_page_paused_mid_answer_is_read_again_on_resume_nothing_lost_nothing_r
     tokio::time::timeout(Duration::from_secs(20), server.half_sent.notified())
         .await
         .unwrap_or_else(|_| panic!("the second page was never answered in part"));
+    // Paused: the answer under way is waited for, the connection left open.
+    b.engine.pause(job.id);
+    tokio::time::sleep(Duration::from_millis(400)).await;
+    assert!(
+        !server.closed.load(Ordering::SeqCst),
+        "a pause lets the page finish"
+    );
+    assert!(b.engine.is_running(job.id));
+    // Pause pressed again stops it at once.
     b.engine.pause(job.id);
     assert_eq!(b.finished(job.id, &mut events).await, JobStatus::Paused);
     // The server was told to stop: the connection is closed.

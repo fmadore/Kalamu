@@ -58,6 +58,12 @@ pub enum ProgressEvent {
         /// The latest the provider promises to answer by.
         due_by: Timestamp,
     },
+    /// The job was paused, by the researcher or by Kalamu: nothing new starts, and the pieces
+    /// in flight are finished and kept before it ends as paused. Pause asked again stops them
+    /// at once.
+    JobPausing {
+        job_id: JobId,
+    },
     JobFinished {
         job_id: JobId,
         status: JobStatus,
@@ -94,6 +100,7 @@ impl ProgressEvent {
             | Self::SourceFailed { job_id, .. }
             | Self::CostUpdated { job_id, .. }
             | Self::BatchWaiting { job_id, .. }
+            | Self::JobPausing { job_id }
             | Self::JobFinished { job_id, .. }
             | Self::ModelLoaded { job_id, .. }
             | Self::StepStarted { job_id, .. } => *job_id,

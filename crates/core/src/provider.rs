@@ -1,7 +1,5 @@
 use std::collections::BTreeMap;
 use std::fmt;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -9,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
+pub use crate::stop::StopSignal;
 use crate::{
     AnalysisSchema, BatchContext, BatchLimits, BatchProgress, CutReason, FailureReason,
     LanguageChoice, PieceRef, ProcessOutput, ProviderId, SetupOptions, Task, Usage,
@@ -54,26 +53,6 @@ impl RequestSetting {
             name: name.to_string(),
             value: value.to_string(),
         }
-    }
-}
-
-/// Set by the engine when the user pauses or cancels a job. Cloud calls finish on their own;
-/// long local work (an offline transcription) checks it between windows and stops early.
-#[derive(Debug, Clone, Default)]
-pub struct StopSignal(Arc<AtomicBool>);
-
-impl StopSignal {
-    pub fn stop(&self) {
-        self.0.store(true, Ordering::Relaxed);
-    }
-
-    pub fn is_stopped(&self) -> bool {
-        self.0.load(Ordering::Relaxed)
-    }
-
-    /// Whether `other` is this very signal (a clone of it), not merely one in the same state.
-    pub fn same(&self, other: &StopSignal) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
     }
 }
 

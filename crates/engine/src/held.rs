@@ -1,8 +1,9 @@
 //! A job Kalamu pauses itself, with a reason the interface words ([`JobHold`]), and the work
 //! that keeps the computer awake.
 //!
-//! A hold is a pause like the researcher's: the run ends as paused, the pieces in flight go back
-//! to pending, nothing is lost and nothing is paid twice, and Start resumes it. The hold adds
+//! A hold is a pause like the researcher's: nothing new starts, the pieces in flight finish and
+//! are kept, the run ends as paused, nothing is lost and nothing is paid twice, and Start
+//! resumes it. The hold adds
 //! why, and, for a lost connection, a watch that resumes the job once a request to the provider
 //! passes again: another call's, or a request for its list of models, which costs nothing and
 //! carries no file. Pausing the job, cancelling or deleting it, or starting it ends the watch.
@@ -12,7 +13,9 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use kalamu_core::{ApiKey, Job, JobHold, JobId, ProviderError, ProviderId, StopSignal};
+use kalamu_core::{
+    ApiKey, Job, JobHold, JobId, ProgressEvent, ProviderError, ProviderId, StopSignal,
+};
 use tokio::sync::watch;
 
 use crate::Engine;
@@ -31,8 +34,8 @@ pub(crate) struct Held {
 impl Engine {
     /// Pauses the running job `id` for `hold`, when `stop` is its run's own signal, so that a
     /// passage asked from the review never pauses the job it belongs to. The job's pieces in
-    /// flight are stopped and go back to pending, as on any pause. True when the job is paused
-    /// (or already stopping), false when the call is not part of its run.
+    /// flight finish and are kept, as on any pause. True when the job is paused (or already
+    /// stopping), false when the call is not part of its run.
     pub(crate) fn hold_job(&self, id: JobId, hold: JobHold, stop: &StopSignal) -> bool {
         let Some(control) = self.running_control(id) else {
             return false;
@@ -47,7 +50,12 @@ impl Engine {
             control.hold = Some(hold);
             control.pause = true;
         }
-        control.stop.stop();
+        let pausing = !control.stop.is_stopped();
+        control.stop.finish_in_flight();
+        drop(control);
+        if pausing {
+            self.emit(ProgressEvent::JobPausing { job_id: id });
+        }
         true
     }
 

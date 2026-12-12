@@ -148,6 +148,9 @@ export interface LiveJob {
 	/** How each model of a server is running, as the server said once it was loaded (#375),
 	 * by `provider/model`. */
 	loads: Record<string, ModelLoad>;
+	/** Paused, by the researcher or by Kalamu, while the pieces in flight finish (#388): Pause
+	 * pressed again stops them at once. */
+	pausing: boolean;
 }
 
 export const app = $state({
@@ -519,7 +522,8 @@ export function liveJob(id: string): LiveJob {
 			written: [],
 			problems: [],
 			batches: {},
-			loads: {}
+			loads: {},
+			pausing: false
 		};
 	}
 	return app.live[id];
@@ -548,8 +552,14 @@ export function applyProgress(event: ProgressEvent): void {
 			scheduleRefresh();
 			break;
 		case 'job_started':
+			live.pausing = false;
+			scheduleRefresh();
+			break;
 		case 'source_prepared':
 			scheduleRefresh();
+			break;
+		case 'job_pausing':
+			live.pausing = true;
 			break;
 		case 'piece_updated':
 			live.pieces[`${event.setup_id}/${event.source_id}/${event.index}`] = {
@@ -588,6 +598,7 @@ export function applyProgress(event: ProgressEvent): void {
 			break;
 		// The notification it sends is the app's own (`activity.rs`), like the tray's line.
 		case 'job_finished':
+			live.pausing = false;
 			app.runs++;
 			void refreshJobs().catch(sayFailure);
 			void refreshWaiting();

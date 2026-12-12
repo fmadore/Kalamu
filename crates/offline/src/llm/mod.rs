@@ -371,6 +371,8 @@ impl Provider for LocalLlm {
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
+            // Under way from here: a pause lets it finish, only a stop at once ends it.
+            let stop = stop.in_flight();
             let placement = inner.placement(recipe, true);
             if placement != planned {
                 return Err(ProviderError::Transient(

@@ -57,6 +57,7 @@ pub mod snapshot;
 pub mod source;
 pub mod speakers;
 pub mod spending;
+pub mod stop;
 pub mod store;
 pub mod structured;
 pub mod task;

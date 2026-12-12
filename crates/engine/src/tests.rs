@@ -50,6 +50,7 @@ mod pace;
 mod page_before;
 mod pages;
 mod passages;
+mod pausing;
 mod plain_text;
 mod prepared;
 mod reading;

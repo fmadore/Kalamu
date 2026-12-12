@@ -10,9 +10,11 @@ use kalamu_core::{
 
 use crate::{Engine, EngineError};
 
-/// Pause and cancel requests for a running job, checked between pieces. `stop` reaches the
-/// pieces in flight, which an engine checks where it can (Whisper between windows of sound,
-/// Tesseract before each page); a call it cannot interrupt finishes and is kept.
+/// Pause and cancel requests for a running job, checked between pieces. `stop` reaches every
+/// wait and everything that would start; a pause raises it so that the pieces in flight finish
+/// and are kept, a cancel or a stop at once so that they stop too, where their provider can
+/// stop them (an offline model, a server of the researcher's own); a cloud call finishes and
+/// is kept either way ([`StopSignal`]).
 #[derive(Default)]
 pub(crate) struct Control {
     pub pause: bool,
@@ -36,10 +38,31 @@ impl Engine {
             .unwrap_or(false)
     }
 
-    /// Stops after the pieces in flight; everything finished is kept and the job can resume.
+    /// Stops once the pieces in flight are finished and kept: nothing new starts, and the job
+    /// can resume. Asked again while they finish, it stops them at once ([`Engine::stop_now`]).
     /// A job Kalamu paused itself and would resume on its own stays paused instead, until the
     /// researcher starts it.
     pub fn pause(&self, id: JobId) {
+        self.release_hold(id);
+        let Some(control) = self.running_control(id) else {
+            return;
+        };
+        let mut control = lock(&control);
+        control.pause = true;
+        if control.stop.is_stopped() {
+            control.stop.stop();
+            return;
+        }
+        control.stop.finish_in_flight();
+        drop(control);
+        self.emit(ProgressEvent::JobPausing { job_id: id });
+    }
+
+    /// Pauses at once: the pieces in flight that can be stopped (an offline model's, a server
+    /// of the researcher's own) stop and go back to pending, to be done again from their start
+    /// on resuming; a cloud call already sent still finishes and is kept, being paid for.
+    /// Quitting, and Pause pressed a second time, stop this way.
+    pub fn stop_now(&self, id: JobId) {
         self.release_hold(id);
         if let Some(control) = self.running_control(id) {
             let mut control = lock(&control);

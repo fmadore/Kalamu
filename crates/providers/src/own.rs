@@ -11,9 +11,9 @@
 //! answer is not blamed on the internet connection ([`failure`]).
 //!
 //! Ollama's answers are streamed ([`stream`]): silence rather than a total time ends a request,
-//! a stop closes the connection and so stops the server's work, and an answer that repeats
-//! itself is stopped. Chat Completions' answers are not streamed yet. A server on this computer
-//! is never asked through a proxy.
+//! a stop at once (not a pause, which lets the answer finish) closes the connection and so stops
+//! the server's work, and an answer that repeats itself is stopped. Chat Completions' answers
+//! are not streamed yet. A server on this computer is never asked through a proxy.
 //!
 //! Its embedding models serve the search by meaning ([`embed`], #373): Ollama's `/api/embed`,
 //! a text too long refused, each model tried before it is offered ([`embed_trial`]), and the

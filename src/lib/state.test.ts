@@ -84,6 +84,21 @@ describe('live progress', () => {
 		await vi.waitFor(() => expect(app.offline).toEqual(released));
 	});
 
+	it('says a job is pausing until its run ends, so Pause can stop it at once (#388)', () => {
+		applyProgress({ type: 'job_pausing', job_id: 'pausing' });
+		expect(app.live.pausing.pausing).toBe(true);
+		applyProgress({ type: 'job_finished', job_id: 'pausing', status: 'paused' });
+		expect(app.live.pausing.pausing).toBe(false);
+		applyProgress({ type: 'job_pausing', job_id: 'pausing' });
+		applyProgress({
+			type: 'job_started',
+			job_id: 'pausing',
+			pieces_total: 3,
+			pieces_finished: 1
+		});
+		expect(app.live.pausing.pausing).toBe(false);
+	});
+
 	it('keeps which piece the latest result is, for the job page to read it as corrected', () => {
 		applyProgress({
 			type: 'piece_updated',

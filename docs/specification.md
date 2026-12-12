@@ -548,6 +548,16 @@ paying twice.
   already sent, which are paid for, to come back and be stored, saying how many; "Quit now"
   stops waiting. A pause or cancel also ends a wait between retries, so no further attempt is
   sent.
+- **Pause finishes the pieces in flight.** Pause starts nothing new (no piece sent or started,
+  no retry, no source opened) and lets every piece already being worked on finish and be stored:
+  an offline model's page, an answer from a server of the researcher's own and a cloud call
+  alike, so no work is thrown away. Meanwhile the job says it is pausing ("Pausing: the pages in
+  progress finish first, and are kept…") and Pause becomes *Stop now*, which stops at once the
+  work on this computer or on a server of the researcher's own; that piece goes back to pending
+  and is done again from its start on resuming. A cloud call already sent always finishes and
+  is kept, being paid for. Cancel and quitting stop at once the same way, and a pause Kalamu
+  makes itself (a ceiling, a lost connection) is a pause like the researcher's
+  ([decision](decisions/2026-12-12-pause-finishes-the-piece-in-flight.md)).
 - **Nothing is processed twice.** Results are cached by a fingerprint of the source file plus
   the model, prompt, analysis fields and settings. Re-running a folder skips what was already
   done with the same settings; changing the prompt or model reprocesses only what it affects.
@@ -1702,14 +1712,14 @@ job, workflows and every dialog, under its name, usable at once without a restar
   the internet connection.
 - **Ollama's answers are streamed**, read line by line as the model writes them: a page fails
   for silence, ten minutes without a word, never for taking long, up to four hours in all, as
-  with the streamed cloud providers. Pausing or cancelling a job closes the connection, which
-  stops Ollama's work on the machine at once; the page is read again from its start when the
-  job resumes. An error Ollama writes in the middle of an answer is read as the failure it
+  with the streamed cloud providers. Pausing a job lets the answer under way finish, and keeps
+  it; cancelling it, or *Stop now*, closes the connection, which stops Ollama's work on the
+  machine at once, and the page is read again from its start when the job resumes. An error Ollama writes in the middle of an answer is read as the failure it
   names. An OpenAI-style server's answers are not streamed: they end at 15 minutes, and a stop
   takes effect once the page in hand is answered.
 - **An answer that repeats itself is stopped.** While Ollama's answer streams in, the same short
   stretch (a token, a word, a line of at most 400 bytes) ending it at least a hundred times in
-  a row over at least 4,000 bytes stops the request, as a pause does. The page fails, nothing
+  a row over at least 4,000 bytes stops the request, as a cancel does. The page fails, nothing
   of it kept, saying that the model wrote the same words over and over and what to try:
   another model, or the page turned or cropped, then *Retry failed pages*; it is not tried
   again by itself. A page's own repeats (a column of ditto marks, empty rows, dotted leaders,

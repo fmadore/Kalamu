@@ -56,7 +56,11 @@ It depends on your computer, and above all on its graphics processor.
 - Tesseract always runs on the processor and is fast everywhere.
 
 Try one recording or a few pages first to see what your computer manages, then leave a long job
-running: it can be paused, and it resumes where it stopped.
+running: it can be paused, and it resumes where it stopped. **Pause** lets the page or the part
+of a recording being read finish, and keeps it, which on a slow computer can take a minute or
+two: meanwhile the job says *Pausing: the pages in progress finish first, and are kept*, and
+the button reads **Stop now**, which ends that work at once; it is then done again from its
+start when you **Resume**. **Cancel**, and quitting Kalamu, also stop it at once.
 
 ## When to prefer the cloud
 
