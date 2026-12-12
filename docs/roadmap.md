@@ -94,6 +94,39 @@ alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
     same time as it, with the engine's refusals (a project kept on this computer, consent, the
     spending ceilings). Built and tested in CI; in no installer or store package yet, which
     waits on a second signed program, the Store's execution alias and the Mac's sandbox.
+  - A third wave the same day, tested on Linux and in Chromium only, none of it on a real
+    Mac, on Windows or in the packaged app:
+    - The dictionary lists as alike names that differ by their vowels (Muhammad, Mohamed)
+      ([#48](https://github.com/fmadore/Kalamu/issues/48),
+      [decision](decisions/2026-12-12-names-alike-by-their-vowels.md)).
+    - *Fill descriptions from Zotero* reads RIS files too, as Zotero and EndNote export them
+      ([#217](https://github.com/fmadore/Kalamu/issues/217),
+      [decision](decisions/2026-12-12-references-in-ris.md)); the fixtures are written by hand.
+    - A pseudonymised copy keeps the names left as written beyond the open copy, and its
+      export is refused when the dictionary changed since the copy was shown
+      ([#214](https://github.com/fmadore/Kalamu/issues/214),
+      [decision](decisions/2026-12-12-pseudonymised-copy-safeguards.md)). The job database gains a table
+      (migration 48), so the release that carries it adds its database to the fixtures.
+    - Every failure of a page carries a reason the interface translates: the ones from
+      preparing a file and from the job itself had none and stayed in English.
+    - A page of photographs takes a label of its own (f. 12v) in New job, counted on from one
+      typed, shown in the review and written in the exports
+      ([#52](https://github.com/fmadore/Kalamu/issues/52),
+      [decision](decisions/2026-12-12-page-labels.md)). A library's labels are offered, not applied by
+      themselves.
+    - The input checks are made on the page as prepared: a page split at its fold is no longer
+      warned as a spread, and a crop too small is
+      ([#53](https://github.com/fmadore/Kalamu/issues/53),
+      [decision](decisions/2026-12-12-checks-on-the-page-as-prepared.md)).
+    - A project file carries the preparations of its photographs, put back on opening where
+      that computer has none for the same page, its own kept otherwise; and *Find the files…*
+      on a project's page finds documents' missing files by their fingerprints in a folder the
+      researcher chooses (bounded, stoppable), shows what is found, what has the name but not
+      the content and what is still missing, and on confirmation points the documents and
+      their jobs at the files found
+      ([#213](https://github.com/fmadore/Kalamu/issues/213),
+      [decision](decisions/2026-12-12-project-file-preparations-and-originals-found.md)); not tried on a real
+      large folder nor between Windows and a Mac.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
@@ -1465,8 +1498,8 @@ put four of them first, for what they give a historian, a sociologist or an anth
    (migration 30). Since 10 December, the page shown's preparation can be given to every
    other photo in New job's list, or to a range of a document's pages, at once, and *Undo*
    puts each page back. Left: a PDF's pages; a fold moved from the review; straightening by
-   hand, then automatic crop and deskew; the preparations in a project file; and the input
-   checks made on the page as prepared. Since 10 December, every dialog and menu gives the
+   hand, then automatic crop and deskew (the preparations in a project file and the input
+   checks made on the page as prepared were written on 12 December). Since 10 December, every dialog and menu gives the
    focus back to the button clicked in WebKit, not only *Turn or crop…*.
 4. **Entries that run over a page and the neighbouring pages' context**
    ([#171](https://github.com/fmadore/Kalamu/issues/171),
@@ -1531,8 +1564,8 @@ A second round the same day, gathered the same way and as little tried:
 - **#213, a first increment**: a project saved as one `.kalamu` file (SQLite, this project's
   rows only, the original files only when chosen, never a key) and opened on any computer
   as a new project beside the others ([decision](decisions/2026-11-20-project-file.md)).
-  Left: pointing a project opened without its originals at the files on the new computer,
-  merging a colleague's corrections, workflow runs, a file association. To try before
+  Pointing a project opened without its originals at the files on the new computer was
+  written on 12 December (*Find the files…*). Left: merging a colleague's corrections, workflow runs, a file association. To try before
   anything else: a real file carried from Windows to a Mac and back. *Check a project file…*
   ([#246](https://github.com/fmadore/Kalamu/issues/246)) is written: it reads a file without
   opening it, checks each carried file's fingerprint, and names the frozen texts missing, the
@@ -1552,8 +1585,7 @@ Beside them, new from that review and each to be designed in a decision first:
   the packaged app, and by no one who has never used Kalamu. The job database's layout
   changes (migration 29): the next release adds its database to the fixtures. Left: the copy
   as a new job's input, sent to a cloud model that never sees the names, with the kept
-  project's lock following it; the names left as written kept beyond the open copy, and an
-  export refused when the dictionary changed since the copy was shown; the table in a
+  project's lock following it; the table in a
   project file on choice; other export formats; replacements proposed by a model; and
   `DictionaryView.svelte`, past 500 lines, to split.
 - **References from Zotero** ([#217](https://github.com/fmadore/Kalamu/issues/217),
@@ -1566,7 +1598,7 @@ Beside them, new from that review and each to be designed in a decision first:
   no file exported by a real Zotero has been read, and that is owed before the store listing
   names it. Tested on Windows and in Chromium. Left: the reference kept whole with its
   citation key in the exports, so an analysis table joins back to Zotero (a column and a
-  migration); RIS; replacing a part the researcher wrote, part by part; choosing among
+  migration); replacing a part the researcher wrote, part by part; choosing among
   several references for one document; the project's shared parts filled.
 
 The rest, as it stood:
@@ -1586,8 +1618,7 @@ The rest, as it stood:
   ([#52](https://github.com/fmadore/Kalamu/issues/52)), can be made but not yet read on their
   own.
 - **Ordered image documents, what is left of
-  [#52](https://github.com/fmadore/Kalamu/issues/52)**: page labels typed in New job (the
-  manifest holds them already); reordering, adding or removing pages of a job already made;
+  [#52](https://github.com/fmadore/Kalamu/issues/52)**: reordering, adding or removing pages of a job already made;
   an analysis of such a document (several images in one request); a document of images added to
   a project as such before any job reads it; several pages of images sent in one call; and the
   second increment, existing transcriptions paired with their scans by name and reviewed
@@ -1597,9 +1628,8 @@ The rest, as it stood:
   [#48](https://github.com/fmadore/Kalamu/issues/48)**: a live run of proposed merges with
   each provider, on a field of a few hundred rows, and on one too long for one request, to
   see what a model makes of the groups of names far apart in the alphabet, done on
-  18 November (the cap of ten rows to a key, and people who share a surname); names that
-  differ by their vowels (Muhammad, Mohamed) or a shortened forename, which those groups
-  leave out; import with conflicts previewed; an
+  18 November (the cap of ten rows to a key, and people who share a surname); a shortened forename, which the
+  groups of names alike leave out; import with conflicts previewed; an
   accepted dictionary versioned and given to later analyses as a fingerprinted input (with
   #49); and telling apart two people who share a spelling, which needs mentions anchored in
   the text (#47).
