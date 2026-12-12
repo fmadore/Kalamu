@@ -517,6 +517,62 @@ test('the language box opens its list, moves through it with the arrows and take
 	await expect(box).toBeFocused();
 });
 
+/** The contrast of two colours as `getComputedStyle` gives them (`rgb(…)`), from 1 to 21. */
+function contrast(a: string, b: string): number {
+	const lum = (c: string) => {
+		const [r, g, bl] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+			const s = Number(v) / 255;
+			return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+		});
+		return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+	};
+	const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+	return (hi + 0.05) / (lo + 0.05);
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+	test.describe(`${scheme} theme`, () => {
+		test.use({ colorScheme: scheme });
+		test('the language ↓ moves to is drawn with the focus ring, inside its row', async ({
+			page
+		}) => {
+			await open(page, 'new');
+			const main = page.getByRole('main');
+			await main.getByRole('button', { name: /^Translate a text/ }).click();
+			await main.getByRole('button', { name: 'Add files' }).click();
+			const box = main.getByRole('searchbox', { name: 'Type to find a language' });
+			const list = page.locator(`[id="${await box.getAttribute('aria-controls')}"]`);
+			await box.focus();
+			await page.keyboard.press('ArrowDown');
+			await page.keyboard.press('ArrowDown');
+			const active = list.locator('button.pick').nth(1);
+			await expect(active).toBeFocused();
+			const drawn = await active.evaluate((el) => {
+				const s = getComputedStyle(el);
+				return {
+					style: s.outlineStyle,
+					width: parseFloat(s.outlineWidth),
+					offset: parseFloat(s.outlineOffset),
+					color: s.outlineColor,
+					behind: getComputedStyle(el.closest('[role="group"]') as Element).backgroundColor
+				};
+			});
+			expect(drawn.style).toBe('solid');
+			expect(drawn.width).toBeGreaterThanOrEqual(2);
+			// Inside the row, so the list's edge does not cut it.
+			expect(drawn.offset).toBeLessThanOrEqual(-drawn.width);
+			// A focus indicator's contrast with what is around it: 3:1 at least (WCAG 1.4.11).
+			expect(contrast(drawn.color, drawn.behind)).toBeGreaterThanOrEqual(3);
+			// The one it left is drawn as the others.
+			const left = await list
+				.locator('button.pick')
+				.first()
+				.evaluate((el) => getComputedStyle(el).outlineStyle);
+			expect(left).toBe('none');
+		});
+	});
+}
+
 test('the language data box takes the same keys, in Settings', async ({ page }) => {
 	await open(page, 'settings');
 	const main = page.getByRole('main');
