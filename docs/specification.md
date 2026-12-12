@@ -742,6 +742,14 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   thumbnails for scans and images, showing which are reviewed. A page of a document of images
   opens its original file from the masthead. The boundary between them can be
   dragged, and the job list folded away (Ctrl B), for more room.
+- **Markdown read as the formatting it is.** The OCR engines that answer in Markdown (Mistral
+  OCR, LightOnOCR-3, GLM-OCR; LightOnOCR-3 takes no instruction to write plain text) keep their
+  answer as written, marks and all, in the stored text, the files and the correction editor.
+  The review sets a line written as a heading in bold without its `#`, and words between
+  emphasis marks (`*` or `_` once, twice for bold) in italics or bold without their marks;
+  only marks in pairs that wrap whole words count, so a footnote's asterisk, an underscore
+  inside a word or an asterisk beside a space stays as written
+  ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)).
 - **Text regions over the scan** ([#84](https://github.com/fmadore/Kalamu/issues/84), first
   step). For a text extraction, *Show text regions* draws where the engine placed the text:
   blocks, then lines from 175% and words from 350%. Tesseract's are its own; within a block

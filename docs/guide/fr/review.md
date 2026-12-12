@@ -34,7 +34,11 @@ sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
   au-delà de 350 %, des mots. Là où Mistral OCR ou LightOnOCR-3 a placé un bloc d’un seul tenant,
   Kalamu estime ses lignes et ses mots et les dessine en pointillés.
 - Un titre qu’un modèle a écrit comme un titre Markdown (Mistral OCR écrit « # The Daily
-  Nebraskan ») s’affiche en gras sans son `#` ; le texte et les fichiers gardent ces marques.
+  Nebraskan ») s’affiche en gras sans son `#`, et les mots qu’il a écrits entre des marques
+  d’emphase, en italique ou en gras sans leurs marques (LightOnOCR-3 écrit
+  « \*Dakar, le 3 mai 1957\* » pour une date en italique). Un astérisque ou un tiret bas qui
+  fait partie de la page, comme un appel de note, reste tel qu’il est écrit. Le texte, les
+  fichiers et **Corriger** gardent ces marques.
 
 Tous les raccourcis sont listés dans le **Glossaire**, sous *Clavier*, tels qu’ils s’écrivent
 sur votre système.

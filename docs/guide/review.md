@@ -30,7 +30,10 @@ player for a recording. The text is on the right.
   OCR or LightOnOCR-3 placed a block whole, Kalamu estimates its lines and words and draws them
   dashed.
 - A title a model wrote as a Markdown heading (Mistral OCR writes "# The Daily Nebraskan") is
-  shown in bold without its `#`; the text and the files keep the marks as written.
+  shown in bold without its `#`, and words it wrote between emphasis marks in italics or bold
+  without their marks (LightOnOCR-3 writes "\*Dakar, le 3 mai 1957\*" for a date in italics). An
+  asterisk or underscore that is part of the page, such as a footnote mark, stays as written.
+  The text, the files and **Correct** keep the marks as written.
 
 Every shortcut is listed in the **Glossary**, under *Keyboard*, written for your system.
 
