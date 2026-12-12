@@ -1847,6 +1847,42 @@ job, workflows and every dialog, under its name, usable at once without a restar
   runs at ollama.com. Services that need a sign-in of their own (Azure OpenAI, Vertex AI,
   Bedrock) are not reached this way.
 
+## The command line
+
+`kalamu-cli`, a program beside the app for researchers who script their work: a saved pipeline
+run on files without the window, a corpus read overnight, results exported on a machine without a
+screen ([#345](https://github.com/fmadore/Kalamu/issues/345),
+[decision](decisions/2026-12-12-a-command-line-beside-the-app.md)). It is a second shell over the
+same engine, never a second way of doing the work:
+
+- **The same data folder and job database as the app,** found as the app finds it, a folder moved
+  in Settings › Storage included; `--data-dir` points elsewhere. The jobs it makes appear in the
+  app's list, and the app's in its own.
+- **Commands:** `run --pipeline <name> <files…>` (a pipeline saved in the app, by name or id),
+  `resume <job>`, `jobs`, `status <job>`, `export <job> <format>`, `models`, `pipelines`. A job
+  is named by the first characters of its id. Progress is printed as lines; `--json` prints one
+  JSON object a line instead. Output is in English in this version.
+- **Everything through the engine:** the cache, resuming, the spending ledger and ceilings
+  (`--ceiling`, and Settings' month ceiling and pause past the estimate), the refusal of work that
+  would leave a project kept on this computer. Ctrl+C pauses the job, which `resume` takes up
+  where it stopped.
+- **Consent as a flag.** A provider agreed to in the app's Settings counts; otherwise
+  `--allow-send` (or `--yes`) agrees for this run only and is never saved. At a terminal it asks;
+  in a script without the flag it refuses before anything is made or sent.
+- **Keys** from `KALAMU_<PROVIDER>_API_KEY` (for example `KALAMU_GEMINI_API_KEY`), then the
+  keychain's entry Settings saved; never printed, logged or written.
+- **One Kalamu at a time on a data folder.** The command line refuses to start while the app or
+  another command line holds the folder, and the app refuses to open while the command line holds
+  it, each saying why; a job is never run by two programs at once.
+- **Provenance** records `"interface": "command line"` in the generator of the files it writes.
+- **Stable exit codes:** 0 finished, 1 an error, 2 a command not understood, 3 the data folder in
+  use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
+  failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
+  not found, 130 interrupted.
+- **Not in this version:** projects, workflows, comparisons and reviews; directories expanded as
+  New job expands them; a pipeline from a file; a daemon or a socket. The app's own launch duties
+  (the day's copy of the database, batches collected, the catalogue refreshed) stay the app's.
+
 ## Privacy
 
 In offline mode, nothing leaves the computer, nor with a server of the researcher's own at an
@@ -2054,3 +2090,8 @@ asks for a source's folder before writing results beside it, and has no support 
 withdrawn; 1.10.1 is the first in App Review (see the [roadmap](roadmap.md));
 the setup at Apple, the answers in App Store Connect and the steps are in
 [mac-app-store.md](mac-app-store.md).
+
+The command line is built and tested by CI on every system but not yet carried by the
+installers, the Store packages or the Linux packages: shipping it waits for the maintainer's
+decision on a second signed program in each, and on the stores' sandboxes
+([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)).

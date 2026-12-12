@@ -52,6 +52,33 @@ npm install
 npm run tauri dev
 ```
 
+## The command line
+
+`kalamu-cli` ([decision](decisions/2026-12-12-a-command-line-beside-the-app.md), the
+[guide's page](guide/command-line.md)) is a workspace member, so the checks below build and test
+it with the rest. It is not in any installer yet. To build and run it:
+
+```bash
+cargo build -p kalamu-cli --release      # target/release/kalamu-cli(.exe)
+cargo run -p kalamu-cli -- --help
+cargo run -p kalamu-cli -- --data-dir /tmp/kalamu-try pipelines
+```
+
+- It uses the app's data folder unless `--data-dir` names another, and refuses to start (exit 3)
+  while the app or another `kalamu-cli` holds it; the app refuses to open while it runs. Try it
+  on a folder of its own while the app is open.
+- Keys: `KALAMU_<PROVIDER>_API_KEY` (`KALAMU_GEMINI_API_KEY`…), then the keychain's entries
+  Settings saved; `--no-keychain` for the environment only.
+- What it shares with the app's launch (the data folder's place, settings, keys, servers,
+  providers, the engine's configuration) lives in `src-tauri/src/headless/`, which `crates/cli`
+  compiles by path: change it there, and both shells follow. Its tests (`crates/cli/src/tests.rs`)
+  run a stand-in provider on a temporary data folder and never call a service.
+- llama.cpp's programs and FFmpeg are looked for beside the `kalamu-cli` program, as the app's
+  are beside the app; a development build also looks in `KALAMU_LLAMA_DIR` and
+  `KALAMU_FFMPEG_DIR` and on `PATH`, a release build nowhere else. Tesseract and Whisper on the
+  processor are built in.
+- Exit codes are listed in `crates/cli/src/exit.rs` and the guide's page.
+
 ## Checks
 
 Run before every commit; CI runs the same.
