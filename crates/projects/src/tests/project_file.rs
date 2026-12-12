@@ -110,10 +110,10 @@ fn the_originals_missing_are_listed_then_found_again() {
     assert_eq!(missing.len(), 1, "one file, named by two documents");
     assert_eq!(missing[0].path, a.path);
     assert_eq!(missing[0].sha256, a.sha256);
-    assert_eq!(
-        missing[0].documents,
-        ["letter-1915", "Letter of 1915, again"]
-    );
+    // In the order the documents were made, which two made within the clock's tick share.
+    let mut named = missing[0].documents.clone();
+    named.sort();
+    assert_eq!(named, ["Letter of 1915, again", "letter-1915"]);
 
     let found = kalamu_core::FoundOriginal {
         path: a.path.clone(),
