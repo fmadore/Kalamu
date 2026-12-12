@@ -4789,7 +4789,65 @@ export const fr: Messages = {
 		'media.encrypted':
 			'Ce PDF est protégé par un mot de passe. Retirez le mot de passe, puis ajoutez de nouveau le fichier.',
 		'media.unsupported': 'Ce type de fichier n’est pas encore pris en charge.',
-		'media.read': 'Le fichier n’a pas pu être lu.',
+		'media.read': (p: Record<string, string>) =>
+			p.file ? `${p.file} n’a pas pu être lu.` : 'Le fichier n’a pas pu être lu.',
+		'media.pdf': 'Le PDF n’a pas pu être ouvert.',
+		'media.image': 'L’image n’a pas pu être lue.',
+		'media.no_such_page': (p: Record<string, string>) =>
+			`La page ${p.page} n’existe pas dans ce fichier.`,
+		'media.ffmpeg': 'FFmpeg n’a pas pu convertir ou découper ce fichier.',
+		'media.changed':
+			'Ce fichier a changé depuis son ajout au traitement. Lancez un nouveau traitement avec lui pour le lire tel qu’il est maintenant.',
+		'media.page_changed': (p: Record<string, string>) =>
+			`Le fichier de la page, ${p.file}, a changé depuis son ajout au traitement. Lancez un nouveau traitement avec lui pour le lire tel qu’il est maintenant.`,
+		'media.no_text_to_correct':
+			'Ce fichier ne contient aucun texte à corriger. Extrayez d’abord son texte, puis corrigez le résultat.',
+		'media.no_text_for_model':
+			'Ce modèle ne lit que du texte, et ce fichier n’en contient pas. Choisissez un modèle qui lit les PDF et les images.',
+		'media.page_without_text': (p: Record<string, string>) =>
+			`La page ${p.page} n’a pas de texte à lire : c’est une numérisation sans couche de texte. Extrayez d’abord son texte, ou choisissez un modèle qui lit les images de pages.`,
+		'media.no_pdf_of_pages': 'Ce modèle ne lit pas les PDF de plusieurs pages.',
+		'media.no_text_files': 'Ce modèle ne peut pas lire les fichiers texte.',
+		'media.analysis_of_text_only':
+			'Ce modèle ne lit que du texte. Extrayez d’abord le texte, puis analysez le résultat, ou choisissez un modèle qui lit les PDF et les images.',
+		'media.no_whole_pdf':
+			'Ce modèle ne lit pas les PDF en entier. Extrayez d’abord le texte, puis analysez le résultat, ou choisissez un modèle qui lit les PDF.',
+		'media.no_images': 'Ce modèle n’accepte pas les images.',
+		'media.image_format': (p: Record<string, string>) =>
+			`Ce modèle n’accepte pas les images ${p.format}, et elles ne peuvent pas encore être converties. Convertissez-les en JPEG ou en PNG, ou choisissez Gemini, qui les lit directement.`,
+		'media.no_pages_nor_images': 'Ce modèle ne lit ni les pages de PDF ni les images de pages.',
+		'media.photograph_format':
+			'Cette photographie ne peut pas être affichée : convertissez-la d’abord en JPEG ou en PNG.',
+		'media.analysis_of_pages':
+			'Une analyse lit un document comme un seul fichier. Extrayez d’abord le texte de ces pages, puis analysez le résultat.',
+		'media.analysis_of_image_pages': (p: Record<string, string>) =>
+			`Cette image contient ${p.pages} pages, et une analyse lit un document d’un seul tenant. Enregistrez les pages dans un seul PDF pour les analyser ensemble.`,
+		'media.document_kind': 'Ce modèle ne peut pas lire ce type de document.',
+		'media.no_youtube':
+			'Ce modèle ne peut pas lire les vidéos YouTube. Choisissez un modèle Gemini qui les lit.',
+		'media.reading_needs_ffmpeg':
+			'La lecture de ce fichier demande FFmpeg, qui n’a pas été trouvé à côté de l’application.',
+		'media.converting_needs_ffmpeg':
+			'Ce modèle demande que l’enregistrement soit converti ou découpé, ce qui demande FFmpeg ; il n’a pas été trouvé à côté de l’application.',
+		'media.no_audio_format': 'Aucun format audio accepté par ce modèle ne peut être écrit.',
+		'media.playing_needs_ffmpeg':
+			'L’écoute de cet enregistrement demande FFmpeg, qui n’a pas été trouvé à côté de l’application.',
+		'media.no_playing_format': 'Aucun format audio lu par le lecteur ne peut être écrit.',
+		'source.lines_unreadable':
+			'Les lignes horodatées de la transcription dont ce texte est tiré ne peuvent pas être lues. Renvoyez la transcription avec Utiliser ce texte dans un nouveau traitement.',
+		'source.frozen_unreadable':
+			'La transcription à partir de laquelle ce texte a été figé ne peut plus être lue. Renvoyez-la avec Utiliser ce texte dans un nouveau traitement.',
+		'job.pages_unread':
+			'Certaines pages n’ont pas pu être lues. Relancez-les, et les pages seront combinées.',
+		'job.no_page_read': 'Aucune page n’a pu être lue.',
+		'job.no_part_read':
+			'Aucune partie du texte n’a pu être lue. Relancez-les, et elles seront rassemblées.',
+		'job.batch_ended':
+			'Le fournisseur a clos le lot sans répondre pour ces pages. Cliquez sur Relancer les pages en échec pour les envoyer à nouveau.',
+		'job.batch_unreadable':
+			'Le lot n’a pas pu être lu auprès du fournisseur. Cliquez sur Relancer les pages en échec pour les envoyer à nouveau.',
+		'job.batch_overdue':
+			'Le fournisseur est resté injoignable au sujet de ce lot longtemps après son échéance, et ses réponses sont donc abandonnées. Cliquez sur Relancer les pages en échec pour les envoyer à nouveau.',
 		'prompt.invalid':
 			'Le prompt n’a pas pu être enregistré : il lui faut un nom et des instructions.',
 		'prompt.no_fields': 'Une analyse demande au moins un champ.',

@@ -45,3 +45,28 @@ used only where a command's error reaches the interface with its id (`AppError`)
   refused as newer by an earlier one, as after every migration.
 - A new failure with an id needs its sentence in `en.ts` and `fr.ts`; `errors.test.ts` already
   fails when an id in `crates/core/src/provider.rs` has none.
+
+## Addition, 2026-12-12: the failures that had no id
+
+The failures listed above as still English now have ids too, with no new column or migration:
+
+- **A file that could not be read, cut or converted** (a page alone, a page for a batch, a
+  source not opened or planned) takes media's own id, from `MediaError::reason()`
+  (`crates/media/src/reason.rs`): `media.read`, `media.pdf`, `media.ffmpeg`, `media.changed`,
+  `media.page_changed`… The sentences that were whole English strings (`NeedsConversion`) are
+  now `Unprepared`, one variant and id each, their English unchanged. A page or a file's name
+  is a param; the system's, the library's or FFmpeg's words are the detail, with the folders of
+  the source's files taken out (FFmpeg names its input by its whole path) and never a path.
+- **A source's other reasons** (timed lines or a frozen transcript gone, a cited analysis given
+  a file that is not a text), **a document's second step** (a table of contents waiting on
+  pages that failed, nothing read, an analysis with no fields) and **a batch given up on**
+  (ended by the provider, unreadable, overdue) get engine ids (`crates/engine/src/failure.rs`),
+  the provider's words as the detail, reusing a command's id where one already says it
+  (`job.cited_needs_text`, `prompt.no_fields`).
+- **`PieceState::fail_saying` now takes the id**: a failure without one no longer compiles.
+- The stored English sentence, the `SourceFailed` event, the files written, `provenance.json`
+  and the log are unchanged. A piece that failed before this addition keeps its sentence alone
+  until it is retried; a table of contents' combining step that failed earlier gains its id
+  the next time the job runs.
+- `errors.test.ts` scans `reason.rs` and `failure.rs` too. Command errors from media still
+  answer `media.read` (`EngineError::code`); moving them to media's ids is left for later.

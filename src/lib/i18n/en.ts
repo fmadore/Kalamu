@@ -4317,7 +4317,63 @@ export const en = {
 		'media.encrypted':
 			'This PDF is password-protected. Remove the password, then add the file again.',
 		'media.unsupported': 'This file type is not supported yet.',
-		'media.read': 'The file could not be read.',
+		'media.read': (p: Record<string, string>) =>
+			p.file ? `${p.file} could not be read.` : 'The file could not be read.',
+		'media.pdf': 'The PDF could not be opened.',
+		'media.image': 'The image could not be read.',
+		'media.no_such_page': (p: Record<string, string>) => `Page ${p.page} is not in this file.`,
+		'media.ffmpeg': 'FFmpeg could not convert or cut this file.',
+		'media.changed':
+			'This file has changed since it was added to the job. Start a new job with it to read it as it is now.',
+		'media.page_changed': (p: Record<string, string>) =>
+			`The page’s file ${p.file} has changed since it was added to the job. Start a new job with it to read it as it is now.`,
+		'media.no_text_to_correct':
+			'This file holds no text to correct. Extract its text first, then correct the result.',
+		'media.no_text_for_model':
+			'This model reads text only, and this file has none. Choose a model that reads PDFs and images.',
+		'media.page_without_text': (p: Record<string, string>) =>
+			`Page ${p.page} has no text to read: it is a scan without a text layer. Extract its text first, or choose a model that reads page images.`,
+		'media.no_pdf_of_pages': 'This model does not read PDFs of several pages.',
+		'media.no_text_files': 'This model cannot read text files.',
+		'media.analysis_of_text_only':
+			'This model reads text only. Extract the text first, then analyse the result, or choose a model that reads PDFs and images.',
+		'media.no_whole_pdf':
+			'This model does not read PDFs whole. Extract the text first, then analyse the result, or choose a model that reads PDFs.',
+		'media.no_images': 'This model does not accept images.',
+		'media.image_format': (p: Record<string, string>) =>
+			`This model does not accept ${p.format} images and they cannot be converted yet. Convert them to JPEG or PNG, or choose Gemini, which reads them directly.`,
+		'media.no_pages_nor_images': 'This model reads neither PDF pages nor page images.',
+		'media.photograph_format': 'This photograph cannot be shown: convert it to JPEG or PNG first.',
+		'media.analysis_of_pages':
+			'An analysis reads a document as one file. Extract the text of these pages first, then analyse the result.',
+		'media.analysis_of_image_pages': (p: Record<string, string>) =>
+			`This image holds ${p.pages} pages, and an analysis reads a document as one. Save the pages as a single PDF to analyse them together.`,
+		'media.document_kind': 'This model cannot read this kind of document.',
+		'media.no_youtube':
+			'This model cannot read YouTube videos. Choose a Gemini model that reads them.',
+		'media.reading_needs_ffmpeg':
+			'Reading this file needs FFmpeg, which was not found next to the app.',
+		'media.converting_needs_ffmpeg':
+			'This model needs the recording converted or split, which needs FFmpeg; it was not found next to the app.',
+		'media.no_audio_format': 'No audio format this model takes can be written.',
+		'media.playing_needs_ffmpeg':
+			'Playing this recording needs FFmpeg, which was not found next to the app.',
+		'media.no_playing_format': 'No audio format the player reads can be written.',
+		'source.lines_unreadable':
+			'The timed lines of the transcript this text was taken from cannot be read. Send the transcript on again with Use this text in a new job.',
+		'source.frozen_unreadable':
+			'The transcript this text was frozen from can no longer be read. Send it on again with Use this text in a new job.',
+		'job.pages_unread':
+			'Some pages could not be read. Retry them, and their pages will be combined.',
+		'job.no_page_read': 'No page could be read.',
+		'job.no_part_read':
+			'No part of the text could be read. Retry them, and they will be brought together.',
+		'job.batch_ended':
+			'The provider ended the batch without answering these pages. Click Retry failed pages to send them again.',
+		'job.batch_unreadable':
+			'The batch could not be read from the provider. Click Retry failed pages to send them again.',
+		'job.batch_overdue':
+			'The provider could not be reached about this batch long after it was due, so its answers are given up on. Click Retry failed pages to send them again.',
 		'prompt.invalid': 'The prompt could not be saved: it needs a name and instructions.',
 		'prompt.no_fields': 'An analysis needs at least one field.',
 		'prompt.unnamed_field': 'Every field needs a name.',

@@ -34,6 +34,8 @@ function rustIds(): string[] {
 		'crates/core/src/regions/drawn.rs',
 		'crates/core/src/region_reading.rs',
 		'crates/media/src/region.rs',
+		'crates/media/src/reason.rs',
+		'crates/engine/src/failure.rs',
 		'src-tauri/src/errors.rs',
 		...readdirSync('src-tauri/src/commands').map((f) => `src-tauri/src/commands/${f}`)
 	].map((p) => readFileSync(p, 'utf8'));
@@ -149,5 +151,54 @@ describe('error sentences', () => {
 		expect(failureText(stored, undefined, fr)).toBe(stored);
 		expect(failureText(stored, null, fr)).toBe(stored);
 		expect(failureText(null, undefined, fr)).toBe('');
+	});
+
+	it('word in French what a file, a source, a combining or a batch failed for', () => {
+		// A page FFmpeg could not cut: FFmpeg's own words follow, untranslated.
+		expect(
+			failureText(
+				'FFmpeg failed: moov atom not found',
+				{ id: 'media.ffmpeg', detail: 'moov atom not found' },
+				fr
+			)
+		).toBe('FFmpeg n’a pas pu convertir ou découper ce fichier. (moov atom not found)');
+		// A source that could not be opened is named by its file's name.
+		expect(
+			failureText(
+				'Could not read C:\\Archives\\registre.pdf: os error 2',
+				{ id: 'media.read', detail: 'os error 2', params: { file: 'registre.pdf' } },
+				fr
+			)
+		).toBe('registre.pdf n’a pas pu être lu. (os error 2)');
+		expect(describeError({ id: 'media.read' }, fr)).toBe('Le fichier n’a pas pu être lu.');
+		// A page with no text names its page; a page set's file names its file.
+		expect(
+			failureText('…', { id: 'media.page_without_text', params: { page: '3' } }, fr)
+		).toContain('La page 3 n’a pas de texte à lire');
+		expect(
+			failureText('…', { id: 'media.page_changed', params: { file: 'page 2.png' } }, fr)
+		).toContain('Le fichier de la page, page 2.png, a changé');
+		// A table of contents not combined, and a batch given up on.
+		expect(failureText('Some pages could not be read…', { id: 'job.pages_unread' }, fr)).toBe(
+			'Certaines pages n’ont pas pu être lues. Relancez-les, et les pages seront combinées.'
+		);
+		expect(
+			failureText('the batch expired', { id: 'job.batch_ended', detail: 'the batch expired' }, fr)
+		).toContain('Le fournisseur a clos le lot');
+		expect(failureText('…', { id: 'source.lines_unreadable' }, fr)).toContain(
+			'Utiliser ce texte dans un nouveau traitement'
+		);
+		// No sentence of these reads as English in French.
+		for (const id of [
+			'media.pdf',
+			'media.changed',
+			'job.no_page_read',
+			'job.no_part_read',
+			'job.batch_unreadable',
+			'job.batch_overdue',
+			'source.frozen_unreadable'
+		]) {
+			expect(describeError({ id }, fr)).not.toBe(describeError({ id }, en));
+		}
 	});
 });

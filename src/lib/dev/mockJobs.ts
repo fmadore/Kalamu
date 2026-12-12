@@ -228,6 +228,19 @@ const variant = (t: string) =>
 		.replace('minaret', 'marché')
 		.replace('المئذنة', 'السوق');
 
+/** Whether the second model's last page could not be cut from the file (`?failed=cut`). */
+const cutFailed =
+	typeof location !== 'undefined' && new URLSearchParams(location.search).get('failed') === 'cut';
+
+/** A page not cut from its file, as the engine stores it: the English sentence, and media's id
+ * with the library's own words, which the interface words in its language. */
+const notCut = {
+	status: 'failed' as const,
+	error: 'The PDF could not be opened: invalid cross-reference table',
+	reason: { id: 'media.pdf', detail: 'invalid cross-reference table' },
+	ai_text: ''
+};
+
 export const pieces: PieceView[] = [setupA, setupB].flatMap((setup, s) =>
 	texts.map((text, index) => ({
 		setup_id: setup.id,
@@ -247,7 +260,8 @@ export const pieces: PieceView[] = [setupA, setupB].flatMap((setup, s) =>
 		speakers: [],
 		speaker_names: {},
 		source_text: null,
-		truncated: s === 0 && index === 2
+		truncated: s === 0 && index === 2,
+		...(cutFailed && s === 1 && index === 2 ? notCut : {})
 	}))
 );
 
