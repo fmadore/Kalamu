@@ -152,7 +152,11 @@ export function keyboard(m: Messages, mac = isMac): { place: KeyPlace; rows: Key
 				{ keys: ['← ↑ → ↓'], does: k.moveReadings },
 				{ keys: ['← →'], does: k.splitter },
 				{ keys: ['← →', m.keys.home, m.keys.end], does: k.nameSteps },
-				{ keys: ['↵', m.keys.space, shifted('F10', mac), m.keys.menu], does: k.nameMenu },
+				{
+					// A Mac's keyboard has no menu key, and WebKit there opens no menu for ⇧F10.
+					keys: mac ? ['↵', m.keys.space] : ['↵', m.keys.space, shifted('F10', mac), m.keys.menu],
+					does: k.nameMenu
+				},
 				{ keys: [shortcut('F', mac)], does: k.search }
 			]
 		},

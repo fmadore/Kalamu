@@ -69,5 +69,10 @@ describe('glossary', () => {
 		expect(keys(true)).toContain('⌘N');
 		expect(keys(true)).toContain('⌘[');
 		expect(keys(true).some((k) => k.includes('Ctrl'))).toBe(false);
+		// The menu key is on Windows and Linux keyboards only, and ⇧F10 opens no menu on a Mac.
+		expect(keys(false)).toContain('Menu key');
+		expect(keys(false)).toContain('Shift F10');
+		expect(keys(true)).not.toContain('Menu key');
+		expect(keys(true)).not.toContain('⇧F10');
 	});
 });
