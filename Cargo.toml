@@ -47,7 +47,7 @@ hayro = "0.9.0"
 fs4 = "1.1.0"
 hex = "0.4.3"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "tiff", "webp", "bmp"] }
-lopdf = { version = "0.47.0", default-features = false }
+lopdf = { version = "0.48.0", default-features = false }
 tiff = "0.11.3"
 # Excel workbooks (.xlsx) for the tables Kalamu writes as CSV: pure Rust, MIT OR Apache-2.0;
 # its zip deflates with zopfli and zlib-rs, no C library.
