@@ -1666,6 +1666,22 @@ export const en = {
 					: `No files numbered ${from} to ${to} before this one`,
 			duplicate: (n: number) => `Another file is also numbered ${n}`,
 			naturalOrder: 'Back to the order of the names',
+			/** A page's own label (#52), typed beside its file in the order. */
+			label: (n: number, name: string) => `Label of page ${n} (${name})`,
+			labelPlaceholder: 'Label',
+			labelsHint:
+				'A label names the page in the review and the result files in place of its number: f. 12v, p. iii, plate 4. Leave it empty to keep the number.',
+			/** Beside the hint when the pages come from a digital library, whose labels are shown greyed. */
+			labelsHintLibrary:
+				'The library’s own labels are shown greyed; they name the pages once you type or take them.',
+			labelsAfter: (name: string) => `Number the pages after ${name} from its label`,
+			labelsAfterShort: 'Number the next pages',
+			labelsCounted: (n: number) => (n === 1 ? '1 page labelled.' : `${n} pages labelled.`),
+			labelsNotCounted: (label: string) =>
+				`Kalamu cannot count on from “${label}”: end the label with a number, a folio such as 12v, or a Roman figure such as iii.`,
+			libraryLabels: 'Take the library’s labels',
+			clearLabels: 'Clear the labels',
+			labelsCleared: 'Labels cleared.',
 			formats:
 				'A searchable PDF is written only from a PDF. ALTO and PAGE XML, when the model gives positions, place each page in its own image.',
 			refused: 'An analysis reads each image as a document of its own.'
@@ -2381,6 +2397,8 @@ export const en = {
 		title: 'Review',
 		back: 'Back to job',
 		page: (label: string) => `Page ${label}`,
+		/** A page and the label the researcher gave it in New job (#52). */
+		pageLabelled: (page: string, label: string) => `${page} · ${label}`,
 		pageHalf: (n: number, half: 'left' | 'right') =>
 			`Page ${n}, ${half === 'left' ? 'left' : 'right'} half`,
 		pageHalfShort: (n: number, half: 'left' | 'right') => `${n}${half === 'left' ? 'l' : 'r'}`,

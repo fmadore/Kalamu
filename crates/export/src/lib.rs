@@ -51,14 +51,19 @@ pub fn exporter(format: ExportFormat) -> Option<Box<dyn Exporter>> {
 }
 
 /// The label printed before each page or segment, or `None` when markers are off or there is
-/// only one part.
+/// only one part. A page is named by the researcher's label when it has one (`f. 12v`), by its
+/// number in the document otherwise (`Page 3`): the marker is for a person to read.
 pub(crate) fn marker(doc: &ExportDocument, index: usize) -> Option<String> {
     if !doc.options.piece_markers || doc.parts.len() < 2 {
         return None;
     }
     let part = &doc.parts[index];
     match part.piece {
-        kalamu_core::PieceRef::Page { .. } => Some(format!("Page {}", part.piece.label())),
+        kalamu_core::PieceRef::Page { .. } => Some(
+            doc.source
+                .page_label(&part.piece)
+                .unwrap_or_else(|| format!("Page {}", part.piece.label())),
+        ),
         // Recordings and long texts are cut only to fit provider limits; the cuts mean nothing
         // to a reader.
         kalamu_core::PieceRef::Segment { .. }

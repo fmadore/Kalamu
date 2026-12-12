@@ -303,7 +303,8 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   a scan or whose box they change (with the text they give them, never sent), for each
   photograph whose pages the user turned or cropped, its fingerprint (SHA-256), the page of the
   file and that preparation (the photograph itself is never changed, and nothing more is sent
-  than the page as prepared), and what each call cost.
+  than the page as prepared), the labels the user types for the pages of a document of
+  photographs (written in its result files, never sent), and what each call cost.
   Results are kept by a fingerprint of the file and settings, so the same work is never paid
   for twice; deleting a job removes the job, its progress and corrections, while the stored
   results stay until the user clears those no job uses (Settings › General, *Clear unused

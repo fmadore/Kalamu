@@ -8,11 +8,19 @@ import {
 	enginePages,
 	pieceCost,
 	pieceLabel,
+	pieceName,
 	pieceNumber,
 	typedPages
 } from './pieces.js';
 
 describe('the names of pieces', () => {
+	it('names a labelled page by its number and its label, in both languages', () => {
+		const piece = { kind: 'page' as const, number: 3 };
+		expect(pieceName({ piece, page_label: 'f. 12v' }, en)).toBe('Page 3 · f. 12v');
+		expect(pieceName({ piece, page_label: 'f. 12v' }, fr)).toBe('Page 3 · f. 12v');
+		expect(pieceName({ piece }, en)).toBe('Page 3');
+	});
+
 	it('names pages, their halves, passages and whole sources', () => {
 		expect(pieceLabel({ kind: 'page', number: 3 }, en)).toBe('Page 3');
 		expect(pieceLabel({ kind: 'page', number: 3, half: 'left' }, en)).toBe('Page 3, left half');

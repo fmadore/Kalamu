@@ -15,7 +15,7 @@
 	import type { RowEdit } from '#lib/bindings/RowEdit.js';
 	import { failureText } from '#lib/errors.js';
 	import { choiceLabel, messages } from '#lib/i18n/index.js';
-	import { pieceCost, pieceLabel, pieceNumber } from '#lib/pieces.js';
+	import { pieceCost, pieceName, pieceNumber } from '#lib/pieces.js';
 	import { cellText, columnsOf, pageContextOf, rowsOf } from '#lib/records.js';
 	import { ownRegions, placeOf } from '#lib/regions.svelte.js';
 	import type { Review } from '#lib/review.svelte.js';
@@ -164,7 +164,7 @@
 			current={shown?.index ?? -1}
 			items={pageViews.map((v, i) => ({
 				index: v.index,
-				label: pieceLabel(v.piece, m),
+				label: pieceName(v, m),
 				number: pieceNumber(v.piece, i, m),
 				done: v.reviewed
 			}))}
@@ -187,7 +187,7 @@
 	onreviewed={toggleReviewed}
 	onstep={pageViews.length > 1 ? step : undefined}
 	source={isText ? 'text' : 'scan'}
-	piece={shown && !isText ? pieceLabel(shown.piece, m) : null}
+	piece={shown && !isText ? pieceName(shown, m) : null}
 	original={shown?.original_file ?? null}
 	paging={{ at: page, count: pageViews.length }}
 	preview={review.preview}

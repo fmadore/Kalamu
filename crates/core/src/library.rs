@@ -25,6 +25,12 @@ pub struct PageOrigin {
     pub image: String,
     /// When the image was fetched.
     pub fetched_at: Timestamp,
+    /// The canvas's label as the library gives it (`NP`, `f. 1r`), kept where the page came
+    /// from; the page is named by it only once the researcher takes it as its label (#52).
+    /// Absent from pages fetched before labels could be typed, whose label is the canvas's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub label: Option<String>,
 }
 
 impl SourceFile {
@@ -66,6 +72,7 @@ mod tests {
                 index: 1,
                 image: format!("https://images.example.org/{name}/full/1500,/0/default.jpg"),
                 fetched_at: Timestamp(1),
+                label: None,
             }),
         }
     }

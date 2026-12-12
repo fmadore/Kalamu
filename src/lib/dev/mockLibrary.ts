@@ -123,13 +123,14 @@ function fetched(address: string, pages: number[], name: string): LibraryFetched
 		sha256: s.sha256,
 		size_bytes: s.size_bytes,
 		frames: 1,
-		label: chosen[i].label,
+		// The canvas's label stays with where the page came from, as the engine keeps it (#52).
 		origin: {
 			manifest: address,
 			canvas: chosen[i].id,
 			index: chosen[i].index,
 			image: `https://iiif.example.org/iiif/p${chosen[i].index}/full/2142,/0/default.jpg`,
-			fetched_at: Date.now()
+			fetched_at: Date.now(),
+			label: chosen[i].label
 		}
 	}));
 	const docName = name.trim() || v.label;

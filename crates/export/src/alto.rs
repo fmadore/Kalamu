@@ -174,9 +174,16 @@ fn pos(x: f32, y: f32, w: f32, h: f32, pw: f32, ph: f32) -> String {
 
 fn page(x: &mut String, laid: &LaidPage) {
     let (number, pw, ph) = (laid.number, laid.width, laid.height);
+    // The researcher's label (#52) is the page's printed number, ALTO's place for the name a
+    // page carries; its id and physical number stay its place in the document.
+    let printed = laid
+        .label
+        .as_ref()
+        .map(|l| format!(" PRINTED_IMG_NR=\"{}\"", esc(l)))
+        .unwrap_or_default();
     let _ = writeln!(
         x,
-        "    <Page ID=\"page_{number}\" PHYSICAL_IMG_NR=\"{number}\" WIDTH=\"{pw}\" HEIGHT=\"{ph}\">",
+        "    <Page ID=\"page_{number}\" PHYSICAL_IMG_NR=\"{number}\"{printed} WIDTH=\"{pw}\" HEIGHT=\"{ph}\">",
     );
     let _ = writeln!(x, "      <PrintSpace {}>", pos(0.0, 0.0, 1.0, 1.0, pw, ph));
     for (b, region) in laid.regions.iter().enumerate() {

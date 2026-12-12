@@ -9,7 +9,16 @@
 	import Icon from './Icon.svelte';
 	import type { ImageDocument } from '#lib/bindings/ImageDocument.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { type Grouping, movePage, noteTexts } from '#lib/pageOrder.js';
+	import {
+		type Grouping,
+		clearedLabels,
+		countedLabels,
+		libraryLabels,
+		movePage,
+		noteTexts
+	} from '#lib/pageOrder.js';
+	import { toast } from '#lib/state.svelte.js';
+	import { api } from '#lib/tauri.js';
 
 	let {
 		grouping = $bindable(),
@@ -39,6 +48,39 @@
 		hint: g[`${value}_hint`]
 	}));
 	const pages = $derived(doc?.source.pages ?? []);
+	/** Whether any page came from a library with a label of its own (#286). */
+	const fromLibrary = $derived(pages.some((p) => p.origin?.label));
+	const labelled = $derived(pages.some((p) => p.label?.trim()));
+
+	/** Puts labels on the pages, in their order now, and offers to put back those they had,
+	 * each to its own page wherever it has moved since. */
+	function relabel(next: (string | null)[], said: string) {
+		if (!doc) return;
+		const byPage = (labels: (string | null)[]) => new Map(pages.map((p, i) => [p.id, labels[i]]));
+		const before = byPage(pages.map((p) => p.label ?? null));
+		const apply = (labels: Map<string, string | null | undefined>) => {
+			if (!doc) return;
+			doc.source.pages = (doc.source.pages ?? []).map((p) => ({
+				...p,
+				label: labels.get(p.id) ?? undefined
+			}));
+		};
+		apply(byPage(next));
+		toast(said, { action: { label: m.common.undo, run: () => apply(before) } });
+	}
+
+	/** Labels the pages after page `at` by counting on from its label, as the engine counts. */
+	async function countOn(at: number) {
+		const start = pages[at]?.label?.trim();
+		if (!start) return;
+		const after = await api.labelsAfter(start, pages.length - at - 1).catch(() => null);
+		if (!after) {
+			toast(g.labelsNotCounted(start), { kind: 'error' });
+			return;
+		}
+		relabel(countedLabels(pages, at, after), g.labelsCounted(after.length));
+	}
+
 	/** A page pressed with the pointer, by its place, and where, until it is let go. */
 	let press: { from: number; x: number; y: number } | null = null;
 	/** The page being dragged, by its place, once the pointer moved far enough. */
@@ -52,11 +94,11 @@
 		byHand = true;
 	}
 
-	/** A row pressed: with a mouse anywhere but its buttons, with a finger or pen on its grip,
-	 * so the list still scrolls under a finger. */
+	/** A row pressed: with a mouse anywhere but its buttons and its label, with a finger or pen
+	 * on its grip, so the list still scrolls under a finger. */
 	function grab(e: PointerEvent, from: number) {
 		const target = e.target as HTMLElement;
-		if (e.button !== 0 || target.closest('button')) return;
+		if (e.button !== 0 || target.closest('button, input')) return;
 		if (e.pointerType !== 'mouse' && !target.closest('.grip')) return;
 		press = { from, x: e.clientX, y: e.clientY };
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -123,6 +165,29 @@
 			</button>
 		</div>
 		<p class="hint">{byHand ? g.orderHintMoved : g.orderHint}</p>
+		<p class="hint">
+			{g.labelsHint}{#if fromLibrary}{' '}{g.labelsHintLibrary}{/if}
+		</p>
+		{#if doc && (fromLibrary || labelled)}
+			<div class="label-actions">
+				{#if fromLibrary}
+					<button
+						class="btn sm ghost"
+						onclick={() => relabel(libraryLabels(pages), g.labelsCounted(pages.length))}
+					>
+						<Icon name="tag" size={14} />{g.libraryLabels}
+					</button>
+				{/if}
+				{#if labelled}
+					<button
+						class="btn sm ghost"
+						onclick={() => relabel(clearedLabels(pages), g.labelsCleared)}
+					>
+						<Icon name="close" size={14} />{g.clearLabels}
+					</button>
+				{/if}
+			</div>
+		{/if}
 		{#if sorting && !doc}
 			<p class="hint">{g.sorting}</p>
 		{/if}
@@ -147,8 +212,32 @@
 					>
 						<span class="grip" aria-hidden="true"><Icon name="grip" size={14} /></span>
 						<span class="number mono">{g.position(i + 1)}</span>
-						<span class="name mono">
-							{page.file_name}{#if page.label}<span class="page-label">{page.label}</span>{/if}
+						<span class="name mono">{page.file_name}</span>
+						<span class="label-field">
+							<input
+								type="text"
+								class="label-input"
+								aria-label={g.label(i + 1, page.file_name)}
+								placeholder={page.origin?.label ?? g.labelPlaceholder}
+								maxlength="80"
+								spellcheck="false"
+								value={page.label ?? ''}
+								oninput={(e) => {
+									const value = e.currentTarget.value;
+									if (doc)
+										doc.source.pages = pages.map((p, j) => (j === i ? { ...p, label: value } : p));
+								}}
+							/>
+							{#if page.label?.trim() && i < pages.length - 1}
+								<button
+									class="btn sm icon ghost"
+									aria-label={g.labelsAfter(page.file_name)}
+									title={g.labelsAfterShort}
+									onclick={() => countOn(i)}
+								>
+									<Icon name="list" size={14} />
+								</button>
+							{/if}
 						</span>
 						<span class="moves">
 							<button
@@ -219,7 +308,7 @@
 	}
 	.pages li {
 		display: grid;
-		grid-template-columns: auto auto minmax(0, 1fr) auto;
+		grid-template-columns: auto auto minmax(0, 1fr) minmax(8rem, 14rem) auto;
 		gap: var(--space-1) var(--space-3);
 		align-items: center;
 		padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
@@ -256,11 +345,25 @@
 		overflow-wrap: anywhere;
 		color: var(--text-bright);
 	}
-	/* A page's label, a library's canvas label (#286), after its file. */
-	.page-label {
-		margin-left: var(--space-2);
-		font-family: var(--font-body, inherit);
-		color: var(--text-muted);
+	/* A page's own label (#52), typed after its file; a library's shown greyed until taken. */
+	.label-field {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		min-width: 0;
+	}
+	.label-input {
+		width: 100%;
+		min-width: 0;
+		font-size: var(--type-xs);
+		padding: 2px var(--space-2);
+		user-select: text;
+		-webkit-user-select: text;
+	}
+	.label-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
 	}
 	.moves {
 		display: inline-flex;

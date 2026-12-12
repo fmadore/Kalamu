@@ -26,6 +26,7 @@ import { collectionsOf } from './mockProjects.js';
 import { queueCommand } from './mockQueue.js';
 import { analysisJob, audioJob, job, recording, source, summaries, video } from './mockJobs.js';
 import { jobCommand, keptPiece } from './mockJobCommand.js';
+import { labelledJobCommand } from './mockLabelled.js';
 import { interviewCommand } from './mockInterview.js';
 import { interviewLength, textLength } from './mockInterviewLong.js';
 import { screeningLength } from './mockScreening.js';
@@ -149,6 +150,8 @@ export function installMock(): void {
 			const saved = structuredClone(a.preset) as Preset;
 			window.__kalamuPresetsSaved = [...(window.__kalamuPresetsSaved ?? []), saved];
 		}
+		const labelled = labelledJobCommand(cmd, a);
+		if (labelled !== undefined) return labelled;
 		const windowed = windowCommand(cmd, a);
 		if (windowed !== undefined) return windowed;
 		const diagnosed = diagnosticsCommand(cmd, a);

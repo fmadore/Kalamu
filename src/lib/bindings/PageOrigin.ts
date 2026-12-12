@@ -24,4 +24,10 @@ image: string,
 /**
  * When the image was fetched.
  */
-fetched_at: Timestamp, };
+fetched_at: Timestamp, 
+/**
+ * The canvas's label as the library gives it (`NP`, `f. 1r`), kept where the page came
+ * from; the page is named by it only once the researcher takes it as its label (#52).
+ * Absent from pages fetched before labels could be typed, whose label is the canvas's.
+ */
+label?: string, };

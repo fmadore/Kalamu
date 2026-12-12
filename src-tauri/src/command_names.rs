@@ -87,6 +87,7 @@ pub const COMMANDS: &[&str] = &[
     "stop_photo_checks",
     "page_to_prepare",
     "save_preparations",
+    "labels_after",
     "read_library_address",
     "library_thumbnail",
     "fetch_library_pages",

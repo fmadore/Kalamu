@@ -13,6 +13,18 @@ numbered in the document's order (`--- Page 3 ---`), named after the document an
 folder of its first page (`Box 3.txt`, `Box 3.provenance.json`). The images themselves are never
 copied, moved or changed.
 
+A page given a label in New job (#52: `f. 12v`, `p. iii`, `plate 4`) is named by it where a
+person reads a page's name: its marker in the text, Markdown and Word files (`--- f. 12v ---`,
+`## f. 12v`), a file of several pages adding its page (`Letter (2)`) and a split spread its half
+(`f. 12v (left)`). Where a program reads the page, its number stays and the label goes beside
+it: a `page_label` column after `page` in the CSV and the workbook, and a `page_label` beside
+`label` in the JSON, both only when a page has one; ALTO's `PRINTED_IMG_NR`; a `MetadataItem`
+in PAGE XML. Ids, file names and `#page=` fragments never take a label. A label is written as
+typed (its spaces and control characters made single spaces, 80 characters at most) and escaped
+by each format, never stripped. A page fetched from a library is named by the library's label
+only once the researcher takes it in New job (`provenance.json` records the library's as its
+`origin`'s `label`), so a volume whose pages the library labels alike (`NP`) keeps its numbers.
+
 A page or segment that could not be read after its retries does not keep the rest from disk: it
 stands as `[Not read: reason]` in the text formats and the CSV, with a `failed` reason in JSON,
 and `provenance.json` lists it under `failed`. Retrying it writes the files again.
@@ -40,7 +52,7 @@ contents' items) are named as their CSV, with `.xlsx`.
 ## Text, Markdown and Word
 
 - **`.txt`**: the text, with `--- Page N ---` before each page when there is more than one (as
-  in zmo-ai-pipelines). Transcriptions are written as `[hh:mm:ss] Speaker: text` turns when the
+  in zmo-ai-pipelines), or `--- <label> ---` for a page the researcher labelled. Transcriptions are written as `[hh:mm:ss] Speaker: text` turns when the
   model gave timestamps and speakers.
 - **`.md`**: a heading with the file name and the model, then `## Page N` per page.
 - **`.docx`**: the same structure as Markdown; line breaks inside paragraphs are kept, since
@@ -74,7 +86,9 @@ each page measured in its own image, the file named after the document. A word c
 confidence (`WC`, 0 to 1) where it gave one. `Description` names the source file, the date,
 Kalamu's version and, in `processingStepSettings`, the provider and model, the resolution PDF
 pages are measured at (naming the pages drawn at less than 300 dpi), and says when positions
-are estimated. A page split into halves is put back together on the whole page.
+are estimated. A page split into halves is put back together on the whole page. A page the
+researcher labelled gives its label as `PRINTED_IMG_NR`, ALTO's place for the number printed on
+a page; its `ID` (`page_N`) and `PHYSICAL_IMG_NR` stay its place in the document.
 
 Offered only from models that report where text sits. Tesseract places every word. Mistral
 OCR and LightOnOCR-3 place blocks only: a paragraph the model wrote on one line is wrapped into
@@ -99,7 +113,9 @@ each page of images that has regions.
 `Page` gives `imageWidth` and `imageHeight` in the pixels ALTO measures in and, for a PDF
 page, the resolution it was drawn at (`imageXResolution`, `imageYResolution`, in PPI).
 `imageFilename` is the image file's name; a PDF page has no image file, so it names
-`<file>.pdf#page=N`. `ReadingOrder` lists the regions in the engine's order. Each block is a
+`<file>.pdf#page=N`. A page the researcher labelled gives its label in the page's `Metadata`, as
+`<MetadataItem type="other" name="page label" value="f. 12v"/>`: the schema has no attribute
+for a page's own name. `ReadingOrder` lists the regions in the engine's order. Each block is a
 `TextRegion`, its lines `TextLine`, and its words `Word` only where the engine placed each word
 (Tesseract); `Coords` are rectangles as four points, in whole pixels kept within the page.
 `TextEquiv/Unicode` holds the corrected text at every level, a corrected page keeping its words'
@@ -243,7 +259,7 @@ document's text as the analysis read it, in UTF-8 with `\n` line breaks.
 An analysis whose fields are one repeating group (*One row per entry*) is read page by page,
 and its files hold one row per entry, from the corrected rows.
 
-- **CSV**: `file`, `page`, `position` (the entry's place on its page, from 1), then one column
+- **CSV**: `file`, `page`, (`page_label`, when a page has one), `position` (the entry's place on its page, from 1), then one column
   per column of the group, named as the researcher named it, with a `<column> (reason)` after
   each that asks for a reason, then `corrected` (the row's own: true when the researcher
   typed into the row or added it), `reviewed` (the row's page's) and `not_read`. A page that
@@ -251,7 +267,7 @@ and its files hold one row per entry, from the corrected rows.
   so its entries are never taken for none. Cells that begin with `=`, `+`, `-` or `@` are
   written as in the other tables.
 - **JSON**: the usual envelope, its parts without `fields`, and a top-level `rows` list: for
-  each entry `file`, `page`, `position`, a `fields` object with each cell under its column's
+  each entry `file`, `page`, `page_label` (when the page has one), `position`, a `fields` object with each cell under its column's
   key (text, or an array for a list and several choices), `corrected`, `reviewed` (as in the
   CSV) and, where any column gave one, `reasons`. A page not read has no rows; its part says
   `failed`.
@@ -342,7 +358,8 @@ any. A translation of any other text has no subtitles.
   flashed on screen. The SRT file names the speaker at the start of each line (`Speaker 1: …`);
   WebVTT uses voice tags (`<v Speaker 1>`) on every cue. Both keep the name's room in the first
   cue, so they show the same cues at the same times.
-- **`.csv`**: one row per page (`page, text, corrected, reviewed`) or per segment
+- **`.csv`**: one row per page (`page, text, corrected, reviewed`, with `page_label` after
+  `page` when a page of a document of images has a label) or per segment
   (`start, end, speaker, text`), UTF-8 with a byte-order mark so Excel reads accents correctly.
 - **`.xlsx`**: the same rows as the CSV, in an Excel workbook (see above).
 
@@ -369,6 +386,8 @@ any. A translation of any other text has no subtitles.
 }
 ```
 
+- `label` names the piece as a person reads it (`1`, `3 (left)`); a page of a document of
+  images the researcher labelled adds `page_label` (`f. 12v`).
 - `piece` is `{ "kind": "page", "number": n }`, with `"half": "left" | "right"` when a double
   page was split, or `{ "kind": "segment", "index": i, "start_ms": …, "end_ms": … }`; a long
   text's part not read is `{ "kind": "turns", "number": n, "first": f, "last": l }`.
@@ -386,7 +405,7 @@ Modelled on zmo-ai-pipelines' provenance record:
 | `generator` | `{ "name": "Kalamu", "version": "…" }`, with `"interface": "command line"` when `kalamu-cli` wrote the file (absent when the app did) |
 | `created_at` | Milliseconds since 1970, UTC |
 | `task`, `engine` | `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction` or `translation`; `cloud`, `offline` or `own` |
-| `source` | File name, SHA-256 and size of the original; for a YouTube video, its title with the id (`<title> [<id>]`, or `youtube-<id>` when the title could not be read), the SHA-256 of its id, its `url`, `title` and `read_at`, when the provider first read it; for a volume fetched from a digital library (IIIF), its manifest address (`url`) and each page's canvas and image URL (`pages`); for text frozen from an earlier result (*Use this text in a new job*, or a workflow step reading an earlier one), the frozen text's name, SHA-256 and size, and `derived_from`: that result's `job_id`, `setup_id`, `source_id` and `task`, the `original_path`, when it was frozen (`frozen_at`), how many pieces it holds and how many were `reviewed` and `corrected`, and the pieces `missing` from it; for an item's pages cut from a table of contents' source, the same with `task` `contents`, its pages as the pieces (`reviewed` counting those marked in the table of contents), and `unit`: the item's `id`, `title`, `revision` and `pages` as the original numbers them; for a document of images, the document's name, the SHA-256 of its pages' hashes in their order and their total size, and `pages`: each file in the order read, with `page` (the document's page it begins), its `id` (the same wherever the page is moved), `file_name`, `path`, `sha256`, `size_bytes`, `modified_ms`, `frames` (pages the file holds, more than one for a multi-page TIFF) and the researcher's `label`, if any |
+| `source` | File name, SHA-256 and size of the original; for a YouTube video, its title with the id (`<title> [<id>]`, or `youtube-<id>` when the title could not be read), the SHA-256 of its id, its `url`, `title` and `read_at`, when the provider first read it; for a volume fetched from a digital library (IIIF), its manifest address (`url`) and each page's canvas and image URL (`pages`); for text frozen from an earlier result (*Use this text in a new job*, or a workflow step reading an earlier one), the frozen text's name, SHA-256 and size, and `derived_from`: that result's `job_id`, `setup_id`, `source_id` and `task`, the `original_path`, when it was frozen (`frozen_at`), how many pieces it holds and how many were `reviewed` and `corrected`, and the pieces `missing` from it; for an item's pages cut from a table of contents' source, the same with `task` `contents`, its pages as the pieces (`reviewed` counting those marked in the table of contents), and `unit`: the item's `id`, `title`, `revision` and `pages` as the original numbers them; for a document of images, the document's name, the SHA-256 of its pages' hashes in their order and their total size, and `pages`: each file in the order read, with `page` (the document's page it begins), its `id` (the same wherever the page is moved), `file_name`, `path`, `sha256`, `size_bytes`, `modified_ms`, `frames` (pages the file holds, more than one for a multi-page TIFF) and the researcher's `label`, if any, typed in New job; a page fetched from a library has its `origin` (the manifest, the canvas, its place, the image's address, when it was fetched and the library's own `label` for the page) |
 | `documents` | The project documents the source is, in each project whose document it is: `project_id`, `project_name`, `document_id`, `title`, `kept_here` (timestamp when the project was locked to this computer, if set), and `description`, each part of the source's description as it stood when the file was written (`repository`, `fonds`, `series`, `file`, `shelfmark`, `creator`, `date`, `url`, `citation`, `rights`) as `{ "value", "from" }`, `from` being `document` or `project`; parts with no value are left out. Supplied by the researcher, never by a model. Absent for a job tied to no project |
 | `provider`, `model` | As requested |
 | `server` | For a server of the researcher's own (`engine: "own"`), its name and address (also recorded on `merge`, `passages` and `region_readings` when they used one). Absent otherwise |

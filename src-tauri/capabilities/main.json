@@ -96,6 +96,7 @@
     "allow-stop-photo-checks",
     "allow-page-to-prepare",
     "allow-save-preparations",
+    "allow-labels-after",
     "allow-read-library-address",
     "allow-library-thumbnail",
     "allow-fetch-library-pages",

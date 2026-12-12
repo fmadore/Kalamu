@@ -1,0 +1,8 @@
+﻿file,page,page_label,position,Name,Occupation,Address,corrected,reviewed,not_read
+Annuaire 1902,1,p. 41,1,Abadie (J.),boulanger,"12, r. Carnot",false,false,
+Annuaire 1902,1,p. 41,2,Achard (Vve),modiste,"3, pl. du Marché",false,false,
+Annuaire 1902,1,p. 41,3,Bonnet (L.),cordonnier,"""",false,false,
+Annuaire 1902,1,p. 41,4,Bouvier frères,négociants,do.,false,false,
+Annuaire 1902,2,p. 42,,,,,false,false,[Not read: The answer was cut off at the model's output limit]
+Annuaire 1902,3,,1,'=Durand,'-,'+33 4 75 00 00,true,true,
+Annuaire 1902,3,,2,'@Dupont,tailleur,"8, r. Neuve",false,true,

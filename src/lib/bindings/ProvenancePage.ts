@@ -31,7 +31,8 @@ modified_ms?: number,
  */
 frames: number, 
 /**
- * The researcher's name for the page (`f. 3v`), if any.
+ * The researcher's name for the page (`f. 3v`), typed in New job, if any; see
+ * [`PageFile::own_label`] for a page fetched from a library.
  */
 label?: string, 
 /**

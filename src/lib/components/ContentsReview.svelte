@@ -29,7 +29,7 @@
 	import { type Draft, fromDraft, toDraft } from '#lib/fields.js';
 	import { clearFound, markFound } from '#lib/found.js';
 	import { choiceLabel, formatUsd, messages } from '#lib/i18n/index.js';
-	import { pieceLabel, pieceNumber } from '#lib/pieces.js';
+	import { pieceName, pieceNumber } from '#lib/pieces.js';
 	import { ownRegions, placeOf } from '#lib/regions.svelte.js';
 	import { Review } from '#lib/review.svelte.js';
 	import { searchable } from '#lib/search.js';
@@ -261,7 +261,7 @@
 			current={shownPage?.index ?? -1}
 			items={pageViews.map((v, i) => ({
 				index: v.index,
-				label: pieceLabel(v.piece, m),
+				label: pieceName(v, m),
 				number: pieceNumber(v.piece, i, m),
 				done: false
 			}))}
@@ -299,7 +299,7 @@
 	onreviewed={() => combined && save(combined.corrected_fields, !combined.reviewed)}
 	onstep={step}
 	source="scan"
-	piece={shownPage ? pieceLabel(shownPage.piece, m) : m.review.page(String(pageNumber))}
+	piece={shownPage ? pieceName(shownPage, m) : m.review.page(String(pageNumber))}
 	original={shownPage?.original_file ?? null}
 	paging={{ at: page, count: pageViews.length }}
 	preview={review.preview}

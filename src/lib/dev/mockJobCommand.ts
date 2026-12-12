@@ -38,6 +38,7 @@ import { contentsJob, contentsPieces, correctionJob, correctionPieces } from './
 import { editRows, recordsJob, recordsPieces } from './mockRecords.js';
 import { interviewPieces, interviewSummaries } from './mockInterview.js';
 import { openedJobs } from './mockProjectFile.js';
+import { labelledJobSummaries } from './mockLabelled.js';
 import { serverJobSummaries } from './mockServerJobs.js';
 
 /** Jobs deleted while looking at the mock, left out of the list from then on. */
@@ -203,6 +204,7 @@ export function jobCommand(cmd: string, a: Record<string, unknown>): unknown {
 		case 'list_jobs':
 			return [
 				...serverJobSummaries(),
+				...labelledJobSummaries(),
 				...summaries,
 				{
 					...summaries[0],

@@ -80,23 +80,36 @@ fn table(doc: &ExportDocument) -> Table {
         return crate::records::table(doc, columns);
     }
     match doc.task {
-        Task::TextExtraction | Task::TextCorrection | Task::Translation => Table {
-            cells: CsvCells::Guarded,
-            headings: strings(["page", "text", "corrected", "reviewed"]),
-            rows: doc
-                .parts
-                .iter()
-                .enumerate()
-                .map(|(i, part)| {
-                    vec![
-                        part.piece.label(),
-                        crate::part_text(doc, i),
-                        part.corrected.to_string(),
-                        part.reviewed.to_string(),
-                    ]
-                })
-                .collect(),
-        },
+        Task::TextExtraction | Task::TextCorrection | Task::Translation => {
+            // The researcher's page labels (#52) in a column of their own beside the number,
+            // which stays what a program joins on; absent when no page has one.
+            let labels = doc.source.has_page_labels();
+            let mut headings = strings(["page", "text", "corrected", "reviewed"]);
+            if labels {
+                headings.insert(1, "page_label".into());
+            }
+            Table {
+                cells: CsvCells::Guarded,
+                headings,
+                rows: doc
+                    .parts
+                    .iter()
+                    .enumerate()
+                    .map(|(i, part)| {
+                        let mut row = vec![
+                            part.piece.label(),
+                            crate::part_text(doc, i),
+                            part.corrected.to_string(),
+                            part.reviewed.to_string(),
+                        ];
+                        if labels {
+                            row.insert(1, doc.source.page_label(&part.piece).unwrap_or_default());
+                        }
+                        row
+                    })
+                    .collect(),
+            }
+        }
         // One row per document, one column per field (and per reason), labelled as the
         // researcher named them, so the file opens as a table in a spreadsheet.
         Task::Analysis => {

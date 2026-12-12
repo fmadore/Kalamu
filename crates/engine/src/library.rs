@@ -18,7 +18,7 @@ pub struct LibraryPage {
 
 impl Engine {
     /// The document of `pages`, in the order given (the manifest's), named `name`. A page's
-    /// label is the canvas's; its origin names the manifest, the canvas and the image asked.
+    /// origin names the manifest, the canvas and its label, and the image asked.
     pub fn library_document(
         &self,
         name: &str,
@@ -28,8 +28,14 @@ impl Engine {
         for page in pages {
             let mut file = kalamu_core::PageFile::of(&page.source)
                 .ok_or_else(|| EngineError::UnsupportedSource(page.source.file_name.clone()))?;
-            file.label = page.label.filter(|l| !l.trim().is_empty());
-            file.origin = Some(page.origin);
+            // The canvas's label stays with where the page came from: offered in New job, it
+            // names the page once the researcher takes it (#52).
+            let mut origin = page.origin;
+            origin.label = page
+                .label
+                .as_deref()
+                .and_then(kalamu_core::ordered::settled_label);
+            file.origin = Some(origin);
             files.push(file);
         }
         if files.is_empty() {

@@ -237,6 +237,55 @@ async fn a_document_of_images_is_read_in_order_and_a_page_moved_is_not_read_agai
     assert_eq!(views[0].original_file.as_deref(), Some(ten.path.as_str()));
 }
 
+/// Labels typed in New job (#52) are kept with the job, settled as the engine keeps them; they
+/// name the pages in the review and the files written, and read nothing again.
+#[tokio::test]
+async fn labels_typed_for_pages_are_kept_shown_and_written_without_reading_again() {
+    let p = pages();
+    let files = p.images(&["p1.png", "p2.png", "p3.png"]);
+    let made = p
+        .engine
+        .image_document("Register", &files)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let plain = p.job(made.source.clone());
+    assert_eq!(p.run(plain.id).await, JobStatus::Completed);
+    assert_eq!(p.eye.calls.load(Ordering::SeqCst), 3);
+
+    let mut labelled = made.source.clone();
+    labelled.id = kalamu_core::SourceId::new();
+    labelled.pages[0].label = Some("  f. 12v\n".into());
+    labelled.pages[1].label = Some("f. 13r".into());
+    labelled.pages[2].label = Some("   ".into());
+    let job = p.job(labelled);
+    let kept: Vec<Option<&str>> = job.sources[0]
+        .pages
+        .iter()
+        .map(|p| p.label.as_deref())
+        .collect();
+    assert_eq!(kept, [Some("f. 12v"), Some("f. 13r"), None]);
+    assert_eq!(
+        job.sources[0].sha256, plain.sources[0].sha256,
+        "a label is not part of what the document is"
+    );
+    assert_eq!(p.run(job.id).await, JobStatus::Completed);
+    assert_eq!(
+        p.eye.calls.load(Ordering::SeqCst),
+        3,
+        "labelling pages reads nothing again"
+    );
+
+    let views = p
+        .engine
+        .source_pieces(job.id, job.sources[0].id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let shown: Vec<Option<&str>> = views.iter().map(|v| v.page_label.as_deref()).collect();
+    assert_eq!(shown, [Some("f. 12v"), Some("f. 13r"), None]);
+
+    let txt = p.read(&format!("Register.{}.txt", job.setups[0].label));
+    assert!(txt.contains("--- f. 12v ---"), "{txt}");
+    assert!(txt.contains("--- Page 3 ---"), "{txt}");
+}
+
 #[tokio::test]
 async fn a_page_read_alone_before_is_not_read_again_in_a_document() {
     let p = pages();
@@ -448,6 +497,7 @@ async fn a_volume_from_a_library_keeps_the_manifests_order_and_names_each_canvas
                             "https://iiif.example.org/iiif/p{i}/full/3000,/0/default.jpg"
                         ),
                         fetched_at: kalamu_core::Timestamp(1),
+                        label: None,
                     },
                 })
                 .collect(),
@@ -464,13 +514,16 @@ async fn a_volume_from_a_library_keeps_the_manifests_order_and_names_each_canvas
         ["p0003.png", "p0001.png", "p0010.png"],
         "the manifest's order"
     );
+    // The canvas's label is kept where the page came from, offered in New job, and names the
+    // page only once the researcher takes it (#52).
     let labels: Vec<Option<&str>> = made
         .source
         .pages
         .iter()
-        .map(|p| p.label.as_deref())
+        .map(|p| p.origin.as_ref().and_then(|o| o.label.as_deref()))
         .collect();
     assert_eq!(labels, [Some("f. 2r"), None, Some("f. 9v")]);
+    assert!(made.source.pages.iter().all(|p| p.own_label().is_none()));
     assert_eq!(made.source.library_manifest(), Some(manifest));
 
     // Beside its sources would be the data folder: refused.
@@ -535,7 +588,10 @@ async fn a_volume_from_a_library_keeps_the_manifests_order_and_names_each_canvas
             .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(provenance["source"]["url"], manifest);
     let recorded = &provenance["source"]["pages"];
-    assert_eq!(recorded[0]["label"], "f. 2r");
+    // The canvas's label recorded where the page came from; the page has none of its own.
+    assert_eq!(recorded[0]["origin"]["label"], "f. 2r");
+    assert!(recorded[0].get("label").is_none());
+    assert!(!txt.contains("f. 2r"), "named by its number: {txt}");
     assert_eq!(
         recorded[2]["origin"]["canvas"],
         format!("{manifest}/canvas/2")

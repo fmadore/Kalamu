@@ -2233,6 +2233,20 @@ export const fr: Messages = {
 					: `Aucun fichier numéroté de ${from} à ${to} avant celui-ci`,
 			duplicate: (n: number) => `Un autre fichier porte aussi le numéro ${n}`,
 			naturalOrder: 'Revenir à l’ordre des noms',
+			label: (n: number, name: string) => `Libellé de la page ${n} (${name})`,
+			labelPlaceholder: 'Libellé',
+			labelsHint:
+				'Un libellé désigne la page dans la relecture et les fichiers de résultat à la place de son numéro : f. 12v, p. iii, pl. 4. Laissez-le vide pour garder le numéro.',
+			labelsHintLibrary:
+				'Les libellés de la bibliothèque sont affichés en grisé ; ils désignent les pages une fois saisis ou repris.',
+			labelsAfter: (name: string) => `Numéroter les pages après ${name} à partir de son libellé`,
+			labelsAfterShort: 'Numéroter les pages suivantes',
+			labelsCounted: (n: number) => (n === 1 ? '1 page libellée.' : `${n} pages libellées.`),
+			labelsNotCounted: (label: string) =>
+				`Kalamu ne peut pas poursuivre à partir de « ${label} » : terminez le libellé par un nombre, un folio comme 12v ou un chiffre romain comme iii.`,
+			libraryLabels: 'Reprendre les libellés de la bibliothèque',
+			clearLabels: 'Effacer les libellés',
+			labelsCleared: 'Libellés effacés.',
 			formats:
 				'Un PDF interrogeable n’est produit qu’à partir d’un PDF. L’ALTO et le PAGE XML, quand le modèle donne les positions, placent chaque page dans sa propre image.',
 			refused: 'Une analyse lit chaque image comme un document à part.'
@@ -2928,6 +2942,7 @@ export const fr: Messages = {
 		title: 'Relecture',
 		back: 'Retour au traitement',
 		page: (label: string) => `Page ${label}`,
+		pageLabelled: (page: string, label: string) => `${page} · ${label}`,
 		pageHalf: (n: number, half: 'left' | 'right') =>
 			`Page ${n}, moitié ${half === 'left' ? 'gauche' : 'droite'}`,
 		pageHalfShort: (n: number, half: 'left' | 'right') => `${n}${half === 'left' ? 'g' : 'd'}`,

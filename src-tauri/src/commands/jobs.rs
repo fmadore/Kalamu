@@ -349,6 +349,14 @@ pub async fn save_preparations(
     off_thread(move || Ok(engine.save_preparations(&source, &changes)?)).await
 }
 
+/// The `count` labels after `start` (#52), for New job to number the pages after a page from
+/// its label: folios (`f. 12v`, `f. 13r`…), numbers, Roman figures. `None` when `start` has
+/// nothing to count on from.
+#[tauri::command]
+pub fn labels_after(start: String, count: u32) -> Option<Vec<String>> {
+    kalamu_core::ordered::labels_after(&start, count.min(10_000) as usize)
+}
+
 /// Stops New job's photograph check, when New job is left or its files emptied.
 #[tauri::command]
 pub fn stop_photo_checks(state: State<'_, AppState>) {

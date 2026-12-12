@@ -61,4 +61,9 @@ cut_reason?: CutReason,
 /**
  * For a page of a document of images, the original file it is, where it lies.
  */
-original_file?: string, };
+original_file?: string, 
+/**
+ * For a page of a document of images, the label the researcher gave it in New job
+ * (`f. 12v`, #52), shown beside its number.
+ */
+page_label?: string, };

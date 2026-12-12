@@ -314,6 +314,10 @@ export const api = {
 	 * page had before, which saved again puts back. The photograph is never changed. */
 	savePreparations: (source: SourceFile, changes: PageChange[]) =>
 		invoke<PreparationsSaved>('save_preparations', { source, changes }),
+	/** The `count` labels after `start` (#52): folios, numbers or Roman figures counted on;
+	 * `null` when there is nothing to count on from. */
+	labelsAfter: (start: string, count: number) =>
+		invoke<string[] | null>('labels_after', { start, count }),
 	/** A IIIF manifest or collection read from a library's address, its labels in `language`. */
 	readLibraryAddress: (address: string, language: string) =>
 		invoke<LibraryRead>('read_library_address', { address, language }),

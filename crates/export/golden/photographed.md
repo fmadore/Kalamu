@@ -2,7 +2,7 @@
 
 *gemini · gemini-3.8-flash · prompt: Printed document, diplomatic*
 
-## Page 1
+## f. 1r
 
 Bamako, le 3 mai 1957
 

@@ -85,8 +85,10 @@ time, each at about 3,000 pixels on its long side within what the library's imag
 allows, waiting when the server asks and saying plainly when it refuses; more than 300 pages
 are fetched only once confirmed. The images are kept in the data folder (`libraries/`), each
 with its fingerprint, so a fetch stopped or cut by a restart goes on with the pages missing, and
-they make one document of pages in the manifest's order, each page labelled as the library
-labels it, read, cached and resumed as photographs are. Its results go to a chosen folder.
+they make one document of pages in the manifest's order, each page's label as the library gives
+it kept with where it came from and offered in New job, the page named by it once the
+researcher takes it (a library often labels many pages alike, `NP`), read, cached and resumed
+as photographs are. Its results go to a chosen folder.
 `provenance.json` records the manifest's address and, for each page, its canvas and the image
 address fetched. In a project, the manifest's description (repository, shelfmark, creator,
 date, rights, its address) is offered for the document's, each value saying where in the
@@ -372,8 +374,14 @@ once, not in a batch, since a batch's answers are not checked line by line.
   images are never copied, moved or changed, and a page whose file was moved, deleted or
   replaced since fails alone, named, the others read. The document is read page by page as a
   PDF is, with the same sample of pages; its pages go one per call. An analysis reads
-  each image as a document of its own. Typing a label for each page, reordering a job already
-  made and pairing existing transcriptions with the scans come later.
+  each image as a document of its own. Each page can be given a label of its own beside its
+  file (`f. 12v`, `p. iii`, `plate 4`), and the pages after one numbered from its label
+  (folios recto then verso, numbers, Roman figures), with Undo; the labels are kept with the
+  job, read nothing again, name the pages in the review (*Page 3 · f. 12v*) and in the markers
+  of the text, Markdown and Word files, and go beside the page's number where a program reads
+  it (a `page_label` column and field, ALTO's `PRINTED_IMG_NR`, a PAGE XML `MetadataItem`), never
+  in an id or a file name ([formats](formats.md)). Reordering a job already made and pairing
+  existing transcriptions with the scans come later.
 - **Choice of provider.** Google Gemini, OpenAI, Anthropic Claude, Mistral, offline Whisper,
   Tesseract, OCR models and language models, and any server of the researcher's own the
   researcher adds: Ollama, or a server that speaks like OpenAI's, OpenRouter's open-weights

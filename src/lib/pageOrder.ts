@@ -98,3 +98,21 @@ export function noteTexts(note: PageNote | undefined, m: Messages): string[] {
 	}
 	return out;
 }
+
+/** The pages' labels with those after page `at` counted on from its label (`after`, as the
+ * engine counts them, `labels_after`); the pages before it and it keep theirs. */
+export function countedLabels(pages: PageFile[], at: number, after: string[]): (string | null)[] {
+	return pages.map((p, i) =>
+		i <= at ? (p.label ?? null) : (after[i - at - 1] ?? p.label ?? null)
+	);
+}
+
+/** Every page's label taken from its library's (#286), a page without one keeping its own. */
+export function libraryLabels(pages: PageFile[]): (string | null)[] {
+	return pages.map((p) => p.origin?.label ?? p.label ?? null);
+}
+
+/** No page labelled. */
+export function clearedLabels(pages: PageFile[]): (string | null)[] {
+	return pages.map(() => null);
+}
