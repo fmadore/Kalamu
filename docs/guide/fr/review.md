@@ -215,7 +215,10 @@ change tout seul.
 ## Ce qui peut mal tourner, et comment Kalamu vous le dit
 
 - **Une page a échoué** (le fournisseur l’a refusée, ou la connexion a été coupée) : elle est
-  signalée, et **Réessayer les pages en échec** ne refait que les pages en échec.
+  signalée, avec la raison dans la langue de l’interface, et **Relancer les pages en échec** ne
+  refait que les pages en échec. Les fichiers écrits et `provenance.json` gardent la raison en
+  anglais, quelle que soit la langue de l’interface, et une page en échec sous une version
+  antérieure de Kalamu la montre aussi en anglais.
 - **Une réponse a été tronquée** parce qu’elle a atteint la longueur maximale que le modèle peut
   écrire : la page l’indique. Envoyez moins de pages à la fois, ou prenez un modèle qui écrit
   des réponses plus longues.

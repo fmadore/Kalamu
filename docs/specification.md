@@ -523,7 +523,12 @@ once, not in a batch, since a batch's answers are not checked line by line.
   in French* (in the interface's language) makes the researcher's own copy with that text and
   the fields' translated labels and help, sent as written from then on. The text sent, cache
   keys and provenance never depend on the interface language
-  ([decision](decisions/2026-12-12-default-prompts-read-in-interface-language.md)).
+  ([decision](decisions/2026-12-12-default-prompts-read-in-interface-language.md)). Why a page or part
+  failed is stored as its English sentence and, where the failure has one, the id the
+  translation files word it from: the job's page, the reviews and the list of what to check say
+  it in the interface language, and the files written, `provenance.json` and the log keep the
+  English sentence, which a page that failed before ids were kept also shows
+  ([decision](decisions/2026-12-12-failed-piece-reason-in-interface-language.md)).
 
 ## Interruptions and resuming
 

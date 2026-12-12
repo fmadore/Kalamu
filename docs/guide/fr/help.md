@@ -93,13 +93,13 @@ un modèle en ligne. Voir [Travailler hors ligne](offline.md#a-quelle-vitesse).
 
 ## Un modèle hors ligne a manqué de mémoire
 
-Si une page échoue faute de mémoire (ou de mémoire graphique), c’est qu’elle en demandait plus
-qu’il n’en restait de libre à ce moment, ce qui peut arriver sur un Mac de 8 Go avec d’autres
-applications ouvertes. Kalamu l’a déjà relue une fois de lui-même, quelques secondes plus tard,
-et la mémoire a encore manqué. Fermez d’autres applications, puis cliquez sur **Relancer les
-pages en échec** : les pages déjà lues sont gardées. Si cela se reproduit, choisissez un modèle
-plus petit. Les mots du moteur lui-même sont dans le journal, et dans le fichier de diagnostic
-que vous enregistrez pour un signalement.
+Si une page échoue avec « L’ordinateur a manqué de mémoire, ou de mémoire graphique, pour le
+modèle hors ligne », c’est qu’elle en demandait plus qu’il n’en restait de libre à ce moment, ce
+qui peut arriver sur un Mac de 8 Go avec d’autres applications ouvertes. Kalamu l’a déjà relue
+une fois de lui-même, quelques secondes plus tard, et la mémoire a encore manqué. Fermez d’autres
+applications, puis cliquez sur **Relancer les pages en échec** : les pages déjà lues sont
+gardées. Si cela se reproduit, choisissez un modèle plus petit. Les mots du moteur lui-même sont
+dans le journal, et dans le fichier de diagnostic que vous enregistrez pour un signalement.
 
 ## Le coût est plus élevé que prévu
 

@@ -193,8 +193,11 @@ undo; nothing changes by itself.
 
 ## What can go wrong, and how Kalamu tells you
 
-- **A page failed** (the provider refused it, or the connection dropped): it is marked, and
-  pressing **Retry failed pages** retries only the failed pages.
+- **A page failed** (the provider refused it, or the connection dropped): it is marked, with
+  the reason in the interface's language, and pressing **Retry failed pages** retries only the
+  failed pages. The files written and `provenance.json` keep the reason in English, whatever
+  language the interface speaks, and a page that failed under an earlier version of Kalamu
+  shows it in English too.
 - **An answer was cut off** because it reached the model's output limit: the page says so. Read
   fewer pages per call, or use a model with a longer output.
 - **A model wrote text that is not on the page.** Nothing can flag this automatically, which is
