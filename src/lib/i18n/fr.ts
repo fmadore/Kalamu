@@ -1236,7 +1236,11 @@ export const fr: Messages = {
 		left: (n: number) => (n === 1 ? '1 laissé tel quel' : `${n} laissés tels quels`),
 		textTitle: 'La copie',
 		textHint:
-			'Cliquez sur un nom remplacé pour le laisser tel quel à cet endroit ; cliquez de nouveau pour le remplacer.',
+			'Cliquez sur un nom remplacé pour le laisser tel quel à cet endroit ; cliquez de nouveau pour le remplacer. Kalamu garde vos choix pour ce texte, dans la base de données des traitements de cet ordinateur seulement.',
+		setAside: (n: number) =>
+			n === 1
+				? 'Un nom que vous aviez laissé tel quel est de nouveau remplacé : le texte ou le dictionnaire a changé depuis votre choix. Relisez la copie.'
+				: `${n} noms que vous aviez laissés tels quels sont de nouveau remplacés : le texte ou le dictionnaire a changé depuis votre choix. Relisez la copie.`,
 		leaveAsWritten: (written: string, replacement: string) =>
 			`${replacement}, à la place de « ${written} » : le laisser tel quel`,
 		replaceAgain: (written: string, replacement: string) =>
@@ -4712,6 +4716,8 @@ export const fr: Messages = {
 			'Le remplacement doit être différent des noms qu’il remplace.',
 		'dictionary.copy_changed':
 			'Le texte a changé depuis l’affichage de la copie. Revoyez la copie avant de l’exporter.',
+		'dictionary.copy_dictionary_changed':
+			'Le dictionnaire a changé depuis l’affichage de cette copie : le fichier ne serait pas la copie que vous avez lue. La copie est affichée de nouveau : relisez-la avant de l’exporter.',
 		'unit.pages_empty': 'Indiquez au moins une page.',
 		'unit.pages_unreadable':
 			'Utilisez des numéros et des étendues de pages, comme 1, 3-5, 8 (gauche).',

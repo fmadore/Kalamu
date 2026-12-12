@@ -243,6 +243,7 @@ pub const COMMANDS: &[&str] = &[
     "dictionary_replacement_count",
     "export_replacement_table",
     "pseudonymised_document",
+    "pseudonym_leave_as_written",
     "export_pseudonymised",
     "project_search",
     "rebuild_search_index",

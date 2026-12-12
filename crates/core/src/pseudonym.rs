@@ -65,8 +65,11 @@ pub enum Piece {
         text: String,
     },
     Name {
-        /// Numbered from 0 in the text's order: what the researcher leaves as written.
+        /// Numbered from 0 in the text's order.
         occurrence: u32,
+        /// The byte where the name starts in the text the copy was made from: with the entry
+        /// and the spelling, where a name left as written is kept ([`LeftAsWritten`]).
+        at: u32,
         /// As the text writes it.
         written: String,
         replacement: String,
@@ -120,6 +123,48 @@ impl Applied {
     pub fn names(&self) -> u32 {
         self.found.iter().map(|f| f.replaced + f.kept).sum()
     }
+}
+
+/// A name the researcher left as written in a document's pseudonymised copy, kept where it
+/// stands: in the text whose fingerprint is `sha256`, at the byte `at`, found as `entry` and
+/// written `written`. It applies only while all four are true of the copy made now, so a choice
+/// made on one text never leaves a name in place on another, nor on a name the dictionary now
+/// reads differently.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LeftAsWritten {
+    pub sha256: String,
+    pub at: u32,
+    pub entry: EntryId,
+    pub written: String,
+}
+
+impl LeftAsWritten {
+    /// Whether this choice is the name `piece` of a copy made from the text `sha256`.
+    pub fn is(&self, sha256: &str, piece: &Piece) -> bool {
+        match piece {
+            Piece::Name {
+                at, entry, written, ..
+            } => {
+                self.sha256 == sha256
+                    && self.at == *at
+                    && self.entry == *entry
+                    && self.written == *written
+            }
+            Piece::Text { .. } => false,
+        }
+    }
+}
+
+/// The fingerprint of what made a copy from its text: every rule (entry, field, spellings,
+/// replacement, in the order they apply) and the names left as written. A copy exported is
+/// refused when it differs from the copy shown's, so the file is the copy the researcher read.
+pub fn fingerprint(rules: &[Rule], kept: &BTreeSet<u32>) -> String {
+    let rules: Vec<serde_json::Value> = rules
+        .iter()
+        .map(|r| serde_json::json!([r.entry.to_string(), r.namespace, r.spellings, r.replacement]))
+        .collect();
+    let material = serde_json::json!({ "rules": rules, "kept": kept });
+    crate::fingerprint::sha256_hex(material.to_string().as_bytes())
 }
 
 /// One character of a text as matching compares it, with the bytes of the text it stands for.
@@ -270,6 +315,7 @@ pub fn apply(text: &str, rules: &[Rule], kept: &BTreeSet<u32>) -> Applied {
         }
         pieces.push(Piece::Name {
             occurrence,
+            at: u32::try_from(start_byte).unwrap_or(u32::MAX),
             written,
             replacement: rule.replacement.clone(),
             entry: rule.entry,
@@ -404,6 +450,50 @@ mod tests {
         assert_eq!(out.text(), text);
         assert_eq!(out.names(), 0);
         assert_eq!(apply("", &rules, &BTreeSet::new()).text(), "");
+    }
+
+    #[test]
+    fn a_name_is_placed_by_its_byte_and_a_choice_holds_only_there() {
+        let rose = entry("people", "Rose", &[]);
+        let out = applied("Éa Rose, Rose.", &[(rose.clone(), "Person 3")], &[]);
+        let ats: Vec<u32> = out
+            .pieces
+            .iter()
+            .filter_map(|p| match p {
+                Piece::Name { at, .. } => Some(*at),
+                Piece::Text { .. } => None,
+            })
+            .collect();
+        // "É" is two bytes: the first Rose starts at byte 4.
+        assert_eq!(ats, [4, 10]);
+        let left = LeftAsWritten {
+            sha256: "a".into(),
+            at: 10,
+            entry: rose.id,
+            written: "Rose".into(),
+        };
+        assert!(left.is("a", &out.pieces[3]));
+        assert!(!left.is("b", &out.pieces[3]), "another text");
+        assert!(!left.is("a", &out.pieces[1]), "another place");
+    }
+
+    #[test]
+    fn the_fingerprint_follows_every_rule_and_every_choice() {
+        let a = entry("people", "Awa Diallo", &["Awa"]);
+        let made = |forms: &[&str], replacement: &str, kept: &[u32]| {
+            let mut e = a.clone();
+            e.forms = forms.iter().map(|f| f.to_string()).collect();
+            fingerprint(
+                &rules(&[e], &[(a.id, replacement.into())]),
+                &kept.iter().copied().collect(),
+            )
+        };
+        let shown = made(&["Awa"], "Person 1", &[]);
+        assert_eq!(made(&["Awa"], "Person 1", &[]), shown);
+        assert_ne!(made(&["Awa"], "Person 2", &[]), shown);
+        assert_ne!(made(&["Awa", "A. Diallo"], "Person 1", &[]), shown);
+        assert_ne!(made(&["Awa"], "Person 1", &[0]), shown);
+        assert_ne!(fingerprint(&[], &BTreeSet::new()), shown);
     }
 
     #[test]

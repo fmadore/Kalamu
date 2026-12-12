@@ -252,6 +252,7 @@
     "allow-dictionary-replacement-count",
     "allow-export-replacement-table",
     "allow-pseudonymised-document",
+    "allow-pseudonym-leave-as-written",
     "allow-export-pseudonymised",
     "allow-project-search",
     "allow-rebuild-search-index",

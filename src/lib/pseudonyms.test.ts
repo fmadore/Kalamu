@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { DictionaryRow } from './bindings/DictionaryRow.js';
 import { en } from './i18n/en.js';
 import { fr } from './i18n/fr.js';
-import { anyReplacement, suggestionKind, toggled } from './pseudonyms.js';
+import { anyReplacement, suggestionKind } from './pseudonyms.js';
 
 function row(replacement: string | null): DictionaryRow {
 	return {
@@ -33,12 +33,6 @@ describe('pseudonyms', () => {
 		expect(suggestionKind('people', 'People', en.pseudonyms.kind)).toBe('Person');
 		expect(suggestionKind('places', 'Lieux', fr.pseudonyms.kind)).toBe('Lieu');
 		expect(suggestionKind('ships', 'Ships', en.pseudonyms.kind)).toBe('Ships');
-	});
-
-	it('leave a name as written, then replace it again', () => {
-		expect(toggled([], 3)).toEqual([3]);
-		expect(toggled([5], 1)).toEqual([1, 5]);
-		expect(toggled([1, 5], 5)).toEqual([1]);
 	});
 
 	it('never call a copy anonymous, in either language', () => {

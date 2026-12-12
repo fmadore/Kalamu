@@ -664,16 +664,36 @@ export const api = {
 		invoke<number>('dictionary_replacement_count', { project }),
 	exportReplacementTable: (project: string, path: string) =>
 		invoke<string[]>('export_replacement_table', { project, path }),
-	/** A document's pseudonymised copy, made each time; `kept` are the names left as written. */
-	pseudonymisedDocument: (project: string, document: string, kept: number[]) =>
-		invoke<PseudonymisedDocument>('pseudonymised_document', { project, document, kept }),
+	/** A document's pseudonymised copy, made each time, the names left as written kept. */
+	pseudonymisedDocument: (project: string, document: string) =>
+		invoke<PseudonymisedDocument>('pseudonymised_document', { project, document }),
+	/** Leaves a name of the copy shown as written, or replaces it again; the choice is kept. */
+	pseudonymLeaveAsWritten: (
+		project: string,
+		document: string,
+		sha256: string,
+		at: number,
+		entry: string,
+		written: string,
+		leave: boolean
+	) =>
+		invoke<void>('pseudonym_leave_as_written', {
+			project,
+			document,
+			sha256,
+			at,
+			entry,
+			written,
+			leave
+		}),
+	/** Writes the copy shown; refused when its text or the dictionary changed since. */
 	exportPseudonymised: (
 		project: string,
 		document: string,
-		kept: number[],
 		sha256: string,
+		madeWith: string,
 		path: string
-	) => invoke<void>('export_pseudonymised', { project, document, kept, sha256, path }),
+	) => invoke<void>('export_pseudonymised', { project, document, sha256, madeWith, path }),
 	mergeDocuments: (project: string, from: string, into: string) =>
 		invoke<void>('merge_documents', { project, from, into }),
 	documentDetail: (project: string, id: string) =>

@@ -2,8 +2,10 @@
 //! researcher kept apart, the proposal jobs asked of a model and the proposals turned down.
 //! Deleting the project removes them; nothing here reaches a result.
 
+use kalamu_core::pseudonym::LeftAsWritten;
 use kalamu_core::{
-    DictionaryStore, Entry, EntryId, KeptApart, ProjectId, ProposalRequest, StoreError, Timestamp,
+    DictionaryStore, DocumentId, Entry, EntryId, KeptApart, ProjectId, ProposalRequest, StoreError,
+    Timestamp,
 };
 use rusqlite::params;
 
@@ -58,6 +60,24 @@ CREATE TABLE dictionary_replacements (
     updated_at INTEGER NOT NULL
 );
 CREATE INDEX dictionary_replacements_by_project ON dictionary_replacements(project_id);
+"#;
+
+/// The names the researcher left as written in a document's pseudonymised copy (#214), each where
+/// it stands in the text it was chosen on. Like the replacements, a table a project file does not
+/// carry; gone with the document or the project. Not tied to the entry, so a choice whose entry
+/// was merged away still counts as set aside when the copy is shown again.
+pub(crate) const LEFT_AS_WRITTEN: &str = r#"
+CREATE TABLE dictionary_left_as_written (
+    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    sha256 TEXT NOT NULL,
+    at INTEGER NOT NULL,
+    entry_id TEXT NOT NULL,
+    written TEXT NOT NULL,
+    left_at INTEGER NOT NULL,
+    PRIMARY KEY (document_id, sha256, at, entry_id)
+);
+CREATE INDEX dictionary_left_as_written_by_project ON dictionary_left_as_written(project_id);
 "#;
 
 fn parse<T: std::str::FromStr>(s: &str) -> Result<T, StoreError>
@@ -318,6 +338,89 @@ impl DictionaryStore for SqliteStore {
             ),
         }
         .map_err(db)?;
+        Ok(())
+    }
+
+    fn left_as_written(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+    ) -> Result<Vec<LeftAsWritten>, StoreError> {
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare(
+                "SELECT sha256, at, entry_id, written FROM dictionary_left_as_written
+                 WHERE project_id = ?1 AND document_id = ?2 ORDER BY rowid",
+            )
+            .map_err(db)?;
+        let rows = stmt
+            .query_map(params![project.to_string(), document.to_string()], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, i64>(1)?,
+                    row.get::<_, String>(2)?,
+                    row.get::<_, String>(3)?,
+                ))
+            })
+            .map_err(db)?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (sha256, at, entry, written) = row.map_err(db)?;
+            out.push(LeftAsWritten {
+                sha256,
+                at: u32::try_from(at).map_err(corrupt)?,
+                entry: parse(&entry)?,
+                written,
+            });
+        }
+        Ok(out)
+    }
+
+    fn put_left_as_written(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+        left: &LeftAsWritten,
+    ) -> Result<(), StoreError> {
+        self.conn()
+            .execute(
+                "INSERT INTO dictionary_left_as_written
+                    (project_id, document_id, sha256, at, entry_id, written, left_at)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                 ON CONFLICT DO UPDATE SET written = ?6",
+                params![
+                    project.to_string(),
+                    document.to_string(),
+                    left.sha256,
+                    i64::from(left.at),
+                    left.entry.to_string(),
+                    left.written,
+                    Timestamp::now().0
+                ],
+            )
+            .map_err(db)?;
+        Ok(())
+    }
+
+    fn remove_left_as_written(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+        left: &LeftAsWritten,
+    ) -> Result<(), StoreError> {
+        self.conn()
+            .execute(
+                "DELETE FROM dictionary_left_as_written WHERE project_id = ?1 AND document_id = ?2
+                    AND sha256 = ?3 AND at = ?4 AND entry_id = ?5",
+                params![
+                    project.to_string(),
+                    document.to_string(),
+                    left.sha256,
+                    i64::from(left.at),
+                    left.entry.to_string()
+                ],
+            )
+            .map_err(db)?;
         Ok(())
     }
 }

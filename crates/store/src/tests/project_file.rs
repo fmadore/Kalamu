@@ -32,6 +32,10 @@ const SECRET: &str = "sk-proj-SECRET-0123456789";
 /// shared project holds no key from its names to their pseudonyms.
 const PSEUDONYM: &str = "Witness-Pseudonym-42";
 
+/// A name the researcher left as written in a pseudonymised copy (#214): a dictionary decision
+/// kept in the job database only, like the replacements.
+const LEFT_AS_WRITTEN: &str = "Left-As-Written-Marker-7";
+
 pub(super) struct Fixture {
     pub dir: tempfile::TempDir,
     pub store: SqliteStore,
@@ -296,6 +300,16 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
     store.put_entry(&ouedraogo)?;
     store.put_apart(p.id, &KeptApart::new(eric.id, ouedraogo.id))?;
     store.set_replacement(p.id, ouedraogo.id, Some(PSEUDONYM))?;
+    store.put_left_as_written(
+        p.id,
+        doc.id,
+        &kalamu_core::pseudonym::LeftAsWritten {
+            sha256: LEFT_AS_WRITTEN.into(),
+            at: 0,
+            entry: ouedraogo.id,
+            written: LEFT_AS_WRITTEN.into(),
+        },
+    )?;
     store.put_dismissed(p.id, "people", "eric|moussa")?;
     store.put_entry(&entry(other.id, SECRET))?;
     store.set_review_sample(
@@ -539,6 +553,37 @@ fn the_replacements_of_a_pseudonymised_copy_stay_in_the_job_database()
         there.replacements(p)?.is_empty(),
         "their replacements do not"
     );
+    Ok(())
+}
+
+#[test]
+fn the_names_left_as_written_stay_in_the_job_database() -> Result<(), ProjectFileError> {
+    let f = fixture()?;
+    let doc = f.store.documents(f.project)?[0].id;
+    assert_eq!(f.store.left_as_written(f.project, doc)?.len(), 1);
+    for with_originals in [false, true] {
+        let path = f.saved(with_originals)?;
+        let bytes = std::fs::read(&path).map_err(corrupt)?;
+        assert!(
+            !bytes
+                .windows(LEFT_AS_WRITTEN.len())
+                .any(|w| w == LEFT_AS_WRITTEN.as_bytes()),
+            "a name left as written is in the file"
+        );
+    }
+    let path = f.saved(false)?;
+    let there = SqliteStore::in_memory()?;
+    let p = opened(&f, &there, &path, "there")?.project_id;
+    for document in there.documents(p)? {
+        assert!(there.left_as_written(p, document.id)?.is_empty());
+    }
+    let rows: i64 = there
+        .conn()
+        .query_row("SELECT COUNT(*) FROM dictionary_left_as_written", [], |r| {
+            r.get(0)
+        })
+        .map_err(db)?;
+    assert_eq!(rows, 0);
     Ok(())
 }
 

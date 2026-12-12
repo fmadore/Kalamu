@@ -659,7 +659,12 @@ export const en = {
 		times: (n: number) => (n === 1 ? 'once' : `${n} times`),
 		left: (n: number) => (n === 1 ? '1 left as written' : `${n} left as written`),
 		textTitle: 'The copy',
-		textHint: 'Click a replaced name to leave it as written here; click it again to replace it.',
+		textHint:
+			'Click a replaced name to leave it as written here; click it again to replace it. Kalamu keeps your choices for this text, in this computer’s job database only.',
+		setAside: (n: number) =>
+			n === 1
+				? 'A name you had left as written is replaced again: the text or the dictionary changed since you chose. Look at the copy again.'
+				: `${n} names you had left as written are replaced again: the text or the dictionary changed since you chose. Look at the copy again.`,
 		leaveAsWritten: (written: string, replacement: string) =>
 			`${replacement}, replacing “${written}”: leave it as written`,
 		replaceAgain: (written: string, replacement: string) =>
@@ -4243,6 +4248,8 @@ export const en = {
 		'dictionary.replacement_is_a_name': 'A replacement must differ from the names it replaces.',
 		'dictionary.copy_changed':
 			'The text changed since its copy was shown. Look at the copy again before exporting it.',
+		'dictionary.copy_dictionary_changed':
+			'The dictionary changed since this copy was shown, so the file would not be the copy you read. The copy is shown again: read it before exporting it.',
 		'unit.pages_empty': 'Name at least one page.',
 		'unit.pages_unreadable': 'Use page numbers and ranges, such as 1, 3-5, 8 (left).',
 		'unit.no_such_page': 'This document has no such page.',

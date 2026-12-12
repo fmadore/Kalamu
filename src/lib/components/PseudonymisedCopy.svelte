@@ -1,17 +1,19 @@
 <script lang="ts">
 	// A document's pseudonymised copy (#214), on its page once the project's dictionary has a
 	// replacement: made each time from the text the project reads the document in, every name
-	// replaced shown where it stands and listed, each one left as written with a click, then
-	// exported as a text file. The document, its text and the corrections are never changed, and
+	// replaced shown where it stands and listed, each one left as written with a click (kept by
+	// the core with the text it was left on), then exported as a text file. The export names the
+	// copy shown by its fingerprints, and the core refuses it once the text or the dictionary
+	// changed since. The document, its text and the corrections are never changed, and
 	// what replacement cannot promise is said before the copy is shown and beside its export.
 	import Icon from './Icon.svelte';
 	import TermLink from './TermLink.svelte';
 	import { onMount } from 'svelte';
+	import type { Piece } from '#lib/bindings/Piece.js';
 	import type { PseudonymisedDocument } from '#lib/bindings/PseudonymisedDocument.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { askForFolders, pickTextSave } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { toggled } from '#lib/pseudonyms.js';
 	import { toast } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 
@@ -22,38 +24,57 @@
 	/** Entries of the project with a replacement: none, and the card is not drawn. */
 	let replacements = $state(0);
 	let shown = $state<PseudonymisedDocument | null>(null);
-	/** The names left as written, by their place in the text, from 0. */
-	let kept = $state<number[]>([]);
 	const copy = $derived(shown?.state === 'ready' ? shown.copy : null);
 
 	async function load() {
-		const read = await api.pseudonymisedDocument(projectId, documentId, kept);
-		shown = read;
+		shown = await api.pseudonymisedDocument(projectId, documentId);
 	}
 
 	function show() {
-		kept = [];
 		void action.run(load, null);
 	}
 
 	function hide() {
 		shown = null;
-		kept = [];
 	}
 
-	function flip(occurrence: number) {
-		kept = toggled(kept, occurrence);
-		void action.run(load, null);
+	/** Leaves a name as written, or replaces it again; the core keeps the choice. */
+	function flip(piece: Extract<Piece, { kind: 'name' }>) {
+		if (!copy) return;
+		const sha256 = copy.sha256;
+		void action.run(async () => {
+			try {
+				await api.pseudonymLeaveAsWritten(
+					projectId,
+					documentId,
+					sha256,
+					piece.at,
+					piece.entry,
+					piece.written,
+					!piece.kept
+				);
+			} finally {
+				// Refused or not, the copy shown is the one the core makes now.
+				await load();
+			}
+		}, null);
 	}
 
 	async function exportCopy() {
 		if (!copy) return;
 		const path = await pickTextSave(m.pseudonyms.fileName(copy.title));
 		if (!path) return;
-		const sha256 = copy.sha256;
+		const { sha256, made_with: madeWith } = copy;
 		await action.run(async () => {
 			if (!(await askForFolders([path]))) return;
-			await api.exportPseudonymised(projectId, documentId, kept, sha256, path);
+			try {
+				await api.exportPseudonymised(projectId, documentId, sha256, madeWith, path);
+			} catch (e) {
+				// Refused because the text or the dictionary changed: the copy is shown again, as
+				// it would be written, for the researcher to read before exporting.
+				await load().catch(() => undefined);
+				throw e;
+			}
 			toast(m.pseudonyms.exported);
 		}, null);
 	}
@@ -87,6 +108,9 @@
 		{:else if shown?.state === 'no_text'}
 			<p class="muted">{m.pseudonyms.noText}</p>
 		{:else if copy}
+			{#if copy.set_aside > 0}
+				<p class="chip warn" role="status">{m.pseudonyms.setAside(copy.set_aside)}</p>
+			{/if}
 			<h3>{m.pseudonyms.foundTitle}</h3>
 			{#if copy.found.length === 0}
 				<p class="muted">{m.pseudonyms.nothingFound}</p>
@@ -109,7 +133,7 @@
 			<!-- The text's own spaces and line breaks are shown as they are (pre-wrap): nothing of
 			     the template may stand between its pieces, so Prettier leaves these lines alone. -->
 			<!-- prettier-ignore -->
-			<div class="copy" dir="auto" aria-busy={action.busy}>{#each copy.pieces as piece, i (i)}{#if piece.kind === 'text'}{piece.text}{:else}<button class="name" class:kept={piece.kept} aria-pressed={piece.kept} aria-label={piece.kept ? m.pseudonyms.replaceAgain(piece.written, piece.replacement) : m.pseudonyms.leaveAsWritten(piece.written, piece.replacement)} title={piece.kept ? piece.replacement : piece.written} disabled={action.busy} onclick={() => flip(piece.occurrence)}>{piece.kept ? piece.written : piece.replacement}</button>{/if}{/each}</div>
+			<div class="copy" dir="auto" aria-busy={action.busy}>{#each copy.pieces as piece, i (i)}{#if piece.kind === 'text'}{piece.text}{:else}<button class="name" class:kept={piece.kept} aria-pressed={piece.kept} aria-label={piece.kept ? m.pseudonyms.replaceAgain(piece.written, piece.replacement) : m.pseudonyms.leaveAsWritten(piece.written, piece.replacement)} title={piece.kept ? piece.replacement : piece.written} disabled={action.busy} onclick={() => flip(piece)}>{piece.kept ? piece.written : piece.replacement}</button>{/if}{/each}</div>
 			<p class="muted small">{m.pseudonyms.voice}</p>
 			<div class="row">
 				<button class="btn primary sm" disabled={action.busy} onclick={exportCopy}>
