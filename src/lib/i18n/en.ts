@@ -1356,7 +1356,7 @@ export const en = {
 			`Remove ${n === 1 ? 'this document' : `these ${n} documents`} from the project? The files, the jobs that read them and their results stay.`,
 		missing: 'File missing',
 		missingHint:
-			'The file is not where it was added, or this project came from another computer without its files. Its results are kept; put the file back to read it again.',
+			'The file is not where it was added, or this project came from another computer without its files. Its results are kept; put the file back, or find it with Find the files… on the project’s page, to read it again.',
 		sameContent: (n: number) =>
 			n === 1 ? 'Same content as 1 other' : `Same content as ${n} others`,
 		noResults: 'Not read yet',
@@ -3932,7 +3932,19 @@ export const en = {
 				jobs === 1 ? '1 job' : `${jobs} jobs`
 			}. It is a new project beside your others: nothing of theirs was changed.`,
 		openedWithout:
-			'The original files were not saved in it: the text, your corrections and the exports are all here, and the pages and recordings will show once the project is saved again with its original files.',
+			'The original files were not saved in it: the text, your corrections and the exports are all here. The pages and recordings will show once their files are found on this computer (Find the files… on the project’s page), or once the project is saved again with its original files.',
+		openedPreparations: (n: number, kept: number) =>
+			`${
+				n === 1
+					? 'The way 1 photographed page was turned or cropped came with it'
+					: `The way ${n} photographed pages were turned or cropped came with it`
+			}, for the next jobs on them.${
+				kept === 0
+					? ''
+					: kept === 1
+						? ' This computer had already prepared 1 of those pages its own way: that one was kept as it was.'
+						: ` This computer had already prepared ${kept} of those pages its own way: those were kept as they were.`
+			}`,
 		missingTexts: (n: number) =>
 			n === 1
 				? 'One corrected text that a job read was not in the file: the job and its results are here, without the text it read.'
@@ -3983,6 +3995,39 @@ export const en = {
 			`${documents ? `${documents}: ` : ''}${from} becomes ${to}`,
 		savedChecked: (path: string) =>
 			`The project is saved in ${path} and checked: everything in it can be opened.`
+	},
+	/** A project's missing original files found again in a folder, by their content (#213). */
+	originals: {
+		notice: (n: number) =>
+			n === 1
+				? 'The file of 1 document is missing: its results are kept, but its pages cannot be shown or read again.'
+				: `The files of ${n} documents are missing: their results are kept, but their pages cannot be shown or read again.`,
+		find: 'Find the files…',
+		title: 'Find the missing files',
+		lede: 'Choose a folder: Kalamu looks through it and its sub-folders for files with exactly the same content as the missing ones, whatever their names. Nothing is moved, copied or changed.',
+		choose: 'Choose a folder…',
+		another: 'Choose another folder…',
+		looking: (n: number) =>
+			n === 1 ? 'Looking… 1 file looked at' : `Looking… ${n} files looked at`,
+		stop: 'Stop',
+		looked: (folder: string, n: number) =>
+			`In ${folder}: ${n === 1 ? '1 file' : `${n} files`} looked at.`,
+		stopped: 'You stopped the search: here is what it found until then.',
+		cutShort:
+			'The folder holds too many files, or folders too deep, to look through at once: some were not looked at. Choose a folder closer to the files.',
+		found: (n: number) => (n === 1 ? 'Found: 1 file' : `Found: ${n} files`),
+		foundAt: (documents: string, path: string) => `${documents}: ${path}`,
+		different: 'Same name, other content: not used',
+		differentHint:
+			'These files have the name of a missing file, but what they hold is not the same, so Kalamu does not use them.',
+		missing: (n: number) => (n === 1 ? 'Still missing: 1 file' : `Still missing: ${n} files`),
+		none: 'None of the missing files is in this folder.',
+		use: (n: number) => (n === 1 ? 'Use this file' : `Use these ${n} files`),
+		used: (n: number) =>
+			n === 1
+				? '1 document uses the file found: its pages show again.'
+				: `${n} documents use the files found: their pages show again.`,
+		close: 'Close'
 	},
 	/** The size of the interface and of the text being read (Settings › General, and the keys). */
 	textSize: {

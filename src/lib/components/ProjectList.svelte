@@ -119,6 +119,11 @@
 		<div class="card opened" role="status">
 			<p>{m.projectFile.opened(project.name, project.documents, project.jobs)}</p>
 			{#if !project.with_originals}<p class="muted">{m.projectFile.openedWithout}</p>{/if}
+			{#if project.preparations > 0}
+				<p class="muted">
+					{m.projectFile.openedPreparations(project.preparations, project.preparations_kept_here)}
+				</p>
+			{/if}
 			{#if project.missing_texts.length > 0}
 				<div class="missing">
 					<p>{m.projectFile.missingTexts(project.missing_texts.length)}</p>

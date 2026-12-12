@@ -1942,7 +1942,7 @@ export const fr: Messages = {
 			`Retirer ${n === 1 ? 'ce document' : `ces ${n} documents`} du projet ? Les fichiers, les traitements qui les ont lus et leurs résultats sont conservés.`,
 		missing: 'Fichier introuvable',
 		missingHint:
-			'Le fichier n’est pas là où il a été ajouté, ou ce projet vient d’un autre ordinateur sans ses fichiers. Ses résultats sont conservés ; remettez le fichier en place pour le relire.',
+			'Le fichier n’est pas là où il a été ajouté, ou ce projet vient d’un autre ordinateur sans ses fichiers. Ses résultats sont conservés ; remettez le fichier en place, ou retrouvez-le avec Retrouver les fichiers… sur la page du projet, pour le relire.',
 		sameContent: (n: number) =>
 			n === 1 ? 'Même contenu qu’un autre' : `Même contenu que ${n} autres`,
 		noResults: 'Pas encore lu',
@@ -4414,7 +4414,19 @@ export const fr: Messages = {
 				jobs === 1 ? '1 traitement' : `${jobs} traitements`
 			}. C’est un nouveau projet, à côté des vôtres, qui n’ont pas été modifiés.`,
 		openedWithout:
-			'Les fichiers d’origine n’y ont pas été enregistrés : le texte, vos corrections et les exports sont bien là, et les pages et les enregistrements s’afficheront quand le projet sera de nouveau enregistré avec ses fichiers d’origine.',
+			'Les fichiers d’origine n’y ont pas été enregistrés : le texte, vos corrections et les exports sont bien là. Les pages et les enregistrements s’afficheront quand leurs fichiers auront été retrouvés sur cet ordinateur (Retrouver les fichiers… sur la page du projet), ou quand le projet sera de nouveau enregistré avec ses fichiers d’origine.',
+		openedPreparations: (n: number, kept: number) =>
+			`${
+				n === 1
+					? 'La façon dont 1 page photographiée avait été tournée ou recadrée est venue avec le projet'
+					: `La façon dont ${n} pages photographiées avaient été tournées ou recadrées est venue avec le projet`
+			}, pour les prochains traitements.${
+				kept === 0
+					? ''
+					: kept === 1
+						? ' Cet ordinateur avait déjà préparé 1 de ces pages à sa façon : elle a été gardée telle quelle.'
+						: ` Cet ordinateur avait déjà préparé ${kept} de ces pages à sa façon : elles ont été gardées telles quelles.`
+			}`,
 		missingTexts: (n: number) =>
 			n === 1
 				? 'Un texte corrigé lu par un traitement manquait dans le fichier : le traitement et ses résultats sont là, mais pas le texte qu’il a lu.'
@@ -4467,6 +4479,39 @@ export const fr: Messages = {
 			`${documents ? `${documents} : ` : ''}${from} devient ${to}`,
 		savedChecked: (path: string) =>
 			`Le projet est enregistré dans ${path} et vérifié : tout ce qu’il contient peut être ouvert.`
+	},
+	originals: {
+		notice: (n: number) =>
+			n === 1
+				? 'Le fichier d’1 document est introuvable : ses résultats sont conservés, mais ses pages ne peuvent être ni affichées ni relues.'
+				: `Les fichiers de ${n} documents sont introuvables : leurs résultats sont conservés, mais leurs pages ne peuvent être ni affichées ni relues.`,
+		find: 'Retrouver les fichiers…',
+		title: 'Retrouver les fichiers introuvables',
+		lede: 'Choisissez un dossier : Kalamu y cherche, et dans ses sous-dossiers, les fichiers dont le contenu est exactement celui des fichiers introuvables, quel que soit leur nom. Rien n’est déplacé, copié ni modifié.',
+		choose: 'Choisir un dossier…',
+		another: 'Choisir un autre dossier…',
+		looking: (n: number) =>
+			n === 1 ? 'Recherche… 1 fichier examiné' : `Recherche… ${n} fichiers examinés`,
+		stop: 'Arrêter',
+		looked: (folder: string, n: number) =>
+			`Dans ${folder} : ${n === 1 ? '1 fichier examiné' : `${n} fichiers examinés`}.`,
+		stopped: 'Vous avez arrêté la recherche : voici ce qu’elle avait trouvé jusque-là.',
+		cutShort:
+			'Le dossier contient trop de fichiers, ou des dossiers trop profonds, pour être parcouru d’un coup : certains n’ont pas été examinés. Choisissez un dossier plus proche des fichiers.',
+		found: (n: number) => (n === 1 ? 'Trouvé : 1 fichier' : `Trouvés : ${n} fichiers`),
+		foundAt: (documents: string, path: string) => `${documents} : ${path}`,
+		different: 'Même nom, autre contenu : non utilisés',
+		differentHint:
+			'Ces fichiers portent le nom d’un fichier introuvable, mais leur contenu n’est pas le même : Kalamu ne les utilise pas.',
+		missing: (n: number) =>
+			n === 1 ? 'Toujours introuvable : 1 fichier' : `Toujours introuvables : ${n} fichiers`,
+		none: 'Aucun des fichiers introuvables n’est dans ce dossier.',
+		use: (n: number) => (n === 1 ? 'Utiliser ce fichier' : `Utiliser ces ${n} fichiers`),
+		used: (n: number) =>
+			n === 1
+				? '1 document utilise le fichier trouvé : ses pages s’affichent de nouveau.'
+				: `${n} documents utilisent les fichiers trouvés : leurs pages s’affichent de nouveau.`,
+		close: 'Fermer'
 	},
 	textSize: {
 		title: 'Taille du texte',
