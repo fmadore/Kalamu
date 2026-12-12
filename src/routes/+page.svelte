@@ -155,7 +155,7 @@
 			back();
 			return;
 		}
-		if (!primary(e) || e.altKey || e.shiftKey) return;
+		if (!primary(e)) return;
 		const key = e.key.toLowerCase();
 		if (key === 'n') {
 			e.preventDefault();

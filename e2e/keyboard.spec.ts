@@ -375,6 +375,26 @@ test('Ctrl F (⌘F on a Mac) goes to the filter of Jobs, a project’s dictionar
 	}
 });
 
+test('a shortcut answers only to its own modifiers: ⌃⌘F, AltGr F and Ctrl Shift F are not ⌘F', async ({
+	page
+}) => {
+	await open(page, 'review');
+	const key = await primary(page);
+	const main = page.getByRole('main');
+	const search = main.getByRole('button', { name: 'Search', exact: true });
+	await expect(search).toHaveAttribute('aria-pressed', 'false');
+	await main.getByRole('heading', { level: 1 }).click();
+	// A Mac's Enter Full Screen (⌃⌘F), AltGr (Ctrl and Alt on Windows) and Shift added.
+	const other = key === 'Meta' ? 'Control' : 'Meta';
+	for (const extra of [`${other}+${key}+f`, `Control+Alt+f`, `${key}+Shift+f`]) {
+		await page.keyboard.press(extra);
+		await expect(search, extra).toHaveAttribute('aria-pressed', 'false');
+	}
+	await page.keyboard.press(`${key}+f`);
+	await expect(search).toHaveAttribute('aria-pressed', 'true');
+	await expect(main.getByRole('searchbox', { name: 'Search this document' })).toBeFocused();
+});
+
 test('the choices remembered on this computer are there again after a restart', async ({
 	page
 }) => {

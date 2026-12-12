@@ -24,9 +24,18 @@ export const system: System = isMac
  *  address (#377). Empty outside a webview (the unit tests). */
 export const origin: string = typeof location !== 'undefined' ? location.origin : '';
 
-/** Whether the shortcut modifier is held: Command on a Mac, Ctrl elsewhere. */
-export function primary(e: KeyboardEvent | MouseEvent, mac = isMac): boolean {
-	return mac ? e.metaKey : e.ctrlKey;
+/** The modifiers a key or a click is made with. */
+type Held = Pick<KeyboardEvent, 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>;
+
+/** Whether the shortcut modifier is held, and no other the shortcut does not name: Command on a
+ *  Mac, Ctrl elsewhere, without the other of the two or Alt (Option). So ⌃⌘F, a Mac's Enter
+ *  Full Screen, is not ⌘F, and AltGr on Windows, which reports Ctrl and Alt, is not Ctrl. Shift
+ *  is refused unless the shortcut names it (`true`), or takes it or not (`'either'`), as Ctrl +
+ *  does where + is Shift and =. */
+export function primary(e: Held, mac = isMac, shift: boolean | 'either' = false): boolean {
+	const [own, other] = mac ? [e.metaKey, e.ctrlKey] : [e.ctrlKey, e.metaKey];
+	if (!own || other || e.altKey) return false;
+	return shift === 'either' || Boolean(e.shiftKey) === shift;
 }
 
 /** Whether the wheel zooms rather than scrolls: with Ctrl on every system, as a trackpad pinch

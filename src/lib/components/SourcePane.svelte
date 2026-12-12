@@ -16,7 +16,7 @@
 	import type { PagePreview } from '#lib/bindings/PagePreview.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { panStep, scrollableByKeys } from '#lib/keys.js';
-	import { modifier, primary, zoomsWithWheel } from '#lib/platform.js';
+	import { isMac, modifier, primary, zoomsWithWheel } from '#lib/platform.js';
 	import { shortcutsHeld } from '#lib/state.svelte.js';
 	import { keep, keepFor, recall, recallFor } from '#lib/stored.js';
 	import {
@@ -308,7 +308,7 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
-		if (kind !== 'scan' || !primary(e) || e.altKey || shortcutsHeld()) return;
+		if (kind !== 'scan' || !primary(e, isMac, 'either') || shortcutsHeld()) return;
 		const target = e.target;
 		if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]'))
 			return;
