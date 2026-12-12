@@ -76,3 +76,58 @@ fn a_project_opened_from_its_file_reads_as_it_did() {
     assert_eq!(after.jobs.len(), 1);
     assert_eq!(projects.list().unwrap()[0].jobs, 1);
 }
+
+#[test]
+fn the_originals_missing_are_listed_then_found_again() {
+    let f = fixture();
+    let p = f.projects.create("Mission archives", "").unwrap();
+    let (a, b) = (
+        f.file("letter-1915.pdf", "a"),
+        f.file("letter-1916.pdf", "b"),
+    );
+    // Two documents of one file, a third of a file still there.
+    let twice = kalamu_core::Document {
+        id: kalamu_core::DocumentId::new(),
+        project_id: p.id,
+        title: "Letter of 1915, again".into(),
+        source: a.clone(),
+        created_at: Timestamp::now(),
+        tags: Vec::new(),
+        source_description: Default::default(),
+    };
+    f.projects
+        .add_documents(p.id, vec![a.clone(), b.clone()], None)
+        .unwrap();
+    kalamu_core::ProjectStore::put_document(f.store.as_ref(), &twice).unwrap();
+    let job = f.job(Task::TextExtraction, vec![a.clone()]);
+    f.projects.link_job(p.id, job.id, None).unwrap();
+    assert!(f.projects.missing_originals(p.id).unwrap().is_empty());
+
+    let moved = f.dir.path().join("moved").join("scan 1.pdf");
+    std::fs::create_dir_all(moved.parent().unwrap()).unwrap();
+    std::fs::rename(&a.path, &moved).unwrap();
+    let missing = f.projects.missing_originals(p.id).unwrap();
+    assert_eq!(missing.len(), 1, "one file, named by two documents");
+    assert_eq!(missing[0].path, a.path);
+    assert_eq!(missing[0].sha256, a.sha256);
+    assert_eq!(
+        missing[0].documents,
+        ["letter-1915", "Letter of 1915, again"]
+    );
+
+    let found = kalamu_core::FoundOriginal {
+        path: a.path.clone(),
+        found: moved.display().to_string(),
+        sha256: a.sha256.clone(),
+        documents: missing[0].documents.clone(),
+    };
+    assert_eq!(f.store.relink_originals(p.id, &[found]).unwrap(), 2);
+    assert!(f.projects.missing_originals(p.id).unwrap().is_empty());
+    let view = f.projects.view(p.id).unwrap();
+    assert!(view.documents.iter().all(|d| !d.missing));
+    // The job that read it reads it where it is now: a retry, the review's pages.
+    assert_eq!(
+        f.store.job(job.id).unwrap().sources[0].path,
+        moved.display().to_string()
+    );
+}

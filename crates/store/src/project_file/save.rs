@@ -19,8 +19,9 @@ use super::{ROLE_ORIGINAL, TABLES, carried, check, create_schema, manifest, rows
 use crate::{SqliteStore, db};
 
 /// The rows of each table a project's file holds, by the named arguments `:project` (its id),
-/// `:pairs` (its jobs' `[job, source]` pairs), `:jobs` and `:snapshots` (JSON lists).
-fn filter(table: &str) -> &'static str {
+/// `:pairs` (its jobs' `[job, source]` pairs), `:jobs`, `:snapshots` and `:photos` (JSON
+/// lists, the last of its originals' fingerprints).
+pub(super) fn filter(table: &str) -> &'static str {
     match table {
         "projects" => "WHERE id = :project",
         "collections"
@@ -71,6 +72,7 @@ fn filter(table: &str) -> &'static str {
         "review_set_aside" => {
             "WHERE project_id = :project AND job_id IN (SELECT value FROM json_each(:jobs))"
         }
+        "page_preparations" => "WHERE sha256 IN (SELECT value FROM json_each(:photos))",
         // Every table carried is named above; anything else holds nothing of the project.
         _ => "WHERE 0",
     }
@@ -145,12 +147,13 @@ pub(super) fn plan(
     })
 }
 
-fn arguments(project: ProjectId, selection: &Selection) -> [(&'static str, String); 4] {
+pub(super) fn arguments(project: ProjectId, selection: &Selection) -> [(&'static str, String); 5] {
     [
         (":project", project.to_string()),
         (":pairs", selection.pairs.clone()),
         (":jobs", selection.job_ids.clone()),
         (":snapshots", selection.snapshot_ids.clone()),
+        (":photos", selection.photos.clone()),
     ]
 }
 

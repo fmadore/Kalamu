@@ -115,6 +115,9 @@ import type { ProjectAnswer } from './bindings/ProjectAnswer.js';
 import type { Neighbour } from './bindings/Neighbour.js';
 import type { SpaceChoice } from './bindings/SpaceChoice.js';
 import type { ProjectSummary } from './bindings/ProjectSummary.js';
+import type { FoundOriginal } from './bindings/FoundOriginal.js';
+import type { OriginalsProgress } from './bindings/OriginalsProgress.js';
+import type { OriginalsSearch } from './bindings/OriginalsSearch.js';
 import type { ProjectFileCheck } from './bindings/ProjectFileCheck.js';
 import type { ProjectFileOpened } from './bindings/ProjectFileOpened.js';
 import type { ProjectFilePlan } from './bindings/ProjectFilePlan.js';
@@ -752,6 +755,16 @@ export const api = {
 	openProjectFile: (path: string) => invoke<ProjectFileOpened>('open_project_file', { path }),
 	/** Checks a project file without opening it; its progress comes as `project-file-progress`. */
 	checkProjectFile: (path: string) => invoke<ProjectFileCheck>('check_project_file', { path }),
+	/** Looks in `folder` and its sub-folders for the project's missing originals, by their
+	 * content; changes nothing. Its progress comes as `originals-progress`. */
+	findOriginals: (project: string, folder: string) =>
+		invoke<OriginalsSearch>('find_originals', { project, folder }),
+	/** Stops the search for missing originals under way: what it found so far comes back. */
+	stopFindingOriginals: () => invoke<void>('stop_finding_originals'),
+	/** Points the project's documents, and the jobs that read them, at the files found; how
+	 * many documents now use one. */
+	relinkOriginals: (project: string, found: FoundOriginal[]) =>
+		invoke<number>('relink_originals', { project, found }),
 	setShellLabels: (labels: ShellLabels) => invoke<void>('set_shell_labels', { labels }),
 	hideWindow: () => invoke<void>('hide_window'),
 	/** Whether changes are not saved, so closing the window or quitting asks first. */
@@ -783,6 +796,9 @@ export const on = {
 	/** How far a project file is written or opened, in bytes of the files it carries. */
 	projectFileProgress: (handler: (event: ProjectFileProgress) => void) =>
 		listen('project-file-progress', handler),
+	/** How far a search for a project's missing originals has looked. */
+	originalsProgress: (handler: (event: OriginalsProgress) => void) =>
+		listen('originals-progress', handler),
 	/** How many pages of a library's volume are fetched, after each page. */
 	libraryProgress: (handler: (event: FetchProgress) => void) => listen('library-progress', handler),
 	/** How far Ollama on this computer has come downloading a model asked from Settings. */

@@ -20,8 +20,10 @@ mod failures;
 mod frozen;
 mod moved;
 mod paths;
+mod prepared;
 mod reasons;
 mod reference;
+mod relinked;
 mod statuses;
 
 /// A secret placed everywhere the store could hold one outside the project: none of it may

@@ -18,7 +18,7 @@ use rusqlite::{Connection, ErrorCode};
 use super::carried::{self, Carried};
 use super::check::{readable, refused};
 use super::remap::Remap;
-use super::{IDENTIFIED, RESULTS, ROLE_SNAPSHOT, TABLES, rows};
+use super::{IDENTIFIED, PREPARATIONS, RESULTS, ROLE_SNAPSHOT, TABLES, rows};
 use crate::SqliteStore;
 
 pub(super) fn open(
@@ -63,7 +63,7 @@ pub(super) fn open(
             progress,
         )?;
         name_page_documents(&file, &mut remap)?;
-        let name = put_rows(store, &file, &remap, &old_project, &manifest)?;
+        let (name, preparations) = put_rows(store, &file, &remap, &old_project, &manifest)?;
         let count = |table: &str| -> Result<u32, ProjectFileError> {
             file.query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |row| {
                 row.get::<_, i64>(0)
@@ -81,6 +81,8 @@ pub(super) fn open(
             with_originals: manifest.with_originals,
             saved_at: manifest.saved_at,
             missing_texts: carried::missing(&file)?,
+            preparations: preparations.carried,
+            preparations_kept_here: preparations.kept_here,
         })
     })();
     if opened.is_err() {
@@ -219,7 +221,11 @@ fn name_page_documents(file: &Connection, remap: &mut Remap) -> Result<(), Proje
     Ok(())
 }
 
-fn page_documents(value: &serde_json::Value, remap: &Remap, found: &mut BTreeMap<String, String>) {
+pub(super) fn page_documents(
+    value: &serde_json::Value,
+    remap: &Remap,
+    found: &mut BTreeMap<String, String>,
+) {
     match value {
         serde_json::Value::Object(map) => {
             if let (Some(serde_json::Value::String(path)), Some(serde_json::Value::Array(pages))) =
@@ -251,16 +257,25 @@ fn page_documents(value: &serde_json::Value, remap: &Remap, found: &mut BTreeMap
     }
 }
 
+/// The photographs' preparations a file carried, and those this computer already had.
+#[derive(Debug, Default, Clone, Copy)]
+struct Preparations {
+    carried: u32,
+    kept_here: u32,
+}
+
 /// Every row of the file into the store, in one transaction. The project keeps its name unless
 /// one of this computer's projects has it; it then takes the date the file was saved, then a
-/// number. Returns the project's name here.
+/// number. A photograph's preparation comes in only where this computer has none for that
+/// page: its own is kept, never overwritten. Returns the project's name here and what came of
+/// the preparations.
 fn put_rows(
     store: &SqliteStore,
     file: &Connection,
     remap: &Remap,
     old_project: &str,
     manifest: &Manifest,
-) -> Result<String, ProjectFileError> {
+) -> Result<(String, Preparations), ProjectFileError> {
     let mut conn = store.conn();
     let names: HashSet<String> = {
         let mut stmt = conn
@@ -284,10 +299,17 @@ fn put_rows(
     let tx = conn
         .transaction()
         .map_err(|e| ProjectFileError::Store(crate::db(e)))?;
+    let mut preparations = Preparations::default();
     for table in TABLES {
         let results = *table == RESULTS;
-        rows::copy(file, &tx, table, "", &[], results, |columns, row| {
-            if results {
+        // Neither is the project's: an answer keyed by its fingerprint, a page's preparation by
+        // its photograph's. Taken as they are, what this computer holds kept.
+        let as_they_are = results || *table == PREPARATIONS;
+        if *table == PREPARATIONS {
+            preparations = preparations_here(file, &tx)?;
+        }
+        rows::copy(file, &tx, table, "", &[], as_they_are, |columns, row| {
+            if as_they_are {
                 return;
             }
             let identified = IDENTIFIED.contains(table);
@@ -327,7 +349,43 @@ fn put_rows(
     }
     tx.commit()
         .map_err(|e| ProjectFileError::Store(crate::db(e)))?;
-    Ok(name)
+    Ok((name, preparations))
+}
+
+/// How many preparations the file carries, and how many of their pages the store already has
+/// one for, read before they are put in.
+fn preparations_here(
+    file: &Connection,
+    store: &Connection,
+) -> Result<Preparations, ProjectFileError> {
+    let mut stmt = file
+        .prepare(&format!("SELECT sha256, frame FROM {PREPARATIONS}"))
+        .map_err(refused)?;
+    let pages = stmt
+        .query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?))
+        })
+        .map_err(refused)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(refused)?;
+    let mut here = store
+        .prepare(&format!(
+            "SELECT COUNT(*) FROM {PREPARATIONS} WHERE sha256 = ?1 AND frame = ?2"
+        ))
+        .map_err(|e| ProjectFileError::Store(crate::db(e)))?;
+    let mut kept_here = 0;
+    for (sha256, frame) in &pages {
+        let n: i64 = here
+            .query_row(rusqlite::params![sha256, frame], |row| row.get(0))
+            .map_err(|e| ProjectFileError::Store(crate::db(e)))?;
+        if n > 0 {
+            kept_here += 1;
+        }
+    }
+    Ok(Preparations {
+        carried: pages.len() as u32,
+        kept_here,
+    })
 }
 
 /// The status of each job a file saved by 1.10.0-rc1 holds as waiting to start although its

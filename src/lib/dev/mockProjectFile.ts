@@ -6,7 +6,8 @@
 // saved; `?newer-file`: refused as newer; `?renamed`: an original would take another name.
 // The file opened brings a job with it, listed with the others from then on.
 // `?with-originals`: the file opened carries its originals, copied into the data folder, which
-// deleting the project then says it removes (#274).
+// deleting the project then says it removes (#274). `?prepared`: the file opened carries six
+// photographs' preparations, one of a page this computer had prepared its own way (#53).
 
 import type { JobSummary } from '../bindings/JobSummary.js';
 import type { Project } from '../bindings/Project.js';
@@ -144,7 +145,9 @@ export function projectFileCommand(cmd: string, a: Record<string, unknown>): unk
 								file_name: 'lettre 1.txt'
 							}
 						]
-					: []
+					: [],
+				preparations: query().has('prepared') ? 6 : 0,
+				preparations_kept_here: query().has('prepared') ? 1 : 0
 			} satisfies ProjectFileOpened;
 		}
 		case 'plugin:dialog|save':

@@ -35,6 +35,9 @@ pub(super) struct Selection {
     /// The jobs' ids and the snapshots their sources read, as JSON lists.
     pub job_ids: String,
     pub snapshot_ids: String,
+    /// The fingerprints of every original its documents and jobs name (a photograph, a page of
+    /// a document of images), as a JSON list: their pages' preparations go with the file.
+    pub photos: String,
     /// The titles of the project's documents each `(job, source)` pair read.
     pub titles: BTreeMap<(String, String), BTreeSet<String>>,
 }
@@ -141,6 +144,17 @@ pub(super) fn select(conn: &Connection, project: ProjectId) -> Result<Selection,
         .flat_map(|j| j.sources.iter())
         .filter_map(|s| s.derived_from.as_ref().map(|d| d.snapshot_id.clone()))
         .collect();
+    let photos: BTreeSet<String> = documents
+        .iter()
+        .map(|d| &d.source)
+        .chain(jobs.iter().flat_map(|j| j.sources.iter()))
+        .flat_map(|s| {
+            files_of(s)
+                .into_iter()
+                .map(|f| f.sha256)
+                .chain(s.prepared.iter().map(|p| p.sha256.clone()))
+        })
+        .collect();
     Ok(Selection {
         name,
         documents,
@@ -149,6 +163,7 @@ pub(super) fn select(conn: &Connection, project: ProjectId) -> Result<Selection,
         pairs: json(&pairs),
         job_ids: json(&job_ids),
         snapshot_ids: json(&snapshot_ids),
+        photos: json(&photos),
         titles,
     })
 }
@@ -263,7 +278,7 @@ pub(super) fn files(selection: &Selection, snapshots: &Path) -> Vec<Listed> {
     out
 }
 
-fn files_of(source: &SourceFile) -> Vec<Listed> {
+pub(super) fn files_of(source: &SourceFile) -> Vec<Listed> {
     let listed = |path: &str, file_name: &str, sha256: &str, size: u64| Listed {
         role: ROLE_ORIGINAL,
         path: path.to_string(),

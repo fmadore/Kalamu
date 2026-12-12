@@ -52,6 +52,9 @@ pub const CATALOG_CHANGED_EVENT: &str = "catalog-changed";
 /// Name of the event carrying [`kalamu_core::ProjectFileProgress`]: how far a project file is
 /// written or opened, in bytes of the files it carries.
 pub const PROJECT_FILE_PROGRESS_EVENT: &str = "project-file-progress";
+/// Name of the event carrying [`kalamu_core::OriginalsProgress`]: how far a search of a folder for
+/// a project's missing originals has looked.
+pub const ORIGINALS_PROGRESS_EVENT: &str = "originals-progress";
 /// Name of the event carrying [`kalamu_iiif::FetchProgress`]: how many pages of a library's
 /// volume are fetched, after each page.
 pub const LIBRARY_PROGRESS_EVENT: &str = "library-progress";
@@ -351,6 +354,9 @@ pub fn run() {
             commands::project_file::save_project_file,
             commands::project_file::open_project_file,
             commands::project_file::check_project_file,
+            commands::originals::find_originals,
+            commands::originals::stop_finding_originals,
+            commands::originals::relink_originals,
             commands::dictionary::dictionary_view,
             commands::dictionary::dictionary_evidence,
             commands::dictionary::dictionary_merge,

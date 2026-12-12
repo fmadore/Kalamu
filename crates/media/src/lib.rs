@@ -13,6 +13,7 @@ mod checks;
 mod ffmpeg;
 mod fitted;
 mod image_source;
+mod look_for;
 mod page_set;
 mod pdf;
 mod photos;
@@ -40,6 +41,7 @@ pub use audio::{AudioSource, DEFAULT_PIECE_MS, Playback, audio_mime, plan};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;
 pub use image_source::ImageSource;
+pub use look_for::{Bounds, look_for};
 pub use page_set::PageSet;
 pub use pdf::PdfSource;
 #[cfg(any(test, feature = "test-support"))]

@@ -614,10 +614,17 @@ Kalamu had), holding one project's rows only, and three tables of its own.
   aside with their notes, the results set aside.
 - `dictionary_entries`, `dictionary_apart`, `dictionary_requests` and `dictionary_dismissed`:
   the dictionary's entries, pairs kept apart, proposal requests and proposals turned down.
+- `page_preparations`: how each page of the photographs its documents and jobs name was
+  turned, cropped and split (#53), keyed by the photograph's `sha256` and the page's `frame`
+  as in the job database. Opened, a page this computer already has a preparation for keeps its
+  own (the file's row is ignored); the others are put in as they are. Carried since
+  12 December 2026, at the same format version and schema: a file saved before holds none, and
+  a Kalamu of the same schema without this change opens it and leaves them out
+  ([decision](decisions/2026-12-12-project-file-preparations-and-originals-found.md)).
 
 Every other table of the schema is there and empty: workflow runs, batches, the files marked
 out of date, the search by meaning's model and costs, the record of spending, pseudonym
-replacements, and photographs' preparations. No key, setting, prompt library or derived index is
+replacements. No key, setting, prompt library or derived index is
 in the file. Opened, every identifier is given a new one and the project
 comes in beside the others; the carried originals are written into the data folder's
 `originals/<project id>/`, a folder for each folder they shared, each under its own name made
