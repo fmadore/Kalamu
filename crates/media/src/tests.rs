@@ -507,7 +507,7 @@ fn pdf_of_words(words: &[usize]) -> Vec<u8> {
         let page_id = doc.add_object(dictionary! {
             "Type" => "Page",
             "Parent" => pages_id,
-            "MediaBox" => vec![0.into(), 0.into(), Object::Real(A4.0), Object::Real(A4.1)],
+            "MediaBox" => vec![0.into(), 0.into(), Object::Real(f64::from(A4.0)), Object::Real(f64::from(A4.1))],
             "Contents" => content_id,
         });
         kids.push(Object::Reference(page_id));

@@ -258,7 +258,8 @@ impl PdfSource {
                 && let Some(bounds) = self.page_box(&page)
             {
                 let cut = half_box(bounds, Self::rotation(&page), half);
-                let array = Object::Array(cut.iter().map(|v| Object::Real(*v)).collect());
+                let array =
+                    Object::Array(cut.iter().map(|v| Object::Real(f64::from(*v))).collect());
                 page.set("MediaBox", array.clone());
                 page.set("CropBox", array);
             }
@@ -386,7 +387,7 @@ impl PdfSource {
             (half.is_some() || region.is_some()).then_some(bounds)
         });
         if let Some(cut) = cut {
-            let array = Object::Array(cut.iter().map(|v| Object::Real(*v)).collect());
+            let array = Object::Array(cut.iter().map(|v| Object::Real(f64::from(*v))).collect());
             page.set("MediaBox", array.clone());
             page.set("CropBox", array);
         }
@@ -501,7 +502,7 @@ pub fn sample_pdf(pages: &[(f32, f32)], text: bool) -> Vec<u8> {
         let page_id = doc.add_object(dictionary! {
             "Type" => "Page",
             "Parent" => pages_id,
-            "MediaBox" => vec![0.into(), 0.into(), Object::Real(*w), Object::Real(*h)],
+            "MediaBox" => vec![0.into(), 0.into(), Object::Real(f64::from(*w)), Object::Real(f64::from(*h))],
             "Contents" => content_id,
         });
         kids.push(Object::Reference(page_id));

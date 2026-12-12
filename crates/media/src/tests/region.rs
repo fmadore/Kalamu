@@ -13,7 +13,11 @@ use crate::{Crop, ImageSource, MediaError, OpenSource, PdfSource, RegionRefusal}
 /// A one-page PDF of `media` (`[x0, y0, x1, y1]` in points), with an optional CropBox and
 /// `/Rotate`, and a black square filled over each of `marks` (`[x0, y0, x1, y1]`, points).
 fn marked_pdf(media: [f32; 4], crop: Option<[f32; 4]>, rotate: i64, marks: &[[f32; 4]]) -> Vec<u8> {
-    let real = |b: [f32; 4]| b.iter().map(|v| Object::Real(*v)).collect::<Vec<_>>();
+    let real = |b: [f32; 4]| {
+        b.iter()
+            .map(|v| Object::Real(f64::from(*v)))
+            .collect::<Vec<_>>()
+    };
     let mut doc = Document::with_version("1.5");
     let pages_id = doc.new_object_id();
     let mut operations = vec![Operation::new("rg", vec![0.into(), 0.into(), 0.into()])];
@@ -21,10 +25,10 @@ fn marked_pdf(media: [f32; 4], crop: Option<[f32; 4]>, rotate: i64, marks: &[[f3
         operations.push(Operation::new(
             "re",
             vec![
-                Object::Real(*x0),
-                Object::Real(*y0),
-                Object::Real(x1 - x0),
-                Object::Real(y1 - y0),
+                Object::Real(f64::from(*x0)),
+                Object::Real(f64::from(*y0)),
+                Object::Real(f64::from(x1 - x0)),
+                Object::Real(f64::from(y1 - y0)),
             ],
         ));
         operations.push(Operation::new("f", vec![]));
