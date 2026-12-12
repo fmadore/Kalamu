@@ -20,6 +20,18 @@ test('the diagnostics file lists what it holds, then is saved where chosen', asy
 	await expect(dialog).toContainText('The log of 2026-11-28');
 	await expect(dialog).toContainText('logs/kalamu.log.2026-11-28, 48 KB');
 	await expect(dialog).toContainText('What Kalamu wrote when it crashed');
+	// Each name and its size read on one line, under the file's description (#388: the size
+	// stood on a line of its own after a stray comma).
+	const lines = await dialog.locator('.files li > span:nth-child(2)').evaluateAll((spans) =>
+		spans.map((span) => {
+			const height = span.getBoundingClientRect().height;
+			const style = getComputedStyle(span);
+			const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+			return Math.round(height / line);
+		})
+	);
+	expect(lines.length).toBeGreaterThan(0);
+	expect(lines.every((n) => n === 1)).toBe(true);
 	await expect(dialog).toContainText(
 		'Never in the file: your documents or any text read from them'
 	);
