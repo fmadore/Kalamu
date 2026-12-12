@@ -190,7 +190,7 @@ fn inspect(engine: &Engine, files: &[PathBuf], out: Out) -> Result<Vec<SourceFil
 }
 
 /// Starts the job and writes its progress until it ends; Ctrl+C pauses it, waits for the pieces
-/// in flight to come back, and ends with [`Code::Interrupted`].
+/// in flight to finish (Ctrl+C again stops them at once), and ends with [`Code::Interrupted`].
 async fn follow(shell: &Shell, job: &Job, out: Out) -> Result<Code, CliError> {
     let engine = &shell.engine;
     let files: HashMap<_, _> = job
@@ -207,9 +207,16 @@ async fn follow(shell: &Shell, job: &Job, out: Out) -> Result<Code, CliError> {
     let status = loop {
         let event = tokio::select! {
             event = events.recv() => event,
-            _ = tokio::signal::ctrl_c(), if !interrupted => {
+            _ = tokio::signal::ctrl_c() => {
+                // The engine's own rule (#388): a first pause lets the pieces in flight finish
+                // and keeps them, a second stops work on this computer at once.
+                out.note(if interrupted {
+                    "Stopping now: a piece cut short is done again on resume…"
+                } else {
+                    "Pausing the job: the pieces in progress finish first, and are kept. \
+                     Ctrl+C again stops now…"
+                });
                 interrupted = true;
-                out.note("Pausing the job: the pieces already sent are waited for…");
                 engine.pause(job.id);
                 continue;
             }
@@ -319,6 +326,7 @@ fn belongs(event: &ProgressEvent, id: JobId) -> bool {
         | ProgressEvent::SourceFailed { job_id, .. }
         | ProgressEvent::CostUpdated { job_id, .. }
         | ProgressEvent::BatchWaiting { job_id, .. }
+        | ProgressEvent::JobPausing { job_id }
         | ProgressEvent::JobFinished { job_id, .. }
         | ProgressEvent::ModelLoaded { job_id, .. } => *job_id == id,
         ProgressEvent::StepStarted { .. } | ProgressEvent::RunChanged { .. } => false,

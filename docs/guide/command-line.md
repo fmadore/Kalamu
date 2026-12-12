@@ -43,8 +43,10 @@ nothing. Its formats are `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`,
 list every option.
 
 `run` writes its files where the pipeline says (beside the sources, or a folder), or into the
-folder `--out` names. Press Ctrl+C to pause the job: the pages already read are kept, and
-`resume` takes it up where it stopped, as **Resume** does in the app.
+folder `--out` names. Press Ctrl+C to pause the job: the pages in progress finish first and
+are kept with those already read, and `resume` takes it up where it stopped, as **Resume** does
+in the app. Press Ctrl+C again to stop at once: a page cut short on this computer is read again
+from its start on `resume`.
 
 ## Sending your files: consent and keys
 

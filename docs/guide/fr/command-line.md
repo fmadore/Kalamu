@@ -48,8 +48,10 @@ est enregistré, vos corrections comprises, et n’envoie rien. Ses formats sont
 de la ligne de commande sont en anglais.
 
 `run` écrit ses fichiers là où la configuration le dit (à côté des sources, ou dans un dossier),
-ou dans le dossier que nomme `--out`. Ctrl+C met le traitement en pause : les pages déjà lues sont
-gardées, et `resume` le reprend là où elle s’est arrêtée, comme **Reprendre** dans l’application.
+ou dans le dossier que nomme `--out`. Ctrl+C met le traitement en pause : les pages en cours se
+terminent d’abord et sont gardées avec celles déjà lues, et `resume` le reprend là où il s’est
+arrêté, comme **Reprendre** dans l’application. Un second Ctrl+C arrête tout de suite : une page
+interrompue sur cet ordinateur est relue depuis son début à la reprise.
 
 ## Envoyer vos fichiers : consentement et clés
 
