@@ -12,11 +12,30 @@ export interface FieldText {
 	fields?: Record<string, FieldText>;
 }
 
+/**
+ * A default prompt's text in another language, for reading only (#435): the model is always
+ * sent the shipped English, and none of this is stored or sent.
+ */
+export interface PromptText {
+	/**
+	 * The fingerprint of the shipped English this translates (`promptFingerprint` in the tests):
+	 * when the default's English changes, the tests fail until the translation follows it.
+	 */
+	from: string;
+	/** The instructions (system prompt), its variables (`{languages}`) kept as written. */
+	instructions: string;
+	/** The request sent with each page or document. */
+	request: string;
+	/** A table of contents' instructions for combining the pages. */
+	merge?: string;
+}
+
 /** A default prompt's name and description, and its fields by key, in another language. */
 export interface PresetText {
 	name: string;
 	description: string;
 	fields?: Record<string, FieldText>;
+	prompt?: PromptText;
 }
 
 /** A size in bytes, sent as text by an error's values, as Settings words sizes. */
@@ -2783,7 +2802,23 @@ export const en = {
 		dictionaryHint:
 			'Sent when you ask a model to propose merges in a project’s dictionary. Edit the instructions to change what it groups; reset restores the default.',
 		dictionaryFields:
-			'The answer’s fields are fixed (the rows of each group, a label, a reason and a certainty), because the dictionary reads them. The instructions say what to group.'
+			'The answer’s fields are fixed (the rows of each group, a label, a reason and a certainty), because the dictionary reads them. The instructions say what to group.',
+		/**
+		 * Above a default prompt's instructions shown in the interface language (#435), which the
+		 * English interface never shows: the model is sent the English.
+		 */
+		translated: 'Translation for reading. The model receives this prompt in English, as stored.',
+		translatedMarks:
+			'The marks and values the model must write, such as [illegible] or a field’s choices, are left in English.',
+		showOriginal: 'Show the original',
+		showTranslation: 'Show the translation',
+		/**
+		 * Makes the researcher's own copy with the translated text, which is then sent as is.
+		 * Shown only beside a translation, so never in English, the defaults' own language.
+		 */
+		duplicateTranslated: 'Duplicate in English',
+		duplicateTranslatedHint:
+			'Makes a prompt of your own with this text and the fields’ names in English, sent to the model as written.'
 	},
 	fields: {
 		title: 'Fields',
