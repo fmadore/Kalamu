@@ -515,7 +515,20 @@ once, not in a batch, since a batch's answers are not checked line by line.
   stays as written; Prompts shows the fields as stored, since what is edited there is sent to
   the model. Exports keep the stored English labels, so a table sent to a colleague or read by
   a script does not change language with the interface
-  ([decision](decisions/2026-11-20-default-fields-interface-language.md)).
+  ([decision](decisions/2026-11-20-default-fields-interface-language.md)). The default
+  prompts' text itself is translated for reading only: Prompts shows an unmodified default's
+  instructions, request and instructions for combining pages in the interface language, read
+  only and marked as a translation, the English one click away and the only text edited, saved
+  and sent; the marks and choice values the model must write stay in English in it. *Duplicate
+  in French* (in the interface's language) makes the researcher's own copy with that text and
+  the fields' translated labels and help, sent as written from then on. The text sent, cache
+  keys and provenance never depend on the interface language
+  ([decision](decisions/2026-12-12-default-prompts-read-in-interface-language.md)). Why a page or part
+  failed is stored as its English sentence and, where the failure has one, the id the
+  translation files word it from: the job's page, the reviews and the list of what to check say
+  it in the interface language, and the files written, `provenance.json` and the log keep the
+  English sentence, which a page that failed before ids were kept also shows
+  ([decision](decisions/2026-12-12-failed-piece-reason-in-interface-language.md)).
 
 ## Interruptions and resuming
 
@@ -535,6 +548,16 @@ paying twice.
   already sent, which are paid for, to come back and be stored, saying how many; "Quit now"
   stops waiting. A pause or cancel also ends a wait between retries, so no further attempt is
   sent.
+- **Pause finishes the pieces in flight.** Pause starts nothing new (no piece sent or started,
+  no retry, no source opened) and lets every piece already being worked on finish and be stored:
+  an offline model's page, an answer from a server of the researcher's own and a cloud call
+  alike, so no work is thrown away. Meanwhile the job says it is pausing ("Pausing: the pages in
+  progress finish first, and are kept…") and Pause becomes *Stop now*, which stops at once the
+  work on this computer or on a server of the researcher's own; that piece goes back to pending
+  and is done again from its start on resuming. A cloud call already sent always finishes and
+  is kept, being paid for. Cancel and quitting stop at once the same way, and a pause Kalamu
+  makes itself (a ceiling, a lost connection) is a pause like the researcher's
+  ([decision](decisions/2026-12-12-pause-finishes-the-piece-in-flight.md)).
 - **Nothing is processed twice.** Results are cached by a fingerprint of the source file plus
   the model, prompt, analysis fields and settings. Re-running a folder skips what was already
   done with the same settings; changing the prompt or model reprocesses only what it affects.
@@ -719,6 +742,14 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   thumbnails for scans and images, showing which are reviewed. A page of a document of images
   opens its original file from the masthead. The boundary between them can be
   dragged, and the job list folded away (Ctrl B), for more room.
+- **Markdown read as the formatting it is.** The OCR engines that answer in Markdown (Mistral
+  OCR, LightOnOCR-3, GLM-OCR; LightOnOCR-3 takes no instruction to write plain text) keep their
+  answer as written, marks and all, in the stored text, the files and the correction editor.
+  The review sets a line written as a heading in bold without its `#`, and words between
+  emphasis marks (`*` or `_` once, twice for bold) in italics or bold without their marks;
+  only marks in pairs that wrap whole words count, so a footnote's asterisk, an underscore
+  inside a word or an asterisk beside a space stays as written
+  ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)).
 - **Text regions over the scan** ([#84](https://github.com/fmadore/Kalamu/issues/84), first
   step). For a text extraction, *Show text regions* draws where the engine placed the text:
   blocks, then lines from 175% and words from 350%. Tesseract's are its own; within a block
@@ -1689,14 +1720,14 @@ job, workflows and every dialog, under its name, usable at once without a restar
   the internet connection.
 - **Ollama's answers are streamed**, read line by line as the model writes them: a page fails
   for silence, ten minutes without a word, never for taking long, up to four hours in all, as
-  with the streamed cloud providers. Pausing or cancelling a job closes the connection, which
-  stops Ollama's work on the machine at once; the page is read again from its start when the
-  job resumes. An error Ollama writes in the middle of an answer is read as the failure it
+  with the streamed cloud providers. Pausing a job lets the answer under way finish, and keeps
+  it; cancelling it, or *Stop now*, closes the connection, which stops Ollama's work on the
+  machine at once, and the page is read again from its start when the job resumes. An error Ollama writes in the middle of an answer is read as the failure it
   names. An OpenAI-style server's answers are not streamed: they end at 15 minutes, and a stop
   takes effect once the page in hand is answered.
 - **An answer that repeats itself is stopped.** While Ollama's answer streams in, the same short
   stretch (a token, a word, a line of at most 400 bytes) ending it at least a hundred times in
-  a row over at least 4,000 bytes stops the request, as a pause does. The page fails, nothing
+  a row over at least 4,000 bytes stops the request, as a cancel does. The page fails, nothing
   of it kept, saying that the model wrote the same words over and over and what to try:
   another model, or the page turned or cropped, then *Retry failed pages*; it is not tried
   again by itself. A page's own repeats (a column of ditto marks, empty rows, dotted leaders,
@@ -1815,6 +1846,42 @@ job, workflows and every dialog, under its name, usable at once without a restar
   server's `/v1/embeddings`, reasoning levels on an OpenAI-style server, and the models Ollama
   runs at ollama.com. Services that need a sign-in of their own (Azure OpenAI, Vertex AI,
   Bedrock) are not reached this way.
+
+## The command line
+
+`kalamu-cli`, a program beside the app for researchers who script their work: a saved pipeline
+run on files without the window, a corpus read overnight, results exported on a machine without a
+screen ([#345](https://github.com/fmadore/Kalamu/issues/345),
+[decision](decisions/2026-12-12-a-command-line-beside-the-app.md)). It is a second shell over the
+same engine, never a second way of doing the work:
+
+- **The same data folder and job database as the app,** found as the app finds it, a folder moved
+  in Settings › Storage included; `--data-dir` points elsewhere. The jobs it makes appear in the
+  app's list, and the app's in its own.
+- **Commands:** `run --pipeline <name> <files…>` (a pipeline saved in the app, by name or id),
+  `resume <job>`, `jobs`, `status <job>`, `export <job> <format>`, `models`, `pipelines`. A job
+  is named by the first characters of its id. Progress is printed as lines; `--json` prints one
+  JSON object a line instead. Output is in English in this version.
+- **Everything through the engine:** the cache, resuming, the spending ledger and ceilings
+  (`--ceiling`, and Settings' month ceiling and pause past the estimate), the refusal of work that
+  would leave a project kept on this computer. Ctrl+C pauses the job, which `resume` takes up
+  where it stopped.
+- **Consent as a flag.** A provider agreed to in the app's Settings counts; otherwise
+  `--allow-send` (or `--yes`) agrees for this run only and is never saved. At a terminal it asks;
+  in a script without the flag it refuses before anything is made or sent.
+- **Keys** from `KALAMU_<PROVIDER>_API_KEY` (for example `KALAMU_GEMINI_API_KEY`), then the
+  keychain's entry Settings saved; never printed, logged or written.
+- **One Kalamu at a time on a data folder.** The command line refuses to start while the app or
+  another command line holds the folder, and the app refuses to open while the command line holds
+  it, each saying why; a job is never run by two programs at once.
+- **Provenance** records `"interface": "command line"` in the generator of the files it writes.
+- **Stable exit codes:** 0 finished, 1 an error, 2 a command not understood, 3 the data folder in
+  use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
+  failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
+  not found, 130 interrupted.
+- **Not in this version:** projects, workflows, comparisons and reviews; directories expanded as
+  New job expands them; a pipeline from a file; a daemon or a socket. The app's own launch duties
+  (the day's copy of the database, batches collected, the catalogue refreshed) stay the app's.
 
 ## Privacy
 
@@ -2023,3 +2090,8 @@ asks for a source's folder before writing results beside it, and has no support 
 withdrawn; 1.10.1 is the first in App Review (see the [roadmap](roadmap.md));
 the setup at Apple, the answers in App Store Connect and the steps are in
 [mac-app-store.md](mac-app-store.md).
+
+The command line is built and tested by CI on every system but not yet carried by the
+installers, the Store packages or the Linux packages: shipping it waits for the maintainer's
+decision on a second signed program in each, and on the stores' sandboxes
+([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)).

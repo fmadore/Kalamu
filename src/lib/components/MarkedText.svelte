@@ -8,6 +8,7 @@
 	import {
 		headingOf,
 		directionOf,
+		emphasised,
 		numbered as numberedLine,
 		speakerOf,
 		type Entry,
@@ -99,9 +100,14 @@
 	}
 </script>
 
+<!-- Words between Markdown's emphasis marks set in italics or bold, the marks kept, hidden, as
+	 a heading's are (#388); a place of variation is set as written. -->
+<!-- prettier-ignore -->
+{#snippet plain(text: string)}{#each emphasised(text) as run, r (r)}{#if run.kind === 'mark'}<span class="emphasis-mark">{run.text}</span>{:else if run.kind === 'em'}<em>{run.text}</em>{:else if run.kind === 'strong'}<strong>{run.text}</strong>{:else}{run.text}{/if}{/each}{/snippet}
+
 <!-- Inline, with no white space between the parts: the text is set as written. -->
 <!-- prettier-ignore -->
-{#snippet text(part: Line['parts'][number])}{#if part.entry !== null}{@const id = part.entry}<button class="mark" class:empty={part.text === ''} class:marked class:corr={corrected(id)} class:on={selected === id} class:linked={hovered === id} data-entry={id} aria-expanded={controls ? selected === id : undefined} aria-controls={controls && selected === id ? controls : undefined} aria-label={part.text === '' ? emptyLabel : undefined} tabindex={tabStop === id ? 0 : -1} onclick={(e) => onpick(id, e.detail === 0)} onkeydown={(e) => rove(e, id)} onpointerenter={(e) => onpoint(e, id)} onpointerleave={onaway}>{part.text}</button>{:else}{part.text}{/if}{/snippet}
+{#snippet text(part: Line['parts'][number])}{#if part.entry !== null}{@const id = part.entry}<button class="mark" class:empty={part.text === ''} class:marked class:corr={corrected(id)} class:on={selected === id} class:linked={hovered === id} data-entry={id} aria-expanded={controls ? selected === id : undefined} aria-controls={controls && selected === id ? controls : undefined} aria-label={part.text === '' ? emptyLabel : undefined} tabindex={tabStop === id ? 0 : -1} onclick={(e) => onpick(id, e.detail === 0)} onkeydown={(e) => rove(e, id)} onpointerenter={(e) => onpoint(e, id)} onpointerleave={onaway}>{part.text}</button>{:else}{@render plain(part.text)}{/if}{/snippet}
 
 {#if lines}
 	<div class="text numbered" lang="" bind:this={root}>
@@ -164,8 +170,14 @@
 	.t.heading {
 		font-weight: 600;
 	}
-	.heading-mark {
+	.heading-mark,
+	.emphasis-mark {
 		display: none;
+	}
+	/* Bold from the model's marks, in the text's own weight for bold. */
+	.t strong,
+	.run strong {
+		font-weight: 600;
 	}
 	.who {
 		unicode-bidi: isolate;

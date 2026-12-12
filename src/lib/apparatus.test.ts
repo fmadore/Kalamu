@@ -8,6 +8,7 @@ import {
 	siglum,
 	speakerOf,
 	directionOf,
+	emphasised,
 	variants,
 	witnessParts
 } from './apparatus.js';
@@ -242,5 +243,63 @@ describe('directionOf', () => {
 	it('says nothing of a line with no letter', () => {
 		expect(directionOf(line('1915 — 1916'))).toBeUndefined();
 		expect(directionOf([])).toBeUndefined();
+	});
+});
+
+describe('emphasis (#388)', () => {
+	/** The text as the review shows it, italics in /…/ and bold in [[…]]. */
+	const shown = (text: string) =>
+		emphasised(text)
+			.map(({ text, kind }) =>
+				kind === 'mark'
+					? ''
+					: kind === 'em'
+						? `/${text}/`
+						: kind === 'strong'
+							? `[[${text}]]`
+							: text
+			)
+			.join('');
+
+	it('sets the words a model wrote in italics or bold, its marks kept but not shown', () => {
+		// LightOnOCR-3's line on the Mac test day.
+		expect(shown('*Dakar, le 3 mai 1957*')).toBe('/Dakar, le 3 mai 1957/');
+		expect(emphasised('*Dakar, le 3 mai 1957*')).toEqual([
+			{ text: '*', kind: 'mark' },
+			{ text: 'Dakar, le 3 mai 1957', kind: 'em' },
+			{ text: '*', kind: 'mark' }
+		]);
+		expect(shown('La **réunion** s’est tenue à Porto-Novo.')).toBe(
+			'La [[réunion]] s’est tenue à Porto-Novo.'
+		);
+		expect(shown('**Art. 3.** — Le présent arrêté sera publié au _Journal officiel_.')).toBe(
+			'[[Art. 3.]] — Le présent arrêté sera publié au /Journal officiel/.'
+		);
+		expect(shown('***Avis***')).toBe('[[Avis]]');
+		// Every character is kept, so the text and its places stay as stored.
+		const line = 'Lu dans *Paris-Dakar*, le **4 mai**.';
+		expect(
+			emphasised(line)
+				.map((r) => r.text)
+				.join('')
+		).toBe(line);
+	});
+
+	it('leaves as written an asterisk or underscore that is part of the page', () => {
+		for (const text of [
+			'Voir la note* en bas de page.',
+			'* Rapport du commandant de cercle.',
+			'le décret* du 4 mai et l’arrêté* du 5',
+			'M*** Dupont, instituteur',
+			'2 * 3 * 4 = 24',
+			'3*4*5',
+			'fichier_des_cercles_1957',
+			'la variable cercle_id et nom_du_chef',
+			'<tr><td>*</td><td>*</td></tr>',
+			'**',
+			'Une page sans marques.'
+		]) {
+			expect(shown(text)).toBe(text);
+		}
 	});
 });

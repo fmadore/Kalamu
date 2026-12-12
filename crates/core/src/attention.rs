@@ -14,8 +14,8 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
-    CutReason, DocumentId, JobId, PieceRef, SampleCounts, SampleSpec, SetupId, SourceId, Task,
-    Timestamp,
+    CutReason, DocumentId, FailureReason, JobId, PieceRef, SampleCounts, SampleSpec, SetupId,
+    SourceId, Task, Timestamp,
 };
 
 /// One result the queue reads: a set-up of a job over the source that is a document.
@@ -89,8 +89,14 @@ pub struct KeptNote {
 #[serde(tag = "kind", rename_all = "snake_case")]
 #[ts(export)]
 pub enum Signal {
-    /// Processing failed, with the reason stored; nothing was read to review.
-    Failed { error: Option<String> },
+    /// Processing failed, with the reason stored (in English, and as an id the interface
+    /// words when it had one); nothing was read to review.
+    Failed {
+        error: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        reason: Option<FailureReason>,
+    },
     /// Not read yet: waiting, being read, with the provider in a batch, or never started.
     NotRead,
     /// The answer stopped before its end, at the model's output limit or for the reason the
@@ -264,7 +270,10 @@ mod tests {
     #[test]
     fn every_signal_kind_is_listed_once_in_order() {
         let one_of_each = [
-            Signal::Failed { error: None },
+            Signal::Failed {
+                error: None,
+                reason: None,
+            },
             Signal::NotRead,
             Signal::Truncated {
                 reason: CutReason::Limit,

@@ -46,6 +46,9 @@ fn allowed(member: &str) -> Option<Vec<&'static str>> {
         STORAGE => vec![CORE],
         ENGINE => LIBRARIES.to_vec(),
         "kalamu" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE]].concat(),
+        // A second shell beside the app, wiring the engine as the app does; nothing depends on
+        // it, as nothing depends on the app.
+        "kalamu-cli" => [LIBRARIES, &[ENGINE, STORAGE]].concat(),
         // A program beside the crates: it includes `offline`'s engine file by path instead.
         "whisper-vulkan" => vec![],
         _ => return None,

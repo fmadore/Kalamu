@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-11",
-  "revision": 13,
+  "updated": "2026-12-12",
+  "revision": 14,
   "latest_version": "1.13.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -580,8 +580,8 @@
       "provider": "gemini",
       "id": "gemini-4-argon",
       "name": "Gemini 4 Argon",
-      "description": "The earlier efficient Gemini 4 model (October 2026), deprecated: from 15 December 2026 Google answers its requests with Gemini 4 Carbon, at Carbon's prices (the same as Argon's) but often with more thinking. Gemini 4 Neon replaces it, newer and cheaper.",
-      "summary": "Earlier Gemini 4, replaced by Gemini 4 Neon.",
+      "description": "The earlier efficient Gemini 4 model (October 2026), deprecated: from 15 December 2026 Google answers its requests with Gemini 4 Carbon, at Carbon's prices (the same as Argon's) but often with more thinking. Gemini 4 Carbon replaces it, as Google recommends; Gemini 4 Neon is the faster, cheaper choice.",
+      "summary": "Earlier Gemini 4, replaced by Gemini 4 Carbon.",
       "tasks": [
         "text_extraction",
         "audio_transcription",
@@ -607,7 +607,7 @@
       "languages": "any",
       "status": "deprecated",
       "tier": "top",
-      "successor": "gemini-4-neon",
+      "successor": "gemini-4-carbon",
       "recommended_for": [],
       "provider_default_for": [],
       "costly": true,
@@ -615,7 +615,7 @@
       "pricing": {
         "input_per_mtok": 4.0,
         "output_per_mtok": 20.0,
-        "note": "Deprecated: from 2026-12-15 Google answers its requests with Gemini 4 Carbon, billed at Carbon's rates (the same today).",
+        "note": "Deprecated: Google is moving its requests to Gemini 4 Carbon, billed at Carbon's rates (the same as Argon's).",
         "cached_input_per_mtok": 0.2,
         "batch_discount": 0.5
       },
@@ -635,8 +635,8 @@
       "page_thinking": 1400,
       "translations": {
         "fr": {
-          "description": "Le précédent modèle Gemini 4 efficace (octobre 2026), en fin de vie : à partir du 15 décembre 2026, Google répond à ses requêtes avec Gemini 4 Carbon, aux prix de Carbon (les mêmes que ceux d’Argon) mais souvent avec plus de réflexion. Gemini 4 Neon le remplace, plus récent et moins cher.",
-          "summary": "Ancien Gemini 4, remplacé par Gemini 4 Neon."
+          "description": "Le précédent modèle Gemini 4 efficace (octobre 2026), en fin de vie : à partir du 15 décembre 2026, Google répond à ses requêtes avec Gemini 4 Carbon, aux prix de Carbon (les mêmes que ceux d’Argon) mais souvent avec plus de réflexion. Gemini 4 Carbon le remplace, comme Google le recommande ; Gemini 4 Neon est le choix plus rapide et moins cher.",
+          "summary": "Ancien Gemini 4, remplacé par Gemini 4 Carbon."
         }
       }
     },

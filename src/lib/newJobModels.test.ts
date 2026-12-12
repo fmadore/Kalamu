@@ -115,7 +115,7 @@ describe('new job form', () => {
 		expect(claude).toContain('claude-fable-5-2');
 		expect(claude).not.toContain('claude-fable-5-1');
 		// Carbon, Neon and Hydrogen are three lines of Gemini 4, all offered; Hydrogen replaces
-		// 3.8 Flash, and Neon replaces Argon, which had replaced 3.1 Pro.
+		// 3.8 Flash, Carbon replaces Argon, and Neon replaces 3.1 Pro.
 		const gemini = modelsFor(catalog, analysis, 'gemini').map((m) => m.id);
 		expect(gemini).toEqual(
 			expect.arrayContaining(['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-4-neon'])
@@ -165,6 +165,26 @@ describe('new job form', () => {
 		expect(mergePickerModels(catalog, contents, merge).map((m) => m.id)).toContain(
 			'mistral-medium-3-5'
 		);
+	});
+
+	it('offers Gemini 4 Argon nowhere, and leads a set-up that names it to Carbon', () => {
+		// Google sends Argon's requests to Carbon from 15 December 2026 (decision 2026-12-12).
+		for (const task of ['text_extraction', 'audio_transcription', 'analysis'] as Task[]) {
+			const r = rule(task);
+			const fresh = newDraft(catalog, r, null, (p) => p === 'gemini');
+			expect(fresh.model).not.toBe('gemini-4-argon');
+			expect(modelsFor(catalog, r, 'gemini').map((m) => m.id)).not.toContain('gemini-4-argon');
+			expect(pickerModels(catalog, r, fresh).map((m) => m.id)).not.toContain('gemini-4-argon');
+			// A pipeline saved with Argon keeps it, by name and price, marked, with Carbon to
+			// switch to.
+			const saved = { ...fresh, provider: 'gemini', model: 'gemini-4-argon' };
+			expect(pickerModels(catalog, r, saved).map((m) => m.id)).toContain('gemini-4-argon');
+			const replaced = replacedModel(catalog, r.models, modelInfo(catalog, saved));
+			expect(replaced?.model.name).toBe('Gemini 4 Argon');
+			expect(replaced?.model.pricing.input_per_mtok).toBeGreaterThan(0);
+			expect(replaced?.retired).toBe(false);
+			expect(replaced?.replacement?.id).toBe('gemini-4-carbon');
+		}
 	});
 
 	it('reads a model under an id the catalogue once gave it', () => {

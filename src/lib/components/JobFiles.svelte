@@ -7,12 +7,14 @@
 	import MoreRows from './MoreRows.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 	import { siglum } from '#lib/apparatus.js';
+	import type { FileError } from '#lib/bindings/FileError.js';
 	import type { FileProgress } from '#lib/bindings/FileProgress.js';
 	import type { Job } from '#lib/bindings/Job.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { JobProgress } from '#lib/bindings/JobProgress.js';
 	import type { JobScores } from '#lib/bindings/JobScores.js';
 	import type { SetupScore } from '#lib/bindings/SetupScore.js';
+	import { failureText } from '#lib/errors.js';
 	import { messages } from '#lib/i18n/index.js';
 	import type { Paging } from '#lib/paging.svelte.js';
 	import { describeScore, scoreNotes } from '#lib/scores.js';
@@ -74,7 +76,7 @@
 		return [said ? `${said}.` : null, ...notes].filter((s) => s !== null).join(' ');
 	}
 
-	const NONE = { total: 0, done: 0, failed: 0, errors: [] as string[] };
+	const NONE = { total: 0, done: 0, failed: 0, errors: [] as FileError[] };
 </script>
 
 <section aria-labelledby="files-head" class="files">
@@ -114,8 +116,8 @@
 								{#if c.total > 0}{c.done}/{c.total}{:else}<Missing />{/if}
 							</span>
 						</div>
-						{#each c.errors as e (e)}
-							<p class="err">{e}</p>
+						{#each c.errors as e (e.error)}
+							<p class="err">{failureText(e.error, e.reason, m)}</p>
 						{/each}
 						{@const score = documentScore(source.id, setup.id)}
 						{#if score}<p class="doc-score">{score}</p>{/if}

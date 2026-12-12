@@ -6,7 +6,8 @@
 //! in windows of about two minutes, cut at the quietest moment nearby. The job's stop signal is
 //! checked between windows and, through whisper.cpp's abort callback, inside them: whisper.cpp
 //! asks it after each pass of the encoder (thirty seconds of audio) and each decoding step, so
-//! pausing takes effect within one encoder pass rather than one window.
+//! a stop at once (a cancel, *Stop now*, quitting) takes effect within one encoder pass rather
+//! than one window. A pause lets the piece in flight finish and keeps it.
 //!
 //! Where the voice-activity model is downloaded, only each window's speech is decoded
 //! (`speech.rs`). Each window's language, unless the researcher chose one, is detected on its
@@ -664,6 +665,9 @@ impl Provider for Whisper {
             if stop.is_stopped() {
                 return Err(ProviderError::Interrupted);
             }
+            // Transcribed from here: a pause lets the piece finish, only a stop at once ends
+            // it between windows.
+            let stop = stop.in_flight();
             let placement = inner.graphics.placement();
             if placement != planned {
                 return Err(ProviderError::Transient(

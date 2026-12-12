@@ -3,7 +3,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use kalamu_core::{ERRORS_LISTED, FileProgress, JobProgress};
+use kalamu_core::{ERRORS_LISTED, FailureReason, FileError, FileProgress, JobProgress};
 
 use super::*;
 
@@ -47,9 +47,12 @@ fn counted(
         }
         if let Some(e) = &p.error
             && row.errors.len() < ERRORS_LISTED
-            && !row.errors.contains(e)
+            && !row.errors.iter().any(|f| &f.error == e)
         {
-            row.errors.push(e.clone());
+            row.errors.push(FileError {
+                error: e.clone(),
+                reason: p.reason.clone(),
+            });
         }
     }
     Ok(progress)
@@ -139,7 +142,7 @@ fn the_store_counts_what_reading_every_piece_counted() -> Result<(), StoreError>
             .ok_or(StoreError::NotFound)?;
         assert_eq!((first.total, first.done, first.failed), (8, 2, 3));
         assert_eq!(
-            first.errors,
+            sentences(&first.errors),
             ["refused", "timed out", "rate limited, tried again"]
         );
         // A file not in the job, and another job's files, are not counted.
@@ -168,7 +171,7 @@ fn a_file_lists_at_most_a_few_different_errors() -> Result<(), StoreError> {
     let progress = store.job_progress(job.id, &[job.sources[0].id])?;
     assert_eq!(progress.files[0].failed, 6);
     assert_eq!(
-        progress.files[0].errors,
+        sentences(&progress.files[0].errors),
         ["error 0", "error 1", "error 2"],
         "the first ones, in the pieces' order"
     );
@@ -233,5 +236,52 @@ fn files_not_written_are_kept_until_they_are() -> Result<(), StoreError> {
         .query_row("SELECT COUNT(*) FROM unwritten_files", [], |r| r.get(0))
         .map_err(db)?;
     assert_eq!(left, 0);
+    Ok(())
+}
+
+/// The English sentences a file's row lists.
+fn sentences(errors: &[FileError]) -> Vec<&str> {
+    errors.iter().map(|e| e.error.as_str()).collect()
+}
+
+/// A reason listed for a file carries the id of the first piece that gave it, for the
+/// interface to word; a sentence stored before reasons were kept has none.
+#[test]
+fn a_file_s_reasons_keep_their_id() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let job = job();
+    store.create_job(&job)?;
+    let memory = FailureReason {
+        id: "provider.out_of_memory".into(),
+        detail: None,
+        params: None,
+    };
+    let pieces = vec![
+        PieceState {
+            error: Some("ran short of memory".into()),
+            reason: Some(memory.clone()),
+            ..piece(&job, 0, PieceStatus::Failed)
+        },
+        PieceState {
+            error: Some("an older failure".into()),
+            ..piece(&job, 1, PieceStatus::Failed)
+        },
+    ];
+    store.upsert_pieces(&pieces)?;
+    let progress = store.job_progress(job.id, &[job.sources[0].id])?;
+    assert_eq!(
+        progress.files[0].errors,
+        [
+            FileError {
+                error: "ran short of memory".into(),
+                reason: Some(memory),
+            },
+            FileError {
+                error: "an older failure".into(),
+                reason: None,
+            },
+        ]
+    );
+    assert_eq!(progress, counted(&store, job.id, &[job.sources[0].id])?);
     Ok(())
 }

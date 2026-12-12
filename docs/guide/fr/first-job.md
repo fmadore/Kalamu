@@ -154,6 +154,25 @@ avant que **Rétablir la version par défaut** remplace votre version d’un pro
 ni l’un ni l’autre ne peut être annulé, mais les traitements déjà faits gardent le prompt qu’ils
 ont utilisé.
 
+Les prompts par défaut sont écrits en anglais, la langue que les modèles suivent le mieux. Quand
+l’interface de Kalamu est en français, Prompts affiche en français un prompt par défaut que vous
+n’avez pas modifié, pour le lire : une note au-dessus indique *Traduction pour la lecture. Le
+modèle reçoit ce prompt en anglais, tel qu’il est enregistré.* Le texte ne peut pas être modifié
+tant que la traduction est affichée ; **Afficher l’original** montre l’anglais, qui est ce qui
+est envoyé et ce que vous modifiez, et **Afficher la traduction** y revient. Les marques et les
+valeurs que le modèle doit écrire, comme `[illegible]` ou les choix d’un champ, restent en
+anglais dans la traduction. Rien ne change dans ce qui est envoyé : le même prompt anglais
+parvient au modèle, pour le même coût et les mêmes résultats, quelle que soit la langue de
+l’interface. Un prompt par défaut que vous avez modifié, et vos propres prompts, s’affichent tels
+que vous les avez écrits.
+
+**Dupliquer en français**, à côté de la note, crée un prompt à vous avec le texte français, et les
+noms et l’aide des champs en français ; les choix par lesquels le modèle répond restent en
+anglais, pour que ses réponses se lisent comme celles du prompt par défaut. C’est désormais votre
+prompt : il est envoyé en français, tel qu’il est écrit, et ne change pas avec la langue de
+l’interface. Un prompt en français peut attirer les réponses d’un modèle vers le français :
+vérifiez qu’elles restent dans la langue que vous avez demandée.
+
 Les modèles spécialisés dans la lecture ou la parole (comme Tesseract, Mistral OCR ou Whisper) ne
 prennent pas de prompt : l’étape le dit, et il n’y a rien à choisir.
 

@@ -76,15 +76,14 @@ impl Engine {
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {
             state.status = PieceStatus::Cached;
-            state.error = None;
+            state.clear_error();
             self.save(&mut state, Some(crate::piece::preview(&cached.output.text)))?;
             return Ok(BatchOutcome::default());
         }
         // A model no longer served is never sent a batch: the piece fails saying why
         // ([`Engine::call`] does the same for a piece sent alone).
         if let Some(gone) = self.retired(&setup.provider, &setup.model) {
-            state.status = PieceStatus::Failed;
-            state.error = Some(gone.to_string());
+            state.fail(&gone);
             self.save(&mut state, None)?;
             return Ok(BatchOutcome {
                 failed: true,
@@ -113,8 +112,7 @@ impl Engine {
             // Paused or cancelled while FFmpeg cut the piece: it stays pending, for the resume.
             Err(kalamu_media::MediaError::Stopped) => return Ok(BatchOutcome::default()),
             Err(e) => {
-                state.status = PieceStatus::Failed;
-                state.error = Some(e.to_string());
+                state.fail_saying(e.to_string());
                 self.save(&mut state, None)?;
                 return Ok(BatchOutcome {
                     failed: true,
@@ -228,7 +226,7 @@ impl Engine {
         for (state, _) in &bucket.pieces {
             let mut state = state.clone();
             state.status = PieceStatus::Submitted;
-            state.error = None;
+            state.clear_error();
             state.attempts += 1;
             self.save(&mut state, None)?;
             states.push(state);
@@ -284,8 +282,7 @@ impl Engine {
                 Self::due_for_cleanup(&mut record);
                 self.store.put_batch(&record)?;
                 for mut state in states {
-                    state.status = PieceStatus::Failed;
-                    state.error = Some(err.to_string());
+                    state.fail(&err);
                     self.save(&mut state, None)?;
                 }
                 // A file uploaded for a batch never made is deleted now.

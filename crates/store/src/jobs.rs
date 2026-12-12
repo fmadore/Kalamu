@@ -2,8 +2,8 @@
 //! call.
 
 use kalamu_core::{
-    CacheKey, Job, JobId, JobSources, JobStatus, JobSummary, PieceRef, PieceState, PieceStatus,
-    ProviderId, PrunedResults, SetupId, SourceId, StoreError, StoredResult, Timestamp,
+    CacheKey, FailureReason, Job, JobId, JobSources, JobStatus, JobSummary, PieceRef, PieceState,
+    PieceStatus, ProviderId, PrunedResults, SetupId, SourceId, StoreError, StoredResult, Timestamp,
     UnusedResults,
 };
 use rusqlite::{Connection, OptionalExtension, params, params_from_iter};
@@ -339,13 +339,13 @@ fn upsert_piece_on(conn: &Connection, piece: &PieceState) -> Result<(), StoreErr
     conn.execute(
         "INSERT INTO pieces
                 (job_id, setup_id, source_id, idx, piece, status, cache_key, error, attempts,
-                 updated_at, alone)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
+                 updated_at, alone, error_reason)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
              ON CONFLICT (job_id, setup_id, source_id, idx) DO UPDATE SET
                 piece = excluded.piece, status = excluded.status,
                 cache_key = excluded.cache_key, error = excluded.error,
                 attempts = excluded.attempts, updated_at = excluded.updated_at,
-                alone = excluded.alone",
+                alone = excluded.alone, error_reason = excluded.error_reason",
         params![
             piece.job_id.to_string(),
             piece.setup_id.to_string(),
@@ -358,10 +358,21 @@ fn upsert_piece_on(conn: &Connection, piece: &PieceState) -> Result<(), StoreErr
             piece.attempts,
             piece.updated_at.0,
             i64::from(piece.alone),
+            piece.reason.as_ref().map(to_json).transpose()?,
         ],
     )
     .map_err(db)?;
     Ok(())
+}
+
+/// Why a piece failed, for the interface to word (#380's follow-up): a JSON column beside the
+/// English sentence, NULL for a piece that failed before it was kept, or that has no id.
+pub(crate) const ERROR_REASON: &str = "ALTER TABLE pieces ADD COLUMN error_reason TEXT;";
+
+/// A stored reason read back: one this version cannot read is left out, and the interface
+/// shows the English sentence kept beside it, as for a piece that failed before reasons were.
+pub(crate) fn reason(stored: Option<&str>) -> Option<FailureReason> {
+    stored.and_then(|s| serde_json::from_str(s).ok())
 }
 
 /// A job's pieces, or with `scope` one source's under one set-up, in their order.
@@ -372,7 +383,7 @@ pub(crate) fn pieces(
 ) -> Result<Vec<PieceState>, StoreError> {
     let (sql, args) = scoped(
         "SELECT setup_id, source_id, idx, piece, status, cache_key, error, attempts,
-                updated_at, alone
+                updated_at, alone, error_reason
          FROM pieces WHERE job_id = ?1",
         "ORDER BY source_id, setup_id, idx",
         "ORDER BY idx",
@@ -394,12 +405,13 @@ pub(crate) fn pieces(
                 row.get::<_, u32>(7)?,
                 row.get::<_, i64>(8)?,
                 row.get::<_, i64>(9)? != 0,
+                row.get::<_, Option<String>>(10)?,
             ))
         })
         .map_err(db)?;
     let mut pieces = Vec::new();
     for row in rows {
-        let (setup, source, index, piece, status, cache_key, error, attempts, updated, alone) =
+        let (setup, source, index, piece, status, cache_key, error, attempts, updated, alone, why) =
             row.map_err(db)?;
         pieces.push(PieceState {
             job_id: job,
@@ -411,6 +423,7 @@ pub(crate) fn pieces(
                 .ok_or_else(|| corrupt(format!("unknown piece status {status}")))?,
             cache_key,
             error,
+            reason: reason(why.as_deref()),
             attempts,
             updated_at: Timestamp(updated),
             alone,

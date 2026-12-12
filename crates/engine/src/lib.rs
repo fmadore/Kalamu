@@ -124,6 +124,9 @@ pub struct EngineConfig {
     pub base_delay: Duration,
     /// Version written into provenance.
     pub app_version: String,
+    /// The interface written into provenance when it is not the app's window: `command line`
+    /// for `kalamu-cli`; `None` for the app.
+    pub interface: Option<String>,
     /// The bundled FFmpeg, for recordings and videos; `None` when it was not found.
     pub ffmpeg: Option<Ffmpeg>,
     /// How often a waiting batch is asked about, in economy mode.
@@ -160,6 +163,7 @@ impl Default for EngineConfig {
             max_attempts: 4,
             base_delay: Duration::from_secs(5),
             app_version: "0.0.0".into(),
+            interface: None,
             ffmpeg: None,
             batch_poll: Duration::from_secs(60),
             listening_cache: std::env::temp_dir().join("kalamu-listening"),

@@ -30,7 +30,10 @@ player for a recording. The text is on the right.
   OCR or LightOnOCR-3 placed a block whole, Kalamu estimates its lines and words and draws them
   dashed.
 - A title a model wrote as a Markdown heading (Mistral OCR writes "# The Daily Nebraskan") is
-  shown in bold without its `#`; the text and the files keep the marks as written.
+  shown in bold without its `#`, and words it wrote between emphasis marks in italics or bold
+  without their marks (LightOnOCR-3 writes "\*Dakar, le 3 mai 1957\*" for a date in italics). An
+  asterisk or underscore that is part of the page, such as a footnote mark, stays as written.
+  The text, the files and **Correct** keep the marks as written.
 
 Every shortcut is listed in the **Glossary**, under *Keyboard*, written for your system.
 
@@ -193,8 +196,11 @@ undo; nothing changes by itself.
 
 ## What can go wrong, and how Kalamu tells you
 
-- **A page failed** (the provider refused it, or the connection dropped): it is marked, and
-  pressing **Retry failed pages** retries only the failed pages.
+- **A page failed** (the provider refused it, or the connection dropped): it is marked, with
+  the reason in the interface's language, and pressing **Retry failed pages** retries only the
+  failed pages. The files written and `provenance.json` keep the reason in English, whatever
+  language the interface speaks, and a page that failed under an earlier version of Kalamu
+  shows it in English too.
 - **An answer was cut off** because it reached the model's output limit: the page says so. Read
   fewer pages per call, or use a model with a longer output.
 - **A model wrote text that is not on the page.** Nothing can flag this automatically, which is

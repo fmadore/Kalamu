@@ -71,8 +71,9 @@ pub fn draft_open(state: &AppState) -> bool {
     state.draft_open.load(Ordering::SeqCst)
 }
 
-/// Pauses every running job and returns them.
-pub fn pause_running(state: &AppState) -> Vec<JobId> {
+/// Pauses every running job and returns them: `at_once` when quitting, so that work on this
+/// computer stops rather than keep the app open; otherwise the pieces in flight finish first.
+pub fn pause_running(state: &AppState, at_once: bool) -> Vec<JobId> {
     let running: Vec<JobId> = match state.engine.jobs() {
         Ok(jobs) => jobs
             .into_iter()
@@ -85,7 +86,11 @@ pub fn pause_running(state: &AppState) -> Vec<JobId> {
         }
     };
     for id in &running {
-        state.engine.pause(*id);
+        if at_once {
+            state.engine.stop_now(*id);
+        } else {
+            state.engine.pause(*id);
+        }
     }
     running
 }
@@ -94,8 +99,9 @@ pub fn pause_running(state: &AppState) -> Vec<JobId> {
 /// minutes, so past this something is stuck and waiting longer would not help.
 const QUIT_WAIT: Duration = Duration::from_secs(11 * 60);
 
-/// Pauses running jobs, waits for the pieces already sent to come back and be stored (they are
-/// paid for, and dropping them would send and pay for them again), and exits. Asked again while
+/// Pauses running jobs at once, waits for the pieces already sent to come back and be stored
+/// (they are paid for, and dropping them would send and pay for them again), and exits; work on
+/// this computer, or on a server of the researcher's own, is stopped rather than waited for. Asked again while
 /// it waits, it exits at once.
 pub async fn pause_and_quit(app: AppHandle) {
     {
@@ -104,7 +110,7 @@ pub async fn pause_and_quit(app: AppHandle) {
             app.exit(0);
             return;
         }
-        let running = pause_running(&state);
+        let running = pause_running(&state, true);
         let deadline = Instant::now() + QUIT_WAIT;
         while running.iter().any(|id| state.engine.is_running(*id)) && Instant::now() < deadline {
             tokio::time::sleep(Duration::from_millis(200)).await;

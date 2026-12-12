@@ -45,27 +45,14 @@ pub fn webview_missing() -> Option<String> {
     None
 }
 
-/// The data folder's name in `$XDG_DATA_HOME`, and the logs' in `$XDG_STATE_HOME`: lower case,
-/// as Linux programs name theirs.
-const FOLDER: &str = "kalamu";
-
 /// Where Tauri keeps the app's data (`$XDG_DATA_HOME/kalamu`, by default
 /// `~/.local/share/kalamu`) and its logs (`$XDG_STATE_HOME/kalamu`, by default
 /// `~/.local/state/kalamu`). No earlier folder to move: Kalamu was never built for Linux before.
 pub fn data_folder() -> (AppDirectoriesOverride, Moved) {
-    let home = std::env::var_os("HOME").map(PathBuf::from);
-    let xdg = |var: &str, fallback: &str| {
-        std::env::var_os(var)
-            .map(PathBuf::from)
-            .filter(|p| p.is_absolute())
-            .or_else(|| home.as_ref().map(|h| h.join(fallback)))
-    };
-    match (
-        xdg("XDG_DATA_HOME", ".local/share"),
-        xdg("XDG_STATE_HOME", ".local/state"),
-    ) {
-        (Some(data), Some(state)) => {
-            let (data, moved) = super::settle(data.join(FOLDER), &[]);
+    use crate::headless::folders::{FOLDER, usual, xdg};
+    match (usual(), xdg("XDG_STATE_HOME", ".local/state")) {
+        (Some(usual), Some(state)) => {
+            let (data, moved) = super::settle(usual.data, &usual.earlier);
             (folders(data, state.join(FOLDER)), moved)
         }
         _ => (
@@ -123,13 +110,6 @@ pub fn keychain_missing(error: &keyring::Error) -> bool {
             | keyring::Error::NoDefaultStore
     )
 }
-
-/// Where the bundled programs (FFmpeg, llama.cpp) are, relative to the app's own folder: in
-/// Kalamu's own `lib/Kalamu/bin`, shipped as resources (`tauri.ffmpeg.linux.conf.json`), since
-/// beside the app is `/usr/bin`, where the distribution's own `ffmpeg` or `llama-completion`
-/// may already be. The same place in the AppImage (`$APPDIR/usr/lib/Kalamu/bin`). Beside the
-/// app last, for a development build, as on the other systems.
-pub const PROGRAM_FOLDERS: &[&str] = &["../lib/Kalamu/bin", "."];
 
 /// Nothing beyond the window itself to bring back.
 pub fn show_app(_app: &AppHandle) {}

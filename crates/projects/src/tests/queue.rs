@@ -447,6 +447,7 @@ fn the_review_manifest_matches_its_golden_files() {
             answered_at: None,
             signals: vec![Signal::Failed {
                 error: Some("The provider was busy (503)".into()),
+                reason: None,
             }],
             processing: true,
             ..base.clone()

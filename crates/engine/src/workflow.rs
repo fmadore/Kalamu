@@ -128,22 +128,13 @@ impl Engine {
         let mut steps = Vec::new();
         for (i, step) in workflow.steps.iter().enumerate() {
             let p = &step.pipeline;
-            let setups = p.setups.clone();
-            let new = NewJob {
-                name: p.name.clone(),
-                task: p.task,
-                sources: match step.input {
+            let new = NewJob::from_pipeline(
+                p,
+                match step.input {
                     StepInput::Sources => sources.clone(),
                     StepInput::Step { .. } => texts.clone(),
                 },
-                setups,
-                settings: p.settings.clone(),
-                output: kalamu_core::OutputSettings {
-                    formats: p.formats.clone(),
-                    destination: p.destination.clone(),
-                    ..Default::default()
-                },
-            };
+            );
             self.check_new(&catalog, &new).map_err(|e| in_step(i, e))?;
             // Only the files given have a text to measure yet; an earlier step's is written
             // when it runs.

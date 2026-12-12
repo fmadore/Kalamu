@@ -1,0 +1,110 @@
+//! The providers that never change while a shell runs: each cloud provider at its service's
+//! address, and the engines inside Kalamu (Whisper, Tesseract, the OCR vision models, the small
+//! language models) with their model folders in the data folder and their programs where the
+//! system keeps Kalamu's bundled programs. The researcher's servers are added to them by each
+//! shell ([`super::servers`]).
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use kalamu_core::Provider;
+use kalamu_offline::{
+    Backend, LLM, Llama, LlamaHost, LocalEmbedder, LocalLlm, ModelManager, TESSDATA, Tesseract,
+    VISION, Vision, WHISPER, Whisper,
+};
+
+/// The engines inside Kalamu, and the model folders the app's Settings manage.
+pub struct Offline {
+    /// Whisper's models.
+    pub models: ModelManager,
+    pub tessdata: ModelManager,
+    /// llama.cpp, shared by the OCR, language and embedding models, which take turns.
+    pub llama: Arc<LlamaHost>,
+    pub vision: Arc<Vision>,
+    pub llm: Arc<LocalLlm>,
+    /// The search by meaning's model on this computer.
+    pub embedder: Arc<LocalEmbedder>,
+    pub whisper: Arc<Whisper>,
+}
+
+/// The engines inside Kalamu, their models in `data` and their programs in `programs`;
+/// `graphics_processor` is Settings' choice to read on the graphics processor when one is found.
+pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> Offline {
+    let models = ModelManager::new(data.join("whisper-models"), &WHISPER);
+    let tessdata = ModelManager::new(data.join("tesseract-data"), &TESSDATA);
+    let llama = Llama::locate(programs);
+    if llama.is_none() {
+        tracing::warn!("llama.cpp not found: offline OCR and language models are unavailable");
+    } else if !llama.as_ref().is_some_and(Llama::reads_text) {
+        tracing::warn!(
+            "llama.cpp's text program not found: offline language models are unavailable"
+        );
+    }
+    if llama.is_some() && !llama.as_ref().is_some_and(Llama::embeds) {
+        tracing::warn!(
+            "llama.cpp's embedding program not found: the offline search by meaning is unavailable"
+        );
+    }
+    // On Windows and Linux, its builds for the graphics processor (Vulkan; OpenCL for
+    // Snapdragon's Adreno), asked which one they find once the shell is set up.
+    let graphics = [
+        Llama::locate_vulkan(programs).map(|p| (Backend::Vulkan, p)),
+        Llama::locate_opencl(programs).map(|p| (Backend::OpenCl, p)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    // Shared by the OCR and language models, which take turns. The OpenCL build's compiled
+    // kernels stay where the OCR models first kept them.
+    let llama = Arc::new(LlamaHost::new(
+        llama,
+        graphics,
+        graphics_processor,
+        data.join("ocr-models").join("opencl-kernels"),
+        // Each run's page image or text, emptied at start-up of what a crash left.
+        data.join("offline-scratch"),
+    ));
+    let vision = Arc::new(Vision::new(
+        ModelManager::new(data.join("ocr-models"), &VISION),
+        llama.clone(),
+    ));
+    let llm = Arc::new(LocalLlm::new(
+        ModelManager::new(data.join("language-models"), &LLM),
+        llama.clone(),
+    ));
+    let embedder = Arc::new(LocalEmbedder::new(
+        ModelManager::new(data.join("embedding-models"), &kalamu_offline::EMBEDDING),
+        llama.clone(),
+    ));
+    // Whisper on Windows and Linux also has a helper for the graphics processor (Vulkan), which
+    // follows the same Settings choice as the OCR and language models.
+    let whisper = Arc::new(Whisper::with_helper(
+        models.clone(),
+        Whisper::locate_helper(programs),
+        graphics_processor,
+    ));
+    Offline {
+        models,
+        tessdata,
+        llama,
+        vision,
+        llm,
+        embedder,
+        whisper,
+    }
+}
+
+/// The providers that never change while the shell runs: the cloud providers at `addresses`,
+/// then the engines inside Kalamu.
+pub fn fixed(
+    http: &reqwest::Client,
+    addresses: &kalamu_providers::Addresses,
+    offline: &Offline,
+) -> Vec<Arc<dyn Provider>> {
+    let mut fixed = kalamu_providers::registry_at(http.clone(), addresses);
+    fixed.push(offline.whisper.clone());
+    fixed.push(Arc::new(Tesseract::new(offline.tessdata.clone())));
+    fixed.push(offline.vision.clone());
+    fixed.push(offline.llm.clone());
+    fixed
+}

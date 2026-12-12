@@ -220,6 +220,7 @@ impl Fixture {
                         },
                         cache_key: (!read.failed).then_some(key),
                         error: None,
+                        reason: None,
                         attempts: 1,
                         updated_at: Timestamp::now(),
                         alone: false,

@@ -191,6 +191,40 @@ export function headingOf(line: Line): { mark: string; parts: Line['parts'] } | 
 	return { mark, parts: [...(rest ? [{ text: rest, entry: null }] : []), ...line.parts.slice(1)] };
 }
 
+/** A stretch of a line as the review sets it: as written, a Markdown emphasis mark (kept in the
+ * text, not shown), or words a model wrote in italics or bold. */
+export interface Emphasised {
+	text: string;
+	kind: 'plain' | 'mark' | 'em' | 'strong';
+}
+
+/**
+ * Words between Markdown's emphasis marks, as the OCR models that answer in Markdown write a
+ * page's italics and bold (LightOnOCR-3 writes "*Dakar, le 3 mai 1957*", Mistral OCR
+ * "**Article premier**"): `*` or `_` once for italics, twice (or three times) for bold. Only
+ * marks in pairs on one stretch, wrapping whole words, count: an asterisk or underscore inside a
+ * word ("snake_case", "M*** Dupont", "3*4"), one beside a space ("2 * 3"), one alone (a footnote
+ * mark) or around HTML (a table's cells) stays as written. The stored text keeps the marks: the
+ * review hides them and sets the words, as it does for a heading's `#` (#388).
+ */
+const EMPHASIS =
+	/(?<![\p{L}\p{N}*_])(\*{1,3}|_{1,3})(?![\s*_])([^<>]+?)(?<![\s*_])\1(?![\p{L}\p{N}*_])/gu;
+
+export function emphasised(text: string): Emphasised[] {
+	const out: Emphasised[] = [];
+	let at = 0;
+	for (const found of text.matchAll(EMPHASIS)) {
+		const [whole, mark, words] = found;
+		const start = found.index;
+		if (start > at) out.push({ text: text.slice(at, start), kind: 'plain' });
+		const kind = mark.length === 1 ? 'em' : 'strong';
+		out.push({ text: mark, kind: 'mark' }, { text: words, kind }, { text: mark, kind: 'mark' });
+		at = start + whole.length;
+	}
+	if (at < text.length || out.length === 0) out.push({ text: text.slice(at), kind: 'plain' });
+	return out;
+}
+
 /** The speaker's label a transcript's line opens with ("Speaker 1: ", or the name given), set
  * apart so the words said take their own direction; null where the line opens otherwise, or
  * where a difference runs into the label. */

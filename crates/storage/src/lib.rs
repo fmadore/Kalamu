@@ -24,6 +24,7 @@
 
 mod copy;
 mod launch;
+pub mod lock;
 mod parts;
 mod plan;
 pub mod pointer;
@@ -35,7 +36,7 @@ mod walk;
 mod tests;
 
 pub use copy::{Databases, Progress, Request, cancel, copy, waiting};
-pub use launch::{Settled, Switch, at_launch, failed};
+pub use launch::{Settled, Switch, at_launch, failed, in_use};
 pub use parts::{Measured, Part, PartSize, measure, part_of};
 pub use plan::{Places, Plan, Refusal, plan};
 pub use report::{MoveCheck, MoveProgress, StorageReport};

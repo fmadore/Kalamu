@@ -1,8 +1,8 @@
 //! The database's schema: one migration per release that changed it, applied in order.
 
 use super::{
-    batches, checks, dictionary, frozen_references, meaning, outdated, passages, preparations,
-    progress, projects, region_readings, regions, runs, snapshots, spending, units,
+    batches, checks, dictionary, frozen_references, jobs, meaning, outdated, passages,
+    preparations, progress, projects, region_readings, regions, runs, snapshots, spending, units,
 };
 
 /// Schema migrations, applied in order; `PRAGMA user_version` records how many have run.
@@ -158,6 +158,9 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     "ALTER TABLE results ADD COLUMN read_on TEXT;",
     // Newest results of one provider's model, for reading its answer timings (#375).
     "CREATE INDEX IF NOT EXISTS results_by_model ON results(provider, model, created_at DESC);",
+    // Why a piece failed, as an id the interface words in its own language, beside the English
+    // sentence the exports and the log keep.
+    jobs::ERROR_REASON,
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

@@ -358,8 +358,7 @@ impl Engine {
                 if state.status.is_finished() || state.status == PieceStatus::Submitted {
                     continue;
                 }
-                state.status = PieceStatus::Failed;
-                state.error = Some(error.to_string());
+                state.fail_saying(error);
                 self.save(&mut state, None)?;
             }
         }
@@ -411,6 +410,7 @@ fn pending(
         status: PieceStatus::Pending,
         cache_key,
         error: None,
+        reason: None,
         attempts: 0,
         updated_at: Timestamp::now(),
         alone: false,

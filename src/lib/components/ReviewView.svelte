@@ -33,6 +33,7 @@
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import { caretTop, growWithText, placeInText, reveal } from '#lib/caret.js';
 	import { Comparison, shownText, witnessesOf, witnessName } from '#lib/compare.svelte.js';
+	import { failureText } from '#lib/errors.js';
 	import { followHeard } from '#lib/heard.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { shifted } from '#lib/platform.js';
@@ -584,7 +585,7 @@
 	{:else if !lead || (lead.ai_text === null && lead.status !== 'failed')}
 		<p class="muted">{m.review.notDone}</p>
 	{:else if lead.status === 'failed'}
-		<p class="error">{lead.error}</p>
+		<p class="error">{failureText(lead.error, lead.reason, m)}</p>
 	{:else}
 		{#each cutOff as note (note.text)}
 			<p class="cut-off" role="note">

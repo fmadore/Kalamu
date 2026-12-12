@@ -1,6 +1,5 @@
+use std::collections::BTreeMap;
 use std::fmt;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -8,9 +7,10 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
+pub use crate::stop::StopSignal;
 use crate::{
-    AnalysisSchema, BatchContext, BatchLimits, BatchProgress, CutReason, LanguageChoice, PieceRef,
-    ProcessOutput, ProviderId, SetupOptions, Task, Usage,
+    AnalysisSchema, BatchContext, BatchLimits, BatchProgress, CutReason, FailureReason,
+    LanguageChoice, PieceRef, ProcessOutput, ProviderId, SetupOptions, Task, Usage,
 };
 
 /// An API key, kept out of `Debug` output and logs.
@@ -53,26 +53,6 @@ impl RequestSetting {
             name: name.to_string(),
             value: value.to_string(),
         }
-    }
-}
-
-/// Set by the engine when the user pauses or cancels a job. Cloud calls finish on their own;
-/// long local work (an offline transcription) checks it between windows and stops early.
-#[derive(Debug, Clone, Default)]
-pub struct StopSignal(Arc<AtomicBool>);
-
-impl StopSignal {
-    pub fn stop(&self) {
-        self.0.store(true, Ordering::Relaxed);
-    }
-
-    pub fn is_stopped(&self) -> bool {
-        self.0.load(Ordering::Relaxed)
-    }
-
-    /// Whether `other` is this very signal (a clone of it), not merely one in the same state.
-    pub fn same(&self, other: &StopSignal) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
     }
 }
 
@@ -305,9 +285,47 @@ impl ProviderError {
                 CutReason::Repetition => "provider.cut_off_repetition",
             },
             Self::NotInstalled(_) => "provider.not_installed",
-            Self::Retired(_) => "provider.retired",
+            Self::Retired(_) => "provider.retired_unkept",
             Self::Interrupted => "provider.interrupted",
             Self::OutOfMemory(_) => "provider.out_of_memory",
+        }
+    }
+
+    /// The failure as the interface words it: [`Self::code`], with the technical part the
+    /// provider gave (its message, a reason) as the detail, never Kalamu's own English sentence.
+    /// An offline engine's line for the log stays out; a model no longer served is named.
+    pub fn reason(&self) -> FailureReason {
+        let detail = match self {
+            Self::Auth(s)
+            | Self::QuotaExhausted(s)
+            | Self::Transient(s)
+            | Self::Unreachable(s)
+            | Self::InvalidRequest(s)
+            | Self::Unsupported(s)
+            | Self::Other(s)
+            | Self::NotInstalled(s) => Some(s.as_str()),
+            Self::RateLimited { message, .. } => Some(message.as_str()),
+            Self::Blocked { reason, .. } | Self::InvalidAnswer { reason, .. } => {
+                Some(reason.as_str())
+            }
+            // A whole sentence in English, naming the provider: the id's sentence says it.
+            Self::Proxy(_)
+            | Self::CutOff { .. }
+            | Self::Retired(_)
+            | Self::Interrupted
+            | Self::OutOfMemory(_) => None,
+        };
+        let params = match self {
+            Self::Retired(model) => Some(BTreeMap::from([("model".to_string(), model.clone())])),
+            _ => None,
+        };
+        FailureReason {
+            id: self.code().to_string(),
+            detail: detail
+                .map(str::trim)
+                .filter(|d| !d.is_empty())
+                .map(str::to_string),
+            params,
         }
     }
 

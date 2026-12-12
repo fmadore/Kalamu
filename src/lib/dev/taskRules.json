@@ -54,7 +54,7 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-neon"
+        "replaced_by": "gemini-4-carbon"
       },
       {
         "provider": "gemini",
@@ -245,7 +245,7 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-neon"
+        "replaced_by": "gemini-4-carbon"
       },
       {
         "provider": "gemini",
@@ -477,7 +477,7 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-neon"
+        "replaced_by": "gemini-4-carbon"
       },
       {
         "provider": "gemini",
@@ -708,7 +708,7 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-neon"
+        "replaced_by": "gemini-4-carbon"
       },
       {
         "provider": "gemini",
@@ -943,7 +943,7 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-neon"
+        "replaced_by": "gemini-4-carbon"
       },
       {
         "provider": "gemini",
@@ -1140,7 +1140,7 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-neon"
+        "replaced_by": "gemini-4-carbon"
       },
       {
         "provider": "gemini",
@@ -1385,7 +1385,7 @@
         "suggested_reasoning": "low",
         "recommended": false,
         "provider_default": false,
-        "replaced_by": "gemini-4-neon"
+        "replaced_by": "gemini-4-carbon"
       },
       {
         "provider": "gemini",

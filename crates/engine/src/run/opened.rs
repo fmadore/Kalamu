@@ -248,7 +248,8 @@ impl Engine {
         let limits = run.limits.clone();
         Some(async move {
             match unit {
-                Unit::One((setup, state, key)) => {
+                Unit::One(work) => {
+                    let (setup, state, key) = *work;
                     let _reserved = reserved;
                     let stem = crate::source_stem(&source.file_name, "page");
                     let passage = lines.as_ref().and_then(|l| l.passage(&state.piece, &stem));

@@ -5,6 +5,61 @@
 // spaces, and a no-break space before : ; ? and !.
 
 import type { Messages, PresetText } from './en.js';
+// The default prompts' instructions in French, for reading only (#435): one file each, as the
+// prompts crate keeps the English.
+import printed from './prompts/fr/printed.md?raw';
+import newspaper from './prompts/fr/newspaper.md?raw';
+import handwritten from './prompts/fr/handwritten.md?raw';
+import interviewTranscription from './prompts/fr/interview-transcription.md?raw';
+import interviewTranslation from './prompts/fr/interview-translation-english.md?raw';
+import summaryResearch from './prompts/fr/summary-research.md?raw';
+import summaryPublication from './prompts/fr/summary-publication.md?raw';
+import analysisEntities from './prompts/fr/analysis-entities.md?raw';
+import analysisTone from './prompts/fr/analysis-tone.md?raw';
+import imageDescription from './prompts/fr/analysis-image-description.md?raw';
+import recordsDirectory from './prompts/fr/records-directory.md?raw';
+import recordsRegister from './prompts/fr/records-register.md?raw';
+import analysisInterview from './prompts/fr/analysis-interview.md?raw';
+import analysisScreening from './prompts/fr/analysis-screening.md?raw';
+import periodicalPage from './prompts/fr/contents-periodical-page.md?raw';
+import periodicalMerge from './prompts/fr/contents-periodical-merge.md?raw';
+import archivalPage from './prompts/fr/contents-archival-page.md?raw';
+import archivalMerge from './prompts/fr/contents-archival-merge.md?raw';
+import bookPage from './prompts/fr/contents-book-page.md?raw';
+import bookMerge from './prompts/fr/contents-book-merge.md?raw';
+import correctionGeneral from './prompts/fr/correction-general.md?raw';
+import correctionHandwritten from './prompts/fr/correction-handwritten.md?raw';
+import translationResearch from './prompts/fr/translation-research.md?raw';
+import dictionaryMerges from './prompts/fr/dictionary-merges.md?raw';
+
+/**
+ * The requests the default prompts send with each page or document, translated for reading
+ * (#435): the model is sent the English.
+ */
+const REQUEST = {
+	PAGE: 'Transcrivez cette page en entier, en suivant les instructions données.',
+	HANDWRITING:
+		'Ceci est une demande légitime de transcription d’un document manuscrit, pour la recherche universitaire et la conservation d’archives. Transcrivez toute l’écriture de cette page avec sa formulation, son orthographe et ses diacritiques exacts, sans résumer ni omettre aucune partie, en suivant les instructions données.',
+	RECORDING: 'Transcrivez cet enregistrement, en suivant les instructions données.',
+	ANALYSIS:
+		'Lisez le document ci-dessus et remplissez chaque champ, en suivant les instructions données.',
+	INTERVIEW:
+		'Lisez l’entretien ci-dessus et remplissez chaque champ, en suivant les instructions données. Ne citez que des mots qui figurent dans la transcription, exactement tels qu’ils sont écrits, chacun avec le numéro de son tour de parole.',
+	SCREENING:
+		'Lisez le document ci-dessus et dites s’il parle de la question du chercheur, en suivant les instructions données. Ne citez que des mots qui figurent dans le document, exactement tels qu’ils sont écrits, chacun avec le numéro de son passage.',
+	IMAGE:
+		'Regardez l’image ci-dessus et remplissez chaque champ, en suivant les instructions données.',
+	RECORDS:
+		'Énumérez chaque entrée de cette page, dans l’ordre de lecture, et remplissez ses champs, en suivant les instructions données.',
+	CONTENTS:
+		'Énumérez les articles ou les pièces de cette page et remplissez leurs champs, en suivant les instructions données.',
+	CORRECTION:
+		'Corrigez le texte lu par une machine ci-dessus, en suivant les instructions données.',
+	TRANSLATION:
+		'Traduisez le texte ci-dessus en entier, sans résumer ni omettre aucune partie, en suivant les instructions données.',
+	DICTIONARY:
+		'Proposez des groupes parmi les lignes ci-dessus, en suivant les instructions données.'
+};
 
 /** Une taille en octets, envoyée en texte par les valeurs d’une erreur, écrite comme dans les Paramètres. */
 function diskSize(bytes: string): string {
@@ -72,6 +127,11 @@ export const fr: Messages = {
 						}
 					}
 				}
+			},
+			prompt: {
+				from: '4ec89714d856',
+				instructions: analysisInterview,
+				request: REQUEST.INTERVIEW
 			}
 		},
 		'analysis.screening': {
@@ -97,32 +157,62 @@ export const fr: Messages = {
 					label: 'Passages',
 					help: 'Les passages qui parlent de la question, les plus parlants d’abord ; aucun quand le document n’en parle pas.'
 				}
+			},
+			prompt: {
+				from: 'dfd46912b09b',
+				instructions: analysisScreening,
+				request: REQUEST.SCREENING
 			}
 		},
 		'text_extraction.printed': {
 			name: 'Document imprimé ou dactylographié',
 			description:
-				'Livres, rapports, lettres dactylographiées et formulaires, en toute langue, de gauche à droite ou de droite à gauche ; orthographe conservée telle qu’imprimée.'
+				'Livres, rapports, lettres dactylographiées et formulaires, en toute langue, de gauche à droite ou de droite à gauche ; orthographe conservée telle qu’imprimée.',
+			prompt: {
+				from: '5fa3e171ac16',
+				instructions: printed,
+				request: REQUEST.PAGE
+			}
 		},
 		'text_extraction.newspaper': {
 			name: 'Journal ou magazine',
 			description:
-				'Article par article à travers les colonnes, les mots coupés par les colonnes recomposés.'
+				'Article par article à travers les colonnes, les mots coupés par les colonnes recomposés.',
+			prompt: {
+				from: 'b394d888bdc1',
+				instructions: newspaper,
+				request: REQUEST.PAGE
+			}
 		},
 		'text_extraction.handwritten': {
 			name: 'Document manuscrit',
 			description:
-				'Lettres, registres et manuscrits en toute écriture, latine, arabe et ajami comprises ; orthographe, signes diacritiques et sens de lecture tels qu’écrits.'
+				'Lettres, registres et manuscrits en toute écriture, latine, arabe et ajami comprises ; orthographe, signes diacritiques et sens de lecture tels qu’écrits.',
+			prompt: {
+				from: '65ab07e546de',
+				instructions: handwritten,
+				request: REQUEST.HANDWRITING
+			}
 		},
 		'audio_transcription.interview': {
 			name: 'Entretien ou enregistrement, transcrit',
 			description:
-				'Mot à mot dans les langues parlées, avec l’identification des locuteurs et un horodatage à chaque prise de parole.'
+				'Mot à mot dans les langues parlées, avec l’identification des locuteurs et un horodatage à chaque prise de parole.',
+			prompt: {
+				from: '22ee5fb2b427',
+				instructions: interviewTranscription,
+				request: REQUEST.RECORDING
+			}
 		},
 		'audio_transcription.translate_english': {
 			name: 'Entretien ou enregistrement, traduit en anglais',
 			description:
-				'Tout ce qui est dit, en anglais, avec locuteurs et horodatage. Pour une autre langue, dupliquez-le et changez la langue cible.'
+				'Tout ce qui est dit, en anglais, avec locuteurs et horodatage. Pour une autre langue, dupliquez-le et changez la langue cible.',
+			prompt: {
+				from: '6b274ec62b0d',
+				instructions: interviewTranslation,
+				request: REQUEST.RECORDING
+			}
 		},
 		'analysis.summary_research': {
 			name: 'Résumé et mots-clés',
@@ -137,6 +227,11 @@ export const fr: Messages = {
 					label: 'Mots-clés',
 					help: 'Mots-clés et courtes expressions en {languages} qu’on chercherait : personnes, organisations, lieux, événements et thèmes précis. Préférer le précis (« Hajj 1957 ») au général (« religion »), et garder les noms propres tels qu’écrits dans la source.'
 				}
+			},
+			prompt: {
+				from: 'c4d3f4cc2692',
+				instructions: summaryResearch,
+				request: REQUEST.ANALYSIS
 			}
 		},
 		'analysis.summary_publication': {
@@ -221,6 +316,11 @@ export const fr: Messages = {
 					label: 'Mots-clés',
 					help: 'Mots-clés en {languages} qu’on chercherait : le sujet, les groupes, les institutions, les lieux et les thèmes. Préférer le précis (« réformisme islamique au Niger ») au général (« religion »).'
 				}
+			},
+			prompt: {
+				from: '7b9840f7e297',
+				instructions: summaryPublication,
+				request: REQUEST.ANALYSIS
 			}
 		},
 		'analysis.entities': {
@@ -244,6 +344,11 @@ export const fr: Messages = {
 					label: 'Sujets',
 					help: 'Les sujets précis du document.'
 				}
+			},
+			prompt: {
+				from: 'ff798b0856a2',
+				instructions: analysisEntities,
+				request: REQUEST.ANALYSIS
 			}
 		},
 		'analysis.tone': {
@@ -276,6 +381,11 @@ export const fr: Messages = {
 						Opinion: 'Des opinions'
 					}
 				}
+			},
+			prompt: {
+				from: '80c244d8ebcd',
+				instructions: analysisTone,
+				request: REQUEST.ANALYSIS
 			}
 		},
 		'analysis.image_description': {
@@ -321,6 +431,11 @@ export const fr: Messages = {
 					label: 'Organisations',
 					help: 'Les organisations nommées dans le texte de l’image.'
 				}
+			},
+			prompt: {
+				from: 'c75f91795b1a',
+				instructions: imageDescription,
+				request: REQUEST.IMAGE
 			}
 		},
 		'analysis.directory': {
@@ -350,6 +465,11 @@ export const fr: Messages = {
 						}
 					}
 				}
+			},
+			prompt: {
+				from: '0f38748671ac',
+				instructions: recordsDirectory,
+				request: REQUEST.RECORDS
 			}
 		},
 		'analysis.register': {
@@ -397,6 +517,11 @@ export const fr: Messages = {
 						}
 					}
 				}
+			},
+			prompt: {
+				from: 'f2615b719a06',
+				instructions: recordsRegister,
+				request: REQUEST.RECORDS
 			}
 		},
 		'contents.periodical': {
@@ -411,6 +536,12 @@ export const fr: Messages = {
 					label: 'Résumé',
 					help: 'Ce que dit l’article, avec ses noms, ses chiffres et ses dates : deux ou trois phrases pour une page, quatre à six pour l’article entier.'
 				}
+			},
+			prompt: {
+				from: 'd76fd4515fdf',
+				instructions: periodicalPage,
+				request: REQUEST.CONTENTS,
+				merge: periodicalMerge
 			}
 		},
 		'contents.archival_file': {
@@ -442,6 +573,12 @@ export const fr: Messages = {
 					label: 'Noms',
 					help: 'Les personnes, organisations et lieux que la pièce nomme, tels qu’écrits.'
 				}
+			},
+			prompt: {
+				from: '1f52122145b8',
+				instructions: archivalPage,
+				request: REQUEST.CONTENTS,
+				merge: archivalMerge
 			}
 		},
 		'contents.book': {
@@ -466,27 +603,53 @@ export const fr: Messages = {
 					label: 'Résumé',
 					help: 'Ce qu’elle soutient ou décrit, avec ses noms, ses cas, ses chiffres et ses dates : une ou deux phrases pour une page, trois à cinq pour un chapitre ou une section entière.'
 				}
+			},
+			prompt: {
+				from: '7a7439ea9dca',
+				instructions: bookPage,
+				request: REQUEST.CONTENTS,
+				merge: bookMerge
 			}
 		},
 		'translation.research': {
 			name: 'Traduction pour la recherche',
 			description:
-				'Tout est traduit dans l’ordre, rien n’est résumé ; les noms restent tels qu’écrits, le mot d’origine accompagne les termes propres à une culture, la mise en page ainsi que les intervenants et les horodatages d’une transcription sont conservés.'
+				'Tout est traduit dans l’ordre, rien n’est résumé ; les noms restent tels qu’écrits, le mot d’origine accompagne les termes propres à une culture, la mise en page ainsi que les intervenants et les horodatages d’une transcription sont conservés.',
+			prompt: {
+				from: '85c0819a0dd7',
+				instructions: translationResearch,
+				request: REQUEST.TRANSLATION
+			}
 		},
 		'text_correction.general': {
 			name: 'Document imprimé ou journal',
 			description:
-				'Corrige seulement les erreurs de lecture automatique et remet les colonnes dans l’ordre ; l’orthographe, la formulation et le style de l’époque sont conservés.'
+				'Corrige seulement les erreurs de lecture automatique et remet les colonnes dans l’ordre ; l’orthographe, la formulation et le style de l’époque sont conservés.',
+			prompt: {
+				from: '9d4dfbdf3c45',
+				instructions: correctionGeneral,
+				request: REQUEST.CORRECTION
+			}
 		},
 		'text_correction.handwritten': {
 			name: 'Document manuscrit',
 			description:
-				'Corrige seulement les mots mal lus, en toute écriture ; l’orthographe et les abréviations de l’auteur, ainsi que les marques de la transcription, sont conservées.'
+				'Corrige seulement les mots mal lus, en toute écriture ; l’orthographe et les abréviations de l’auteur, ainsi que les marques de la transcription, sont conservées.',
+			prompt: {
+				from: 'cf777a6ee4ea',
+				instructions: correctionHandwritten,
+				request: REQUEST.CORRECTION
+			}
 		},
 		'dictionary.merges': {
 			name: 'Dictionnaire : regroupements proposés',
 			description:
-				'Envoyé quand le dictionnaire d’un projet demande à un modèle de proposer des regroupements. Les champs de la réponse sont fixes : le dictionnaire les lit.'
+				'Envoyé quand le dictionnaire d’un projet demande à un modèle de proposer des regroupements. Les champs de la réponse sont fixes : le dictionnaire les lit.',
+			prompt: {
+				from: 'b19565744add',
+				instructions: dictionaryMerges,
+				request: REQUEST.DICTIONARY
+			}
 		}
 	} as Record<string, PresetText>,
 	app: {
@@ -2573,6 +2736,9 @@ export const fr: Messages = {
 		cancel: 'Annuler',
 		cancelling:
 			'Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.',
+		pausing:
+			'Mise en pause : les pages en cours se terminent d’abord, et sont gardées. Arrêter maintenant interrompt aussitôt le travail sur cet ordinateur ou sur l’un de vos serveurs ; il est refait à la reprise.',
+		stopNow: 'Arrêter maintenant',
 		save: 'Enregistrer',
 		retry: 'Relancer les pages en échec',
 		delete: 'Supprimer',
@@ -3195,7 +3361,16 @@ export const fr: Messages = {
 		dictionaryHint:
 			'Envoyé quand vous demandez à un modèle de proposer des regroupements dans le dictionnaire d’un projet. Modifiez les instructions pour changer ce qu’il regroupe ; la réinitialisation rétablit la version par défaut.',
 		dictionaryFields:
-			'Les champs de la réponse sont fixes (les lignes de chaque groupe, un libellé, une justification et un degré de certitude), car le dictionnaire les lit. Les instructions disent quoi regrouper.'
+			'Les champs de la réponse sont fixes (les lignes de chaque groupe, un libellé, une justification et un degré de certitude), car le dictionnaire les lit. Les instructions disent quoi regrouper.',
+		translated:
+			'Traduction pour la lecture. Le modèle reçoit ce prompt en anglais, tel qu’il est enregistré.',
+		translatedMarks:
+			'Les marques et les valeurs que le modèle doit écrire, comme [illegible] ou les choix d’un champ, sont laissées en anglais.',
+		showOriginal: 'Afficher l’original',
+		showTranslation: 'Afficher la traduction',
+		duplicateTranslated: 'Dupliquer en français',
+		duplicateTranslatedHint:
+			'Crée un prompt à vous avec ce texte et les noms des champs en français, envoyé au modèle tel qu’il est écrit.'
 	},
 	fields: {
 		title: 'Champs',
@@ -4668,6 +4843,8 @@ export const fr: Messages = {
 		'provider.unsupported': 'Ce modèle ne sait pas effectuer cette tâche.',
 		'provider.retired':
 			'Son fournisseur ne sert plus ce modèle. Choisissez celui qui le remplace dans Nouveau traitement.',
+		'provider.retired_unkept': (p: Record<string, string>) =>
+			`Son fournisseur ne sert plus ${p.model}, et sa réponse précédente pour cette partie n’est plus conservée : elle ne peut donc pas être relue.`,
 		'provider.cannot_read':
 			'Ce modèle ne sait pas lire certains des fichiers : une image demande un modèle qui lit les images, et l’analyse d’un PDF un modèle qui lit les PDF. Choisissez un autre modèle, ou extrayez d’abord le texte puis analysez le résultat.',
 		'source.unsupported':
@@ -4675,7 +4852,7 @@ export const fr: Messages = {
 		'provider.auth': 'Le fournisseur a refusé la clé d’API. Vérifiez-la dans Paramètres.',
 		'provider.quota': 'Votre compte chez ce fournisseur n’a plus de crédit ni de quota.',
 		'provider.rate_limited':
-			'Le fournisseur a demandé à Kalamu de ralentir ; la page sera relancée.',
+			'La limite de débit du fournisseur a été atteinte, même après attente. Attendez quelques minutes, puis réessayez.',
 		'provider.transient': 'Le fournisseur n’a pas pu être joint.',
 		'provider.unreachable':
 			'Kalamu n’a pas pu se connecter au fournisseur. Vérifiez la connexion à internet ; un traitement se met en pause et reprend de lui-même dès que la connexion revient.',

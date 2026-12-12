@@ -25,6 +25,7 @@ use windows_sys::Win32::System::Threading::{
 
 use super::Moved;
 use crate::grants::Access;
+use crate::headless::folders;
 use crate::start_failure::Webview;
 
 /// The app a job's JSON files open in: Windows often has none for them, and every PC has
@@ -65,25 +66,17 @@ fn missing<E: std::fmt::Display>(found: Result<String, E>) -> Option<String> {
         .map(|e| format!("the WebView2 Runtime was not found ({e})"))
 }
 
-/// The app's data folder in `%LOCALAPPDATA%`, named for the people who open it. Not `Kalamu`,
-/// which the per-user installer takes for the program itself and its uninstaller removes.
-const DATA_FOLDER: &str = "Kalamu Data";
-/// Its earlier names, newest first: the bundle identifier, which Tauri names it after unless
-/// told otherwise (1.0 to 1.1), and Scriptorium's (0.1 and 0.2).
-const EARLIER_FOLDERS: [&str; 2] = ["io.github.fmadore.kalamu", "io.github.fmadore.scriptorium"];
-
 /// Where Tauri keeps the app's data and WebView2's (the folder itself) and its logs (`logs`
 /// inside it), after moving an earlier data folder there once.
 ///
 /// Runs before Tauri builds the window, since WebView2 creates its data as soon as the window
 /// exists.
 pub fn data_folder() -> (AppDirectoriesOverride, Moved) {
-    let Some(local) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) else {
-        let folder = PathBuf::from("$LOCALDATA").join(DATA_FOLDER);
+    let Some(usual) = folders::usual() else {
+        let folder = PathBuf::from("$LOCALDATA").join(folders::DATA_FOLDER);
         return (AppDirectoriesOverride::Root(folder), Moved::Nothing);
     };
-    let earlier = EARLIER_FOLDERS.map(|name| local.join(name));
-    let (folder, moved) = super::settle(local.join(DATA_FOLDER), &earlier);
+    let (folder, moved) = super::settle(usual.data, &usual.earlier);
     (AppDirectoriesOverride::Root(folder), moved)
 }
 
@@ -274,10 +267,6 @@ pub fn keychain_missing(_error: &keyring::Error) -> bool {
     false
 }
 
-/// Where the bundled programs (FFmpeg, llama.cpp, the Whisper helper) are, relative to the
-/// app's own folder: beside it, as Tauri's installer places them.
-pub const PROGRAM_FOLDERS: &[&str] = &["."];
-
 /// Nothing beyond the window itself to bring back.
 pub fn show_app(_app: &AppHandle) {}
 
@@ -389,7 +378,8 @@ mod tests {
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
-    use super::{EARLIER_FOLDERS, Job, missing, package_family, webview_missing};
+    use super::{Job, missing, package_family, webview_missing};
+    use crate::headless::folders::EARLIER_FOLDERS;
 
     /// The variable WebView2's loader reads for a folder of its own; one that does not exist
     /// stands for WebView2 missing.

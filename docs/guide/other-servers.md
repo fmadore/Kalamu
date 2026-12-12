@@ -367,11 +367,12 @@ OpenAI's is not asked to think or not: such servers do not agree on how it is as
 
 Without a graphics card, Ollama can take many minutes over a page. Kalamu waits for as long as
 Ollama keeps writing its answer, and gives up on a page only after ten minutes without a word
-from it; the page is then tried again. **Pause** or **Cancel** on the job stops Ollama's work
-at once, rather than leaving your computer busy with a page no one will read; when you
-**Resume**, that page is read again from its start. A server that speaks like OpenAI's is
-waited for up to 15 minutes a page, and a pause takes effect once the page it is reading is
-answered.
+from it; the page is then tried again. **Pause** on the job lets Ollama finish the page it is
+reading, and keeps it: the job says *Pausing* meanwhile. **Stop now** (the same button, pressed
+again) or **Cancel** stops Ollama's work at once, rather than leaving your computer busy with a
+page no one will read; when you **Resume**, that page is read again from its start. A server
+that speaks like OpenAI's is waited for up to 15 minutes a page, and even a stop takes effect
+once the page it is reading is answered.
 
 Kalamu reaches Ollama on this computer directly, even when your computer's network settings name
 a proxy, as some universities' do; a server on the network is reached through it.

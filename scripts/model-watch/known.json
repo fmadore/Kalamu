@@ -8,7 +8,7 @@
 	],
 	"providers": {
 		"gemini": {
-			"seeded_on": null,
+			"seeded_on": "2026-12-12",
 			"patterns": [
 				{ "pattern": ".*-tts(-.*)?", "why": "speech synthesis" },
 				{ "pattern": "(imagen|veo|lyria)-.*", "why": "image, video and music generation" },
@@ -22,10 +22,41 @@
 					"why": "agents controlling a computer or a robot"
 				}
 			],
-			"ids": {}
+			"ids": {
+				"antigravity-preview-05-2026": "a coding agent (Antigravity Agent), not a model Kalamu's tasks call (seen 2026-12-11)",
+				"antigravity-preview-09-2026": "a coding agent (Antigravity Agent), not a model Kalamu's tasks call (seen 2026-12-11)",
+				"antigravity-preview-latest": "a coding agent (Antigravity Agent), not a model Kalamu's tasks call (seen 2026-12-11)",
+				"aqa": "attributed question answering over a corpus Google holds, not a task Kalamu has (seen 2026-12-11)",
+				"deep-research-max-preview-04-2026": "a web research agent (Deep Research Max), not a model Kalamu's tasks call (seen 2026-12-11)",
+				"deep-research-preview-04-2026": "a web research agent (Deep Research), not a model Kalamu's tasks call (seen 2026-12-11)",
+				"gemini-2.5-flash": "an older generation; Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (seen 2026-12-11)",
+				"gemini-2.5-flash-lite": "an older generation; Gemini 3.5 Flash-Lite is catalogued (seen 2026-12-11)",
+				"gemini-2.5-pro": "an older generation, deprecated by Google (requests route to its replacement); Gemini 4 is catalogued (seen 2026-12-11)",
+				"gemini-3-flash-preview": "an earlier Gemini Flash model: Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (Google's replacement: gemini-3.6-flash) (seen 2026-12-11)",
+				"gemini-3.1-flash-lite": "an earlier Flash-Lite: Gemini 3.5 Flash-Lite is catalogued (seen 2026-12-11)",
+				"gemini-3.1-flash-lite-preview": "a preview Google retired for gemini-3.1-flash-lite; Gemini 3.5 Flash-Lite is catalogued (seen 2026-12-11)",
+				"gemini-3.1-pro-preview-customtools": "a variant of Gemini 3.1 Pro (catalogued) tuned for agents' custom tools, which Kalamu does not use (seen 2026-12-11)",
+				"gemini-3.5-flash": "an earlier Gemini Flash model: Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (seen 2026-12-11)",
+				"gemini-3.5-transcribe-live": "transcription of a live stream on the Live API; Kalamu transcribes recordings (Gemini Transcribe 1 is catalogued) (seen 2026-12-11)",
+				"gemini-3.6-flash": "an earlier Gemini Flash model: Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (Google: previous-generation Flash) (seen 2026-12-11)",
+				"gemini-3.7-flash": "an earlier Gemini Flash model: Gemini 3.8 Flash and Gemini 4 Hydrogen are catalogued (seen 2026-12-11)",
+				"gemini-decision-1": "yes/no, choice and score decisions on Google's Decisions API, not a task Kalamu has (seen 2026-12-11)",
+				"gemini-embedding-001": "an older embedding model: Gemini Embedding 2 is in the catalogue's embedding models (seen 2026-12-11)",
+				"gemini-embedding-2-preview": "the preview of Gemini Embedding 2, which the catalogue's embedding models list (seen 2026-12-11)",
+				"gemini-flash-latest": "an alias that moves to Google's newest Flash: a job names a fixed model, so it reproduces (seen 2026-12-11)",
+				"gemini-flash-lite-latest": "an alias that moves to Google's newest Flash-Lite: a job names a fixed model, so it reproduces (seen 2026-12-11)",
+				"gemini-omni-1.1-flash": "video generation (Gemini Omni Flash), deprecated by Google on 2026-12-10 (seen 2026-12-11)",
+				"gemini-omni-1.2-flash": "video generation (Gemini Omni Flash) (seen 2026-12-11)",
+				"gemini-omni-flash-preview": "video generation (Gemini Omni Flash) (seen 2026-12-11)",
+				"gemini-pro-latest": "an alias that moves to Google's newest Pro: a job names a fixed model, so it reproduces (seen 2026-12-11)",
+				"gemini-transcribe-live-1": "transcription of a live stream on the Live API; Kalamu transcribes recordings (Gemini Transcribe 1 is catalogued) (seen 2026-12-11)",
+				"gemma-4-26b-a4b-it": "Gemma, an open model: Kalamu runs Gemma on this computer, not through Google's API (seen 2026-12-11)",
+				"gemma-4-31b-it": "Gemma, an open model: Kalamu runs Gemma on this computer, not through Google's API (seen 2026-12-11)",
+				"genie-4": "generated interactive worlds (video and audio) (seen 2026-12-11)"
+			}
 		},
 		"openai": {
-			"seeded_on": null,
+			"seeded_on": "2026-12-12",
 			"patterns": [
 				{ "pattern": "(gpt-)?tts-.*|.*-tts(-.*)?", "why": "speech synthesis" },
 				{
@@ -42,21 +73,122 @@
 				{ "pattern": ".*codex.*|computer-use-.*", "why": "coding and computer-use agents" },
 				{ "pattern": "babbage-002|davinci-002", "why": "old completion models" }
 			],
-			"ids": {}
+			"ids": {
+				"chat-latest": "a snapshot that moves with ChatGPT, which OpenAI advises against for production: a job names a fixed model, so it reproduces (seen 2026-12-11)",
+				"gpt-4.1": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4.1-2025-04-14": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4.1-mini": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4.1-mini-2025-04-14": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4o": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4o-2024-08-06": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4o-2024-11-20": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4o-mini": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4o-mini-2024-07-18": "deprecated by OpenAI, shut down on 2027-01-14 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-4o-mini-transcribe": "deprecated by OpenAI, shut down on 2027-02-26 (replacement: gpt-transcribe, catalogued) (seen 2026-12-11)",
+				"gpt-4o-mini-transcribe-2025-03-20": "deprecated by OpenAI, shut down on 2027-01-20; gpt-transcribe is catalogued (seen 2026-12-11)",
+				"gpt-4o-mini-transcribe-2025-12-15": "deprecated by OpenAI, shut down on 2027-02-26 (replacement: gpt-transcribe, catalogued) (seen 2026-12-11)",
+				"gpt-4o-transcribe": "deprecated by OpenAI, shut down on 2027-02-26 (replacement: gpt-transcribe, catalogued) (seen 2026-12-11)",
+				"gpt-5.1": "deprecated by OpenAI, shut down on 2027-04-01 (replacement: gpt-6.2-sol, catalogued) (seen 2026-12-11)",
+				"gpt-5.1-2025-11-13": "deprecated by OpenAI, shut down on 2027-04-01 (replacement: gpt-6.2-sol, catalogued) (seen 2026-12-11)",
+				"gpt-5.2": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.2-2025-12-11": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.2-pro": "a previous generation's pro variant: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.2-pro-2025-12-11": "a previous generation's pro variant: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.4": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.4-2026-03-05": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.4-mini": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.4-mini-2026-03-17": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.4-nano": "deprecated by OpenAI, shut down on 2027-04-01 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-5.4-nano-2026-03-17": "deprecated by OpenAI, shut down on 2027-04-01 (replacement: gpt-6-luna, catalogued) (seen 2026-12-11)",
+				"gpt-5.4-pro": "a previous generation's pro variant: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.4-pro-2026-03-05": "a previous generation's pro variant: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.5": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.5-2026-04-23": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.5-pro": "a previous generation's pro variant: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.5-pro-2026-04-23": "a previous generation's pro variant: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.6-luna": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.6-sol": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-5.6-terra": "a previous generation: the GPT-6 lines are catalogued (seen 2026-12-11)",
+				"gpt-6-astra-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
+				"gpt-6-luna-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
+				"gpt-6.1-sol-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
+				"gpt-6.1-terra-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
+				"gpt-6.2-astra-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
+				"gpt-6.2-sol-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
+				"gpt-6.3-astra-healthcare": "a healthcare configuration (a harness and a medical search index for clinical questions), for eligible customers only (seen 2026-12-11)",
+				"gpt-live-1": "live voice conversation, deprecated by OpenAI (replacement: gpt-live-1.1) (seen 2026-12-11)",
+				"gpt-live-1.1": "live voice conversation (seen 2026-12-11)",
+				"gpt-live-transcribe": "transcription of a live stream; Kalamu transcribes recordings (gpt-transcribe is catalogued) (seen 2026-12-11)",
+				"text-embedding-ada-002": "an older embedding model: text-embedding-3-small and -large are in the catalogue's embedding models (seen 2026-12-11)",
+				"whisper-1": "deprecated by OpenAI, shut down on 2027-02-26 (replacement: gpt-transcribe, catalogued) (seen 2026-12-11)"
+			}
 		},
 		"anthropic": {
-			"seeded_on": null,
+			"seeded_on": "2026-12-12",
 			"patterns": [],
-			"ids": {}
+			"ids": {
+				"claude-fable-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5), and Fable 5.1 for saved pipelines (seen 2026-12-11)",
+				"claude-haiku-4-5-20251001": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
+				"claude-opus-4-5-20251101": "deprecated by Anthropic, retired on 2027-01-22 (replacement: claude-opus-5-5, catalogued) (seen 2026-12-11)",
+				"claude-opus-4-6": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
+				"claude-opus-4-7": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
+				"claude-opus-4-8": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
+				"claude-opus-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
+				"claude-sonnet-4-6": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)",
+				"claude-sonnet-5": "an earlier Claude model, still served: the catalogue lists the latest models (Fable 5.2, Opus 5.5, Sonnet 5.5, Haiku 5.5) (seen 2026-12-11)"
+			}
 		},
 		"mistral": {
-			"seeded_on": null,
+			"seeded_on": "2026-12-12",
 			"patterns": [
 				{ "pattern": "(codestral|devstral)-.*", "why": "code models" },
-				{ "pattern": "mistral-moderation-.*", "why": "moderation" }
+				{ "pattern": "mistral-moderation-.*", "why": "moderation" },
+				{ "pattern": ".*-tts(-.*)?", "why": "speech synthesis" }
 			],
-			"ids": {}
+			"ids": {
+				"ministral-14b-2512": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
+				"ministral-14b-latest": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
+				"ministral-3b-2512": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
+				"ministral-3b-latest": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
+				"ministral-8b-2512": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
+				"ministral-8b-latest": "Ministral 3, a small general model: Mistral Small 4 is catalogued for low-cost analyses, and pages are read by Mistral OCR (seen 2026-12-11)",
+				"mistral-large-2512": "Mistral Large 3, deprecated by Mistral, retired on 2027-04-30 (replacement: Mistral Large 4, catalogued) (seen 2026-12-11)",
+				"mistral-ocr-2512": "Mistral OCR 3, an earlier OCR model: Mistral OCR 4.1 is catalogued (seen 2026-12-11)",
+				"mistral-ocr-3": "Mistral OCR 3, an earlier OCR model: Mistral OCR 4.1 is catalogued (seen 2026-12-11)",
+				"mistral-ocr-3-0": "Mistral OCR 3, an earlier OCR model: Mistral OCR 4.1 is catalogued (seen 2026-12-11)",
+				"voxtral-mini-2602": "Voxtral Mini Transcribe 2, deprecated by Mistral, retired on 2027-04-30 (replacement: Voxtral Mini Transcribe 3, catalogued) (seen 2026-12-11)",
+				"voxtral-mini-latest": "Voxtral Mini Transcribe 2, deprecated by Mistral, retired on 2027-04-30 (replacement: Voxtral Mini Transcribe 3, catalogued) (seen 2026-12-11)",
+				"voxtral-mini-realtime-2602": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-realtime-latest": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-transcribe-realtime-2602": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-transcribe-realtime-3": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
+				"voxtral-mini-transcribe-realtime-3-0": "transcription of a live stream; Kalamu transcribes recordings (Voxtral Mini Transcribe 3 is catalogued) (seen 2026-12-11)",
+				"voxtral-small-2507": "Voxtral Small, an earlier audio chat model: Voxtral Small Transcribe 3 is catalogued (seen 2026-12-11)",
+				"voxtral-small-latest": "Voxtral Small, an earlier audio chat model: Voxtral Small Transcribe 3 is catalogued (seen 2026-12-11)"
+			}
 		}
 	},
-	"prices": []
+	"prices": [
+		{
+			"model": "gemini-3.8-flash",
+			"source": "openrouter",
+			"field": "input_per_mtok",
+			"value": 0.825,
+			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, read on 2026-12-12, gives $0.75 / $3.75 and $0.075 cached input through 2026-12-31 on the paid tier, which the catalogue has"
+		},
+		{
+			"model": "gemini-3.8-flash",
+			"source": "openrouter",
+			"field": "output_per_mtok",
+			"value": 4.125,
+			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, read on 2026-12-12, gives $0.75 / $3.75 and $0.075 cached input through 2026-12-31 on the paid tier, which the catalogue has"
+		},
+		{
+			"model": "gemini-3.8-flash",
+			"source": "openrouter",
+			"field": "cached_input_per_mtok",
+			"value": 0.0825,
+			"why": "OpenRouter's own figure, 10 % above Google's: Google's pricing page, read on 2026-12-12, gives $0.75 / $3.75 and $0.075 cached input through 2026-12-31 on the paid tier, which the catalogue has"
+		}
+	]
 }

@@ -5,7 +5,8 @@ import type { AnalysisSchema } from '../bindings/AnalysisSchema.js';
 import type { Field } from '../bindings/Field.js';
 import shippedFields from './defaultFields.json';
 import shippedNames from './defaultNames.json';
-import { en, type FieldText, type Messages } from './en.js';
+import shippedPrompts from './defaultPrompts.json';
+import { en, type FieldText, type Messages, type PromptText } from './en.js';
 import { fr } from './fr.js';
 
 export const LOCALES = ['en', 'fr'] as const;
@@ -182,6 +183,80 @@ export function localiseFields<S extends AnalysisSchema | null | undefined>(
 	const texts = presetId ? CATALOGS[current].presets[presetId]?.fields : undefined;
 	if (!schema || !shipped || !texts) return schema;
 	return { ...schema, fields: shownFields(schema.fields, shipped, texts) };
+}
+
+/** A default prompt's texts as the core ships them, in English, its variables not yet filled. */
+export interface ShippedPrompt {
+	instructions: string;
+	user_prompt: string;
+	merge_instructions?: string;
+}
+
+/** The default prompts' texts as shipped, by id, written by the prompts crate's tests. */
+export const SHIPPED_PROMPTS = shippedPrompts as Record<string, ShippedPrompt>;
+
+/** What `promptTranslation` reads of a preset. */
+type PromptOf = ShippedPrompt & { id: string; builtin: boolean; modified: boolean };
+
+/**
+ * A default prompt's text in the interface language, to read beside the English the model is
+ * sent (#435): only for a default whose instructions, request and instructions for combining
+ * the pages are, word for word, the shipped English (`defaultPrompts.json`), and only where the
+ * interface language has a translation, which the tests keep made from that very English. An
+ * edited default, the researcher's own prompt and the English interface have none: they are
+ * shown as stored. Nothing is changed or sent back to the app.
+ */
+export function promptTranslation(preset: PromptOf): PromptText | null {
+	if (!preset.builtin || preset.modified) return null;
+	const shipped = SHIPPED_PROMPTS[preset.id];
+	const text = CATALOGS[current].presets[preset.id]?.prompt;
+	if (!shipped || !text) return null;
+	const asShipped =
+		preset.instructions === shipped.instructions &&
+		preset.user_prompt === shipped.user_prompt &&
+		(preset.merge_instructions ?? null) === (shipped.merge_instructions ?? null);
+	return asShipped ? text : null;
+}
+
+/** Fields as they are stored, without the choices' labels `localiseFields` adds for the screen. */
+function storedFields(fields: Field[]): Field[] {
+	return fields.map((field) => {
+		const { choiceLabels: _shown, ...stored } = field as ShownField;
+		const kind = stored.kind;
+		return kind.type === 'entries' || kind.type === 'cited'
+			? { ...stored, kind: { ...kind, fields: storedFields(kind.fields) } }
+			: stored;
+	});
+}
+
+/**
+ * The researcher's own copy of a default in the interface language (#435), to be saved as a
+ * new prompt through the app's ordinary save: its instructions, request and instructions for
+ * combining the pages translated, its fields' labels and help too where `localiseFields` has
+ * them, keys and choice values as stored, so its answers read as the default's do. Once saved
+ * it is the researcher's text, sent as written and unchanged by a later change of language.
+ * Null where `promptTranslation` has nothing to copy.
+ */
+export function translatedCopy<P extends PromptOf & { schema?: AnalysisSchema }>(
+	preset: P,
+	name: string
+): P | null {
+	const text = promptTranslation(preset);
+	if (!text) return null;
+	const schema = localiseFields(preset.id, preset.schema);
+	return {
+		...preset,
+		id: '',
+		name,
+		builtin: false,
+		modified: false,
+		instructions: text.instructions,
+		user_prompt: text.request,
+		...(preset.merge_instructions !== undefined
+			? { merge_instructions: text.merge ?? preset.merge_instructions }
+			: {}),
+		...(schema ? { schema: { ...schema, fields: storedFields(schema.fields) } } : {})
+	};
 }
 
 /** The default prompts' names as the core ships them, in English, by id. */

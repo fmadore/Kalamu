@@ -442,6 +442,7 @@ async fn an_audio_comparison_preserves_the_earlier_set_up_s_cached_segments() {
                 status: PieceStatus::Done,
                 cache_key: Some(key.0.clone()),
                 error: None,
+                reason: None,
                 attempts: 1,
                 updated_at: Timestamp::now(),
                 alone: false,

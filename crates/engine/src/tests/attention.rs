@@ -153,7 +153,8 @@ async fn failures_and_work_not_started_are_kept_apart_from_answers() {
     assert!(failed.processing && failed.open);
     assert!(matches!(
         &failed.signals[..],
-        [Signal::Failed { error: Some(e) }] if !e.is_empty()
+        [Signal::Failed { error: Some(e), reason: Some(r) }]
+            if !e.is_empty() && r.id == "provider.transient" && r.detail.as_deref() == Some("busy")
     ));
     let never = &q.items[1];
     assert_eq!((never.piece.clone(), never.index), (None, None));

@@ -307,6 +307,7 @@ impl Engine {
             generator: GeneratorInfo {
                 name: "Kalamu".into(),
                 version: self.config.app_version.clone(),
+                interface: self.config.interface.clone(),
             },
             created_at: Timestamp::now(),
             task: job.task,

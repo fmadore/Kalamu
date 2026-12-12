@@ -20,6 +20,7 @@ mod failures;
 mod frozen;
 mod moved;
 mod paths;
+mod reasons;
 mod reference;
 mod statuses;
 
@@ -122,6 +123,7 @@ fn piece_of(job: &Job, source: usize, index: u32, key: &str) -> PieceState {
         status: PieceStatus::Done,
         cache_key: Some(key.into()),
         error: None,
+        reason: None,
         attempts: 1,
         updated_at: Timestamp(6),
         alone: false,

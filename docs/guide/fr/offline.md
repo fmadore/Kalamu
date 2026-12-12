@@ -62,7 +62,12 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
 
 Essayez d’abord un enregistrement ou quelques pages pour voir ce que votre ordinateur peut faire,
 puis laissez tourner un long traitement : vous pouvez le mettre en pause, et il reprend là où il
-s’était arrêté.
+s’était arrêté. **Mettre en pause** laisse se terminer la page ou la partie d’enregistrement en
+cours de lecture, et la garde, ce qui peut prendre une minute ou deux sur un ordinateur lent :
+pendant ce temps, le traitement indique *Mise en pause : les pages en cours se terminent
+d’abord, et sont gardées*, et le bouton devient **Arrêter maintenant**, qui interrompt aussitôt
+ce travail ; il est alors refait depuis son début quand vous cliquez sur **Reprendre**.
+**Annuler**, et quitter Kalamu, l’interrompent aussi aussitôt.
 
 ## Quand préférer un modèle en ligne
 

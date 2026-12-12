@@ -10,9 +10,11 @@ use kalamu_core::{
 
 use crate::{Engine, EngineError};
 
-/// Pause and cancel requests for a running job, checked between pieces. `stop` reaches the
-/// pieces in flight, which an engine checks where it can (Whisper between windows of sound,
-/// Tesseract before each page); a call it cannot interrupt finishes and is kept.
+/// Pause and cancel requests for a running job, checked between pieces. `stop` reaches every
+/// wait and everything that would start; a pause raises it so that the pieces in flight finish
+/// and are kept, a cancel or a stop at once so that they stop too, where their provider can
+/// stop them (an offline model, a server of the researcher's own); a cloud call finishes and
+/// is kept either way ([`StopSignal`]).
 #[derive(Default)]
 pub(crate) struct Control {
     pub pause: bool,
@@ -36,10 +38,31 @@ impl Engine {
             .unwrap_or(false)
     }
 
-    /// Stops after the pieces in flight; everything finished is kept and the job can resume.
+    /// Stops once the pieces in flight are finished and kept: nothing new starts, and the job
+    /// can resume. Asked again while they finish, it stops them at once ([`Engine::stop_now`]).
     /// A job Kalamu paused itself and would resume on its own stays paused instead, until the
     /// researcher starts it.
     pub fn pause(&self, id: JobId) {
+        self.release_hold(id);
+        let Some(control) = self.running_control(id) else {
+            return;
+        };
+        let mut control = lock(&control);
+        control.pause = true;
+        if control.stop.is_stopped() {
+            control.stop.stop();
+            return;
+        }
+        control.stop.finish_in_flight();
+        drop(control);
+        self.emit(ProgressEvent::JobPausing { job_id: id });
+    }
+
+    /// Pauses at once: the pieces in flight that can be stopped (an offline model's, a server
+    /// of the researcher's own) stop and go back to pending, to be done again from their start
+    /// on resuming; a cloud call already sent still finishes and is kept, being paid for.
+    /// Quitting, and Pause pressed a second time, stop this way.
+    pub fn stop_now(&self, id: JobId) {
         self.release_hold(id);
         if let Some(control) = self.running_control(id) {
             let mut control = lock(&control);
@@ -157,6 +180,30 @@ impl Engine {
         )?))
     }
 
+    /// The providers among `providers` that send files off this computer and that the
+    /// researcher has not agreed to send their files to (`agreed`, kept by the shell), each once,
+    /// in order: a company's service, or a server of the researcher's own on the network. An
+    /// engine inside Kalamu, or a server at an address on this computer, sends nothing out. A
+    /// provider the engine does not know (a server since removed) is not listed: it can be sent
+    /// nothing, and the shells refuse the work that names it. The one rule both shells ask
+    /// before they create, start, resume or retry work.
+    pub fn unconsented(
+        &self,
+        agreed: &[ProviderId],
+        providers: impl IntoIterator<Item = ProviderId>,
+    ) -> Vec<ProviderId> {
+        let mut out: Vec<ProviderId> = Vec::new();
+        for provider in providers {
+            let leaves = self
+                .provider(&provider)
+                .is_ok_and(|p| p.reach() != kalamu_core::Reach::ThisComputer);
+            if leaves && !agreed.contains(&provider) && !out.contains(&provider) {
+                out.push(provider);
+            }
+        }
+        out
+    }
+
     /// The providers going on with the run `id` may send to: its steps that have no job yet,
     /// started once a step is approved.
     pub fn run_providers_ahead(&self, id: RunId) -> Result<Vec<ProviderId>, EngineError> {
@@ -190,7 +237,7 @@ impl Engine {
         for mut piece in self.store.pieces(id)? {
             if piece.status == PieceStatus::Failed {
                 piece.status = PieceStatus::Pending;
-                piece.error = None;
+                piece.clear_error();
                 piece.attempts = 0;
                 piece.updated_at = Timestamp::now();
                 self.store.upsert_piece(&piece)?;

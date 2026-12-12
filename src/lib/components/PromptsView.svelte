@@ -5,7 +5,7 @@
 	import type { Preset } from '#lib/bindings/Preset.js';
 	import type { Task } from '#lib/bindings/Task.js';
 	import { Action } from '#lib/action.svelte.js';
-	import { messages } from '#lib/i18n/index.js';
+	import { messages, promptTranslation, translatedCopy } from '#lib/i18n/index.js';
 	import { ask, pickPresetFile, pickJsonSave } from '#lib/dialogs.js';
 	import { quotesText } from '#lib/research.js';
 	import { api } from '#lib/tauri.js';
@@ -31,6 +31,8 @@
 	/** The draft as it was opened, to tell whether leaving it would lose anything. */
 	let openedAs = 'null';
 	const action = new Action();
+	/** The original English shown in place of a default's translation, until asked again. */
+	let showOriginal = $state(false);
 
 	const selected = $derived(presets.find((p) => p.id === selectedId) ?? null);
 	/** A prompt being written from nothing, not yet saved: it has no id until it is. */
@@ -49,6 +51,15 @@
 					!!draft.dense !== !!selected.dense ||
 					JSON.stringify(draft.schema) !== JSON.stringify(selected.schema)))
 	);
+
+	/**
+	 * An unmodified default's text in the interface language, to read only (#435): the model is
+	 * sent the English, which is what is edited and saved. None once the text is edited, for the
+	 * researcher's own prompts, and in English.
+	 */
+	const translation = $derived(draft ? promptTranslation(draft) : null);
+	/** The translation, while it is shown in place of the English. */
+	const reading = $derived(showOriginal ? null : translation);
 
 	async function load(keep?: string) {
 		presets = await api.listPresets();
@@ -233,13 +244,63 @@
 				<span>{m.prompts.description}</span>
 				<input type="text" bind:value={draft.description} />
 			</label>
+			{#if translation}
+				<!-- A default's text in the interface language, for reading; the English is what is
+				     sent, edited and saved, one click away (#435). -->
+				<div class="translated" role="note">
+					<p>
+						<Icon name="translation" size={14} />
+						<span>{m.prompts.translated} {m.prompts.translatedMarks}</span>
+					</p>
+					<div class="row">
+						<button
+							class="btn sm"
+							aria-pressed={showOriginal}
+							onclick={() => (showOriginal = !showOriginal)}
+						>
+							{showOriginal ? m.prompts.showTranslation : m.prompts.showOriginal}
+						</button>
+						{#if selected && selected.id !== DICTIONARY}
+							<button
+								class="btn sm"
+								aria-describedby="prompt-translated-copy"
+								onclick={() =>
+									run(async () => {
+										const copy = translatedCopy(
+											$state.snapshot(selected),
+											m.prompts.copyName(selected.name)
+										);
+										return copy ? (await api.savePreset(copy)).id : selected.id;
+									})}
+							>
+								{m.prompts.duplicateTranslated}
+							</button>
+						{/if}
+					</div>
+					{#if selected && selected.id !== DICTIONARY}
+						<small class="muted" id="prompt-translated-copy">
+							{m.prompts.duplicateTranslatedHint}
+						</small>
+					{/if}
+				</div>
+			{/if}
 			<label class="field" class:grow={!draft.schema}>
 				<span>{m.prompts.instructions}</span>
-				<textarea
-					class="mono"
-					class:tall={!!draft.schema}
-					bind:value={draft.instructions}
-					placeholder={isNew ? m.prompts.instructionsPlaceholder : undefined}></textarea>
+				{#if reading}
+					<textarea
+						class="mono"
+						class:tall={!!draft.schema}
+						readonly
+						lang={m.locale.tag}
+						value={reading.instructions}></textarea>
+				{:else}
+					<textarea
+						class="mono"
+						class:tall={!!draft.schema}
+						lang={translation ? 'en' : undefined}
+						bind:value={draft.instructions}
+						placeholder={isNew ? m.prompts.instructionsPlaceholder : undefined}></textarea>
+				{/if}
 			</label>
 			<label class="field">
 				<span>
@@ -247,7 +308,15 @@
 						? m.prompts.userPromptDocument
 						: m.prompts.userPrompt}
 				</span>
-				<textarea class="short mono" bind:value={draft.user_prompt}></textarea>
+				{#if reading}
+					<textarea class="short mono" readonly lang={m.locale.tag} value={reading.request}
+					></textarea>
+				{:else}
+					<textarea
+						class="short mono"
+						lang={translation ? 'en' : undefined}
+						bind:value={draft.user_prompt}></textarea>
+				{/if}
 			</label>
 			{#if draft.task === 'analysis' && quotesText(draft.schema)}
 				<!-- What the research is about, sent with each document as "Analyse this interview"
@@ -296,12 +365,18 @@
 				<!-- The second step: how the pages' readings are combined into entries. -->
 				<label class="field">
 					<span>{m.prompts.mergeInstructions}</span>
-					<textarea
-						class="mono tall"
-						value={draft.merge_instructions ?? ''}
-						oninput={(e) => {
-							if (draft) draft.merge_instructions = e.currentTarget.value;
-						}}></textarea>
+					{#if reading?.merge}
+						<textarea class="mono tall" readonly lang={m.locale.tag} value={reading.merge}
+						></textarea>
+					{:else}
+						<textarea
+							class="mono tall"
+							lang={translation ? 'en' : undefined}
+							value={draft.merge_instructions ?? ''}
+							oninput={(e) => {
+								if (draft) draft.merge_instructions = e.currentTarget.value;
+							}}></textarea>
+					{/if}
 				</label>
 			{/if}
 			{#if draft.id === DICTIONARY}
@@ -477,6 +552,20 @@
 	}
 	.short {
 		min-height: 4rem;
+	}
+	.translated {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-control);
+		background: var(--wash);
+		font-size: var(--type-sm);
+	}
+	.translated p {
+		display: flex;
+		gap: var(--space-2);
+		align-items: baseline;
+		margin: 0;
 	}
 	.actions {
 		display: flex;

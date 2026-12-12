@@ -195,7 +195,7 @@ impl Engine {
             };
             state.status = PieceStatus::Pending;
             state.cache_key = Some(key.0.clone());
-            state.error = None;
+            state.clear_error();
             let check = ReadWithBefore::new(schema.clone(), before);
             let input = Input::OpenChecked {
                 opened: opened.clone(),

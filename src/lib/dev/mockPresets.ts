@@ -9,6 +9,7 @@ import { contentsPresets } from './mockContents.js';
 import { recordsPreset } from './mockRecords.js';
 import { researchCommand, researchPresets, screeningPreset } from './mockResearch.js';
 import { EXPORT_OPTIONS } from './mockJobs.js';
+import { SHIPPED_PROMPTS } from '../i18n/index.js';
 
 const settings: Settings = {
 	concurrency: 2,
@@ -298,11 +299,17 @@ export function presetCommand(cmd: string, a: Record<string, unknown>): unknown 
 				...contentsPresets,
 				dictionaryPreset
 			];
-			const ordered = [...shipped, ...own].sort(
+			// An unmodified default holds the text the app ships, which Prompts can show translated.
+			const asShipped = shipped.map((p) =>
+				p.builtin && !p.modified && SHIPPED_PROMPTS[p.id] ? { ...p, ...SHIPPED_PROMPTS[p.id] } : p
+			);
+			const ordered = [...asShipped, ...own].sort(
 				(x, y) => Number(y.task === first) - Number(x.task === first)
 			);
 			// The dictionary's prompt is listed in Prompts, never offered for documents.
-			return a.task ? ordered.filter((p) => p.task === a.task && p !== dictionaryPreset) : ordered;
+			return a.task
+				? ordered.filter((p) => p.task === a.task && p.id !== dictionaryPreset.id)
+				: ordered;
 		}
 		case 'list_pipelines':
 			return pipelines;

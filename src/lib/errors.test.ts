@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { describeError, errorStep } from './errors.js';
+import { describeError, errorStep, failureText } from './errors.js';
 import { en } from './i18n/index.js';
 import { fr } from './i18n/fr.js';
 
@@ -128,5 +128,26 @@ describe('error sentences', () => {
 		expect(said).toContain('even when asked again');
 		expect(said).not.toContain('asks it again');
 		expect(said).toContain('(the model left every field empty');
+	});
+
+	it('word a failed piece in the interface’s language, the stored sentence standing otherwise', () => {
+		const stored =
+			'The computer ran short of memory, or of graphics memory, for the offline model. Close other apps, then click Retry failed pages';
+		const memory = { id: 'provider.out_of_memory' };
+		expect(failureText(stored, memory, fr)).toBe(fr.error['provider.out_of_memory']);
+		expect(failureText(stored, memory, en)).toBe(en.error['provider.out_of_memory']);
+		// The provider's own words follow the sentence, as for a command's error.
+		expect(
+			failureText('The provider refused…', { id: 'provider.blocked', detail: 'SAFETY' }, fr)
+		).toBe(`${fr.error['provider.blocked']} (SAFETY)`);
+		// A model no longer served is named.
+		expect(
+			failureText('…', { id: 'provider.retired_unkept', params: { model: 'gemini-1.0-pro' } }, fr)
+		).toContain('Son fournisseur ne sert plus gemini-1.0-pro');
+		// An id this version does not know, or none (a piece failed before ids were kept).
+		expect(failureText(stored, { id: 'provider.from_the_future' }, fr)).toBe(stored);
+		expect(failureText(stored, undefined, fr)).toBe(stored);
+		expect(failureText(stored, null, fr)).toBe(stored);
+		expect(failureText(null, undefined, fr)).toBe('');
 	});
 });

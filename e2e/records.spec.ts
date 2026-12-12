@@ -93,9 +93,10 @@ test('a page’s rows are corrected, added, removed and reviewed from the keyboa
 		main.getByRole('button', { name: /Mark as not reviewed|Reviewed/ }).first()
 	).toBeVisible();
 
-	// The page cut off has no rows, and says so.
+	// The page cut off has no rows, and says so, and why.
 	await main.getByRole('button', { name: 'Next', exact: true }).click();
 	await expect(rows).toContainText('could not be read');
+	await expect(rows).toContainText('The answer stopped at the model’s output limit');
 	await expect(rows.getByRole('table')).toHaveCount(0);
 
 	// The next page brings its own rows.
@@ -200,4 +201,21 @@ test('New job offers to read each page with the page before for records only', a
 	await expect(main.getByRole('heading', { name: 'Entries that run over a page' })).toBeVisible();
 	await box.check();
 	await expect(box).toBeChecked();
+});
+
+test.describe('in French', () => {
+	test.use({ locale: 'fr-FR' });
+
+	test('why a page failed is said in French, the English sentence stored left unshown', async ({
+		page
+	}) => {
+		await open(page, 'review-records');
+		const main = page.getByRole('main');
+		await main.getByRole('button', { name: 'Suivant', exact: true }).click();
+		const rows = main.getByRole('region', { name: 'Lignes de cette page' });
+		await expect(rows).toContainText(
+			'La réponse s’est arrêtée à la limite de sortie du modèle avant d’être complète.'
+		);
+		await expect(rows).not.toContainText('output limit');
+	});
 });

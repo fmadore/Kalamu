@@ -113,6 +113,7 @@ fn answer(f: &Fixture, job: &Job, setup: usize, source: usize, given: Option<Vec
             },
             cache_key: given.is_some().then_some(key),
             error: None,
+            reason: None,
             attempts: 1,
             updated_at: Timestamp::now(),
             alone: false,

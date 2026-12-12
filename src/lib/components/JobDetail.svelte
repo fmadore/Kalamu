@@ -84,6 +84,8 @@
 	$effect(() => {
 		if (!running) cancelling = false;
 	});
+	/** Paused while the pages in flight finish: they are kept, and Pause again stops them. */
+	const pausing = $derived(running && (live?.pausing ?? false));
 	const stopped = $derived(summary?.status === 'interrupted' || summary?.status === 'paused');
 	/** What the job has cost over all its runs: live while it runs, stored otherwise. */
 	const spent = $derived(running && live ? live.spent : (summary?.cost_usd ?? 0));
@@ -324,8 +326,9 @@
 		</div>
 		<div class="actions">
 			{#if running}
+				<!-- Pressed again while the pages in flight finish, Pause stops them at once (#388). -->
 				<button class="btn" disabled={cancelling} onclick={() => act(() => api.pauseJob(jobId))}>
-					<Icon name="pause" size={12} />{m.jobs.pause}
+					<Icon name="pause" size={12} />{pausing ? m.jobs.stopNow : m.jobs.pause}
 				</button>
 				<button
 					class="btn danger"
@@ -337,7 +340,11 @@
 				>
 					{m.jobs.cancel}
 				</button>
-				{#if cancelling}<p class="muted small" role="status">{m.jobs.cancelling}</p>{/if}
+				{#if cancelling}
+					<p class="muted small" role="status">{m.jobs.cancelling}</p>
+				{:else if pausing}
+					<p class="muted small" role="status">{m.jobs.pausing}</p>
+				{/if}
 			{:else}
 				<button class="btn ghost danger" onclick={remove}>{m.jobs.delete}</button>
 				{#if summary.pieces_failed > 0}

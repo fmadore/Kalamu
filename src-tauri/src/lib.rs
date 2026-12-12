@@ -9,9 +9,9 @@ mod database;
 mod errors;
 mod exports;
 mod grants;
+mod headless;
 mod platform;
 mod secrets;
-mod settings;
 mod setup;
 mod start_failure;
 mod storage;
@@ -27,6 +27,8 @@ use {tauri_plugin_dialog as _, tauri_plugin_single_instance as _};
 use tauri::{Emitter, Manager};
 
 use crate::commands::AppState;
+// The settings file, shared with `kalamu-cli` (`headless`).
+use crate::headless::settings;
 
 /// Name of the event carrying [`kalamu_core::ProgressEvent`]s.
 pub const PROGRESS_EVENT: &str = "progress";

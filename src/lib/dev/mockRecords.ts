@@ -138,7 +138,12 @@ export const recordsPieces: PieceView[] = pageRows.map((rows, i) => ({
 	index: i,
 	piece: { kind: 'page', number: i + 1 },
 	status: i === 1 ? 'failed' : 'done',
-	error: i === 1 ? 'The answer was cut off at the model’s output limit.' : null,
+	// As the engine stores a failure: its English sentence, and the id the interface words.
+	error:
+		i === 1
+			? "The answer stopped at the model's output limit before it was complete: send fewer pages in each call, ask for fewer or shorter fields, or choose a model that can write a longer answer"
+			: null,
+	reason: i === 1 ? { id: 'provider.cut_off' } : undefined,
 	ai_text: '',
 	corrected_text: null,
 	reviewed: false,

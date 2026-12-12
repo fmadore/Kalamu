@@ -61,14 +61,13 @@ pub fn at_launch(
     databases: &dyn Databases,
     alone: &mut dyn FnMut(&Path) -> bool,
 ) -> Settled {
-    let (current, previous) = match pointer::read(pointer_file) {
-        None => (default.to_path_buf(), None),
-        Some(p) if p.folder.join(MARKER).is_file() => (p.folder, p.previous),
-        Some(p) => {
+    let (current, previous) = match in_use(default, pointer_file) {
+        Ok(found) => found,
+        Err(missing) => {
             return Settled {
                 folder: default.to_path_buf(),
                 previous: None,
-                switch: Switch::Missing { folder: p.folder },
+                switch: Switch::Missing { folder: missing },
             };
         }
     };
@@ -127,6 +126,18 @@ pub fn at_launch(
             }
             unchanged(Switch::Failed { to, reason })
         }
+    }
+}
+
+/// The data folder in use, read only: the usual folder `default`, or the one the pointer at
+/// `pointer_file` names, with the folder it was moved from; or, as the error, the folder the
+/// pointer names when it is not there (a disk not connected). Nothing is switched: a copy
+/// waiting stays for the app's next launch.
+pub fn in_use(default: &Path, pointer_file: &Path) -> Result<(PathBuf, Option<PathBuf>), PathBuf> {
+    match pointer::read(pointer_file) {
+        None => Ok((default.to_path_buf(), None)),
+        Some(p) if p.folder.join(MARKER).is_file() => Ok((p.folder, p.previous)),
+        Some(p) => Err(p.folder),
     }
 }
 

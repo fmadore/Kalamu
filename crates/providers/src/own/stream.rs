@@ -6,8 +6,9 @@
 //! more than a quarter of an hour over a page and its answer, as long as something arrives
 //! within [`STREAMED_IDLE`] (headers included, a model being loaded sending nothing), up to
 //! [`STREAMED_LIMIT`] in all, as for the streamed cloud providers. The stop signal is looked at
-//! between lines and while waiting for one; on a stop the connection is closed, which is how
-//! Ollama is told to stop computing, and the piece is left as any interrupted piece. An
+//! between lines and while waiting for one; on a stop at once the connection is closed, which
+//! is how Ollama is told to stop computing, and the piece is left as any interrupted piece; a
+//! pause lets the answer finish, and it is kept. An
 //! `{"error": …}` line is the failure it names. An answer that repeats itself
 //! ([`crate::repetition`]) is stopped the same way, and fails saying so.
 
@@ -34,7 +35,9 @@ impl OwnServer {
         key: &ApiKey,
         request: &ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
-        let (name, model, stop) = (self.config.name.as_str(), request.model, request.stop);
+        // Sent: a pause lets the answer finish, only a stop at once closes the connection.
+        let in_flight = request.stop.in_flight();
+        let (name, model, stop) = (self.config.name.as_str(), request.model, &in_flight);
         let url = format!("{}/api/chat", self.base());
         let sent = self.authorised(
             self.client.post(url).timeout(STREAMED_LIMIT).json(body),

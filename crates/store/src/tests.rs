@@ -18,6 +18,7 @@ mod progress;
 mod project_file;
 mod projects;
 mod protect;
+mod reasons;
 mod region_readings;
 mod regions;
 mod runs;
@@ -86,6 +87,7 @@ fn piece(job: &Job, index: u32, status: PieceStatus) -> PieceState {
         status,
         cache_key: Some(format!("key-{index}")),
         error: None,
+        reason: None,
         attempts: 1,
         updated_at: Timestamp::now(),
         alone: false,
@@ -812,7 +814,8 @@ fn a_database_from_before_frozen_references_opens_without_any() -> Result<(), St
         store.create_job(&job)?;
         let conn = store.conn();
         conn.execute_batch(
-            "DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;",
+            "DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
+             ALTER TABLE pieces DROP COLUMN error_reason;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)
@@ -851,7 +854,8 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
              ALTER TABLE projects DROP COLUMN kept_here; DROP TABLE spending;
              DROP TABLE spending_began; DROP TABLE job_limits; DROP TABLE dictionary_replacements;
              ALTER TABLE pieces DROP COLUMN alone; DROP TABLE unwritten_files;
-             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;",
+             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
+             ALTER TABLE pieces DROP COLUMN error_reason;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)

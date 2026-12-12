@@ -35,6 +35,7 @@ impl WorkflowFile {
             generator: GeneratorInfo {
                 name: "Kalamu".into(),
                 version: app_version.into(),
+                interface: None,
             },
             exported_at: Timestamp::now(),
             workflow: shareable(workflow),

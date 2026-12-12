@@ -50,9 +50,11 @@ mod pace;
 mod page_before;
 mod pages;
 mod passages;
+mod pausing;
 mod plain_text;
 mod prepared;
 mod reading;
+mod reasons;
 mod records;
 mod region_readings;
 mod regions;
@@ -2081,6 +2083,7 @@ impl Fixture {
                 status: PieceStatus::Done,
                 cache_key: None,
                 error: None,
+                reason: None,
                 attempts: 1,
                 updated_at: Timestamp(0),
                 alone: false,
@@ -2462,6 +2465,7 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
                     status: PieceStatus::Pending,
                     cache_key: None,
                     error: None,
+                    reason: None,
                     attempts: 0,
                     updated_at: Timestamp(0),
                     alone: false,

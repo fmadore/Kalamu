@@ -294,6 +294,7 @@ impl Engine {
             Called::Failed(e) => Ok(Ended::Failed(
                 e.map_or_else(|| "The model did not answer".to_string(), |e| e.to_string()),
             )),
+            Called::OverCeiling => Ok(Ended::Failed(EngineError::MonthCeiling.to_string())),
         }
     }
 

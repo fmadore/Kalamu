@@ -24,6 +24,9 @@ pub(crate) enum Cause {
     /// The window or its webview could not be made, or Tauri itself could not start: WebView2
     /// missing or damaged on Windows, more rarely the system's WebKit on macOS.
     Window,
+    /// `kalamu-cli`, the command line, is using the data folder: the app waits until it ends
+    /// rather than open the same job database (#345).
+    CommandLine,
 }
 
 /// What draws the window's contents, named in the message when it cannot be made.
@@ -188,6 +191,14 @@ fn message_for(
             "Kalamu n’a pas pu ouvrir ses prompts, configurations, chaînes de traitement ou \
              profils d’export enregistrés. Le disque est peut-être plein, ou un fichier est \
              peut-être endommagé."
+        }
+        (Cause::CommandLine, true) => {
+            "Kalamu’s command line (kalamu-cli) is using your data folder. Let it finish, or stop \
+             it, then open Kalamu again."
+        }
+        (Cause::CommandLine, false) => {
+            "La ligne de commande de Kalamu (kalamu-cli) utilise votre dossier des données. \
+             Laissez-la finir, ou arrêtez-la, puis rouvrez Kalamu."
         }
         (Cause::Window, english) => window_advice(webview, english),
     };
@@ -559,6 +570,23 @@ mod tests {
 
     fn tags(tags: &[&str]) -> Vec<String> {
         tags.iter().map(|t| (*t).to_owned()).collect()
+    }
+
+    /// While `kalamu-cli` uses the data folder, the message says so and what to do, in each
+    /// language, naming the folder in its details.
+    #[test]
+    fn the_command_line_holding_the_folder_is_said() {
+        let (_, text) = message(
+            Cause::CommandLine,
+            "D:\\Kalamu Data",
+            None,
+            &tags(&["en-US"]),
+        );
+        assert!(text.contains("kalamu-cli"), "{text}");
+        assert!(text.contains("open Kalamu again"), "{text}");
+        assert!(text.contains("Details: D:\\Kalamu Data"), "{text}");
+        let (_, text) = message(Cause::CommandLine, "x", None, &tags(&["fr-FR"]));
+        assert!(text.contains("ligne de commande"), "{text}");
     }
 
     #[test]

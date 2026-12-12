@@ -5,10 +5,10 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 use kalamu_core::{
-    ApiKey, CacheKey, Charge, Job, JobHold, JobId, PieceState, PieceStatus, PreparedInput,
-    ProcessOutput, ProcessRequest, ProgressEvent, Provider, ProviderError, ProviderId,
-    RequestSetting, SetupOptions, SourceFile, SpendingKind, Step, StopSignal, StoredResult, Task,
-    Timestamp, Tuning, Usage,
+    ApiKey, CacheKey, Charge, FailureReason, Job, JobHold, JobId, PieceState, PieceStatus,
+    PreparedInput, ProcessOutput, ProcessRequest, ProgressEvent, Provider, ProviderError,
+    ProviderId, RequestSetting, SetupOptions, SourceFile, SpendingKind, Step, StopSignal,
+    StoredResult, Task, Timestamp, Tuning, Usage,
 };
 use kalamu_media::{MediaError, OpenSource};
 
@@ -57,6 +57,8 @@ pub(crate) enum Called {
     /// The key or the account is unusable.
     Fatal(ProviderError),
     Failed(Option<ProviderError>),
+    /// Not tried again: this month's spending reached its ceiling.
+    OverCeiling,
 }
 
 /// How a piece ended, for the job's final status.
@@ -189,7 +191,7 @@ impl Engine {
         state.cache_key = Some(key.0.clone());
         if let Some(cached) = cached {
             state.status = PieceStatus::Cached;
-            state.error = None;
+            state.clear_error();
             self.save(&mut state, Some(preview(&cached.output.text)))?;
             return Ok(Outcome::Finished);
         }
@@ -230,13 +232,12 @@ impl Engine {
             // Paused or cancelled while FFmpeg cut the piece: it is read on resuming.
             Err(MediaError::Stopped) => {
                 state.status = PieceStatus::Pending;
-                state.error = None;
+                state.clear_error();
                 self.save(&mut state, None)?;
                 return Ok(Outcome::Interrupted);
             }
             Err(e) => {
-                state.status = PieceStatus::Failed;
-                state.error = Some(e.to_string());
+                state.fail_saying(e.to_string());
                 self.save(&mut state, None)?;
                 return Ok(Outcome::Failed);
             }
@@ -272,26 +273,35 @@ impl Engine {
                 let cost =
                     self.store_answer(&key, step, output.clone(), sent, duration_ms, paid)?;
                 state.status = PieceStatus::Done;
-                state.error = None;
+                state.clear_error();
                 self.save(&mut state, Some(preview(&output.text)))?;
                 self.add_cost(job.id, &spent, cost);
                 Ok(Outcome::Finished)
             }
             Called::Interrupted => {
                 state.status = PieceStatus::Pending;
-                state.error = None;
+                state.clear_error();
                 self.save(&mut state, None)?;
                 Ok(Outcome::Interrupted)
             }
             Called::Fatal(err) => {
-                state.status = PieceStatus::Failed;
-                state.error = Some(err.to_string());
+                state.fail(&err);
                 self.save(&mut state, None)?;
                 Ok(Outcome::Fatal(err.to_string()))
             }
             Called::Failed(err) => {
-                state.status = PieceStatus::Failed;
-                state.error = err.map(|e| e.to_string());
+                match err {
+                    Some(err) => state.fail(&err),
+                    None => {
+                        state.status = PieceStatus::Failed;
+                        state.clear_error();
+                    }
+                }
+                self.save(&mut state, None)?;
+                Ok(Outcome::Failed)
+            }
+            Called::OverCeiling => {
+                over_ceiling(&mut state);
                 self.save(&mut state, None)?;
                 Ok(Outcome::Failed)
             }
@@ -457,9 +467,7 @@ impl Engine {
                     return Ok(Called::Interrupted);
                 }
                 if self.month_ceiling_blocks(step.provider, step.model) {
-                    return Ok(Called::Failed(Some(ProviderError::Other(
-                        EngineError::MonthCeiling.to_string(),
-                    ))));
+                    return Ok(Called::OverCeiling);
                 }
             }
             state.attempts += 1;
@@ -700,4 +708,16 @@ pub(crate) fn fitted(input: PreparedInput, side: Option<u32>) -> Result<Prepared
         Some(side) => kalamu_media::within_side(input, side),
         None => Ok(input),
     }
+}
+
+/// Marks a piece failed because this month's spending reached its ceiling, worded by the
+/// interface from the engine's own id.
+pub(crate) fn over_ceiling(state: &mut PieceState) {
+    let ceiling = EngineError::MonthCeiling;
+    state.fail_saying(ceiling.to_string());
+    state.reason = Some(FailureReason {
+        id: ceiling.code().to_string(),
+        detail: None,
+        params: None,
+    });
 }
