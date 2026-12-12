@@ -131,6 +131,10 @@ En dessous, la barre latérale liste vos traitements : *En cours*, *Inachevés*
 *Terminés*. Un traitement mis en pause, ou interrompu parce que l’application a été fermée,
 apparaît en bas de la barre latérale avec un bouton **Reprendre**.
 
+Au clavier, la première pression sur <kbd>Tab</kbd> fait apparaître **Aller au contenu
+principal** : appuyez sur <kbd>Entrée</kbd> pour passer la barre latérale et arriver directement
+aux commandes de l’écran.
+
 ## Trois choses à savoir avant de commencer
 
 - **Une IA peut écrire un texte fluide et faux.** Un modèle peut sauter une ligne, moderniser une

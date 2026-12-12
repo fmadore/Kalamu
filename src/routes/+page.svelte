@@ -139,6 +139,16 @@
 		if (!samePlace(before, view) || (view.name === 'new' && view !== before)) work.scrollTop = 0;
 	});
 
+	/** The skip link moves the focus, not only the view, into the work area: focusable for that
+	 *  moment, so a click there later does not take the focus from the page. */
+	function skipToWork(e: MouseEvent) {
+		e.preventDefault();
+		if (!work) return;
+		work.tabIndex = -1;
+		work.addEventListener('blur', () => work?.removeAttribute('tabindex'), { once: true });
+		work.focus({ preventScroll: true });
+	}
+
 	/** Whether a key is typed into a field, where the arrows and letters are the field's. */
 	const typing = (e: Event) =>
 		(e.target as HTMLElement | null)?.closest?.('input, textarea, select, [contenteditable]');
@@ -325,10 +335,13 @@
 
 <!-- Every screen takes its text once, when drawn: a change of language draws them again. -->
 {#key app.locale}
+	<!-- Tab's first stop, seen once it has the focus: past the sidebar's many stops, to the
+	     screen's own. -->
+	<a class="skip" href="#work" onclick={skipToWork}>{m.shell.skipToContent}</a>
 	<div class="shell" class:collapsed={folded}>
 		<Sidebar bind:collapsed={() => folded, fold} />
 
-		<main bind:this={work}>
+		<main id="work" bind:this={work}>
 			<!-- A screen that breaks as it is drawn is replaced by what happened and the way out;
 			     the sidebar beside it keeps working, and opening another screen draws it afresh.
 			     The failure goes to the log from `hooks.client.ts`, where it is still whole. -->
@@ -478,6 +491,32 @@
 		overflow: auto;
 		min-width: 0;
 		background: var(--surface-0);
+	}
+	/* Off the window until the focus reaches it, then over the sidebar's top, in the toast's ink. */
+	.skip {
+		position: fixed;
+		top: var(--space-2);
+		left: var(--space-2);
+		z-index: 50;
+		padding: var(--space-2) var(--space-3);
+		border-radius: var(--radius-control);
+		background: var(--ink);
+		color: var(--on-ink);
+		box-shadow: var(--shadow-flyout);
+		font-size: var(--type-sm);
+		font-weight: 500;
+		text-decoration: none;
+		transform: translateY(calc(-100% - var(--space-4)));
+	}
+	.skip:focus-visible,
+	.skip:focus {
+		transform: none;
+		outline-color: var(--on-ink);
+		outline-offset: -4px;
+	}
+	/* The work area holds the focus only for the skip link's moment: its edge is not drawn. */
+	main:focus {
+		outline: none;
 	}
 	/* The start-up failure, with the way to try again beside it. */
 	.start-failed {

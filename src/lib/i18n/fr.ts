@@ -505,6 +505,7 @@ export const fr: Messages = {
 		guidePage: 'fr/',
 		collapse: 'Masquer la liste des traitements',
 		expand: 'Afficher la liste des traitements',
+		skipToContent: 'Aller au contenu principal',
 		sidebarShortcut: 'B',
 		settingsShortcut: ',',
 		jobMenu: (name: string) => `Actions pour « ${name} »`,

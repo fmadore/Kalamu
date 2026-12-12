@@ -395,6 +395,39 @@ test('a shortcut answers only to its own modifiers: ⌃⌘F, AltGr F and Ctrl Sh
 	await expect(main.getByRole('searchbox', { name: 'Search this document' })).toBeFocused();
 });
 
+test('the skip link is Tab’s first stop on every screen and takes the focus past the sidebar', async ({
+	page
+}) => {
+	for (const view of ['new', 'project', 'settings', 'review']) {
+		await open(page, view);
+		const main = page.getByRole('main');
+		await expect(main.getByRole('heading', { level: 1 }).first()).toBeVisible();
+		const skip = page.getByRole('link', { name: 'Skip to main content' });
+		// Out of sight until the focus reaches it.
+		await expect(skip).not.toBeInViewport();
+		await page.locator('body').focus();
+		await page.keyboard.press('Tab');
+		await expect(skip, view).toBeFocused();
+		await expect(skip).toBeInViewport();
+		await page.keyboard.press('Enter');
+		await expect(main, view).toBeFocused();
+		// The next stop is the screen's own, never the sidebar's.
+		await page.keyboard.press('Tab');
+		await expect
+			.poll(
+				() =>
+					main.evaluate(
+						(el) => el.contains(document.activeElement) && el !== document.activeElement
+					),
+				{
+					message: view
+				}
+			)
+			.toBe(true);
+		await expect(main).not.toHaveAttribute('tabindex');
+	}
+});
+
 test('the choices remembered on this computer are there again after a restart', async ({
 	page
 }) => {

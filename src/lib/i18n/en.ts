@@ -56,6 +56,8 @@ export const en = {
 		guidePage: './',
 		collapse: 'Hide the job list',
 		expand: 'Show the job list',
+		/** The first stop of Tab, shown when it has the focus: past the sidebar, to the screen. */
+		skipToContent: 'Skip to main content',
 		sidebarShortcut: 'B',
 		settingsShortcut: ',',
 		/** The menu a right click (Control-click on a Mac) opens on a job in the list. */
