@@ -159,14 +159,12 @@ async fn a_pause_lets_the_page_in_flight_finish_and_keeps_it_nothing_repeated_on
     let (status, _, pausing) = ended(&mut events, job.id, paused).await;
     assert_eq!(status, JobStatus::Paused);
     assert!(pausing, "the job said it was pausing");
-    assert_eq!(
-        pages(&local.started),
-        vec![1],
-        "nothing started after the pause"
-    );
+    // Whichever page took the first turn: the pages are handed out together.
+    let first = pages(&local.started);
+    assert_eq!(first.len(), 1, "nothing started after the pause: {first:?}");
     assert_eq!(
         pages(&local.finished),
-        vec![1],
+        first,
         "the page in flight was read to its end"
     );
     assert!(pages(&local.stopped).is_empty());
@@ -200,7 +198,8 @@ async fn cancel_stops_the_page_in_flight_at_once() {
         took < PAGE / 2,
         "stopped at once, not after the page: {took:?}"
     );
-    assert_eq!(pages(&local.stopped), vec![1]);
+    // The page in flight, whichever took the first turn.
+    assert_eq!(pages(&local.stopped), pages(&local.started));
     assert!(pages(&local.finished).is_empty());
 }
 
@@ -215,7 +214,8 @@ async fn pause_pressed_again_stops_the_page_at_once_and_reads_it_again_on_resume
     assert_eq!(status, JobStatus::Paused);
     assert!(pausing, "the first press said it was pausing");
     assert!(took < PAGE / 2, "stopped at once: {took:?}");
-    assert_eq!(pages(&local.stopped), vec![1]);
+    // The page in flight, whichever took the first turn.
+    assert_eq!(pages(&local.stopped), pages(&local.started));
     let pieces = f.store.pieces(job.id).unwrap_or_default();
     assert_eq!(count(&pieces, PieceStatus::Pending), 3, "{pieces:?}");
 
@@ -236,5 +236,6 @@ async fn quitting_stops_the_page_at_once() {
     assert_eq!(status, JobStatus::Paused);
     assert!(!pausing, "stopped, not pausing");
     assert!(took < PAGE / 2, "{took:?}");
-    assert_eq!(pages(&local.stopped), vec![1]);
+    // The page in flight, whichever took the first turn.
+    assert_eq!(pages(&local.stopped), pages(&local.started));
 }

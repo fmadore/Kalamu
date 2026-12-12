@@ -8,12 +8,11 @@ use super::*;
 async fn a_failed_page_keeps_its_id_and_the_files_keep_the_english_sentence() {
     let f = fixture();
     let source = f.pdf("bulletin.pdf", 2);
-    f.fake.fail(
-        2,
-        vec![ProviderError::OutOfMemory(
-            "ggml_metal: kIOGPUCommandBufferCallbackErrorOutOfMemory".into(),
-        )],
-    );
+    // Twice: a page short of memory is read once more by itself before it fails (#380).
+    let short = || {
+        ProviderError::OutOfMemory("ggml_metal: kIOGPUCommandBufferCallbackErrorOutOfMemory".into())
+    };
+    f.fake.fail(2, vec![short(), short()]);
     let job = f.new_job(vec![source.clone()], &["fake-model"]);
     assert_eq!(f.run(job.id).await, JobStatus::CompletedWithErrors);
 
