@@ -1,6 +1,6 @@
 [package]
 name = "kalamu-references"
-description = "A bibliography file read (CSL JSON and BibTeX, as Zotero exports them), matched to a project's documents, and the description each reference offers."
+description = "A bibliography file read (CSL JSON, BibTeX and RIS, as Zotero exports them), matched to a project's documents, and the description each reference offers."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

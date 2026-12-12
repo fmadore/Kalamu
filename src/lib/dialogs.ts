@@ -100,13 +100,13 @@ export async function pickPresetFile(): Promise<string | null> {
 	return typeof picked === 'string' ? picked : null;
 }
 
-/** A bibliography file exported from Zotero, BibTeX or CSL JSON (#217). */
+/** A bibliography file exported from Zotero, BibTeX, RIS or CSL JSON (#217). */
 export async function pickReferencesFile(): Promise<string | null> {
 	if (!isTauri()) return null;
 	const { open } = await import('@tauri-apps/plugin-dialog');
 	const picked = await open({
 		multiple: false,
-		filters: [{ name: messages().references.fileType, extensions: ['bib', 'json'] }]
+		filters: [{ name: messages().references.fileType, extensions: ['bib', 'ris', 'json'] }]
 	});
 	return typeof picked === 'string' ? picked : null;
 }

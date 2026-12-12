@@ -1,0 +1,35 @@
+﻿Provider: Bibliothèque universitaire
+Database: Catalogue
+Content: text/plain; charset="UTF-8"
+
+TY - JOUR
+T1 - Confréries et pouvoir colonial
+A1 - Ndiaye, Fatou
+A1 - Ba, Amadou Hampâté
+JF - Cahiers d'études africaines
+Y1 - 1998/11/02/
+VL - 38
+IS - 4
+SP - 101-130
+L1 - internal-pdf://2203145877/Ndiaye-1998-Confreries.pdf
+DO - https://doi.org/10.5555/cea.1998.4
+ER  -
+
+TY  -MAP
+T1  - Carte du cercle de Ségou
+A1  - Service géographique de l'AOF
+PY  - 1925///
+CN  - GE C-1234
+L1  - file:///C:/Users/researcher/Documents/Cartes/S%C3%A9gou%201925.pdf
+ER  -
+
+TI  - An entry whose type line was lost
+AU  - Koné, Mariam
+ER  -
+
+TY  - XYZ
+TI  - A report of a kind
+  RIS does not name, its title on two lines
+AU  - Diallo, Ousmane
+PY  - 2005
+L1  - C:\Users\researcher\Documents\Rapports\rapport-2005.pdf

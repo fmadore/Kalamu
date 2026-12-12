@@ -9,6 +9,8 @@ use kalamu_references::{MatchedBy, Reference, matched, read};
 
 const BIBTEX: &[u8] = include_bytes!("../fixtures/zotero.bib");
 const CSL: &[u8] = include_bytes!("../fixtures/zotero.json");
+const RIS: &[u8] = include_bytes!("../fixtures/zotero.ris");
+const ENDNOTE_RIS: &[u8] = include_bytes!("../fixtures/endnote.ris");
 
 fn document(title: &str, file_name: &str) -> Document {
     Document {
@@ -76,6 +78,54 @@ fn bibtex_matches_by_the_attachment_s_file_name() {
     assert_eq!(found.documents_alone, [unknown.id]);
     // The memoirs, which have no attachment, fit no document.
     assert_eq!(found.references_alone, [2]);
+}
+
+#[test]
+fn ris_matches_by_the_attachment_s_file_name_then_by_title() {
+    let references = read(RIS).unwrap().references;
+    // Zotero's renamed PDF, its accent decomposed as a Mac keeps it.
+    let article = document(
+        "Traore et Diallo - 2019",
+        "Traore\u{301} et Diallo - 2019 - Islam and the State in colonial Mali.pdf",
+    );
+    let report = document("rapport", "rapport-hygiene-2021.pdf");
+    // The second of a reference's two attachments.
+    let annex = document("Annexe de la thèse", "Annexe.pdf");
+    // No attachment: by its title.
+    let chapter = document("Un chapitre sans auteur", "scan-0007.pdf");
+    let unknown = document("Notes de terrain", "notes.pdf");
+    let documents = [
+        article.clone(),
+        report.clone(),
+        annex.clone(),
+        chapter.clone(),
+        unknown.clone(),
+    ];
+    let found = matched(&references, &documents);
+    let fits: Vec<_> = found
+        .fits
+        .iter()
+        .map(|f| (f.document, f.reference, f.by))
+        .collect();
+    assert_eq!(
+        fits,
+        [
+            (article.id, 0, MatchedBy::FileName),
+            (report.id, 1, MatchedBy::FileName),
+            (annex.id, 3, MatchedBy::FileName),
+            (chapter.id, 2, MatchedBy::Title),
+        ]
+    );
+    assert_eq!(found.documents_alone, [unknown.id]);
+    assert!(found.references_alone.is_empty());
+
+    // EndNote's `internal-pdf://` address names its file as Zotero's path does.
+    let endnote = read(ENDNOTE_RIS).unwrap().references;
+    let pdf = document("Confréries", "Ndiaye-1998-Confreries.pdf");
+    let found = matched(&endnote, std::slice::from_ref(&pdf));
+    assert_eq!(found.fits.len(), 1);
+    assert_eq!(found.fits[0].reference, 0);
+    assert_eq!(found.fits[0].by, MatchedBy::FileName);
 }
 
 #[test]

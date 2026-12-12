@@ -222,7 +222,10 @@ sur votre ordinateur.
 1. Dans Zotero, faites un clic droit sur la collection (sur Mac, un Contrôle-clic) et
    choisissez **Exporter la collection…**. Choisissez le format **BibTeX**, cliquez sur **OK**,
    puis enregistrez le fichier. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque
-   référence, et Kalamu retrouve le document par son nom de fichier. Le format **CSL JSON** est
+   référence, et Kalamu retrouve le document par son nom de fichier. Le format **RIS** est lu
+   aussi, tel que l’écrivent Zotero, EndNote et les catalogues de bibliothèque ; Zotero n’y met
+   le nom des PDF que si **Exporter les fichiers** est coché (il copie alors chaque PDF à côté du
+   fichier). Le format **CSL JSON** est
    lu aussi, mais Zotero n’y met pas le nom des PDF : Kalamu ne peut alors relier une référence
    qu’à un document qui porte le même titre (ou à un PDF que Zotero a renommé
    *Auteur - Année - Titre*).

@@ -32,8 +32,8 @@ give.
 
 ## Files you choose
 
-Kalamu reads only the files and folders you add to a job, any bibliography file (BibTeX or CSL
-JSON) you pick with *Fill descriptions from Zotero* (read locally only; Zotero is never
+Kalamu reads only the files and folders you add to a job, any bibliography file (BibTeX, RIS
+or CSL JSON) you pick with *Fill descriptions from Zotero* (read locally only; Zotero is never
 contacted), and the YouTube links you paste.
 
 **First-use confirmation for cloud providers.** Before sending your first job, workflow run, or

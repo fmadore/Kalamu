@@ -3,4 +3,4 @@
 /**
  * The formats read.
  */
-export type BibliographyFormat = "csl_json" | "bibtex";
+export type BibliographyFormat = "csl_json" | "bibtex" | "ris";

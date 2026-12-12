@@ -1,8 +1,8 @@
 //! References from a bibliography file (#217)
 //! ([decision](../../../docs/decisions/2026-12-02-references-from-a-bibliography-file.md)).
 //!
-//! - **Reading** ([`read`]): CSL JSON ([`csl`]) and BibTeX or BibLaTeX ([`bibtex`]), as Zotero
-//!   exports them, from the bytes handed over: no I/O. An entry that cannot be read is set aside
+//! - **Reading** ([`read`]): CSL JSON ([`csl`]), BibTeX or BibLaTeX ([`bibtex`]) and RIS
+//!   ([`ris`]), as Zotero exports them, from the bytes handed over: no I/O. An entry that cannot be read is set aside
 //!   alone, with its place and why; the others are read.
 //! - **Matching** ([`matched`]): each document of a project to the reference whose attachment
 //!   has its file name, else whose title is its title, never on a likeness short of equal.
@@ -16,6 +16,7 @@ pub mod described;
 mod latex;
 pub mod matched;
 mod paths;
+pub mod ris;
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -39,6 +40,8 @@ pub enum BibliographyFormat {
     CslJson,
     /// BibTeX or BibLaTeX: one parser reads both.
     Bibtex,
+    /// RIS, as Zotero, EndNote and library catalogues write it.
+    Ris,
 }
 
 /// A person's name, or one written whole (a corporate author, an institution).
@@ -159,7 +162,7 @@ pub enum SetAsideReason {
     Field { field: String },
     /// A BibTeX entry whose braces or quotes never close.
     Unclosed,
-    /// A BibTeX entry that cannot be read past some point.
+    /// A BibTeX entry that cannot be read past some point, or RIS tags without their `TY` line.
     Unreadable,
 }
 
@@ -169,7 +172,7 @@ pub enum SetAsideReason {
 pub struct SetAside {
     /// Its place among the file's entries, from 1.
     pub place: u32,
-    /// Its line in the file, from 1, for a BibTeX entry.
+    /// Its line in the file, from 1, for a BibTeX or RIS entry.
     pub line: Option<u32>,
     pub key: Option<String>,
     pub reason: SetAsideReason,
@@ -191,8 +194,8 @@ pub enum ReferenceError {
     TooLarge,
     #[error("The file holds more than {MAX_REFERENCES} references")]
     TooMany,
-    /// Neither CSL JSON nor BibTeX.
-    #[error("The file is neither CSL JSON nor BibTeX")]
+    /// Neither CSL JSON, BibTeX nor RIS.
+    #[error("The file is neither CSL JSON, BibTeX nor RIS")]
     UnknownFormat,
     /// It starts as JSON but is not.
     #[error("The file is not valid JSON: {0}")]
@@ -241,6 +244,8 @@ pub fn read(bytes: &[u8]) -> Result<Bibliography, ReferenceError> {
     }
     let read = if start.starts_with('[') || start.starts_with('{') {
         csl::read(start)?
+    } else if ris::looks_like(text) {
+        ris::read(text)
     } else if bibtex::looks_like(text) {
         bibtex::read(text)
     } else {

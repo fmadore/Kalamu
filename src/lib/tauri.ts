@@ -552,7 +552,7 @@ export const api = {
 		profile: string | null,
 		path: string
 	) => invoke<string[]>('export_descriptions', { project, collection, profile, path }),
-	/** A bibliography file exported from Zotero (BibTeX or CSL JSON) read and matched to the
+	/** A bibliography file exported from Zotero (BibTeX, RIS or CSL JSON) read and matched to the
 	 *  project's documents (#217), each match with what it would fill; nothing is written. */
 	readReferences: (project: string, path: string) =>
 		invoke<ReferencesRead>('read_references', { project, path }),

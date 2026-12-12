@@ -2489,19 +2489,19 @@ export const fr: Messages = {
 		title: 'Remplir les descriptions depuis Zotero',
 		lede: {
 			windows:
-				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.',
+				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX, RIS ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. RIS ne le donne que si vous cochez Exporter les fichiers ; avec CSL JSON, il ne se fie qu’au titre.',
 			macos:
-				'Dans Zotero, faites un Contrôle-clic sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.',
+				'Dans Zotero, faites un Contrôle-clic sur la collection, choisissez Exporter la collection…, puis le format BibTeX, RIS ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. RIS ne le donne que si vous cochez Exporter les fichiers ; avec CSL JSON, il ne se fie qu’au titre.',
 			linux:
-				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.'
+				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX, RIS ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. RIS ne le donne que si vous cochez Exporter les fichiers ; avec CSL JSON, il ne se fie qu’au titre.'
 		},
 		privacy:
 			'Kalamu lit le fichier sur cet ordinateur. Rien n’est envoyé, et rien n’est enregistré avant que vous confirmiez.',
-		fileType: 'Références (BibTeX, CSL JSON)',
+		fileType: 'Références (BibTeX, RIS, CSL JSON)',
 		choose: 'Choisir le fichier…',
 		chooseAnother: 'Choisir un autre fichier…',
 		reading: 'Lecture du fichier…',
-		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON' },
+		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON', ris: 'RIS' },
 		summary: (matched: number, references: number, format: string) =>
 			`Fichier ${format} : ${references === 1 ? '1 référence' : `${references} références`}, dont ${matched === 1 ? '1 correspond à un document' : `${matched} correspondent à un document`}.`,
 		none: 'Aucune référence du fichier ne correspond à un document de ce projet. Voyez plus bas ce qui reste.',
@@ -4662,7 +4662,7 @@ export const fr: Messages = {
 		'references.too_many':
 			'Le fichier contient plus de 20 000 références. Exportez de Zotero une collection plus petite.',
 		'references.unknown_format':
-			'Kalamu lit les formats BibTeX et CSL JSON. Dans Zotero, exportez de nouveau la collection dans l’un de ces deux formats.',
+			'Kalamu lit les formats BibTeX, RIS et CSL JSON. Dans Zotero, exportez de nouveau la collection dans l’un de ces trois formats.',
 		'references.not_json':
 			'Le fichier ressemble à du CSL JSON mais il est incomplet. Exportez-le de nouveau depuis Zotero.',
 		'references.not_csl':

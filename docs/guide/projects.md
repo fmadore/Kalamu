@@ -196,7 +196,9 @@ and no Zotero account is needed: Kalamu reads the file on your computer.
 1. In Zotero, right-click the collection (on a Mac, Control-click it) and choose **Export
    Collection…**. Choose the format **BibTeX** and press **OK**, then save the file. BibTeX is
    best: it gives the name of each reference's PDF, so Kalamu finds the document by its file
-   name. **CSL JSON** is read too, but Zotero does not put the PDFs' names in it, so Kalamu can
+   name. **RIS** is read too, as Zotero, EndNote and library catalogues write it; Zotero puts
+   the PDFs' names in it only when **Export Files** is ticked (it then copies each PDF beside
+   the file). **CSL JSON** is read too, but Zotero does not put the PDFs' names in it, so Kalamu can
    only match a reference to a document with the same title (or to a PDF Zotero renamed
    *Author - Year - Title*).
 2. On the project's page, press **Fill descriptions from Zotero**, then **Choose the file…**.

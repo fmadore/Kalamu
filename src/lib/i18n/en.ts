@@ -1923,19 +1923,19 @@ export const en = {
 		title: 'Fill descriptions from Zotero',
 		lede: {
 			windows:
-				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.',
+				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX, RIS or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. RIS names it only if you tick Export Files; CSL JSON is matched by title only.',
 			macos:
-				'In Zotero, Control-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.',
+				'In Zotero, Control-click the collection and choose Export Collection…, then the format BibTeX, RIS or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. RIS names it only if you tick Export Files; CSL JSON is matched by title only.',
 			linux:
-				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.'
+				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX, RIS or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. RIS names it only if you tick Export Files; CSL JSON is matched by title only.'
 		},
 		privacy:
 			'Kalamu reads the file on this computer. Nothing is sent anywhere, and nothing is written before you confirm.',
-		fileType: 'Bibliography (BibTeX, CSL JSON)',
+		fileType: 'Bibliography (BibTeX, RIS, CSL JSON)',
 		choose: 'Choose the file…',
 		chooseAnother: 'Choose another file…',
 		reading: 'Reading the file…',
-		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON' },
+		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON', ris: 'RIS' },
 		summary: (matched: number, references: number, format: string) =>
 			`${format} file: ${references === 1 ? '1 reference' : `${references} references`}, ${matched === 1 ? '1 matches a document' : `${matched} match a document`}.`,
 		none: 'No reference in the file matches a document of this project. Check below what was left.',
@@ -4196,7 +4196,7 @@ export const en = {
 		'references.too_many':
 			'The file holds more than 20,000 references. Export a smaller collection from Zotero.',
 		'references.unknown_format':
-			'Kalamu reads BibTeX and CSL JSON. In Zotero, export the collection again in one of these two formats.',
+			'Kalamu reads BibTeX, RIS and CSL JSON. In Zotero, export the collection again in one of these three formats.',
 		'references.not_json':
 			'The file looks like CSL JSON but is not whole. Export it from Zotero again.',
 		'references.not_csl':
