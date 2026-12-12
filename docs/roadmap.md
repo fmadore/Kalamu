@@ -63,8 +63,37 @@ alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
     download at a time said at once, *Connect* refused without the key a server asks for, a
     searchable PDF offered for PDFs only, an answer that says whether the model said no or
     its quotations failed the check, the scroll kept on the way back from a review, and the
-    review and New job's cost at 640 points wide. Left open: LightOnOCR-3's Markdown marks
-    kept in its text, and **Pause** stopping an offline page at once rather than after it.
+    review and New job's cost at 640 points wide.
+  - The two notes of #388 left: **Pause** lets the pages in progress finish and keeps them,
+    for every provider, and Pause pressed again (*Stop now*), Cancel and quitting stop work on
+    this computer or on a server of the researcher's own at once
+    ([decision](decisions/2026-12-12-pause-finishes-the-piece-in-flight.md)); the review sets
+    the words OCR models write between Markdown emphasis marks in italics or bold, the marks
+    kept in the text and the files, as it already did for headings
+    ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)). Whether the text
+    and Word files should drop or render those marks is still to decide.
+  - A failed page's reason is shown in the interface language on the job's page, in the
+    reviews and in the list of what to check; the files written, `provenance.json` and the log
+    keep the English sentence, which pages that failed under an earlier version still show
+    ([decision](decisions/2026-12-12-failed-piece-reason-in-interface-language.md)). The job
+    database gains a column, so the release that carries it adds its database to the fixtures.
+  - The default prompts can be read in the interface language: in French, Prompts shows an
+    unmodified default's instructions, request and instructions for combining pages
+    translated, read only and marked as a translation, the English one click away and the
+    only text sent; *Duplicate in French* makes a prompt of the researcher's own from it
+    ([#435](https://github.com/fmadore/Kalamu/issues/435)). The French has not been read by a
+    native speaker.
+  - Gemini 4 Carbon in place of Argon, which Google routes to Carbon from 15 December and
+    names its replacement (catalogue revision 14,
+    [decision](decisions/2026-12-12-gemini-4-argon-replaced-by-carbon.md)); and the model
+    watch's known list seeded for the four providers, so only new model ids are reported
+    ([#342](https://github.com/fmadore/Kalamu/issues/342)).
+  - `kalamu-cli`, a command line beside the app, first increment
+    ([#345](https://github.com/fmadore/Kalamu/issues/345)): a saved pipeline run on files,
+    jobs listed, resumed and exported, on the same data folder as the app and never at the
+    same time as it, with the engine's refusals (a project kept on this computer, consent, the
+    spending ceilings). Built and tested in CI; in no installer or store package yet, which
+    waits on a second signed program, the Store's execution alias and the Mac's sandbox.
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the
