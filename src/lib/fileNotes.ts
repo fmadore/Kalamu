@@ -11,15 +11,23 @@ import type { Messages } from './i18n/index.js';
 export function warningText(
 	w: InputWarning,
 	m: Messages,
-	nameOf: (sourceId: string) => string = () => ''
+	nameOf: (sourceId: string) => string = () => '',
+	/** The pages turned or cropped (#53): a warning only about them says what to do in *Turn or
+	 * crop…*, not what it has already done. */
+	prepared: Set<number> = new Set()
 ): string {
+	const onPrepared = (list: number[]) => list.length > 0 && list.every((p) => prepared.has(p));
 	const pages = (list: number[]) =>
 		list.length > 6 ? `${list.slice(0, 6).join(', ')}…` : list.join(', ');
 	switch (w.kind) {
 		case 'double_page_spread':
-			return m.warning.double_page_spread(pages(w.pages));
+			return onPrepared(w.pages)
+				? m.warning.double_page_spread_prepared(pages(w.pages))
+				: m.warning.double_page_spread(pages(w.pages));
 		case 'low_resolution':
-			return m.warning.low_resolution(w.dpi, pages(w.pages));
+			return onPrepared(w.pages)
+				? m.warning.low_resolution_prepared(w.dpi, pages(w.pages))
+				: m.warning.low_resolution(w.dpi, pages(w.pages));
 		case 'has_text_layer':
 			return m.warning.has_text_layer(w.pages_with_text);
 		case 'unsupported_image':

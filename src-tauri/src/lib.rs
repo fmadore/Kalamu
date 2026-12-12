@@ -212,6 +212,7 @@ pub fn run() {
             commands::jobs::stop_photo_checks,
             commands::jobs::page_to_prepare,
             commands::jobs::save_preparations,
+            commands::jobs::source_warnings,
             commands::jobs::labels_after,
             commands::library::read_library_address,
             commands::library::library_thumbnail,

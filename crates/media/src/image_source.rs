@@ -122,11 +122,41 @@ impl ImageSource {
         Some(if self.quarter_turn { (h, w) } else { (w, h) })
     }
 
-    /// Whether page `number`, as photographed, is wider than a page: the input check's test,
-    /// which a preparation does not change.
+    /// Whether page `number`, as photographed, is wider than a page: what a page without a
+    /// preparation is split by, when its file's spreads are.
     pub fn is_spread(&self, number: u32) -> bool {
         self.display_size(number)
-            .is_some_and(|(w, h)| h > 0 && w as f32 / h as f32 > crate::checks::SPREAD_RATIO)
+            .is_some_and(|(w, h)| crate::checks::looks_like_a_spread(w, h))
+    }
+
+    /// The width and height of each piece page `number` is read as (#53): one, or two halves
+    /// when its preparation splits it at a fold, each turned and cropped as its preparation
+    /// says. Worked out from the page's size with the same arithmetic as [`Self::upright`]
+    /// cuts the picture, so nothing is decoded. `None` when the format cannot be read here.
+    /// A page without a preparation is its size as photographed.
+    pub fn read_sizes(&self, number: u32) -> Option<Vec<(u32, u32)>> {
+        let size = self.display_size(number)?;
+        let Some(prep) = self.preparation(number) else {
+            return Some(vec![size]);
+        };
+        let (w, h) = if prep.turns % 2 == 1 {
+            (size.1, size.0)
+        } else {
+            size
+        };
+        let (w, h) = if prep.crop.is_some() {
+            let [_, _, w, h] = crate::region::pixel_box((w, h), prep.kept());
+            (w, h)
+        } else {
+            (w, h)
+        };
+        Some(match prep.fold_fraction() {
+            Some(fold) => {
+                let mid = fold_at(w, fold);
+                vec![(mid, h), (w - mid, h)]
+            }
+            None => vec![(w, h)],
+        })
     }
 
     pub fn is_decodable(&self) -> bool {

@@ -74,6 +74,9 @@ never your computer or your local network, whatever the manifest names.
 Kalamu inspects your files before sending anything and warns you about issues that could spoil
 the reading: two pages photographed as one spread, very low resolution, or a skewed page. Each
 warning comes with a suggested fix you can accept, and your original files are never modified.
+A photo you turned or cropped is checked as it will be read: a spread split where its two pages
+meet is no longer a spread, and a crop that keeps too few pixels is warned about as low
+resolution, with the fix to make in **Turn or crop…**.
 
 For photographs, Kalamu also compares images locally and flags when two look like duplicate
 shots of the same page, or when one appears blurred. It displays them side by side and suggests

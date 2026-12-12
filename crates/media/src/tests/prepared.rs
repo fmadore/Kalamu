@@ -190,3 +190,80 @@ fn a_fold_leaves_a_pixel_at_least_on_each_side() {
     assert_eq!(fold_at(10, 0.99), 9);
     assert_eq!(fold_at(1, 0.5), 0);
 }
+
+/// The input checks of a photograph with this preparation, or none.
+fn checked(w: u32, h: u32, prep: Option<Preparation>) -> Vec<kalamu_core::WarningKind> {
+    let img = ImageSource::from_bytes(png_of(RgbImage::new(w, h)), "png")
+        .unwrap_or_else(|e| panic!("{e}"))
+        .prepared_by(&prep.map(one).unwrap_or_default(), "photo");
+    OpenSource::Image(img)
+        .warnings(kalamu_core::SourceId::new())
+        .into_iter()
+        .map(|w| w.kind)
+        .collect()
+}
+
+fn spread(warnings: &[kalamu_core::WarningKind]) -> bool {
+    warnings
+        .iter()
+        .any(|w| matches!(w, kalamu_core::WarningKind::DoublePageSpread { .. }))
+}
+
+fn low(warnings: &[kalamu_core::WarningKind]) -> Option<u32> {
+    warnings.iter().find_map(|w| match w {
+        kalamu_core::WarningKind::LowResolution { dpi, .. } => Some(*dpi),
+        _ => None,
+    })
+}
+
+/// The checks look at the page as it will be read (#53): a spread split at its fold is no
+/// longer warned as a spread, nor one kept whole on purpose, while a page cropped or turned
+/// into a wide one is.
+#[test]
+fn a_prepared_page_is_checked_as_it_will_be_read() {
+    let as_photographed = checked(4800, 3200, None);
+    assert!(spread(&as_photographed), "{as_photographed:?}");
+
+    let split = Preparation {
+        fold: Some(5_200),
+        ..Preparation::default()
+    };
+    let checks = checked(4800, 3200, Some(split));
+    assert!(!spread(&checks), "split at its fold: {checks:?}");
+    // Each half is a page of 2496 or 2304 by 3200 pixels: 273 dpi, enough.
+    assert_eq!(low(&checks), None, "{checks:?}");
+
+    let whole = Preparation {
+        keep_whole: true,
+        ..Preparation::default()
+    };
+    assert!(!spread(&checked(4800, 3200, Some(whole))));
+
+    // A tall photograph turned a quarter is read wide.
+    let turned = Preparation {
+        turns: 1,
+        ..Preparation::default()
+    };
+    assert!(spread(&checked(3200, 4800, Some(turned))));
+    // A book photographed open on a wide table: the crop keeps the spread alone, which the
+    // photograph as it is, nearly square, did not show.
+    let cropped = Preparation {
+        crop: Some([1_000, 2_000, 9_000, 8_000]),
+        ..Preparation::default()
+    };
+    assert!(!spread(&checked(4000, 3600, None)));
+    assert!(spread(&checked(4000, 3600, Some(cropped))));
+}
+
+/// A crop that keeps too few pixels is warned as the resolution it leaves; the photograph whole
+/// had enough.
+#[test]
+fn a_crop_too_small_is_warned_as_low_resolution() {
+    assert_eq!(low(&checked(3000, 4000, None)), None);
+    let tight = Preparation {
+        crop: Some([3_000, 3_000, 6_000, 6_000]),
+        ..Preparation::default()
+    };
+    // 900 by 1200 pixels kept: about 102 dpi for a page.
+    assert_eq!(low(&checked(3000, 4000, Some(tight))), Some(102));
+}

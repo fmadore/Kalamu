@@ -2009,6 +2009,12 @@ export const en = {
 			`Two pages side by side (page ${pages}): models may read across both. Split them before running.`,
 		low_resolution: (dpi: number, pages: string) =>
 			`Low resolution, about ${dpi} dpi (page ${pages}): small print and handwriting may be misread. Rescan at 300 dpi or more if you can.`,
+		/** The same, on pages turned or cropped (#53): what the crop keeps is too small. */
+		low_resolution_prepared: (dpi: number, pages: string) =>
+			`Low resolution once cropped, about ${dpi} dpi (page ${pages}): small print and handwriting may be misread. Crop less in Turn or crop…, or photograph the page closer.`,
+		/** Two pages side by side on pages turned or cropped but not split (#53). */
+		double_page_spread_prepared: (pages: string) =>
+			`Two pages side by side as turned or cropped (page ${pages}): models may read across both. In Turn or crop…, tick Two pages side by side.`,
 		has_text_layer: (n: number) =>
 			`This PDF already contains text on ${n} of the first pages. Extraction may not be needed, or the existing text can serve for comparison.`,
 		unsupported_image: (detail: string) => detail,

@@ -2572,6 +2572,10 @@ export const fr: Messages = {
 			`Deux pages côte à côte (page ${pages}) : les modèles risquent de lire d’une page à l’autre. Scindez-les avant de lancer le traitement.`,
 		low_resolution: (dpi: number, pages: string) =>
 			`Résolution faible, environ ${dpi} ppp (page ${pages}) : les petits caractères et l’écriture manuscrite risquent d’être mal lus. Numérisez de nouveau à 300 ppp ou plus si possible.`,
+		low_resolution_prepared: (dpi: number, pages: string) =>
+			`Résolution faible une fois recadrée, environ ${dpi} dpi (page ${pages}) : les petits caractères et l’écriture manuscrite risquent d’être mal lus. Recadrez moins dans Tourner ou recadrer…, ou photographiez la page de plus près.`,
+		double_page_spread_prepared: (pages: string) =>
+			`Deux pages côte à côte une fois tournée ou recadrée (page ${pages}) : les modèles risquent de lire d’une page à l’autre. Dans Tourner ou recadrer…, cochez Deux pages côte à côte.`,
 		has_text_layer: (n: number) =>
 			`Ce PDF contient déjà du texte sur ${n} des premières pages. L’extraction n’est peut-être pas nécessaire, ou le texte existant peut servir de point de comparaison.`,
 		unsupported_image: (detail: string) => detail,

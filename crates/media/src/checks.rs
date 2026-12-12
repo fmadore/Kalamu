@@ -65,17 +65,37 @@ pub(crate) fn image_warnings(img: &ImageSource) -> Vec<WarningKind> {
         return out;
     }
     let pages = img.page_count();
-    let spreads: Vec<u32> = (1..=pages).filter(|&n| img.is_spread(n)).collect();
+    // Each page as it will be read (#53): turned, cropped and split as its preparation says,
+    // from its size alone. A page without one is the photograph as it is.
+    let read: Vec<(u32, Vec<(u32, u32)>)> = (1..=pages)
+        .filter_map(|n| img.read_sizes(n).map(|sizes| (n, sizes)))
+        .collect();
+    let spreads: Vec<u32> = read
+        .iter()
+        .filter(|(n, sizes)| match img.preparation(*n) {
+            // Prepared: a spread only when it is still read as one wide page, neither split
+            // at a fold nor kept whole on purpose.
+            Some(prep) => {
+                prep.fold.is_none()
+                    && !prep.keep_whole
+                    && sizes.iter().any(|&(w, h)| looks_like_a_spread(w, h))
+            }
+            None => img.is_spread(*n),
+        })
+        .map(|(n, _)| *n)
+        .collect();
     if !spreads.is_empty() {
         out.push(WarningKind::DoublePageSpread { pages: spreads });
     }
-    // Without a reliable DPI tag, assume the long side of the image is an A4 page (11.7 in).
-    let low: Vec<(u32, u32)> = (1..=pages)
-        .filter_map(|n| {
-            img.display_size(n)
-                .map(|(w, h)| (n, (w.max(h) as f32 / 11.7) as u32))
+    // Without a reliable DPI tag, assume the long side of what is read is an A4 page (11.7 in):
+    // the photograph, or what its preparation keeps of it, each half of a fold a page. A crop
+    // that keeps too few pixels is warned as the low resolution it leaves.
+    let low: Vec<(u32, u32)> = read
+        .iter()
+        .filter_map(|(n, sizes)| {
+            let dpi = sizes.iter().map(|&(w, h)| assumed_dpi(w, h)).min()?;
+            (dpi < MIN_DPI).then_some((*n, dpi))
         })
-        .filter(|&(_, dpi)| dpi < MIN_DPI)
         .collect();
     if let Some(lowest) = low.iter().map(|&(_, dpi)| dpi).min() {
         out.push(WarningKind::LowResolution {
@@ -84,4 +104,14 @@ pub(crate) fn image_warnings(img: &ImageSource) -> Vec<WarningKind> {
         });
     }
     out
+}
+
+/// Whether a page `w` by `h` pixels is wider than a page by [`SPREAD_RATIO`].
+pub(crate) fn looks_like_a_spread(w: u32, h: u32) -> bool {
+    h > 0 && w as f32 / h as f32 > SPREAD_RATIO
+}
+
+/// The resolution of a page `w` by `h` pixels whose long side is taken for an A4 page's.
+fn assumed_dpi(w: u32, h: u32) -> u32 {
+    (w.max(h) as f32 / 11.7) as u32
 }

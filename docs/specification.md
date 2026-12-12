@@ -683,7 +683,13 @@ with short tips where they are relevant, and checks each file before a job start
 | **A scan without a text layer** (correction, translation) | There is no text to correct or translate | Extract text instead; the page is reported with that advice |
 
 Checks never block a job: users can dismiss a warning. Fixes are applied to working copies,
-never to the originals, and recorded in `provenance.json`.
+never to the originals, and recorded in `provenance.json`. A photograph turned or cropped with
+*Turn or crop…* is checked as it will be read, from its size and its preparation without
+decoding it: a spread split at its fold, or kept whole on purpose, is no longer a spread; a page
+turned or cropped into a wide one is, and its fix is the dialog's *Two pages side by side*, not
+*Split double pages*; a crop that keeps too few pixels is warned about as the low resolution it
+leaves, its fix to crop less. The checks are made again whenever a preparation is kept or put
+back.
 
 **Photographs checked against each other** (#216). Once photographs are added to New job,
 `media` compares them in the order they will be read (the files', or the pages' of the

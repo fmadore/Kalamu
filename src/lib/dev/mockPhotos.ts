@@ -121,6 +121,10 @@ export function photoCommand(cmd: string, a: Record<string, unknown>): unknown {
 			);
 		case 'stop_photo_checks':
 			return null;
+		// The sample photographs are tall pages of plenty of pixels: nothing to warn of, turned,
+		// cropped or split as they may be.
+		case 'source_warnings':
+			return [];
 		// The engine's counting on, for numbers and folios: enough for the sample data.
 		case 'labels_after': {
 			const start = String(a.start).trim();

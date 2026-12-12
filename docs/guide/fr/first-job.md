@@ -84,7 +84,10 @@ le manifeste indique.
 Avant d’envoyer quoi que ce soit, Kalamu examine les fichiers et vous signale ce qui pourrait
 gêner la lecture : deux pages photographiées ensemble en double page, une résolution très
 faible, une page penchée. Chaque avertissement propose une correction, que vous pouvez accepter.
-Vos fichiers d’origine ne sont jamais modifiés.
+Vos fichiers d’origine ne sont jamais modifiés. Une photo tournée ou recadrée est examinée
+telle qu’elle sera lue : une double page scindée là où ses deux pages se rejoignent n’est plus
+signalée, et un recadrage qui garde trop peu de pixels est signalé comme une résolution faible,
+avec la correction à faire dans **Tourner ou recadrer…**.
 
 Avec des photos, Kalamu les compare aussi entre elles sur votre ordinateur et vous prévient
 quand deux semblent montrer la même page prise deux fois, ou quand l’une semble floue. Il les

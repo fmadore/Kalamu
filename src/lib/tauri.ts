@@ -73,6 +73,7 @@ import type { Expanded } from './bindings/Expanded.js';
 import type { RowEdit } from './bindings/RowEdit.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { ImageDocument } from './bindings/ImageDocument.js';
+import type { InputWarning } from './bindings/InputWarning.js';
 import type { Job } from './bindings/Job.js';
 import type { KeptProject } from './bindings/KeptProject.js';
 import type { JobScores } from './bindings/JobScores.js';
@@ -314,6 +315,9 @@ export const api = {
 	 * page had before, which saved again puts back. The photograph is never changed. */
 	savePreparations: (source: SourceFile, changes: PageChange[]) =>
 		invoke<PreparationsSaved>('save_preparations', { source, changes }),
+	/** The input checks of a source, made again on its pages as prepared now (#53), after a
+	 * preparation is kept or put back. Only the images' sizes are read. */
+	sourceWarnings: (source: SourceFile) => invoke<InputWarning[]>('source_warnings', { source }),
 	/** The `count` labels after `start` (#52): folios, numbers or Roman figures counted on;
 	 * `null` when there is nothing to count on from. */
 	labelsAfter: (start: string, count: number) =>

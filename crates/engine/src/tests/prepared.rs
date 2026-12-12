@@ -371,3 +371,44 @@ async fn one_refused_change_keeps_none() {
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(view.page.preparation, None, "page 1 not kept either");
 }
+
+/// New job's checks follow the preparation (#53): a spread split at its fold is no longer
+/// warned as a spread once kept, and the warning comes back when the page is put back as
+/// photographed. The preparations are the database's, whatever the source sent says.
+#[tokio::test]
+async fn the_input_checks_follow_the_preparation_kept() {
+    let p = pages();
+    let path = p.dir.path().join("spread.png");
+    image::DynamicImage::ImageRgb8(image::RgbImage::new(4800, 3200))
+        .save(&path)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let inspected = p.engine.inspect(&[&path]);
+    let (source, warnings) = inspected[0].as_ref().unwrap_or_else(|e| panic!("{e}"));
+    let spread = |w: &[kalamu_core::InputWarning]| {
+        w.iter()
+            .any(|w| matches!(w.kind, kalamu_core::WarningKind::DoublePageSpread { .. }))
+    };
+    assert!(spread(warnings), "{warnings:?}");
+
+    let split = Preparation {
+        fold: Some(5_000),
+        ..Preparation::default()
+    };
+    p.engine
+        .save_preparation(source, 1, split)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let now = p
+        .engine
+        .source_warnings(source.clone())
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(!spread(&now), "{now:?}");
+
+    p.engine
+        .save_preparation(source, 1, Preparation::default())
+        .unwrap_or_else(|e| panic!("{e}"));
+    let back = p
+        .engine
+        .source_warnings(source.clone())
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(spread(&back), "{back:?}");
+}
