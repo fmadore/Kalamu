@@ -31,6 +31,7 @@
 		draftHeld,
 		go,
 		holdToast,
+		readScrollWith,
 		leaveThen,
 		readyToWork,
 		refreshJobs,
@@ -40,11 +41,13 @@
 		refreshWaiting,
 		sayFailure,
 		shortcutsHeld,
+		takeReturnScroll,
 		takeToastAction,
 		toast,
 		undoFromToast,
 		type View
 	} from '#lib/state.svelte.js';
+	import { scrollBack } from '#lib/scrollBack.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { installFaultNet } from '#lib/unexpected.js';
 	import {
@@ -129,14 +132,19 @@
 	// a tab of Settings) the screen keeps where it is; New job, drawn afresh at each opening, starts
 	// at its top too. Before the screen is drawn, so one that scrolls to what it opens on (an
 	// entry of the glossary) does so from there.
+	// Going back from a review, though, finds the list it was opened from where it was left (#388:
+	// Search's results, back from a quotation's review), once it is drawn again.
 	let work = $state<HTMLElement | null>(null);
 	let shownView: View | null = null;
+	readScrollWith(() => work?.scrollTop ?? 0);
 	$effect.pre(() => {
 		const view = app.view;
 		const before = shownView;
 		shownView = view;
+		const returned = takeReturnScroll();
 		if (!before || !work) return;
 		if (!samePlace(before, view) || (view.name === 'new' && view !== before)) work.scrollTop = 0;
+		if (returned) scrollBack(work, returned);
 	});
 
 	/** The skip link moves the focus, not only the view, into the work area: focusable for that

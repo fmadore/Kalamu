@@ -253,6 +253,26 @@ export function leaveThen(then: () => void): void {
 
 /** The screens left, to go back through; see `history.ts`. */
 let past = $state<View[]>([]);
+/** Where the work area was scrolled to on each screen left, beside `past`, so going back from a
+ * review finds the list it was opened from where it was left (#388: Search's results, back from a
+ * quotation's review). Any other screen gone back to starts at its top, as one opened does. */
+let pastScroll: number[] = [];
+/** How the window reads its work area's scroll; nothing until it says. */
+let scrollOf: () => number = () => 0;
+/** The scroll of the screen just gone back to, until the window takes it. */
+let returnScroll: number | null = null;
+
+/** Says how the window reads its work area's scroll, for a screen left to keep its place. */
+export function readScrollWith(read: () => number): void {
+	scrollOf = read;
+}
+
+/** The scroll the screen just gone back to had when it was left, once; null after `go`. */
+export function takeReturnScroll(): number | null {
+	const top = returnScroll;
+	returnScroll = null;
+	return top;
+}
 
 let dropTargets = 0;
 
@@ -271,7 +291,12 @@ export function takeFiles(label: string): () => void {
  * through a list of what to check does, so Back returns to the list. */
 export function go(view: View, { replace = false } = {}): void {
 	leaveThen(() => {
-		if (!replace) past = leaving(past, $state.snapshot(app.view) as View, view);
+		if (!replace) {
+			const next = leaving(past, $state.snapshot(app.view) as View, view);
+			if (next !== past) pastScroll = [...pastScroll, scrollOf()].slice(-next.length);
+			past = next;
+		}
+		returnScroll = null;
 		app.view = view;
 	});
 }
@@ -298,6 +323,8 @@ export function back(): void {
 	leaveThen(() => {
 		const previous = past[past.length - 1];
 		past = past.slice(0, -1);
+		returnScroll = app.view.name === 'review' ? (pastScroll.at(-1) ?? null) : null;
+		pastScroll = pastScroll.slice(0, -1);
 		app.view = previous;
 	});
 }
