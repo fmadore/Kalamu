@@ -117,7 +117,8 @@ service or a server on the network once a model there is chosen.
 **Save to a file…** writes the whole project as one file ending in `.kalamu`: to open it on a
 new computer, to give it to a colleague who shares the checking, or to keep a copy somewhere
 safe. The file holds the text read from your documents, your corrections, what you marked as
-checked, the tags, the descriptions and the dictionary. It never holds your API keys. Your
+checked, the tags, the descriptions and the dictionary, and how you turned, cropped or split
+your photographs with **Turn or crop…**. It never holds your API keys. Your
 scans and recordings are left out unless you tick **Include the original files (scans,
 recordings)**; Kalamu shows how large the file will be before it writes it.
 
@@ -167,10 +168,40 @@ of the new project's own. **Delete project** removes them with it, and says so b
 confirm; the jobs the file brought keep their results and show those files as missing. Files
 you keep elsewhere are never touched.
 
+The way photographs were turned, cropped or split comes with the project, so the next jobs on
+them read them prepared as before, and the message shown after opening says how many pages it
+brought. If this computer had already prepared one of those photographs its own way, its own
+preparation is kept and the file's is left out: nothing you prepared here is changed.
+
 Anyone who has the file can read everything in it, so look after it as you do the documents. A
 file saved by Kalamu 1.10.0 may lack a corrected text that an analysis, translation or correction
 read: it still opens, and the message shown after opening names each text missing and the jobs
 that read it. Their results are kept, but the text they read is not there.
+
+### Find missing files again
+
+A document shows **File missing** when its file is no longer where it was added: the project
+came from another computer without its original files, or the files were moved or renamed. Its
+results, your corrections and the exports of tables are all kept, but its pages cannot be shown
+in the review nor read again. The project's page then says how many documents miss their file,
+with **Find the files…**:
+
+1. Press **Find the files…**, then **Choose a folder…**, and choose the folder where the files
+   are now, or one above it.
+2. Kalamu looks through that folder and its sub-folders, on your computer, for files with exactly
+   the same content as the missing ones, whatever their names: a file renamed or moved into
+   another folder is found. It counts the files as it goes; **Stop** ends the search and shows
+   what it found until then. A very large folder, or one with folders nested very deep, is
+   looked through only in part, and Kalamu says so: choose a folder closer to the files.
+3. Kalamu shows what it found (**Found: …**), the files that have a missing file's name but not its
+   content (**Same name, other content: not used**), which it never uses, and what is still
+   missing. Nothing has changed yet.
+4. **Use this file** (or **Use these 3 files**, for three) points the documents at the files found, and the jobs that read them
+   too: the review shows their pages again, and **Retry failed pages** or a new job reads them.
+   For what is still missing, choose another folder.
+
+Kalamu only reads the files to compare their content: it never moves, copies, renames or
+changes them, and sends nothing.
 
 ## Describe your sources
 

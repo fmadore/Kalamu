@@ -1252,8 +1252,10 @@ analysed, compared. A **project** keeps it together
   file…* in a project's header writes one `.kalamu` file: the project (collections, documents,
   tags, descriptions, preferred results), the jobs that read its documents, each kept to those
   documents, with the models' answers, the researcher's corrections and review marks, speakers'
-  names, items, regions, what each call cost and the texts they froze, the review's decisions
-  and the dictionary. Never in it: API keys, settings, anything of another project, and the
+  names, items, regions, what each call cost and the texts they froze, the review's decisions,
+  the dictionary, and the preparations of the photographs its documents and jobs name (#53),
+  put back on opening where that computer has none for the same page, its own kept otherwise
+  ([decision](decisions/2026-12-12-project-file-preparations-and-originals-found.md)). Never in it: API keys, settings, anything of another project, and the
   indexes, which are made again. The original files go in only when *Include the original files
   (scans, recordings)* is ticked; the dialog says what the file will weigh either way, how many
   originals cannot be found, shows the progress, and says where the file is once written, with
@@ -1262,7 +1264,13 @@ analysed, compared. A **project** keeps it together
   and never written over; a name already used takes the date the file was saved. Its jobs
   resume and its results export without a call to a provider. Opened without its originals,
   the documents show as missing, the text, review and exports work, and the sentence after
-  opening says how the pages come back. A file that is not a project file, a damaged one, or
+  opening says how the pages come back. *Find the files…*, on the project's page whenever a
+  document's file is missing (opened without its originals, or moved), looks through a folder
+  the researcher chooses and its sub-folders (bounded, and stoppable) for files of the same
+  fingerprint, never by name alone; it shows what it found, the files of a missing file's name
+  but other content (never used) and what is still missing, and only on confirmation points the
+  documents, and the rows of the jobs that read them, at the files found, so the review shows
+  their pages and a retry or a new job reads them. No file is moved or changed. A file that is not a project file, a damaged one, or
   one saved by a newer Kalamu is refused in a sentence; an open that fails leaves nothing
   behind. *Check a project file…* beside it reads a file without opening it, writing nothing
   and calling no provider ([#246](https://github.com/fmadore/Kalamu/issues/246)): a verdict

@@ -134,7 +134,8 @@ choisi.
 `.kalamu` : pour l’ouvrir sur un nouvel ordinateur, le confier à un collègue qui vérifie avec
 vous, ou en garder une copie en lieu sûr. Le fichier contient le texte lu dans vos documents,
 vos corrections, ce que vous avez marqué comme vérifié, les étiquettes, les descriptions et le
-dictionnaire. Il ne contient jamais vos clés d’API. Vos numérisations et vos enregistrements
+dictionnaire, ainsi que la façon dont vous avez tourné, recadré ou partagé vos photos avec
+**Tourner ou recadrer…**. Il ne contient jamais vos clés d’API. Vos numérisations et vos enregistrements
 n’y sont pas, sauf si vous cochez **Inclure les fichiers d’origine (numérisations,
 enregistrements)** ; Kalamu indique la taille du fichier avant de l’écrire.
 
@@ -190,11 +191,45 @@ projet** les supprime avec lui, et le dit avant que vous confirmiez ; les trai
 par le fichier gardent leurs résultats et indiquent ces fichiers comme manquants. Les fichiers
 que vous gardez ailleurs ne sont jamais touchés.
 
+La façon dont les photos ont été tournées, recadrées ou partagées vient avec le projet : les
+prochains traitements les lisent préparées comme avant, et le message affiché après l’ouverture
+indique combien de pages en ont apporté. Si cet ordinateur avait déjà préparé l’une de ces photos
+à sa façon, sa propre préparation est gardée et celle du fichier laissée de côté : rien de ce que
+vous avez préparé ici n’est modifié.
+
 Toute personne qui a le fichier peut lire tout ce qu’il contient : prenez-en soin comme des
 documents eux-mêmes. Un fichier enregistré par Kalamu 1.10.0 peut ne pas contenir un texte corrigé
 lu par une analyse, une traduction ou une correction : il s’ouvre quand même, et le message
 affiché après l’ouverture indique chaque texte manquant et les traitements qui l’ont lu. Leurs
 résultats sont conservés, mais pas le texte qu’ils ont lu.
+
+### Retrouver des fichiers introuvables
+
+Un document affiche **Fichier introuvable** quand son fichier n’est plus là où il a été ajouté :
+le projet vient d’un autre ordinateur sans ses fichiers d’origine, ou les fichiers ont été
+déplacés ou renommés. Ses résultats, vos corrections et les exports de tableaux sont tous
+conservés, mais ses pages ne peuvent être ni affichées dans la relecture ni relues. La page du
+projet indique alors combien de documents n’ont plus leur fichier, avec **Retrouver les
+fichiers…** :
+
+1. Cliquez sur **Retrouver les fichiers…**, puis sur **Choisir un dossier…**, et choisissez le
+   dossier où se trouvent maintenant les fichiers, ou un dossier au-dessus.
+2. Kalamu parcourt ce dossier et ses sous-dossiers, sur votre ordinateur, à la recherche des
+   fichiers dont le contenu est exactement celui des fichiers introuvables, quel que soit leur
+   nom : un fichier renommé ou déplacé dans un autre dossier est retrouvé. Il compte les fichiers
+   au fur et à mesure ; **Arrêter** met fin à la recherche et montre ce qu’elle avait trouvé
+   jusque-là. Un très grand dossier, ou des dossiers imbriqués très profondément, ne sont
+   parcourus qu’en partie, et Kalamu le dit : choisissez un dossier plus proche des fichiers.
+3. Kalamu montre ce qu’il a trouvé (**Trouvé : …**), les fichiers qui portent le nom d’un fichier
+   introuvable sans en avoir le contenu (**Même nom, autre contenu : non utilisés**), qu’il
+   n’utilise jamais, et ce qui reste introuvable. Rien n’a encore changé.
+4. **Utiliser ce fichier** (ou **Utiliser ces 3 fichiers**, pour trois) fait pointer les documents vers les fichiers trouvés, ainsi que les
+   traitements qui les ont lus : la relecture affiche de nouveau leurs pages, et **Relancer les
+   pages en échec** ou un nouveau traitement les lit. Pour ce qui reste introuvable, choisissez un
+   autre dossier.
+
+Kalamu ne fait que lire les fichiers pour comparer leur contenu : il ne les déplace, ne les
+copie, ne les renomme ni ne les modifie jamais, et n’envoie rien.
 
 ## Décrire vos sources
 

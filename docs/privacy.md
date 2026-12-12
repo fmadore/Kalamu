@@ -497,14 +497,23 @@ each page, its canvas and the image address it was fetched from.
 descriptions of the project's documents, the text the models read from them, the models'
 answers, the user's corrections, review marks, tags, what they kept or set aside, the project
 dictionary (without the replacements of its pseudonymised copies or the names left as written in
-them) and what each request cost.
+them), what each request cost, and how its photographed pages were turned, cropped or split
+(each page's preparation, kept by the SHA-256 fingerprint of the photograph and its page number).
 When the user ticks *Include the original files (scans, recordings)*, it
 also holds their scans and recordings. It never holds API keys, settings or anything from the
 user's other projects. Kalamu sends the file nowhere: it leaves the computer only when the
 user moves, copies or sends it. Whoever receives it can read everything in it, so it deserves
 the care the documents themselves do. Opening a project file sends nothing either; the
 original files it holds are copied into the app's data folder on that computer (`originals`),
-and removed from it when the project is deleted.
+and removed from it when the project is deleted. The photographs' preparations it holds are kept
+in that computer's job database for the next jobs on those photographs, except a page that
+computer had already prepared, whose own preparation is kept.
+
+*Find the files…*, on a project's page when documents' files are missing, reads the files of a
+folder the user chooses and of its sub-folders on the computer, to compute the fingerprints of
+those of a missing file's size or name. It sends nothing, and moves, copies or changes no file.
+Only when the user confirms are the paths of the files found written into the job database, in
+place of the paths the project kept.
 
 ### Moving the data folder
 
@@ -734,6 +743,12 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **12 December 2026 (a project's photographs and files found again)**: a project file also
+  holds the preparations of its photographed pages (turned, cropped, split), by the photograph's
+  fingerprint, kept on the computer that opens it unless that computer has its own for the same
+  page; *Find the files…* reads the files of a folder the user chooses, on the computer, to find
+  a project's missing files by their fingerprints, and writes the paths of those found into the
+  job database once confirmed. Nothing new is sent.
 - **11 December 2026 (Linux)**: adds Linux: the data folder in `~/.local/share/kalamu` and the
   logs in `~/.local/state/kalamu`, keys in the desktop's keyring through the Secret Service and
   never in a file when none is open, the file that points to a moved data folder
