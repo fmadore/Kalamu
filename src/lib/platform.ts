@@ -17,6 +17,13 @@ export const system: System = isMac
 		? 'linux'
 		: 'windows';
 
+/** Where the webview serves the interface from: `http://tauri.localhost` on Windows, where
+ *  WebView2 serves Tauri's pages over http, and `tauri://localhost` on macOS and Linux, whose
+ *  WebKit serves them from a scheme of Tauri's own (`useHttpsScheme` is for Windows and Android
+ *  only). Pages framed inside the app learn it: YouTube's player refuses a page with no http
+ *  address (#377). Empty outside a webview (the unit tests). */
+export const origin: string = typeof location !== 'undefined' ? location.origin : '';
+
 /** Whether the shortcut modifier is held: Command on a Mac, Ctrl elsewhere. */
 export function primary(e: KeyboardEvent | MouseEvent, mac = isMac): boolean {
 	return mac ? e.metaKey : e.ctrlKey;

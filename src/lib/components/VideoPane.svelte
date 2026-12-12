@@ -5,14 +5,17 @@
 	// line, or a match of a search) loads YouTube's privacy-enhanced player there. The player is driven by messages, so
 	// no YouTube script runs in the app. A video its owner keeps off other sites, or an offline
 	// PC, gets a card that opens it on YouTube instead, and lines then open it there. Where
-	// YouTube's player cannot play inside the app at all (a page it cannot identify, as macOS
-	// serves the app's), the card says so at once, without loading the player first.
+	// YouTube's player cannot play inside the app at all (a page it cannot identify, as macOS and
+	// Linux serve the app's from tauri://, see `platform.ts`), or says so with error 152 or 153,
+	// the card says that instead, blaming neither the owner nor the network, and offers Open on
+	// YouTube at once, without loading the player first where the page's address already tells.
 	import { untrack } from 'svelte';
 	import Icon from './Icon.svelte';
 	import TranscriptLines from './TranscriptLines.svelte';
 	import type { Segment } from '#lib/bindings/Segment.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { sounding } from '#lib/pieces.js';
+	import { origin } from '#lib/platform.js';
 	import { openLink } from '#lib/state.svelte.js';
 	import {
 		EMBED_ORIGIN,
@@ -50,7 +53,7 @@
 	let playing = $state(false);
 	/** Why the video does not play here, once known: YouTube refuses this page (`here`), or
 	 * this video or this computer (`elsewhere`). */
-	let refused = $state<'here' | 'elsewhere' | null>(embedsFrom(location.origin) ? null : 'here');
+	let refused = $state<'here' | 'elsewhere' | null>(embedsFrom(origin) ? null : 'here');
 	const blocked = $derived(refused !== null);
 	/** Whether the player has answered since it loaded. */
 	let heard = false;
@@ -58,7 +61,7 @@
 	const src = $derived(
 		startMs === null
 			? null
-			: embedUrl(url, location.origin, {
+			: embedUrl(url, origin, {
 					language: m.locale.tag,
 					startMs: startMs,
 					autoplay: true

@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 11 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 12 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -625,8 +625,8 @@ Besides the provider the user chooses, the app connects to:
 - **YouTube**, when a link is added: the app asks YouTube's public oEmbed service for the
   video's title. When the user plays a video in the review, YouTube's privacy-enhanced player
   (`youtube-nocookie.com`) loads inside the app; until then, opening a review contacts no one.
-  On macOS, where YouTube's player does not play inside the app, it never loads: the review offers
-  to open the video on YouTube in the browser instead.
+  On macOS and Linux, where YouTube's player does not play inside the app, it never loads: the review
+  offers to open the video on YouTube in the browser instead.
 - **A library's server**, only when the user pastes the address of a IIIF manifest in *Add
   from a digital library (IIIF)* (New job, or a project) and presses *Read the address*: the app
   asks that address for the manifest, then, from the addresses the manifest gives, the
@@ -733,6 +733,7 @@ given release is the one dated for it in the repository.
   never in a file when none is open, the file that points to a moved data folder
   (`kalamu location.json`), the tray where the desktop shows one, and the computer kept awake
   through a systemd inhibitor lock. Nothing new is sent.
+- **12 December 2026**: says that on Linux too, as on macOS, YouTube's player never loads in the review; the video is opened on YouTube in the browser instead.
 - **11 December 2026**: notes that Gemini Transcribe 1 receives *Names and words to spell* as custom vocabulary (up to 1,000 terms); documents that a comparison's frozen reference (`frozen_references` in `jobs.sqlite`) stays in the job database after the earlier job is deleted until the comparison (and any comparison made from it) is deleted; and links the Ollama privacy policy for models pulled from ollama.com.
 - **10 December 2026 (Ollama without a terminal)**: Settings › Other servers asks Ollama's usual address on this computer for its version once when it opens, directly and never beyond the computer; a model Kalamu suggests can be downloaded by Ollama on this computer, from ollama.com, with Kalamu sending Ollama only the model's name.
 - **10 December 2026**: a server of the user's own is also asked which models it has before a job on it starts, resumes or retries its failed pages, and on the page of such a job whose pages failed; and, as the job starts or resumes, which exact model it holds under the job's model name (Ollama's version, list of models and the model's settings), kept with each result in the job database and written into `provenance.json`. None of the user's material is in these requests. Ollama is also asked which models it holds in memory (`/api/ps`) after a model's trial, once in each run of a job and when a diagnostics file is saved, which then holds its version and those models (sizes, context), never the server's name or address; each answer's durations are kept with its result and summed in `provenance.json`; and a job's requests to a server on this computer ask it to keep the model loaded fifteen minutes (`keep_alive`), never a server on a network. And an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.

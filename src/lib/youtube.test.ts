@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { en } from './i18n/en.js';
+import { fr } from './i18n/fr.js';
 import {
 	embedsFrom,
 	embedUrl,
@@ -73,5 +75,25 @@ describe('YouTube links', () => {
 		expect(refusal(100)).toBe('elsewhere');
 		expect(refusal(5)).toBeNull();
 		expect(playerNews('{"event":"onError","info":153}')).toEqual({ error: 153 });
+	});
+
+	// What the review's card says for each refusal: on macOS and Linux (tauri://localhost) at
+	// once, and for 152 or 153 anywhere, the words blame neither the video's owner nor the
+	// network; 101, 150 and 100 keep the owner-or-offline words (#377).
+	it('says why a video does not play in words true of each refusal', () => {
+		for (const m of [en, fr]) {
+			const words = (why: 'here' | 'elsewhere') =>
+				why === 'here' ? m.review.videoNotHere : m.review.videoBlocked;
+			const notHere = words(embedsFrom('tauri://localhost') ? 'elsewhere' : 'here');
+			expect(notHere).toBe(m.review.videoNotHere);
+			expect(words(refusal(152)!)).toBe(notHere);
+			expect(words(refusal(153)!)).toBe(notHere);
+			expect(notHere).not.toMatch(/owner|offline|propriétaire|hors ligne/i);
+			expect(notHere).toContain('YouTube');
+			for (const error of [101, 150, 100]) {
+				expect(words(refusal(error)!)).toBe(m.review.videoBlocked);
+			}
+			expect(m.review.videoBlocked).toMatch(/owner|propriétaire/);
+		}
 	});
 });
