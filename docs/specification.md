@@ -614,7 +614,11 @@ paying twice.
   fields was billed all the same, so it counts in the job's cost and `provenance.json` lists
   it apart. A piece that still fails is marked
   as failed with a readable reason, the rest of the queue continues, and failed pieces can be
-  retried later on their own. An answer that stops before its end is kept but
+  retried later on their own; each failed piece is written to the log with that reason. An
+  offline engine that ran short of memory, or of graphics memory (Metal's
+  `kIOGPUCommandBufferCallbackErrorOutOfMemory`, Vulkan's `ErrorOutOfDeviceMemory`), is sent
+  again once; a second time, the piece fails saying to close other apps, then click *Retry
+  failed pages*, and the engine's own line goes to the log. An answer that stops before its end is kept but
   marked as cut off, with why: at the model's length limit, by a filter of the provider's, or
   for another reason it gave. The job's page counts such pieces, the review warns on each in
   the words of its reason, and `provenance.json` lists them, those a filter stopped apart. A piece that still fails does not keep its document from disk:
