@@ -97,6 +97,7 @@ fn a_file_saved_before_preparations_travelled_opens_as_before() -> Result<(), Pr
          DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
          DROP TABLE frozen_references; DROP INDEX IF EXISTS results_by_model;
          ALTER TABLE results DROP COLUMN read_on; ALTER TABLE pieces DROP COLUMN error_reason;
+         DROP TABLE dictionary_left_as_written;
          PRAGMA user_version = {};",
         crate::migrations::before(crate::preparations::MIGRATION)
     ))
