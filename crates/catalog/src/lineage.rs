@@ -201,6 +201,24 @@ mod tests {
     }
 
     #[test]
+    fn gemini_4_argon_is_no_longer_offered_and_leads_to_carbon() {
+        // Google routes Argon's requests to Carbon from 15 December 2026 and names Carbon its
+        // replacement (decision 2026-12-12): no choice lists Argon, and what names it keeps its
+        // name and prices, led to Carbon.
+        let catalog = Catalog::bundled();
+        let argon = catalog.model(&id("gemini"), "gemini-4-argon");
+        let Some(argon) = argon else {
+            panic!("Gemini 4 Argon no longer resolves");
+        };
+        assert_eq!(argon.name, "Gemini 4 Argon");
+        assert!(argon.pricing.input_per_mtok.is_some_and(|p| p > 0.0));
+        assert!(!argon.is_offered());
+        assert!(!argon.retired, "Google still answers Argon's requests");
+        let carbon = catalog.replacement(argon);
+        assert_eq!(carbon.map(|m| m.id.as_str()), Some("gemini-4-carbon"));
+    }
+
+    #[test]
     fn an_old_id_resolves_to_the_model_and_is_sent_as_it_is_now() {
         let catalog = Catalog::bundled();
         let old = "deepseek-v4p1-flash-1017";
