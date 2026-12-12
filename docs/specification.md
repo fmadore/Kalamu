@@ -515,7 +515,15 @@ once, not in a batch, since a batch's answers are not checked line by line.
   stays as written; Prompts shows the fields as stored, since what is edited there is sent to
   the model. Exports keep the stored English labels, so a table sent to a colleague or read by
   a script does not change language with the interface
-  ([decision](decisions/2026-11-20-default-fields-interface-language.md)).
+  ([decision](decisions/2026-11-20-default-fields-interface-language.md)). The default
+  prompts' text itself is translated for reading only: Prompts shows an unmodified default's
+  instructions, request and instructions for combining pages in the interface language, read
+  only and marked as a translation, the English one click away and the only text edited, saved
+  and sent; the marks and choice values the model must write stay in English in it. *Duplicate
+  in French* (in the interface's language) makes the researcher's own copy with that text and
+  the fields' translated labels and help, sent as written from then on. The text sent, cache
+  keys and provenance never depend on the interface language
+  ([decision](decisions/2026-12-12-default-prompts-read-in-interface-language.md)).
 
 ## Interruptions and resuming
 

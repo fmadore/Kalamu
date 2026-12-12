@@ -136,6 +136,23 @@ Kalamu asks first. It asks too before **Delete** removes a prompt of yours and b
 **Reset to default** replaces your version of a default prompt: neither can be undone, but
 jobs already run keep the prompt they used.
 
+The default prompts are written in English, which the models follow best. When Kalamu's
+interface is in French, Prompts shows a default you have not edited in French, to read: a note
+above it says *Traduction pour la lecture. Le modèle reçoit ce prompt en anglais, tel qu’il est
+enregistré.* The text cannot be edited while the translation shows; **Afficher l’original**
+shows the English, which is what is sent and what you edit, and **Afficher la traduction** goes
+back. The marks and values the model must write, such as `[illegible]` or a field's choices,
+stay in English in the translation. Nothing changes in what is sent: the same English prompt
+reaches the model, with the same cost and the same results, whatever the interface language. A
+default you have edited, and your own prompts, are shown as you wrote them.
+
+**Dupliquer en français**, beside the note, makes a prompt of your own with the French text,
+and the fields' names and help in French; the choices the model answers with stay in English,
+so its answers are read as the default's are. From then on it is your prompt: it is sent in
+French, as written, and does not change when the interface language does. A prompt in French
+may pull a model's answers towards French, so check that the answers stay in the language you
+asked for.
+
 Dedicated OCR and speech models (such as Tesseract, Mistral OCR and Whisper) take no prompt: the step
 then says so, and there is nothing to choose.
 
