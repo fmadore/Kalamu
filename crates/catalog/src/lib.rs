@@ -30,9 +30,9 @@ pub use own::suggested::{
 };
 pub use own::{
     Apart, DEFAULT_IMAGE_SIDE, Dialect, DraftError, FoundServer, FoundServerModel, ID_PREFIX,
-    IMAGE_SIDES, MOST_AT_ONCE, ModelDraft, ModelTrial, OwnInfo, OwnModel, OwnServer, OwnServers,
-    OwnServersError, OwnTrial, Saved, ServerDraft, ServerProblem, TrialModel, TrialReason,
-    TrialServer, Trials, is_own_id,
+    IMAGE_SIDES, KeyFrom, MOST_AT_ONCE, ModelDraft, ModelTrial, OwnInfo, OwnModel, OwnServer,
+    OwnServers, OwnServersError, OwnTrial, Saved, ServerDraft, ServerProblem, TrialModel,
+    TrialReason, TrialServer, Trials, is_own_id,
 };
 pub use release::{Release, Version};
 

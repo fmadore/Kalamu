@@ -259,6 +259,9 @@ pub mod id {
     pub const SERVERS_WRITE: &str = "server.write";
     /// *This server asks for a key* ticked, with no key typed and none saved; names `server`.
     pub const SERVER_KEY_MISSING: &str = "server.key_missing";
+    /// Connecting or trying a model with *This server asks for a key* ticked and no key typed
+    /// or saved for the address: refused before anything is sent.
+    pub const SERVER_KEY_EMPTY: &str = "server.key_empty";
     /// A server's key is set in Settings › Other servers, with the server, not among the
     /// providers' keys.
     pub const SERVER_KEY_ELSEWHERE: &str = "server.key_elsewhere";

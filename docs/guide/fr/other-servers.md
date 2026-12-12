@@ -194,7 +194,9 @@ passez par le terminal (étape 3 ci-dessus).
 Dans **Paramètres › Autres serveurs**, choisissez **Ajouter un serveur**. Le **Nom** est à
 votre choix. L’**Adresse** est celle où le serveur répond : Ollama sur cet ordinateur répond à
 `http://localhost:11434`. Ne cochez **Ce serveur demande une clé** que s’il en demande une, et
-collez la **Clé**. Cliquez sur **Se connecter**.
+collez la **Clé**. Cliquez sur **Se connecter**. Case cochée et clé laissée vide, rien n’est
+envoyé : le champ demande la clé. Quand vous modifiez un serveur enregistré avec une clé, une
+**Clé** laissée vide garde celle qui est enregistrée, tant que l’adresse ne change pas.
 
 ### 2. Ce que Kalamu a trouvé
 
@@ -618,6 +620,7 @@ fichiers peuvent y être envoyés.
 | *Quelque chose répond à l’adresse* …*, mais ce n’est pas un serveur que Kalamu connaît* | L’adresse, auprès de la personne qui gère le serveur. |
 | *Le serveur à l’adresse* … *demande une clé.* | Cochez **Ce serveur demande une clé** et collez-la. |
 | *Le serveur à l’adresse* … *a refusé la clé.* | La clé, auprès de la personne qui gère le serveur. |
+| *Saisissez la clé que ce serveur demande, ou décochez « Ce serveur demande une clé ».* | Collez la **Clé**, ou décochez la case si le serveur n’en demande pas. |
 | *The page or text is longer than* … (en anglais) | Augmentez **Lit jusqu’à**, ou choisissez un modèle qui lit davantage (ci-dessus). |
 | … *is no longer on* … (en anglais : le modèle n’est plus sur le serveur) | Le modèle a été retiré ou renommé sur le serveur : reconnectez-vous avec **Modifier** et cochez son nouveau nom. |
 

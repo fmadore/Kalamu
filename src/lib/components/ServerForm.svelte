@@ -81,6 +81,9 @@
 	let found = $state<FoundServer | null>(null);
 	let connecting = $state(false);
 	let connectError = $state<string | null>(null);
+	/** The key asked for and left empty, said at the field (#388); the shell refuses it too. */
+	let keyError = $state<string | null>(null);
+	let keyField = $state<HTMLInputElement | null>(null);
 	let ticked = $state<Record<string, boolean>>({});
 	let choices = $state<Record<string, ModelChoices>>({});
 	let atOnce = $state(start?.at_once ?? 1);
@@ -117,9 +120,15 @@
 	}
 
 	async function connect() {
-		connecting = true;
 		connectError = null;
+		keyError = null;
 		error = null;
+		if (asksKey && !key.trim() && !keyKept) {
+			keyError = describeError({ id: 'server.key_empty' }, m);
+			keyField?.focus();
+			return;
+		}
+		connecting = true;
 		found = null;
 		trials = {};
 		try {
@@ -130,7 +139,8 @@
 			choices = Object.fromEntries(answer.models.map((x) => [x.id, choiceOf(x)]));
 			found = answer;
 		} catch (e) {
-			connectError = describeError(e, m);
+			if (isAppError(e) && e.id === 'server.key_empty') keyError = describeError(e, m);
+			else connectError = describeError(e, m);
 		} finally {
 			connecting = false;
 		}
@@ -325,7 +335,12 @@
 				<small>{s.addressHint}</small>
 			</label>
 			<label class="inline">
-				<input type="checkbox" bind:checked={asksKey} disabled={locked} />
+				<input
+					type="checkbox"
+					bind:checked={asksKey}
+					disabled={locked}
+					onchange={() => (keyError = null)}
+				/>
 				{s.asksKey}
 			</label>
 			{#if asksKey}
@@ -334,10 +349,17 @@
 					<input
 						type="password"
 						bind:value={key}
+						bind:this={keyField}
 						autocomplete="off"
 						spellcheck="false"
 						disabled={locked}
+						aria-invalid={keyError !== null || undefined}
+						aria-describedby={keyError ? `${id}-key-error` : undefined}
+						oninput={() => (keyError = null)}
 					/>
+					{#if keyError}
+						<small class="err" id="{id}-key-error" role="alert">{keyError}</small>
+					{/if}
 					<small>
 						{keyKept
 							? s.keyKept(osNames().keychain)

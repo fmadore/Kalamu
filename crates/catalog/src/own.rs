@@ -36,6 +36,20 @@ pub use problems::ServerProblem;
 /// What every server's provider id starts with: `own-` and eight hexadecimal digits.
 pub const ID_PREFIX: &str = "own-";
 
+/// Where the key a request to a server carries comes from ([`OwnServers::key_from`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KeyFrom {
+    /// *This server asks for a key* is off: no key is sent.
+    NotAsked,
+    /// The key typed in the form, trimmed.
+    Typed(String),
+    /// The key saved in the system's keychain for this server, at this very address.
+    Saved(ProviderId),
+    /// The server asks for a key, and none is typed or saved for this address: refused before
+    /// anything is sent.
+    Missing,
+}
+
 /// The most requests a server is sent at the same time.
 pub const MOST_AT_ONCE: u32 = 8;
 
@@ -234,6 +248,30 @@ impl OwnServers {
         self.server(id).is_some_and(|s| {
             s.key && checked(&s.address).is_some_and(|saved| Some(saved) == checked(address))
         })
+    }
+
+    /// Where the key of a request to `address` comes from, as the form stands: none when
+    /// *This server asks for a key* is off (`asks_key`); else the key `typed`, trimmed; else
+    /// the key saved for the server `id` when it was saved for this very address
+    /// ([`Self::saved_key_goes_to`]), so an empty field keeps the stored key; else missing,
+    /// and nothing is sent until one is typed (#388).
+    pub fn key_from(
+        &self,
+        asks_key: bool,
+        typed: Option<&str>,
+        id: Option<&ProviderId>,
+        address: &str,
+    ) -> KeyFrom {
+        if !asks_key {
+            return KeyFrom::NotAsked;
+        }
+        if let Some(typed) = typed.map(str::trim).filter(|k| !k.is_empty()) {
+            return KeyFrom::Typed(typed.to_string());
+        }
+        match id.filter(|id| self.saved_key_goes_to(id, address)) {
+            Some(id) => KeyFrom::Saved(id.clone()),
+            None => KeyFrom::Missing,
+        }
     }
 
     /// A new server's id: `own-` and eight random hexadecimal digits, none of those taken.

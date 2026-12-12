@@ -343,6 +343,8 @@ export function serverCommand(cmd: string, a: Record<string, unknown>): unknown 
 			const key = a.asksKey
 				? ((a.key as string | null) ?? (saved?.key && saved.address === address ? 'saved' : null))
 				: null;
+			// Asked for and left empty: refused before anything is sent (#388).
+			if (a.asksKey && !key?.trim()) refuse('server.key_empty');
 			return found(address, key, id);
 		}
 		case 'try_server_model':

@@ -4436,6 +4436,8 @@ export const en = {
 			`${p.model} has not been tried at this address. Try it first.`,
 		'server.did_nothing': (p: Record<string, string>) =>
 			`${p.model} neither read the trial’s picture, filled its form nor turned its text into numbers, so it is left out.`,
+		'server.key_empty':
+			'Type the key this server asks for, or untick “This server asks for a key”.',
 		'server.key_missing': (p: Record<string, string>) =>
 			`“${p.server}” asks for a key: type it, or untick “This server asks for a key”.`,
 		'server.bad_id': (p: Record<string, string>) =>

@@ -4790,6 +4790,8 @@ export const fr: Messages = {
 			`${p.model} n’a pas été essayé à cette adresse. Essayez-le d’abord.`,
 		'server.did_nothing': (p: Record<string, string>) =>
 			`${p.model} n’a ni lu l’image de l’essai, ni rempli son formulaire, ni transformé son texte en nombres : il est laissé de côté.`,
+		'server.key_empty':
+			'Saisissez la clé que ce serveur demande, ou décochez « Ce serveur demande une clé ».',
 		'server.key_missing': (p: Record<string, string>) =>
 			`« ${p.server} » demande une clé : saisissez-la, ou décochez « Ce serveur demande une clé ».`,
 		'server.bad_id': (p: Record<string, string>) =>

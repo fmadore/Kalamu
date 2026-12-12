@@ -177,7 +177,9 @@ the terminal (step 3 above).
 In **Settings › Other servers**, choose **Add a server**. The **Name** is yours to choose. The
 **Address** is where the server answers: Ollama on this computer answers at
 `http://localhost:11434`. Tick **This server asks for a key** only if it does, and paste the
-**Key**. Press **Connect**.
+**Key**. Press **Connect**. With the box ticked and the key left empty, nothing is sent: the
+field asks for the key. When you change a server saved with a key, an empty **Key** keeps the
+saved one, as long as the address stays the same.
 
 ### 2. What Kalamu found
 
@@ -550,6 +552,7 @@ before asks again whether your files may go there.
 | *Something answers at* …*, but it is not a server Kalamu knows* | The address: check it with whoever runs the server. |
 | *The server at* … *asks for a key.* | Tick **This server asks for a key** and paste it. |
 | *The server at* … *refused the key.* | The key, with whoever runs the server. |
+| *Type the key this server asks for, or untick “This server asks for a key”.* | Paste the **Key**, or untick the box if the server asks for none. |
 | *The page or text is longer than* … | Raise **Reads up to**, or choose a model that reads more (above). |
 | … *is no longer on* … | The model was removed or renamed on the server: connect again with **Edit** and tick its new name. |
 
