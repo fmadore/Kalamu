@@ -1,0 +1,90 @@
+//! What the command line ends with: an exit code a script can rely on, and, when it fails, a
+//! sentence saying why (in English in this first increment: the interface's translation files
+//! are the window's).
+//!
+//! | Code | Meaning |
+//! | --- | --- |
+//! | 0 | Done: the job completed, or the list was written. |
+//! | 1 | An error: the database, a file, an export that could not be written. |
+//! | 2 | The command or its arguments were not understood. |
+//! | 3 | The data folder cannot be used now: Kalamu or another `kalamu-cli` is using it, its move waits for the app, or it cannot be found. |
+//! | 4 | Sending needs the researcher's consent: run again with `--allow-send` (or `--yes`). |
+//! | 5 | Refused: a project kept on this computer, whose files may not leave it. |
+//! | 6 | The job ended unfinished: some pieces failed, or it was cancelled. |
+//! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). |
+//! | 8 | Not found: the pipeline, the job or the format named. |
+//! | 130 | Stopped with Ctrl+C: the job is paused, and `kalamu-cli resume` goes on with it. |
+
+use kalamu_engine::EngineError;
+
+/// The exit codes in the table above.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Code {
+    Done = 0,
+    Error = 1,
+    Usage = 2,
+    InUse = 3,
+    Consent = 4,
+    KeptHere = 5,
+    Unfinished = 6,
+    Paused = 7,
+    NotFound = 8,
+    Interrupted = 130,
+}
+
+impl Code {
+    pub fn number(self) -> u8 {
+        self as u8
+    }
+}
+
+/// Why a command failed.
+#[derive(Debug, thiserror::Error)]
+pub enum CliError {
+    /// The data folder cannot be used now.
+    #[error("{0}")]
+    InUse(String),
+    /// Providers the files would be sent to without the researcher's consent: their names.
+    #[error(
+        "this job sends your files to {0}, which you have not agreed to in Kalamu: run again \
+         with --allow-send to agree for this run"
+    )]
+    Consent(String),
+    #[error("{0}")]
+    NotFound(String),
+    #[error("{0}")]
+    Usage(String),
+    #[error(transparent)]
+    Engine(#[from] EngineError),
+    #[error("{0}")]
+    Other(String),
+}
+
+impl CliError {
+    pub fn code(&self) -> Code {
+        match self {
+            Self::InUse(_) => Code::InUse,
+            Self::Consent(_) => Code::Consent,
+            Self::NotFound(_) => Code::NotFound,
+            Self::Usage(_) => Code::Usage,
+            Self::Engine(e) => engine_code(e),
+            Self::Other(_) => Code::Error,
+        }
+    }
+}
+
+/// The engine's refusals that a script tells apart; a workflow step's, by what refused it.
+fn engine_code(error: &EngineError) -> Code {
+    match error {
+        EngineError::KeptHere { .. } => Code::KeptHere,
+        EngineError::MonthCeiling => Code::Paused,
+        EngineError::Step { source, .. } => engine_code(source),
+        _ => Code::Error,
+    }
+}
+
+impl From<kalamu_core::StoreError> for CliError {
+    fn from(error: kalamu_core::StoreError) -> Self {
+        Self::Engine(error.into())
+    }
+}

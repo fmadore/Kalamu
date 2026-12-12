@@ -1,0 +1,207 @@
+//! The command line's shell, made as the app's `setup.rs` makes the app's: the data folder the
+//! app uses (or `--data-dir`), held against the app and another command line, the job database
+//! opened through the store's protection, the researcher's settings, libraries and servers, the
+//! providers and the engine, each from the same code the app runs (`headless`). Nothing the app
+//! does only for its window is done here: no tray, no search index, no day's copy of the
+//! database, no workflow run resumed, no batch collected at launch.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
+
+use kalamu_catalog::Catalog;
+use kalamu_core::Provider;
+use kalamu_engine::{Engine, KeySource};
+use kalamu_prompts::{PipelineLibrary, PromptLibrary};
+use kalamu_storage::lock::{Held, InUse};
+use kalamu_store::SqliteStore;
+use kalamu_store::protect::{Choice, Protection};
+
+use crate::exit::CliError;
+use crate::headless::{self, settings::Settings};
+
+/// How often, and how far apart, the folder's lock is tried: an app quitting may take a moment
+/// to let go of it.
+const LOCK_TRIES: u32 = 8;
+const LOCK_WAIT: Duration = Duration::from_millis(250);
+
+/// What provenance says wrote the files: not the app's window.
+pub const INTERFACE: &str = "command line";
+
+/// Everything a command needs, held until it ends: the folder's locks with it.
+pub struct Shell {
+    pub engine: Arc<Engine>,
+    /// The job database, for the tests' projects; the commands reach it through the engine.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub store: Arc<SqliteStore>,
+    pub settings: Settings,
+    pub pipelines: PipelineLibrary,
+    /// Kept for as long as the command runs; `None` in tests that hold nothing.
+    _held: Option<Held>,
+}
+
+/// What the command line was asked about where things are.
+pub struct Choices {
+    /// `--data-dir`: this folder rather than the app's.
+    pub data_dir: Option<PathBuf>,
+    /// Off with `--no-keychain`: keys come from the environment only.
+    pub keychain: bool,
+}
+
+/// The providers and keys a shell is made with: the app's, or a test's stand-ins.
+pub struct Wiring {
+    pub providers: Option<Vec<Arc<dyn Provider>>>,
+    pub keys: Arc<dyn KeySource>,
+}
+
+impl Shell {
+    /// The shell on the folder asked for, or the app's: refused while Kalamu or another
+    /// `kalamu-cli` uses it.
+    pub fn open(choices: &Choices) -> Result<Self, CliError> {
+        let data = data_folder(choices.data_dir.as_deref())?;
+        let held = kalamu_storage::lock::hold_for_command_line(&data, LOCK_TRIES, LOCK_WAIT)
+            .map_err(in_use)?;
+        let keys = Arc::new(crate::keys::CliKeys::new(choices.keychain));
+        Self::assemble(
+            data,
+            Some(held),
+            Wiring {
+                providers: None,
+                keys,
+            },
+        )
+    }
+
+    /// The shell on `data`, its locks already held (or none, in tests).
+    pub fn assemble(data: PathBuf, held: Option<Held>, wiring: Wiring) -> Result<Self, CliError> {
+        // The job database, copied before an update changes it. One that cannot be read is
+        // left as it is: the app offers its newest copy, which a command line does not choose.
+        let protection = Protection::new(data.join("jobs.sqlite"), data.join("backups"));
+        let opened = protection.open(|_| Choice::Quit).map_err(|e| {
+            CliError::Other(format!(
+                "the job database cannot be opened ({e}); open Kalamu, which offers its newest \
+                 copy when the file is damaged"
+            ))
+        })?;
+        let store = Arc::new(opened.store);
+        let (settings, _) = Settings::load(&data.join("settings.json"));
+        let library = |e: kalamu_prompts::PromptError| {
+            CliError::Other(format!(
+                "the saved prompts or pipelines cannot be opened: {e}"
+            ))
+        };
+        let prompts = PromptLibrary::open(&data.join("presets")).map_err(library)?;
+        let pipelines = PipelineLibrary::open(&data.join("pipelines")).map_err(library)?;
+        // The model list in use, never written here: the app keeps it current.
+        let servers = headless::servers::load(&data.join("servers.json"));
+        let kept = std::fs::read_to_string(data.join("catalog.json")).ok();
+        let catalog = Catalog::newest(kept.as_deref()).with_servers(&servers);
+        let programs = headless::folders::program_folders();
+        let ffmpeg = kalamu_media::Ffmpeg::locate(&programs);
+        let providers = match wiring.providers {
+            Some(providers) => providers,
+            None => {
+                let http = kalamu_providers::client();
+                let offline =
+                    headless::providers::offline(&data, &programs, settings.ocr_graphics_processor);
+                let fixed = headless::providers::fixed(
+                    &http,
+                    &kalamu_providers::Addresses::default(),
+                    &offline,
+                );
+                headless::servers::providers(&fixed, &http, &servers)
+            }
+        };
+        let mut config = headless::engine::config(
+            &data,
+            &settings,
+            ffmpeg,
+            kalamu_media::Playback::default(),
+            Some(free_space as kalamu_engine::FreeSpace),
+        );
+        config.interface = Some(INTERFACE.into());
+        let engine = Engine::new(
+            store.clone(),
+            providers,
+            catalog,
+            prompts,
+            wiring.keys,
+            config,
+        );
+        headless::engine::configure(&engine, &settings, &store);
+        // No other Kalamu uses the folder (its lock is held), so a job left running is one a
+        // crash or a closed terminal cut short: resumable, as at the app's launch.
+        engine.recover()?;
+        Ok(Self {
+            engine,
+            store,
+            settings,
+            pipelines,
+            _held: held,
+        })
+    }
+}
+
+/// The free space on the disk that holds `path`, as the system says it.
+fn free_space(path: &Path) -> std::io::Result<u64> {
+    fs4::available_space(path)
+}
+
+/// The data folder: `asked`, else the app's, found as the app finds it at launch (the usual
+/// folder, an earlier one moved into it once, or the one Settings › Storage moved it to). A
+/// move waiting for the app's next launch, or a moved folder whose disk is not connected, is
+/// refused: the command line never switches folders.
+pub fn data_folder(asked: Option<&Path>) -> Result<PathBuf, CliError> {
+    if let Some(folder) = asked {
+        std::fs::create_dir_all(folder).map_err(|e| {
+            CliError::Other(format!(
+                "the data folder {} cannot be made: {e}",
+                folder.display()
+            ))
+        })?;
+        return Ok(folder.to_path_buf());
+    }
+    let usual = headless::folders::usual().ok_or_else(|| {
+        CliError::InUse(
+            "Kalamu's data folder cannot be found (the home folder is not known): give one with \
+             --data-dir"
+                .into(),
+        )
+    })?;
+    let (folder, _) = headless::folders::settle(usual.data, &usual.earlier);
+    let pointer = kalamu_storage::pointer::beside(&folder);
+    let (current, _) = kalamu_storage::in_use(&folder, &pointer).map_err(|missing| {
+        CliError::InUse(format!(
+            "the data folder was moved to {}, which cannot be found: connect its disk, or open \
+             Kalamu",
+            missing.display()
+        ))
+    })?;
+    if kalamu_storage::waiting(&current).is_some() {
+        return Err(CliError::InUse(
+            "a move of the data folder waits for Kalamu's next launch: open Kalamu once, then \
+             run the command again"
+                .into(),
+        ));
+    }
+    Ok(current)
+}
+
+fn in_use(refused: InUse) -> CliError {
+    match refused {
+        InUse::App(folder) => CliError::InUse(format!(
+            "Kalamu is using the data folder {}: close the app (or let the other kalamu-cli \
+             finish), then run the command again",
+            folder.display()
+        )),
+        InUse::CommandLine(folder) => CliError::InUse(format!(
+            "another kalamu-cli is using the data folder {}: let it finish, then run the command \
+             again",
+            folder.display()
+        )),
+        InUse::Unlockable(folder, e) => CliError::InUse(format!(
+            "the data folder {} cannot be locked: {e}",
+            folder.display()
+        )),
+    }
+}
