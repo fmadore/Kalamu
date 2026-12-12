@@ -15,6 +15,7 @@ const key = (k: string, mods: Partial<KeyboardEvent> = {}) => ({
 	ctrlKey: false,
 	metaKey: false,
 	altKey: false,
+	shiftKey: false,
 	...mods
 });
 
@@ -62,6 +63,9 @@ describe('the sizes of the interface and of the text being read', () => {
 		expect(sizeKey(key('=', { ctrlKey: true }), true)).toBeNull();
 		expect(sizeKey(key('=', { metaKey: true }), false)).toBeNull();
 		expect(sizeKey(key('=', { ctrlKey: true, altKey: true }), false)).toBeNull();
+		expect(sizeKey(key('=', { metaKey: true, ctrlKey: true }), true)).toBeNull();
+		// Where + is Shift and =, Shift is part of the key.
+		expect(sizeKey(key('+', { ctrlKey: true, shiftKey: true }), false)).toBe('larger');
 		expect(sizeKey(key('0'), false)).toBeNull();
 		expect(sizeKey(key('n', { ctrlKey: true }), false)).toBeNull();
 	});

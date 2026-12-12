@@ -197,9 +197,18 @@
 		font-size: var(--type-sm);
 	}
 	.pick:hover,
-	.pick:focus-visible {
+	.pick:focus {
 		background: var(--wash);
 		color: var(--text-bright);
+	}
+	/* The language ↓ and ↑ move to, told apart from the pointer's: the app's focus ring inside
+	   the row, where the list's edge cannot cut it, as in the language data's list. On any focus,
+	   for WebKit may not take a focus moved by a key for a visible one; a click takes the
+	   language and closes the list. */
+	.pick:focus,
+	.star:focus-visible {
+		outline: var(--focus-width) solid var(--focus);
+		outline-offset: calc(-1 * var(--focus-width));
 	}
 	.star {
 		display: grid;

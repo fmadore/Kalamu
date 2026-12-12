@@ -280,4 +280,46 @@
 			font-size: var(--type-xl);
 		}
 	}
+	/* Narrow and short as well (640 × 560, #388: the footer took a third of the window): the
+	   cost on one line, and the ceiling, Start and Save as a pipeline in a row beside it,
+	   wrapping as the width asks. Nothing is hidden that the wider footer shows: the cost, a
+	   failure and what stops Start keep their place, each on a line of its own. */
+	@media (max-width: 1100px) and (max-height: 720px) {
+		.summary {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-2) var(--space-4);
+			padding: var(--space-2) var(--space-4);
+		}
+		.estimate {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			gap: var(--space-1) var(--space-3);
+			margin-inline-end: auto;
+		}
+		.summary .go {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: var(--space-2) var(--space-3);
+		}
+		.summary > .wrap-chip,
+		.blocker {
+			flex: 1 0 100%;
+		}
+		.ceiling {
+			display: flex;
+			align-items: center;
+			gap: var(--space-2);
+		}
+		.ceiling input {
+			max-width: 6rem;
+		}
+		.go .lg {
+			min-height: var(--control-md);
+			padding-block: 0;
+		}
+	}
 </style>

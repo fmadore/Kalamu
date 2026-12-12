@@ -17,6 +17,7 @@
 	import type { AnswerQuote } from '#lib/bindings/AnswerQuote.js';
 	import type { ProjectAnswer } from '#lib/bindings/ProjectAnswer.js';
 	import { askConsent } from '#lib/dialogs.js';
+	import { modelNameOf } from '#lib/catalogText.js';
 	import { describeError, isAppError } from '#lib/errors.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
 	import { meaningFind } from '#lib/meaning.js';
@@ -49,6 +50,10 @@
 	let estimateError = $state<string | null>(null);
 	let error = $state<string | null>(null);
 	let answer = $state<ProjectAnswer | null>(left);
+	/** The model that wrote the answer shown, by its name: the panel says what it answered. */
+	const answerModel = $derived(
+		answer ? modelNameOf(app.catalog!, answer.provider, answer.model) : ''
+	);
 	$effect(() => keepAnswer(projectId, query, $state.snapshot(answer)));
 	let stopped = $state(false);
 	let said = $state('');
@@ -122,7 +127,7 @@
 	async function copy() {
 		if (!answer) return;
 		try {
-			await navigator.clipboard.writeText(answerText(answer, m));
+			await navigator.clipboard.writeText(answerText(answer, m, answerModel));
 			toast(t.copied);
 		} catch (e) {
 			error = describeError(e, m);
@@ -213,13 +218,16 @@
 			</div>
 			<p class="muted small">{t.note(answer.passages.length)}</p>
 
-			{#if !answer.answered && answer.sentences.length === 0}
-				<div class="none">
-					<p class="said">{t.notAnswered}</p>
+			{#if answer.outcome === 'model_said_no'}
+				<div class="none" data-testid="answer-outcome">
+					<p class="said">{t.notAnswered(answerModel)}</p>
 					<p class="muted small">{t.notAnsweredHint}</p>
 				</div>
-			{:else if answer.sentences.length === 0}
-				<p class="said">{t.noneChecked}</p>
+			{:else if answer.outcome === 'none_checked'}
+				<div class="none" data-testid="answer-outcome">
+					<p class="said">{t.noneChecked(answerModel)}</p>
+					<p class="muted small">{t.noneCheckedHint}</p>
+				</div>
 			{:else}
 				<ol class="sentences">
 					{#each answer.sentences as s, i (i)}

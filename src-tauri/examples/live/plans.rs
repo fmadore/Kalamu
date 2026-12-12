@@ -356,8 +356,8 @@ pub fn roadmap(whisper: bool, offline_ocr: bool) -> Vec<Step> {
             JobSettings::default(),
             vec![ExportFormat::Txt, ExportFormat::Json],
         ),
-        // Gemini 4 Neon against Hydrogen on handwriting, older print and refusals: Gemini has
-        // refused the Dodington page without a reason (samples/README.txt).
+        // Gemini 4 Neon against Hydrogen on handwriting, older print and refusals: Gemini once
+        // refused the Dodington page without a reason; Hydrogen read it on 6 December 2026.
         plan(
             "roadmap-neon-hydrogen",
             Task::TextExtraction,

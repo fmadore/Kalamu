@@ -12,6 +12,7 @@ import {
 	placeOf,
 	REASONS,
 	reasonText,
+	returnOrder,
 	reviewOf,
 	parseSeed,
 	sampleItems,
@@ -111,6 +112,15 @@ describe('the review queue', () => {
 		);
 		expect(itemKey(cut)).not.toBe(itemKey(plain));
 		expect(itemKey(item([{ kind: 'not_read' }], { index: null }))).toBe('j1/a/s1/all');
+	});
+
+	it('gives the focus back to the item opened, else the next one listed, else the one before', () => {
+		const trail = [0, 1, 2, 3].map((index) => item([{ kind: 'not_reviewed' }], { index }));
+		const keys = trail.map(itemKey);
+		expect(returnOrder(trail, 1)).toEqual([keys[1], keys[2], keys[3], keys[0]]);
+		expect(returnOrder(trail, 3)).toEqual([keys[3], keys[2], keys[1], keys[0]]);
+		expect(returnOrder(trail, -1)).toEqual([]);
+		expect(returnOrder([], 0)).toEqual([]);
 	});
 
 	it('opens an item on its own page and its own set-up', () => {

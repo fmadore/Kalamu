@@ -87,6 +87,47 @@ fn a_saved_key_goes_only_to_the_address_it_was_saved_for() {
     ));
 }
 
+/// *This server asks for a key* ticked with the key left empty connects to nothing (#388),
+/// unless the key saved for the server goes to this very address: an empty field then keeps it.
+#[test]
+fn a_server_that_asks_for_a_key_is_sent_none_until_one_is_typed_or_saved_here() {
+    let servers = servers();
+    let university = ProviderId::new("own-1234beef");
+    let here = "https://llm.uni.example/v1";
+    let new = |typed: Option<&str>| servers.key_from(true, typed, None, here);
+    assert_eq!(new(None), KeyFrom::Missing);
+    assert_eq!(new(Some("   ")), KeyFrom::Missing);
+    assert_eq!(new(Some(" sk-1 ")), KeyFrom::Typed("sk-1".into()));
+    assert_eq!(
+        servers.key_from(false, Some("sk-1"), None, here),
+        KeyFrom::NotAsked
+    );
+    // Editing a server saved with a key: kept at its address, asked again at another.
+    assert_eq!(
+        servers.key_from(true, Some(""), Some(&university), here),
+        KeyFrom::Saved(university.clone())
+    );
+    assert_eq!(
+        servers.key_from(
+            true,
+            None,
+            Some(&university),
+            "https://elsewhere.example/v1"
+        ),
+        KeyFrom::Missing
+    );
+    // A server saved without a key, now said to ask for one.
+    assert_eq!(
+        servers.key_from(
+            true,
+            None,
+            Some(&ProviderId::new("own-0000abcd")),
+            "http://localhost:11434"
+        ),
+        KeyFrom::Missing
+    );
+}
+
 #[test]
 fn the_file_is_read_with_its_defaults_and_written_back_the_same() {
     let json = r#"{"servers": [{

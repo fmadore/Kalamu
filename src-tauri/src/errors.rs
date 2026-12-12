@@ -161,9 +161,16 @@ impl From<ProviderError> for AppError {
     }
 }
 
+/// A model download or removal refused: the sentence says why, the detail only what the
+/// network or the disk said, never the English message again.
 impl From<kalamu_offline::OfflineError> for AppError {
     fn from(e: kalamu_offline::OfflineError) -> Self {
-        Self::new(e.code(), e)
+        Self {
+            id: e.code().to_string(),
+            detail: e.detail(),
+            step: None,
+            params: None,
+        }
     }
 }
 
@@ -252,6 +259,9 @@ pub mod id {
     pub const SERVERS_WRITE: &str = "server.write";
     /// *This server asks for a key* ticked, with no key typed and none saved; names `server`.
     pub const SERVER_KEY_MISSING: &str = "server.key_missing";
+    /// Connecting or trying a model with *This server asks for a key* ticked and no key typed
+    /// or saved for the address: refused before anything is sent.
+    pub const SERVER_KEY_EMPTY: &str = "server.key_empty";
     /// A server's key is set in Settings › Other servers, with the server, not among the
     /// providers' keys.
     pub const SERVER_KEY_ELSEWHERE: &str = "server.key_elsewhere";
@@ -298,6 +308,19 @@ mod tests {
                 params: None,
             }
         );
+    }
+
+    /// A second model download refused says so in the interface's words, without the English
+    /// message in brackets after them (#388); a network failure keeps what the network said.
+    #[test]
+    fn a_model_download_refused_carries_no_english_sentence() {
+        use kalamu_offline::OfflineError;
+
+        let busy: AppError = OfflineError::Busy.into();
+        assert_eq!(busy.id, "offline.busy");
+        assert_eq!(busy.detail, None);
+        let failed: AppError = OfflineError::Download("HTTP 503".into()).into();
+        assert_eq!(failed.detail.as_deref(), Some("HTTP 503"));
     }
 
     /// A server's failures reach the interface as ids with their values, never as English.

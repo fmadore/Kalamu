@@ -31,6 +31,7 @@
 		draftHeld,
 		go,
 		holdToast,
+		readScrollWith,
 		leaveThen,
 		readyToWork,
 		refreshJobs,
@@ -40,11 +41,13 @@
 		refreshWaiting,
 		sayFailure,
 		shortcutsHeld,
+		takeReturnScroll,
 		takeToastAction,
 		toast,
 		undoFromToast,
 		type View
 	} from '#lib/state.svelte.js';
+	import { scrollBack } from '#lib/scrollBack.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { installFaultNet } from '#lib/unexpected.js';
 	import {
@@ -129,15 +132,29 @@
 	// a tab of Settings) the screen keeps where it is; New job, drawn afresh at each opening, starts
 	// at its top too. Before the screen is drawn, so one that scrolls to what it opens on (an
 	// entry of the glossary) does so from there.
+	// Going back from a review, though, finds the list it was opened from where it was left (#388:
+	// Search's results, back from a quotation's review), once it is drawn again.
 	let work = $state<HTMLElement | null>(null);
 	let shownView: View | null = null;
+	readScrollWith(() => work?.scrollTop ?? 0);
 	$effect.pre(() => {
 		const view = app.view;
 		const before = shownView;
 		shownView = view;
+		const returned = takeReturnScroll();
 		if (!before || !work) return;
 		if (!samePlace(before, view) || (view.name === 'new' && view !== before)) work.scrollTop = 0;
+		if (returned) scrollBack(work, returned);
 	});
+
+	/** The skip link moves the focus, not only the view, into the work area: focusable for that
+	 *  moment, so a click there later does not take the focus from the page. */
+	function skipToWork() {
+		if (!work) return;
+		work.tabIndex = -1;
+		work.addEventListener('blur', () => work?.removeAttribute('tabindex'), { once: true });
+		work.focus({ preventScroll: true });
+	}
 
 	/** Whether a key is typed into a field, where the arrows and letters are the field's. */
 	const typing = (e: Event) =>
@@ -155,7 +172,7 @@
 			back();
 			return;
 		}
-		if (!primary(e) || e.altKey || e.shiftKey) return;
+		if (!primary(e)) return;
 		const key = e.key.toLowerCase();
 		if (key === 'n') {
 			e.preventDefault();
@@ -325,6 +342,12 @@
 
 <!-- Every screen takes its text once, when drawn: a change of language draws them again. -->
 {#key app.locale}
+	<!-- Tab's first stop, seen once it has the focus: past the sidebar's many stops, to the
+	     screen's own. -->
+	<!-- A button, not a link: on a Mac, WebKit's Tab stops at fields only unless the system's
+	     keyboard navigation is on, and then at buttons but still not at links; Option+Tab
+	     stops at every control. -->
+	<button type="button" class="skip" onclick={skipToWork}>{m.shell.skipToContent}</button>
 	<div class="shell" class:collapsed={folded}>
 		<Sidebar bind:collapsed={() => folded, fold} />
 
@@ -478,6 +501,34 @@
 		overflow: auto;
 		min-width: 0;
 		background: var(--surface-0);
+	}
+	/* Off the window until the focus reaches it, then over the sidebar's top, in the toast's ink. */
+	.skip {
+		position: fixed;
+		top: var(--space-2);
+		left: var(--space-2);
+		z-index: 50;
+		padding: var(--space-2) var(--space-3);
+		border: 0;
+		border-radius: var(--radius-control);
+		font-family: inherit;
+		cursor: pointer;
+		background: var(--ink);
+		color: var(--on-ink);
+		box-shadow: var(--shadow-flyout);
+		font-size: var(--type-sm);
+		font-weight: 500;
+		transform: translateY(calc(-100% - var(--space-4)));
+	}
+	.skip:focus-visible,
+	.skip:focus {
+		transform: none;
+		outline-color: var(--on-ink);
+		outline-offset: -4px;
+	}
+	/* The work area holds the focus only for the skip link's moment: its edge is not drawn. */
+	main:focus {
+		outline: none;
 	}
 	/* The start-up failure, with the way to try again beside it. */
 	.start-failed {

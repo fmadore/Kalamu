@@ -38,12 +38,13 @@ export function citedPassages(answer: ProjectAnswer): Set<number> {
 
 /** The answer as plain text, to copy: the question, each sentence with its passages' numbers,
  * then the passages it cites with their document, place and words. Sentences that could not
- * be checked are left out, as they are not part of the answer. */
-export function answerText(answer: ProjectAnswer, m: Messages): string {
+ * be checked are left out, as they are not part of the answer; with none shown, what the
+ * engine says the answer came to, naming `model`, which wrote it. */
+export function answerText(answer: ProjectAnswer, m: Messages, model: string): string {
 	const t = m.meaningAnswer;
 	const lines = [t.copyQuestion(answer.query), ''];
-	if (!answer.answered && answer.sentences.length === 0) {
-		lines.push(t.notAnswered);
+	if (answer.outcome !== 'answered') {
+		lines.push(answer.outcome === 'model_said_no' ? t.notAnswered(model) : t.noneChecked(model));
 		return lines.join('\n');
 	}
 	for (const s of answer.sentences) lines.push(`${s.text} [${sentencePassages(s).join(', ')}]`);

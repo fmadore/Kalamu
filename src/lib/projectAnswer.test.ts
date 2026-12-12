@@ -53,6 +53,7 @@ function answer(over: Partial<ProjectAnswer> = {}): ProjectAnswer {
 		provider: 'openai',
 		model: 'm',
 		passages: [passage(1, 'Bulletin'), passage(2, 'Lettre'), passage(3, 'Rapport')],
+		outcome: 'answered',
 		answered: true,
 		sentences: [
 			{
@@ -92,7 +93,7 @@ describe('an answer from the passages found', () => {
 	});
 
 	it('copies the sentences with their passages, and never the sentences not checked', () => {
-		const text = answerText(answer(), en);
+		const text = answerText(answer(), en, 'Gemma 4 E2B');
 		expect(text).toContain('Question: Pourquoi une salle ?');
 		expect(text).toContain('Le recteur a promis de répondre. [1, 3]');
 		expect(text).toContain('[1] Bulletin, Page 3: “avant la rentrée”');
@@ -103,8 +104,25 @@ describe('an answer from the passages found', () => {
 	});
 
 	it('copies an answer the passages do not give as said, in the interface’s language', () => {
-		const text = answerText(answer({ answered: false, sentences: [], unchecked: [] }), fr);
-		expect(text).toContain(fr.meaningAnswer.notAnswered);
+		const text = answerText(
+			answer({ outcome: 'model_said_no', answered: false, sentences: [], unchecked: [] }),
+			fr,
+			'Gemma 4 E2B'
+		);
+		expect(text).toContain('Selon Gemma 4 E2B, les passages trouvés ne répondent pas');
 		expect(text).not.toContain(fr.meaningAnswer.copyPassages);
+	});
+
+	it('tells an answer whose quotations all failed the check apart from the model’s no', () => {
+		const text = answerText(
+			answer({ outcome: 'none_checked', sentences: [], unchecked: ['Le recteur a refusé.'] }),
+			en,
+			'Gemma 4 E2B'
+		);
+		expect(text).toContain(
+			'Gemma 4 E2B wrote an answer, but none of its quotations stands word for word in the passages'
+		);
+		expect(text).not.toContain('do not answer');
+		expect(text).not.toContain('refusé');
 	});
 });

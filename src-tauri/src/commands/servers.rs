@@ -12,8 +12,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use kalamu_catalog::{
-    Apart, Catalog, DEFAULT_IMAGE_SIDE, DraftError, FoundServer, FoundServerModel, ModelTrial,
-    OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialReason, TrialServer,
+    Apart, Catalog, DEFAULT_IMAGE_SIDE, DraftError, FoundServer, FoundServerModel, KeyFrom,
+    ModelTrial, OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialReason, TrialServer,
 };
 use kalamu_core::address::checked_address;
 use kalamu_core::{ApiKey, Provider, ProviderId, Timestamp};
@@ -138,8 +138,9 @@ fn write(state: &AppState, servers: &OwnServers) -> CmdResult<()> {
 
 /// The key a request to `address` carries: none when *This server asks for a key* is off;
 /// else the one typed, or the one saved for the server `id` names when it was saved for this
-/// very address ([`OwnServers::saved_key_goes_to`]): a key never follows a server to another
-/// address.
+/// very address ([`OwnServers::key_from`]): a key never follows a server to another address.
+/// Ticked with no key typed and none saved here, the request is refused before anything is
+/// sent (`server.key_empty`), as saving is (#388).
 async fn key_for(
     state: &AppState,
     asks_key: bool,
@@ -147,21 +148,19 @@ async fn key_for(
     id: Option<&ProviderId>,
     address: &str,
 ) -> CmdResult<Option<ApiKey>> {
-    if !asks_key {
-        return Ok(None);
+    let from = lock(&state.servers).key_from(asks_key, typed.as_deref(), id, address);
+    match from {
+        KeyFrom::NotAsked => Ok(None),
+        KeyFrom::Typed(typed) => Ok(Some(ApiKey::new(typed))),
+        KeyFrom::Saved(server) => {
+            let keys = state.keys.clone();
+            let saved = super::off_thread(move || Ok(keys.key(&server))).await?;
+            saved
+                .map(Some)
+                .ok_or_else(|| AppError::with(id::SERVER_KEY_EMPTY, []))
+        }
+        KeyFrom::Missing => Err(AppError::with(id::SERVER_KEY_EMPTY, [])),
     }
-    if let Some(typed) = typed
-        .map(|k| k.trim().to_string())
-        .filter(|k| !k.is_empty())
-    {
-        return Ok(Some(ApiKey::new(typed)));
-    }
-    let saved = id.filter(|id| lock(&state.servers).saved_key_goes_to(id, address));
-    let Some(id) = saved.cloned() else {
-        return Ok(None);
-    };
-    let keys = state.keys.clone();
-    super::off_thread(move || Ok(keys.key(&id))).await
 }
 
 /// Withdraws the consent given to send files to `provider`, a server whose address changed or

@@ -131,6 +131,14 @@ test('what kept a server from being found is said in plain words', async ({ page
 	await main.getByRole('button', { name: 'Connect' }).click();
 	await expect(alert).toContainText('The server at locked.lan asks for a key.');
 	await main.getByRole('checkbox', { name: 'This server asks for a key' }).check();
+	// Ticked with the key left empty, Connect connects to nothing: the field says why (#388).
+	const key = main.getByLabel(/^Key/);
+	await main.getByRole('button', { name: 'Connect' }).click();
+	await expect(key).toBeFocused();
+	await expect(key).toHaveAttribute('aria-invalid', 'true');
+	await expect(key).toHaveAccessibleDescription(
+		'Type the key this server asks for, or untick “This server asks for a key”.'
+	);
 	await main.getByLabel(/^Key/).fill('wrong');
 	await main.getByRole('button', { name: 'Connect' }).click();
 	await expect(alert).toContainText('The server at locked.lan refused the key.');

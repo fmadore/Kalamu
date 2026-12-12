@@ -326,10 +326,17 @@ sans demande de réponse n’envoie rien de plus qu’avant.
   phrase dont aucune citation n’a été retrouvée n’est jamais montrée comme faisant partie de la
   réponse : elle est mise à part, sous **Phrases qui n’ont pas pu être vérifiées**, et il ne faut
   pas s’y fier.
-- **Quand les passages ne répondent pas**, la réponse le dit : *Les passages trouvés ne
-  répondent pas à cette question.* Cela ne veut pas dire que les documents n’en parlent jamais :
-  essayez d’autres mots, une recherche par mots, ou **Lesquels parlent de ma question ?** pour
-  faire lire chaque document.
+- **Quand les passages ne répondent pas**, le panneau le dit au nom du modèle : *Selon (modèle),
+  les passages trouvés ne répondent pas à cette question.* C’est le jugement du modèle, non celui
+  de Kalamu. Cela ne veut pas dire que les documents n’en parlent jamais : essayez d’autres mots,
+  une recherche par mots, ou **Lesquels parlent de ma question ?** pour faire lire chaque
+  document.
+- **Quand aucune citation n’a pu être vérifiée**, le modèle a écrit une réponse, mais aucune de
+  ses citations ne se trouve mot pour mot dans les passages, et le panneau dit : *(modèle) a écrit
+  une réponse, mais aucune de ses citations ne se trouve mot pour mot dans les passages : rien
+  n’en est donc montré.* Ses phrases sont listées sous **Phrases qui n’ont pas pu être
+  vérifiées**. Un autre modèle, ou la question posée autrement, peut donner une réponse
+  vérifiable.
 - **Copier la réponse** copie ses phrases avec les numéros de leurs passages, et les passages
   avec leur document, leur page ou leur moment et les mots cités.
 
@@ -408,7 +415,9 @@ différemment, les analyses faites sur un texte que vous avez corrigé depuis, e
 encore relu. Chaque ligne ouvre sa relecture à la bonne page, sur la lecture du modèle qu’elle
 nomme : dans une comparaison, c’est cette lecture qui s’affiche en premier, celle que vous
 corrigez et marquez comme relue, les autres étant comparées avec elle. Aucun modèle n’est sollicité pour
-construire cette liste.
+construire cette liste. **Retour à la liste** (ou **Retour**) retrouve la liste telle que vous
+l’aviez réglée, le clavier sur la ligne ouverte, ou sur la suivante si la relecture a retiré cette
+ligne de la liste.
 
 Pour un gros projet qu’on ne peut pas relire en entier, cliquez sur **Tirer au hasard** pour
 obtenir un échantillon de pages à relire, de la taille de votre choix. Kalamu affiche le

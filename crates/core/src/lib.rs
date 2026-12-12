@@ -173,8 +173,8 @@ mod interface_lists {
     /// source description in order, every task in New job's order and those whose results are
     /// a text, the queue's reasons, the extensions of each kind of file and the kinds each task
     /// reads (the file pickers), the formats written only from a model that reports layout, and
-    /// those written only from text whose lines have times (subtitles), and the limits of a
-    /// passage corrected from the review.
+    /// those written only from text whose lines have times (subtitles), those written only for a
+    /// PDF source (a searchable PDF), and the limits of a passage corrected from the review.
     /// `cargo test` keeps `src/lib/coreLists.json` current, as it does `searchRules.json`; the
     /// interface imports it, so the two sides cannot drift.
     #[test]
@@ -200,6 +200,12 @@ mod interface_lists {
                 timed_formats.push(*format);
             }
         }
+        let mut pdf_formats: Vec<ExportFormat> = Vec::new();
+        for format in Task::ALL.iter().flat_map(|t| t.formats()) {
+            if format.needs_pdf_source() && !pdf_formats.contains(format) {
+                pdf_formats.push(*format);
+            }
+        }
         let lists = serde_json::json!({
             "description_fields": crate::DescriptionField::ALL,
             "tasks": Task::ALL,
@@ -218,6 +224,7 @@ mod interface_lists {
             "task_sources": task_sources,
             "layout_formats": layout_formats,
             "timed_formats": timed_formats,
+            "pdf_formats": pdf_formats,
         });
         crate::test_support::write_interface_json("src/lib/coreLists.json", &lists)
     }

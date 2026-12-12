@@ -131,6 +131,15 @@ export function itemKey(item: QueueItem): string {
 	return `${item.job_id}/${item.setup_id}/${item.source_id}/${item.index ?? 'all'}`;
 }
 
+/** Where the focus goes back to in the list after a review, in order of preference: the item
+ * opened (or stepped to) last, else, when reviewing it took it off the list, the next one along
+ * the trail still listed, else the nearest one before it. */
+export function returnOrder(trail: readonly QueueItem[], at: number): string[] {
+	const keys = trail.map(itemKey);
+	if (at < 0 || at >= keys.length) return [];
+	return [...keys.slice(at), ...keys.slice(0, at).reverse()];
+}
+
 /** Processing problems first, kept apart from the answers that need review; then the items the
  * researcher kept aside. */
 export function grouped(items: QueueItem[]): {

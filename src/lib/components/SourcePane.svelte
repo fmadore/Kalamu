@@ -16,7 +16,7 @@
 	import type { PagePreview } from '#lib/bindings/PagePreview.js';
 	import { messages } from '#lib/i18n/index.js';
 	import { panStep, scrollableByKeys } from '#lib/keys.js';
-	import { modifier, primary, zoomsWithWheel } from '#lib/platform.js';
+	import { isMac, modifier, primary, zoomsWithWheel } from '#lib/platform.js';
 	import { shortcutsHeld } from '#lib/state.svelte.js';
 	import { keep, keepFor, recall, recallFor } from '#lib/stored.js';
 	import {
@@ -308,7 +308,7 @@
 	}
 
 	function onkeydown(e: KeyboardEvent) {
-		if (kind !== 'scan' || !primary(e) || e.altKey || shortcutsHeld()) return;
+		if (kind !== 'scan' || !primary(e, isMac, 'either') || shortcutsHeld()) return;
 		const target = e.target;
 		if (target instanceof Element && target.closest('input, textarea, select, [contenteditable]'))
 			return;
@@ -424,6 +424,16 @@
 	.source {
 		border-right: 1px solid var(--line);
 		background: var(--surface-1);
+		/* The least the pane takes, as the review's layout asks (`--source-least`, `--scan-least`
+		   in a narrow window, where the panes stack): a scan keeps its bar, which may wrap onto
+		   two lines, and room for the page around the zoom bar, never a strip (#388). */
+		min-height: var(--source-least, 0px);
+	}
+	.source.stage {
+		min-height: max(
+			var(--source-least, 0px),
+			calc(var(--bar-height, 2.5rem) + var(--scan-least, 0px))
+		);
 	}
 	.title {
 		font-size: var(--type-xs);

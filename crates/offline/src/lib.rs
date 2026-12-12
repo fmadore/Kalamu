@@ -91,6 +91,27 @@ impl OfflineError {
             Self::NoSpace { .. } => "offline.no_space",
         }
     }
+
+    /// The technical part the interface shows after its sentence: what the network or the
+    /// disk said, or the sizes. None where the sentence says it all (another download running,
+    /// a model in use, a cancel), so the English message is never repeated after it.
+    pub fn detail(&self) -> Option<String> {
+        match self {
+            Self::Download(detail) | Self::Io(detail) => Some(detail.clone()),
+            Self::NoSpace { needed, available } => Some(format!(
+                "{} needed, {} available",
+                gigabytes(*needed),
+                gigabytes(*available)
+            )),
+            Self::UnknownModel(_)
+            | Self::NotInstalled(_)
+            | Self::Busy
+            | Self::InUse
+            | Self::Cancelled
+            | Self::Stalled
+            | Self::Integrity => None,
+        }
+    }
 }
 
 impl From<OfflineError> for ProviderError {
@@ -115,6 +136,18 @@ mod tests {
         assert_eq!(
             error.to_string(),
             "Not enough free space on the drive that holds the models: 6.4 GB needed, 0.9 GB available"
+        );
+        assert_eq!(
+            error.detail().as_deref(),
+            Some("6.4 GB needed, 0.9 GB available")
+        );
+        // The sentence says it all: no English repeated after it (#388).
+        assert_eq!(OfflineError::Busy.detail(), None);
+        assert_eq!(
+            OfflineError::Download("HTTP 503".into())
+                .detail()
+                .as_deref(),
+            Some("HTTP 503")
         );
     }
 }

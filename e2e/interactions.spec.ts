@@ -457,6 +457,34 @@ test('New job offers a translation of text without times no subtitles, and says 
 	await expect(main.getByText('are offered for the translation of a transcript')).toHaveCount(0);
 });
 
+test('New job says a searchable PDF is made only from a PDF, and offers none for an image alone', async ({
+	page
+}) => {
+	// #388: it could be ticked for an image, which the engine skips without a word.
+	await open(page, 'new');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Add files' }).click();
+	await main
+		.getByRole('combobox', { name: 'Provider' })
+		.first()
+		.selectOption({ label: 'Tesseract (on this computer)' });
+	const formats = main.getByRole('group', { name: /^Formats/ });
+	const searchable = formats.getByRole('checkbox', { name: 'Searchable PDF' });
+	// A PDF and a photograph: only the PDF gets one, and the form says so.
+	await expect(searchable).toBeEnabled();
+	await expect(searchable).toHaveAccessibleDescription(
+		'Only the PDFs get a searchable PDF; the other files are written in the other formats.'
+	);
+	await searchable.check();
+	// The photograph alone: it cannot be ticked, and the form says why.
+	await main.getByRole('button', { name: 'Remove bulletin-1957-06.pdf' }).click();
+	await expect(searchable).toBeDisabled();
+	await expect(searchable).not.toBeChecked();
+	await expect(searchable).toHaveAccessibleDescription(
+		'A searchable PDF is made only from a PDF, and none of the files chosen is one.'
+	);
+});
+
 test('the language box opens its list, moves through it with the arrows and takes the first found with Enter', async ({
 	page
 }) => {
@@ -516,6 +544,62 @@ test('the language box opens its list, moves through it with the arrows and take
 	await expect(box).toHaveValue('fr');
 	await expect(box).toBeFocused();
 });
+
+/** The contrast of two colours as `getComputedStyle` gives them (`rgb(…)`), from 1 to 21. */
+function contrast(a: string, b: string): number {
+	const lum = (c: string) => {
+		const [r, g, bl] = (c.match(/[\d.]+/g) ?? []).slice(0, 3).map((v) => {
+			const s = Number(v) / 255;
+			return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+		});
+		return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+	};
+	const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+	return (hi + 0.05) / (lo + 0.05);
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+	test.describe(`${scheme} theme`, () => {
+		test.use({ colorScheme: scheme });
+		test('the language ↓ moves to is drawn with the focus ring, inside its row', async ({
+			page
+		}) => {
+			await open(page, 'new');
+			const main = page.getByRole('main');
+			await main.getByRole('button', { name: /^Translate a text/ }).click();
+			await main.getByRole('button', { name: 'Add files' }).click();
+			const box = main.getByRole('searchbox', { name: 'Type to find a language' });
+			const list = page.locator(`[id="${await box.getAttribute('aria-controls')}"]`);
+			await box.focus();
+			await page.keyboard.press('ArrowDown');
+			await page.keyboard.press('ArrowDown');
+			const active = list.locator('button.pick').nth(1);
+			await expect(active).toBeFocused();
+			const drawn = await active.evaluate((el) => {
+				const s = getComputedStyle(el);
+				return {
+					style: s.outlineStyle,
+					width: parseFloat(s.outlineWidth),
+					offset: parseFloat(s.outlineOffset),
+					color: s.outlineColor,
+					behind: getComputedStyle(el.closest('[role="group"]') as Element).backgroundColor
+				};
+			});
+			expect(drawn.style).toBe('solid');
+			expect(drawn.width).toBeGreaterThanOrEqual(2);
+			// Inside the row, so the list's edge does not cut it.
+			expect(drawn.offset).toBeLessThanOrEqual(-drawn.width);
+			// A focus indicator's contrast with what is around it: 3:1 at least (WCAG 1.4.11).
+			expect(contrast(drawn.color, drawn.behind)).toBeGreaterThanOrEqual(3);
+			// The one it left is drawn as the others.
+			const left = await list
+				.locator('button.pick')
+				.first()
+				.evaluate((el) => getComputedStyle(el).outlineStyle);
+			expect(left).toBe('none');
+		});
+	});
+}
 
 test('the language data box takes the same keys, in Settings', async ({ page }) => {
 	await open(page, 'settings');
@@ -722,6 +806,44 @@ test('what to check draws a sample at random and keeps an item aside with a note
 
 	await main.getByRole('button', { name: 'Put back' }).click();
 	await expect(kept).toBeHidden();
+});
+
+test('the note box of an item kept aside goes under it, its lines kept clear of the ones above', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 800, height: 900 });
+	await open(page, 'queue');
+	const main = page.getByRole('main');
+	const sample = main.getByRole('region', { name: /^Drawn at random/ });
+	await sample.getByRole('button', { name: 'Draw at random' }).click();
+	const facts = sample.getByText(/^Seed \d+/);
+	await expect(facts).toBeVisible();
+	const item = sample.getByRole('button', { name: /^Open Interview with the imam/ }).first();
+	await sample
+		.getByRole('button', { name: /^Keep aside Interview with the imam/ })
+		.first()
+		.click();
+	const note = sample.getByRole('textbox', { name: 'Note' });
+	await expect(note).toBeFocused();
+
+	const box = async (l: typeof item) =>
+		(await l.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+	const [above, row, field] = [await box(facts), await box(item), await box(note)];
+	// The item keeps the width of the list, below the summary line, and the box goes under it.
+	expect(row.y).toBeGreaterThanOrEqual(above.y + above.height);
+	expect(field.y).toBeGreaterThanOrEqual(row.y + row.height);
+	expect(row.width).toBeGreaterThan(field.width);
+	// Its lines inside it, none drawn outside the button, and not squeezed to a word a line.
+	const spill = await item.evaluate((el) => {
+		const outer = el.getBoundingClientRect();
+		return [...el.querySelectorAll('.line')].some((line) => {
+			const r = line.getBoundingClientRect();
+			return r.top < outer.top - 0.5 || r.bottom > outer.bottom + 0.5;
+		});
+	});
+	expect(spill).toBe(false);
+	const name = await box(item.locator('strong'));
+	expect(name.height).toBeLessThan(30);
 });
 
 test('what to check draws the same sample again from a seed typed by hand', async ({ page }) => {

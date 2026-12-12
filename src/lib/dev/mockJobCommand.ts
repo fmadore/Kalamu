@@ -142,9 +142,20 @@ export function keptPiece(setupId: string, sourceId: string, index: number) {
 	].find((p) => p.setup_id === setupId && p.source_id === sourceId && p.index === index);
 }
 
+/** The pieces marked as reviewed in this session, which the list of what to check resolves. */
+const markedReviewed = new Set<string>();
+
+/** Whether a piece was marked as reviewed in this session, and still is. */
+export function markedReviewedHere(setupId: string, sourceId: string, index: number): boolean {
+	return markedReviewed.has(`${setupId}/${sourceId}/${index}`);
+}
+
 function keepCorrection(c: Correction): void {
 	const piece = keptPiece(c.setup_id, c.source_id, c.index);
 	if (!piece) return;
+	const key = `${c.setup_id}/${c.source_id}/${c.index}`;
+	if (c.reviewed && !piece.reviewed) markedReviewed.add(key);
+	if (!c.reviewed) markedReviewed.delete(key);
 	piece.corrected_text = c.text;
 	piece.corrected_fields = c.fields ?? null;
 	piece.reviewed = c.reviewed;

@@ -22,6 +22,31 @@ describe('platform', () => {
 		expect(primary(command, false)).toBe(false);
 	});
 
+	it('refuses a modifier the shortcut does not name', () => {
+		const held = (mods: Partial<KeyboardEvent>) =>
+			({
+				metaKey: false,
+				ctrlKey: false,
+				altKey: false,
+				shiftKey: false,
+				...mods
+			}) as KeyboardEvent;
+		// ⌃⌘F, a Mac's Enter Full Screen, is not ⌘F.
+		expect(primary(held({ metaKey: true, ctrlKey: true }), true)).toBe(false);
+		expect(primary(held({ metaKey: true, altKey: true }), true)).toBe(false);
+		expect(primary(held({ metaKey: true, shiftKey: true }), true)).toBe(false);
+		// AltGr on Windows reports Ctrl and Alt: it types a character, never a shortcut.
+		expect(primary(held({ ctrlKey: true, altKey: true }), false)).toBe(false);
+		expect(primary(held({ ctrlKey: true, metaKey: true }), false)).toBe(false);
+		expect(primary(held({ ctrlKey: true, shiftKey: true }), false)).toBe(false);
+		// A shortcut that names Shift wants it; one that takes it or not takes both.
+		expect(primary(held({ ctrlKey: true, shiftKey: true }), false, true)).toBe(true);
+		expect(primary(held({ ctrlKey: true }), false, true)).toBe(false);
+		expect(primary(held({ metaKey: true, shiftKey: true }), true, 'either')).toBe(true);
+		expect(primary(held({ metaKey: true }), true, 'either')).toBe(true);
+		expect(primary(held({ metaKey: true, ctrlKey: true }), true, 'either')).toBe(false);
+	});
+
 	it('writes a shortcut as each system does', () => {
 		expect(shortcut('N', true)).toBe('⌘N');
 		expect(shortcut('N', false)).toBe('Ctrl N');

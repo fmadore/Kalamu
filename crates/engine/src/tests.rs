@@ -40,6 +40,7 @@ mod later;
 mod latest;
 mod limit;
 mod long_pieces;
+mod memory;
 mod missing_model;
 mod model_by_model;
 mod names;

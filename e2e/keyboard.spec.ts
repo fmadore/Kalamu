@@ -299,6 +299,32 @@ test('Back from a review returns to the list of what to check, as it was set', a
 	await backFromReview(page);
 	await expect(main.getByRole('heading', { level: 2, name: 'To check' })).toBeVisible();
 	await expect(main.getByRole('checkbox', { name: 'Include reviewed' })).toBeChecked();
+	// The focus is back on the line opened, in sight, not at the page's top.
+	await expect(item).toBeFocused();
+	await expect(item).toBeInViewport();
+});
+
+test('back from reviewing an item that left the list, the focus is on the next one', async ({
+	page
+}) => {
+	await open(page, 'queue');
+	const main = page.getByRole('main');
+	const opened = main.getByRole('button', {
+		name: 'Open Bulletin, May 1957, Page 1, in the review'
+	});
+	await opened.focus();
+	await page.keyboard.press('Enter');
+	await expect(main.getByRole('heading', { level: 1, name: 'bulletin-1957-05.pdf' })).toBeVisible();
+	await page.keyboard.press(`${await primary(page)}+Enter`);
+	await expect(main.getByRole('button', { name: /^Reviewed/ }).first()).toBeVisible();
+
+	await backFromReview(page);
+	await expect(main.getByRole('heading', { level: 2, name: 'To check' })).toBeVisible();
+	// Reviewed, page 1 is resolved and no longer listed: the focus is on the line after it.
+	await expect(opened).toHaveCount(0);
+	const next = main.getByRole('button', { name: 'Open Bulletin, May 1957, Page 3, in the review' });
+	await expect(next).toBeFocused();
+	await expect(next).toBeInViewport();
 });
 
 test('Back from a review returns to the document it was opened from', async ({ page }) => {
@@ -372,6 +398,62 @@ test('Ctrl F (⌘F on a Mac) goes to the filter of Jobs, a project’s dictionar
 		await main.getByRole('heading', { level: 1 }).first().click();
 		await page.keyboard.press(`${key}+f`);
 		await expect(field, `${view}: ${name}`).toBeFocused();
+	}
+});
+
+test('a shortcut answers only to its own modifiers: ⌃⌘F, AltGr F and Ctrl Shift F are not ⌘F', async ({
+	page
+}) => {
+	await open(page, 'review');
+	const key = await primary(page);
+	const main = page.getByRole('main');
+	const search = main.getByRole('button', { name: 'Search', exact: true });
+	await expect(search).toHaveAttribute('aria-pressed', 'false');
+	await main.getByRole('heading', { level: 1 }).click();
+	// A Mac's Enter Full Screen (⌃⌘F), AltGr (Ctrl and Alt on Windows) and Shift added.
+	const other = key === 'Meta' ? 'Control' : 'Meta';
+	for (const extra of [`${other}+${key}+f`, `Control+Alt+f`, `${key}+Shift+f`]) {
+		await page.keyboard.press(extra);
+		await expect(search, extra).toHaveAttribute('aria-pressed', 'false');
+	}
+	await page.keyboard.press(`${key}+f`);
+	await expect(search).toHaveAttribute('aria-pressed', 'true');
+	await expect(main.getByRole('searchbox', { name: 'Search this document' })).toBeFocused();
+});
+
+test('the skip link is Tab’s first stop on every screen and takes the focus past the sidebar', async ({
+	page
+}) => {
+	for (const view of ['new', 'project', 'settings', 'review']) {
+		await open(page, view);
+		const main = page.getByRole('main');
+		await expect(main.getByRole('heading', { level: 1 }).first()).toBeVisible();
+		const skip = page.getByRole('button', { name: 'Skip to main content' });
+		// Out of sight until the focus reaches it.
+		await expect(skip).not.toBeInViewport();
+		await page.locator('body').focus();
+		// On a Mac, WebKit's Tab stops at fields only and Option+Tab at every control (see
+		// drawn-regions.spec.ts).
+		const tab = (await primary(page)) === 'Meta' ? 'Alt+Tab' : 'Tab';
+		await page.keyboard.press(tab);
+		await expect(skip, view).toBeFocused();
+		await expect(skip).toBeInViewport();
+		await page.keyboard.press('Enter');
+		await expect(main, view).toBeFocused();
+		// The next stop is the screen's own, never the sidebar's.
+		await page.keyboard.press(tab);
+		await expect
+			.poll(
+				() =>
+					main.evaluate(
+						(el) => el.contains(document.activeElement) && el !== document.activeElement
+					),
+				{
+					message: view
+				}
+			)
+			.toBe(true);
+		await expect(main).not.toHaveAttribute('tabindex');
 	}
 });
 

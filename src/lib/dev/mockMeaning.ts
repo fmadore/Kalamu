@@ -376,13 +376,14 @@ function answerEstimate(a: Record<string, unknown>): AnswerEstimate {
 
 /** An answer from the passages: one sentence resting on the first passage's opening words,
  * one the model wrote without a quotation that stands; a question about the moon is not
- * answered by the sample. */
+ * answered by the sample, and one about a rumour is answered with no quotation that stands. */
 function answer(a: Record<string, unknown>): ProjectAnswer {
 	const { ask, passages } = asked(a);
 	const key = `${ask.query.trim()}/${ask.provider}/${ask.model}`;
 	const cached = answered.has(key);
 	answered.add(key);
 	const not = /moon|lune/i.test(ask.query);
+	const unchecked = /rumour|rumeur/i.test(ask.query);
 	const first = passages[0];
 	const quote = first.text.split(/\s+/).slice(0, 8).join(' ');
 	return {
@@ -390,21 +391,23 @@ function answer(a: Record<string, unknown>): ProjectAnswer {
 		provider: ask.provider,
 		model: ask.model,
 		passages,
+		outcome: not ? 'model_said_no' : unchecked ? 'none_checked' : 'answered',
 		answered: !not,
-		sentences: not
-			? []
-			: [
-					{
-						text: `The first passage speaks of it: ${quote.toLowerCase()}.`,
-						quotes: [
-							{
-								passage: 1,
-								quote,
-								hit: { ...first.passage.hit, term: quote }
-							}
-						]
-					}
-				],
+		sentences:
+			not || unchecked
+				? []
+				: [
+						{
+							text: `The first passage speaks of it: ${quote.toLowerCase()}.`,
+							quotes: [
+								{
+									passage: 1,
+									quote,
+									hit: { ...first.passage.hit, term: quote }
+								}
+							]
+						}
+					],
 		unchecked: not ? [] : ['The writer was paid by the governor.'],
 		left_out: not ? 0 : 1,
 		cost_usd: cached ? null : 0.0031,

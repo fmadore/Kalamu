@@ -32,12 +32,13 @@ export function stepSize(sizes: readonly number[], now: number, direction: 1 | -
 
 /** What a key does to the interface's size: larger, smaller, the usual size, or nothing. With
  * Ctrl (⌘ on a Mac) and +, = (the + key without Shift), − or 0, from the row of digits or the
- * number pad; Alt leaves the key alone. */
+ * number pad, with Shift or not, where + needs it; Alt, or the other of Ctrl and ⌘, leaves the
+ * key alone. */
 export function sizeKey(
-	e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey'>,
+	e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>,
 	mac?: boolean
 ): 'larger' | 'smaller' | 'usual' | null {
-	if (!primary(e as KeyboardEvent, mac) || e.altKey) return null;
+	if (!primary(e, mac, 'either')) return null;
 	switch (e.key) {
 		case '+':
 		case '=':

@@ -33,7 +33,7 @@ mod text;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, OnceLock, TryLockError};
+use std::sync::{Arc, Mutex, OnceLock, TryLockError, Weak};
 use std::time::{Duration, Instant};
 
 use async_trait::async_trait;
@@ -45,7 +45,7 @@ use whisper_rs::{FullParams, WhisperContext, WhisperContextParameters, WhisperSt
 
 use crate::cpu::{self, DEVICE, threads};
 use crate::host::{self, IDLE_UNLOAD, lock};
-use crate::models::{self, ModelFile, ModelLease, ModelManager};
+use crate::models::{self, ModelFile, ModelLease, ModelManager, Release};
 use audio::{WINDOW, loudest_stretch, to_float, windows};
 use engine::{BEAM_SIZE, MAX_LINE_CHARS, RawSegment};
 use speech::{Speech, Vad};
@@ -137,12 +137,18 @@ impl Graphics {
 enum Runtime {
     InProcess(Arc<WhisperContext>),
     Helper(helper::Worker),
+    /// Stands for a loaded model in tests, which have none.
+    #[cfg(test)]
+    Stand,
 }
 
+/// The model kept in memory between pieces. It holds no lease on its file: the file is leased
+/// only while a piece is transcribed, so Settings shows a model idle after a job as installed,
+/// not in use, and may delete it, which drops what was loaded from it ([`Release`]).
 struct Loaded {
     runtime: Runtime,
     placement: Placement,
-    lease: ModelLease,
+    model: &'static ModelFile,
     last_used: Instant,
 }
 
@@ -155,7 +161,7 @@ impl Whisper {
     /// With the Vulkan `helper` program (Windows, Linux), used when `use_graphics` (Settings) and it
     /// finds a graphics processor.
     pub fn with_helper(models: ModelManager, helper: Option<PathBuf>, use_graphics: bool) -> Self {
-        Self {
+        let whisper = Self {
             inner: Arc::new(Inner {
                 models,
                 loaded: Mutex::new(None),
@@ -169,7 +175,10 @@ impl Whisper {
                     failed: AtomicBool::new(false),
                 },
             }),
-        }
+        };
+        let releaser: Weak<dyn Release> = Arc::downgrade(&whisper.inner) as _;
+        whisper.inner.models.on_remove(releaser);
+        whisper
     }
 
     /// The Vulkan helper among `dirs` (the app's own folder), when this copy of the app has it.
@@ -249,24 +258,37 @@ impl Whisper {
     }
 }
 
+impl Release for Inner {
+    /// A model deleted in Settings while it sat loaded after a job: what was loaded from it goes.
+    fn release(&self, id: &'static str) {
+        let mut loaded = lock(&self.loaded);
+        if loaded.as_ref().is_some_and(|l| l.model.id == id) {
+            tracing::info!("releasing the deleted Whisper model");
+            *loaded = None;
+        }
+    }
+}
+
 impl Inner {
-    /// `model` loaded at `placement`, loading it (and releasing another) when needed.
+    /// `model` loaded at `placement`, loading it (and releasing another) when needed. `lease`
+    /// is the piece's own lease on the file, taken before: a model deleted since it was loaded
+    /// is refused, as it is installed no longer, rather than used from memory.
     fn load<'a>(
         &self,
         loaded: &'a mut Option<Loaded>,
-        model: &'static ModelFile,
+        lease: &ModelLease,
         placement: &Placement,
     ) -> Result<&'a mut Loaded, ProviderError> {
+        let model = lease.model;
         let current = loaded
             .as_ref()
-            .is_some_and(|l| l.lease.model.id == model.id && l.placement == *placement);
+            .is_some_and(|l| l.model.id == model.id && l.placement == *placement);
         if !current {
             // Release the previous model before loading the next: two large ones may not fit.
             *loaded = None;
-            let lease = self.models.lease(model)?;
             let runtime = match (placement, &self.graphics.program) {
                 (Placement::Vulkan(_), Some(program)) => {
-                    match helper::Worker::start(program, &lease) {
+                    match helper::Worker::start(program, lease) {
                         Ok(worker) => {
                             tracing::info!(device = %worker.device, "Whisper loaded on the graphics processor");
                             Runtime::Helper(worker)
@@ -274,12 +296,12 @@ impl Inner {
                         Err(failure) => return Err(self.helper_failed(&failure)),
                     }
                 }
-                _ => Runtime::InProcess(in_process(&lease)?),
+                _ => Runtime::InProcess(in_process(lease)?),
             };
             *loaded = Some(Loaded {
                 runtime,
                 placement: placement.clone(),
-                lease,
+                model,
                 last_used: Instant::now(),
             });
         }
@@ -648,8 +670,11 @@ impl Provider for Whisper {
                     "Whisper moved to another device; the piece is transcribed again there".into(),
                 ));
             }
+            // Leased for this piece only, before the loaded model is locked (the order
+            // `ModelManager::remove` relies on).
+            let lease = inner.models.lease(model)?;
             let mut loaded = lock(&inner.loaded);
-            let current = inner.load(&mut loaded, model, &placement)?;
+            let current = inner.load(&mut loaded, &lease, &placement)?;
             let mut vad = inner.vad();
             let result = match &mut current.runtime {
                 Runtime::InProcess(context) => {
@@ -669,6 +694,8 @@ impl Provider for Whisper {
                     transcribe(&mut runner, &samples, &job, vad.as_mut(), &stop)
                         .map_err(|failure| inner.helper_failed(&failure))
                 }
+                #[cfg(test)]
+                Runtime::Stand => Err(ProviderError::Other("no model in tests".into())),
             };
             current.last_used = Instant::now();
             // A helper that failed or was stopped mid-window is of no further use.
@@ -726,6 +753,42 @@ mod tests {
         assert!(started.elapsed() >= Duration::from_millis(200));
         drop(turn);
         assert!(whisper.release(Duration::ZERO));
+    }
+
+    /// A model kept in memory after a job is not in use (#388): Settings shows it installed and
+    /// may delete it, which drops what was loaded from it. Only a piece being transcribed
+    /// leases the file.
+    #[test]
+    fn a_model_kept_loaded_after_a_job_is_not_in_use_and_can_be_deleted() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = models::find("whisper-base").unwrap();
+        std::fs::File::create(dir.path().join(base.file))
+            .unwrap()
+            .set_len(base.bytes)
+            .unwrap();
+        let manager = ModelManager::new(dir.path().to_owned(), &models::WHISPER);
+        let whisper = Whisper::new(manager.clone());
+        let in_use = || manager.list().iter().any(|m| m.id == base.id && m.in_use);
+
+        // A piece being transcribed holds its lease; the model then stays loaded without it.
+        let lease = manager.lease(base).unwrap();
+        *lock(&whisper.inner.loaded) = Some(Loaded {
+            runtime: Runtime::Stand,
+            placement: Placement::BuiltIn,
+            model: base,
+            last_used: Instant::now(),
+        });
+        assert!(in_use());
+        assert!(matches!(
+            manager.remove(base.id),
+            Err(crate::OfflineError::InUse)
+        ));
+        drop(lease);
+
+        assert!(!in_use());
+        manager.remove(base.id).unwrap();
+        assert!(lock(&whisper.inner.loaded).is_none());
+        assert!(!manager.is_installed(base));
     }
 
     #[test]

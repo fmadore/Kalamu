@@ -289,9 +289,15 @@ before.
   Kalamu checks that every quotation stands word for word in its passage. A sentence whose
   quotations could not be found is never shown as part of the answer: it is listed apart,
   under **Sentences that could not be checked**, and should not be relied on.
-- **When the passages do not answer**, the answer says *The passages found do not answer this
-  question.* It does not mean the documents never speak of it: try other words, a search by
-  words, or **Which of these speak of my question?** to have every document read.
+- **When the passages do not answer**, the panel names the model that said so: *(model) said
+  the passages found do not answer this question.* This is the model's judgement, not Kalamu's.
+  It does not mean the documents never speak of it: try other words, a search by words, or
+  **Which of these speak of my question?** to have every document read.
+- **When no quotation could be checked**, the model wrote an answer but none of its quotations
+  stands word for word in the passages, and the panel says *(model) wrote an answer, but none of
+  its quotations stands word for word in the passages, so none of it is shown.* Its sentences
+  are listed under **Sentences that could not be checked**. Another model, or the question
+  asked in other words, may give an answer that can be checked.
 - **Copy the answer** copies its sentences with the numbers of their passages, and the passages
   with their document, page or time and the words quoted.
 
@@ -361,7 +367,8 @@ you: those that failed or were cut off, those two models read differently, analy
 a text you corrected since, and what is not yet reviewed. Each line opens its review at the
 right page, on the model's reading it names: in a comparison, that reading is the one shown
 first, which you correct and mark as reviewed, the others compared with it. Nothing is sent to
-a model to build it.
+a model to build it. **Back to the list** (or **Back**) finds the list as you set it, the
+keyboard on the line you opened, or on the next one when reviewing took that line off the list.
 
 For a large project that cannot be reviewed in full, draw a **random sample** of pages to
 review, of a size you choose. The sample is drawn from a seed that Kalamu shows, so a

@@ -188,10 +188,30 @@ pub struct CheckedSentence {
     pub quotes: Vec<CheckedQuote>,
 }
 
+/// What an answer came to, as the researcher is told it: an answer shown, the model's own word
+/// that the passages do not answer, or an answer whose quotations all failed the word-for-word
+/// check, so that nothing of it is shown. The last two once read alike (#388).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AnswerOutcome {
+    /// One sentence at least was checked against the passages, and is shown.
+    Answered,
+    /// The model said the passages do not answer the question, and no sentence of its was
+    /// checked.
+    #[default]
+    ModelSaidNo,
+    /// The model said the passages answer the question, but none of its sentences could be
+    /// checked: no quotation of theirs stands word for word in the passages, or they gave none.
+    NoneChecked,
+}
+
 /// The model's answer once every quotation was looked for in the passages.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct CheckedAnswer {
+    /// What the answer came to, from the two fields below and the check of its quotations.
+    pub outcome: AnswerOutcome,
     /// The model said the passages answer the question, even in part.
     pub answered: bool,
     /// The sentences with one quotation found at least, in the model's order.
@@ -277,6 +297,13 @@ pub fn read(fields: &[FieldAnswer], passages: &Passages) -> CheckedAnswer {
             out.sentences.push(CheckedSentence { text, quotes });
         }
     }
+    out.outcome = if !out.sentences.is_empty() {
+        AnswerOutcome::Answered
+    } else if answered {
+        AnswerOutcome::NoneChecked
+    } else {
+        AnswerOutcome::ModelSaidNo
+    };
     out
 }
 

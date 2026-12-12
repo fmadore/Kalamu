@@ -1,7 +1,8 @@
 // The work area is the window's one scroll (rc2's test pass): a screen opened from the sidebar,
 // or gone back to, starts at its top rather than where the screen left was scrolled to, which
-// had a click meant for a tab of Settings land on a button lower down. Against the sample data
-// (`?mock`), in both engines, in a laptop's window.
+// had a click meant for a tab of Settings land on a button lower down. Only back from a review
+// finds the list it was opened from where it was left (#388, e2e/search-back.spec.ts). Against
+// the sample data (`?mock`), in both engines, in a laptop's window.
 
 import { expect, test, type Page } from '@playwright/test';
 

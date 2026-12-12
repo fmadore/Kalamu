@@ -164,6 +164,17 @@ export function offeredFormats(
 	);
 }
 
+/** Formats written only for a PDF source, as `ExportFormat::needs_pdf_source` says (written by
+ * `cargo test`): the engine skips them for an image or a document of images. */
+export const PDF_FORMATS = lists.pdf_formats as ExportFormat[];
+
+/** Which of the chosen sources a format written only for a PDF reaches: `all` of them, `some`,
+ * or `none`; `all` while nothing is chosen yet, so an empty form says nothing. */
+export function pdfReach(sources: SourceFile[]): 'all' | 'some' | 'none' {
+	const pdfs = sources.filter((s) => s.kind === 'pdf').length;
+	return pdfs === sources.length ? 'all' : pdfs === 0 ? 'none' : 'some';
+}
+
 /** Whether a mode reads a kind of source: YouTube links in the YouTube mode, files only in
  * the others. */
 export function readsKind(rules: Rules, mode: Mode, kind: string | undefined): boolean {

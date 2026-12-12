@@ -85,8 +85,10 @@ See [Working offline](offline.md#how-fast).
 
 A page that fails with "The computer ran short of memory, or of graphics memory, for the
 offline model" asked for more memory than was free at that moment, as can happen on an 8 GB Mac
-when other apps are open. Close other apps, then click **Retry failed pages**: the pages
-already read are kept. If it happens again, choose a smaller model.
+when other apps are open. Kalamu has already read it once more by itself, a few seconds later,
+and it ran short again. Close other apps, then click **Retry failed pages**: the pages already
+read are kept. If it happens again, choose a smaller model. The engine's own words are in the
+log, and in the diagnostics file you save for a report.
 
 ## The cost is higher than I expected
 

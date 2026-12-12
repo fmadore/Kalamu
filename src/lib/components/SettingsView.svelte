@@ -590,6 +590,10 @@
 		padding: var(--space-3) 0;
 		border-top: 1px solid var(--line);
 	}
+	/* As wide as the server form's key field, however wide the window (#388). */
+	.key > input {
+		max-width: 28rem;
+	}
 	.key-name {
 		display: flex;
 		gap: var(--space-2);

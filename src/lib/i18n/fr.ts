@@ -505,6 +505,7 @@ export const fr: Messages = {
 		guidePage: 'fr/',
 		collapse: 'Masquer la liste des traitements',
 		expand: 'Afficher la liste des traitements',
+		skipToContent: 'Aller au contenu principal',
 		sidebarShortcut: 'B',
 		settingsShortcut: ',',
 		jobMenu: (name: string) => `Actions pour « ${name} »`,
@@ -1184,10 +1185,14 @@ export const fr: Messages = {
 		heading: 'Réponse',
 		note: (passages: number) =>
 			`Écrite seulement à partir ${passages === 1 ? 'du passage' : `des ${passages} passages`} ci-dessous, pas de tous les documents du projet, ni de ce que le modèle sait par ailleurs. Kalamu a vérifié que chaque citation se trouve mot pour mot dans son passage.`,
-		notAnswered: 'Les passages trouvés ne répondent pas à cette question.',
+		notAnswered: (model: string) =>
+			`Selon ${model}, les passages trouvés ne répondent pas à cette question.`,
 		notAnsweredHint:
 			'Cela ne veut pas dire que les documents n’en parlent jamais : essayez d’autres mots, une recherche par mots, ou « Lesquels parlent de ma question ? » dans les documents du projet pour faire lire chaque document.',
-		noneChecked: 'Aucune phrase de la réponse n’a pu être vérifiée dans les passages.',
+		noneChecked: (model: string) =>
+			`${model} a écrit une réponse, mais aucune de ses citations ne se trouve mot pour mot dans les passages : rien n’en est donc montré.`,
+		noneCheckedHint:
+			'Kalamu ne montre que ce qu’il a pu vérifier. Un autre modèle, ou la question posée autrement, peut donner une réponse vérifiable.',
 		unchecked: 'Phrases qui n’ont pas pu être vérifiées',
 		uncheckedNote:
 			'Le modèle les a écrites sans mots que l’on retrouve dans les passages. Elles ne font pas partie de la réponse : ne vous y fiez pas.',
@@ -2131,6 +2136,10 @@ export const fr: Messages = {
 		formats: 'Formats',
 		subtitlesNeedTimes:
 			'Les sous-titres (SRT, WebVTT) sont proposés pour la traduction d’une transcription minutée, envoyée ici depuis son traitement avec Utiliser ce texte dans un nouveau traitement.',
+		searchablePdfNone:
+			'Un PDF interrogeable n’est produit qu’à partir d’un PDF, et aucun des fichiers choisis n’en est un.',
+		searchablePdfSome:
+			'Seuls les PDF reçoivent un PDF interrogeable ; les autres fichiers sont écrits dans les autres formats.',
 		besideSources: 'À côté des fichiers originaux',
 		inFolder: 'Dans un dossier',
 		chooseFolder: 'Choisir…',
@@ -3412,6 +3421,7 @@ export const fr: Messages = {
 		modelInstalled: 'Téléchargé',
 		modelMissing: 'Non téléchargé',
 		modelDownloading: (pct: number) => `Téléchargement… ${pct} %`,
+		modelStarting: 'Début du téléchargement…',
 		modelStopped: (pct: number) => `Interrompu à ${pct} %`,
 		modelKept: (size: string) =>
 			`Les ${size} déjà téléchargés sont gardés : le téléchargement reprendra à partir de là.`,
@@ -4789,6 +4799,8 @@ export const fr: Messages = {
 			`${p.model} n’a pas été essayé à cette adresse. Essayez-le d’abord.`,
 		'server.did_nothing': (p: Record<string, string>) =>
 			`${p.model} n’a ni lu l’image de l’essai, ni rempli son formulaire, ni transformé son texte en nombres : il est laissé de côté.`,
+		'server.key_empty':
+			'Saisissez la clé que ce serveur demande, ou décochez « Ce serveur demande une clé ».',
 		'server.key_missing': (p: Record<string, string>) =>
 			`« ${p.server} » demande une clé : saisissez-la, ou décochez « Ce serveur demande une clé ».`,
 		'server.bad_id': (p: Record<string, string>) =>

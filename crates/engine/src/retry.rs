@@ -9,6 +9,10 @@
 //! - Any other passing failure ([`ProviderError::is_retryable`]) counts as an attempt and is
 //!   sent again after `base × 2^attempt`, spread by piece so parallel retries do not land
 //!   together, while attempts remain.
+//! - An offline engine that ran short of memory ([`ProviderError::OutOfMemory`]) is sent again
+//!   once, the same way: its program gave its memory back when it ended, and what else held
+//!   memory may have let go of it, as on an 8 GB Mac whose page read at once when retried by
+//!   hand (#380). A second time, it fails, saying what to do.
 //! - A connection that could not be made is the caller's to judge (a piece's job may pause,
 //!   [`crate::held`]); [`Retry::not_connected`] gives the piece its delays without counting them.
 //! - Everything else fails at once. Every wait ends early on a pause or a cancel.
@@ -46,6 +50,8 @@ pub(crate) struct Retry {
     limited_since: Option<Instant>,
     /// Connections not made, counted apart.
     not_connected: u32,
+    /// Whether a run short of memory was already sent again.
+    memory_retried: bool,
 }
 
 impl Retry {
@@ -59,6 +65,7 @@ impl Retry {
             attempt: 0,
             limited_since: None,
             not_connected: 0,
+            memory_retried: false,
         }
     }
 
@@ -93,9 +100,12 @@ impl Retry {
         {
             return Some(Duration::ZERO);
         }
-        if !err.is_retryable() || self.attempt + 1 >= self.max_attempts {
+        let short_of_memory = matches!(err, ProviderError::OutOfMemory(_));
+        let passing = err.is_retryable() || (short_of_memory && !self.memory_retried);
+        if !passing || self.attempt + 1 >= self.max_attempts {
             return None;
         }
+        self.memory_retried |= short_of_memory;
         let delay = if limited {
             Duration::ZERO
         } else {
@@ -185,6 +195,37 @@ mod tests {
             retry.after(&ProviderError::InvalidRequest("bad".into())),
             None
         );
+    }
+
+    #[test]
+    fn a_run_short_of_memory_is_sent_again_once() {
+        let mut retry = Retry::new(&config());
+        let short = ProviderError::OutOfMemory(
+            "1:09.557.654 E error: Insufficient Memory \
+             (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory)"
+                .into(),
+        );
+        assert_eq!(retry.after(&short), Some(Duration::from_secs(1)));
+        assert_eq!(retry.after(&short), None, "a second time, it fails");
+        assert_eq!(retry.attempt, 1);
+        // Once only, even with a passing failure between.
+        let mut retry = Retry::new(&EngineConfig {
+            max_attempts: 5,
+            ..config()
+        });
+        assert!(retry.after(&short).is_some());
+        assert!(
+            retry
+                .after(&ProviderError::Transient("busy".into()))
+                .is_some()
+        );
+        assert_eq!(retry.after(&short), None);
+        // Nor past the attempts left.
+        let mut retry = Retry::new(&EngineConfig {
+            max_attempts: 1,
+            ..config()
+        });
+        assert_eq!(retry.after(&short), None);
     }
 
     #[test]

@@ -35,6 +35,8 @@ kalamu-projects.workspace = true
 kalamu-providers.workspace = true
 kalamu-store.workspace = true
 tempfile.workspace = true
+# The log a failed piece writes, read back in a test (#380).
+tracing-subscriber = "0.3.23"
 # Paused time, so the tests of waits and limits do not sleep; the stand-in server's socket.
 tokio = { workspace = true, features = ["test-util", "net", "io-util"] }
 

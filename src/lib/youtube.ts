@@ -22,8 +22,9 @@ export const EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
  * Whether YouTube's player can play inside a page served from `origin`. YouTube requires an
  * embed to name itself in the `Referer` header ("Required Minimum Functionality", API Client
  * Identity), and a webview sends one only from an `http` or `https` page: Windows' WebView2
- * serves the app from `http://tauri.localhost`, macOS's WebKit from `tauri://localhost`, a
- * scheme it never sends a `Referer` from, so YouTube refuses the embed (#377).
+ * serves the app from `http://tauri.localhost`, macOS's WebKit (and Linux's WebKitGTK) from
+ * `tauri://localhost`, a scheme it never sends a `Referer` from, so YouTube refuses the embed
+ * (#377). The page's address comes from `platform.ts` (`origin`).
  */
 export function embedsFrom(origin: string): boolean {
 	return /^https?:\/\//i.test(origin);

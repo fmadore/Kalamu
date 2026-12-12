@@ -57,12 +57,33 @@ test('passages that do not answer are said not to, and asked again cost nothing'
 	await main.getByRole('button', { name: 'Write an answer from these passages' }).click();
 	const panel = main.getByTestId('meaning-answer');
 	await panel.getByRole('button', { name: 'Write the answer' }).click();
-	await expect(panel).toContainText('The passages found do not answer this question.');
+	// The model's own judgement, named as such (#388), not Kalamu's check.
+	await expect(panel.getByTestId('answer-outcome')).toContainText(
+		'Gemini 4 Hydrogen said the passages found do not answer this question.'
+	);
+	await expect(panel).not.toContainText('word for word in the passages, so none');
 	await expect(panel).toContainText('Which of these speak of my question?');
 	await panel.getByRole('button', { name: 'Close' }).click();
 
 	await main.getByRole('button', { name: 'Write an answer from these passages' }).click();
 	await expect(panel.getByTestId('answer-cost')).toContainText('Asked before');
+});
+
+test('an answer whose quotations all fail the check says so, not that the passages do not answer', async ({
+	page
+}) => {
+	// #388: the model answered, but no quotation of its stands word for word in the passages.
+	const main = await searched(page, 'the rumour about the imam');
+	await main.getByRole('button', { name: 'Write an answer from these passages' }).click();
+	const panel = main.getByTestId('meaning-answer');
+	await panel.getByRole('button', { name: 'Write the answer' }).click();
+	const outcome = panel.getByTestId('answer-outcome');
+	await expect(outcome).toContainText(
+		/ wrote an answer, but none of its quotations stands word for word in the passages, so none of it is shown\./
+	);
+	await expect(outcome).not.toContainText('do not answer');
+	await expect(panel).toContainText('Sentences that could not be checked');
+	await expect(panel.getByRole('button', { name: /^Open these words/ })).toHaveCount(0);
 });
 
 test('a new search closes the answer, which no longer matches the passages listed', async ({

@@ -96,6 +96,20 @@ impl ModelManager {
         files: &[(&'static ModelFile, Transfer)],
         free_space: fn(&Path) -> std::io::Result<u64>,
     ) -> Result<(), OfflineError> {
+        // The model asked for is claimed from the first file to the last: its row reads as
+        // downloading while the file it needs first comes (Whisper's voice-activity model, an
+        // encoder), and a second download is refused at once rather than between two files.
+        let Some((wanted, _)) = files.last() else {
+            return Ok(());
+        };
+        {
+            let mut state = lock(&self.state);
+            if state.wanted.is_some() || state.download.is_some() {
+                return Err(OfflineError::Busy);
+            }
+            state.wanted = Some(wanted.id);
+        }
+        let _claim = WantedGuard(self.clone());
         fs::create_dir_all(&self.dir).map_err(io)?;
         let to_come: u64 = files
             .iter()
@@ -330,6 +344,14 @@ fn content_range(header: Option<&str>) -> (Option<u64>, Option<u64>) {
 }
 
 struct DownloadGuard(ModelManager);
+
+struct WantedGuard(ModelManager);
+
+impl Drop for WantedGuard {
+    fn drop(&mut self) {
+        lock(&self.0.state).wanted = None;
+    }
+}
 
 impl Drop for DownloadGuard {
     fn drop(&mut self) {
@@ -776,6 +798,47 @@ mod tests {
             .unwrap();
         assert!(!status.downloading && !status.installed);
         assert_eq!(status.downloaded_bytes, 15);
+    }
+
+    /// Asked for a model, the file it needs first comes before it: the model's row reads as
+    /// downloading from the start, and a second download is refused at once (#388).
+    #[tokio::test]
+    async fn a_model_reads_as_downloading_while_the_file_it_needs_first_comes() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = ModelManager::new(dir.path().to_owned(), &WHISPER);
+        let running = manager.clone();
+        let mut first = transfer(ok(&PAYLOAD[..5], true));
+        first.stall = Duration::from_secs(20);
+        let then = transfer(ok(PAYLOAD, false));
+        let download = tokio::spawn(async move {
+            running
+                .download_all(&[(&VAD, first), (BASE, then)], |_| Ok(u64::MAX))
+                .await
+        });
+        let status = |manager: &ModelManager| {
+            manager
+                .list()
+                .into_iter()
+                .find(|m| m.id == BASE.id)
+                .unwrap()
+        };
+        for _ in 0..50 {
+            if lock(&manager.state).download.is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(status(&manager).downloading);
+        let again = manager
+            .download_all(&[(BASE, transfer(ok(PAYLOAD, false)))], |_| Ok(u64::MAX))
+            .await
+            .unwrap_err();
+        assert!(matches!(again, OfflineError::Busy), "{again}");
+        manager.cancel_download();
+        let error = download.await.unwrap().unwrap_err();
+        assert!(matches!(error, OfflineError::Cancelled), "{error}");
+        assert!(!status(&manager).downloading);
+        assert!(lock(&manager.state).wanted.is_none());
     }
 
     /// Not downloading, the list shows the part kept, and a paired encoder already whole; a part
