@@ -16,11 +16,7 @@ use kalamu_engine::KeySource;
 
 use crate::errors::{AppError, id};
 
-/// The bundle identifier.
-const SERVICE: &str = "io.github.fmadore.kalamu";
-/// The identifier before the app was renamed from Scriptorium (0.1 and 0.2). A key still
-/// stored under it is moved to `SERVICE` the first time it is read.
-const LEGACY_SERVICE: &str = "io.github.fmadore.scriptorium";
+use crate::headless::keychain::{self, LEGACY_SERVICE, SERVICE};
 
 /// A keychain error as the interface tells it: no keychain at all is told apart, with what to do.
 fn keychain_error(error: keyring::Error) -> AppError {
@@ -30,10 +26,6 @@ fn keychain_error(error: keyring::Error) -> AppError {
         id::KEYCHAIN
     };
     AppError::new(id, error)
-}
-
-fn account(provider: &ProviderId) -> String {
-    format!("{}-api-key", provider.as_str())
 }
 
 fn env_var(provider: &ProviderId) -> String {
@@ -80,34 +72,15 @@ impl CredentialKeys {
     }
 
     fn entry_in(service: &str, provider: &ProviderId) -> Result<keyring::Entry, AppError> {
-        keyring::Entry::new(service, &account(provider)).map_err(keychain_error)
-    }
-
-    /// The key stored under `service`: `Ok(None)` when the keychain has none, an error when it
-    /// could not be asked (locked, its prompt refused).
-    fn stored(service: &str, provider: &ProviderId) -> Result<Option<String>, keyring::Error> {
-        match keyring::Entry::new(service, &account(provider))?.get_password() {
-            Ok(key) => Ok(Some(key).filter(|key| !key.trim().is_empty())),
-            Err(keyring::Error::NoEntry) => Ok(None),
-            Err(e) => Err(e),
-        }
+        keychain::entry(service, provider).map_err(keychain_error)
     }
 
     fn read(provider: &ProviderId) -> Result<Option<String>, keyring::Error> {
         if !KEYCHAIN {
             return Ok(None);
         }
-        if let Some(key) = Self::stored(SERVICE, provider)? {
-            return Ok(Some(key));
-        }
-        if let Some(key) = Self::stored(LEGACY_SERVICE, provider)? {
-            // Moved, not copied, so the key lives in one place; left where it was if the
-            // new entry cannot be written.
-            if Self::entry(provider).is_ok_and(|e| e.set_password(&key).is_ok())
-                && let Ok(old) = Self::entry_in(LEGACY_SERVICE, provider)
-            {
-                let _ = old.delete_credential();
-            }
+        // The keychain's entry, a legacy one moved (shared with `kalamu-cli`).
+        if let Some(key) = keychain::read(provider)? {
             return Ok(Some(key));
         }
         // Never for a server of the researcher's own, whose entry says whether it holds a key:
@@ -207,7 +180,10 @@ mod tests {
 
     #[test]
     fn accounts_and_variables_follow_the_provider_id() {
-        assert_eq!(account(&ProviderId::new("gemini")), "gemini-api-key");
+        assert_eq!(
+            keychain::account(&ProviderId::new("gemini")),
+            "gemini-api-key"
+        );
         assert_eq!(env_var(&ProviderId::new("anthropic")), "ANTHROPIC_API_KEY");
         assert_eq!(env_var(&ProviderId::new("openai")), "OPENAI_API_KEY");
     }

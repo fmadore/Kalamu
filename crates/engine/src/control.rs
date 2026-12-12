@@ -180,6 +180,30 @@ impl Engine {
         )?))
     }
 
+    /// The providers among `providers` that send files off this computer and that the
+    /// researcher has not agreed to send their files to (`agreed`, kept by the shell), each once,
+    /// in order: a company's service, or a server of the researcher's own on the network. An
+    /// engine inside Kalamu, or a server at an address on this computer, sends nothing out. A
+    /// provider the engine does not know (a server since removed) is not listed: it can be sent
+    /// nothing, and the shells refuse the work that names it. The one rule both shells ask
+    /// before they create, start, resume or retry work.
+    pub fn unconsented(
+        &self,
+        agreed: &[ProviderId],
+        providers: impl IntoIterator<Item = ProviderId>,
+    ) -> Vec<ProviderId> {
+        let mut out: Vec<ProviderId> = Vec::new();
+        for provider in providers {
+            let leaves = self
+                .provider(&provider)
+                .is_ok_and(|p| p.reach() != kalamu_core::Reach::ThisComputer);
+            if leaves && !agreed.contains(&provider) && !out.contains(&provider) {
+                out.push(provider);
+            }
+        }
+        out
+    }
+
     /// The providers going on with the run `id` may send to: its steps that have no job yet,
     /// started once a step is approved.
     pub fn run_providers_ahead(&self, id: RunId) -> Result<Vec<ProviderId>, EngineError> {

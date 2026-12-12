@@ -234,17 +234,8 @@ fn unconsented(
         .lock()
         .map(|s| s.ai_consent.clone())
         .unwrap_or_default();
-    let mut out: Vec<ProviderId> = Vec::new();
-    for provider in providers {
-        let leaves = state
-            .engine
-            .provider(&provider)
-            .is_ok_and(|p| p.reach() != kalamu_core::Reach::ThisComputer);
-        if leaves && !agreed.contains(&provider) && !out.contains(&provider) {
-            out.push(provider);
-        }
-    }
-    out
+    // The engine's rule, which `kalamu-cli` asks too.
+    state.engine.unconsented(&agreed, providers)
 }
 
 /// Refuses work that would send files to a provider the researcher has not agreed to, or that
@@ -272,10 +263,7 @@ fn require_consent<'a>(
     state: &AppState,
     setups: impl IntoIterator<Item = &'a kalamu_core::SetupRequest>,
 ) -> Result<(), AppError> {
-    let providers = setups.into_iter().flat_map(|s| {
-        std::iter::once(s.provider.clone()).chain(s.merge.as_ref().map(|m| m.provider.clone()))
-    });
-    require_agreed(state, providers)
+    require_agreed(state, kalamu_engine::NewJob::providers_of(setups))
 }
 
 /// Refuses a request from the review (a passage corrected, a region read again) that would send

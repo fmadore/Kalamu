@@ -62,25 +62,18 @@ const REPORT_URL: &str = "https://github.com/fmadore/Kalamu/issues/new/choose";
 /// Where Help › Kalamu Website goes: the project's page, with its README.
 const WEBSITE_URL: &str = "https://github.com/fmadore/Kalamu";
 
-/// The data folder in `~/Library/Application Support` and the logs' in `~/Library/Logs`, named
-/// as Mac apps name theirs.
-const FOLDER: &str = "Kalamu";
-/// Their earlier name, the bundle identifier, which Tauri names them after unless told
-/// otherwise (1.1.2). Kalamu was never built for macOS under its first name.
-const EARLIER_FOLDER: &str = "io.github.fmadore.kalamu";
-
 /// Where Tauri keeps the app's data and its logs, after moving earlier folders there once.
 pub fn data_folder() -> (AppDirectoriesOverride, Moved) {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+    use crate::headless::folders::{EARLIER_FOLDER, FOLDER, usual};
+    let (Some(home), Some(usual)) = (std::env::var_os("HOME").map(PathBuf::from), usual()) else {
         let dirs = folders(
             PathBuf::from("$DATA").join(FOLDER),
             PathBuf::from("$HOME/Library/Logs").join(FOLDER),
         );
         return (dirs, Moved::Nothing);
     };
-    let support = home.join("Library/Application Support");
     let logs = home.join("Library/Logs");
-    let (data, moved) = super::settle(support.join(FOLDER), &[support.join(EARLIER_FOLDER)]);
+    let (data, moved) = super::settle(usual.data, &usual.earlier);
     let (log, _) = super::settle(logs.join(FOLDER), &[logs.join(EARLIER_FOLDER)]);
     (folders(data, log), moved)
 }
@@ -203,10 +196,6 @@ fn request_quit(app: &AppHandle) {
 pub fn keychain_missing(_error: &keyring::Error) -> bool {
     false
 }
-
-/// Where the bundled programs (FFmpeg, llama.cpp) are, relative to the app's own folder:
-/// beside it, in the app bundle's `Contents/MacOS`.
-pub const PROGRAM_FOLDERS: &[&str] = &["."];
 
 /// Brings the app back after Cmd+H hid it.
 pub fn show_app(app: &AppHandle) {

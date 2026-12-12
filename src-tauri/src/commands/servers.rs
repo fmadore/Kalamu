@@ -8,7 +8,6 @@
 //! the trial the providers'. Only the downloaded model list is ever written to its cache: the
 //! catalogue with the servers merged in is never stored as one.
 
-use std::path::Path;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use kalamu_catalog::{
@@ -16,9 +15,9 @@ use kalamu_catalog::{
     ModelTrial, OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialReason, TrialServer,
 };
 use kalamu_core::address::checked_address;
-use kalamu_core::{ApiKey, Provider, ProviderId, Timestamp};
+use kalamu_core::{ApiKey, ProviderId, Timestamp};
 use kalamu_engine::KeySource;
-use kalamu_providers::own::{self, ModelConfig, ServerConfig};
+use kalamu_providers::own::{self, ServerConfig};
 use tauri::{AppHandle, Emitter, State};
 
 use super::AppState;
@@ -29,32 +28,9 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|p| p.into_inner())
 }
 
-/// The servers `servers.json` holds, or none. A file that cannot be read or fails its checks
-/// does not block the launch and is never overwritten: it is moved aside, as the settings are
-/// (`servers.json.bad`), and the app starts with no servers.
-pub(crate) fn load(path: &Path) -> OwnServers {
-    let failure = match std::fs::read_to_string(path) {
-        Ok(text) => match OwnServers::from_json(&text) {
-            Ok(servers) => return servers,
-            Err(e) => e.to_string(),
-        },
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return OwnServers::default(),
-        Err(e) => e.to_string(),
-    };
-    let aside = crate::settings::set_aside_name(path, |p| p.symlink_metadata().is_ok());
-    match std::fs::rename(path, &aside) {
-        Ok(()) => tracing::warn!(
-            error = %failure,
-            "your servers could not be read: none is in use, the file is kept as {}",
-            aside.display()
-        ),
-        Err(e) => tracing::warn!(
-            error = %failure,
-            "your servers could not be read, nor moved aside ({e}): none is in use"
-        ),
-    }
-    OwnServers::default()
-}
+// Read at launch by both shells (`headless`): the file, and the entries as the providers take
+// them.
+pub(crate) use crate::headless::servers::{configs, load, providers};
 
 /// The catalogue the engine is handed: `list`, the model list in use (bundled, kept or
 /// downloaded), with the researcher's servers merged in.
@@ -73,47 +49,12 @@ pub(crate) fn use_catalog(state: &AppState, list: &Catalog) -> Catalog {
     merged
 }
 
-/// The providers the engine is handed: the fixed ones, then one per server.
-pub(crate) fn providers(
-    fixed: &[Arc<dyn Provider>],
-    http: &reqwest::Client,
-    servers: &OwnServers,
-) -> Vec<Arc<dyn Provider>> {
-    let mut all = fixed.to_vec();
-    all.extend(own::providers(http.clone(), &configs(servers)));
-    all
-}
-
 /// The search by meaning's embedders of the servers, one per server that can embed (#373).
 pub(crate) fn embedders(
     http: &reqwest::Client,
     servers: &OwnServers,
 ) -> Vec<Arc<dyn kalamu_core::Embedder>> {
     own::embedders(http.clone(), &configs(servers))
-}
-
-/// The researcher's stored entries as the providers take them.
-pub(crate) fn configs(servers: &OwnServers) -> Vec<ServerConfig> {
-    servers
-        .servers
-        .iter()
-        .map(|server| ServerConfig {
-            id: server.id.clone(),
-            name: server.name.clone(),
-            address: server.address.clone(),
-            dialect: server.dialect,
-            key: server.key,
-            at_once: usize::try_from(server.at_once).unwrap_or(1).max(1),
-            models: server
-                .models
-                .iter()
-                .map(|model| ModelConfig {
-                    id: model.id.clone(),
-                    context: model.context,
-                })
-                .collect(),
-        })
-        .collect()
 }
 
 /// After any change to the servers: the engine is handed the providers and the catalogue
@@ -518,6 +459,8 @@ pub async fn remove_server(
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
+    use kalamu_providers::own::ModelConfig;
+
     use super::*;
 
     fn servers() -> OwnServers {

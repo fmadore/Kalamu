@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 
 use kalamu_catalog::Catalog;
 use kalamu_core::JobId;
-use kalamu_engine::{Engine, EngineConfig};
+use kalamu_engine::Engine;
 use kalamu_prompts::PromptLibrary;
 use kalamu_store::SqliteStore;
 use tauri::{Emitter, Manager};
@@ -15,6 +15,7 @@ use tracing_appender::non_blocking::WorkerGuard;
 use tracing_subscriber::prelude::*;
 
 use crate::commands::{self, AppState, Paths};
+use crate::headless;
 use crate::secrets::CredentialKeys;
 use crate::settings::Settings;
 use crate::start_failure::{self, Cause, StartError};
@@ -303,86 +304,31 @@ fn assemble(
     if !addresses.is_empty() {
         tracing::warn!("test build: the cloud providers are reached at the stand-in's address");
     }
-    let models =
-        kalamu_offline::ModelManager::new(data.join("whisper-models"), &kalamu_offline::WHISPER);
-    let tessdata =
-        kalamu_offline::ModelManager::new(data.join("tesseract-data"), &kalamu_offline::TESSDATA);
     // The bundled FFmpeg and llama.cpp: next to the executable (Tauri's sidecar layout), or on
-    // Linux in Kalamu's own folder (`platform::PROGRAM_FOLDERS`).
+    // Linux in Kalamu's own folder (`headless::folders::PROGRAM_FOLDERS`).
     let app_dir: Vec<std::path::PathBuf> = crate::platform::program_folders();
     let ffmpeg = kalamu_media::Ffmpeg::locate(&app_dir);
     if ffmpeg.is_none() {
         tracing::warn!("FFmpeg not found: recordings are sent whole and video is unavailable");
     }
-    let llama = kalamu_offline::Llama::locate(&app_dir);
-    if llama.is_none() {
-        tracing::warn!("llama.cpp not found: offline OCR and language models are unavailable");
-    } else if !llama
-        .as_ref()
-        .is_some_and(kalamu_offline::Llama::reads_text)
-    {
-        tracing::warn!(
-            "llama.cpp's text program not found: offline language models are unavailable"
-        );
-    }
-    if llama.is_some() && !llama.as_ref().is_some_and(kalamu_offline::Llama::embeds) {
-        tracing::warn!(
-            "llama.cpp's embedding program not found: the offline search by meaning is unavailable"
-        );
-    }
-    // On Windows and Linux, its builds for the graphics processor (Vulkan; OpenCL for Snapdragon's
-    // Adreno), asked which one they find once the app is set up (`find_graphics_processor`).
-    let graphics = [
-        kalamu_offline::Llama::locate_vulkan(&app_dir)
-            .map(|p| (kalamu_offline::Backend::Vulkan, p)),
-        kalamu_offline::Llama::locate_opencl(&app_dir)
-            .map(|p| (kalamu_offline::Backend::OpenCl, p)),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
-    // Shared by the OCR and language models, which take turns. The OpenCL build's compiled
-    // kernels stay where the OCR models first kept them.
-    let llama = Arc::new(kalamu_offline::LlamaHost::new(
-        llama,
-        graphics,
-        settings.ocr_graphics_processor,
-        data.join("ocr-models").join("opencl-kernels"),
-        // Each run's page image or text, emptied at start-up of what a crash left.
-        data.join("offline-scratch"),
-    ));
-    let vision = Arc::new(kalamu_offline::Vision::new(
-        kalamu_offline::ModelManager::new(data.join("ocr-models"), &kalamu_offline::VISION),
-        llama.clone(),
-    ));
-    let llm = Arc::new(kalamu_offline::LocalLlm::new(
-        kalamu_offline::ModelManager::new(data.join("language-models"), &kalamu_offline::LLM),
-        llama.clone(),
-    ));
-    // The search by meaning's model on this computer, taking turns with them.
-    let embedder = Arc::new(kalamu_offline::LocalEmbedder::new(
-        kalamu_offline::ModelManager::new(
-            data.join("embedding-models"),
-            &kalamu_offline::EMBEDDING,
-        ),
-        llama.clone(),
-    ));
-    // Whisper on Windows and Linux also has a helper for the graphics processor (Vulkan), which follows
-    // the same Settings choice as the OCR and language models.
-    let whisper = Arc::new(kalamu_offline::Whisper::with_helper(
-        models.clone(),
-        kalamu_offline::Whisper::locate_helper(&app_dir),
-        settings.ocr_graphics_processor,
-    ));
+    // The engines inside Kalamu, as `kalamu-cli` makes them too (`headless::providers`); the
+    // graphics processor llama.cpp finds is asked once the app is set up
+    // (`find_graphics_processor`).
+    let offline = headless::providers::offline(&data, &app_dir, settings.ocr_graphics_processor);
     // Read before the engine takes the catalogue.
     let embedding_models = catalog.embedding_models().to_vec();
     // The providers that never change while the app runs; the servers' are added to them here
     // and again whenever the servers change (`commands::servers`).
-    let mut fixed_providers = kalamu_providers::registry_at(http.clone(), &addresses);
-    fixed_providers.push(whisper.clone());
-    fixed_providers.push(Arc::new(kalamu_offline::Tesseract::new(tessdata.clone())));
-    fixed_providers.push(vision.clone());
-    fixed_providers.push(llm.clone());
+    let fixed_providers = headless::providers::fixed(&http, &addresses, &offline);
+    let headless::providers::Offline {
+        models,
+        tessdata,
+        llama,
+        vision,
+        llm,
+        embedder,
+        whisper,
+    } = offline;
     let providers = commands::servers::providers(&fixed_providers, &http, &servers);
     let engine = Engine::new(
         store.clone(),
@@ -390,27 +336,17 @@ fn assemble(
         catalog,
         prompts,
         keys.clone(),
-        EngineConfig {
-            concurrency: settings.pages_at_once() as usize,
-            app_version: env!("CARGO_PKG_VERSION").into(),
+        headless::engine::config(
+            &data,
+            &settings,
             ffmpeg,
-            listening_cache: data.join("listening"),
-            playback: platform::PLAYBACK,
-            snapshots: data.join("snapshots"),
-            // Asked before a job starts: a disk too full pauses it, saying so (#288).
-            free_space: Some(crate::storage::free_space as kalamu_engine::FreeSpace),
-            ..EngineConfig::default()
-        },
+            platform::PLAYBACK,
+            Some(crate::storage::free_space as kalamu_engine::FreeSpace),
+        ),
     );
-    // The researcher's limits per provider, from Settings › API keys › More choices.
-    engine.set_requests_per_minute(settings.per_minute());
-    // The default ceiling and the pause past the estimate, from Settings › Spending.
-    engine.set_spending_rules(settings.spending_rules());
-    // Each result's provenance names the project documents its source is.
-    engine.set_source_documents(Arc::new(kalamu_projects::Projects::new(
-        store.clone(),
-        store.clone(),
-    )));
+    // Limits a minute, spending rules, and the projects (whose documents a source is, which are
+    // kept on this computer), as `kalamu-cli` gives them (`headless::engine`).
+    headless::engine::configure(&engine, &settings, &store);
     let embedders = embedding(&http, &addresses, &embedder);
     let meaning = kalamu_engine::Meaning::new(
         engine.clone(),

@@ -483,6 +483,11 @@ pub struct ProvenanceMerge {
 pub struct GeneratorInfo {
     pub name: String,
     pub version: String,
+    /// The interface that wrote the file when it was not the app's window: `command line` for
+    /// `kalamu-cli` (#345). Absent for the app, and in files written before it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub interface: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

@@ -1,0 +1,28 @@
+//! macOS: the data folder in `~/Library/Application Support`; the bundled programs beside the
+//! executable.
+
+use std::path::PathBuf;
+
+use super::Usual;
+
+/// The data folder's name in `~/Library/Application Support`, and the logs' in `~/Library/Logs`,
+/// named as Mac apps name theirs.
+pub const FOLDER: &str = "Kalamu";
+/// Their earlier name, the bundle identifier, which Tauri names them after unless told
+/// otherwise (1.1.2). Kalamu was never built for macOS under its first name.
+pub const EARLIER_FOLDER: &str = "io.github.fmadore.kalamu";
+
+/// `~/Library/Application Support/Kalamu`, with its earlier name; `None` when `$HOME` is not set.
+pub fn usual() -> Option<Usual> {
+    let support = std::env::var_os("HOME")
+        .map(PathBuf::from)?
+        .join("Library/Application Support");
+    Some(Usual {
+        data: support.join(FOLDER),
+        earlier: vec![support.join(EARLIER_FOLDER)],
+    })
+}
+
+/// The bundled programs (FFmpeg, llama.cpp) are beside the executable, in the app bundle's
+/// `Contents/MacOS`.
+pub const PROGRAM_FOLDERS: &[&str] = &["."];

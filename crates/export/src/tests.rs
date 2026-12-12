@@ -69,6 +69,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         generator: GeneratorInfo {
             name: "Kalamu".into(),
             version: "0.1.0".into(),
+            interface: None,
         },
         created_at: Timestamp(0),
         task,

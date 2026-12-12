@@ -26,6 +26,38 @@ pub struct NewJob {
     pub output: OutputSettings,
 }
 
+impl NewJob {
+    /// A job of `sources` made from a saved pipeline, as a workflow's step is made from its
+    /// pipeline and as `kalamu-cli run --pipeline` makes one: its task, set-ups, settings,
+    /// formats and destination; the files' other choices at their defaults.
+    pub fn from_pipeline(pipeline: &kalamu_prompts::Pipeline, sources: Vec<SourceFile>) -> Self {
+        Self {
+            name: pipeline.name.clone(),
+            task: pipeline.task,
+            sources,
+            setups: pipeline.setups.clone(),
+            settings: pipeline.settings.clone(),
+            output: OutputSettings {
+                formats: pipeline.formats.clone(),
+                destination: pipeline.destination.clone(),
+                ..Default::default()
+            },
+        }
+    }
+
+    /// The providers new work's set-ups send to, the step that combines included, in order
+    /// (repeats kept): what consent is asked for before the work is made.
+    pub fn providers_of<'a>(setups: impl IntoIterator<Item = &'a SetupRequest>) -> Vec<ProviderId> {
+        setups
+            .into_iter()
+            .flat_map(|s| {
+                std::iter::once(s.provider.clone())
+                    .chain(s.merge.as_ref().map(|m| m.provider.clone()))
+            })
+            .collect()
+    }
+}
+
 /// Images made one document of pages for New job: the source in natural order, what each
 /// page's name says of its number, and the checks of every page.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
