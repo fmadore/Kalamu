@@ -36,7 +36,7 @@ the names in this project's dictionary**. Whisper reads them on your computer; G
 1 receives up to 1,000 terms on Google's servers as custom vocabulary, GPT Transcribe receives
 them with each part of the recording on OpenAI's servers as words to listen for, and Voxtral on
 Mistral's (the first 6,000 characters or so). They are hints: the model writes a name only when
-it hears it. Neither Gemini Transcribe 1, GPT Transcribe nor Voxtral takes a prompt (a plain
+it hears it. Gemini Transcribe 1, GPT Transcribe and Voxtral take no prompt (a plain
 transcript needs none); GPT Transcribe and Voxtral are billed by the minute of recording, and
 Gemini Transcribe 1 by the tokens it reads and writes. Left to detect the language, both Gemini
 Transcribe 1 and Voxtral say which one they heard.
@@ -54,7 +54,7 @@ recording of more than two hours, in the note *Long recording (…): it will be 
 
 **Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.
 Nothing is downloaded to your computer. In the review, the video plays from YouTube beside its
-transcript. On macOS, where YouTube's player does not play inside Kalamu, **Open on YouTube**
+transcript. On macOS and Linux, where YouTube's player does not play inside Kalamu, **Open on YouTube**
 opens it in your browser, and a click on a line opens it at that moment.
 
 ![A transcript with speakers and timestamps beside the audio player](../store/screenshots/windows/en/06-transcript.png)
@@ -176,7 +176,7 @@ an item of its own, whose pages are extracted, analysed or exported apart from t
 
 For text that a machine already read badly: the text layer of a PDF, or a text file from a
 digital library. A model corrects it page by page, keeping the spelling and wording of the
-time, and every change is shown against the original so you can inspect every change before accepting it.
+time, and every change is shown against the original so you can inspect each one before accepting it.
 Choose **Printed document or newspaper** for printed text, **Handwritten document or
 manuscript** for a transcription of handwriting.
 

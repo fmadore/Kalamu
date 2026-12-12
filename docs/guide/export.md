@@ -55,7 +55,7 @@ as yours. Every other passage says the model proposed it, and whether you marked
 document's analysis as checked, so nothing a model proposed passes for your own coding. The
 file is made from what Kalamu holds: nothing is sent and nothing is paid.
 
-Open it with your program's import of a REFI-QDA project; each makes a new project of it. This
+Open it with your program's REFI-QDA import; each creates a new project from it. This
 export is new and has not yet been tried in each program: if one shows passages in the wrong
 place or refuses the file, say so with **Report a problem**.
 

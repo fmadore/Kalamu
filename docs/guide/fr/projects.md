@@ -55,15 +55,15 @@ ont été faites.
   traitement et quelle version du prompt ont produit chaque réponse. Si vous ajoutez des
   documents par la suite, **Poser cette question aux nouveaux documents** n’analyse que ceux-là.
   Un document relu depuis (une autre lecture préférée, ou un fichier texte corrigé par un modèle)
-  est signalé aussi : sa réponse porte sur le texte d’avant, et le bouton devient **Leur poser
-  cette question**, qui le relit avec les autres ; sa nouvelle réponse remplace l’ancienne dans
+  est signalé aussi : sa réponse porte sur le texte d’avant, et le bouton devient **Leur poser
+  cette question**, qui le relit avec les autres ; sa nouvelle réponse remplace l’ancienne dans
   le tableau. Une correction faite à la main dans la même lecture ne compte pas.
   Si le prompt a été modifié depuis la première interrogation, Kalamu range les nouvelles
   réponses à part et affiche les deux séries dans le filtre avec la mention « posée la première
   fois le » suivie de la date.
 
-  La même lecture se trouve dans Nouveau traitement, pour des fichiers hors d’un projet : dans
-  **Analyser des textes**, choisissez **Parle-t-il de ma question ?** et écrivez la question
+  La même lecture se trouve dans Nouveau traitement, pour des fichiers hors d’un projet : dans
+  **Analyser des textes**, choisissez **Parle-t-il de ma question ?** et écrivez la question
   dans **Votre question de recherche**, en dessous. **Lancer** attend la question. Chaque
   modèle comparé reçoit la même.
 - Quand un document a été lu plusieurs fois, choisissez le résultat auquel vous vous fiez avec
@@ -182,7 +182,7 @@ version plus récente de Kalamu est refusé, comme à l’ouverture.
 
 ### Ouvrir un fichier de projet
 
-Sur l’autre ordinateur, Windows ou Mac, choisissez **Ouvrir un fichier de projet…** dans la
+Sur l’autre ordinateur (Windows, macOS ou Linux), choisissez **Ouvrir un fichier de projet…** dans la
 liste des projets. Il s’ouvre comme un nouveau projet, à côté des autres : rien de ce que
 vous avez déjà n’est modifié. Quand le fichier contient les fichiers originaux, Kalamu les
 copie dans son dossier de données, dans un dossier propre au nouveau projet. **Supprimer le

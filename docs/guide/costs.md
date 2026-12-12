@@ -15,7 +15,7 @@ send and what the model writes. Prices differ a great deal between models: a pro
 smallest model can cost a tenth or less of its largest.
 
 Before a job starts, **Estimated cost** shows what it should come to, from the page counts and
-the provider's published prices; a recording, from its length. When Kalamu cannot read how long
+the provider's published prices; for a recording, from its length. When Kalamu cannot read how long
 a recording lasts, the estimate reads *length unknown*, and the cost shows in **Jobs** as the job
 runs. After it, the job shows what was actually used. The
 provider's invoice is the reference; prices change, and Kalamu's price list carries its date.
@@ -92,7 +92,7 @@ this computer, or a server of your own there given no price, is counted apart un
 computer, nothing to pay**; a server of your own on the network given no price is counted
 apart under **Not priced**, never as nothing. A page taken from what Kalamu already read costs nothing and is not counted.
 
-![Settings › Spending: two months, one open on what each provider and each project cost, engines on this computer counted apart as not priced](images/en/spending.png)
+![Settings › Spending: two months, one open on what each provider and each project cost, engines on this computer counted apart as nothing to pay](images/en/spending.png)
 
 **Export as a spreadsheet…** writes every paid call of the year shown as an Excel workbook, with
 a CSV file beside it, for your accounts or a grant's report. The figures are Kalamu's, worked out
@@ -148,7 +148,7 @@ institution, and consider working offline.
 Google can keep a log of each request in your Google Cloud project, requests and answers, for
 up to 55 days, and does so by default in projects created from 26 October 2026. Kalamu asks it
 not to, in every request it sends to Gemini, which takes precedence over the project's setting.
-Once a batch sent in the cheaper mode has been collected, cancelled or has failed, Kalamu also
+Once a batch sent in the cheaper mode has been collected or cancelled, or has failed, Kalamu also
 deletes it at Google, with the files it left there.
 
 The [privacy policy](../privacy.md) says in full what Kalamu sends, to whom, and what it keeps.

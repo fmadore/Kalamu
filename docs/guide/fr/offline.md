@@ -56,7 +56,7 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
 - **Sous Windows et Linux**, Whisper et les modèles de vision et de langue passent par la carte
   graphique avec Vulkan quand l’ordinateur en a une utilisable. Sinon, ils tournent sur le
   processeur, ce qui est plus lent, parfois beaucoup plus pour les modèles de vision et de langue.
-  Sous Linux, le pilote Vulkan de la carte doit être installé : celui de Mesa pour Intel et AMD,
+  Sous Linux, le pilote Vulkan de la carte doit être installé : celui de Mesa pour Intel et AMD,
   que la plupart des distributions installent, ou celui de NVIDIA pour ses cartes.
 - Tesseract tourne toujours sur le processeur, et il est rapide partout.
 

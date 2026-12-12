@@ -242,7 +242,7 @@ Kalamu then says *This screen stopped working* in its place. Everything you save
 running jobs carry on. Click **Go back**, or choose another screen in the sidebar; if a screen
 keeps failing, click **Reload the window**. Kalamu writes what went wrong to its log, without
 any of your documents' text: the `logs` folder inside the data folder Settings shows on
-Windows, and `~/Library/Logs/Kalamu` on a Mac. Attach the diagnostics file when you report the
+Windows, `~/Library/Logs/Kalamu` on a Mac, and `~/.local/state/kalamu` on Linux. Attach the diagnostics file when you report the
 problem.
 
 ## Reporting a problem
@@ -260,7 +260,7 @@ names and addresses of your own servers. Every path keeps only its last two part
 named after you does not show.
 
 Click **Save…**, choose where the file goes, then attach it to your report on GitHub: the bug
-form asks for it, with your system (Windows x64, Windows ARM64 or macOS) and where your copy
+form asks for it, with your system (Windows x64, Windows ARM64, macOS or Linux) and where your copy
 came from. Kalamu sends nothing itself, and saving the file costs nothing. You can open the zip
 to see what it holds before you attach it.
 

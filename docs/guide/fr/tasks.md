@@ -45,23 +45,23 @@ brut n’en demande pas) ; GPT Transcribe et Voxtral sont facturés à la minu
 et Gemini Transcribe 1 aux jetons lus et écrits. Quand ils détectent la langue eux-mêmes, Gemini
 Transcribe 1 et Voxtral indiquent laquelle ils ont reconnue.
 
-GPT Transcribe rend le texte sans horodatage : Nouveau traitement laisse alors **Horodatage**
+GPT Transcribe rend le texte sans horodatage : Nouveau traitement laisse alors **Horodatage**
 décoché et indique *Ce modèle ne sait pas donner l’horodatage*, et ses transcriptions ne peuvent
 pas être exportées en sous-titres.
 
 Un long enregistrement est envoyé en parties coupées aux pauses, puis réunies en une seule
-transcription : des parties de 20 minutes au plus, ou moins quand un modèle en prend moins
+transcription : des parties de 20 minutes au plus, ou moins quand un modèle en prend moins
 (12 minutes avec Gemini Transcribe 1, qui n’identifie les locuteurs que sur 15 minutes au plus).
 Les locuteurs peuvent changer de nom d’une partie à l’autre. Avec **Identifier les locuteurs**
-décoché, Gemini Transcribe 1 reçoit une heure à la fois : moins de raccords, au même prix,
+décoché, Gemini Transcribe 1 reçoit une heure à la fois : moins de raccords, au même prix,
 puisqu’il est facturé selon ce qu’il lit et écrit. Nouveau traitement compte les parties avec le
-modèle et les réglages choisis : dans son schéma (*Coupé aux pauses en 3 segments d’environ
+modèle et les réglages choisis : dans son schéma (*Coupé aux pauses en 3 segments d’environ
 60 min*) et, sous un enregistrement de plus de deux heures, dans la note *Enregistrement long
-(…) : il sera envoyé en 3 segments*.
+(…) : il sera envoyé en 3 segments*.
 
 **Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
 Gemini. Rien n’est téléchargé sur votre ordinateur. Dans la relecture, la vidéo se lit depuis
-YouTube à côté de sa transcription. Sur macOS, où le lecteur de YouTube ne lit pas les vidéos
+YouTube à côté de sa transcription. Sur macOS et Linux, où le lecteur de YouTube ne lit pas les vidéos
 dans Kalamu, **Ouvrir sur YouTube** l’ouvre dans votre navigateur, et un clic sur une ligne
 l’ouvre à ce moment.
 
@@ -223,7 +223,7 @@ Quand vous refaites souvent la même suite d’opérations, enregistrez-la :
   vérifier le texte d’abord. Chaque étape est un traitement à part entière, et relancer une
   chaîne ne fait payer que les étapes qui ont changé. Quand un fournisseur remplace le modèle
   d’une étape, la page de la chaîne le marque *(remplacé)* et propose **Utiliser …** avec le
-  nouveau ; un modèle qui n’est plus servi est marqué *(plus servi)*.
+  nouveau ; un modèle qui n’est plus servi est marqué *(plus servi)*.
 
 ![Une chaîne de traitement en plusieurs étapes](../../store/screenshots/windows/fr/04-workflow.png)
 *Une chaîne de traitement : extraire, vérifier, puis analyser.*

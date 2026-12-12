@@ -698,6 +698,19 @@ pre code {
 	width: 20px;
 	height: 20px;
 }
+@media (max-width: 639px) {
+	.to-top {
+		width: 38px;
+		height: 38px;
+	}
+	.to-top.shown {
+		opacity: 0.82;
+	}
+	.to-top.shown:hover,
+	.to-top.shown:focus-visible {
+		opacity: 1;
+	}
+}
 @media (prefers-reduced-motion: reduce) {
 	.to-top,
 	.to-top.shown {

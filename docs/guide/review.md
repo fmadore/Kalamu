@@ -26,7 +26,7 @@ player for a recording. The text is on the right.
   an analysis or of a table of contents has no page text, and no such button.
 - Where the model placed its text on the page (Tesseract, Mistral OCR, LightOnOCR-3), you can
   show the regions over the scan and choose one to find its words in the text. At the pane's
-  width they are blocks; zoomed past 175 % they are lines, and past 350 % words. Where Mistral
+  width they are blocks; zoomed past 175% they are lines, and past 350% words. Where Mistral
   OCR or LightOnOCR-3 placed a block whole, Kalamu estimates its lines and words and draws them
   dashed.
 - A title a model wrote as a Markdown heading (Mistral OCR writes "# The Daily Nebraskan") is
@@ -79,7 +79,7 @@ least one is wrong.
 3. Step through the differences from the keyboard, page after page.
 
 With **Compare**, the other model's text opens beside yours as **Text compared**. Right-click
-in it (Control-click on a Mac, or press the menu key on Windows) to **Copy** the words you
+in it (Control-click on a Mac, or press the menu key on Windows and Linux) to **Copy** the words you
 selected, **Copy the whole text compared**, and, on a highlighted difference, **Use this
 reading** or **Show the readings here**.
 
@@ -99,7 +99,7 @@ better. You can find out on the pages you already corrected, without correcting 
    offers the same in its banner, and a project offers it for a selection of documents (see
    [Projects](projects.md#documents-and-collections)). A job's menu offers it too, in the
    sidebar and in **All jobs**: right-click the job (Control-click on a Mac, or the menu key on
-   Windows) or use its ⋯ button, then choose **Compare with another model**.
+   Windows and Linux) or use its ⋯ button, then choose **Compare with another model**.
 2. Choose the model. To compare a model with itself asked otherwise, choose the same model,
    then open **Other settings** and change its **Prompt** or its **Thinking**. The same model
    with the same prompt and settings is refused, since it would be compared with itself.
@@ -129,8 +129,8 @@ there will be differences but no error rates.
 ## Check an analysis
 
 An analysis is reviewed field by field beside its document. Correct an answer, and for a list
-of names, rename or remove one from its menu (a click, <kbd>Enter</kbd>, or a right click /
-Control-click on a Mac on the name). Each answer comes with the model's reason, which helps you
+of names, rename or remove one from its menu (a click, <kbd>Enter</kbd>, or a right-click on the
+name, or Control-click on a Mac). Each answer comes with the model's reason, which helps you
 judge it but is not evidence: go back to the text.
 
 To add a name, a keyword or a theme the model missed, use **Add** at the end of the list. What
@@ -155,10 +155,10 @@ of this shows until the regions are shown.
   arrow keys move it, with <kbd>Shift</kbd> (<kbd>⇧</kbd> on a Mac) they resize it,
   <kbd>Enter</kbd> saves.
 - Type in **What is written here (optional)** if you like, or **Remove** the region.
-- Right-click a region (Control-click on a Mac; on Windows, the menu key or <kbd>Shift</kbd>
+- Right-click a region (Control-click on a Mac; on Windows and Linux, the menu key or <kbd>Shift</kbd>
   <kbd>F10</kbd> also works) for what its card offers and **Copy its text**.
 - When the card covers what you are reading, drag it up or down by its grip (**Move this
-  card**) or its empty parts; the arrow keys move it from the grip, and a double click puts it
+  card**) or its empty parts; the arrow keys move it from the grip, and a double-click puts it
   back.
 - A box the model drew can be moved or resized too. Its own box is kept, and **Put back the
   model's box** brings it back.

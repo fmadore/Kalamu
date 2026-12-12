@@ -33,7 +33,7 @@ ajouté un.
 souvent une clé. Demandez à la personne qui le gère quels modèles lisent les images, puis
 passez à [Ajouter un serveur, étape par étape](#ajouter-un-serveur-etape-par-etape).
 
-**Ollama** est gratuit et fonctionne sous Windows 10 ou 11 et sous macOS 14 ou plus récent.
+**Ollama** est gratuit et fonctionne sous Windows 10 ou 11, macOS 14 ou plus récent et Linux.
 C’est un programme qui fait tourner des modèles sur votre propre ordinateur ; Kalamu
 s’adresse ensuite à lui. Installez-le (étape 1), et Kalamu peut faire le reste sans
 terminal : il trouve Ollama, l’ajoute et lui demande de télécharger un modèle (voir
@@ -45,7 +45,7 @@ Kalamu ne propose pas.
 
 Téléchargez-le sur [ollama.com](https://ollama.com) et installez-le comme n’importe quel
 programme. Il tourne ensuite en arrière-plan, avec son icône dans la zone de notification sous
-Windows et dans la barre des menus sur un Mac ; sous Linux, son programme d’installation en fait
+Windows et dans la barre des menus sur un Mac ; sous Linux, son programme d’installation en fait
 un service qui démarre avec l’ordinateur. Si vous le quittez, rouvrez-le depuis le menu
 Démarrer ou le dossier Applications avant de vous en servir dans Kalamu.
 
@@ -55,7 +55,8 @@ Un modèle doit tenir dans la mémoire de votre ordinateur (la mémoire vive, ou
 unifiée d’un Mac) avec de la marge, sinon il est très lent ou ne fonctionne pas du tout. Pour
 lire des pages, il doit aussi lire les images : la bibliothèque d’Ollama marque ces modèles
 *vision*. Votre mémoire est indiquée dans **Paramètres › Système › Informations système** sous
-Windows, ou **menu Pomme › À propos de ce Mac** sur un Mac. Choisissez ensuite :
+Windows, **menu Pomme › À propos de ce Mac** sur un Mac, ou **Paramètres › Système › À propos**
+sous Linux (ou `free -h` dans un terminal). Choisissez ensuite :
 
 | Mémoire de votre ordinateur | Un modèle pour commencer | Téléchargement |
 | --- | --- | --- |
@@ -65,7 +66,7 @@ Windows, ou **menu Pomme › À propos de ce Mac** sur un Mac. Choisissez ensuit
 | 64 Go ou plus | `qwen4:35b-a3b` | environ 37 Go |
 
 Un modèle plus grand lit mieux, et plus lentement. Une carte graphique (NVIDIA ou AMD) sous
-Windows, ou n’importe quel Mac à puce Apple, le rend beaucoup plus rapide ; sans elle, une page
+Windows ou Linux, ou n’importe quel Mac à puce Apple, le rend beaucoup plus rapide ; sans elle, une page
 peut prendre plusieurs minutes. Ces noms étaient valables en décembre 2026 et changent
 souvent : si l’un a disparu, cherchez un modèle marqué *vision* d’une taille de téléchargement
 voisine dans la [bibliothèque de modèles d’Ollama](https://ollama.com/search?c=vision). Un
@@ -75,7 +76,8 @@ traductions, mais pas lire des pages.
 ### 3. Télécharger le modèle
 
 Ouvrez un terminal : sous Windows, **Terminal** depuis le menu Démarrer ; sur un Mac,
-**Terminal** dans Applications › Utilitaires. Tapez `ollama pull` suivi du nom du modèle, puis
+**Terminal** dans Applications › Utilitaires ; sous Linux, **Terminal** depuis le menu
+d’applications de votre bureau. Tapez `ollama pull` suivi du nom du modèle, puis
 appuyez sur <kbd>Entrée</kbd>, par exemple :
 
 ```
@@ -107,6 +109,8 @@ puis quittez Ollama et rouvrez-le :
   votre compte*. Sous les variables utilisateur, choisissez **Nouvelle…**, nommez-la
   `OLLAMA_HOST` et donnez-lui la valeur `0.0.0.0:11434`.
 - **Mac** : dans Terminal, tapez `launchctl setenv OLLAMA_HOST "0.0.0.0:11434"`.
+- **Linux** : lancez `sudo systemctl edit ollama.service`, ajoutez
+  `Environment="OLLAMA_HOST=0.0.0.0:11434"` sous `[Service]`, puis rechargez et redémarrez Ollama.
 
 [La documentation d’Ollama](https://docs.ollama.com/faq#how-can-i-expose-ollama-on-my-network)
 (en anglais) donne le détail. Si le pare-feu de cet ordinateur demande s’il faut laisser Ollama
@@ -161,7 +165,8 @@ n’ont pas encore chronométré un modèle Gemma 4 ou Qwen 4 lisant des pages. 
 est assez petit pour fonctionner sur le seul processeur, sans carte graphique, mais la
 préparation d’un grand projet pour la recherche par le sens est alors plus lente. Kalamu ne sait
 pas combien de mémoire a votre ordinateur : elle est indiquée dans **Paramètres › Système ›
-Informations système** sous Windows, ou **menu Pomme › À propos de ce Mac** sur un Mac (étape 2
+Informations système** sous Windows, **menu Pomme › À propos de ce Mac** sur un Mac, ou
+**Paramètres › Système › À propos** sous Linux (ou `free -h` dans un terminal ; étape 2
 ci-dessus) ; choisissez un modèle qui laisse de la marge. Pour un modèle absent de la liste,
 passez par le terminal (étape 3 ci-dessus).
 
@@ -171,7 +176,7 @@ passez par le terminal (étape 3 ci-dessus).
 - **La place sur le disque.** Avant de demander, Kalamu vérifie que le disque où Ollama range
   ses modèles a de la place pour le modèle et un quart de gigaoctet de plus : par défaut le
   dossier `.ollama\models` de votre dossier personnel sous Windows, `~/.ollama/models` sur un
-  Mac, ou le dossier que nomme `OLLAMA_MODELS` si Kalamu le voit. Si Ollama a été réglé pour
+  Mac ou sous Linux, ou le dossier que nomme `OLLAMA_MODELS` si Kalamu le voit. Si Ollama a été réglé pour
   ranger ses modèles ailleurs, Kalamu ne peut pas le savoir : Ollama s’arrête alors avec son
   propre message quand le disque est plein.
 - **Arrêter.** **Arrêter** interrompt le téléchargement. Ollama garde ce qui est arrivé :
@@ -201,7 +206,7 @@ du réseau qui commence par `http://`, il prévient que vos fichiers circulent s
 
 Sous **Modèles de ce serveur**, chaque modèle indique ce que le serveur en dit : sa taille sur
 le disque, son nombre de paramètres et la façon dont ses poids sont stockés, tels qu’Ollama les
-donne (*3,4 Go · 3.9B paramètres · Q4_K_M*), puis *lit les images, selon le serveur*, ou *ne
+donne (*3,4 Go · 3.9B paramètres · Q4_K_M*), puis *lit les images, selon le serveur*, ou *ne
 lit pas les images, selon le serveur*. Cochez les
 modèles à utiliser. Un modèle qui *S’exécute chez ollama.com, pas sur ce serveur : il ne peut
 donc pas être ajouté.* ne peut pas être coché : Ollama transmettrait vos pages aux serveurs
@@ -307,7 +312,7 @@ inventée ou vide, avec la même assurance.
   porte un nom n’est plus celui qu’il a essayé (après un `ollama pull` qui a apporté une
   version plus récente, ou un autre modèle copié sous ce nom) : chaque fois que **Vos
   serveurs** s’ouvre, il demande à chaque serveur ce qu’il contient, et indique sous un tel
-  modèle *Modifié sur le serveur depuis son essai du* (le jour) *: le modèle sous ce nom n’est
+  modèle *Modifié sur le serveur depuis son essai du* (le jour) *: le modèle sous ce nom n’est
   plus celui qui a été essayé. Choisissez « Essayer de nouveau » avant de l’utiliser.* Son
   résultat commence alors par *Le modèle sous ce nom avait changé sur le serveur depuis son
   dernier essai : cet essai porte sur le modèle qui s’y trouve maintenant.* Un serveur qui ne
@@ -347,13 +352,13 @@ Un modèle de plongements qui a réussi son essai est proposé dans la **Recherc
 projet, parmi les modèles de la
 [recherche par le sens](projects.md#la-recherche-par-le-sens-et-la-carte), sous son nom sur le
 serveur ; ceux de Kalamu et des entreprises y restent. À côté, Kalamu dit où va le texte :
-*Sur cet ordinateur, par* (le serveur) *: rien n’en sort*, ou *Envoyé à* (le serveur)*, un
+*Sur cet ordinateur, par* (le serveur) *: rien n’en sort*, ou *Envoyé à* (le serveur)*, un
 serveur à l’adresse* (son hôte).
 
 - **Sur cet ordinateur**, rien n’est demandé ni facturé, et le modèle est proposé pour un
   projet gardé sur cet ordinateur.
 - **Sur le réseau**, Kalamu demande d’abord votre accord, pour chaque projet, en nommant le
-  serveur et son hôte (*Envoyer le texte de ce projet à* … (…) *?*), puis
+  serveur et son hôte (*Envoyer le texte de ce projet à* … (…) *?*), puis
   **J’accepte de l’envoyer**. Il le redemande si l’adresse du serveur change, ou après que le
   serveur a été retiré puis ajouté de nouveau. Un projet gardé sur cet ordinateur ne se le voit
   pas proposer. Le coût indique *Le prix de ce modèle n’est pas connu.*
@@ -446,7 +451,7 @@ laquelle Ollama le déchargera :
   tenir.
 - *… tourne sur le processeur, sans mémoire graphique* : c’est ce que fait un ordinateur sans
   carte graphique, comme beaucoup de portables et les PC Windows ARM64. Rien n’est en défaut ;
-  les pages prennent simplement plus de temps, et un modèle plus petit lit plus vite.
+  les pages prennent plus de temps, et un modèle plus petit lit plus vite.
 
 Une fois qu’un modèle a lu des pages sur un serveur, **Nouveau traitement** indique sous sa
 ligne dans l’estimation *environ N s par page sur ce serveur*, d’après les dernières pages
@@ -525,7 +530,7 @@ la mémoire nécessaire ; ou choisir un modèle qui lit davantage.
 
 Nouveau traitement le dit d’ordinaire avant que vous ne lanciez quoi que ce soit. Un texte trop
 long pour le modèle choisi désactive **Lancer**, avec une phrase comme *daily-nebraskan-1911.txt
-est trop long pour gemma3:270m : environ 2 000 mots, alors qu’il en lit environ 130 à la fois.*
+est trop long pour gemma3:270m : environ 2 000 mots, alors qu’il en lit environ 130 à la fois.*
 Pour un modèle de votre propre serveur, elle continue : *Pour que gemma3:270m lise davantage,
 augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « Ollama sur ce
 PC », Se connecter, puis Plus de choix.* L’analyse d’un entretien et *Lesquels parlent de ma
@@ -557,7 +562,7 @@ modèle.
 
 - **Avant qu’une tâche ne démarre**, ne reprenne ou ne réessaie ses pages en échec, Kalamu
   demande à chaque serveur qu’elle utilise ce qu’il contient maintenant. Si un modèle n’est plus
-  celui qui a été essayé, il le dit : *« gemma3:12b » sur « Lab Ollama » a changé sur le serveur
+  celui qui a été essayé, il le dit : *« gemma3:12b » sur « Lab Ollama » a changé sur le serveur
   depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé, et ne lira
   peut-être pas les pages ni ne remplira les formulaires comme l’essai l’a montré. Essayez-le de
   nouveau dans Paramètres › Autres serveurs d’abord, ou lancez quand même.* **Essayer de nouveau
@@ -594,7 +599,7 @@ pourquoi : une graine fixe redonne la même réponse sur une machine, pas sur u
 
 Dans **Vos serveurs**, **Modifier** rouvre les trois mêmes étapes ; un modèle déjà essayé à la
 même adresse garde son essai, sauf si le serveur contient maintenant un autre modèle sous son
-nom : celui-là indique *Modifié sur le serveur depuis son essai du* (le jour) *: « Essayer et
+nom : celui-là indique *Modifié sur le serveur depuis son essai du* (le jour) *: « Essayer et
 enregistrer » l’essaie donc de nouveau.* Le dernier bouton du formulaire y indique **Essayer et
 enregistrer**, puisque le serveur est déjà ajouté. **Retirer** demande d’abord confirmation et indique ce qui part avec lui : ses
 traitements et leurs résultats restent, mais un traitement en pause ou interrompu sur ce serveur

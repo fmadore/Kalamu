@@ -1,5 +1,5 @@
 name: Report a bug
-description: Something in Kalamu does not work as it should, on Windows or on a Mac.
+description: Something in Kalamu does not work as it should, on Windows, macOS or Linux.
 title: "[Bug] "
 labels: ["bug"]
 body:
@@ -19,7 +19,7 @@ body:
     attributes:
       label: Kalamu version
       description: Settings › About.
-      placeholder: "1.13.0"
+      placeholder: "1.14.0"
   - type: dropdown
     id: system
     attributes:
@@ -29,14 +29,15 @@ body:
         - Windows x64
         - Windows ARM64
         - macOS (Apple Silicon)
+        - Linux (x86-64)
     validations:
       required: true
   - type: input
     id: system-version
     attributes:
       label: System version
-      description: Optional. On Windows, Settings › System › About; on a Mac, Apple menu › About This Mac.
-      placeholder: Windows 11 24H2, or macOS 15.2
+      description: Optional. On Windows, Settings › System › About; on a Mac, Apple menu › About This Mac; on Linux, Settings › System › About.
+      placeholder: Windows 11 24H2, macOS 15.2, or Ubuntu 24.04
   - type: dropdown
     id: copy
     attributes:
@@ -46,6 +47,8 @@ body:
         - Installer from GitHub (Windows)
         - Mac App Store
         - Disk image from GitHub (Mac)
+        - .deb package from GitHub (Linux)
+        - AppImage from GitHub (Linux)
         - Not sure
     validations:
       required: true

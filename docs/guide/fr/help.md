@@ -155,7 +155,7 @@ traitement ne soit en cours.
 
 Pour revenir au dossier d’où les données ont été déplacées, renommez d’abord cet ancien dossier
 ou déplacez-le ailleurs, en le gardant tant que vous n’êtes pas sûr de ne plus en avoir besoin,
-puis utilisez **Déplacer…** et choisissez le dossier qui le contenait : Kalamu y copie le dossier
+puis utilisez **Déplacer…** et choisissez le dossier qui le contenait : Kalamu y copie le dossier
 des données en usage, comme pour tout déplacement. Kalamu refuse de copier par-dessus l’ancien
 dossier tant qu’il est là, car ce qui y a été fait pendant que le dossier déplacé était
 introuvable n’est que là.
@@ -166,7 +166,7 @@ pendant que Kalamu y écrit peut l’endommager. Sur un Mac, il prévient pour l
 Documents, qu’iCloud synchronise peut-être. Si le dossier déplacé est sur un disque qui n’est
 pas branché à l’ouverture de Kalamu, Kalamu demande s’il faut **Utiliser le dossier de cet
 ordinateur** pour cette fois ou **Quitter**, pour brancher d’abord le disque. Quitter Kalamu
-pendant cette question, ou la fermer, quitte. Le Kalamu du Mac
+pendant que cette fenêtre est affichée, ou la fermer, ferme l’application. Le Kalamu du Mac
 App Store ne peut pas déplacer son dossier de données, que macOS garde pour lui ; la copie
 installée depuis l’image disque le peut.
 
@@ -222,7 +222,7 @@ dossier. Les Paramètres montrent le dossier, avec **Afficher dans l’Explorate
 (**Afficher dans le Finder** sur un Mac, **Afficher dans le gestionnaire de fichiers** sous Linux),
 ainsi que la date et la taille de la copie présente.
 Si le dossier est inaccessible (un disque débranché, un service déconnecté), les Paramètres le
-disent, et Kalamu réessaie à sa prochaine ouverture ; de même quand la copie mise là avant ne
+disent, et Kalamu réessaie à sa prochaine ouverture ; de même quand la copie mise là avant ne
 peut pas encore être supprimée, par exemple tant que son service de synchronisation l’utilise.
 Aucune copie n’y va non plus si son
 disque devait garder moins de 1 Go libre en plus de la copie, comme une petite clé USB : le
@@ -272,7 +272,8 @@ enregistré est conservé, et les traitements en cours continuent. Cliquez sur *
 arrière**, ou choisissez un autre écran dans la barre latérale ; si un écran ne marche
 toujours pas, cliquez sur **Recharger la fenêtre**. Kalamu note ce qui s’est passé dans son
 journal, sans rien du texte de vos documents : le dossier `logs` du dossier de données
-qu’indiquent les Paramètres sous Windows, et `~/Library/Logs/Kalamu` sur un Mac. Joignez le
+qu’indiquent les Paramètres sous Windows, `~/Library/Logs/Kalamu` sur un Mac, et
+`~/.local/state/kalamu` sous Linux. Joignez le
 fichier de diagnostic quand vous signalez le problème.
 
 ## Signaler un problème
@@ -291,8 +292,8 @@ votre nom d’utilisateur, ni les noms et adresses de vos propres serveurs. Chaq
 que ses deux dernières parties : un dossier à votre nom n’y apparaît pas.
 
 Cliquez sur **Enregistrer…**, choisissez où va le fichier, puis joignez-le à votre signalement
-sur GitHub : le formulaire de bogue le demande, avec votre système (Windows x64, Windows ARM64
-ou macOS) et la provenance de votre copie. Kalamu n’envoie rien lui-même, et enregistrer le
+sur GitHub : le formulaire de bogue le demande, avec votre système (Windows x64, Windows ARM64,
+macOS ou Linux) et la provenance de votre copie. Kalamu n’envoie rien lui-même, et enregistrer le
 fichier ne coûte rien. Vous pouvez ouvrir le zip pour voir ce qu’il contient avant de le
 joindre.
 
