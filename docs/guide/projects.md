@@ -289,9 +289,15 @@ before.
   Kalamu checks that every quotation stands word for word in its passage. A sentence whose
   quotations could not be found is never shown as part of the answer: it is listed apart,
   under **Sentences that could not be checked**, and should not be relied on.
-- **When the passages do not answer**, the answer says *The passages found do not answer this
-  question.* It does not mean the documents never speak of it: try other words, a search by
-  words, or **Which of these speak of my question?** to have every document read.
+- **When the passages do not answer**, the panel names the model that said so: *(model) said
+  the passages found do not answer this question.* This is the model's judgement, not Kalamu's.
+  It does not mean the documents never speak of it: try other words, a search by words, or
+  **Which of these speak of my question?** to have every document read.
+- **When no quotation could be checked**, the model wrote an answer but none of its quotations
+  stands word for word in the passages, and the panel says *(model) wrote an answer, but none of
+  its quotations stands word for word in the passages, so none of it is shown.* Its sentences
+  are listed under **Sentences that could not be checked**. Another model, or the question
+  asked in other words, may give an answer that can be checked.
 - **Copy the answer** copies its sentences with the numbers of their passages, and the passages
   with their document, page or time and the words quoted.
 

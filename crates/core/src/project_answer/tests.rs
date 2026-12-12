@@ -101,12 +101,37 @@ fn a_sentence_with_no_quotation_found_is_kept_apart_and_never_shown_as_checked()
         ["Le recteur a refusé la demande.", "Sans citation."]
     );
     assert_eq!(answer.left_out, 2);
+    assert_eq!(answer.outcome, AnswerOutcome::Answered);
+}
+
+#[test]
+fn an_answer_whose_quotations_all_fail_is_told_apart_from_the_models_no() {
+    // #388: the model said the passages answer, but no quotation stands word for word in them:
+    // nothing is shown, and the researcher is told the check failed, not that the model said no.
+    let failed = checked(json!({
+        "answered": "yes",
+        "sentences": [
+            {"sentence": "Le recteur a refusé la demande.",
+             "quotes": [{"turn": 3, "words": "le recteur a refusé la salle"}]},
+        ],
+    }));
+    assert!(failed.answered && failed.sentences.is_empty());
+    assert_eq!(failed.outcome, AnswerOutcome::NoneChecked);
+    assert_eq!(failed.left_out, 1);
+    // The model's own no stays its own, even with a sentence it should not have written.
+    let said_no = checked(json!({
+        "answered": "no",
+        "sentences": [{"sentence": "Peut-être.", "quotes": []}],
+    }));
+    assert_eq!(said_no.outcome, AnswerOutcome::ModelSaidNo);
+    assert_eq!(said_no.unchecked, ["Peut-être."]);
 }
 
 #[test]
 fn passages_that_do_not_answer_are_said_not_to() {
     let answer = checked(json!({"answered": "no", "sentences": []}));
     assert!(!answer.answered);
+    assert_eq!(answer.outcome, AnswerOutcome::ModelSaidNo);
     assert!(answer.sentences.is_empty() && answer.unchecked.is_empty());
     // A choice outside yes and no is refused, as any analysis's is.
     assert!(

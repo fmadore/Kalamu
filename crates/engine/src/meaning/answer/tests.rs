@@ -251,6 +251,7 @@ async fn an_answer_is_written_from_the_passages_found_checked_kept_and_paid_for_
     assert!(request.ends_with("The researcher's question: mosque"));
 
     assert!(answer.answered);
+    assert_eq!(answer.outcome, AnswerOutcome::Answered);
     assert_eq!(answer.passages.len(), listed);
     assert_eq!(answer.passages[0].number, 1);
     assert_eq!(answer.passages[0].title, "Report");
@@ -337,6 +338,7 @@ async fn passages_that_do_not_answer_are_said_not_to() {
         .await
         .unwrap();
     assert!(!answer.answered);
+    assert_eq!(answer.outcome, AnswerOutcome::ModelSaidNo);
     assert!(answer.sentences.is_empty() && answer.unchecked.is_empty());
 }
 

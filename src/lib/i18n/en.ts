@@ -751,10 +751,16 @@ export const en = {
 		heading: 'Answer',
 		note: (passages: number) =>
 			`Written only from the ${passages === 1 ? 'passage' : `${passages} passages`} below, not from every document of the project, nor from what the model knows. Kalamu checked that each quotation stands word for word in its passage.`,
-		notAnswered: 'The passages found do not answer this question.',
+		/** The model's own answer that the passages do not answer, named so it is not taken for
+		 * Kalamu's check. */
+		notAnswered: (model: string) => `${model} said the passages found do not answer this question.`,
 		notAnsweredHint:
 			'This does not mean the documents never speak of it: try other words, a search by words, or “Which of these speak of my question?” in the project’s documents to have every document read.',
-		noneChecked: 'No sentence of the answer could be checked against the passages.',
+		/** The model wrote an answer, but none of its quotations passed the word-for-word check. */
+		noneChecked: (model: string) =>
+			`${model} wrote an answer, but none of its quotations stands word for word in the passages, so none of it is shown.`,
+		noneCheckedHint:
+			'Kalamu shows only what it could check. Another model, or the question asked in other words, may give an answer that can be checked.',
 		unchecked: 'Sentences that could not be checked',
 		uncheckedNote:
 			'The model wrote these without words that could be found in the passages. They are not part of the answer: do not rely on them.',

@@ -326,10 +326,17 @@ sans demande de réponse n’envoie rien de plus qu’avant.
   phrase dont aucune citation n’a été retrouvée n’est jamais montrée comme faisant partie de la
   réponse : elle est mise à part, sous **Phrases qui n’ont pas pu être vérifiées**, et il ne faut
   pas s’y fier.
-- **Quand les passages ne répondent pas**, la réponse le dit : *Les passages trouvés ne
-  répondent pas à cette question.* Cela ne veut pas dire que les documents n’en parlent jamais :
-  essayez d’autres mots, une recherche par mots, ou **Lesquels parlent de ma question ?** pour
-  faire lire chaque document.
+- **Quand les passages ne répondent pas**, le panneau le dit au nom du modèle : *Selon (modèle),
+  les passages trouvés ne répondent pas à cette question.* C’est le jugement du modèle, non celui
+  de Kalamu. Cela ne veut pas dire que les documents n’en parlent jamais : essayez d’autres mots,
+  une recherche par mots, ou **Lesquels parlent de ma question ?** pour faire lire chaque
+  document.
+- **Quand aucune citation n’a pu être vérifiée**, le modèle a écrit une réponse, mais aucune de
+  ses citations ne se trouve mot pour mot dans les passages, et le panneau dit : *(modèle) a écrit
+  une réponse, mais aucune de ses citations ne se trouve mot pour mot dans les passages : rien
+  n’en est donc montré.* Ses phrases sont listées sous **Phrases qui n’ont pas pu être
+  vérifiées**. Un autre modèle, ou la question posée autrement, peut donner une réponse
+  vérifiable.
 - **Copier la réponse** copie ses phrases avec les numéros de leurs passages, et les passages
   avec leur document, leur page ou leur moment et les mots cités.
 

@@ -17,7 +17,7 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use kalamu_core::project_answer::{
-    self as asked, CheckedAnswer, MOST_CHARS, MOST_PASSAGES, Passages,
+    self as asked, AnswerOutcome, CheckedAnswer, MOST_CHARS, MOST_PASSAGES, Passages,
 };
 use kalamu_core::{
     ApiKey, CacheKey, DocumentId, LanguageChoice, PieceRef, PreparedInput, ProcessOutput,
@@ -108,6 +108,8 @@ pub struct ProjectAnswer {
     pub model: String,
     /// The passages sent, in their order.
     pub passages: Vec<AnswerPassage>,
+    /// What the answer came to: shown, the model's own no, or none of it checked.
+    pub outcome: AnswerOutcome,
     /// The model said the passages answer the question, even in part.
     pub answered: bool,
     /// The sentences with one quotation found at least.
@@ -545,6 +547,7 @@ fn shown(
                 text: f.text.clone(),
             })
             .collect(),
+        outcome: checked.outcome,
         answered: checked.answered,
         sentences,
         unchecked: checked.unchecked,

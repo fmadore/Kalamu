@@ -1185,10 +1185,14 @@ export const fr: Messages = {
 		heading: 'Réponse',
 		note: (passages: number) =>
 			`Écrite seulement à partir ${passages === 1 ? 'du passage' : `des ${passages} passages`} ci-dessous, pas de tous les documents du projet, ni de ce que le modèle sait par ailleurs. Kalamu a vérifié que chaque citation se trouve mot pour mot dans son passage.`,
-		notAnswered: 'Les passages trouvés ne répondent pas à cette question.',
+		notAnswered: (model: string) =>
+			`Selon ${model}, les passages trouvés ne répondent pas à cette question.`,
 		notAnsweredHint:
 			'Cela ne veut pas dire que les documents n’en parlent jamais : essayez d’autres mots, une recherche par mots, ou « Lesquels parlent de ma question ? » dans les documents du projet pour faire lire chaque document.',
-		noneChecked: 'Aucune phrase de la réponse n’a pu être vérifiée dans les passages.',
+		noneChecked: (model: string) =>
+			`${model} a écrit une réponse, mais aucune de ses citations ne se trouve mot pour mot dans les passages : rien n’en est donc montré.`,
+		noneCheckedHint:
+			'Kalamu ne montre que ce qu’il a pu vérifier. Un autre modèle, ou la question posée autrement, peut donner une réponse vérifiable.',
 		unchecked: 'Phrases qui n’ont pas pu être vérifiées',
 		uncheckedNote:
 			'Le modèle les a écrites sans mots que l’on retrouve dans les passages. Elles ne font pas partie de la réponse : ne vous y fiez pas.',
@@ -2135,7 +2139,7 @@ export const fr: Messages = {
 		searchablePdfNone:
 			'Un PDF interrogeable n’est produit qu’à partir d’un PDF, et aucun des fichiers choisis n’en est un.',
 		searchablePdfSome:
-			'Seuls les PDF reçoivent un PDF interrogeable ; les autres fichiers sont écrits dans les autres formats.',
+			'Seuls les PDF reçoivent un PDF interrogeable ; les autres fichiers sont écrits dans les autres formats.',
 		besideSources: 'À côté des fichiers originaux',
 		inFolder: 'Dans un dossier',
 		chooseFolder: 'Choisir…',
