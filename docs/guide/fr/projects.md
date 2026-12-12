@@ -386,12 +386,22 @@ vous, nom par nom, en vous montrant chaque endroit où il l’a fait.
    retenue, avec vos corrections et les noms des personnes qui parlent), et chaque nom remplacé est
    marqué à sa place et listé sous *Ce qui a été remplacé*. Cliquez sur un nom marqué pour le
    laisser tel quel à cet endroit (une personne appelée Rose, et une rose du jardin) ; cliquez de
-   nouveau pour le remplacer.
+   nouveau pour le remplacer. Kalamu garde ces choix pour le texte du document : la copie les
+   montre de nouveau la prochaine fois que vous l’ouvrez.
 4. Cliquez sur **Exporter la copie pseudonymisée…** pour l’enregistrer en fichier texte. Le fichier
    ne contient que le texte de la copie.
 
 Le document, son texte et vos corrections ne sont jamais modifiés : la copie est refaite chaque
 fois que vous l’ouvrez, à partir du texte et du dictionnaire tels qu’ils sont.
+
+Le fichier exporté est toujours la copie que vous avez lue. Si le dictionnaire a changé après
+l’affichage de la copie (un nom qui a reçu un remplacement, deux entrées fusionnées, une graphie
+retirée, un remplacement modifié ou retiré, un nom laissé tel quel depuis une autre fenêtre),
+l’export est refusé : la copie est affichée de nouveau, telle que le fichier la contiendrait, pour
+que vous la relisiez avant de l’exporter. Un nom laissé tel quel ne vaut que pour le texte sur
+lequel vous l’avez choisi : une fois le texte corrigé, ou si le dictionnaire lit ce nom autrement,
+il est de nouveau remplacé et la carte le signale (*Un nom que vous aviez laissé tel quel est de
+nouveau remplacé…*) ; relisez alors la copie.
 
 > **Une copie pseudonymisée n’est pas anonyme.** Kalamu remplace seulement les noms auxquels vous
 > avez donné un remplacement, et seulement là où le texte les écrit comme le dictionnaire
@@ -401,8 +411,9 @@ fois que vous l’ouvrez, à partir du texte et du dictionnaire tels qu’ils so
 > partager. Un enregistrement garde les voix : partagé avec sa transcription, il permet de
 > reconnaître qui parle.
 
-Les remplacements sont gardés sur cet ordinateur, dans la base de données de Kalamu. Ils ne
-figurent ni dans l’export du dictionnaire, ni dans un projet enregistré dans un fichier.
+Les remplacements, et les noms que vous avez laissés tels quels, sont gardés sur cet ordinateur,
+dans la base de données de Kalamu. Ils ne figurent ni dans l’export du dictionnaire, ni dans un
+projet enregistré dans un fichier ; supprimer le projet ou le document les supprime.
 **Enregistrer la table des remplacements…**, affiché avec les pseudonymes, les écrit à la demande
 (un classeur Excel, et un CSV à côté) : ce fichier relie chaque pseudonyme au vrai nom, gardez-le donc à
 part des copies que vous partagez.

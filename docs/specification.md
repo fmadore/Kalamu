@@ -1334,12 +1334,20 @@ of name and the next free number, *Person 3*), never by a model. A document's pa
 a *Pseudonymised copy*: the text the project reads the document in, corrected, with every
 spelling an entry holds replaced, whole words only, capitals, accents and apostrophes set
 aside. The copy is made each time it is shown and never stored; every replacement is listed
-and marked, and each can be left as written; it is exported as plain text alone, with no
-`provenance.json`, which would name the original. The original and the corrections never
+and marked, and each can be left as written, a choice kept in the job database with the text it
+was made on (the place in that text, the entry and the spelling) and applied only while the text and all
+three are unchanged, so it is shown again when the copy is reopened and never lands on other words;
+it is exported as plain text alone, with no `provenance.json`, which would name the original.
+The export is the copy shown: it names the text by its fingerprint and the replacements and
+names left as written that made the copy by theirs, and is refused, in the command, when either
+changed since, the copy then shown again to be read
+([decision](decisions/2026-12-12-pseudonymised-copy-safeguards.md)). The original and the corrections never
 change. The screens say what replacement cannot promise (a name spelt another way, one the
 dictionary does not hold, details that point to someone, a voice in a recording) and never call
-the copy anonymous. The replacements are kept in the job database only: never in a project
-file, the dictionary's export or `provenance.json`, and saved on their own on request. Sending
+the copy anonymous. The replacements and the names left as written are kept in the job
+database only: never in a project file, the dictionary's export or `provenance.json`, deleted
+with their project (and the names left as written with their document); the replacements are
+saved on their own on request. Sending
 the copy to a model is not built yet, and a project kept on this computer stays kept,
 pseudonymised or not ([decision](decisions/2026-12-02-assisted-pseudonymisation.md)).
 

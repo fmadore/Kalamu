@@ -340,12 +340,21 @@ every place it did so.
    text the project reads the document in (the reading you made preferred, your corrections and
    the speakers' names included), and every name it replaced is marked where it stands and listed
    under *What was replaced*. Click a marked name to leave it as written at that place (a person
-   called Rose, and a rose in the garden); click it again to replace it.
+   called Rose, and a rose in the garden); click it again to replace it. Kalamu keeps these
+   choices for the document's text, so the copy shows them again the next time you open it.
 4. Click **Export the pseudonymised copy…** to save it as a text file. The file holds the copy's
    text and nothing else.
 
 The document, its text and your corrections are never changed: the copy is made again each time
 you open it, from the text and the dictionary as they are.
+
+The file you export is always the copy you read. If the dictionary changed after the copy was
+shown (a name given a replacement, two entries merged, a spelling taken out, a replacement
+changed or removed, a name left as written from another window), the export is refused: the copy
+is shown again, as the file would hold it, for you to read before you export it. A name you left
+as written holds only on the text you chose it on: once the text is corrected, or the dictionary
+reads that name another way, it is replaced again and the card says so (*A name you had left as
+written is replaced again…*), so look at the copy again.
 
 > **A pseudonymised copy is not anonymous.** Kalamu replaces only the names you gave a
 > replacement, and only where the text writes them as the dictionary does (capitals, accents,
@@ -354,8 +363,9 @@ you open it, from the text and the dictionary as they are.
 > village, a relative, a date. Read the whole copy before you share it. A recording still carries
 > the voices: shared beside its transcript, it tells who is speaking.
 
-The replacements are kept on this computer, in Kalamu's job database. They are not in the
-dictionary's export, nor in a project saved to a file. **Save the replacement table…**, shown
+The replacements, and the names you left as written, are kept on this computer, in Kalamu's job
+database. They are not in the dictionary's export, nor in a project saved to a file; deleting the
+project or the document deletes them. **Save the replacement table…**, shown
 with the pseudonyms, writes them out on request (an Excel workbook and a CSV beside it): that file links
 every pseudonym to the real name, so keep it apart from the copies you share.
 

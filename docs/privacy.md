@@ -316,11 +316,15 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
   listed (labels, the forms they gather, review status), the pairs kept apart, each request for
 proposed merges (the job that asked and the forms each of its texts held), the proposals
-turned down, and the **replacements** the user gives entries for a pseudonymised copy (the text
-typed, such as *Person 1*, and when). A document's **pseudonymised copy** is made on the computer
+turned down, the **replacements** the user gives entries for a pseudonymised copy (the text
+typed, such as *Person 1*, and when), and the **names left as written** in a document's copy
+(the name as the text writes it, its entry, where it stands in the text, the text's SHA-256 and
+when). A document's **pseudonymised copy** is made on the computer
 from its text and these replacements each time it is shown, and is not kept; nothing of it is
-sent. Exporting it writes only the copy's text, where the user chooses. The replacements are
-never in an export of the dictionary, a `provenance.json` or a project saved to a file;
+sent. Exporting it writes only the copy's text, where the user chooses. The replacements and the
+names left as written are never in an export of the dictionary, a `provenance.json` or a
+project saved to a file, and are deleted with the project (the names left as written also with
+their document);
 *Save the replacement table…* writes them, with the names they replace, where the user chooses,
 and only when asked. The texts sent for proposals are kept with the frozen text below. A project only
   refers to files where they lie on the computer: it never copies, moves or sends them, except the
@@ -491,7 +495,8 @@ each page, its canvas and the image address it was fetched from.
 *Save to a file…* writes one `.kalamu` file where the user chooses. It holds the names and
 descriptions of the project's documents, the text the models read from them, the models'
 answers, the user's corrections, review marks, tags, what they kept or set aside, the project
-dictionary (without the replacements of its pseudonymised copies) and what each request cost.
+dictionary (without the replacements of its pseudonymised copies or the names left as written in
+them) and what each request cost.
 When the user ticks *Include the original files (scans, recordings)*, it
 also holds their scans and recordings. It never holds API keys, settings or anything from the
 user's other projects. Kalamu sends the file nowhere: it leaves the computer only when the
@@ -733,6 +738,7 @@ given release is the one dated for it in the repository.
   never in a file when none is open, the file that points to a moved data folder
   (`kalamu location.json`), the tray where the desktop shows one, and the computer kept awake
   through a systemd inhibitor lock. Nothing new is sent.
+- **12 December 2026 (names left as written)**: the names the user leaves as written in a document's pseudonymised copy are now kept in the job database (and so in its safety copies), with the text they were chosen on, instead of only while the copy is open; never in a project file, a `provenance.json` or the dictionary's export, and deleted with the document or the project. Nothing new is sent.
 - **12 December 2026**: says that on Linux too, as on macOS, YouTube's player never loads in the review; the video is opened on YouTube in the browser instead.
 - **11 December 2026**: notes that Gemini Transcribe 1 receives *Names and words to spell* as custom vocabulary (up to 1,000 terms); documents that a comparison's frozen reference (`frozen_references` in `jobs.sqlite`) stays in the job database after the earlier job is deleted until the comparison (and any comparison made from it) is deleted; and links the Ollama privacy policy for models pulled from ollama.com.
 - **10 December 2026 (Ollama without a terminal)**: Settings › Other servers asks Ollama's usual address on this computer for its version once when it opens, directly and never beyond the computer; a model Kalamu suggests can be downloaded by Ollama on this computer, from ollama.com, with Kalamu sending Ollama only the model's name.
