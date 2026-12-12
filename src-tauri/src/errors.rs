@@ -161,9 +161,16 @@ impl From<ProviderError> for AppError {
     }
 }
 
+/// A model download or removal refused: the sentence says why, the detail only what the
+/// network or the disk said, never the English message again.
 impl From<kalamu_offline::OfflineError> for AppError {
     fn from(e: kalamu_offline::OfflineError) -> Self {
-        Self::new(e.code(), e)
+        Self {
+            id: e.code().to_string(),
+            detail: e.detail(),
+            step: None,
+            params: None,
+        }
     }
 }
 
@@ -298,6 +305,19 @@ mod tests {
                 params: None,
             }
         );
+    }
+
+    /// A second model download refused says so in the interface's words, without the English
+    /// message in brackets after them (#388); a network failure keeps what the network said.
+    #[test]
+    fn a_model_download_refused_carries_no_english_sentence() {
+        use kalamu_offline::OfflineError;
+
+        let busy: AppError = OfflineError::Busy.into();
+        assert_eq!(busy.id, "offline.busy");
+        assert_eq!(busy.detail, None);
+        let failed: AppError = OfflineError::Download("HTTP 503".into()).into();
+        assert_eq!(failed.detail.as_deref(), Some("HTTP 503"));
     }
 
     /// A server's failures reach the interface as ids with their values, never as English.

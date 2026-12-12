@@ -330,7 +330,13 @@ export function installMock(): void {
 					missing_cpu: []
 				};
 			case 'download_model':
-				return a.id === 'embeddinggemma-2' ? downloadEmbedding() : null;
+				// Any other model: a shell slow to start the download, which then fails, as the
+				// row's pending state must cover (#388).
+				return a.id === 'embeddinggemma-2'
+					? downloadEmbedding()
+					: new Promise((_, reject) =>
+							setTimeout(() => reject({ id: 'offline.download', detail: 'HTTP 503' }), 1500)
+						);
 			case 'cancel_model_download':
 				Object.assign(embedding, { downloading: false, received: 0 });
 				return null;

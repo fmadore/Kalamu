@@ -150,6 +150,9 @@ pub struct ModelStatus {
 pub(crate) struct State {
     /// The model being downloaded, its cancel token and the bytes received so far.
     pub(crate) download: Option<(&'static str, CancellationToken, u64)>,
+    /// The model a download was asked for, from its first file to its last: it reads as
+    /// downloading while a file it needs first (a companion, an encoder) comes.
+    pub(crate) wanted: Option<&'static str>,
     pub(crate) leases: Vec<&'static str>,
 }
 
@@ -249,7 +252,7 @@ impl ModelManager {
                     id: model.id.to_owned(),
                     bytes: model.bytes + pair,
                     installed,
-                    downloading: downloaded.is_some(),
+                    downloading: downloaded.is_some() || state.wanted == Some(model.id),
                     downloaded_bytes: downloaded.unwrap_or_else(kept),
                     in_use: state.leases.contains(&model.id),
                     languages: model.languages.iter().map(|&l| l.to_owned()).collect(),
@@ -274,7 +277,7 @@ impl ModelManager {
         {
             return Err(OfflineError::InUse);
         }
-        if state.download.is_some() {
+        if state.download.is_some() || state.wanted.is_some() {
             return Err(OfflineError::Busy);
         }
         // What an unfinished download kept goes with it, to give the space back.

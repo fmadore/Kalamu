@@ -70,14 +70,18 @@
 	const builtIn = $derived(
 		local.filter((mod) => !status(mod.id) && !ocrStatus(mod.id) && !llmStatus(mod.id))
 	);
+	/** The model whose Download was just clicked, until the shell says it is downloading or the
+	 *  download ends: its row says so at once and no second download can be started meanwhile. */
+	let starting = $state<string | null>(null);
 	const downloading = $derived(
-		[
-			...(app.offline?.models ?? []),
-			...(app.offline?.language_data ?? []),
-			...(app.offline?.ocr_models ?? []),
-			...(app.offline?.llm_models ?? []),
-			...(app.offline?.embedding_models ?? [])
-		].some((s) => s.downloading)
+		starting !== null ||
+			[
+				...(app.offline?.models ?? []),
+				...(app.offline?.language_data ?? []),
+				...(app.offline?.ocr_models ?? []),
+				...(app.offline?.llm_models ?? []),
+				...(app.offline?.embedding_models ?? [])
+			].some((s) => s.downloading)
 	);
 	const noOcrEngine = $derived(app.offline !== null && !app.offline.ocr_engine);
 	const noLlmEngine = $derived(app.offline !== null && !app.offline.llm_engine);
@@ -120,12 +124,12 @@
 	});
 	/** Downloaded or downloading, or asked for by New job: listed as rows. */
 	const languagesKept = $derived(
-		languageData.filter(({ s }) => s.installed || s.downloading || isWanted(s))
+		languageData.filter(({ s }) => s.installed || s.downloading || s.id === starting || isWanted(s))
 	);
 	/** The others, found by name. */
 	const languagesOffered = $derived(
 		languageData
-			.filter(({ s }) => !s.installed && !s.downloading && !isWanted(s))
+			.filter(({ s }) => !s.installed && !s.downloading && s.id !== starting && !isWanted(s))
 			.map(({ s, name }) => ({ id: s.id, name, bytes: Number(s.bytes) }))
 	);
 
@@ -144,6 +148,8 @@
 	});
 
 	async function download(id: string) {
+		if (downloading) return;
+		starting = id;
 		const started = api.downloadModel(id);
 		await reread();
 		try {
@@ -153,6 +159,7 @@
 				toast(describeError(e, m), { kind: 'error' });
 			}
 		} finally {
+			starting = null;
 			await reread();
 		}
 	}
@@ -180,11 +187,15 @@
 	{@const pct = Math.floor((100 * received) / Math.max(1, Number(s?.bytes ?? 0)))}
 	<!-- A download stopped part-way: what it kept is continued by the next one. -->
 	{@const stopped = !!s && !s.downloading && !s.installed && received > 0}
+	<!-- Clicked, not yet under way in the shell. -->
+	{@const pending = starting === id && !s?.downloading}
 	<div class="model" data-wanted={asked || undefined}>
 		<div class="name">
 			<strong>{name}</strong>
 			<span class="muted small">{m.settings.size(Number(s?.bytes ?? 0))}</span>
-			{#if s?.downloading}
+			{#if pending}
+				<span class="chip">{m.settings.modelStarting}</span>
+			{:else if s?.downloading}
 				<span class="chip">{m.settings.modelDownloading(pct)}</span>
 			{:else if s?.installed}
 				<span class="chip ok">{s.in_use ? m.settings.modelInUse : m.settings.modelInstalled}</span>
@@ -230,6 +241,9 @@
 					<button class="btn sm ghost danger" disabled={downloading} onclick={() => remove(id)}>
 						{m.settings.discardDownload}
 					</button>
+				{/if}
+				{#if downloading && !pending && !blocked}
+					<span class="muted small">{m.settings.oneDownload}</span>
 				{/if}
 			{/if}
 		</div>
@@ -401,6 +415,8 @@
 	.actions {
 		display: flex;
 		gap: var(--space-2);
+		align-items: center;
+		flex-wrap: wrap;
 	}
 	.ok {
 		color: var(--ok);

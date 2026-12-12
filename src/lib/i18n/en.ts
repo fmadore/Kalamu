@@ -2999,6 +2999,7 @@ export const en = {
 		modelInstalled: 'Downloaded',
 		modelMissing: 'Not downloaded',
 		modelDownloading: (pct: number) => `Downloading… ${pct}%`,
+		modelStarting: 'Starting the download…',
 		modelStopped: (pct: number) => `Stopped at ${pct}%`,
 		modelKept: (size: string) =>
 			`The ${size} already downloaded are kept: the download will continue from there.`,
