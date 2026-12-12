@@ -519,16 +519,24 @@
 		background: var(--paper);
 	}
 	/* A narrow window: the panes stack, at fixed shares, with no handles between them. The text
-	   keeps room enough to read and correct in, the source giving way first in a short window;
-	   when even that does not fit, the panes scroll together above the page strip. */
+	   keeps room enough to read and correct in, and a scan room enough to see the page around
+	   its zoom bar below its own bar, never a strip (#388: 60 pt at 640 pt wide and 150 %); when
+	   both do not fit, the panes scroll together above the page strip. In a window too short
+	   even for the scan and a few lines of text, the work area keeps that much and the whole
+	   review scrolls, its bars with it. */
 	@media (max-width: 1000px) {
 		.work {
+			/* The least the source pane takes (`SourcePane.svelte`), its row sized from it. */
+			--source-least: min(16rem, 26vh);
+			--scan-least: 10rem;
 			grid-template-columns: 1fr;
-			grid-template-rows: minmax(min(16rem, 26vh), 42vh) minmax(16rem, 1fr);
+			grid-template-rows: minmax(auto, 42vh) minmax(16rem, 1fr);
+			min-height: calc(var(--scan-least) + 8rem);
 			overflow-y: auto;
 		}
 		.work.comparing {
-			grid-template-rows: minmax(min(14rem, 22vh), 34vh) minmax(16rem, 1fr) minmax(12rem, 1fr);
+			--source-least: min(14rem, 22vh);
+			grid-template-rows: minmax(auto, 34vh) minmax(16rem, 1fr) minmax(12rem, 1fr);
 		}
 		.work :global(.splitter) {
 			display: none;

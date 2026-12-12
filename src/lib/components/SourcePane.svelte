@@ -424,6 +424,16 @@
 	.source {
 		border-right: 1px solid var(--line);
 		background: var(--surface-1);
+		/* The least the pane takes, as the review's layout asks (`--source-least`, `--scan-least`
+		   in a narrow window, where the panes stack): a scan keeps its bar, which may wrap onto
+		   two lines, and room for the page around the zoom bar, never a strip (#388). */
+		min-height: var(--source-least, 0px);
+	}
+	.source.stage {
+		min-height: max(
+			var(--source-least, 0px),
+			calc(var(--bar-height, 2.5rem) + var(--scan-least, 0px))
+		);
 	}
 	.title {
 		font-size: var(--type-xs);

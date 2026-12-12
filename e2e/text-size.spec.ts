@@ -150,6 +150,51 @@ test.describe('at the largest size, from the smallest window', () => {
 	});
 });
 
+/** How much of a scan's pane shows the page above its zoom bar, once the pane is scrolled into
+ * view, and whether the whole review had to scroll for it. */
+async function scanRoom(page: Page): Promise<{ above: number; reviewScrolls: boolean }> {
+	const source = page.getByRole('main').getByRole('region', { name: 'Source' });
+	await source.scrollIntoViewIfNeeded();
+	return source.evaluate((pane) => {
+		const desk = pane.querySelector('.desk.scan')?.getBoundingClientRect();
+		const zoom = pane.querySelector('.zoom')?.getBoundingClientRect();
+		const review = pane.closest('.review');
+		if (!desk || !zoom || !review) throw new Error('no scan, zoom bar or review');
+		return {
+			above: zoom.top - desk.top,
+			reviewScrolls: review.scrollHeight > review.clientHeight + 1
+		};
+	});
+}
+
+// #388 (G1 of the Mac test day): at 640 pt wide and 150 %, the stacked review gave the scan a
+// strip of about 60 pt, mostly under its zoom bar. The scan keeps room for the page above the
+// zoom bar however small the window, a bar of its own wrapping onto two lines included, and a
+// window of usual height keeps its page strip in view.
+for (const [label, viewport, scale, view] of [
+	['640 × 560 at 150 %', { width: 427, height: 373 }, 1.5, 'review'],
+	[
+		'640 × 560 at 150 %, a scan bar on two lines',
+		{ width: 427, height: 373 },
+		1.5,
+		'review-correction'
+	],
+	['640 × 840 at 150 %', { width: 427, height: 560 }, 1.5, 'review'],
+	['640 × 560 at 100 %', { width: 640, height: 560 }, 1, 'review'],
+	['960 × 640 at 100 %', { width: 960, height: 640 }, 1, 'review'],
+	['1280 × 720 at 100 %', { width: 1280, height: 720 }, 1, 'review']
+] as const) {
+	test.describe(`the review of a scan at ${label}`, () => {
+		test.use({ viewport, deviceScaleFactor: scale });
+		test(`${view} keeps room for the page above the zoom bar`, async ({ page }) => {
+			await open(page, view);
+			const room = await scanRoom(page);
+			expect(room.above).toBeGreaterThanOrEqual(90);
+			if (viewport.height >= 640) expect(room.reviewScrolls).toBe(false);
+		});
+	});
+}
+
 test('the size of the interface is changed from the keyboard and remembered', async ({ page }) => {
 	await open(page, 'settings-general');
 	const size = page.getByRole('combobox', { name: 'Size of the interface' });
