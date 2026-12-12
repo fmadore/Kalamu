@@ -344,8 +344,9 @@
 {#key app.locale}
 	<!-- Tab's first stop, seen once it has the focus: past the sidebar's many stops, to the
 	     screen's own. -->
-	<!-- A button, not a link: WebKit's Tab passes over links unless the system is set to stop
-	     at them, so on a Mac a link here would never be reached. -->
+	<!-- A button, not a link: on a Mac, WebKit's Tab stops at fields only unless the system's
+	     keyboard navigation is on, and then at buttons but still not at links; Option+Tab
+	     stops at every control. -->
 	<button type="button" class="skip" onclick={skipToWork}>{m.shell.skipToContent}</button>
 	<div class="shell" class:collapsed={folded}>
 		<Sidebar bind:collapsed={() => folded, fold} />

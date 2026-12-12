@@ -118,7 +118,9 @@ Under these, the sidebar lists your jobs: *Running*, *Unfinished*, *For you to c
 foot of the sidebar with a **Resume** button.
 
 From the keyboard, the first press of <kbd>Tab</kbd> shows **Skip to main content**: press
-<kbd>Enter</kbd> to go past the sidebar straight to the screen's own controls.
+<kbd>Enter</kbd> to go past the sidebar straight to the screen's own controls. On a Mac,
+<kbd>Tab</kbd> stops at text fields only unless *Keyboard navigation* is turned on in System
+Settings › Keyboard; <kbd>Option</kbd>+<kbd>Tab</kbd> stops at every control.
 
 ## Three things to know before you start
 

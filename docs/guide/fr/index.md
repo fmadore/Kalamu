@@ -133,7 +133,9 @@ apparaît en bas de la barre latérale avec un bouton **Reprendre**.
 
 Au clavier, la première pression sur <kbd>Tab</kbd> fait apparaître **Aller au contenu
 principal** : appuyez sur <kbd>Entrée</kbd> pour passer la barre latérale et arriver directement
-aux commandes de l’écran.
+aux commandes de l’écran. Sur un Mac, <kbd>Tab</kbd> ne s’arrête qu’aux champs de texte, sauf si
+*Navigation au clavier* est activée dans Réglages Système › Clavier ;
+<kbd>Option</kbd>+<kbd>Tab</kbd> s’arrête à chaque commande.
 
 ## Trois choses à savoir avant de commencer
 

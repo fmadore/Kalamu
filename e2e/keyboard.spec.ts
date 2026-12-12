@@ -432,13 +432,16 @@ test('the skip link is Tab’s first stop on every screen and takes the focus pa
 		// Out of sight until the focus reaches it.
 		await expect(skip).not.toBeInViewport();
 		await page.locator('body').focus();
-		await page.keyboard.press('Tab');
+		// On a Mac, WebKit's Tab stops at fields only and Option+Tab at every control (see
+		// drawn-regions.spec.ts).
+		const tab = (await primary(page)) === 'Meta' ? 'Alt+Tab' : 'Tab';
+		await page.keyboard.press(tab);
 		await expect(skip, view).toBeFocused();
 		await expect(skip).toBeInViewport();
 		await page.keyboard.press('Enter');
 		await expect(main, view).toBeFocused();
 		// The next stop is the screen's own, never the sidebar's.
-		await page.keyboard.press('Tab');
+		await page.keyboard.press(tab);
 		await expect
 			.poll(
 				() =>
