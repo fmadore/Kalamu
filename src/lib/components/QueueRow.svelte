@@ -52,7 +52,7 @@
 	}
 </script>
 
-<li class="row">
+<li class="row" class:writing={draft !== null}>
 	<button
 		class="item"
 		class:resolved={!item.open}
@@ -190,6 +190,15 @@
 	}
 	.actions {
 		padding: 0 var(--space-2);
+	}
+	/* The note box on a line of its own under the item: beside it, it took the room the item's
+	   lines need, squeezing them to a word a line and, in WebKit, drawing them over the line
+	   above. */
+	.row.writing {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.row.writing .actions {
+		padding: 0 var(--space-2) var(--space-2);
 	}
 	.keep {
 		display: flex;

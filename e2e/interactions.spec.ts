@@ -780,6 +780,44 @@ test('what to check draws a sample at random and keeps an item aside with a note
 	await expect(kept).toBeHidden();
 });
 
+test('the note box of an item kept aside goes under it, its lines kept clear of the ones above', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 800, height: 900 });
+	await open(page, 'queue');
+	const main = page.getByRole('main');
+	const sample = main.getByRole('region', { name: /^Drawn at random/ });
+	await sample.getByRole('button', { name: 'Draw at random' }).click();
+	const facts = sample.getByText(/^Seed \d+/);
+	await expect(facts).toBeVisible();
+	const item = sample.getByRole('button', { name: /^Open Interview with the imam/ }).first();
+	await sample
+		.getByRole('button', { name: /^Keep aside Interview with the imam/ })
+		.first()
+		.click();
+	const note = sample.getByRole('textbox', { name: 'Note' });
+	await expect(note).toBeFocused();
+
+	const box = async (l: typeof item) =>
+		(await l.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+	const [above, row, field] = [await box(facts), await box(item), await box(note)];
+	// The item keeps the width of the list, below the summary line, and the box goes under it.
+	expect(row.y).toBeGreaterThanOrEqual(above.y + above.height);
+	expect(field.y).toBeGreaterThanOrEqual(row.y + row.height);
+	expect(row.width).toBeGreaterThan(field.width);
+	// Its lines inside it, none drawn outside the button, and not squeezed to a word a line.
+	const spill = await item.evaluate((el) => {
+		const outer = el.getBoundingClientRect();
+		return [...el.querySelectorAll('.line')].some((line) => {
+			const r = line.getBoundingClientRect();
+			return r.top < outer.top - 0.5 || r.bottom > outer.bottom + 0.5;
+		});
+	});
+	expect(spill).toBe(false);
+	const name = await box(item.locator('strong'));
+	expect(name.height).toBeLessThan(30);
+});
+
 test('what to check draws the same sample again from a seed typed by hand', async ({ page }) => {
 	await open(page, 'queue');
 	const main = page.getByRole('main');
