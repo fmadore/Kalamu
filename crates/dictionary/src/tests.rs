@@ -18,6 +18,7 @@ use kalamu_store::SqliteStore;
 use super::*;
 
 mod alike;
+mod alike_list;
 mod export;
 mod proposals;
 mod pseudonyms;

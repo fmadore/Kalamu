@@ -1299,8 +1299,13 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   together, in groups of their own: rows that share the whole name in any order, a name
   written as one word or several, a word with the initials of the others, or one word, each
   compared by a sound key tolerant of transliteration (ou, u and w; sh, ch and sch; dj and j;
-  kh and h; doubled letters), particles and titles left out. A key more than ten rows hold
-  is no reason to look and makes no group; rows kept apart are never sent together; and the
+  kh and h; th and s inside a word; doubled letters), particles and titles left out. The whole
+  name and a word with initials are also compared with one vowel of each word of three
+  consonants or more left open (`Muhammad Bello` and `Mohamed Bello`, `Bakary Coulibaly` and
+  `Boukary Kouloubali`), never a shorter word's (`Koné` and `Kane`, `Sow` and `Sy`); a forename
+  shortened with a full stop (`Moh. Traoré`) counts as its initial, and an initial meets a
+  forename whose first letter transliterations exchange (`O.` and `Umaru`). A key more than
+  ten rows hold is no reason to look and makes no group; rows kept apart are never sent together; and the
   extra rows never outnumber the field's own, so the request costs at most twice the
   alphabetical groups. A key is only a reason to look: nothing is merged by it. The interface
   says how the rows are sent before sending ([decision](decisions/2026-11-18-gemini-file-batches-set-aside-far-apart-names-resume.md)). The prompt asks for groups with a preferred label, a reason and a certainty in
@@ -1317,8 +1322,9 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   keeps two apart, or turns it down; a proposal turned down stays listed as such, survives a
   restart and can be taken back. The same proposal from two requests is offered once.
 - **Later**: import; an accepted dictionary as a fingerprinted input to later analyses;
-  names that differ by their vowels or a shortened forename, and scripts other than Latin,
-  which the extra groups do not bring together; and telling apart
+  a final vowel added (`Ibrahim` and `Ibrahima`, `Ahmad` and `Ahmadou`), the vowels of short
+  words (`Ahmed` and `Ahmad`), and scripts other than Latin, which the extra groups bring
+  together only by a word alone or not at all; and telling apart
   two people who share a spelling, which needs mentions anchored in the text (#47).
 
 **Pseudonyms.** *Pseudonyms*, in a project's dictionary, is off until asked for and shows, when

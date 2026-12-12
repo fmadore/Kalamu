@@ -7,7 +7,7 @@ use std::ops::Range;
 
 use kalamu_core::dictionary::proposal;
 
-use crate::alike::{CLUSTER_ROWS, GROUP_ROWS, groups, keys, sound, words};
+use crate::alike::{CLUSTER_ROWS, GROUP_ROWS, groups, keys, loose, sound, words};
 use crate::requests::windows;
 
 use super::*;
@@ -149,6 +149,65 @@ fn names_meet_whatever_their_word_order_titles_initials_and_spelling() {
     assert!(keys("Saint-Louis").contains("w:LUIS"));
     assert!(!keys("Saint-Louis").contains("w:SAINT"));
     assert!(!meet("Saint-Louis", "Saint-Denis"));
+}
+
+#[test]
+fn a_vowel_left_open_brings_long_names_together_and_never_short_ones() {
+    let open = |w: &str| loose(&sound(&words(w)[0]));
+    assert_eq!(open("Muhammad"), ["M*MAT", "MUAM*T"]);
+    let share = |a: &str, b: &str| open(a).iter().any(|k| open(b).contains(k));
+    for (a, b) in [
+        ("Muhammad", "Mohamed"),
+        ("Fatoumata", "Fatimata"),
+        ("Coulibaly", "Kouloubali"),
+        ("Boukary", "Bakary"),
+        ("Tombouctou", "Timbuktu"),
+        ("Abderrahmane", "Abdourahmane"),
+    ] {
+        assert!(share(a, b), "{a} and {b}");
+    }
+    // Two consonants or fewer: no vowel opens. Two vowels apart: no key in common.
+    for short in [
+        "Koné", "Kane", "Sow", "Sy", "Touré", "Diallo", "Ahmed", "Ba",
+    ] {
+        assert!(open(short).is_empty(), "{short}");
+    }
+    assert!(!share("Konaté", "Kanouté"));
+
+    let alike = [
+        ("Muhammad Bello", "Mohamed Bello"),
+        ("Bakary Coulibaly", "Boukary Kouloubali"),
+        ("Ousmane dan Fodio", "Othman dan Fodio"),
+        ("Uthman Dan Fodio", "Usman dan Fodio"),
+        // Shortened forenames, and initials transliterations exchange.
+        ("Moh. Traoré", "Mohamed Traoré"),
+        ("Traoré, Abd.", "Abdoulaye Traoré"),
+        ("O. Kanazoé", "Umaru Kanazoe"),
+        ("I. Sawadogo", "Idrissa Sawadogo"),
+    ];
+    for (a, b) in alike {
+        assert!(meet(a, b), "{a} and {b}: {:?} {:?}", keys(a), keys(b));
+    }
+    let apart = [
+        ("Aminata Sow", "Aminata Sy"),
+        ("Seydou Koné", "Seydou Kane"),
+        ("Lamine Konaté", "Lamine Kanouté"),
+        ("Moussa Traoré", "Moussa Touré"),
+        ("Y. Traoré", "Ibrahim Traoré"),
+    ];
+    for (a, b) in apart {
+        let shared: Vec<String> = keys(a).intersection(&keys(b)).cloned().collect();
+        assert!(
+            shared
+                .iter()
+                .all(|k| k.starts_with("w:") || k.starts_with("f:")),
+            "{a} and {b} share {shared:?}"
+        );
+    }
+    // A last word's full stop is no shortening, nor a title's; `Thierno` keeps its `th`.
+    assert!(keys("Amadou Ba.").contains("w:BA"));
+    assert!(keys("Dr. Moussa Traoré") == keys("Moussa Traoré"));
+    assert!(!keys("Thierno Diallo").contains("w:SIRNU"));
 }
 
 /// A field of a few hundred invented names: forenames and surnames combined, with some written
