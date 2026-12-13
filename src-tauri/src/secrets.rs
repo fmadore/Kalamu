@@ -135,13 +135,17 @@ impl KeySource for CredentialKeys {
     /// locked, its prompt refused) is asked again next time, so the key does not look missing
     /// until the app is restarted.
     fn key(&self, provider: &ProviderId) -> Option<ApiKey> {
-        let mut cache = self.lock();
-        if let Some(known) = cache.get(provider) {
-            return known.clone().map(ApiKey::new);
+        {
+            let cache = self.lock();
+            if let Some(known) = cache.get(provider) {
+                return known.clone().map(ApiKey::new);
+            }
         }
+        // Release the cache mutex before reading the OS keychain so a blocking keychain prompt
+        // or slow read never stalls callers reading other providers' cached keys.
         match Self::read(provider) {
             Ok(key) => {
-                cache.insert(provider.clone(), key.clone());
+                self.lock().insert(provider.clone(), key.clone());
                 key.map(ApiKey::new)
             }
             Err(e) => {

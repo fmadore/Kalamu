@@ -80,10 +80,13 @@ pub async fn test_api_key(
     let key = if !p.needs_key() && p.server().is_some() {
         ApiKey::new("")
     } else {
-        state
-            .keys
-            .key(&provider)
-            .ok_or_else(|| AppError::new("provider.missing_key", &provider))?
+        let keys = state.keys.clone();
+        let provider = provider.clone();
+        super::off_thread(move || {
+            keys.key(&provider)
+                .ok_or_else(|| AppError::new("provider.missing_key", &provider))
+        })
+        .await?
     };
     Ok(p.list_models(&key).await?)
 }

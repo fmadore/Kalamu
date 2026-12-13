@@ -23,10 +23,10 @@ Free, with every feature included. Browse the [website](https://kalamu.frederick
 [en français](https://kalamu.frederickmadore.com/guide/fr/)); if Kalamu is useful to your work,
 you can [support its development](#support-development).
 
-**Status: version 1.13.0** is prepared for Windows and macOS on the
-[releases page](https://github.com/fmadore/Kalamu/releases) ([release notes](docs/release-1.13.0.md)).
+**Status: version 1.14.0** is prepared for Windows, macOS and Linux on the
+[releases page](https://github.com/fmadore/Kalamu/releases) ([release notes](docs/release-1.14.0.md)).
 The [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) currently carries 1.12.0 while
-1.13.0 follows; the Mac App Store build is in Apple's review ([progress](docs/mac-app-store.md)).
+1.14.0 follows; the Mac App Store build is in Apple's review ([progress](docs/mac-app-store.md)).
 Text extraction, transcription, analysis and translation have been tested live against the Gemini,
 OpenAI, Claude and Mistral APIs. Offline Whisper and the cheaper batch mode have had fewer live
 runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install](#install).
@@ -87,7 +87,7 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   keep every extraction, transcription and analysis tied to its source, whichever job produced it.
   Add files before running anything, attach earlier jobs without paying again, launch a job on a
   selection and mark the preferred result for each document. Record archival metadata (repository,
-  fonds, shelfmark, citation), fill it from a Zotero export (BibTeX or CSL JSON, nothing sent), or
+  fonds, shelfmark, citation), fill it from a Zotero export (BibTeX, RIS or CSL JSON, nothing sent), or
   enter shared fields once for the whole project. Save a whole project as a single `.kalamu` file
   to move or share with a colleague, and export everything as an Excel workbook, CSV or JSON
   (using Kalamu's columns or a saved custom layout) alongside corrected text, review status and
@@ -150,8 +150,8 @@ API key stored in Windows Credential Manager, the macOS Keychain or your Linux d
 In offline mode, nothing
 leaves your machine. Since 1.11.0, you can also add a server of your own in Settings (such as
 Ollama or a university's OpenAI-style service) by its address; Kalamu tests each model before
-offering it. Ollama on Windows has been tried by hand; OpenAI-style servers have so far been
-tested against recorded responses only ([roadmap](docs/roadmap.md)). AI output can sound fluent
+offering it. Ollama and local OpenAI-style servers (`llama-server`, LM Studio and Unsloth Studio)
+have been tried live on Windows 11 ARM64 ([roadmap](docs/roadmap.md)). AI output can sound fluent
 while being wrong, so always check a sample against the original source before relying on it.
 
 ## Install
@@ -241,14 +241,14 @@ If you use Kalamu in your research, cite the version you used (Settings › Abou
 **Cite this repository** button, on the right of the repository's page, gives the same reference
 in APA and BibTeX from [CITATION.cff](CITATION.cff):
 
-> Madore, F. (2026). *Kalamu* (Version 1.13.0) [Computer software].
+> Madore, F. (2026). *Kalamu* (Version 1.14.0) [Computer software].
 > https://doi.org/10.5281/zenodo.24730622
 
 ```bibtex
 @software{madore_kalamu,
   author  = {Madore, Frédérick},
   title   = {Kalamu},
-  version = {1.13.0},
+  version = {1.14.0},
   year    = {2026},
   doi     = {10.5281/zenodo.24730622},
   url     = {https://github.com/fmadore/Kalamu}

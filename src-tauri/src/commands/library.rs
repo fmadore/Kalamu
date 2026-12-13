@@ -118,7 +118,11 @@ pub async fn fetch_library_pages(
     // The stop is this fetch's from the start, so Stop pressed while the manifest or the first
     // page's `info.json` is read reaches it too.
     let stop = StopSignal::default();
-    *fetching().lock().unwrap_or_else(|p| p.into_inner()) = stop.clone();
+    {
+        let mut current = fetching().lock().unwrap_or_else(|p| p.into_inner());
+        current.stop();
+        *current = stop.clone();
+    }
     let library = library();
     let asked = library.address(&address)?;
     let known = last_read()

@@ -120,6 +120,7 @@ pub fn cancel_model_download(state: State<'_, AppState>) {
 }
 
 #[tauri::command]
-pub fn remove_model(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(manager(&state, &id).remove(&id)?)
+pub async fn remove_model(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    let models = manager(&state, &id).clone();
+    super::off_thread(move || Ok(models.remove(&id)?)).await
 }

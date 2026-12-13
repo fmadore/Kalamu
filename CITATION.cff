@@ -8,7 +8,7 @@ message: 'If you use Kalamu in your research, please cite the version you used a
 type: software
 title: Kalamu
 abstract: >-
-  A desktop app for Windows and macOS for reading scanned and handwritten documents,
+  A desktop app for Windows, macOS and Linux for reading scanned and handwritten documents,
   transcribing interviews, and analysing texts with a choice of AI provider or offline, each
   result checked side by side with its source and exported with its provenance.
 authors:

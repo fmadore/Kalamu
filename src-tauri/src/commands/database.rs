@@ -214,8 +214,8 @@ pub struct SkippedCopy {
 }
 
 #[tauri::command]
-pub fn database_copies(database: State<'_, Database>) -> DatabaseCopies {
-    copies_view(&database)
+pub async fn database_copies(app: AppHandle) -> CmdResult<DatabaseCopies> {
+    super::off_thread(move || Ok(copies_view(&app.state::<Database>()))).await
 }
 
 fn copies_view(database: &Database) -> DatabaseCopies {
@@ -278,10 +278,9 @@ fn copies_view(database: &Database) -> DatabaseCopies {
 /// set aside in the copies folder before the copy takes its place, so nothing is deleted.
 /// Refused while a job runs. The interface asks the researcher first.
 #[tauri::command]
-pub fn open_database_copy(
+pub async fn open_database_copy(
     app: AppHandle,
     state: State<'_, AppState>,
-    database: State<'_, Database>,
     name: String,
 ) -> CmdResult<()> {
     if super::window::jobs_running(&state) {
@@ -290,10 +289,15 @@ pub fn open_database_copy(
             "open a copy of the job database",
         ));
     }
-    let copy = database
-        .protection
-        .open_at_next_launch(&name)
-        .map_err(|e| AppError::new(id::FILE, e))?;
+    let handle = app.clone();
+    let copy = super::off_thread(move || {
+        handle
+            .state::<Database>()
+            .protection
+            .open_at_next_launch(&name)
+            .map_err(|e| AppError::new(id::FILE, e))
+    })
+    .await?;
     tracing::warn!(copy = %copy.name, "a copy of the job database will open at the restart");
     // Files left out of date are written, and Whisper let go, as at any exit.
     app.request_restart();

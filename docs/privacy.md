@@ -19,8 +19,8 @@ for each job:
 - **Cloud AI providers** configured with your own API key: Google Gemini, OpenAI, Anthropic
   Claude, or Mistral;
 - **A server of your own** that you add in Settings by its address: Ollama, or a server that
-  speaks like OpenAI's (a university's or computing centre's service, vLLM, LM Studio,
-  OpenRouter), on your computer or elsewhere on a network; or
+  speaks like OpenAI's (a university's or computing centre's service, `llama-server`, LM Studio,
+  Unsloth Studio, vLLM, OpenRouter), on your computer or elsewhere on a network; or
 - **Offline on your computer**: Whisper for transcription, Tesseract and small OCR vision models
   (LightOnOCR-3, GLM-OCR) for reading page images, small language models (Gemma 4 E4B and E2B) for
   analyses, tables of contents, corrections and translations, and EmbeddingGemma 2 for search by
@@ -52,14 +52,15 @@ engines, and a server of your own at an address of this computer (`localhost`, `
 `127.255.255.255`, or `::1`), never ask because nothing leaves the computer.
 
 **A project kept on this computer.** When you choose *Keep on this computer* for a project,
-Kalamu sends none of its documents, nor any text read from them, to a cloud provider or to a
-server of your own on a network, whether or not you confirmed that provider before: it refuses
-every such job, workflow, dictionary proposal, passage or region asked again, and search by
-meaning, and offers only the engines on this computer. It recognises the project's documents
-by their links to the project and by their files' content. What was sent before the project
-was kept is not recalled from the provider. Keeping or lifting it sends nothing. The setting
-and the day it was set are kept in the job database, written into each result's
-`provenance.json`, and carried in a project saved to a file.
+Kalamu sends none of its documents, nor any text read from them (including pseudonymised copies),
+to a cloud provider or to a server of your own on a network, whether or not you confirmed that
+provider before: it refuses every such job, workflow, dictionary proposal, passage or region asked
+again, cross-interview synthesis, next-interview preparation brief, and search by meaning, and
+offers only the engines on this computer. It recognises the project's documents by their links to
+the project and by their files' content. What was sent before the project was kept is not recalled
+from the provider. Keeping or lifting it sends nothing. The setting and the day it was set are
+kept in the job database, written into each result's `provenance.json`, and carried in a project
+saved to a file.
 
 **With a cloud provider**, each page, audio segment, or text passage is sent directly from your
 computer to that provider together with the task instructions (the prompt and, for analyses,
@@ -103,8 +104,10 @@ cannot be chosen. An address beginning `http://` rather than `https://`
 is accepted, as Ollama speaks nothing else; on a network, files and any key then travel
 unencrypted, readable by anyone who can watch that network, and Settings says so. When you add a
 server, Kalamu asks it what it is and which models it has (a few requests that send nothing of
-yours beyond your key, if you gave one; Ollama is also asked about each model it lists, by
-name), and then tries each model
+yours beyond your key, if you gave one: Ollama is also asked about each model it lists, by name;
+OpenAI-style servers are also asked their optional metadata endpoints, `/api/v1/models` on
+LM Studio and `/props` on `llama-server`, to learn model context windows, vision support and
+loaded-model identity), and then tries each model
 you choose with three small requests: a one-line question about the word "Kalamu", a small
 picture bundled with Kalamu that holds a number, and a two-field form about one sentence bundled
 with Kalamu. These carry none of your material. An embedding model on an Ollama server is
@@ -112,7 +115,8 @@ tried instead with one short sentence bundled with Kalamu, which it turns into n
 job on such a server starts, is resumed or its failed pages retried, and on the page of a job
 whose pages failed, Kalamu asks it again which models it has; and as the job starts or resumes,
 which exact model it holds under the name the job uses (Ollama is asked its version, its list of
-models and that model's settings; another server, its list of models), to record it with each
+models and that model's settings; another server, its list of models and, where served,
+`/api/v1/models` or `/props`), to record it with each
 result. These carry none of your material either. A server of your own is never sent batches
 (economy mode); it is sent text for the search by meaning only when you choose one of its
 embedding models for a project (see *Search by meaning and the project map* below).
@@ -163,7 +167,7 @@ ends or the project's owner deletes them in AI Studio. See Google's
 **Offline**, Whisper converts and transcribes recordings locally; Tesseract and local OCR models
 render and read PDF pages and images locally; and local language models read and analyse texts
 and page images locally. Nothing is uploaded. The OCR and language models run inside bundled
-llama.cpp executables that open no network connections. On Windows, Whisper may run in
+llama.cpp executables that open no network connections. On Windows and Linux, Whisper may run in
 `whisper-vulkan`, a bundled helper for your graphics processor that receives audio through local
 memory and likewise opens no network connection.
 
@@ -239,8 +243,35 @@ is stored locally with your prompts and sent with each analysis using that promp
 Any themes or interview guide entered under *More choices* are sent alongside that sentence (and
 saved with it if you choose to keep it). If a transcript is too long to fit in a single request,
 it is sent in overlapping sections of whole turns, followed by one synthesis request to the same
-provider containing the section answers and verified quotations. Quotations you add manually
-from the transcript stay local and send nothing.
+provider containing the section answers and verified quotations. Speaker roles attached to a
+transcript (such as *Interviewer* or *Interlocutor*) are included in analysis requests when set.
+Quotations you add manually from the transcript, fieldwork description fields, and analytic memos
+stay on your computer and send nothing unless you explicitly include them in an analysis prompt or
+export them (to Markdown or `.qdpx`).
+
+### Cross-interview synthesis and next-interview preparation
+
+- **Synthesise across interviews…** sends the selected theme's verified quotations across your
+  project's analysed interviews — together with each quotation's document name, speaker label,
+  turn number and optional description — to the model you choose, after the same provider
+  confirmation and spending checks used for jobs (and refused for cloud or network models when
+  *Keep on this computer* is enabled). Quotations returned in the synthesis are verified locally
+  word for word against those passages; the cached answer is stored in `jobs.sqlite` (removable
+  with *Clear unused results*) and its cost is logged in the spending record. With a local model,
+  nothing is sent.
+- **Prepare next interview…** sends your project's covered theme counts, absent guide themes, and
+  any optional research question, interview guide or unexplored leads you type to the model you
+  choose under the same confirmation, spending, caching and *Keep on this computer* rules. With a
+  local model, nothing is sent.
+
+### Analysing a pseudonymised copy and checking for indirect identifiers
+
+When you choose *Analyse this pseudonymised copy…* or *Check for indirect identifiers…* from a
+document's pseudonymised copy, Kalamu freezes only the pseudonymised text copy (with your
+dictionary replacements applied and any speaker roles pseudonymised) in `snapshots` and sends only
+that pseudonymised text to the model you choose, after the same provider confirmation used for
+jobs. With a local model, nothing is sent. A project kept on this computer still refuses cloud and
+network models for pseudonymised copies too.
 
 ### Screening project documents against a research question
 
@@ -299,7 +330,7 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   server of the user's own, with its name and address when the piece was read and what it said
   of the model: its digest, size, version and default temperature, and how long the server took
   to load the model, read the request and write the answer), the user's
-  corrections and review marks, the names given to speakers, the regions the user draws over
+  corrections and review marks, the names and roles given to speakers, the regions the user draws over
   a scan or whose box they change (with the text they give them, never sent), for each
   photograph whose pages the user turned or cropped, its fingerprint (SHA-256), the page of the
   file and that preparation (the photograph itself is never changed, and nothing more is sent
@@ -310,8 +341,10 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   results stay until the user clears those no job uses (Settings › General, *Clear unused
   results*) or the app is uninstalled. The same database keeps the user's **projects**:
   their names and descriptions, the source description their documents share, their
-  collections, the titles, tags, source descriptions (repository, shelfmark, citation and the
-  like, as the user types them), paths, sizes and fingerprints of their documents, which jobs read each document, and the results the user marked as
+  collections, the titles, tags, source descriptions (archival fields such as repository,
+  shelfmark and citation, and fieldwork fields such as interlocutor, role, site, setting,
+  interview languages, interpreter, consent and interview number, as the user types them), analytic
+  memos attached to documents, themes or quotations, paths, sizes and fingerprints of their documents, which jobs read each document, and the results the user marked as
   preferred, what the user decided in its list of what to check (the items kept aside with
   their notes, the results set aside from the list and when, and the seed and size of each
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
@@ -320,9 +353,12 @@ proposed merges (the job that asked and the forms each of its texts held), the p
 turned down, the **replacements** the user gives entries for a pseudonymised copy (the text
 typed, such as *Person 1*, and when), and the **names left as written** in a document's copy
 (the name as the text writes it, its entry, where it stands in the text, the text's SHA-256 and
-when). A document's **pseudonymised copy** is made on the computer
-from its text and these replacements each time it is shown, and is not kept; nothing of it is
-sent. Exporting it writes only the copy's text, where the user chooses. The replacements and the
+when). Viewing a document's **pseudonymised copy** builds it on the computer from its text and
+these replacements each time it is shown without storing or sending it, and exporting writes only
+the copy's text where the user chooses. Choosing *Analyse this pseudonymised copy…* or *Check for
+indirect identifiers…* freezes that pseudonymised copy in `snapshots` and sends only that
+pseudonymised text to the chosen model (see *Analysing a pseudonymised copy and checking for
+indirect identifiers* above). The replacements and the
 names left as written are never in an export of the dictionary, a `provenance.json` or a
 project saved to a file, and are deleted with the project (the names left as written also with
 their document);
@@ -403,8 +439,8 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
 - **Tesseract language data**, one file per language, downloaded only when the user asks
   (`tesseract-data`).
 - **Offline OCR models**, each with its image encoder, downloaded only when the user asks, and
-  the seconds a page took with each on this computer, on the processor and, on Windows, on the
-  graphics processor, named as its driver names it, and on a Snapdragon the graphics
+  the seconds a page took with each on this computer, on the processor and, on Windows and Linux,
+  on the graphics processor, named as its driver names it, and on a Snapdragon the graphics
   processor's compiled programs, so later pages need not compile them again (`ocr-models`).
 - **Offline language models**, each with its image and audio encoder, downloaded only when the
   user asks (`language-models`).
@@ -471,7 +507,8 @@ it nowhere. It holds:
   than forty characters or five words are replaced; the user name and the names of the user's
   own servers are replaced wherever they are left;
 - the versions of Kalamu, the system, the webview, FFmpeg, llama.cpp and Tesseract, where the
-  copy came from (Microsoft Store, installer, Mac App Store or disk image), the offline models
+  copy came from (Microsoft Store, installer, Mac App Store, disk image, Debian package or
+  AppImage), the offline models
   installed, where each runs and the graphics processor found;
 - the settings, with the folders the user chose replaced by whether one is chosen;
 - for each server the user added, only its kind, whether it is on this computer, whether a key
@@ -494,8 +531,9 @@ each page, its canvas and the image address it was fetched from.
 ### A project saved to a file
 
 *Save to a file…* writes one `.kalamu` file where the user chooses. It holds the names and
-descriptions of the project's documents, the text the models read from them, the models'
-answers, the user's corrections, review marks, tags, what they kept or set aside, the project
+descriptions (archival and fieldwork) of the project's documents, the text the models read from
+them, the models' answers, the user's corrections, review marks, speaker names and roles, analytic
+memos, tags, what they kept or set aside, the project
 dictionary (without the replacements of its pseudonymised copies or the names left as written in
 them), what each request cost, and how its photographed pages were turned, cropped or split
 (each page's preparation, kept by the SHA-256 fingerprint of the photograph and its page number).
@@ -538,7 +576,9 @@ tell, and the Mac App Store app does not move its data folder.
 Uninstalling the Microsoft Store app removes its local data folder, and the file that points
 to a moved folder, but not the moved folder itself. On macOS, moving the app
 to the Bin leaves its data folder, and the Mac App Store app's container, until the user
-deletes them. Exported files stay where they were written.
+deletes them. On Linux, uninstalling the `.deb` package or deleting the AppImage leaves
+`~/.local/share/kalamu` and `~/.local/state/kalamu` until the user deletes them. Exported files
+stay where they were written.
 
 ### A copy in a second place
 
@@ -581,6 +621,15 @@ send it to the new address, and *Find* sends a saved key only to the address it 
 Before connecting, Settings says when a key would travel unencrypted (`http` to an address
 elsewhere on a network). Removing the server removes its key. It is never written to the job database, the logs or
 `provenance.json`, and the developer does not receive, copy or store it.
+
+### Command-line interface (`kalamu-cli`)
+
+When you run `kalamu-cli` beside the desktop app, it shares the same local data folder (locking
+it so the desktop app and the command line never open it at once), honours the same provider
+consent, *Keep on this computer* locks and spending ceilings, and sends the same requests for the
+jobs you run. For cloud providers, `kalamu-cli` checks the `KALAMU_<PROVIDER>_API_KEY`
+environment variable first and falls back to the system keychain; it never writes environment keys
+to disk or logs.
 
 ## Other connections
 
@@ -743,6 +792,14 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **13 December 2026 (second revision)**: reconciles the body of this policy with the
+  13 December features — adds dedicated sections for cross-interview synthesis, next-interview
+  preparation, pseudonymised-copy analyses and indirect-identifier checks (removing the earlier
+  statement that pseudonymised copies are never kept or sent), speaker roles, fieldwork
+  description fields and analytic memos; adds `kalamu-cli` (shared data folder lock and
+  `KALAMU_<PROVIDER>_API_KEY` environment variable lookup); notes OpenAI-style `/api/v1/models`
+  and `/props` discovery/identity requests (`llama-server`, LM Studio, Unsloth Studio); and adds
+  Linux `whisper-vulkan`, GPU timing, packaging and uninstall details.
 - **13 December 2026 (anthropological interview analysis, cross-case synthesis, memos, and pseudonymised snapshots)**:
   adds *Synthesise across interviews…* (sends selected theme quotations, speaker names, turn
   numbers and optional descriptions to the chosen model after consent and spending checks, or
@@ -761,13 +818,13 @@ given release is the one dated for it in the repository.
   page; *Find the files…* reads the files of a folder the user chooses, on the computer, to find
   a project's missing files by their fingerprints, and writes the paths of those found into the
   job database once confirmed. Nothing new is sent.
+- **12 December 2026 (names left as written)**: the names the user leaves as written in a document's pseudonymised copy are now kept in the job database (and so in its safety copies), with the text they were chosen on, instead of only while the copy is open; never in a project file, a `provenance.json` or the dictionary's export, and deleted with the document or the project. Nothing new is sent.
+- **12 December 2026**: says that on Linux too, as on macOS, YouTube's player never loads in the review; the video is opened on YouTube in the browser instead.
 - **11 December 2026 (Linux)**: adds Linux: the data folder in `~/.local/share/kalamu` and the
   logs in `~/.local/state/kalamu`, keys in the desktop's keyring through the Secret Service and
   never in a file when none is open, the file that points to a moved data folder
   (`kalamu location.json`), the tray where the desktop shows one, and the computer kept awake
   through a systemd inhibitor lock. Nothing new is sent.
-- **12 December 2026 (names left as written)**: the names the user leaves as written in a document's pseudonymised copy are now kept in the job database (and so in its safety copies), with the text they were chosen on, instead of only while the copy is open; never in a project file, a `provenance.json` or the dictionary's export, and deleted with the document or the project. Nothing new is sent.
-- **12 December 2026**: says that on Linux too, as on macOS, YouTube's player never loads in the review; the video is opened on YouTube in the browser instead.
 - **11 December 2026**: notes that Gemini Transcribe 1 receives *Names and words to spell* as custom vocabulary (up to 1,000 terms); documents that a comparison's frozen reference (`frozen_references` in `jobs.sqlite`) stays in the job database after the earlier job is deleted until the comparison (and any comparison made from it) is deleted; and links the Ollama privacy policy for models pulled from ollama.com.
 - **10 December 2026 (Ollama without a terminal)**: Settings › Other servers asks Ollama's usual address on this computer for its version once when it opens, directly and never beyond the computer; a model Kalamu suggests can be downloaded by Ollama on this computer, from ollama.com, with Kalamu sending Ollama only the model's name.
 - **10 December 2026**: a server of the user's own is also asked which models it has before a job on it starts, resumes or retries its failed pages, and on the page of such a job whose pages failed; and, as the job starts or resumes, which exact model it holds under the job's model name (Ollama's version, list of models and the model's settings), kept with each result in the job database and written into `provenance.json`. None of the user's material is in these requests. Ollama is also asked which models it holds in memory (`/api/ps`) after a model's trial, once in each run of a job and when a diagnostics file is saved, which then holds its version and those models (sizes, context), never the server's name or address; each answer's durations are kept with its result and summed in `provenance.json`; and a job's requests to a server on this computer ask it to keep the model loaded fifteen minutes (`keep_alive`), never a server on a network. And an embedding model of an Ollama server of the user's own can be chosen for a project's search by meaning: the project's corrected text and each query are sent to that server's address, with the confirmation asked per project for a server on a network (withdrawn when its address changes or it is removed) and none for one on this computer; the server's list of models is asked before each preparation and query; its trial sends one sentence bundled with Kalamu.

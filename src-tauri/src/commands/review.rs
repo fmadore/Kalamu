@@ -435,6 +435,6 @@ pub async fn job_agreement(state: State<'_, AppState>, job_id: JobId) -> CmdResu
 }
 
 #[tauri::command]
-pub fn diff_texts(left: String, right: String) -> Vec<DiffSpan> {
-    kalamu_engine::diff(&left, &right)
+pub async fn diff_texts(left: String, right: String) -> CmdResult<Vec<DiffSpan>> {
+    off_thread(move || Ok(kalamu_engine::diff(&left, &right))).await
 }
