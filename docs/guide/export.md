@@ -19,7 +19,7 @@ under *Some files could not be written:* with the reason.
 | Format | Good for |
 | --- | --- |
 | Plain text, Markdown | Reading, quoting, any other tool. |
-| Word | Sharing with colleagues, editing further. |
+| Word | Sharing with colleagues, editing further. Words a model wrote between emphasis marks (\*italics\*, \*\*bold\*\*) are set in italics or bold. |
 | Spreadsheet for Excel (`.xlsx`) | Reading, sorting and filtering a table in Excel, LibreOffice or Numbers: it opens with a double click, whatever language your spreadsheet is set to. Analyses export one row per document, or one per entry for a register. |
 | Table for other tools (`.csv`), JSON | The same table for R, Python, statistics software or a database import. |
 | Subtitles | Transcripts with their timestamps, to lay over a video. |

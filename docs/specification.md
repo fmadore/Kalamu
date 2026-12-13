@@ -763,7 +763,9 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   emphasis marks (`*` or `_` once, twice for bold) in italics or bold without their marks;
   only marks in pairs that wrap whole words count, so a footnote's asterisk, an underscore
   inside a word or an asterisk beside a space stays as written
-  ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)).
+  ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)). The Word file sets the
+  same words in italics or bold by the same rule, its marks left out; every other file keeps
+  the text as stored ([decision](decisions/2026-12-13-word-sets-emphasis.md)).
 - **Text regions over the scan** ([#84](https://github.com/fmadore/Kalamu/issues/84), first
   step). For a text extraction, *Show text regions* draws where the engine placed the text:
   blocks, then lines from 175% and words from 350%. Tesseract's are its own; within a block

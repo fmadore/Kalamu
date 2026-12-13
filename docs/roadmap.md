@@ -70,8 +70,16 @@ alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
     ([decision](decisions/2026-12-12-pause-finishes-the-piece-in-flight.md)); the review sets
     the words OCR models write between Markdown emphasis marks in italics or bold, the marks
     kept in the text and the files, as it already did for headings
-    ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)). Whether the text
-    and Word files should drop or render those marks is still to decide.
+    ([decision](decisions/2026-12-12-markdown-emphasis-in-the-review.md)). Since
+    13 December the Word file sets those words in italics or bold too, by the same rule
+    ([decision](decisions/2026-12-13-word-sets-emphasis.md)); the text file keeps the marks,
+    and a heading's `#` is still written as it is in both.
+  - On 13 December the model list (revision 15) says what OpenAI's pages say of the GPT-6
+    models' long requests (above 272,000 input tokens the whole request costs twice as much to
+    read and one and a half times to write), a note only: an estimate for so long a request
+    is still made at the usual price. Gemini 3.1 Pro's description no longer says Gemini 4
+    Neon replaces it, which is Kalamu's suggestion: Google names no replacement and no
+    shutdown date.
   - A failed page's reason is shown in the interface language on the job's page, in the
     reviews and in the list of what to check; the files written, `provenance.json` and the log
     keep the English sentence, which pages that failed under an earlier version still show
