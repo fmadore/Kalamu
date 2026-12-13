@@ -30,6 +30,7 @@ fn fixed(key: &str, label: &str, instructions: &str) -> Field {
         instructions: instructions.to_string(),
         kind: FieldKind::Text,
         reason: false,
+        no_dictionary: false,
     }
 }
 
@@ -83,6 +84,7 @@ pub fn page_schema(entry: &AnalysisSchema) -> AnalysisSchema {
                     .to_string(),
                 kind: FieldKind::Entries { fields },
                 reason: false,
+                no_dictionary: false,
             },
             fixed(
                 PAGE_NOTE,
@@ -120,6 +122,7 @@ pub fn merge_schema(entry: &AnalysisSchema) -> AnalysisSchema {
                 .to_string(),
             kind: FieldKind::Entries { fields },
             reason: false,
+            no_dictionary: false,
         }],
     }
 }
@@ -228,6 +231,7 @@ mod tests {
                     instructions: String::new(),
                     kind: FieldKind::List { max: None },
                     reason: false,
+                    no_dictionary: false,
                 },
                 Field {
                     key: String::new(),
@@ -235,6 +239,7 @@ mod tests {
                     instructions: String::new(),
                     kind: FieldKind::Text,
                     reason: false,
+                    no_dictionary: false,
                 },
             ],
         };

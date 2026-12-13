@@ -1,7 +1,7 @@
 use kalamu_core::{
-    BatchCleanup, BatchItem, BatchPhase, FieldAnswer, FieldValue, InputKind, JobSettings,
-    OutputSettings, ProcessOutput, PromptSnapshot, RequestSetting, Setup, SetupOptions, SourceFile,
-    Task,
+    BatchCleanup, BatchItem, BatchPhase, DocumentId, FieldAnswer, FieldValue, InputKind,
+    JobSettings, Memo, MemoId, MemoTarget, OutputSettings, ProcessOutput, Project, ProjectId,
+    ProjectStore, PromptSnapshot, RequestSetting, Setup, SetupOptions, SourceFile, Task,
 };
 
 use super::*;
@@ -620,9 +620,22 @@ fn speaker_names_replace_each_other() -> Result<(), StoreError> {
         ]
         .into_iter()
         .collect(),
+        roles: [
+            (
+                "Speaker 1".to_string(),
+                kalamu_core::SpeakerRole::Interlocutor,
+            ),
+            (
+                "Speaker 2".to_string(),
+                kalamu_core::SpeakerRole::Interviewer,
+            ),
+        ]
+        .into_iter()
+        .collect(),
     };
     store.put_speaker_names(job.id, &names)?;
     names.names.remove("Speaker 2");
+    names.roles.remove("Speaker 2");
     names.names.insert("Speaker 3".into(), "  ".into());
     store.put_speaker_names(job.id, &names)?;
     names.names.remove("Speaker 3");
@@ -661,6 +674,7 @@ fn saves_mark_files_out_of_date_until_written() -> Result<(), StoreError> {
         names: [("Speaker 1".to_string(), "Imam".to_string())]
             .into_iter()
             .collect(),
+        roles: Default::default(),
     };
     store.put_speaker_names(job.id, &names)?;
     store.clear_outdated(&marked[0])?;
@@ -816,7 +830,8 @@ fn a_database_from_before_frozen_references_opens_without_any() -> Result<(), St
         let conn = store.conn();
         conn.execute_batch(
             "DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;",
+             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
+             ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)
@@ -856,7 +871,8 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
              DROP TABLE spending_began; DROP TABLE job_limits; DROP TABLE dictionary_replacements;
              ALTER TABLE pieces DROP COLUMN alone; DROP TABLE unwritten_files;
              DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;",
+             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
+             ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)
@@ -962,6 +978,43 @@ fn units_are_kept_in_order_and_go_with_their_job() -> Result<(), StoreError> {
 
     store.delete_job(job.id)?;
     assert!(store.units(job.id)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn memos_persist_update_and_delete() -> Result<(), StoreError> {
+    let store = SqliteStore::in_memory()?;
+    let project = Project {
+        id: ProjectId::new(),
+        name: "Fieldwork".into(),
+        description: String::new(),
+        archived: false,
+        source_defaults: Default::default(),
+        kept_here: None,
+        created_at: Timestamp(1),
+        updated_at: Timestamp(1),
+    };
+    store.put_project(&project)?;
+    let doc_id = DocumentId::new();
+    let mut memo = Memo {
+        id: MemoId::new(),
+        project_id: project.id,
+        target: MemoTarget::Document {
+            document_id: doc_id,
+        },
+        title: "Setting".into(),
+        body: "Quiet courtyard.".into(),
+        created_at: Timestamp(10),
+        updated_at: Timestamp(10),
+    };
+    store.put_memo(&memo)?;
+    assert_eq!(store.memos(project.id)?, [memo.clone()]);
+    memo.body = "Quiet courtyard, morning.".into();
+    memo.updated_at = Timestamp(20);
+    store.put_memo(&memo)?;
+    assert_eq!(store.memos(project.id)?, [memo.clone()]);
+    store.delete_memo(memo.id)?;
+    assert!(store.memos(project.id)?.is_empty());
     Ok(())
 }
 

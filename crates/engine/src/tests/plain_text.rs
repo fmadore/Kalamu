@@ -84,6 +84,7 @@ async fn speakers_are_copied_under_the_names_the_researcher_gave_them() {
                 names: [("Speaker 1".to_string(), "Imam Traoré".to_string())]
                     .into_iter()
                     .collect(),
+                roles: Default::default(),
             },
         )
         .unwrap_or_else(|e| panic!("{e}"));

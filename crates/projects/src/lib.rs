@@ -24,12 +24,14 @@ mod documents;
 mod filled;
 mod kept;
 mod manifest;
+mod memos;
 mod originals;
 mod profiled;
 mod queue;
 mod resulted;
 mod tabled;
 mod texts;
+mod themes;
 mod views;
 
 pub use answered::{ChoiceAnswers, DocumentAnswer};
@@ -38,10 +40,15 @@ pub use described::{Described, TagRenamed, described};
 pub use filled::{Fill, Filled, Planned, PlannedPart, TitleChange};
 pub use kalamu_core::DescribedBy;
 pub use manifest::{ManifestRow, ReviewManifest, SetAsideRow};
+pub use memos::memos_markdown;
 pub use queue::{QueueItemKey, QueuePlan, QueueSelection, ResultChoice, ResultKey};
 pub use resulted::AnswerField;
 pub use tabled::{Analysed, AnalysedDocument};
 pub use texts::{DocumentText, SelectionComparison, TEXT_TASKS, TextOf};
+pub use themes::{
+    ThemeCell, ThemeMatrix, ThemeMatrixDocument, ThemeOrigin, ThemeQuotation, ThemeRow,
+    theme_matrix_table, theme_quotations_table,
+};
 pub use views::{
     CollectionView, DocumentBrief, DocumentDetail, DocumentResult, DocumentRow, ProjectView,
     TagView, TaskBrief,

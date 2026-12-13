@@ -77,6 +77,10 @@ uuid_id!(
     /// An article, letter or item of a source, found by its table of contents: its pages.
     UnitId
 );
+uuid_id!(
+    /// An analytic memo attached to a document, theme, or quotation.
+    MemoId
+);
 
 /// A provider's stable identifier, as used in the model catalogue (`gemini`, `openai`, …).
 #[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, TS)]

@@ -57,6 +57,8 @@ fn meeting(f: &Fixture) -> Vec<SourceFile> {
             original_path: first.path.clone(),
             unit: None,
             timed: false,
+            pseudonymised: false,
+            made_with: None,
         }),
         ..at(f, &template, "snapshots", "Scan.pdf")
     };

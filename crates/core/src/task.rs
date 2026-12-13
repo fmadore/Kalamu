@@ -289,6 +289,8 @@ mod tests {
             original_path: "entretien.wav".into(),
             unit: None,
             timed: true,
+            pseudonymised: false,
+            made_with: None,
         });
         assert!(Task::Translation.writes(ExportFormat::Vtt, &[text]));
     }

@@ -5,11 +5,13 @@
 //! quotations must be some of the model's, exactly, or ones the researcher added that the text
 //! holds where they say ([`keeps_evidence_in`]).
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
-use super::{CitedText, CitedValue, Evidence, evidence_at};
+use super::{CitedEntry, CitedText, CitedValue, Evidence, evidence_at};
 use crate::{Field, FieldAnswer, FieldKind, FieldValue, RowError};
 
 /// One change to a cited field's entries, as the review makes it: the answers as the researcher
@@ -32,6 +34,17 @@ pub enum CitedEdit {
     /// A passage the researcher selected in the text, between characters `start` and `end` of
     /// it, added to an entry as their own quotation.
     AddQuotation { entry: u32, start: u32, end: u32 },
+    /// A new entry added by the researcher, with its own fields and an optional initial quotation
+    /// selected from the text.
+    AddEntry {
+        answers: BTreeMap<String, String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        start: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        #[ts(optional)]
+        end: Option<u32>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
@@ -99,14 +112,74 @@ pub fn edit_in(
         return Err(CitedError::NotCited(field.label.trim().to_string()));
     };
     let mut out = answers.to_vec();
+    if let CitedEdit::AddEntry {
+        answers: typed_map,
+        start,
+        end,
+    } = change
+    {
+        for k in typed_map.keys() {
+            if !own.iter().any(|f| &f.key == k) {
+                return Err(CitedError::NoField(k.clone()));
+            }
+        }
+        let mut entry_answers = Vec::with_capacity(own.len());
+        for column in own {
+            let typed = typed_map.get(&column.key).map(String::as_str).unwrap_or("");
+            let written = crate::records::cell(column, typed).map_err(|e| match e {
+                RowError::NotAChoice { value, label } => CitedError::NotAChoice { value, label },
+                _ => CitedError::NoField(column.key.clone()),
+            })?;
+            entry_answers.push(FieldAnswer {
+                key: column.key.clone(),
+                value: written,
+                reason: None,
+                inferred: None,
+                context: None,
+            });
+        }
+        let mut evidence = Vec::new();
+        if let (Some(s), Some(e)) = (start, end) {
+            let added = doc
+                .and_then(|doc| evidence_at(doc, *s, *e))
+                .ok_or(CitedError::NotInTurn)?;
+            evidence.push(added);
+        }
+        let new_entry = CitedEntry {
+            answers: entry_answers,
+            evidence,
+            added: true,
+            claims: Vec::new(),
+        };
+        match out.iter_mut().find(|a| a.key == key) {
+            Some(answer) => {
+                let FieldValue::Cited(value) = &mut answer.value else {
+                    return Err(CitedError::NotCited(field.label.trim().to_string()));
+                };
+                value.entries.push(new_entry);
+            }
+            None => out.push(FieldAnswer {
+                key: key.to_string(),
+                value: FieldValue::Cited(CitedValue {
+                    entries: vec![new_entry],
+                    left_out: 0,
+                    dropped: 0,
+                }),
+                reason: None,
+                inferred: None,
+                context: None,
+            }),
+        }
+        return Ok(out);
+    }
+    let at = entry_of(change).unwrap_or(0);
     let answer = out
         .iter_mut()
         .find(|a| a.key == key)
-        .ok_or(CitedError::NoEntry(entry_of(change)))?;
+        .ok_or(CitedError::NoEntry(at))?;
     let FieldValue::Cited(value) = &mut answer.value else {
         return Err(CitedError::NotCited(field.label.trim().to_string()));
     };
-    let at = entry_of(change);
     if at as usize >= value.entries.len() {
         return Err(CitedError::NoEntry(at));
     }
@@ -153,16 +226,18 @@ pub fn edit_in(
                 evidence.push(added);
             }
         }
+        CitedEdit::AddEntry { .. } => {}
     }
     Ok(out)
 }
 
-fn entry_of(change: &CitedEdit) -> u32 {
+fn entry_of(change: &CitedEdit) -> Option<u32> {
     match change {
         CitedEdit::Answer { entry, .. }
         | CitedEdit::RemoveEntry { entry }
         | CitedEdit::RemoveQuotation { entry, .. }
-        | CitedEdit::AddQuotation { entry, .. } => *entry,
+        | CitedEdit::AddQuotation { entry, .. } => Some(*entry),
+        CitedEdit::AddEntry { .. } => None,
     }
 }
 

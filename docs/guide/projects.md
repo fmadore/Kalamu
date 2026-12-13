@@ -205,9 +205,11 @@ changes them, and sends nothing.
 
 ## Describe your sources
 
-Each document can be described as an archive would describe it: repository, fonds, shelfmark,
-creator, date, citation, rights. What all the documents of a project share is given once for
-the project. **Export descriptions** writes them as three files under the name you choose: a
+Each document can be described both as an archive would describe it (**Archival description**:
+repository, fonds, shelfmark, creator, date, citation, rights) and by its fieldwork context
+(**Fieldwork and interview context**: interlocutor, social position or role, field site,
+setting and conditions, languages spoken, interpreter, consent and access, interview number).
+What all the documents of a project share is given once for the project. **Export descriptions** writes them as three files under the name you choose: a
 JSON file (`name.json`), a spreadsheet for Excel (`name.xlsx`) and a CSV (`name.csv`), in
 Kalamu's columns or in columns of your own that you can save for the next project, beside each
 document's corrected text, review status or analysis answers.
@@ -400,8 +402,33 @@ project or the document deletes them. **Save the replacement table…**, shown
 with the pseudonyms, writes them out on request (an Excel workbook and a CSV beside it): that file links
 every pseudonym to the real name, so keep it apart from the copies you share.
 
-Sending the pseudonymised copy to a model is not offered yet. A project kept on this computer
-stays kept: its copy can be made and exported, and nothing is sent.
+Now on a document's **Pseudonymised copy**, you can also choose **Analyse this pseudonymised
+copy…** or **Check for indirect identifiers…** (to check professions, offices, kin links or dates
+that may still point to someone). Kalamu freezes only the pseudonymised text shown—never the
+original file path or replaced names—and sends it to the analysis model you pick. A project kept
+on this computer still stays kept: its copies and pseudonymised snapshots can be made and
+exported locally, and can only be analysed with an offline model or local server on this
+computer.
+
+## Themes across interviews and analytic memos
+
+The **Themes** section of a project brings together every interview analysis in a **Case × Theme**
+matrix reconciled through your project dictionary, and lists guide themes left absent rather
+than backing them with weak quotes. Click any cell or theme to inspect its verbatim quotations
+(with speakers and turn ranges), jump directly to its review, or export the matrix and
+quotations to Excel/CSV or the whole project as `.qdpx` (**Export project (.qdpx)…**).
+
+- **Synthesise across interviews…** asks a chosen model (offline or cloud, after consent and a
+  cost estimate) to write a cross-case synthesis of one theme's quotations, checking every
+  sentence word for word against the passages sent; tick **Contrast and check tensions
+  (counter-reading)** to highlight counter-examples and disagreements.
+- **Prepare next interview…** summarises what is covered across analysed interviews and proposes
+  follow-up probes for under-explored guide items and emergent leads.
+- **Analytic memos & fieldnotes** appear on each document page and on each theme or quotation in
+  **Themes**. Memos are stored locally in the job database and project files, exported as
+  Markdown (**Export memos (.md)…**), and included as project notes in whole-project `.qdpx`
+  exports; they are never read or altered by models unless you type them into an analysis prompt
+  yourself.
 
 ## What to check
 

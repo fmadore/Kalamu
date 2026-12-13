@@ -6,9 +6,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use kalamu_core::analysis::latest_labels;
 use kalamu_core::list_items::by_hand as by_hand_items;
 use kalamu_core::{
-    CollectionId, Correction, DictionaryError, DocumentId, Entry, EntryId, Field, FieldKind,
-    FieldValue, JobId, KeptApart, PieceState, ProjectId, SetupId, SourceId, Task, TiedResults,
-    Timestamp, dictionary::form_of,
+    CollectionId, Correction, DictionaryError, DocumentId, Entry, EntryId, Field, FieldAnswer,
+    FieldKind, FieldValue, JobId, KeptApart, PieceState, ProjectId, SetupId, SourceId, Task,
+    TiedResults, Timestamp, dictionary::form_of,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -142,9 +142,8 @@ impl Dictionary {
             |d| titles.contains_key(&d),
             |id| self.jobs.job(id),
         )?;
-        let is_list = |f: &Field| matches!(f.kind, FieldKind::List { .. });
         let mut gathered = Gathered {
-            namespaces: latest_labels(tied.jobs(), is_list),
+            namespaces: latest_labels(tied.jobs(), is_dict_field),
             readings: Vec::new(),
             documents: documents.len() as u32,
             titles: HashMap::new(),
@@ -161,13 +160,13 @@ impl Dictionary {
             let Some(schema) = &setup.prompt.schema else {
                 continue;
             };
-            let lists: Vec<&str> = schema
+            let dict_fields: Vec<&str> = schema
                 .fields
                 .iter()
-                .filter(|f| is_list(f))
+                .filter(|f| is_dict_field(f))
                 .map(|f| f.key.as_str())
                 .collect();
-            if lists.is_empty() {
+            if dict_fields.is_empty() {
                 continue;
             }
             let (pieces, corrections) = match read.entry(job.id) {
@@ -187,22 +186,46 @@ impl Dictionary {
                 let Some(answers) = self.jobs.answers(piece, corrections)? else {
                     continue;
                 };
-                for answer in answers.iter().filter(|a| lists.contains(&a.key.as_str())) {
+                for answer in answers
+                    .iter()
+                    .filter(|a| dict_fields.contains(&a.key.as_str()))
+                {
                     let forms = fields.entry(answer.key.clone()).or_default();
-                    if let FieldValue::List(items) = &answer.value {
-                        forms.extend(items.iter().filter_map(|i| form_of(i)));
-                    }
+                    forms.extend(answer_forms(answer));
                 }
                 // A corrected answer: the forms the researcher wrote, against the model's own.
                 let corrected =
                     Correction::of(corrections, piece).is_some_and(|c| c.fields.is_some());
                 if corrected && let Some(own) = self.jobs.answers(piece, &[])? {
                     for (key, items) in by_hand_items(&own, &answers) {
-                        if lists.contains(&key.as_str()) {
+                        if dict_fields.contains(&key.as_str()) {
                             by_hand
                                 .entry(key)
                                 .or_default()
                                 .extend(items.iter().filter_map(|i| form_of(i)));
+                        }
+                    }
+                    for answer in answers
+                        .iter()
+                        .filter(|a| dict_fields.contains(&a.key.as_str()))
+                    {
+                        if let FieldValue::Cited(corrected_cited) = &answer.value {
+                            let own_forms: BTreeSet<String> = own
+                                .iter()
+                                .find(|a| a.key == answer.key)
+                                .map(answer_forms)
+                                .unwrap_or_default()
+                                .into_iter()
+                                .collect();
+                            let added: Vec<String> = corrected_cited
+                                .entries
+                                .iter()
+                                .filter_map(|e| cited_head_form(&e.answers))
+                                .filter(|f| !own_forms.contains(f))
+                                .collect();
+                            if !added.is_empty() {
+                                by_hand.entry(answer.key.clone()).or_default().extend(added);
+                            }
                         }
                     }
                 }
@@ -476,4 +499,40 @@ pub(crate) fn holder<'a>(entries: &'a [Entry], namespace: &str, form: &str) -> O
     entries
         .iter()
         .find(|e| e.namespace == namespace && e.forms.iter().any(|f| f == form))
+}
+
+fn is_reconcilable_cited(f: &Field) -> bool {
+    matches!(f.key.as_str(), "themes" | "local_terms_and_idioms")
+        && matches!(
+            &f.kind,
+            FieldKind::Cited { fields, .. }
+                if fields.first().is_some_and(|inner| matches!(inner.kind, FieldKind::Text))
+        )
+}
+
+fn is_dict_field(f: &Field) -> bool {
+    !f.no_dictionary && (matches!(f.kind, FieldKind::List { .. }) || is_reconcilable_cited(f))
+}
+
+fn cited_head_form(answers: &[FieldAnswer]) -> Option<String> {
+    let head = answers
+        .iter()
+        .find(|a| matches!(a.key.as_str(), "name" | "term"))
+        .or_else(|| answers.first())?;
+    match &head.value {
+        FieldValue::Text(s) => form_of(s),
+        _ => None,
+    }
+}
+
+fn answer_forms(answer: &FieldAnswer) -> Vec<String> {
+    match &answer.value {
+        FieldValue::List(items) => items.iter().filter_map(|i| form_of(i)).collect(),
+        FieldValue::Cited(cited) => cited
+            .entries
+            .iter()
+            .filter_map(|e| cited_head_form(&e.answers))
+            .collect(),
+        _ => Vec::new(),
+    }
 }

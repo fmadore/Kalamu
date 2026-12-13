@@ -390,6 +390,7 @@ fn a_snapshot_kept_before_turns_reads_with_none() {
         created_at: crate::Timestamp(0),
         lines: Vec::new(),
         turns: built.turns.clone(),
+        speaker_roles: Default::default(),
     };
     let mut json = serde_json::to_value(&snapshot).unwrap();
     assert_eq!(json["turns"][0]["speaker"], "A");

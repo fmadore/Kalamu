@@ -7,10 +7,13 @@
 //! values (`char`s), not bytes or UTF-16 units, so they mean the same in Rust, in the
 //! interface and in a file written in French or Arabic.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
+use crate::speakers::SpeakerRole;
 use crate::{JobId, PieceRef, Segment, SetupId, SourceId, Task, Timestamp};
 
 pub mod forgiving;
@@ -63,6 +66,10 @@ pub struct Snapshot {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<Turn>>")]
     pub turns: Vec<Turn>,
+    /// Roles of speakers in the transcript (`speaker -> role`), captured when frozen.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, SpeakerRole>>")]
+    pub speaker_roles: BTreeMap<String, SpeakerRole>,
 }
 
 impl Snapshot {
@@ -94,6 +101,14 @@ pub struct DerivedFrom {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub timed: bool,
+    /// True when this source was frozen from a pseudonymised copy of the transcript.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub pseudonymised: bool,
+    /// The dictionary replacements fingerprint (`made_with`) used to build the pseudonymised copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub made_with: Option<String>,
 }
 
 /// A piece's text as it goes into a snapshot.

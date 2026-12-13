@@ -123,8 +123,11 @@ fn a_database_from_before_names_were_kept_opens_with_none() -> Result<(), StoreE
         p.store
             .set_replacement(p.project, p.entry, Some("Person 1"))?;
         let conn = p.store.conn();
-        conn.execute_batch("DROP TABLE dictionary_left_as_written;")
-            .map_err(db)?;
+        conn.execute_batch(
+            "DROP TABLE dictionary_left_as_written;
+             ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos;",
+        )
+        .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)
             .map_err(db)?;
         (p.project, p.document, p.entry)

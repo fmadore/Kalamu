@@ -15,6 +15,7 @@ fn schema() -> AnalysisSchema {
         instructions: String::new(),
         kind,
         reason: false,
+        no_dictionary: false,
     };
     AnalysisSchema {
         fields: vec![
@@ -247,6 +248,7 @@ fn a_field_of_choices_takes_only_its_choices_as_the_schema_spells_them() {
                     values: vec!["Education".into(), "Pilgrimage".into()],
                 },
                 reason: false,
+                no_dictionary: false,
             });
         }
     }

@@ -142,6 +142,15 @@ alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
       ([#213](https://github.com/fmadore/Kalamu/issues/213),
       [decision](decisions/2026-12-12-project-file-preparations-and-originals-found.md)); not tried on a real
       large folder nor between Windows and a Mac.
+    - Anthropological interview analysis workflow: five additional interview presets (emic terms
+      and code-switching, interactional/reflexive notes, life history and social ties, focus groups,
+      and indirect-identifier checks), speaker roles on transcripts and snapshots, optional
+      counter-reading pass and `Theme — definition` guides, multi-turn/multi-speaker quotations and
+      researcher-created entries, fieldwork context metadata, local analytic memos (Markdown &
+      REFI-QDA), the project **Themes** matrix reconciled through the dictionary, whole-project
+      `.qdpx` export (variables, cases, notes, sets), verified cross-interview theme synthesis and
+      next-interview briefs, and pseudonymised copy analysis
+      ([decision](decisions/2026-12-13-anthropological-interview-analysis.md)).
 - **1.11.0** ([notes](release-1.11.0.md)) was published on 27 November, the first release
   under the release gate: the six bugs of the review of 25 November, the safety nets, the
   model list's search field, and a server of the researcher's own. It was sent to the

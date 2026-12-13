@@ -424,6 +424,7 @@ fn the_fields_a_projects_analyses_asked_are_offered_by_key() {
         instructions: String::new(),
         kind: FieldKind::Text,
         reason: false,
+        no_dictionary: false,
     };
     job.setups[0].prompt.schema = Some(AnalysisSchema {
         fields: vec![field("people", "People"), field("date", "Date")],

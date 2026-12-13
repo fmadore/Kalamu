@@ -18,7 +18,8 @@
 		fields,
 		answers,
 		offered,
-		onadd
+		onadd,
+		onaddnew
 	}: {
 		/** The transcript shown, as the engine counts it. */
 		text: string | null;
@@ -30,6 +31,8 @@
 		offered: boolean;
 		/** Adds the passage, in characters of the text, to entry `entry` of field `key`. */
 		onadd: (key: string, entry: number, title: string, start: number, end: number) => void;
+		/** Creates a new entry in `field` backed by this passage. */
+		onaddnew?: (field: Field, start: number, end: number) => void;
 	} = $props();
 	const m = messages();
 
@@ -111,7 +114,7 @@
 	>
 		<p class="head">{m.cited.addQuotation}</p>
 		{#each groups as group (group.field.key)}
-			{#if group.cards.length > 0}
+			{#if group.cards.length > 0 || onaddnew}
 				<p class="group">{group.field.label}</p>
 				{#each group.cards as card (card.entry)}
 					<button
@@ -126,6 +129,19 @@
 						{card.title}
 					</button>
 				{/each}
+				{#if onaddnew}
+					<button
+						type="button"
+						role="menuitem"
+						class="item new-entry"
+						onclick={() => {
+							box?.close();
+							onaddnew(group.field, at.start, at.end);
+						}}
+					>
+						{m.cited.newEntryWithSelection}
+					</button>
+				{/if}
 			{/if}
 		{/each}
 	</ContextMenu>
@@ -159,6 +175,9 @@
 	}
 	.item:hover {
 		background: var(--wash);
+	}
+	.item.new-entry {
+		color: var(--accent);
 	}
 	.item:focus-visible {
 		outline: var(--focus-width) solid var(--focus);

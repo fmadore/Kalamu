@@ -141,9 +141,15 @@ To add a name, a keyword or a theme the model missed, use **Add** at the end of 
 you add or rename is underlined as yours, and goes into exports, the dictionary and the search.
 
 In an interview's analysis, every quotation is the transcript's own words: Kalamu looks for
-each one in the text and leaves out those it does not find. To add a quotation the model
-missed, select the passage in the transcript, right-click (Control-click on a Mac) and choose
-**Add as a quotation**, then the theme it belongs to. It is marked as added by you, in the review and in every export.
+each one in the text (whether one turn or a short exchange across adjacent turns) and leaves out
+those it does not find. To add a quotation the model missed, select the passage in the transcript
+(within one turn or up to six adjacent turns), right-click (Control-click on a Mac) and choose
+**Add as a quotation** (to add to an existing entry) or **New entry with this passage…** (to create
+a new entry anchored to that passage). You can also add an entry without selecting text first
+using **Add entry** beneath the cards. In **Speakers**, you can pair each named label with a role
+(**Interviewer**, **Interlocutor**, **Interpreter**, **Other participant**); when the transcript
+is sent to an analysis, those roles tell the model who is speaking. What you add is marked as
+**Added by you**, in the review and in every export.
 A very long interview is read in several parts and brought together; if a part could not be
 read, the review says which minutes are missing and offers **Read it again**.
 

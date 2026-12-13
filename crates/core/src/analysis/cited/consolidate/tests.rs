@@ -15,7 +15,9 @@ fn evidence(start: u32, end: u32, quote: &str, turn: u32) -> Evidence {
         },
         quote: quote.into(),
         turn,
+        end_turn: None,
         speaker: Some("Awa".into()),
+        speakers: Vec::new(),
         start_ms: Some(u64::from(turn) * 10_000),
         end_ms: None,
         page: None,
@@ -42,6 +44,7 @@ fn theme(name: &str, quotes: Vec<Evidence>) -> CitedEntry {
             },
         ],
         evidence: quotes,
+        added: false,
         claims: Vec::new(),
     }
 }

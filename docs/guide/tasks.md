@@ -104,13 +104,17 @@ as Kalamu stays open.
 ![Analyse this interview: the research question, the model, the estimated cost and your own themes](images/en/interview-dialog.png)
 *Analyse this interview, with More choices open: the model and your own themes.*
 
-Under **More choices** you can change the model, and type **Your own themes or interview
-guide**, one theme per line. Each theme in the answer then says whether it comes from your list
+Under **More choices** you can choose **Analysis approach** (**Themes and quotations** by
+default, **Local terms and code-switching**, **Interactional and reflexive notes**, **Life
+history and social ties**, **Group discussion and consensus**, or **Check indirect identifiers**), change the model, and type **Your own themes or interview
+guide**, one theme per line (optionally with an inclusion definition after a dash or colon,
+such as `Land tenure — how plots are inherited or disputed`). You can also tick **Include a
+counter-reading pass (looks for tensions, counter-examples and silences against each theme)**. Each theme in the answer then says whether it comes from your list
 or emerged from the interview, and a theme of yours the interview does not take up is listed as
 missing rather than backed with weak quotations. An interview too long for the model to read at
 once is read in parts, then brought together; Kalamu says so beside the cost.
 
-The answer gives a summary, themes, keywords and passages worth quoting, each with who speaks
+The answer gives a summary, themes, keywords, named people/places/organisations (added to your project dictionary) and passages worth quoting, each with who speaks
 and when: [Check an analysis](review.md#check-an-analysis) says how to check it. Beside the
 transcript, Kalamu writes a Markdown memo (each quotation with its speaker and time), a JSON
 file, and two tables, each as a spreadsheet for Excel (`.xlsx`) and as a CSV: the answer's

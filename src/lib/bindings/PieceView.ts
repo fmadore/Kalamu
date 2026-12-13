@@ -7,6 +7,7 @@ import type { PieceStatus } from "./PieceStatus";
 import type { Segment } from "./Segment";
 import type { SetupId } from "./SetupId";
 import type { SourceId } from "./SourceId";
+import type { SpeakerRole } from "./SpeakerRole";
 
 /**
  * One piece as the review view shows it: the AI output, the correction on top, and status.
@@ -44,6 +45,10 @@ speakers: Array<string>,
  * The names the researcher gave this set-up's speakers in this recording.
  */
 speaker_names: { [key in string]: string }, 
+/**
+ * The roles assigned to this set-up's speakers (interviewer, interlocutor, interpreter, other).
+ */
+speaker_roles?: { [key in string]: SpeakerRole }, 
 /**
  * For a correction or a translation, the text as it was before: the PDF page's text layer
  * or the text file's page or passage, which the review compares with the correction and

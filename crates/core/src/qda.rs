@@ -10,11 +10,14 @@
 //! writes sit under one code named for the analysis, and each passage says who proposed it and
 //! whether the researcher checked it.
 
+use std::collections::BTreeMap;
+
 use crate::analysis::cited::CitedEntry;
 use crate::fingerprint::sha256_hex;
 use crate::{Field, FieldAnswer, FieldKind, FieldValue, Timestamp};
 
-/// The exchange: a name, when it was made and by which Kalamu, and its documents.
+/// The exchange: a name, when it was made and by which Kalamu, and its documents, optionally
+/// enriched with variables, cases, researcher notes and collection sets for whole-project export.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QdaProject {
     pub name: String,
@@ -22,11 +25,50 @@ pub struct QdaProject {
     /// What made it, written as the project's `origin`: `Kalamu 1.12.0`.
     pub origin: String,
     pub documents: Vec<QdaDocument>,
+    pub variables: Vec<QdaVariable>,
+    pub cases: Vec<QdaCase>,
+    pub notes: Vec<QdaNote>,
+    pub sets: Vec<QdaSet>,
+}
+
+/// One metadata variable (from archival or fieldwork description fields).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QdaVariable {
+    pub key: String,
+    pub name: String,
+    pub about: Option<String>,
+}
+
+/// One case (typically one interview/document) linking its source and metadata variable values.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QdaCase {
+    pub name: String,
+    pub about: Option<String>,
+    pub source_indices: Vec<usize>,
+    pub values: Vec<(String, String)>,
+}
+
+/// One researcher analytic memo exported as a REFI-QDA `<Note>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QdaNote {
+    pub key: String,
+    pub name: String,
+    pub body: String,
+    pub created_at: Timestamp,
+}
+
+/// One collection or tag grouping exported as a REFI-QDA `<Set>`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct QdaSet {
+    pub key: String,
+    pub name: String,
+    pub about: Option<String>,
+    pub source_indices: Vec<usize>,
 }
 
 /// One document: its text, a note of where the text and its codes came from, and the passages
 /// coded in it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct QdaDocument {
     /// Its name in the program it is imported into: the document's title, or its file's name.
     pub name: String,
@@ -78,6 +120,17 @@ pub struct Proposed<'a> {
 /// entry's other fields. A quotation the researcher added says so; any other says the model
 /// proposed it, and whether the researcher checked the analysis.
 pub fn passages(fields: &[Field], answers: &[FieldAnswer], by: Proposed<'_>) -> Vec<QdaPassage> {
+    passages_with_labels(fields, answers, by, &BTreeMap::new())
+}
+
+/// Same as [`passages`], replacing raw theme/emic names matching keys in `labels` (mapped by
+/// `(field_key, form)` or by reconciled theme name in `"themes"`) with their canonical label.
+pub fn passages_with_labels(
+    fields: &[Field],
+    answers: &[FieldAnswer],
+    by: Proposed<'_>,
+    labels: &BTreeMap<(String, String), String>,
+) -> Vec<QdaPassage> {
     let mut out = Vec::new();
     for answer in answers {
         let FieldValue::Cited(value) = &answer.value else {
@@ -91,10 +144,15 @@ pub fn passages(fields: &[Field], answers: &[FieldAnswer], by: Proposed<'_>) -> 
         };
         for entry in &value.entries {
             let mut code = vec![by.analysis.to_string(), label.clone()];
-            if let Some(name) = entry.answers.first().map(|a| a.value.joined())
-                && !name.trim().is_empty()
-            {
-                code.push(name.trim().to_string());
+            if let Some(name) = entry.answers.first().map(|a| a.value.joined()) {
+                let raw = name.split_whitespace().collect::<Vec<_>>().join(" ");
+                if !raw.is_empty() {
+                    let canonical = labels
+                        .get(&(answer.key.clone(), raw.clone()))
+                        .cloned()
+                        .unwrap_or(raw);
+                    code.push(canonical);
+                }
             }
             let code_about = described(entry, inner);
             for evidence in &entry.evidence {
@@ -232,7 +290,9 @@ mod tests {
             },
             quote: String::new(),
             turn: 1,
+            end_turn: None,
             speaker: Some("Awa".into()),
+            speakers: Vec::new(),
             start_ms: None,
             end_ms: None,
             page: None,
@@ -260,6 +320,7 @@ mod tests {
                 instructions: String::new(),
                 kind: FieldKind::Text,
                 reason: false,
+                no_dictionary: false,
             },
             Field {
                 key: "description".into(),
@@ -267,6 +328,7 @@ mod tests {
                 instructions: String::new(),
                 kind: FieldKind::Text,
                 reason: false,
+                no_dictionary: false,
             },
         ];
         let fields = vec![
@@ -279,6 +341,7 @@ mod tests {
                     max: None,
                 },
                 reason: false,
+                no_dictionary: false,
             },
             Field {
                 key: "summary".into(),
@@ -286,6 +349,7 @@ mod tests {
                 instructions: String::new(),
                 kind: FieldKind::Text,
                 reason: false,
+                no_dictionary: false,
             },
         ];
         let answers = vec![
@@ -300,11 +364,13 @@ mod tests {
                                 text("description", "Who inherits."),
                             ],
                             evidence: vec![evidence(3, 9, false), evidence(20, 31, true)],
+                            added: false,
                             claims: Vec::new(),
                         },
                         CitedEntry {
                             answers: Vec::new(),
                             evidence: vec![evidence(40, 44, false)],
+                            added: false,
                             claims: Vec::new(),
                         },
                     ],

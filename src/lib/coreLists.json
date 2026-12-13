@@ -9,7 +9,37 @@
     "date",
     "url",
     "citation",
+    "rights",
+    "interlocutor",
+    "interlocutor_role",
+    "site",
+    "setting",
+    "interview_languages",
+    "interpreter",
+    "consent",
+    "interview_number"
+  ],
+  "description_fields_archival": [
+    "repository",
+    "fonds",
+    "series",
+    "file",
+    "shelfmark",
+    "creator",
+    "date",
+    "url",
+    "citation",
     "rights"
+  ],
+  "description_fields_fieldwork": [
+    "interlocutor",
+    "interlocutor_role",
+    "site",
+    "setting",
+    "interview_languages",
+    "interpreter",
+    "consent",
+    "interview_number"
   ],
   "extensions": {
     "audio": [

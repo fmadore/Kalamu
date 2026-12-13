@@ -5,4 +5,8 @@ import type { FieldAnswer } from "./FieldAnswer";
 /**
  * One entry: its own fields' answers and its quotations.
  */
-export type CitedEntry = { answers: Array<FieldAnswer>, evidence: Array<CitedEvidence>, };
+export type CitedEntry = { answers: Array<FieldAnswer>, evidence: Array<CitedEvidence>, 
+/**
+ * True when the researcher created this entry themselves in the review.
+ */
+added?: boolean, };

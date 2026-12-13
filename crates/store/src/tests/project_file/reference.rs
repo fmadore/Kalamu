@@ -56,6 +56,7 @@ fn compared(f: &Fixture) -> Result<(Job, FrozenReference), StoreError> {
             created_at: Timestamp(16),
             lines: Vec::new(),
             turns: Vec::new(),
+            speaker_roles: Default::default(),
         },
         text,
     };

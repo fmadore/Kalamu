@@ -7,19 +7,27 @@
 	// changed since. The document, its text and the corrections are never changed, and
 	// what replacement cannot promise is said before the copy is shown and beside its export.
 	import Icon from './Icon.svelte';
+	import InterviewDialog from './InterviewDialog.svelte';
 	import TermLink from './TermLink.svelte';
 	import { onMount } from 'svelte';
 	import type { Piece } from '#lib/bindings/Piece.js';
 	import type { PseudonymisedDocument } from '#lib/bindings/PseudonymisedDocument.js';
+	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { askForFolders, pickTextSave } from '#lib/dialogs.js';
 	import { messages } from '#lib/i18n/index.js';
-	import { toast } from '#lib/state.svelte.js';
+	import { toast, type FromProject } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
+	import { citedApi } from '#lib/tauriCited.js';
 
-	let { projectId, documentId }: { projectId: string; documentId: string } = $props();
+	let {
+		projectId,
+		documentId,
+		project
+	}: { projectId: string; documentId: string; project?: FromProject } = $props();
 	const m = messages();
 	const action = new Action();
+	let analysis = $state<{ sources: SourceFile[]; initialPreset: string } | null>(null);
 
 	/** Entries of the project with a replacement: none, and the card is not drawn. */
 	let replacements = $state(0);
@@ -76,6 +84,25 @@
 				throw e;
 			}
 			toast(m.pseudonyms.exported);
+		}, null);
+	}
+
+	async function analyseCopy(initialPreset: string) {
+		if (!copy) return;
+		const { sha256, made_with: madeWith } = copy;
+		await action.run(async () => {
+			try {
+				const snapshot = await citedApi.createPseudonymisedSnapshot(
+					projectId,
+					documentId,
+					sha256,
+					madeWith
+				);
+				analysis = { sources: [snapshot], initialPreset };
+			} catch (e) {
+				await load().catch(() => undefined);
+				throw e;
+			}
 		}, null);
 	}
 
@@ -139,9 +166,33 @@
 				<button class="btn primary sm" disabled={action.busy} onclick={exportCopy}>
 					<Icon name="download" size={14} />{m.pseudonyms.export}
 				</button>
+				<button
+					class="btn sm"
+					disabled={action.busy}
+					onclick={() => analyseCopy('analysis.interview')}
+				>
+					<Icon name="analysis" size={14} />{m.pseudonyms.analyseCopy}
+				</button>
+				<button
+					class="btn sm"
+					disabled={action.busy}
+					onclick={() => analyseCopy('analysis.quasi_identifiers')}
+				>
+					<Icon name="search" size={14} />{m.pseudonyms.checkIdentifiers}
+				</button>
 			</div>
 		{/if}
 	</section>
+{/if}
+
+{#if analysis}
+	<InterviewDialog
+		sources={analysis.sources}
+		initialPreset={analysis.initialPreset}
+		pseudonymised
+		{project}
+		onclose={() => (analysis = null)}
+	/>
 {/if}
 
 <style>

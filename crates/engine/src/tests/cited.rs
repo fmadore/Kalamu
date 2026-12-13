@@ -190,13 +190,14 @@ J'ai commencé en 1998."
     );
     let empty = serde_json::json!({
         "summary": "", "themes": [], "guide_themes_not_found": [], "keywords": [],
-        "quotations": [],
+        "people": [], "places": [], "organisations": [], "quotations": [],
     });
     let found = serde_json::json!({
         "summary": "s",
         "themes": [{"name": "n", "description": "d", "origin": "The interview",
                     "quotes": [{"turn": 2, "words": "J'ai commencé en 1998."}]}],
-        "guide_themes_not_found": [], "keywords": [], "quotations": [],
+        "guide_themes_not_found": [], "keywords": [],
+        "people": [], "places": [], "organisations": [], "quotations": [],
     });
     f.model.script(&[empty, found]);
     let job = f
@@ -219,6 +220,7 @@ async fn a_job_stopped_part_way_resumes_without_sending_a_piece_twice() {
         "themes": [{"name": "n", "description": "d", "origin": "The interview",
                     "quotes": [{"turn": 1, "words": "en 1998"}, {"turn": 1, "words": "on ne savait pas"}]}],
         "guide_themes_not_found": [], "keywords": [],
+        "people": [], "places": [], "organisations": [],
         "quotations": [],
     })]);
     *f.model.interrupt.lock().unwrap_or_else(|p| p.into_inner()) = Some("ENSUITE".into());
@@ -250,6 +252,7 @@ async fn a_plain_text_is_read_in_paragraphs_and_a_scan_is_refused() {
         "summary": "s",
         "themes": [],
         "guide_themes_not_found": [], "keywords": [],
+        "people": [], "places": [], "organisations": [],
         "quotations": [{"why_it_matters": "w",
                         "quotes": [{"turn": 1, "words": "Nous partions tôt au marché."}]}],
     })]);

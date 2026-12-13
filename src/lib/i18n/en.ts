@@ -177,8 +177,38 @@ export const en = {
 		/** Under More choices: the researcher's own themes or interview guide. */
 		themes: 'Your own themes or interview guide',
 		themesHint:
-			'Optional. One theme per line. Each theme found says whether it comes from your list or from the interview, and a theme the interview does not take up is said to be missing.',
-		themesPlaceholder: 'For example:\nFirst customers\nHelp from the family\nSavings groups'
+			'Optional. One theme per line. Add a definition after a dash or colon (e.g. Land tenure — how plots are inherited or disputed). Each theme found says whether it comes from your list or from the interview, and absent themes are listed apart.',
+		themesPlaceholder:
+			'For example:\nFirst customers — how young traders find initial buyers\nHelp from the family\nSavings groups',
+		presetLabel: 'Analysis approach',
+		presetNames: {
+			'analysis.interview': 'Themes and quotations',
+			'analysis.interview_emic': 'Local terms and code-switching',
+			'analysis.interview_interactional': 'Interactional and reflexive notes',
+			'analysis.interview_life_history': 'Life history and social ties',
+			'analysis.interview_focus_group': 'Group discussion and consensus',
+			'analysis.quasi_identifiers': 'Check indirect identifiers'
+		} as Record<string, string>,
+		presetHints: {
+			'analysis.interview':
+				'Summary, themes (from your guide or emergent), keywords, people/places/organisations and key verbatim quotations.',
+			'analysis.interview_emic':
+				'Local terms, idioms and categories kept in their original language with context, plus code-switching.',
+			'analysis.interview_interactional':
+				'Hesitations, evasions, contradictions, interviewer framing and unexplored leads.',
+			'analysis.interview_life_history':
+				'Chronological turning points, biographies and kin or institutional social ties.',
+			'analysis.interview_focus_group':
+				'Shared premises, open disagreements, silenced voices and turns that shift the group.',
+			'analysis.quasi_identifiers':
+				'Spots indirect identifiers that stay even after names are replaced: professions, offices, kin links, dates or events.'
+		} as Record<string, string>,
+		counterReading:
+			'Include a counter-reading pass (looks for tensions, counter-examples and silences against each theme)',
+		pseudonymisedTitle: 'Analyse this pseudonymised copy',
+		quasiIdentifiersTitle: 'Check for indirect identifiers',
+		pseudonymisedLede:
+			'Kalamu sends only the pseudonymised text copy shown here (without the original file path or replaced names). Replaced tokens stay as [Person 1], [Place 1], etc.'
 	},
 	/** "Which of these speak of my question?": a project's documents read against one question,
 	 *  then filtered by the answer and kept or set aside by the researcher. */
@@ -305,7 +335,14 @@ export const en = {
 		/** The menu of a passage selected in the transcript, and what it does. */
 		addQuotation: 'Add as a quotation',
 		quoteAdded: (title: string) => `Quotation added to “${title}”`,
-		addedByYou: 'Added by you'
+		addedByYou: 'Added by you',
+		turnsRange: (from: number, to: number) => `turns ${from}–${to}`,
+		addEntry: 'Add entry',
+		addEntryTo: (field: string) => `Add entry to “${field}”`,
+		newEntryWithSelection: 'New entry with this passage…',
+		addEntryPlaceholder: 'Theme or heading',
+		addEntryDescription: 'Description or why it matters (optional)',
+		entryAdded: (title: string) => `“${title}” added to the answers`
 	},
 	units: {
 		tab: 'Items',
@@ -674,7 +711,87 @@ export const en = {
 		export: 'Export the pseudonymised copy…',
 		fileName: (title: string) => `${title} (pseudonymised)`,
 		textFile: 'Text',
-		exported: 'Pseudonymised copy saved.'
+		exported: 'Pseudonymised copy saved.',
+		analyseCopy: 'Analyse this pseudonymised copy…',
+		checkIdentifiers: 'Check for indirect identifiers…'
+	},
+	themes: {
+		tab: 'Themes',
+		title: 'Themes across interviews',
+		lede: 'Compare reconciled themes across every analysed interview, read all verbatim quotations behind each cell, keep analytic memos and export tables or a REFI-QDA project.',
+		filter: 'Filter themes',
+		filterPlaceholder: 'A theme, interlocutor or site…',
+		empty:
+			'No interview analysis in this project yet. Run an interview analysis on a transcript, and its themes and quotations will appear here.',
+		themeColumn: 'Theme',
+		casesColumn: (n: number) => (n === 1 ? '1 case' : `${n} cases`),
+		quotesColumn: (n: number) => (n === 1 ? '1 quote' : `${n} quotes`),
+		originGuide: 'Guide',
+		originEmerged: 'Emerged',
+		originMixed: 'Both',
+		absentSection: 'Guide themes absent from some interviews',
+		absentIn: (n: number) => (n === 1 ? 'absent from 1 interview' : `absent from ${n} interviews`),
+		quotationsFor: (theme: string) => `Quotations for “${theme}”`,
+		closeDrawer: 'Close',
+		openReview: 'Open in review',
+		exportMatrix: 'Export matrix…',
+		exportQuotations: 'Export quotations…',
+		exportQda: 'Export project (.qdpx)…',
+		matrixFileName: (project: string) => `${project} theme matrix`,
+		quotationsFileName: (project: string, theme: string | null) =>
+			theme ? `${project} - ${theme}` : `${project} theme quotations`,
+		qdaFileName: (project: string) => project,
+		exported: 'Table saved as Excel and CSV.',
+		exportedQda: 'REFI-QDA project package saved.',
+		synthesise: 'Synthesise across interviews…',
+		synthesising: 'Synthesising…',
+		counterReading: 'Contrast and check tensions (counter-reading)',
+		nextBrief: 'Prepare next interview…',
+		preparingBrief: 'Preparing brief…',
+		keptNotice:
+			'This project is kept on this computer: select a local offline model or local server to run cross-interview AI syntheses.',
+		estimateLine: (items: number, chars: string, usd: string | null, offline: boolean) =>
+			offline
+				? `${items} passages (${chars} chars) · Runs locally without a charge`
+				: usd
+					? `${items} passages (${chars} chars) · Estimated cost: ${usd}`
+					: `${items} passages (${chars} chars)`,
+		sendSynthesis: 'Generate verified synthesis',
+		sendBrief: 'Generate preparation brief',
+		uncheckedWarning: (n: number) =>
+			n === 1
+				? '1 sentence did not carry a verified quotation.'
+				: `${n} sentences did not carry a verified quotation.`,
+		leftOut: (n: number) =>
+			n === 1 ? '1 unverified citation left out.' : `${n} unverified citations left out.`,
+		wellCovered: 'Well covered across interviews',
+		underExplored: 'Guide themes still under-explored',
+		followUpProbes: 'Suggested follow-up probes',
+		emergentLeads: 'Emergent leads',
+		researchQuestion: 'Research question (optional)',
+		guideLabel: 'Interview guide (one theme per line)',
+		briefLeads: 'Unexplored leads or field notes (one per line)',
+		modelLabel: 'Model'
+	},
+	memos: {
+		title: 'Analytic memos & fieldnotes',
+		empty: 'No memos here yet.',
+		newMemo: 'New memo',
+		titleLabel: 'Title',
+		titlePlaceholder: 'Observation, working hypothesis, reflexive note…',
+		bodyLabel: 'Note',
+		bodyPlaceholder: 'Write your fieldwork observation or analytic memo…',
+		save: 'Save memo',
+		edit: 'Edit',
+		delete: 'Delete',
+		deleteConfirm: (title: string) => `Delete memo “${title}”?`,
+		cancel: 'Cancel',
+		exportAll: 'Export memos (.md)…',
+		exportFileName: (project: string) => `${project} memos`,
+		exported: 'Memos exported as Markdown.',
+		saved: 'Memo saved.',
+		deleted: 'Memo deleted.',
+		noteQuotation: 'Memo on this quotation'
 	},
 	search: {
 		title: 'Search',
@@ -1227,11 +1344,13 @@ export const en = {
 		renameTagTo: (tag: string) => `New name for “${tag}”`,
 		tagRenamed: (n: number) => (n === 1 ? 'Renamed on 1 document.' : `Renamed on ${n} documents.`),
 		describe: {
-			title: 'Source description',
-			lede: 'The original as an archive or library describes it, as you would cite it. You write it, never a model, and no result changes it. A part left empty takes the project’s.',
+			title: 'Source and fieldwork description',
+			lede: 'Archival provenance and fieldwork context, written by you and never changed by a model. A field left empty inherits the project’s shared value.',
 			projectTitle: 'Shared by its documents',
 			projectLede:
-				'Parts of the description every document shares, such as the repository or the fonds. A document’s own value takes their place.',
+				'Parts of the description every document shares, such as the repository, fonds or field site. A document’s own value takes their place.',
+			archivalGroup: 'Archival description',
+			fieldworkGroup: 'Fieldwork and interview context',
 			fields: {
 				repository: 'Repository',
 				fonds: 'Fonds or collection',
@@ -1242,7 +1361,15 @@ export const en = {
 				date: 'Date',
 				url: 'Web address',
 				citation: 'Citation',
-				rights: 'Rights'
+				rights: 'Rights',
+				interlocutor: 'Interlocutor (or pseudonym)',
+				interlocutor_role: 'Social position or role',
+				site: 'Field site',
+				setting: 'Setting and conditions',
+				interview_languages: 'Languages spoken',
+				interpreter: 'Interpreter',
+				consent: 'Consent and access',
+				interview_number: 'Interview number'
 			},
 			fromProject: 'From the project',
 			save: 'Save description',
@@ -2576,6 +2703,14 @@ export const en = {
 			'Give the model’s labels real names. They replace the labels here and in every file; the model’s own output is kept.',
 		speakerPlaceholder: 'Name',
 		speakerName: (label: string) => `Name for ${label}`,
+		speakerRole: (label: string) => `Role for ${label}`,
+		speakerRoles: {
+			none: 'No role set',
+			interviewer: 'Interviewer',
+			interlocutor: 'Interlocutor',
+			interpreter: 'Interpreter',
+			other: 'Other participant'
+		},
 		saveNames: 'Save names',
 		namesSaved: 'Names saved; the result files follow in a few seconds.',
 		speakersPieces:

@@ -23,6 +23,7 @@ fn field(label: &str, instructions: &str, kind: FieldKind) -> Field {
         instructions: instructions.into(),
         kind,
         reason: false,
+        no_dictionary: false,
     }
 }
 
@@ -159,6 +160,8 @@ fn cited_interview() -> ExportDocument {
         original_path: r"C:\terrain\entretien-awa.m4a".into(),
         unit: None,
         timed: false,
+        pseudonymised: false,
+        made_with: None,
     });
     let mut doc = document(
         Task::Analysis,

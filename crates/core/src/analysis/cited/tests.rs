@@ -12,6 +12,7 @@ fn field(label: &str, kind: FieldKind) -> Field {
         instructions: String::new(),
         kind,
         reason: false,
+        no_dictionary: false,
     }
 }
 
@@ -211,6 +212,7 @@ fn the_answer_is_read_with_its_claims_which_are_never_stored() {
         themes.entries[1].claims,
         [Claim {
             turn: Some(4),
+            end_turn: None,
             words: "on ne savait pas".into()
         }]
     );
@@ -299,11 +301,59 @@ fn quotations_are_placed_in_the_turn_named_with_its_speaker_and_times() {
 }
 
 #[test]
-fn a_quotation_running_across_two_turns_is_found_in_neither() {
+fn a_quotation_spanning_adjacent_turns_is_anchored_with_end_turn_and_speakers() {
     let built = transcript();
     let claim = Claim {
         turn: Some(1),
+        end_turn: None,
         words: "port ? J’ai commencé".into(),
+    };
+    let ev = place(doc(&built), &claim).unwrap_or_else(|| panic!("expected multi-turn quote"));
+    assert_eq!(ev.turn, 1);
+    assert_eq!(ev.end_turn, Some(2));
+    assert_eq!(ev.speaker.as_deref(), Some("Interviewer"));
+    assert_eq!(ev.speakers, ["Interviewer", "Awa"]);
+    assert_eq!(ev.start_ms, Some(1_000));
+    assert_eq!(ev.end_ms, Some(40_000));
+    assert_eq!(
+        crate::snapshot::check(&built.text, &built.parts, &ev.anchor, &ev.quote),
+        Ok(())
+    );
+}
+
+#[test]
+fn a_quotation_spanning_more_than_four_turns_is_not_matched() {
+    let piece = PieceRef::Whole;
+    let segments: Vec<Segment> = (0..6)
+        .map(|i| Segment {
+            start_ms: (i as u64) * 1_000,
+            end_ms: (i as u64 + 1) * 1_000,
+            text: format!("Turn{i}"),
+            speaker: Some(format!("S{}", i % 2 + 1)),
+        })
+        .collect();
+    let text = segments
+        .iter()
+        .map(|s| s.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    let built = build_with_turns(
+        Task::AudioTranscription,
+        &[TimedPart {
+            text: PartText {
+                piece: &piece,
+                text: &text,
+                reviewed: true,
+                corrected: false,
+                failed: false,
+            },
+            segments: &segments,
+        }],
+    );
+    let claim = Claim {
+        turn: Some(1),
+        end_turn: None,
+        words: "Turn0 Turn1 Turn2 Turn3 Turn4".into(),
     };
     assert_eq!(place(doc(&built), &claim), None);
 }

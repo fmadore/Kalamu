@@ -39,6 +39,16 @@ import { api } from './tauri.js';
 /** The ready-made prompt that reads an interview for its themes and quotations. */
 export const INTERVIEW_PRESET = 'analysis.interview';
 
+/** Every interview and fieldwork analysis preset offered in "Analyse this interview". */
+export const INTERVIEW_PRESETS = [
+	'analysis.interview',
+	'analysis.interview_emic',
+	'analysis.interview_interactional',
+	'analysis.interview_life_history',
+	'analysis.interview_focus_group',
+	'analysis.quasi_identifiers'
+] as const;
+
 /** What an interview's analysis writes beside the transcript, whatever the usual formats in
  * Settings: a memo to read (Markdown, each quotation with its speaker and time), the JSON file,
  * and a table with one row per quotation (`.analysis.quotations.xlsx` and `.csv`, beside the
@@ -114,6 +124,9 @@ export function tooLongOf(
 }
 
 export class InterviewAnalysis {
+	presetId = $state<string>(INTERVIEW_PRESET);
+	/** Optional second pass looking for tensions, counter-examples and silences against each theme. */
+	counterReading = $state(false);
 	question = $state('');
 	/** The researcher's own themes or interview guide, one per line, under More choices. */
 	themes = $state('');
@@ -156,21 +169,43 @@ export class InterviewAnalysis {
 	/** The kept description chosen, if one is. */
 	readonly chosen = $derived(this.kept.find((p) => p.id === this.choice) ?? null);
 	readonly request = $derived.by(() => {
-		const request = toRequest(this.catalog, 'analysis', this.draft);
+		const base = toRequest(this.catalog, 'analysis', this.draft);
+		const withCounter: SetupRequest = this.counterReading
+			? { ...base, options: { ...base.options, counter_reading: true } }
+			: base;
 		return this.chosen
-			? withThemes(withPrompt(request, this.chosen.id), this.themes)
-			: interviewRequest(request, this.question, this.themes);
+			? withThemes(withPrompt(withCounter, this.chosen.id), this.themes)
+			: interviewRequest(withPrompt(withCounter, this.presetId), this.question, this.themes);
 	});
+
+	/** Chooses one of the built-in ethnographic/interview presets. */
+	choosePreset(id: string): void {
+		this.presetId = id;
+		this.draft = { ...this.draft, presetId: id };
+	}
 
 	/** Freezes the transcript's text, every source's or one source's, as the other choices of
 	 * "Use this text" do. */
-	async prepare(jobId: string, setupId: string, sourceId: string | null): Promise<void> {
+	async prepare(
+		jobId: string,
+		setupId: string,
+		sourceId: string | null,
+		initialPreset?: string
+	): Promise<void> {
+		if (initialPreset) this.choosePreset(initialPreset);
 		void this.readPrompts();
 		try {
 			this.sources = await api.snapshotJob(jobId, setupId, sourceId);
 		} catch (e) {
 			this.error = describeError(e, messages());
 		}
+	}
+
+	/** Starts directly from already-frozen sources (such as a pseudonymised copy snapshot). */
+	prepareSources(sources: SourceFile[], initialPreset?: string): void {
+		if (initialPreset) this.choosePreset(initialPreset);
+		this.sources = sources;
+		void this.readPrompts();
 	}
 
 	/** Reads the analysis prompts and opens on the description used last. Without them the
@@ -201,7 +236,9 @@ export class InterviewAnalysis {
 	/** Saves what was typed as a prompt of the researcher's own, when they asked to keep it;
 	 * the setup to start then names it. */
 	async keepTyped(request: SetupRequest, project: string | undefined): Promise<SetupRequest> {
-		const base = this.presets.find((p) => p.id === INTERVIEW_PRESET);
+		const base =
+			this.presets.find((p) => p.id === this.presetId) ??
+			this.presets.find((p) => p.id === INTERVIEW_PRESET);
 		if (this.chosen || !this.keep || !this.question.trim() || !base) return request;
 		const name = this.keptName.trim() || suggestedName(this.question, project);
 		const saved = await api.savePreset(

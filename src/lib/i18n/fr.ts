@@ -20,6 +20,11 @@ import imageDescription from './prompts/fr/analysis-image-description.md?raw';
 import recordsDirectory from './prompts/fr/records-directory.md?raw';
 import recordsRegister from './prompts/fr/records-register.md?raw';
 import analysisInterview from './prompts/fr/analysis-interview.md?raw';
+import analysisInterviewEmic from './prompts/fr/analysis-interview-emic.md?raw';
+import analysisInterviewInteractional from './prompts/fr/analysis-interview-interactional.md?raw';
+import analysisInterviewLifeHistory from './prompts/fr/analysis-interview-life-history.md?raw';
+import analysisInterviewFocusGroup from './prompts/fr/analysis-interview-focus-group.md?raw';
+import analysisQuasiIdentifiers from './prompts/fr/analysis-quasi-identifiers.md?raw';
 import analysisScreening from './prompts/fr/analysis-screening.md?raw';
 import periodicalPage from './prompts/fr/contents-periodical-page.md?raw';
 import periodicalMerge from './prompts/fr/contents-periodical-merge.md?raw';
@@ -81,7 +86,7 @@ export const fr: Messages = {
 		'analysis.interview': {
 			name: 'Entretien : thèmes et citations',
 			description:
-				'Une transcription lue pour votre recherche : un court résumé, les thèmes, des mots-clés et les passages à citer, chaque citation retrouvée mot pour mot dans la transcription, avec la personne qui parle et le moment.',
+				'Une transcription lue pour votre recherche : un court résumé, les thèmes, des mots-clés, les entités nommées et les passages à citer, chaque citation retrouvée mot pour mot dans la transcription, avec la personne qui parle et le moment.',
 			fields: {
 				summary: {
 					label: 'Résumé',
@@ -117,6 +122,18 @@ export const fr: Messages = {
 					label: 'Mots-clés',
 					help: 'Mots-clés et courtes expressions en {languages} qu’on chercherait : personnes, organisations, lieux, événements et thèmes précis. Préférer le précis (« Hajj 1957 ») au général (« religion »), et garder les noms propres tels qu’écrits dans la source.'
 				},
+				people: {
+					label: 'Personnes',
+					help: 'Les personnes nommées dans l’entretien, orthographiées comme dans la transcription.'
+				},
+				places: {
+					label: 'Lieux',
+					help: 'Les lieux nommés dans l’entretien, orthographiés comme dans la transcription.'
+				},
+				organisations: {
+					label: 'Organisations',
+					help: 'Associations, partis, administrations, entreprises, institutions religieuses nommées.'
+				},
 				quotations: {
 					label: 'Citations',
 					help: 'Les passages qui méritent le plus d’être cités, les plus parlants d’abord, de préférence les mots de la personne interrogée.',
@@ -129,8 +146,338 @@ export const fr: Messages = {
 				}
 			},
 			prompt: {
-				from: '4ec89714d856',
+				from: '1cef920d7283',
 				instructions: analysisInterview,
+				request: REQUEST.INTERVIEW
+			}
+		},
+		'analysis.interview_emic': {
+			name: 'Entretien : termes locaux et alternance codique',
+			description:
+				'Notions émiques, termes vernaculaires non traduits, passages d’une langue à une autre, métaphores et proverbes, chacun ancré mot pour mot dans la transcription.',
+			fields: {
+				summary: {
+					label: 'Résumé',
+					help: 'Vue d’ensemble des usages linguistiques et des notions locales de l’entretien, en {languages}.'
+				},
+				local_terms_and_idioms: {
+					label: 'Termes locaux et expressions',
+					help: 'Catégories émiques, titres, termes rituels, juridiques ou de parenté laissés dans la langue d’origine ou glosés.',
+					fields: {
+						term: {
+							label: 'Terme',
+							help: 'Le mot ou l’expression exactement tel qu’écrit dans la transcription.'
+						},
+						language: {
+							label: 'Langue',
+							help: 'La langue du terme, en {languages}.'
+						},
+						use_and_nuance: {
+							label: 'Usage et nuance',
+							help: 'Comment le locuteur emploie ce terme et ce qu’il recouvre ici, en {languages}.'
+						}
+					}
+				},
+				code_switching_moments: {
+					label: 'Alternances codiques',
+					help: 'Passages où un locuteur change de langue ou de registre, et ce qui déclenche ce passage.',
+					fields: {
+						languages: {
+							label: 'Langues',
+							help: 'De quelle langue vers quelle langue se fait le passage, en {languages}.'
+						},
+						what_prompts_the_switch: {
+							label: 'Déclencheur du passage',
+							help: 'Pourquoi le passage se produit à cet endroit (citation, autorité, intimité, humour, terme intraduisible), en {languages}.'
+						}
+					}
+				},
+				metaphors_and_proverbs: {
+					label: 'Métaphores et proverbes',
+					help: 'Expressions figurées, proverbes ou paraboles utilisés dans l’entretien.',
+					fields: {
+						expression: {
+							label: 'Expression',
+							help: 'Libellé court de la métaphore ou du proverbe.'
+						},
+						meaning_in_context: {
+							label: 'Sens en contexte',
+							help: 'Ce que cette formule exprime à ce moment de l’entretien, en {languages}.'
+						}
+					}
+				}
+			},
+			prompt: {
+				from: '8d8e979d9907',
+				instructions: analysisInterviewEmic,
+				request: REQUEST.INTERVIEW
+			}
+		},
+		'analysis.interview_interactional': {
+			name: 'Entretien : notes interactionnelles et réflexives',
+			description:
+				'Hésitations, esquives, mises au point, contradictions, cadrage de l’enquêteur et pistes inexplorées, chacun ancré mot pour mot dans les tours de parole.',
+			fields: {
+				interactional_summary: {
+					label: 'Résumé interactionnel',
+					help: 'Comment l’entretien s’est déroulé sur le plan relationnel et dans la dynamique de l’échange, en {languages}.'
+				},
+				tensions_hesitations_and_pushback: {
+					label: 'Tensions, hésitations et réserves',
+					help: 'Moments d’esquive, de nuance marquée, de contradiction, de rire ou de changement brusque de sujet.',
+					fields: {
+						moment: {
+							label: 'Moment',
+							help: 'Ce qui se passe dans l’échange, en quelques mots, en {languages}.'
+						},
+						kind: {
+							label: 'Nature',
+							help: 'Type de moment interactionnel observé.',
+							values: {
+								'Hesitation or evasion': 'Hésitation ou esquive',
+								'Pushback or reframing': 'Réserve ou recadrage',
+								Contradiction: 'Contradiction',
+								'Laughter or emotional shift': 'Rire ou inflexion émotionnelle',
+								'Topic shift': 'Changement de sujet'
+							}
+						},
+						observation: {
+							label: 'Observation',
+							help: 'Ce que montre l’enchaînement des tours, en {languages}.'
+						}
+					}
+				},
+				interviewer_framing_and_reflexivity: {
+					label: 'Cadrage de l’enquêteur et réflexivité',
+					help: 'Tours où une question, une relance ou une interruption de l’enquêteur oriente la réponse.',
+					fields: {
+						question_or_intervention: {
+							label: 'Question ou intervention',
+							help: 'En quelques mots, ce que fait ou demande l’enquêteur, en {languages}.'
+						},
+						effect_on_the_exchange: {
+							label: 'Effet sur l’échange',
+							help: 'Comment la personne interrogée réagit ou ajuste son propos, en {languages}.'
+						}
+					}
+				},
+				silences_and_unexplored_leads: {
+					label: 'Silences et pistes inexplorées',
+					help: 'Allusions, mentions de tiers ou sujets évoqués en passant et laissés sans relance.',
+					fields: {
+						lead: {
+							label: 'Piste',
+							help: 'La piste évoquée, en quelques mots, en {languages}.'
+						},
+						what_was_left_unsaid_or_unprobed: {
+							label: 'Ce qui est resté non dit ou non approfondi',
+							help: 'Ce qui aurait pu être creusé ou clarifié, en {languages}.'
+						}
+					}
+				}
+			},
+			prompt: {
+				from: '6480a364f1ef',
+				instructions: analysisInterviewInteractional,
+				request: REQUEST.INTERVIEW
+			}
+		},
+		'analysis.interview_life_history': {
+			name: 'Entretien : récit de vie et liens sociaux',
+			description:
+				'Trajectoire chronologique, tournants, réseaux sociaux et personnes, lieux et organisations nommés, chacun ancré mot pour mot.',
+			fields: {
+				biographical_summary: {
+					label: 'Résumé biographique',
+					help: 'La trajectoire de vie racontée, dans l’ordre chronologique, en {languages}.'
+				},
+				chronology_and_turning_points: {
+					label: 'Chronologie et tournants',
+					help: 'Événements datés ou situés dans le temps, migrations, formations et étapes marquantes, chacun appuyé sur une citation.',
+					fields: {
+						period_or_date: {
+							label: 'Période ou date',
+							help: 'La date ou l’époque telle qu’énoncée dans la transcription.'
+						},
+						event_or_turning_point: {
+							label: 'Événement ou tournant',
+							help: 'Ce qui s’est passé, en quelques mots, en {languages}.'
+						},
+						place: {
+							label: 'Lieu',
+							help: 'Où cela s’est déroulé, s’il est nommé.'
+						},
+						significance: {
+							label: 'Portée',
+							help: 'Ce que ce moment change dans le parcours raconté, en {languages}.'
+						}
+					}
+				},
+				social_ties_and_networks: {
+					label: 'Liens sociaux et réseaux',
+					help: 'Mentors, parents, patrons, pairs ou institutions mentionnés dans le parcours.',
+					fields: {
+						person_or_group: {
+							label: 'Personne ou groupe',
+							help: 'Nommé tel que dans la transcription.'
+						},
+						relationship: {
+							label: 'Relation',
+							help: 'Lien de parenté, de travail, religieux, politique ou d’amitié, en {languages}.'
+						},
+						context: {
+							label: 'Contexte',
+							help: 'Comment ce lien intervient dans le récit, en {languages}.'
+						}
+					}
+				},
+				people: {
+					label: 'Personnes',
+					help: 'Les personnes nommées dans l’entretien, orthographiées comme dans la transcription.'
+				},
+				places: {
+					label: 'Lieux',
+					help: 'Les lieux nommés dans l’entretien, orthographiés comme dans la transcription.'
+				},
+				organisations: {
+					label: 'Organisations',
+					help: 'Institutions, écoles, associations ou entreprises nommées dans l’entretien.'
+				}
+			},
+			prompt: {
+				from: 'd3d35d6d4141',
+				instructions: analysisInterviewLifeHistory,
+				request: REQUEST.INTERVIEW
+			}
+		},
+		'analysis.interview_focus_group': {
+			name: 'Entretien collectif : consensus, divergences et dynamiques',
+			description:
+				'Consensus, désaccords, dynamiques de prise de parole et thèmes entre plusieurs locuteurs, avec échanges cités mot pour mot sur plusieurs tours.',
+			fields: {
+				discussion_summary: {
+					label: 'Résumé de la discussion',
+					help: 'Qui participe et comment se déroule l’échange, en {languages}.'
+				},
+				points_of_consensus: {
+					label: 'Points de consensus',
+					help: 'Sujets sur lesquels les participants s’accordent explicitement ou s’appuient les uns sur les autres.',
+					fields: {
+						subject: {
+							label: 'Sujet',
+							help: 'Le sujet d’accord en quelques mots, en {languages}.'
+						},
+						shared_view: {
+							label: 'Position partagée',
+							help: 'Ce sur quoi les locuteurs convergent, en {languages}.'
+						}
+					}
+				},
+				points_of_disagreement: {
+					label: 'Points de désaccord',
+					help: 'Sujets sur lesquels les locuteurs divergent, se nuancent ou se contredisent.',
+					fields: {
+						subject: {
+							label: 'Sujet',
+							help: 'Le point de divergence en quelques mots, en {languages}.'
+						},
+						positions_and_speakers: {
+							label: 'Positions et locuteurs',
+							help: 'Les positions en présence et qui les porte, en {languages}.'
+						}
+					}
+				},
+				group_dynamics: {
+					label: 'Dynamiques de groupe',
+					help: 'Prises de parole dominantes, voix en retrait, déplacements de position ou alliances.',
+					fields: {
+						observation: {
+							label: 'Observation',
+							help: 'Ce qui se passe dans l’interaction du groupe, en {languages}.'
+						},
+						kind: {
+							label: 'Nature',
+							help: 'Type de dynamique de groupe observée.',
+							values: {
+								'Dominant voice': 'Voix dominante',
+								'Quiet or marginalised voice': 'Voix discrète ou marginalisée',
+								'Shift in position': 'Évolution de position',
+								'Interruption or alliance': 'Interruption ou alliance'
+							}
+						}
+					}
+				},
+				themes: {
+					label: 'Thèmes',
+					help: 'Les sujets développés par les participants, chacun appuyé par une à trois citations.',
+					fields: {
+						name: {
+							label: 'Nom',
+							help: 'Le thème en quelques mots, en {languages}.'
+						},
+						description: {
+							label: 'Description',
+							help: 'Ce qu’en dit le groupe, en une ou deux phrases, en {languages}.'
+						},
+						origin: {
+							label: 'D’où vient le thème',
+							help: 'Du guide d’entretien donné avec la demande, ou de l’entretien lui-même. Sans guide, toujours de l’entretien.',
+							values: {
+								"The researcher's guide": 'Votre guide d’entretien',
+								'The interview': 'Apparu dans l’entretien'
+							}
+						}
+					}
+				},
+				guide_themes_not_found: {
+					label: 'Thèmes du guide absents de l’entretien',
+					help: 'Les thèmes du guide d’entretien que la discussion n’aborde pas, tels que le guide les formule. Vide quand la demande ne donne pas de guide.'
+				}
+			},
+			prompt: {
+				from: '661c24e201e0',
+				instructions: analysisInterviewFocusGroup,
+				request: REQUEST.INTERVIEW
+			}
+		},
+		'analysis.quasi_identifiers': {
+			name: 'Repérer les identifiants indirects et contextuels',
+			description:
+				'Signaler les noms oubliés, indices de parenté ou de fonction, petits lieux, dates exactes ou événements distinctifs susceptibles d’identifier indirectement un locuteur avant partage.',
+			fields: {
+				overview: {
+					label: 'Vue d’ensemble',
+					help: 'Synthèse des risques de réidentification encore présents dans ce texte, en {languages}.'
+				},
+				indirect_identifiers: {
+					label: 'Identifiants indirects',
+					help: 'Passages contenant des noms oubliés, indices de parenté ou de fonction, petits lieux, dates précises ou événements rares pouvant identifier quelqu’un.',
+					fields: {
+						identifier: {
+							label: 'Identifiant',
+							help: 'Libellé court de l’élément identifiant, en {languages}.'
+						},
+						kind: {
+							label: 'Nature',
+							help: 'Catégorie d’élément identifiant.',
+							values: {
+								'Direct name missed': 'Nom direct manqué',
+								'Kinship or role': 'Parenté ou fonction',
+								'Place or institution': 'Lieu ou institution',
+								'Date or rare event': 'Date ou événement rare',
+								Other: 'Autre'
+							}
+						},
+						why_it_could_identify_someone: {
+							label: 'Pourquoi cela peut identifier quelqu’un',
+							help: 'Brève explication du risque de réidentification, en {languages}.'
+						}
+					}
+				}
+			},
+			prompt: {
+				from: '51e4a51bc8bd',
+				instructions: analysisQuasiIdentifiers,
 				request: REQUEST.INTERVIEW
 			}
 		},
@@ -761,8 +1108,38 @@ export const fr: Messages = {
 			`Cet entretien est long : il sera lu en ${n} morceaux, puis le tout sera rassemblé.`,
 		themes: 'Vos propres thèmes ou votre guide d’entretien',
 		themesHint:
-			'Facultatif. Un thème par ligne. Chaque thème trouvé dit s’il vient de votre liste ou de l’entretien, et un thème que l’entretien n’aborde pas est signalé comme absent.',
-		themesPlaceholder: 'Par exemple :\nLes premiers clients\nL’aide de la famille\nLes tontines'
+			'Facultatif. Un thème par ligne. Ajoutez une définition après un tiret ou deux-points (par ex. Foncier — manière dont les parcelles sont transmises ou disputées). Chaque thème trouvé dit s’il vient de votre liste ou de l’entretien, et les thèmes absents sont listés à part.',
+		themesPlaceholder:
+			'Par exemple :\nPremiers clients — comment les jeunes commerçants trouvent leurs premiers acheteurs\nL’aide de la famille\nLes tontines',
+		presetLabel: 'Approche d’analyse',
+		presetNames: {
+			'analysis.interview': 'Thèmes et citations',
+			'analysis.interview_emic': 'Termes locaux et alternance de codes',
+			'analysis.interview_interactional': 'Notes interactionnelles et réflexives',
+			'analysis.interview_life_history': 'Récit de vie et liens sociaux',
+			'analysis.interview_focus_group': 'Discussion de groupe et consensus',
+			'analysis.quasi_identifiers': 'Vérifier les identifiants indirects'
+		} as Record<string, string>,
+		presetHints: {
+			'analysis.interview':
+				'Résumé, thèmes (issus du guide ou émergents), mots-clés, personnes/lieux/organisations et citations exactes.',
+			'analysis.interview_emic':
+				'Termes vernaculaires, expressions et catégories gardés dans leur langue d’origine avec leur contexte et l’alternance de codes.',
+			'analysis.interview_interactional':
+				'Hésitations, esquives, contradictions, cadrage de l’enquêteur et pistes non approfondies.',
+			'analysis.interview_life_history':
+				'Tournants biographiques chronologiques, trajectoires et liens familiaux ou institutionnels.',
+			'analysis.interview_focus_group':
+				'Consensus, désaccords ouverts, voix minoritaires et prises de parole qui orientent le groupe.',
+			'analysis.quasi_identifiers':
+				'Repère les identifiants indirects qui subsistent après le remplacement des noms : professions, fonctions, liens de parenté, dates ou événements.'
+		} as Record<string, string>,
+		counterReading:
+			'Inclure une contre-lecture (repère les tensions, contre-exemples et silences pour chaque thème)',
+		pseudonymisedTitle: 'Analyser cette copie pseudonymisée',
+		quasiIdentifiersTitle: 'Vérifier les identifiants indirects de cette copie',
+		pseudonymisedLede:
+			'Kalamu n’envoie que le texte pseudonymisé affiché ici (sans le nom du fichier d’origine ni les noms remplacés). Les remplacements restent sous la forme [Person 1], [Place 1], etc.'
 	},
 	screening: {
 		action: 'Lesquels parlent de ma question ?',
@@ -870,7 +1247,14 @@ export const fr: Messages = {
 		readingAgain: 'Le passage est relu.',
 		addQuotation: 'Ajouter comme citation',
 		quoteAdded: (title: string) => `Citation ajoutée à « ${title} »`,
-		addedByYou: 'Ajoutée par vous'
+		addedByYou: 'Ajoutée par vous',
+		turnsRange: (from: number, to: number) => `prises ${from}–${to}`,
+		addEntry: 'Ajouter une entrée',
+		addEntryTo: (field: string) => `Ajouter une entrée dans « ${field} »`,
+		newEntryWithSelection: 'Nouvelle entrée avec ce passage…',
+		addEntryPlaceholder: 'Thème ou intitulé',
+		addEntryDescription: 'Description ou intérêt du passage (facultatif)',
+		entryAdded: (title: string) => `« ${title} » ajoutée aux réponses`
 	},
 	units: {
 		tab: 'Pièces',
@@ -1250,7 +1634,89 @@ export const fr: Messages = {
 		export: 'Exporter la copie pseudonymisée…',
 		fileName: (title: string) => `${title} (pseudonymisé)`,
 		textFile: 'Texte',
-		exported: 'Copie pseudonymisée enregistrée.'
+		exported: 'Copie pseudonymisée enregistrée.',
+		analyseCopy: 'Analyser cette copie pseudonymisée…',
+		checkIdentifiers: 'Vérifier les identifiants indirects…'
+	},
+	themes: {
+		tab: 'Thèmes',
+		title: 'Thèmes entre entretiens',
+		lede: 'Comparez les thèmes rapprochés d’un entretien à l’autre, consultez chaque citation dans sa case, rédigez vos mémos analytiques et exportez vers un tableur ou REFI-QDA.',
+		filter: 'Filtrer les thèmes',
+		filterPlaceholder: 'Un thème, un locuteur, un lieu…',
+		empty:
+			'Aucune analyse d’entretien dans ce projet pour l’instant. Lancez une analyse d’entretien sur une transcription pour voir apparaître ici ses thèmes et citations.',
+		themeColumn: 'Thème',
+		casesColumn: (n: number) => (n <= 1 ? `${n} cas` : `${n} cas`),
+		quotesColumn: (n: number) => (n <= 1 ? `${n} citation` : `${n} citations`),
+		originGuide: 'Guide',
+		originEmerged: 'Émergé',
+		originMixed: 'Mixte',
+		absentSection: 'Thèmes du guide absents de certains entretiens',
+		absentIn: (n: number) => (n <= 1 ? `absent de ${n} entretien` : `absent de ${n} entretiens`),
+		quotationsFor: (theme: string) => `Citations pour « ${theme} »`,
+		closeDrawer: 'Fermer',
+		openReview: 'Ouvrir dans la révision',
+		exportMatrix: 'Exporter la matrice…',
+		exportQuotations: 'Exporter les citations…',
+		exportQda: 'Exporter le projet (.qdpx)…',
+		matrixFileName: (project: string) => `Matrice thèmes ${project}`,
+		quotationsFileName: (project: string, theme: string | null) =>
+			theme ? `${project} - ${theme}` : `Citations thèmes ${project}`,
+		qdaFileName: (project: string) => project,
+		exported: 'Tableau enregistré en Excel et en CSV.',
+		exportedQda: 'Paquet projet REFI-QDA enregistré.',
+		synthesise: 'Synthétiser entre entretiens…',
+		synthesising: 'Synthèse en cours…',
+		counterReading: 'Comparer les tensions et contre-exemples (contre-lecture)',
+		nextBrief: 'Préparer le prochain entretien…',
+		preparingBrief: 'Préparation du guide…',
+		keptNotice:
+			'Ce projet est gardé sur cet ordinateur : choisissez un modèle local ou un serveur local pour lancer les synthèses IA entre entretiens.',
+		estimateLine: (items: number, chars: string, usd: string | null, offline: boolean) =>
+			offline
+				? `${items} passages (${chars} car.) · Exécution locale sans coût`
+				: usd
+					? `${items} passages (${chars} car.) · Coût estimé : ${usd}`
+					: `${items} passages (${chars} car.)`,
+		sendSynthesis: 'Générer la synthèse vérifiée',
+		sendBrief: 'Générer la note de préparation',
+		uncheckedWarning: (n: number) =>
+			n <= 1
+				? `${n} phrase ne s’appuyait sur aucune citation vérifiée.`
+				: `${n} phrases ne s’appuyaient sur aucune citation vérifiée.`,
+		leftOut: (n: number) =>
+			n <= 1
+				? `${n} citation non vérifiée laissée de côté.`
+				: `${n} citations non vérifiées laissées de côté.`,
+		wellCovered: 'Bien couverts dans les entretiens',
+		underExplored: 'Thèmes du guide peu ou pas explorés',
+		followUpProbes: 'Pistes de relance suggérées',
+		emergentLeads: 'Pistes émergentes',
+		researchQuestion: 'Question de recherche (facultatif)',
+		guideLabel: 'Guide d’entretien (un thème par ligne)',
+		briefLeads: 'Pistes ou notes de terrain (une par ligne)',
+		modelLabel: 'Modèle'
+	},
+	memos: {
+		title: 'Mémos analytiques et notes de terrain',
+		empty: 'Aucun mémo ici pour l’instant.',
+		newMemo: 'Nouveau mémo',
+		titleLabel: 'Titre',
+		titlePlaceholder: 'Observation, hypothèse de travail, note réflexive…',
+		bodyLabel: 'Note',
+		bodyPlaceholder: 'Écrivez votre observation de terrain ou votre mémo analytique…',
+		save: 'Enregistrer le mémo',
+		edit: 'Modifier',
+		delete: 'Supprimer',
+		deleteConfirm: (title: string) => `Supprimer le mémo « ${title} » ?`,
+		cancel: 'Annuler',
+		exportAll: 'Exporter les mémos (.md)…',
+		exportFileName: (project: string) => `Mémos ${project}`,
+		exported: 'Mémos exportés en Markdown.',
+		saved: 'Mémo enregistré.',
+		deleted: 'Mémo supprimé.',
+		noteQuotation: 'Mémo sur cette citation'
 	},
 	search: {
 		title: 'Recherche',
@@ -1813,11 +2279,13 @@ export const fr: Messages = {
 		tagRenamed: (n: number) =>
 			n <= 1 ? `Renommée sur ${n} document.` : `Renommée sur ${n} documents.`,
 		describe: {
-			title: 'Description de la source',
-			lede: 'L’original tel qu’un fonds d’archives ou une bibliothèque le décrit, comme vous le citeriez. C’est vous qui la rédigez, jamais un modèle, et aucun résultat ne la modifie. Un champ laissé vide reprend celui du projet.',
+			title: 'Description archivistique et de terrain',
+			lede: 'Provenance archivistique et contexte d’enquête, rédigés par vous et jamais modifiés par un modèle. Un champ laissé vide reprend celui du projet.',
 			projectTitle: 'Commune à ses documents',
 			projectLede:
-				'Les éléments de description que partagent tous les documents, comme le dépôt ou le fonds. La valeur propre à un document les remplace.',
+				'Les éléments de description que partagent tous les documents, comme le dépôt, le fonds ou le lieu d’enquête. La valeur propre à un document les remplace.',
+			archivalGroup: 'Description archivistique',
+			fieldworkGroup: 'Contexte de terrain et d’entretien',
 			fields: {
 				repository: 'Dépôt',
 				fonds: 'Fonds ou collection',
@@ -1828,7 +2296,15 @@ export const fr: Messages = {
 				date: 'Date',
 				url: 'Adresse web',
 				citation: 'Référence à citer',
-				rights: 'Droits'
+				rights: 'Droits',
+				interlocutor: 'Interlocuteur (ou pseudonyme)',
+				interlocutor_role: 'Position sociale ou rôle',
+				site: 'Lieu d’enquête',
+				setting: 'Cadre et conditions',
+				interview_languages: 'Langues parlées',
+				interpreter: 'Interprète',
+				consent: 'Consentement et accès',
+				interview_number: 'Numéro d’entretien'
 			},
 			fromProject: 'Repris du projet',
 			save: 'Enregistrer la description',
@@ -3124,6 +3600,14 @@ export const fr: Messages = {
 			'Donnez de vrais noms aux étiquettes du modèle. Ils les remplacent ici et dans chaque fichier ; le texte du modèle lui-même est conservé.',
 		speakerPlaceholder: 'Nom',
 		speakerName: (label: string) => `Nom pour ${label}`,
+		speakerRole: (label: string) => `Rôle pour ${label}`,
+		speakerRoles: {
+			none: 'Sans rôle',
+			interviewer: 'Enquêteur / Enquêtrice',
+			interlocutor: 'Interlocuteur / Interlocutrice',
+			interpreter: 'Interprète',
+			other: 'Autre participant'
+		},
 		saveNames: 'Enregistrer les noms',
 		namesSaved: 'Noms enregistrés ; les fichiers de résultats suivent dans quelques secondes.',
 		speakersPieces:

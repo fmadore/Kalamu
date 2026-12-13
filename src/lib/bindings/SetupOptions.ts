@@ -59,4 +59,10 @@ themes?: string,
  * read one after another ([`crate::records::context`]). Kept by the engine only for
  * records; left out when off, so cache keys made before it existed stay valid.
  */
-page_before?: boolean, };
+page_before?: boolean, 
+/**
+ * Actively ask for counter-evidence, tensions, pushback, and emergent themes that challenge
+ * or fall outside the researcher's framing and guide. Left out when off, so earlier cache
+ * keys stay valid.
+ */
+counter_reading?: boolean, };

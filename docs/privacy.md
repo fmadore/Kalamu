@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 12 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 13 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -743,6 +743,18 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **13 December 2026 (anthropological interview analysis, cross-case synthesis, memos, and pseudonymised snapshots)**:
+  adds *Synthesise across interviews…* (sends selected theme quotations, speaker names, turn
+  numbers and optional descriptions to the chosen model after consent and spending checks, or
+  locally for an offline/local-server model; refused for cloud providers when *Keep on this
+  computer* is enabled) and *Prepare next interview…* (sends covered theme counts, absent guide
+  themes, and optional research question, guide text and leads typed by the user to the chosen
+  model under the same rules); adds *Analyse this pseudonymised copy…* and *Check for indirect
+  identifiers…* (freezes only the pseudonymised text copy with replacement tokens and pseudonymous
+  speaker roles, omitted original path, still subject to *Keep on this computer*); adds speaker
+  roles attached to transcriptions (sent inside analysis requests when set); and stores fieldwork
+  description fields and analytic memos locally in SQLite and `.kalamu` project files (never sent
+  unless explicitly included in an analysis prompt or exported to Markdown / `.qdpx`).
 - **12 December 2026 (a project's photographs and files found again)**: a project file also
   holds the preparations of its photographed pages (turned, cropped, split), by the photograph's
   fingerprint, kept on the computer that opens it unless that computer has its own for the same

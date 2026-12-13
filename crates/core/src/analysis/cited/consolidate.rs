@@ -36,6 +36,7 @@ pub fn schema(fields: &AnalysisSchema) -> AnalysisSchema {
                             .into(),
                         kind: FieldKind::List { max: None },
                         reason: false,
+                        no_dictionary: false,
                     });
                     let most = max
                         .map(|m| format!(" At most {m} entries, the most important first."))
@@ -260,6 +261,7 @@ pub fn resolve(fields: &[Field], answers: &mut [FieldAnswer], findings: &Finding
             value.entries.push(CitedEntry {
                 answers: own,
                 evidence: kept,
+                added: false,
                 claims: Vec::new(),
             });
         }

@@ -73,6 +73,16 @@ export async function pickTextSave(name: string): Promise<string | null> {
 	});
 }
 
+/** Where to write a Markdown file named `name` (analytic memos export). */
+export async function pickMarkdownSave(name: string): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { save } = await import('@tauri-apps/plugin-dialog');
+	return save({
+		defaultPath: `${name}.md`,
+		filters: [{ name: 'Markdown', extensions: ['md'] }]
+	});
+}
+
 /** Where to write a REFI-QDA project named `name`, for NVivo, MAXQDA and ATLAS.ti (#285). */
 export async function pickQdaSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;

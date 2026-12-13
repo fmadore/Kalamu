@@ -16,6 +16,7 @@ fn analyses_are_searched_only_on_request_with_their_field() {
             instructions: String::new(),
             kind: FieldKind::List { max: None },
             reason: true,
+            no_dictionary: false,
         }],
     };
     let analysis = f.job(
@@ -89,6 +90,7 @@ fn a_name_added_by_hand_is_found_once_its_passage_is_made_again() {
             instructions: String::new(),
             kind: FieldKind::List { max: None },
             reason: false,
+            no_dictionary: false,
         }],
     };
     let model = vec![FieldAnswer {
@@ -197,6 +199,7 @@ fn failed_pieces_count_as_unread_and_tables_of_contents_search_their_entries() {
             instructions: String::new(),
             kind: FieldKind::Text,
             reason: false,
+            no_dictionary: false,
         }],
     };
     let entry = |title: &str, summary: &str| {

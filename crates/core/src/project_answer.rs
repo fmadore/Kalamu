@@ -57,6 +57,7 @@ fn field(key: &str, label: &str, instructions: &str, kind: FieldKind) -> Field {
         instructions: instructions.into(),
         kind,
         reason: false,
+        no_dictionary: false,
     }
 }
 

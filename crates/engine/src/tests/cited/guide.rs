@@ -39,6 +39,9 @@ fn guided_answer() -> serde_json::Value {
         ],
         "guide_themes_not_found": ["La famille"],
         "keywords": ["port"],
+        "people": [],
+        "places": [],
+        "organisations": [],
         "quotations": [],
     })
 }

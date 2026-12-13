@@ -264,7 +264,14 @@ analysis, then the field, then the entry. Positions are the anchors', in code po
 passage says whether the model proposed it and the researcher checked it, or the researcher
 added it; each document's description names the model and the prompt. Made from what is
 stored; nothing is sent ([decision](decisions/2026-12-01-refi-qda-export.md),
-[#285](https://github.com/fmadore/Kalamu/issues/285)).
+[#285](https://github.com/fmadore/Kalamu/issues/285)). Across an entire project, **Themes** builds
+a reconciled Case × Theme matrix using dictionary labels (keeping absent guide themes apart),
+exposes whole-project REFI-QDA export (`Variables`, `Cases`, `Notes` from analytic memos, and
+collection/tag `Sets`), supports five specialist interview presets alongside optional counter-reading
+passes, speaker roles, multi-turn quotations (`CitedEdit::AddEntry`), fieldwork metadata, pseudonymised
+copy analysis/indirect-identifier checks (respecting *Keep on this computer*), and verified
+cross-interview syntheses and next-interview briefs through `Engine`
+([decision](decisions/2026-12-13-anthropological-interview-analysis.md)).
 
 **Documents read against a research question.** A researcher with 400 scanned pages or 150
 articles already read into text asks which of them speak of their question, why, and where.

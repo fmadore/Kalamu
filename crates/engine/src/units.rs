@@ -346,6 +346,7 @@ impl Engine {
                 created_at: Timestamp::now(),
                 lines: Vec::new(),
                 turns: Vec::new(),
+                speaker_roles: Default::default(),
             };
             self.store.put_snapshot(&snapshot)?;
             out.push(SourceFile {
@@ -373,6 +374,8 @@ impl Engine {
                     original_path: source.path.clone(),
                     unit: Some(FrozenUnit::from(&unit)),
                     timed: false,
+                    pseudonymised: false,
+                    made_with: None,
                 }),
                 pages: Vec::new(),
                 prepared: Vec::new(),

@@ -87,4 +87,52 @@ async fn an_interview_analysis_is_a_project_of_coded_passages() {
     // And as a file: the exporter's own tests check what it holds.
     let bytes = kalamu_export::qdpx(&project).unwrap_or_else(|e| panic!("{e}"));
     assert!(bytes.starts_with(b"PK"), "a zip");
+
+    // Whole-project QDA export merges theme spellings, emits variables/cases/notes/sets.
+    let proj_qda = f
+        .engine
+        .project_qda(
+            crate::ProjectQdaInput {
+                name: "Fieldwork project".into(),
+                documents: vec![crate::ProjectQdaDoc {
+                    title: "Awa (Kankan)".into(),
+                    metadata: std::collections::BTreeMap::from([(
+                        kalamu_core::DescriptionField::Site,
+                        "Kankan".into(),
+                    )]),
+                    collections: vec!["Box 1".into()],
+                    tags: vec!["oral-history".into()],
+                    analysis: Some((again.id, again.setups[0].id, again.sources[0].id)),
+                    fallback_text_source: None,
+                }],
+                memos: vec![kalamu_core::Memo {
+                    id: kalamu_core::MemoId::new(),
+                    project_id: kalamu_core::ProjectId::new(),
+                    target: kalamu_core::MemoTarget::Theme {
+                        theme: "Tenure".into(),
+                    },
+                    title: "Fieldnote".into(),
+                    body: "Family plots".into(),
+                    created_at: Timestamp::now(),
+                    updated_at: Timestamp::now(),
+                }],
+                labels: std::collections::BTreeMap::from([(
+                    ("themes".into(), "Les débuts".into()),
+                    "Tenure".into(),
+                )]),
+            },
+            "Kalamu test",
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(proj_qda.variables.len(), 1);
+    assert_eq!(proj_qda.cases.len(), 1);
+    assert_eq!(proj_qda.notes.len(), 1);
+    assert_eq!(proj_qda.sets.len(), 2);
+    assert_eq!(
+        proj_qda.documents[0].passages[0]
+            .code
+            .last()
+            .map(String::as_str),
+        Some("Tenure")
+    );
 }

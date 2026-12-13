@@ -169,6 +169,18 @@ pub(crate) fn corrections(
     Ok(out)
 }
 
+pub(crate) const SPEAKER_ROLE: &str = "ALTER TABLE speaker_names ADD COLUMN role TEXT;";
+
+fn parse_role(role: Option<&str>) -> Option<kalamu_core::SpeakerRole> {
+    match role.map(str::trim).filter(|r| !r.is_empty())? {
+        "interviewer" => Some(kalamu_core::SpeakerRole::Interviewer),
+        "interlocutor" => Some(kalamu_core::SpeakerRole::Interlocutor),
+        "interpreter" => Some(kalamu_core::SpeakerRole::Interpreter),
+        "other" => Some(kalamu_core::SpeakerRole::Other),
+        _ => None,
+    }
+}
+
 pub(crate) fn put_speaker_names(
     store: &SqliteStore,
     job: JobId,
@@ -186,14 +198,19 @@ pub(crate) fn put_speaker_names(
         params![key[0], key[1], key[2]],
     )
     .map_err(db)?;
-    for (label, name) in &names.names {
-        if name.trim().is_empty() {
+    let mut labels: std::collections::BTreeSet<&str> =
+        names.names.keys().map(String::as_str).collect();
+    labels.extend(names.roles.keys().map(String::as_str));
+    for label in labels {
+        let name = names.names.get(label).map_or("", |n| n.trim());
+        let role = names.roles.get(label).map(|r| r.as_str());
+        if name.is_empty() && role.is_none() {
             continue;
         }
         tx.execute(
-            "INSERT INTO speaker_names (job_id, setup_id, source_id, label, name)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![key[0], key[1], key[2], label, name.trim()],
+            "INSERT INTO speaker_names (job_id, setup_id, source_id, label, name, role)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![key[0], key[1], key[2], label, name, role],
         )
         .map_err(db)?;
     }
@@ -201,14 +218,14 @@ pub(crate) fn put_speaker_names(
     tx.commit().map_err(db)
 }
 
-/// The names given to speakers in a job, or with `scope` in one recording under one set-up.
+/// The names and roles given to speakers in a job, or with `scope` in one recording under one set-up.
 pub(crate) fn speaker_names(
     store: &SqliteStore,
     job: JobId,
     scope: Option<(SetupId, SourceId)>,
 ) -> Result<Vec<SpeakerNames>, StoreError> {
     let (sql, args) = scoped(
-        "SELECT setup_id, source_id, label, name FROM speaker_names WHERE job_id = ?1",
+        "SELECT setup_id, source_id, label, name, role FROM speaker_names WHERE job_id = ?1",
         "ORDER BY setup_id, source_id",
         "",
         job,
@@ -223,23 +240,34 @@ pub(crate) fn speaker_names(
                 row.get::<_, String>(1)?,
                 row.get::<_, String>(2)?,
                 row.get::<_, String>(3)?,
+                row.get::<_, Option<String>>(4)?,
             ))
         })
         .map_err(db)?;
     let mut out: Vec<SpeakerNames> = Vec::new();
     for row in rows {
-        let (setup, source, label, name) = row.map_err(db)?;
+        let (setup, source, label, name, role) = row.map_err(db)?;
         let setup_id: SetupId = setup.parse().map_err(corrupt)?;
         let source_id: SourceId = source.parse().map_err(corrupt)?;
-        match out.last_mut() {
-            Some(last) if last.setup_id == setup_id && last.source_id == source_id => {
-                last.names.insert(label, name);
+        let role = parse_role(role.as_deref());
+        let entry = match out.last_mut() {
+            Some(last) if last.setup_id == setup_id && last.source_id == source_id => last,
+            _ => {
+                out.push(SpeakerNames {
+                    setup_id,
+                    source_id,
+                    names: Default::default(),
+                    roles: Default::default(),
+                });
+                out.last_mut()
+                    .ok_or_else(|| corrupt("missing speaker row"))?
             }
-            _ => out.push(SpeakerNames {
-                setup_id,
-                source_id,
-                names: [(label, name)].into_iter().collect(),
-            }),
+        };
+        if !name.trim().is_empty() {
+            entry.names.insert(label.clone(), name);
+        }
+        if let Some(r) = role {
+            entry.roles.insert(label, r);
         }
     }
     Ok(out)

@@ -30,6 +30,7 @@ fn field(key: &str, kind: FieldKind) -> Field {
         instructions: String::new(),
         kind,
         reason: false,
+        no_dictionary: false,
     }
 }
 
@@ -262,10 +263,12 @@ async fn every_provider_asks_for_quotations_by_turn_and_gives_them_back_as_writt
             [
                 Claim {
                     turn: Some(2),
+                    end_turn: None,
                     words: "J’ai commencé en 1998.".into()
                 },
                 Claim {
                     turn: Some(2),
+                    end_turn: None,
                     words: "Au début, on ne savait pas.".into()
                 },
             ]

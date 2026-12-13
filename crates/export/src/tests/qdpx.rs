@@ -74,6 +74,10 @@ fn project() -> QdaProject {
                 )],
             },
         ],
+        variables: Vec::new(),
+        cases: Vec::new(),
+        notes: Vec::new(),
+        sets: Vec::new(),
     }
 }
 
@@ -142,6 +146,58 @@ fn a_project_with_nothing_coded_has_no_codebook() {
     let files = entries(&crate::qdpx(&project).unwrap_or_else(|e| panic!("{e}")));
     assert!(!files[0].1.contains("<CodeBook>"));
     assert!(files[0].1.contains("<Sources>"));
+}
+
+#[test]
+fn whole_project_export_writes_variables_cases_notes_and_sets_in_schema_order() {
+    use kalamu_core::qda::{QdaCase, QdaNote, QdaSet, QdaVariable};
+    let mut proj = project();
+    proj.variables = vec![QdaVariable {
+        key: "site".into(),
+        name: "Site".into(),
+        about: Some("Fieldwork locality".into()),
+    }];
+    proj.cases = vec![QdaCase {
+        name: "Bàbá Àdìó".into(),
+        about: None,
+        source_indices: vec![0],
+        values: vec![("site".into(), "Kankan".into())],
+    }];
+    proj.notes = vec![QdaNote {
+        key: "memo-1".into(),
+        name: "Tenure pattern".into(),
+        body: "Lineage chiefs mediate plot sales.".into(),
+        created_at: Timestamp(1_796_126_400_000),
+    }];
+    proj.sets = vec![QdaSet {
+        key: "box-1".into(),
+        name: "Oral histories".into(),
+        about: None,
+        source_indices: vec![0, 1],
+    }];
+    let bytes = crate::qdpx(&proj).unwrap_or_else(|e| panic!("{e}"));
+    let qde = &entries(&bytes)[0].1;
+    let pos = |tag: &str| {
+        qde.find(tag)
+            .unwrap_or_else(|| panic!("missing {tag} in {qde}"))
+    };
+    let codebook = pos("<CodeBook>");
+    let variables = pos("<Variables>");
+    let cases = pos("<Cases>");
+    let sources = pos("<Sources>");
+    let notes = pos("<Notes>");
+    let sets = pos("<Sets>");
+    assert!(
+        codebook < variables
+            && variables < cases
+            && cases < sources
+            && sources < notes
+            && notes < sets
+    );
+    assert!(qde.contains("<TextValue>Kankan</TextValue>"));
+    assert!(
+        qde.contains("<PlainTextContent>Lineage chiefs mediate plot sales.</PlainTextContent>")
+    );
 }
 
 /// [`check`] for a zip: its entries and what each holds, compared with the golden file's.

@@ -21,4 +21,8 @@ instructions: string, kind: FieldKind,
 /**
  * Ask for a one-sentence reason with the answer.
  */
-reason: boolean, };
+reason: boolean, 
+/**
+ * Leave this list out of the project dictionary (e.g. guide themes not found).
+ */
+no_dictionary?: boolean, };

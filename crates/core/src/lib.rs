@@ -30,6 +30,7 @@ pub mod language;
 pub mod library;
 pub mod list_items;
 pub mod meaning;
+pub mod memo;
 pub mod model_load;
 pub mod ordered;
 pub mod originals;
@@ -96,8 +97,8 @@ pub use export::{
 pub use fingerprint::CacheKey;
 pub use identity::{ModelIdentity, ProvenanceReadOn, ReadOn};
 pub use ids::{
-    CollectionId, DocumentId, EntryId, JobId, ProjectId, ProviderId, RunId, SetupId, SourceId,
-    Timestamp, UnitId,
+    CollectionId, DocumentId, EntryId, JobId, MemoId, ProjectId, ProviderId, RunId, SetupId,
+    SourceId, Timestamp, UnitId,
 };
 pub use job::{
     Job, JobHold, JobSettings, JobSources, JobStatus, JobSummary, LineBreaks, OutputDestination,
@@ -110,6 +111,7 @@ pub use meaning::{
     ChunkStamp, ChunkVector, EmbeddingLog, EmbeddingRun, EmbeddingRunState, EmbeddingSpace,
     SpaceChoice, SpaceSize, VectorIndex,
 };
+pub use memo::{Memo, MemoTarget};
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
 pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
 pub use originals::{
@@ -155,7 +157,7 @@ pub use snapshot::{
     Anchor, AnchorError, DerivedFrom, FrozenReference, Snapshot, SnapshotPart, Turn,
 };
 pub use source::{DENSE_PAGE_WORDS, InputKind, SourceFile};
-pub use speakers::{SpeakerIndex, SpeakerNames};
+pub use speakers::{SpeakerIndex, SpeakerNames, SpeakerRole};
 pub use spending::{
     JobLimits, SpendingEntry, SpendingKind, SpendingLine, SpendingReport, SpendingRow,
     spending_table,
@@ -214,6 +216,8 @@ mod interface_lists {
         }
         let lists = serde_json::json!({
             "description_fields": crate::DescriptionField::ALL,
+            "description_fields_archival": crate::DescriptionField::ARCHIVAL,
+            "description_fields_fieldwork": crate::DescriptionField::FIELDWORK,
             "tasks": Task::ALL,
             "text_tasks": Task::ALL
                 .iter()

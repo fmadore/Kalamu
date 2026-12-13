@@ -400,6 +400,7 @@ fn corrections_and_speaker_names_replace_the_models_text() {
                 setup_id: recording.setups[0].id,
                 source_id: interview.1.id,
                 names: [("Speaker 2".to_string(), "Imam Ouédraogo".to_string())].into(),
+                roles: Default::default(),
             },
         )
         .unwrap();

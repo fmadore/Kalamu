@@ -50,6 +50,7 @@ async fn the_latest_result_shows_the_correction_once_it_is_saved() {
                 setup_id: setup,
                 source_id: source.id,
                 names: BTreeMap::from([("Speaker 1".into(), "Dodington".into())]),
+                roles: Default::default(),
             },
         )
         .unwrap_or_else(|e| panic!("{e}"));

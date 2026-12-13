@@ -17,6 +17,7 @@ mod compare;
 mod compare_with;
 mod contents;
 mod control;
+mod cross_interview;
 mod disk;
 mod document;
 mod error;
@@ -85,6 +86,10 @@ pub use cited::{CitedSource, TextTooLong};
 pub use compare::{DiffKind, DiffSpan, diff, error_rate};
 pub use compare_with::{CompareEstimate, CompareRequest};
 pub(crate) use control::Control;
+pub use cross_interview::{
+    CrossInterviewEstimate, CrossPassage, NextInterviewBrief, NextInterviewRequest,
+    ThemeSynthesisRequest, ThemeSynthesisResult,
+};
 pub use error::EngineError;
 pub use estimate::{Estimate, EstimateRequest, EstimateRow, PageBeforeCost};
 pub use kalamu_core::SetupRequest;
@@ -97,6 +102,7 @@ pub use meaning::{
     MeaningProgress, MeaningStatus, ProjectAnswer, Ready,
 };
 pub use prepared::{PageChange, PageToPrepare, PreparationsSaved, PreparedView};
+pub use qda::{ProjectQdaDoc, ProjectQdaInput};
 pub use recording::RecordingPieces;
 pub use reference::{MeasuredAgainst, ReviewedSource};
 pub use rest::RestEstimate;

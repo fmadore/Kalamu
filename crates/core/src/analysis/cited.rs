@@ -52,6 +52,11 @@ pub struct CitedValue {
     pub dropped: u32,
 }
 
+/// Maximum number of adjacent turns a model quotation may span.
+pub const MAX_MODEL_QUOTE_TURNS: usize = 4;
+/// Maximum number of adjacent turns a researcher-selected quotation may span.
+pub const MAX_USER_QUOTE_TURNS: usize = 6;
+
 /// One entry: its own fields' answers and its quotations.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -59,6 +64,10 @@ pub struct CitedEntry {
     pub answers: Vec<FieldAnswer>,
     #[serde(default)]
     pub evidence: Vec<Evidence>,
+    /// True when the researcher created this entry themselves in the review.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub added: bool,
     /// The model's quotations before they are looked for in the text ([`cite`]). Never stored:
     /// an answer kept without being checked keeps no quotation at all.
     #[serde(skip)]
@@ -85,11 +94,13 @@ impl CitedEntry {
     }
 }
 
-/// A quotation as the model gave it: the turn it named and its words.
+/// A quotation as the model gave it: the turn (or turn range) it named and its words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Claim {
-    /// The turn's number as sent, from 1; `None` when the model gave none that reads as one.
+    /// The starting turn's number as sent, from 1; `None` when the model gave none that reads as one.
     pub turn: Option<u32>,
+    /// Optional ending turn number when a turn range was given (`"14-16"`).
+    pub end_turn: Option<u32>,
     pub words: String,
 }
 
@@ -102,11 +113,20 @@ pub struct Evidence {
     pub anchor: Anchor,
     /// The text's own characters between the anchor's ends.
     pub quote: String,
-    /// The turn it lies in, numbered from 1 as the text was sent: the snapshot's
+    /// The starting turn it lies in, numbered from 1 as the text was sent: the snapshot's
     /// `turns[turn - 1]`.
     pub turn: u32,
-    /// The turn's speaker, as the researcher named them when the text was frozen.
+    /// Ending turn number (from 1) when a quotation spans multiple adjacent turns; `None` when
+    /// it lies within a single turn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub end_turn: Option<u32>,
+    /// The turn's speaker (or first speaker when multi-turn), as named when the text was frozen.
     pub speaker: Option<String>,
+    /// Ordered distinct speakers when a multi-turn quotation spans more than one speaker.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub speakers: Vec<String>,
     /// When the turn starts and ends on the recording's clock, when the text has times.
     #[ts(type = "number | null")]
     pub start_ms: Option<u64>,
@@ -165,23 +185,18 @@ pub(super) fn read(
             .iter()
             .filter_map(|q| {
                 let words = q.get(WORDS).and_then(Value::as_str)?.trim().to_string();
-                let turn = match q.get(TURN) {
-                    Some(Value::Number(n)) => n.as_u64().and_then(|n| u32::try_from(n).ok()),
-                    Some(Value::String(s)) => s
-                        .trim()
-                        .trim_start_matches('[')
-                        .trim_end_matches(']')
-                        .trim()
-                        .parse()
-                        .ok(),
-                    _ => None,
-                };
-                (!words.is_empty()).then_some(Claim { turn, words })
+                let (turn, end_turn) = parse_turn_range(q.get(TURN), q.get("end_turn"));
+                (!words.is_empty()).then_some(Claim {
+                    turn,
+                    end_turn,
+                    words,
+                })
             })
             .collect();
         out.push(CitedEntry {
             answers,
             evidence: Vec::new(),
+            added: false,
             claims,
         });
     }
@@ -251,9 +266,159 @@ pub fn cite(fields: &[Field], answers: &mut [FieldAnswer], doc: CitedText<'_>) -
     counted
 }
 
+/// Parses a turn number or range (`14`, `"[14]"`, `"14-16"`, `"14–16"`) and optional `end_turn`.
+fn parse_turn_range(
+    turn_val: Option<&Value>,
+    end_val: Option<&Value>,
+) -> (Option<u32>, Option<u32>) {
+    let parse_one = |v: Option<&Value>| -> Option<u32> {
+        match v? {
+            Value::Number(n) => n.as_u64().and_then(|n| u32::try_from(n).ok()),
+            Value::String(s) => s
+                .trim()
+                .trim_start_matches('[')
+                .trim_end_matches(']')
+                .trim()
+                .parse()
+                .ok(),
+            _ => None,
+        }
+    };
+    if let Some(Value::String(s)) = turn_val {
+        let clean = s
+            .trim()
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .trim();
+        if let Some((a, b)) = clean.split_once('-').or_else(|| clean.split_once('–')) {
+            let start = a.trim().parse::<u32>().ok();
+            let end = b.trim().parse::<u32>().ok().or_else(|| parse_one(end_val));
+            return (start, end);
+        }
+    }
+    (parse_one(turn_val), parse_one(end_val))
+}
+
+fn distinct_speakers(turns: &[Turn]) -> (Option<String>, Vec<String>) {
+    let mut list: Vec<String> = Vec::new();
+    for t in turns {
+        if let Some(s) = &t.speaker
+            && !s.trim().is_empty()
+            && !list.iter().any(|existing| existing == s)
+        {
+            list.push(s.clone());
+        }
+    }
+    let first = list.first().cloned();
+    let multi = if list.len() > 1 { list } else { Vec::new() };
+    (first, multi)
+}
+
+fn build_evidence(
+    doc: CitedText<'_>,
+    first_idx: usize,
+    last_idx: usize,
+    start: u32,
+    end: u32,
+    added: bool,
+) -> Option<Evidence> {
+    let part = doc
+        .parts
+        .iter()
+        .position(|p| p.start <= start && end <= p.end)?;
+    let page = match &doc.parts[part].piece {
+        piece @ PieceRef::Page { .. } => Some(piece.clone()),
+        _ => None,
+    };
+    let quote = slice(doc.text, start, end)?.to_string();
+    let first = &doc.turns[first_idx];
+    let last = &doc.turns[last_idx];
+    let (speaker, speakers) = distinct_speakers(&doc.turns[first_idx..=last_idx]);
+    Some(Evidence {
+        anchor: Anchor {
+            part: part as u32,
+            start,
+            end,
+        },
+        quote,
+        turn: first_idx as u32 + 1,
+        end_turn: (last_idx > first_idx).then_some(last_idx as u32 + 1),
+        speaker,
+        speakers,
+        start_ms: first.start_ms,
+        end_ms: last.end_ms.or(first.end_ms),
+        page,
+        added,
+    })
+}
+
+fn match_turn_span(
+    doc: CitedText<'_>,
+    first_idx: usize,
+    last_idx: usize,
+    words: &str,
+) -> Option<Evidence> {
+    let first = &doc.turns[first_idx];
+    let last = &doc.turns[last_idx];
+    if !doc
+        .parts
+        .iter()
+        .any(|p| p.start <= first.start && last.end <= p.end)
+    {
+        return None;
+    }
+    // 1) Try matching directly across raw text of the span (handles unlabelled paragraphs or
+    // quotes that included speaker labels).
+    if let Some(raw) = slice(doc.text, first.start, last.end)
+        && let Some(&(from, to)) = forgiving::find(raw, words).first()
+    {
+        let start = first.start + from;
+        let end = first.start + to;
+        if start < first.end && end > last.start {
+            return build_evidence(doc, first_idx, last_idx, start, end, false);
+        }
+    }
+    // 2) Join each turn's words with a single space and map the match back to exact doc offsets.
+    let mut joined = String::new();
+    let mut map: Vec<(u32, u32, u32)> = Vec::with_capacity(last_idx - first_idx + 1);
+    let mut cursor = 0u32;
+    for (offset, turn) in doc.turns[first_idx..=last_idx].iter().enumerate() {
+        let t_words = turn_text(doc.text, turn)?;
+        if offset > 0 {
+            joined.push(' ');
+            cursor += 1;
+        }
+        let len = t_words.chars().count() as u32;
+        joined.push_str(t_words);
+        map.push((cursor, cursor + len, turn.start));
+        cursor += len;
+    }
+    let &(from, to) = forgiving::find(&joined, words).first()?;
+    let doc_start = map
+        .iter()
+        .find_map(|&(js, je, ts)| (from >= js && from < je).then(|| ts + (from - js)))
+        .or_else(|| {
+            // If match began on the separator space before a turn, start at that turn.
+            map.iter()
+                .find(|&&(js, _, _)| js > from)
+                .map(|&(_, _, ts)| ts)
+        })?;
+    let doc_end = map.iter().rev().find_map(|&(js, je, ts)| {
+        if to > js && to <= je {
+            Some(ts + (to - js))
+        } else {
+            None
+        }
+    })?;
+    if doc_start < first.end && doc_end > last.start && doc_end > doc_start {
+        return build_evidence(doc, first_idx, last_idx, doc_start, doc_end, false);
+    }
+    None
+}
+
 /// Where one claimed quotation stands: in the turn named, else in the turn nearest it that
 /// holds it (the earlier of two as near), else in the first that does when no turn was named.
-/// Always inside one turn: words running from one turn into the next are found in neither.
+/// Checks single turns first, then bounded adjacent turn windows up to [`MAX_MODEL_QUOTE_TURNS`].
 pub fn place(doc: CitedText<'_>, claim: &Claim) -> Option<Evidence> {
     let named = claim
         .turn
@@ -264,7 +429,17 @@ pub fn place(doc: CitedText<'_>, claim: &Claim) -> Option<Evidence> {
     if let Some(n) = named {
         order.sort_by_key(|&i| (i.abs_diff(n), i));
     }
-    for i in order {
+    // If an explicit multi-turn range was requested, try it first.
+    if let (Some(start_idx), Some(end_t)) = (named, claim.end_turn)
+        && let Some(end_idx) = end_t.checked_sub(1).map(|n| n as usize)
+        && end_idx > start_idx
+        && end_idx < doc.turns.len()
+        && end_idx - start_idx < MAX_MODEL_QUOTE_TURNS
+        && let Some(ev) = match_turn_span(doc, start_idx, end_idx, &claim.words)
+    {
+        return Some(ev);
+    }
+    for &i in &order {
         let turn = &doc.turns[i];
         let Some(words) = turn_text(doc.text, turn) else {
             continue;
@@ -273,37 +448,29 @@ pub fn place(doc: CitedText<'_>, claim: &Claim) -> Option<Evidence> {
             continue;
         };
         let (start, end) = (turn.start + from, turn.start + to);
-        let part = doc
-            .parts
-            .iter()
-            .position(|p| p.start <= start && end <= p.end)?;
-        let page = match &doc.parts[part].piece {
-            piece @ PieceRef::Page { .. } => Some(piece.clone()),
-            _ => None,
-        };
-        let quote = slice(doc.text, start, end)?.to_string();
-        return Some(Evidence {
-            anchor: Anchor {
-                part: part as u32,
-                start,
-                end,
-            },
-            quote,
-            turn: i as u32 + 1,
-            speaker: turn.speaker.clone(),
-            start_ms: turn.start_ms,
-            end_ms: turn.end_ms,
-            page,
-            added: false,
-        });
+        if let Some(ev) = build_evidence(doc, i, i, start, end, false) {
+            return Some(ev);
+        }
+    }
+    for span_len in 2..=MAX_MODEL_QUOTE_TURNS {
+        for &i in &order {
+            let j = i + span_len - 1;
+            if j >= doc.turns.len() {
+                continue;
+            }
+            if let Some(ev) = match_turn_span(doc, i, j, &claim.words) {
+                return Some(ev);
+            }
+        }
     }
     None
 }
 
 /// The passage between characters `start` and `end` of the text as a quotation the researcher
-/// added: its spaces at either end left out, within one turn and one part, its words the text's
-/// own and its speaker and times the turn's. `None` for a passage empty, outside the text, or
-/// running across two turns.
+/// added: its spaces at either end left out, within one part and spanning 1 to
+/// [`MAX_USER_QUOTE_TURNS`] adjacent turns, its words the text's own and its speaker(s) and
+/// times the turns'. `None` for a passage empty, outside the text, crossing parts, or spanning
+/// too many turns.
 pub fn evidence_at(doc: CitedText<'_>, start: u32, end: u32) -> Option<Evidence> {
     let chosen = slice(doc.text, start, end)?;
     let lead = chosen.chars().take_while(|c| c.is_whitespace()).count() as u32;
@@ -316,33 +483,29 @@ pub fn evidence_at(doc: CitedText<'_>, start: u32, end: u32) -> Option<Evidence>
     if end <= start {
         return None;
     }
-    let i = doc
-        .turns
-        .iter()
-        .position(|t| t.start <= start && end <= t.end)?;
-    let part = doc
+    let _part = doc
         .parts
         .iter()
         .position(|p| p.start <= start && end <= p.end)?;
-    let turn = &doc.turns[i];
-    let page = match &doc.parts[part].piece {
-        piece @ PieceRef::Page { .. } => Some(piece.clone()),
-        _ => None,
-    };
-    Some(Evidence {
-        anchor: Anchor {
-            part: part as u32,
-            start,
-            end,
-        },
-        quote: slice(doc.text, start, end)?.to_string(),
-        turn: i as u32 + 1,
-        speaker: turn.speaker.clone(),
-        start_ms: turn.start_ms,
-        end_ms: turn.end_ms,
-        page,
-        added: true,
-    })
+    if let Some(i) = doc
+        .turns
+        .iter()
+        .position(|t| t.start <= start && end <= t.end)
+    {
+        return build_evidence(doc, i, i, start, end, true);
+    }
+    let first = doc
+        .turns
+        .iter()
+        .position(|t| t.start <= start && start < t.end)?;
+    let last = doc
+        .turns
+        .iter()
+        .rposition(|t| t.start < end && end <= t.end)?;
+    if last < first || last - first >= MAX_USER_QUOTE_TURNS {
+        return None;
+    }
+    build_evidence(doc, first, last, start, end, true)
 }
 
 /// The text as the model reads it: each turn on one line after its number in brackets
@@ -367,10 +530,15 @@ pub fn has_cited(fields: &[Field]) -> bool {
         .any(|f| matches!(f.kind, FieldKind::Cited { .. }))
 }
 
-/// Who said a quotation and when, as the files show it: `Awa, 00:04:12`; for a passage of a
-/// document read from pages, its page: `page 3`; empty when none is known.
+/// Who said a quotation and when, as the files show it: `Awa, 00:04:12`; for a multi-speaker
+/// span `Interviewer, Awa, 00:04:12`; for a passage of a document read from pages, its page:
+/// `page 3`; empty when none is known.
 pub fn said_by(evidence: &Evidence) -> String {
-    let mut out = evidence.speaker.clone().unwrap_or_default();
+    let mut out = if !evidence.speakers.is_empty() {
+        evidence.speakers.join(", ")
+    } else {
+        evidence.speaker.clone().unwrap_or_default()
+    };
     if let Some(ms) = evidence.start_ms {
         if !out.is_empty() {
             out.push_str(", ");

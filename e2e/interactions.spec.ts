@@ -136,6 +136,7 @@ test('the window’s shortcuts focus the screen’s search field and open New jo
 	await open(page, 'project');
 	const key = await primary(page);
 	const find = page.getByRole('textbox', { name: 'Find a document' });
+	await expect(find).toBeVisible();
 	await page.keyboard.press(`${key}+f`);
 	await expect(find).toBeFocused();
 
@@ -640,6 +641,7 @@ test('a difference’s readings show whole in a short text pane, wherever its wo
 	const pane = text.locator('.page');
 	const readings = page.getByRole('dialog', { name: 'Choose the correct reading' });
 	const marks = text.locator('[data-entry]');
+	await expect(marks.first()).toBeVisible();
 	const count = Math.min(await marks.count(), 6);
 	expect(count).toBeGreaterThan(0);
 	for (let i = 0; i < count; i++) {
@@ -667,6 +669,7 @@ test('a difference stepped to shows its readings whole at 1280 × 720, under the
 	const text = page.getByRole('main').getByRole('region', { name: 'Reading text' });
 	const pane = text.locator('.page');
 	const readings = page.getByRole('dialog', { name: 'Choose the correct reading' });
+	await expect(text.locator('[data-entry]').first()).toBeVisible();
 	const total = await text.locator('[data-entry]').count();
 	expect(total).toBeGreaterThan(1);
 	/** Whether the pane has stopped scrolling: its smooth scroll is over. */

@@ -158,10 +158,16 @@ de la liste. Ce que vous ajoutez ou renommez est souligné pour montrer que cela
 et passe dans les exports, le dictionnaire et la recherche.
 
 Dans l’analyse d’un entretien, chaque citation reprend les mots mêmes de la transcription :
-Kalamu cherche chacune dans le texte et laisse de côté celles qu’il ne retrouve pas. Pour
-ajouter une citation que le modèle a manquée, sélectionnez le passage dans la transcription,
-faites un clic droit (Contrôle-clic sur un Mac) et choisissez **Ajouter comme citation**, puis le thème où elle va. Elle
-est marquée comme ajoutée par vous, à l’écran et dans tous les exports. Un entretien très long
+Kalamu cherche chacune dans le texte (sur une prise de parole ou un bref échange entre prises
+adjacentes) et laisse de côté celles qu’il ne retrouve pas. Pour
+ajouter une citation que le modèle a manquée, sélectionnez le passage dans la transcription
+(dans une prise de parole ou jusqu’à six prises adjacentes),
+faites un clic droit (Contrôle-clic sur un Mac) et choisissez **Ajouter comme citation** (dans
+un thème existant) ou **Nouvelle entrée avec ce passage…**. Vous pouvez aussi créer une entrée
+sans sélection avec **Ajouter une entrée** sous les cartes. Dans **Locuteurs**, vous pouvez
+associer un rôle (**Enquêteur / Enquêtrice**, **Interlocuteur / Interlocutrice**,
+**Interprète**, **Autre participant**) à chaque personne nommée pour guider les analyses. Ce qui
+vient de vous est indiqué **Ajoutée par vous**, à l’écran et dans tous les exports. Un entretien très long
 est lu en plusieurs morceaux, puis le tout est rassemblé : si un morceau n’a pas pu être lu,
 l’écran dit quelles minutes manquent et propose **Le relire**.
 

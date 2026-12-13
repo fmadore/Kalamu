@@ -406,6 +406,20 @@ export function editCited(answers: FieldAnswer[], key: string, change: CitedEdit
 	const value = out.find((a) => a.key === key)?.value;
 	if (typeof value !== 'object' || value === null || Array.isArray(value))
 		throw { id: 'cited.not_cited', detail: key };
+	if (change.kind === 'add_entry') {
+		const evidence: CitedEvidence[] = [];
+		if (change.start !== undefined && change.end !== undefined) {
+			const added = addedAt(change.start, change.end);
+			if (!added) throw { id: 'cited.not_in_turn' };
+			evidence.push(added);
+		}
+		value.entries.push({
+			answers: Object.entries(change.answers).map(([k, v]) => ({ key: k, value: v })),
+			evidence,
+			added: true
+		});
+		return out;
+	}
 	const entry = value.entries[change.entry];
 	if (!entry) throw { id: 'cited.no_entry', detail: String(change.entry) };
 	if (change.kind === 'add_quotation') {

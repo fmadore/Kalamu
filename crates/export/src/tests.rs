@@ -266,6 +266,7 @@ fn analysis() -> ExportDocument {
                 instructions: String::new(),
                 kind: FieldKind::Text,
                 reason: false,
+                no_dictionary: false,
             },
             Field {
                 key: String::new(),
@@ -273,6 +274,7 @@ fn analysis() -> ExportDocument {
                 instructions: String::new(),
                 kind: FieldKind::List { max: None },
                 reason: false,
+                no_dictionary: false,
             },
             Field {
                 key: String::new(),
@@ -282,6 +284,7 @@ fn analysis() -> ExportDocument {
                     values: vec!["Positive".into(), "Neutral".into(), "Negative".into()],
                 },
                 reason: true,
+                no_dictionary: false,
             },
         ],
     };
@@ -396,6 +399,7 @@ fn contents() -> ExportDocument {
                 instructions: String::new(),
                 kind: FieldKind::List { max: None },
                 reason: false,
+                no_dictionary: false,
             },
             Field {
                 key: String::new(),
@@ -403,6 +407,7 @@ fn contents() -> ExportDocument {
                 instructions: String::new(),
                 kind: FieldKind::Text,
                 reason: false,
+                no_dictionary: false,
             },
         ],
     };
@@ -1252,6 +1257,7 @@ fn a_table_of_contents_items_are_listed_as_golden_files() {
             instructions: String::new(),
             kind: FieldKind::List { max: None },
             reason: false,
+            no_dictionary: false,
         },
         Field {
             key: "summary".into(),
@@ -1259,6 +1265,7 @@ fn a_table_of_contents_items_are_listed_as_golden_files() {
             instructions: String::new(),
             kind: FieldKind::Text,
             reason: false,
+            no_dictionary: false,
         },
     ];
     let rows = [units::Row {

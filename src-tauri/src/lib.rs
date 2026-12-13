@@ -401,6 +401,19 @@ pub fn run() {
             commands::interface_errors::log_interface_error,
             commands::diagnostics::diagnostics_contents,
             commands::diagnostics::save_diagnostics,
+            commands::themes::project_theme_matrix,
+            commands::themes::export_theme_matrix_csv,
+            commands::themes::export_theme_quotations_csv,
+            commands::themes::export_project_qda,
+            commands::themes::estimate_theme_synthesis,
+            commands::themes::synthesise_theme,
+            commands::themes::estimate_next_interview,
+            commands::themes::next_interview_brief,
+            commands::memos::list_memos,
+            commands::memos::save_memo,
+            commands::memos::delete_memo,
+            commands::memos::export_memos_markdown,
+            commands::pseudonyms::create_pseudonymised_snapshot,
         ])
         .build(context)
         .map(|app| {

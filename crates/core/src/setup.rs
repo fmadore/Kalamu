@@ -78,12 +78,20 @@ pub struct SetupOptions {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub page_before: bool,
+    /// Actively ask for counter-evidence, tensions, pushback, and emergent themes that challenge
+    /// or fall outside the researcher's framing and guide. Left out when off, so earlier cache
+    /// keys stay valid.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub counter_reading: bool,
 }
 
 /// Introduces the researcher's question in the request.
 pub const QUESTION_INTRO: &str = "The researcher's work, in their own words:";
 /// Introduces the researcher's own themes in the request.
 pub const THEMES_INTRO: &str = "The researcher's own themes or interview guide, one per line:";
+/// Instruction added when counter-reading mode is enabled.
+pub const COUNTER_READING_INTRO: &str = "Also perform a counter-reading: actively look for tensions, evasions, pushback, contradictions, and themes that challenge or fall outside the researcher's framing and interview guide.";
 
 impl SetupOptions {
     /// The request sent with each document with the researcher's question and their own
@@ -101,6 +109,9 @@ impl SetupOptions {
             for theme in themes {
                 out.push_str(&format!("\n- {theme}"));
             }
+        }
+        if self.counter_reading {
+            out.push_str(&format!("\n\n{COUNTER_READING_INTRO}"));
         }
         out
     }
@@ -277,6 +288,18 @@ mod tests {
         );
         let json = serde_json::to_string(&SetupOptions::default()).unwrap_or_default();
         assert!(!json.contains("themes"), "{json}");
+        assert!(!json.contains("counter_reading"), "{json}");
+
+        let counter = SetupOptions {
+            question: Some("Land".into()),
+            counter_reading: true,
+            ..SetupOptions::default()
+        };
+        assert!(
+            counter
+                .with_question("Read it.")
+                .contains(COUNTER_READING_INTRO)
+        );
     }
 
     /// Jobs and cache keys made before the names and the translation existed read the same.

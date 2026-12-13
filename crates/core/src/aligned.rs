@@ -54,6 +54,7 @@ pub fn schema() -> AnalysisSchema {
                             .to_string(),
                         kind: FieldKind::Text,
                         reason: false,
+                        no_dictionary: false,
                     },
                     Field {
                         key: TEXT.to_string(),
@@ -61,10 +62,12 @@ pub fn schema() -> AnalysisSchema {
                         instructions: "The line translated, and nothing else.".to_string(),
                         kind: FieldKind::Text,
                         reason: false,
+                        no_dictionary: false,
                     },
                 ],
             },
             reason: false,
+            no_dictionary: false,
         }],
     }
 }

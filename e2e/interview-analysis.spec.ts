@@ -356,8 +356,8 @@ test('a passage selected in the transcript is added as the researcher’s quotat
 	await page.keyboard.press('Shift+F10');
 	const menu = page.getByRole('menu', { name: 'Add as a quotation' });
 	await expect(menu).toBeVisible();
-	// Every entry it can go to, each field's under its name.
-	await expect(menu.getByRole('menuitem')).toHaveCount(5);
+	// Every entry it can go to, plus creating a new entry, each field's under its name.
+	await expect(menu.getByRole('menuitem')).toHaveCount(7);
 	await menu.getByRole('menuitem', { name: 'Apprendre en regardant' }).click();
 
 	const quotes = first.locator('blockquote');

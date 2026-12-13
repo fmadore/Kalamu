@@ -29,6 +29,7 @@ import { analysisJob, audioJob, job, recording, source, summaries, video } from 
 import { jobCommand, keptPiece } from './mockJobCommand.js';
 import { labelledJobCommand } from './mockLabelled.js';
 import { interviewCommand } from './mockInterview.js';
+import { themesCommand } from './mockThemes.js';
 import { interviewLength, textLength } from './mockInterviewLong.js';
 import { screeningLength } from './mockScreening.js';
 import { passageCommand } from './mockPassages.js';
@@ -210,6 +211,8 @@ export function installMock(): void {
 		if (region !== undefined) return region;
 		const interview = interviewCommand(cmd, a);
 		if (interview !== undefined) return interview;
+		const themed = themesCommand(cmd, a);
+		if (themed !== undefined) return themed;
 		const jobAnswer = jobCommand(cmd, a);
 		if (jobAnswer !== undefined) return jobAnswer;
 		const photoAnswer = photoCommand(cmd, a);

@@ -570,6 +570,7 @@ mod frozen_references;
 mod index_file;
 mod jobs;
 mod meaning;
+mod memos;
 use jobs::insert_job;
 mod migrations;
 mod outdated;

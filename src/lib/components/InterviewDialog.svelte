@@ -13,8 +13,9 @@
 	import LanguageStep from './LanguageStep.svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import { INTERVIEW_DRAFT, draftOf, keepDraft, type InterviewDraft } from '#lib/drafts.js';
+	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
-	import { InterviewAnalysis, tooLongOf } from '#lib/interviewStart.svelte.js';
+	import { INTERVIEW_PRESETS, InterviewAnalysis, tooLongOf } from '#lib/interviewStart.svelte.js';
 	import { takesLanguage } from '#lib/languages.js';
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
 	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
@@ -24,13 +25,19 @@
 	let {
 		jobId,
 		setupId,
-		sourceId,
+		sourceId = null,
+		sources,
+		initialPreset,
+		pseudonymised = false,
 		project,
 		onclose
 	}: {
-		jobId: string;
-		setupId: string;
-		sourceId: string | null;
+		jobId?: string;
+		setupId?: string;
+		sourceId?: string | null;
+		sources?: SourceFile[];
+		initialPreset?: string;
+		pseudonymised?: boolean;
 		project?: FromProject;
 		onclose: () => void;
 	} = $props();
@@ -39,7 +46,11 @@
 
 	const a = new InterviewAnalysis();
 	// svelte-ignore state_referenced_locally
-	void a.prepare(jobId, setupId, sourceId);
+	if (sources) {
+		a.prepareSources(sources, initialPreset);
+	} else if (jobId && setupId) {
+		void a.prepare(jobId, setupId, sourceId, initialPreset);
+	}
 
 	const providers = $derived(
 		a.catalog.providers.map((p) => p.id).filter((id) => modelsFor(a.catalog, a.rule, id).length > 0)
@@ -57,7 +68,8 @@
 
 	// What was typed when the dialog last closed without starting comes back as it opens: the
 	// box and the guide at once, the description chosen once the prompts are read.
-	const draft = draftOf<InterviewDraft>(INTERVIEW_DRAFT);
+	// svelte-ignore state_referenced_locally
+	const draft = sources ? null : draftOf<InterviewDraft>(INTERVIEW_DRAFT);
 	if (draft) {
 		a.question = draft.question;
 		a.themes = draft.themes;
@@ -87,6 +99,7 @@
 	// what was typed for its next opening; once the job is made, nothing. Left as it opened, it
 	// keeps nothing.
 	onDestroy(() => {
+		if (sources) return;
 		const typed: InterviewDraft = {
 			question: a.question,
 			themes: a.themes,
@@ -113,8 +126,14 @@
 </script>
 
 <Dialog labelledby="interview-title" size="medium" onescape={onclose}>
-	<h2 id="interview-title">{t.title}</h2>
-	<p class="lede">{t.lede}</p>
+	<h2 id="interview-title">
+		{initialPreset === 'analysis.quasi_identifiers'
+			? t.quasiIdentifiersTitle
+			: pseudonymised
+				? t.pseudonymisedTitle
+				: t.title}
+	</h2>
+	<p class="lede">{pseudonymised ? t.pseudonymisedLede : t.lede}</p>
 
 	{#if a.kept.length > 0}
 		<label class="field">
@@ -197,6 +216,23 @@
 	<details class="more">
 		<summary>{t.more}</summary>
 		<div class="choices">
+			{#if !a.chosen}
+				<label class="field">
+					<span>{t.presetLabel}</span>
+					<select
+						value={a.presetId}
+						onchange={(e) => a.choosePreset(e.currentTarget.value)}
+						aria-describedby="interview-preset-hint"
+					>
+						{#each INTERVIEW_PRESETS as id (id)}
+							<option value={id}>{t.presetNames[id] ?? id}</option>
+						{/each}
+					</select>
+					{#if t.presetHints[a.presetId]}
+						<small id="interview-preset-hint">{t.presetHints[a.presetId]}</small>
+					{/if}
+				</label>
+			{/if}
 			<ModelPicker
 				catalog={a.catalog}
 				by="tier"
@@ -214,6 +250,10 @@
 					placeholder={t.themesPlaceholder}
 					aria-describedby="interview-themes-hint"></textarea>
 				<small id="interview-themes-hint">{t.themesHint}</small>
+			</label>
+			<label class="inline">
+				<input type="checkbox" bind:checked={a.counterReading} />
+				{t.counterReading}
 			</label>
 			<LanguageStep
 				bind:mode={a.languageMode}

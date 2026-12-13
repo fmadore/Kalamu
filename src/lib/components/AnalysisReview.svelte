@@ -36,7 +36,7 @@
 	import type { FieldAnswer } from '#lib/bindings/FieldAnswer.js';
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
-	import { citedOf } from '#lib/cited.js';
+	import { citedOf, entryDraft, quoteStart } from '#lib/cited.js';
 	import { CitedAnswers } from '#lib/citedAnswers.svelte.js';
 	import { failureText } from '#lib/errors.js';
 	import { type Draft, fromDraft, toDraft } from '#lib/fields.js';
@@ -190,6 +190,40 @@
 		);
 	}
 
+	/** Creates a new entry in `targetField` backed by the selected transcript passage and opens
+	 * it for naming/editing immediately. */
+	async function addNewEntry(targetField: Field, start: number, end: number) {
+		const first = setups[0];
+		const text = cited.source?.text;
+		if (!first || !text) return;
+		const own = targetField.kind.type === 'cited' ? targetField.kind.fields : [];
+		const snippet = Array.from(text).slice(start, end).join('').trim();
+		const defaultTitle = quoteStart(snippet, 5) || targetField.label;
+		const answers: Record<string, string> = {};
+		if (own[0]) answers[own[0].key] = defaultTitle;
+		const index = citedOf(answersOf(lead), targetField.key)?.entries.length ?? 0;
+		const ok = await cited.change(
+			first,
+			targetField.key,
+			[{ kind: 'add_entry', answers, start, end }],
+			m.cited.entryAdded(defaultTitle),
+			{ entry: index },
+			null
+		);
+		if (!ok) return;
+		const created = citedOf(answersOf(lead), targetField.key)?.entries[index];
+		if (created) {
+			const draft = entryDraft(created, own);
+			cited.editing = {
+				setupId: first.id,
+				key: targetField.key,
+				entry: index,
+				draft,
+				before: { ...draft }
+			};
+		}
+	}
+
 	/** A long interview read in parts: how many, and those that could not be read. */
 	const parts = $derived(
 		partsOf(review.views, setups[0]?.id, cited.source?.turns, cited.source?.pages)
@@ -281,6 +315,7 @@
 			answers={answersOf(lead)}
 			offered={!!lead && lead.status !== 'failed' && !editing && !comparing && !cited.busy}
 			onadd={addQuotation}
+			onaddnew={addNewEntry}
 		/>
 	{/if}
 

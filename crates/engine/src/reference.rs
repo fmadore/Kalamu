@@ -337,6 +337,7 @@ impl Engine {
                     created_at: now,
                     lines: Vec::new(),
                     turns: Vec::new(),
+                    speaker_roles: Default::default(),
                 };
                 self.store.put_reference(&FrozenReference {
                     job_id: job,

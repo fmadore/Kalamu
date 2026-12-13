@@ -48,6 +48,8 @@ export interface Card {
 	quotes: CitedEvidence[];
 	/** Whether the notes come before the quotations (a theme's description) or after them. */
 	notesFirst: boolean;
+	/** True when the researcher created this entry themselves in the review. */
+	added: boolean;
 }
 
 export function cardOf(entry: CitedEntry, fields: Field[]): Card {
@@ -61,7 +63,8 @@ export function cardOf(entry: CitedEntry, fields: Field[]): Card {
 		title: titled ? notes[0].value || null : null,
 		notes: (titled ? notes.slice(1) : notes).filter((n) => n.value !== ''),
 		quotes: entry.evidence,
-		notesFirst: titled
+		notesFirst: titled,
+		added: entry.added === true
 	};
 }
 
@@ -69,11 +72,19 @@ export function cardsOf(value: CitedValue | null, fields: Field[]): Card[] {
 	return (value?.entries ?? []).map((e) => cardOf(e, fields));
 }
 
-/** Who said a quotation and when, as the card writes it: `Mariam · 00:04:12`; for a passage of
- * a document read from pages, its page: `Page 3`; empty when none is known. */
+/** Who said a quotation and when, as the card writes it: `Mariam · 00:04:12` or
+ * `Claire, Mariam · turns 3–5 · 00:01:02`; for a passage of a document read from pages, its
+ * page: `Page 3`; empty when none is known. */
 export function saidBy(e: CitedEvidence, m: Messages = messages()): string {
+	const speakers = e.speakers?.length
+		? e.speakers.map((s) => s.trim()).filter(Boolean)
+		: e.speaker?.trim()
+			? [e.speaker.trim()]
+			: [];
+	const turns = e.end_turn && e.end_turn > e.turn ? m.cited.turnsRange(e.turn, e.end_turn) : null;
 	return [
-		e.speaker?.trim() || null,
+		speakers.length > 0 ? speakers.join(', ') : null,
+		turns,
 		e.start_ms === null ? null : clock(e.start_ms),
 		e.page ? pieceLabel(e.page, m) : null
 	]
