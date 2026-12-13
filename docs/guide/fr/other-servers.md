@@ -33,6 +33,46 @@ ajouté un.
 souvent une clé. Demandez à la personne qui le gère quels modèles lisent les images, puis
 passez à [Ajouter un serveur, étape par étape](#ajouter-un-serveur-etape-par-etape).
 
+### LM Studio
+
+[LM Studio](https://lmstudio.ai) fait tourner des modèles sous Windows, macOS et Linux avec une
+interface graphique. Activez son serveur local (dans l’onglet **Developer**) : par défaut, il
+répond à `http://localhost:1234` et ne demande pas de clé. Chargez le modèle voulu et réglez sa
+longueur de contexte dans LM Studio avant de cliquer sur **Se connecter** dans Kalamu — ou
+laissez le chargement à la demande activé pour qu’il charge le modèle au premier essai.
+
+Kalamu lit la liste enrichie de LM Studio en plus de celle de type OpenAI : il sait quels modèles
+sont *chargé* ou *non chargé*, lesquels lisent les images et la longueur de contexte de chaque
+modèle chargé, tandis que les modèles de plongements restent sous **Non proposés pour le
+travail**, car Kalamu n’utilise que ceux d’Ollama pour la recherche par le sens.
+
+### Unsloth Studio
+
+[Unsloth Studio](https://unsloth.ai) lance un serveur de type OpenAI (`unsloth studio run`) à
+`http://localhost:8888` par défaut. Si l’authentification est activée, copiez la clé affichée
+dans ses réglages, cochez **Ce serveur demande une clé** dans Kalamu et collez la **Clé**.
+
+Kalamu voit quel modèle est *chargé* et lesquels sont *non chargé*, lit la longueur de contexte
+du modèle chargé et s’il accepte les images, sans la confondre avec le maximum d’entraînement du
+modèle. Un modèle non chargé échoue si *Switch model by request* est désactivé dans Unsloth
+Studio : cochez le modèle chargé ou activez ce réglage dans Unsloth Studio. Si vous lancez
+Unsloth Studio avec `--secure` (tunnel Cloudflare), saisissez son adresse `https://` plutôt que
+`localhost` : Kalamu le traite alors comme un serveur sur le réseau et demande accord avant
+d’envoyer vos fichiers.
+
+### Le serveur de `llama.cpp` (`llama-server`)
+
+`llama-server` répond à `http://localhost:8080` par défaut. Pour un modèle qui lit des pages,
+lancez-le avec `--mmproj <fichier-mmproj>` en plus du modèle ; si vous le protégez avec
+`--api-key`, cochez **Ce serveur demande une clé** dans Kalamu et collez la clé.
+
+Kalamu fonctionne avec `llama-server` aussi bien avec un seul modèle qu’en mode routeur
+(`--models-preset`), en lisant le contexte de chaque modèle et s’il est *chargé* ou *non
+chargé* sans déclencher le chargement des modèles au repos lors de la connexion.
+
+Les autres serveurs de type OpenAI (vLLM, Jan, KoboldCpp, LocalAI) s’ajoutent de la même
+manière sous [Ajouter un serveur, étape par étape](#ajouter-un-serveur-etape-par-etape).
+
 **Ollama** est gratuit et fonctionne sous Windows 10 ou 11, macOS 14 ou plus récent et Linux.
 C’est un programme qui fait tourner des modèles sur votre propre ordinateur ; Kalamu
 s’adresse ensuite à lui. Installez-le (étape 1), et Kalamu peut faire le reste sans
@@ -206,20 +246,22 @@ l’adresse 192.168.1.20.* ou *Un serveur de type OpenAI, sur cet ordinateur.* P
 du réseau qui commence par `http://`, il prévient que vos fichiers circulent sans chiffrement
 (voir [Ce qui est envoyé, et où](#ce-qui-est-envoye-et-ou)).
 
-Sous **Modèles de ce serveur**, chaque modèle indique ce que le serveur en dit : sa taille sur
-le disque, son nombre de paramètres et la façon dont ses poids sont stockés, tels qu’Ollama les
-donne (*3,4 Go · 3.9B paramètres · Q4_K_M*), puis *lit les images, selon le serveur*, ou *ne
-lit pas les images, selon le serveur*. Cochez les
+Sous **Modèles de ce serveur**, chaque modèle indique ce que le serveur en dit : s’il est
+*chargé* ou *non chargé* quand le serveur le dit, sa taille sur
+le disque, son nombre de paramètres et la façon dont ses poids sont stockés, tels que le serveur les
+donne (*chargé · 3,4 Go · 3.9B paramètres · Q4_K_M*), puis *lit les images, selon le serveur*, ou *ne
+lit pas les images, selon le serveur* (ou *le serveur ne dit pas s’il lit les images*). Cochez les
 modèles à utiliser. Un modèle qui *S’exécute chez ollama.com, pas sur ce serveur : il ne peut
 donc pas être ajouté.* ne peut pas être coché : Ollama transmettrait vos pages aux serveurs
 d’une entreprise, sans que rien ne le montre derrière une adresse de votre propre ordinateur.
 
 Les modèles dont le serveur dit qu’ils n’écrivent pas de réponse sont listés à part, sous
 **Non proposés pour le travail**, avec ce qu’est chacun, par exemple *Un modèle de parole : il
-écoute des enregistrements et n’écrit pas de réponse.* Ils ne peuvent ni lire une page ni
+écoute des enregistrements et n’écrit pas de réponse.* ou, sur un serveur de type OpenAI,
+*Un modèle de plongements : il change les textes en nombres pour la recherche.* Ils ne peuvent ni lire une page ni
 remplir un formulaire : ils n’ont pas de case à cocher et ne sont jamais essayés.
 
-Un modèle de plongements (`embeddinggemma` ou `nomic-embed-text` d’Ollama, par exemple) n’est
+Avec Ollama, un modèle de plongements (`embeddinggemma` ou `nomic-embed-text`, par exemple) n’est
 pas mis à part : il peut être coché, pour la seule
 [recherche par le sens](#pour-la-recherche-par-le-sens). À côté de son nom, Kalamu dit ce
 qu’en dit le serveur : *Un modèle de plongements : il transforme les textes en 768 nombres, dit
@@ -231,7 +273,8 @@ Vous n’avez rien à toucher ici pour commencer : Kalamu remplit chaque valeur
 ses propres **Plus de choix** :
 
 - **Lit jusqu’à** : combien de jetons (des morceaux de mots) le modèle lit à la fois, réponse
-  comprise. Kalamu part de ce avec quoi le serveur fait déjà tourner le modèle, quand Ollama le
+  comprise. Kalamu part de ce avec quoi le serveur fait déjà tourner le modèle, quand Ollama,
+  `llama-server`, LM Studio (pour un modèle chargé) ou Unsloth Studio le
   dit ; sinon de ce pour quoi le modèle a été entraîné, jusqu’à 16 384. Sous le champ,
   *Entraîné à lire jusqu’à* … *jetons.* dit le maximum pour lequel il a été fait. Davantage lui
   permet de lire des pages et des textes plus longs, mais prend plus de mémoire sur le serveur :
@@ -553,8 +596,9 @@ trop long est refusé, jamais coupé, si bien que cette limite ne change aucune 
 Il en va de même pour les modèles des entreprises quand la liste des modèles de Kalamu relève
 une limite.
 
-Avec Ollama, Kalamu demande au serveur de refuser plutôt que de couper. On ne peut pas le
-demander à un serveur de type OpenAI : Kalamu compare le nombre de jetons que le serveur dit
+Avec Ollama, Kalamu demande au serveur de refuser plutôt que de couper. `llama-server`, LM Studio
+et Unsloth Studio refusent aussi par une erreur toute requête qui dépasse leur contexte chargé.
+Pour les autres serveurs de type OpenAI, Kalamu compare le nombre de jetons que le serveur dit
 avoir lus avec le texte envoyé, et refuse une réponse qui n’en a lu qu’une partie. Un serveur
 qui ne dit pas combien il a lu est cru sur parole.
 
@@ -630,6 +674,8 @@ Pour tout le reste : [En cas de problème](help.md).
 
 ## Encore nouveau
 
-Les autres serveurs sont nouveaux dans Kalamu. Ils ont été essayés avec des réponses
-enregistrées d’Ollama, pas encore avec toutes les sortes de serveurs. Si quelque chose ne
-marche pas comme ce chapitre le dit, [signalez-le](help.md#questions).
+Les autres serveurs sont nouveaux dans Kalamu. Ils ont été essayés à la main avec Ollama
+(0.40.21), `llama-server` (`b13171`), LM Studio (`0.4.30+2`) et Unsloth Studio (`0.1.934-beta`)
+sous Windows 11 ARM64, ainsi qu’avec des réponses enregistrées, mais pas encore avec chaque
+serveur de type OpenAI. Si quelque chose ne marche pas comme ce chapitre le dit,
+[signalez-le](help.md#questions).

@@ -75,4 +75,9 @@ image_max_side: number,
 /**
  * Already one of the server's models (the server edited, or a saved one at this address).
  */
-added: boolean, };
+added: boolean, 
+/**
+ * Whether the server says the model is currently loaded in memory (`None` where the server
+ * does not say).
+ */
+loaded: boolean | null, };

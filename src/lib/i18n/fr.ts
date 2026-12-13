@@ -4679,6 +4679,8 @@ export const fr: Messages = {
 		elsewhere: (host: string) =>
 			`S’exécute chez ${host}, pas sur ce serveur : il ne peut donc pas être ajouté.`,
 		parameters: (size: string) => `${size} paramètres`,
+		loaded: 'chargé',
+		notLoaded: 'non chargé',
 		apartTitle: 'Non proposés pour le travail',
 		apartHint:
 			'Selon le serveur, ces modèles n’écrivent pas de réponse : ils ne peuvent ni lire une page ni remplir un formulaire.',

@@ -210,7 +210,8 @@ describe('a server saved', () => {
 			context: 32768,
 			max_output: 8192,
 			image_max_side: 2048,
-			added: true
+			added: true,
+			loaded: null
 		});
 		const now = (digest: string | null): FoundServer => ({
 			...found,
@@ -329,7 +330,8 @@ describe('a server saved', () => {
 			context: 2048,
 			max_output: 512,
 			image_max_side: 2048,
-			added: false
+			added: false,
+			loaded: null
 		};
 		expect(forWork(gemma)).toBe(true);
 		expect(embedsOnly(gemma)).toBe(true);
@@ -371,6 +373,12 @@ describe('a server saved', () => {
 		expect(
 			aboutWords(en, { size_bytes: null, parameter_size: null, quantisation: null, vision: null })
 		).toBe('the server does not say whether it reads images');
+		expect(aboutWords(en, { ...gemma, loaded: true })).toBe(
+			'loaded · 3.4 GB · 3.9B parameters · Q4_K_M · reads images, the server says'
+		);
+		expect(aboutWords(fr, { ...gemma, loaded: false })).toBe(
+			'non chargé · 3,4 Go · 3.9B paramètres · Q4_K_M · lit les images, selon le serveur'
+		);
 		expect(sizeWords(fr, gemma)).toBe('3,4 Go · 3.9B paramètres · Q4_K_M');
 		expect(sizeWords(en, { size_bytes: null, parameter_size: null, quantisation: null })).toBe('');
 	});

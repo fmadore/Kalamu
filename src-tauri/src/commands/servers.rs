@@ -155,6 +155,7 @@ pub async fn find_server(
     let address = checked_address(&address)?;
     let key = key_for(&state, asks_key, key, id.as_ref(), &address).await?;
     let found = own::discover(&state.http, &address, key.as_ref()).await?;
+    let can_embed = found.dialect == kalamu_core::Dialect::Ollama;
     let models = found
         .models
         .into_iter()
@@ -163,9 +164,16 @@ pub async fn find_server(
             FoundServerModel {
                 think: model.think(),
                 think_values: model.think_values.clone(),
-                apart: Apart::of(model.completion, model.embedding, model.audio),
-                // An embedding model is offered for the search by meaning alone (#373).
-                embeds: model.embedding == Some(true) && model.completion != Some(true),
+                apart: Apart::of(
+                    found.dialect,
+                    model.completion,
+                    model.embedding,
+                    model.audio,
+                ),
+                // An embedding model is offered for the search by meaning on Ollama alone (#373).
+                embeds: can_embed
+                    && model.embedding == Some(true)
+                    && model.completion != Some(true),
                 vector_length: model.vector_length,
                 id: model.id,
                 vision: model.vision,
@@ -180,6 +188,7 @@ pub async fn find_server(
                 max_output,
                 image_max_side: DEFAULT_IMAGE_SIDE,
                 added: false,
+                loaded: model.loaded,
             }
         })
         .collect();
