@@ -102,6 +102,11 @@ alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
     same time as it, with the engine's refusals (a project kept on this computer, consent, the
     spending ceilings). Built and tested in CI; in no installer or store package yet, which
     waits on a second signed program, the Store's execution alias and the Mac's sandbox.
+    Next, as the maintainer set it on 13 December and as the issue tracks it: used by the
+    maintainer built from source, in place of his own batch scripts, to find what batches
+    need; then carried in the direct installers beside the app, with a place in Settings
+    (a *Command line* section saying where the program is, and putting it on the PATH on
+    Windows or linking it on a Mac); the store packages last.
   - A third wave the same day, tested on Linux and in Chromium only, none of it on a real
     Mac, on Windows or in the packaged app:
     - The dictionary lists as alike names that differ by their vowels (Muhammad, Mohamed)
