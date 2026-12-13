@@ -25,6 +25,7 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::check::AnswerCheck;
+use crate::failure::Failure;
 use crate::setup::NewJob;
 use crate::{Engine, EngineError};
 
@@ -175,7 +176,7 @@ impl Engine {
         &self,
         job: &Job,
         source: &SourceFile,
-    ) -> Result<Option<Arc<Quotable>>, String> {
+    ) -> Result<Option<Arc<Quotable>>, Failure> {
         if job.task != Task::Analysis || !job.setups.iter().any(cites) {
             return Ok(None);
         }
@@ -183,19 +184,18 @@ impl Engine {
     }
 
     /// A text source's text with its parts and turns.
-    pub(crate) fn quotable_text(&self, source: &SourceFile) -> Result<Quotable, String> {
+    pub(crate) fn quotable_text(&self, source: &SourceFile) -> Result<Quotable, Failure> {
         if source.kind != InputKind::Text {
-            return Err(not_text(&source.file_name));
+            return Err(Failure::not_text(&source.file_name));
         }
         let read = kalamu_media::TextSource::open(std::path::Path::new(&source.path))
             .and_then(|t| t.text())
-            .map_err(|e| e.to_string())?;
+            .map_err(|e| Failure::media(&e, source))?;
         if let Some(from) = &source.derived_from {
-            let snapshot = self.store.snapshot(&from.snapshot_id).map_err(|_| {
-                "The transcript this text was frozen from can no longer be read. Send it on \
-                 again with Use this text in a new job."
-                    .to_string()
-            })?;
+            let snapshot = self
+                .store
+                .snapshot(&from.snapshot_id)
+                .map_err(|_| Failure::frozen_unreadable())?;
             let turns = if snapshot.turns.is_empty() {
                 kalamu_core::snapshot::turns_of(snapshot.task, &read, &snapshot.parts)
             } else {

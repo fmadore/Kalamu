@@ -31,6 +31,10 @@ impl Exporter for JsonExporter {
                     "corrected": p.corrected,
                     "reviewed": p.reviewed,
                 });
+                // A page's label typed by the researcher (#52), beside its number.
+                if let Some(label) = doc.source.page_label(&p.piece) {
+                    part["page_label"] = json!(label);
+                }
                 // A piece that could not be read: its place kept, with the reason.
                 if let Some(reason) = &p.failed {
                     part["failed"] = json!(reason);

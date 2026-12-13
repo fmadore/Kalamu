@@ -28,6 +28,9 @@ pub(crate) const PDF_DPI: f32 = 300.0;
 /// A page whose regions are written.
 pub(crate) struct LaidPage {
     pub number: u32,
+    /// The researcher's label of the page (#52), written beside its number, never in place of
+    /// an identifier.
+    pub label: Option<String>,
     /// Width and height in pixels, whole numbers.
     pub width: f32,
     pub height: f32,
@@ -122,6 +125,9 @@ impl Layout {
                 } = by_page.remove(&number).unwrap_or_default();
                 LaidPage {
                     number,
+                    label: doc
+                        .source
+                        .page_label(&PieceRef::Page { number, half: None }),
                     width: width.round(),
                     height: height.round(),
                     regions,

@@ -13,6 +13,7 @@ use kalamu_core::{
     StoredResult,
 };
 
+use crate::failure::Failure;
 use crate::piece::{Input, Outcome};
 use crate::{Engine, EngineError};
 
@@ -24,17 +25,17 @@ pub(crate) trait SecondStep: Sync {
     /// Whether a part that failed fails the step until it is read again, with the reason it
     /// fails with (a table of contents, which has nothing to write without every page); `None`
     /// when the step goes on with the parts read, naming the others (an interview).
-    fn waits_for_failed(&self) -> Option<&'static str>;
+    fn waits_for_failed(&self) -> Option<Failure>;
 
     /// The reason the step fails with when no part could be read.
-    fn nothing_read(&self) -> &'static str;
+    fn nothing_read(&self) -> Failure;
 
     /// The call's input, from the parts read (with their stored answers) and those that failed.
     fn input(
         &self,
         read: &[(PieceState, StoredResult)],
         failed: &[PieceState],
-    ) -> Result<Input, String>;
+    ) -> Result<Input, Failure>;
 }
 
 /// A table of contents' pages, combined into entries.
@@ -47,19 +48,19 @@ impl SecondStep for CombinePages<'_> {
         "contents_merge"
     }
 
-    fn waits_for_failed(&self) -> Option<&'static str> {
-        Some("Some pages could not be read. Retry them, and their pages will be combined.")
+    fn waits_for_failed(&self) -> Option<Failure> {
+        Some(Failure::pages_unread())
     }
 
-    fn nothing_read(&self) -> &'static str {
-        "No page could be read."
+    fn nothing_read(&self) -> Failure {
+        Failure::no_page_read()
     }
 
     fn input(
         &self,
         read: &[(PieceState, StoredResult)],
         _failed: &[PieceState],
-    ) -> Result<Input, String> {
+    ) -> Result<Input, Failure> {
         let pages: Vec<(String, &[kalamu_core::FieldAnswer])> = read
             .iter()
             .map(|(page, result)| (page.piece.label(), result.output.fields.as_slice()))
@@ -116,7 +117,7 @@ impl Engine {
             .cloned()
             .collect();
         if let Some(reason) = how.waits_for_failed().filter(|_| !failed.is_empty()) {
-            return self.fail_step(merge, reason);
+            return self.fail_step(merge, &reason);
         }
         let settled = |p: &PieceState| p.status.is_finished() || p.status == PieceStatus::Failed;
         if parts.is_empty() || !parts.iter().all(settled) {
@@ -136,7 +137,7 @@ impl Engine {
             read.push((part.clone(), result));
         }
         if read.is_empty() {
-            return self.fail_step(merge, how.nothing_read());
+            return self.fail_step(merge, &how.nothing_read());
         }
         let missing: Vec<String> = failed.iter().map(|p| p.piece.descriptor()).collect();
         let key = CacheKey::combined(
@@ -162,17 +163,20 @@ impl Engine {
         };
         merge.cache_key = Some(key.0.clone());
         merge.status = PieceStatus::Pending;
-        merge.error = None;
+        merge.clear_error();
         self.save_merge(&merge)?;
         self.process_piece(job, source, step, merge, key, input, spent.clone(), stop)
             .await
     }
 
-    /// Fails the second step with a reason, unless it already failed.
-    fn fail_step(&self, mut merge: PieceState, reason: &str) -> Result<Outcome, EngineError> {
-        if merge.status != PieceStatus::Failed || merge.error.as_deref() != Some(reason) {
-            merge.status = PieceStatus::Failed;
-            merge.error = Some(reason.into());
+    /// Fails the second step with a reason, unless it already failed with it (and its id: a
+    /// step that failed before ids were kept gains its own).
+    fn fail_step(&self, mut merge: PieceState, failure: &Failure) -> Result<Outcome, EngineError> {
+        if merge.status != PieceStatus::Failed
+            || merge.error.as_deref() != Some(failure.sentence.as_str())
+            || merge.reason.as_ref() != Some(&failure.reason)
+        {
+            failure.mark(&mut merge);
             self.save_merge(&merge)?;
         }
         Ok(Outcome::Failed)

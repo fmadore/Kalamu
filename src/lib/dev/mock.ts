@@ -15,6 +15,7 @@ import { layout } from '../review.svelte.js';
 import catalogJson from '../../../crates/catalog/catalog.json';
 import taskRulesJson from './taskRules.json';
 import { keptHolding, projectCommand, seedProjects } from './mockProjects.js';
+import { originalsCommand } from './mockOriginals.js';
 import { projectFileCommand } from './mockProjectFile.js';
 import { referencesCommand } from './mockReferences.js';
 import { NO_RESULT } from './noResult.js';
@@ -26,6 +27,7 @@ import { collectionsOf } from './mockProjects.js';
 import { queueCommand } from './mockQueue.js';
 import { analysisJob, audioJob, job, recording, source, summaries, video } from './mockJobs.js';
 import { jobCommand, keptPiece } from './mockJobCommand.js';
+import { labelledJobCommand } from './mockLabelled.js';
 import { interviewCommand } from './mockInterview.js';
 import { interviewLength, textLength } from './mockInterviewLong.js';
 import { screeningLength } from './mockScreening.js';
@@ -149,6 +151,8 @@ export function installMock(): void {
 			const saved = structuredClone(a.preset) as Preset;
 			window.__kalamuPresetsSaved = [...(window.__kalamuPresetsSaved ?? []), saved];
 		}
+		const labelled = labelledJobCommand(cmd, a);
+		if (labelled !== undefined) return labelled;
 		const windowed = windowCommand(cmd, a);
 		if (windowed !== undefined) return windowed;
 		const diagnosed = diagnosticsCommand(cmd, a);
@@ -165,6 +169,8 @@ export function installMock(): void {
 		if (server !== undefined) return server;
 		const filed = projectFileCommand(cmd, a);
 		if (filed !== undefined) return filed;
+		const refound = originalsCommand(cmd, a);
+		if (refound !== undefined) return refound;
 		// `?long` and `?sample` only: a sample first, its rest and its comparison.
 		const sampled = sampleCommand(cmd, a);
 		if (sampled !== undefined) return sampled;

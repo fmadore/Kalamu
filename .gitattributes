@@ -7,3 +7,4 @@
 *.woff2 binary
 *.sqlite binary
 *.qdpx binary
+crates/references/fixtures/endnote.ris -text

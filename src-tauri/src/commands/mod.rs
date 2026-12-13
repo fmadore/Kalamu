@@ -12,6 +12,7 @@ pub mod meaning;
 pub mod offline;
 pub mod ollama_here;
 pub mod ollama_pull;
+pub mod originals;
 pub mod passage;
 pub mod pipelines;
 pub mod presets;

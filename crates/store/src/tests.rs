@@ -11,6 +11,7 @@ mod ahead;
 mod fixtures;
 mod forgotten;
 mod full;
+mod left_as_written;
 mod meaning;
 mod passages;
 mod preparations;
@@ -815,7 +816,7 @@ fn a_database_from_before_frozen_references_opens_without_any() -> Result<(), St
         let conn = store.conn();
         conn.execute_batch(
             "DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason;",
+             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)
@@ -855,7 +856,7 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
              DROP TABLE spending_began; DROP TABLE job_limits; DROP TABLE dictionary_replacements;
              ALTER TABLE pieces DROP COLUMN alone; DROP TABLE unwritten_files;
              DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason;",
+             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;",
         )
         .map_err(db)?;
         conn.pragma_update(None, "user_version", previous)

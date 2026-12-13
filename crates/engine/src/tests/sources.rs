@@ -70,6 +70,22 @@ async fn a_source_that_cannot_be_opened_keeps_its_reason_after_a_restart() {
             .is_some_and(|e| e.contains("registre.pdf")),
         "{pieces:?}"
     );
+    // The interface words it from media's id, naming the file, never its folder.
+    let reason = pieces[0]
+        .reason
+        .clone()
+        .unwrap_or_else(|| panic!("an id: {pieces:?}"));
+    assert_eq!(reason.id, "media.read");
+    assert_eq!(
+        reason
+            .params
+            .as_ref()
+            .and_then(|p| p.get("file"))
+            .map(String::as_str),
+        Some("registre.pdf")
+    );
+    let folder = f.dir.path().display().to_string();
+    assert!(!format!("{reason:?}").contains(&folder), "{reason:?}");
     // Nothing was written for it, and nothing was charged.
     assert!(!f.dir.path().join("registre.txt").exists());
     assert_eq!(f.fake.calls(), 1, "only the other file was read");
@@ -145,6 +161,10 @@ async fn a_source_that_fails_part_way_fails_its_pieces_still_to_read() {
             .as_deref()
             .is_some_and(|e| e.contains("has changed")),
         "{pieces:?}"
+    );
+    assert_eq!(
+        pieces[2].reason.as_ref().map(|r| r.id.as_str()),
+        Some("media.changed")
     );
 }
 

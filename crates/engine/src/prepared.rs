@@ -2,7 +2,7 @@
 //! saved for the next job, frozen into a job when it is made, and the photograph as it was
 //! taken, for the researcher to prepare it from. Nothing here is sent anywhere.
 
-use kalamu_core::{InputKind, Preparation, PreparedPage, SourceFile};
+use kalamu_core::{InputKind, InputWarning, Preparation, PreparedPage, SourceFile};
 use kalamu_media::OpenSource;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -77,6 +77,18 @@ impl Engine {
             .collect();
         source.prepared = self.store.page_preparations(&pages)?;
         Ok(())
+    }
+
+    /// The input checks of a source already inspected, made again with its pages' preparations
+    /// as the database holds them now (#53): a page split at its fold is no longer a spread, a
+    /// crop that keeps too few pixels is low in resolution. Only the images' sizes are read.
+    pub fn source_warnings(&self, source: SourceFile) -> Result<Vec<InputWarning>, EngineError> {
+        let mut source = source;
+        self.attach_preparations(&mut source)?;
+        Ok(match source.kind {
+            InputKind::Image => OpenSource::open(&source, None)?.warnings(source.id),
+            _ => Vec::new(),
+        })
     }
 
     /// Page `page` of `source` as photographed, with its preparation kept and what it would be

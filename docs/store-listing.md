@@ -81,7 +81,7 @@ Turn or crop…, on a photograph in New job, turns a page, crops its edges and s
 
 Read each page with the page before, for registers: an entry that runs over the page is marked as continuing, and "the 14th of the said month" is completed beside what is written, showing the source words it draws from.
 
-Fill descriptions from Zotero reads a BibTeX or CSL JSON file exported from Zotero and fills each matching document's description. Nothing is sent.
+Fill descriptions from Zotero reads a BibTeX, RIS or CSL JSON file exported from Zotero and fills each matching document's description. Nothing is sent.
 
 Pseudonyms, in a project's dictionary, gives a name its replacement; Show the pseudonymised copy marks every name replaced and exports the copy. Made on this computer, sent nowhere.
 
@@ -418,7 +418,7 @@ Tourner ou recadrer…, sur une photo dans Nouveau traitement, tourne une page, 
 
 Lire chaque page avec la page précédente, pour les registres : une entrée coupée par le changement de page est signalée comme une suite, et « le 14 dudit mois » est complété à côté de ce qui est écrit, avec les mots d’où il vient.
 
-Remplir les descriptions depuis Zotero lit un fichier BibTeX ou CSL JSON exporté de Zotero et remplit la description des documents correspondants. Rien n’est envoyé.
+Remplir les descriptions depuis Zotero lit un fichier BibTeX, RIS ou CSL JSON exporté de Zotero et remplit la description des documents correspondants. Rien n’est envoyé.
 
 Pseudonymes, dans le dictionnaire d’un projet, donne à un nom son remplacement ; Afficher la copie pseudonymisée signale chaque nom remplacé et exporte la copie. Produite sur cet ordinateur, sans aucun envoi.
 

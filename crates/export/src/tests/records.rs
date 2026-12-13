@@ -409,3 +409,39 @@ fn a_right_to_left_list_is_written_as_read() {
     );
     assert_eq!(lines[2], "liste.pdf,1,2,أحمد بابا,جني,false,false,");
 }
+
+/// A directory photographed page by page, its pages labelled by the researcher (#52): the
+/// label in a column of its own beside the number, which stays what a program joins on.
+#[test]
+fn records_of_labelled_pages_add_the_label_beside_the_page() {
+    let mut doc = directory();
+    let page = |name: &str, label: Option<&str>| kalamu_core::PageFile {
+        id: name.into(),
+        path: format!(r"C:\archive\{name}"),
+        file_name: name.into(),
+        sha256: name.repeat(4),
+        size_bytes: 1,
+        modified_ms: None,
+        frames: 1,
+        label: label.map(str::to_string),
+        origin: None,
+    };
+    doc.source = SourceFile::image_document(
+        "Annuaire 1902",
+        vec![
+            page("p1.jpg", Some("p. 41")),
+            page("p2.jpg", Some("p. 42")),
+            page("p3.jpg", None),
+        ],
+    );
+    check(
+        "records-directory-labelled.csv",
+        &run(ExportFormat::Csv, &doc),
+    );
+    let json = String::from_utf8(run(ExportFormat::Json, &doc)).unwrap_or_default();
+    let value: serde_json::Value = serde_json::from_str(&json).unwrap_or_default();
+    let rows = value["rows"].as_array().cloned().unwrap_or_default();
+    assert_eq!(rows[0]["page"], "1");
+    assert_eq!(rows[0]["page_label"], "p. 41");
+    assert!(rows.last().is_some_and(|r| r.get("page_label").is_none()));
+}

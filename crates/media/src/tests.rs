@@ -175,7 +175,7 @@ fn a_pdf_page_is_drawn_for_a_model_that_reads_images_only() -> Result<(), MediaE
 #[test]
 fn a_youtube_video_is_one_piece_sent_as_its_link() -> Result<(), MediaError> {
     let source = SourceFile::youtube("https://youtu.be/dQw4w9WgXcQ")
-        .ok_or_else(|| MediaError::NeedsConversion("not a YouTube link".into()))?;
+        .ok_or(MediaError::NeedsConversion(Unprepared::NoYouTube))?;
     let open = OpenSource::open(&source, None)?;
     assert_eq!(
         open.pieces(false, PageSample::All, DEFAULT_PIECE_MS),

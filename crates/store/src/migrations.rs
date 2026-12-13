@@ -161,6 +161,9 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     // Why a piece failed, as an id the interface words in its own language, beside the English
     // sentence the exports and the log keep.
     jobs::ERROR_REASON,
+    // The names left as written in a document's pseudonymised copy, kept beyond the open copy
+    // (#214).
+    dictionary::LEFT_AS_WRITTEN,
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

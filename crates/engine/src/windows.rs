@@ -24,6 +24,7 @@ use kalamu_core::{
 use crate::check::AnswerCheck;
 use crate::cited::Quotable;
 use crate::contents::SecondStep;
+use crate::failure::Failure;
 use crate::piece::Input;
 
 /// How a model reads a text too long for it, from its catalogue limit; `None` for a model the
@@ -131,25 +132,25 @@ impl SecondStep for BringTogether<'_> {
         "cited_parts"
     }
 
-    fn waits_for_failed(&self) -> Option<&'static str> {
+    fn waits_for_failed(&self) -> Option<Failure> {
         None
     }
 
-    fn nothing_read(&self) -> &'static str {
-        "No part of the text could be read. Retry them, and they will be brought together."
+    fn nothing_read(&self) -> Failure {
+        Failure::no_part_read()
     }
 
     fn input(
         &self,
         read: &[(PieceState, StoredResult)],
         failed: &[PieceState],
-    ) -> Result<Input, String> {
+    ) -> Result<Input, Failure> {
         let schema = self
             .setup
             .prompt
             .schema
             .clone()
-            .ok_or_else(|| "The analysis has no fields.".to_string())?;
+            .ok_or_else(Failure::no_fields)?;
         let parts: Vec<PartRead<'_>> = read
             .iter()
             .map(|(state, result)| PartRead {

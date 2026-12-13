@@ -134,7 +134,8 @@ choisi.
 `.kalamu` : pour l’ouvrir sur un nouvel ordinateur, le confier à un collègue qui vérifie avec
 vous, ou en garder une copie en lieu sûr. Le fichier contient le texte lu dans vos documents,
 vos corrections, ce que vous avez marqué comme vérifié, les étiquettes, les descriptions et le
-dictionnaire. Il ne contient jamais vos clés d’API. Vos numérisations et vos enregistrements
+dictionnaire, ainsi que la façon dont vous avez tourné, recadré ou partagé vos photos avec
+**Tourner ou recadrer…**. Il ne contient jamais vos clés d’API. Vos numérisations et vos enregistrements
 n’y sont pas, sauf si vous cochez **Inclure les fichiers d’origine (numérisations,
 enregistrements)** ; Kalamu indique la taille du fichier avant de l’écrire.
 
@@ -190,11 +191,45 @@ projet** les supprime avec lui, et le dit avant que vous confirmiez ; les trai
 par le fichier gardent leurs résultats et indiquent ces fichiers comme manquants. Les fichiers
 que vous gardez ailleurs ne sont jamais touchés.
 
+La façon dont les photos ont été tournées, recadrées ou partagées vient avec le projet : les
+prochains traitements les lisent préparées comme avant, et le message affiché après l’ouverture
+indique combien de pages en ont apporté. Si cet ordinateur avait déjà préparé l’une de ces photos
+à sa façon, sa propre préparation est gardée et celle du fichier laissée de côté : rien de ce que
+vous avez préparé ici n’est modifié.
+
 Toute personne qui a le fichier peut lire tout ce qu’il contient : prenez-en soin comme des
 documents eux-mêmes. Un fichier enregistré par Kalamu 1.10.0 peut ne pas contenir un texte corrigé
 lu par une analyse, une traduction ou une correction : il s’ouvre quand même, et le message
 affiché après l’ouverture indique chaque texte manquant et les traitements qui l’ont lu. Leurs
 résultats sont conservés, mais pas le texte qu’ils ont lu.
+
+### Retrouver des fichiers introuvables
+
+Un document affiche **Fichier introuvable** quand son fichier n’est plus là où il a été ajouté :
+le projet vient d’un autre ordinateur sans ses fichiers d’origine, ou les fichiers ont été
+déplacés ou renommés. Ses résultats, vos corrections et les exports de tableaux sont tous
+conservés, mais ses pages ne peuvent être ni affichées dans la relecture ni relues. La page du
+projet indique alors combien de documents n’ont plus leur fichier, avec **Retrouver les
+fichiers…** :
+
+1. Cliquez sur **Retrouver les fichiers…**, puis sur **Choisir un dossier…**, et choisissez le
+   dossier où se trouvent maintenant les fichiers, ou un dossier au-dessus.
+2. Kalamu parcourt ce dossier et ses sous-dossiers, sur votre ordinateur, à la recherche des
+   fichiers dont le contenu est exactement celui des fichiers introuvables, quel que soit leur
+   nom : un fichier renommé ou déplacé dans un autre dossier est retrouvé. Il compte les fichiers
+   au fur et à mesure ; **Arrêter** met fin à la recherche et montre ce qu’elle avait trouvé
+   jusque-là. Un très grand dossier, ou des dossiers imbriqués très profondément, ne sont
+   parcourus qu’en partie, et Kalamu le dit : choisissez un dossier plus proche des fichiers.
+3. Kalamu montre ce qu’il a trouvé (**Trouvé : …**), les fichiers qui portent le nom d’un fichier
+   introuvable sans en avoir le contenu (**Même nom, autre contenu : non utilisés**), qu’il
+   n’utilise jamais, et ce qui reste introuvable. Rien n’a encore changé.
+4. **Utiliser ce fichier** (ou **Utiliser ces 3 fichiers**, pour trois) fait pointer les documents vers les fichiers trouvés, ainsi que les
+   traitements qui les ont lus : la relecture affiche de nouveau leurs pages, et **Relancer les
+   pages en échec** ou un nouveau traitement les lit. Pour ce qui reste introuvable, choisissez un
+   autre dossier.
+
+Kalamu ne fait que lire les fichiers pour comparer leur contenu : il ne les déplace, ne les
+copie, ne les renomme ni ne les modifie jamais, et n’envoie rien.
 
 ## Décrire vos sources
 
@@ -222,7 +257,10 @@ sur votre ordinateur.
 1. Dans Zotero, faites un clic droit sur la collection (sur Mac, un Contrôle-clic) et
    choisissez **Exporter la collection…**. Choisissez le format **BibTeX**, cliquez sur **OK**,
    puis enregistrez le fichier. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque
-   référence, et Kalamu retrouve le document par son nom de fichier. Le format **CSL JSON** est
+   référence, et Kalamu retrouve le document par son nom de fichier. Le format **RIS** est lu
+   aussi, tel que l’écrivent Zotero, EndNote et les catalogues de bibliothèque ; Zotero n’y met
+   le nom des PDF que si **Exporter les fichiers** est coché (il copie alors chaque PDF à côté du
+   fichier). Le format **CSL JSON** est
    lu aussi, mais Zotero n’y met pas le nom des PDF : Kalamu ne peut alors relier une référence
    qu’à un document qui porte le même titre (ou à un PDF que Zotero a renommé
    *Auteur - Année - Titre*).
@@ -383,12 +421,22 @@ vous, nom par nom, en vous montrant chaque endroit où il l’a fait.
    retenue, avec vos corrections et les noms des personnes qui parlent), et chaque nom remplacé est
    marqué à sa place et listé sous *Ce qui a été remplacé*. Cliquez sur un nom marqué pour le
    laisser tel quel à cet endroit (une personne appelée Rose, et une rose du jardin) ; cliquez de
-   nouveau pour le remplacer.
+   nouveau pour le remplacer. Kalamu garde ces choix pour le texte du document : la copie les
+   montre de nouveau la prochaine fois que vous l’ouvrez.
 4. Cliquez sur **Exporter la copie pseudonymisée…** pour l’enregistrer en fichier texte. Le fichier
    ne contient que le texte de la copie.
 
 Le document, son texte et vos corrections ne sont jamais modifiés : la copie est refaite chaque
 fois que vous l’ouvrez, à partir du texte et du dictionnaire tels qu’ils sont.
+
+Le fichier exporté est toujours la copie que vous avez lue. Si le dictionnaire a changé après
+l’affichage de la copie (un nom qui a reçu un remplacement, deux entrées fusionnées, une graphie
+retirée, un remplacement modifié ou retiré, un nom laissé tel quel depuis une autre fenêtre),
+l’export est refusé : la copie est affichée de nouveau, telle que le fichier la contiendrait, pour
+que vous la relisiez avant de l’exporter. Un nom laissé tel quel ne vaut que pour le texte sur
+lequel vous l’avez choisi : une fois le texte corrigé, ou si le dictionnaire lit ce nom autrement,
+il est de nouveau remplacé et la carte le signale (*Un nom que vous aviez laissé tel quel est de
+nouveau remplacé…*) ; relisez alors la copie.
 
 > **Une copie pseudonymisée n’est pas anonyme.** Kalamu remplace seulement les noms auxquels vous
 > avez donné un remplacement, et seulement là où le texte les écrit comme le dictionnaire
@@ -398,8 +446,9 @@ fois que vous l’ouvrez, à partir du texte et du dictionnaire tels qu’ils so
 > partager. Un enregistrement garde les voix : partagé avec sa transcription, il permet de
 > reconnaître qui parle.
 
-Les remplacements sont gardés sur cet ordinateur, dans la base de données de Kalamu. Ils ne
-figurent ni dans l’export du dictionnaire, ni dans un projet enregistré dans un fichier.
+Les remplacements, et les noms que vous avez laissés tels quels, sont gardés sur cet ordinateur,
+dans la base de données de Kalamu. Ils ne figurent ni dans l’export du dictionnaire, ni dans un
+projet enregistré dans un fichier ; supprimer le projet ou le document les supprime.
 **Enregistrer la table des remplacements…**, affiché avec les pseudonymes, les écrit à la demande
 (un classeur Excel, et un CSV à côté) : ce fichier relie chaque pseudonyme au vrai nom, gardez-le donc à
 part des copies que vous partagez.

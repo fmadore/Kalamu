@@ -7,7 +7,10 @@
 //! writes the files it carries, then puts every row in one transaction, each identifier given a
 //! new one, so the same file opened twice comes in beside itself and an open that fails leaves
 //! the store as it was. Checking reads a file as opening would, writing nothing (#246); a save
-//! checks its part so before the part takes the file's name. Deleting a project removes the
+//! checks its part so before the part takes the file's name. The originals of a project opened
+//! without them, or moved, are pointed at the files found again by their fingerprints. The
+//! photographs' preparations go with the file and come back where this computer has none for
+//! the same page (#53). Deleting a project removes the
 //! originals opening copied in for it, and launch sweeps what a crash left (#274).
 
 use std::path::Path;
@@ -25,6 +28,7 @@ mod carried;
 mod check;
 mod copied;
 mod open;
+mod relink;
 mod remap;
 mod rows;
 mod save;
@@ -84,7 +88,14 @@ const TABLES: &[&str] = &[
     "dictionary_apart",
     "dictionary_requests",
     "dictionary_dismissed",
+    // Keyed by a photograph's fingerprint and frame, not by anything of the project: put back
+    // beside what this computer has, its own preparation of the same page kept.
+    PREPARATIONS,
 ];
+
+/// Photographs' preparations (#53): carried for the photographs the project's documents and
+/// jobs name, and put back only where this computer has none for that page.
+const PREPARATIONS: &str = "page_preparations";
 
 /// The tables carried, for the tests.
 #[cfg(test)]
@@ -188,6 +199,14 @@ impl ProjectArchive for SqliteStore {
         places: &ArchivePlaces,
     ) -> Result<FilesRemoved, ProjectFileError> {
         copied::remove(self, project, places)
+    }
+
+    fn relink_originals(
+        &self,
+        project: ProjectId,
+        found: &[kalamu_core::FoundOriginal],
+    ) -> Result<u32, ProjectFileError> {
+        relink::relink(self, project, found)
     }
 
     fn tidy_project_files(&self, places: &ArchivePlaces) -> Result<FilesRemoved, ProjectFileError> {

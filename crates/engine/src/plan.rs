@@ -13,6 +13,7 @@ use kalamu_core::{
 use kalamu_media::OpenSource;
 
 use crate::aligned::Lines;
+use crate::failure::Failure;
 use crate::{Engine, EngineError};
 
 /// The pieces a job has recorded, by set-up, source and index.
@@ -81,7 +82,7 @@ impl Engine {
         opened: &Arc<OpenSource>,
         existing: &Existing,
         lines: Option<&Lines>,
-    ) -> Result<Result<SourcePlan, String>, EngineError> {
+    ) -> Result<Result<SourcePlan, Failure>, EngineError> {
         let plan = if let Some(lines) = lines {
             // Timed lines are tried on their first passages: New job spreads a sample only
             // through a document's pages.
@@ -101,7 +102,7 @@ impl Engine {
                 .map_err(|e| EngineError::Output(e.to_string()))?;
             match planned {
                 Ok(pieces) => SourcePlan::Shared(pieces),
-                Err(e) => return Ok(Err(e.to_string())),
+                Err(e) => return Ok(Err(Failure::media(&e, source))),
             }
         } else if matches!(
             source.kind,
@@ -133,7 +134,7 @@ impl Engine {
                         .map_err(|e| EngineError::Output(e.to_string()))?;
                 match planned {
                     Ok(pieces) => SourcePlan::Shared(pieces),
-                    Err(e) => return Ok(Err(e.to_string())),
+                    Err(e) => return Ok(Err(Failure::media(&e, source))),
                 }
             } else {
                 for setup in &job.setups {
@@ -156,7 +157,7 @@ impl Engine {
                         .map_err(|e| EngineError::Output(e.to_string()))?;
                         let pieces = match planned {
                             Ok(pieces) => pieces,
-                            Err(e) => return Ok(Err(e.to_string())),
+                            Err(e) => return Ok(Err(Failure::media(&e, source))),
                         };
                         by_length.insert(length, pieces.clone());
                         pieces
@@ -179,7 +180,7 @@ impl Engine {
                     .map_err(|e| EngineError::Output(e.to_string()))?;
             match planned {
                 Ok(pieces) => SourcePlan::Shared(pieces),
-                Err(e) => return Ok(Err(e.to_string())),
+                Err(e) => return Ok(Err(Failure::media(&e, source))),
             }
         };
         Ok(Ok(plan.with_contents(job.task)))
@@ -336,12 +337,12 @@ impl Engine {
         job: &Job,
         source: &SourceFile,
         existing: &Existing,
-        error: &str,
+        failure: &Failure,
     ) -> Result<(), EngineError> {
         self.emit(ProgressEvent::SourceFailed {
             job_id: job.id,
             source_id: source.id,
-            error: error.to_string(),
+            error: failure.sentence.clone(),
         });
         for setup in &job.setups {
             let mut mine: Vec<PieceState> = existing
@@ -358,7 +359,7 @@ impl Engine {
                 if state.status.is_finished() || state.status == PieceStatus::Submitted {
                     continue;
                 }
-                state.fail_saying(error);
+                failure.mark(&mut state);
                 self.save(&mut state, None)?;
             }
         }

@@ -11,8 +11,8 @@ use std::collections::BTreeSet;
 
 use kalamu_core::dictionary::form_of;
 use kalamu_core::fingerprint::sha256_hex;
-use kalamu_core::pseudonym::{self, Applied, Found, Piece, Rule};
-use kalamu_core::{CsvCells, DictionaryError, EntryId, ProjectId, Table};
+use kalamu_core::pseudonym::{self, Applied, Found, LeftAsWritten, Piece, Rule};
+use kalamu_core::{CsvCells, DictionaryError, DocumentId, EntryId, ProjectId, Table};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -31,8 +31,24 @@ pub struct PseudonymisedCopy {
     /// The fingerprint of the text the copy was made from, so an export made from what was
     /// shown is refused once the text has changed.
     pub sha256: String,
+    /// The fingerprint of what made the copy from that text: the dictionary's replacements and
+    /// the names left as written. An export is refused once it differs.
+    pub made_with: String,
     /// Entries of the project with a replacement, found here or not.
     pub replacements: u32,
+    /// Names left as written for this document earlier that no longer apply, because its text or
+    /// the dictionary changed since: they are replaced again, and the screen says so.
+    pub set_aside: u32,
+}
+
+/// A copy as made now, with what it was made from.
+struct Made {
+    applied: Applied,
+    rules: Vec<Rule>,
+    sha256: String,
+    made_with: String,
+    stored: Vec<LeftAsWritten>,
+    set_aside: u32,
 }
 
 impl Dictionary {
@@ -119,52 +135,133 @@ impl Dictionary {
         Ok(format!("{kind} {}", used.saturating_add(1)))
     }
 
-    /// The rules applied to a text, the occurrences in `kept` left as written.
+    /// The rules applied to a document's text, the names the researcher left as written on this
+    /// very text kept as written; with the rules, the occurrences kept, and how many choices kept
+    /// for the document no longer apply (made on another text, or on a name the dictionary now
+    /// reads otherwise).
     fn applied(
         &self,
         project: ProjectId,
+        document: DocumentId,
         text: &str,
-        kept: &[u32],
-    ) -> Result<(Applied, Vec<Rule>), DictionaryError> {
+    ) -> Result<Made, DictionaryError> {
         let rules = self.rules(project)?;
-        let kept: BTreeSet<u32> = kept.iter().copied().collect();
-        Ok((pseudonym::apply(text, &rules, &kept), rules))
-    }
-
-    /// The pseudonymised copy of a text, for the researcher to check: made from the text and
-    /// the dictionary as they stand, never stored.
-    pub fn pseudonymise(
-        &self,
-        project: ProjectId,
-        title: &str,
-        text: &str,
-        kept: &[u32],
-    ) -> Result<PseudonymisedCopy, DictionaryError> {
-        let (applied, rules) = self.applied(project, text, kept)?;
-        let title = pseudonym::apply(title, &rules, &BTreeSet::new()).text();
-        Ok(PseudonymisedCopy {
-            title,
-            pieces: applied.pieces,
-            found: applied.found,
-            sha256: sha256_hex(text.as_bytes()),
-            replacements: rules.len() as u32,
+        let sha256 = sha256_hex(text.as_bytes());
+        let plain = pseudonym::apply(text, &rules, &BTreeSet::new());
+        let stored = self.store.left_as_written(project, document)?;
+        let mut kept = BTreeSet::new();
+        let mut set_aside = 0u32;
+        for left in &stored {
+            match plain.pieces.iter().find(|p| left.is(&sha256, p)) {
+                Some(Piece::Name { occurrence, .. }) => {
+                    kept.insert(*occurrence);
+                }
+                _ => set_aside += 1,
+            }
+        }
+        let applied = if kept.is_empty() {
+            plain
+        } else {
+            pseudonym::apply(text, &rules, &kept)
+        };
+        Ok(Made {
+            made_with: pseudonym::fingerprint(&rules, &kept),
+            applied,
+            rules,
+            sha256,
+            stored,
+            set_aside,
         })
     }
 
+    /// A document's pseudonymised copy, for the researcher to check: made from its text and the
+    /// dictionary as they stand, never stored, the names they left as written on this text kept
+    /// as written.
+    pub fn pseudonymise(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+        title: &str,
+        text: &str,
+    ) -> Result<PseudonymisedCopy, DictionaryError> {
+        let made = self.applied(project, document, text)?;
+        let title = pseudonym::apply(title, &made.rules, &BTreeSet::new()).text();
+        Ok(PseudonymisedCopy {
+            title,
+            pieces: made.applied.pieces,
+            found: made.applied.found,
+            sha256: made.sha256,
+            made_with: made.made_with,
+            replacements: made.rules.len() as u32,
+            set_aside: made.set_aside,
+        })
+    }
+
+    /// Leaves the name at the byte `at` of a document's copy as written (`leave`), or replaces it
+    /// again, and keeps the choice for the next time the copy is shown. Refused when the text is
+    /// no longer the one shown (`shown`, its fingerprint) or no longer holds that name there.
+    /// Choices that no longer apply to the document are forgotten at the same time, so what is
+    /// kept is what the researcher sees.
+    pub fn leave_as_written(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+        text: &str,
+        shown: &str,
+        name: (u32, EntryId, &str),
+        leave: bool,
+    ) -> Result<(), DictionaryError> {
+        let made = self.applied(project, document, text)?;
+        if made.sha256 != shown {
+            return Err(DictionaryError::CopyChanged);
+        }
+        let (at, entry, written) = name;
+        let left = LeftAsWritten {
+            sha256: made.sha256.clone(),
+            at,
+            entry,
+            written: written.to_string(),
+        };
+        if !made.applied.pieces.iter().any(|p| left.is(&made.sha256, p)) {
+            return Err(DictionaryError::DictionaryChanged);
+        }
+        for stale in made
+            .stored
+            .iter()
+            .filter(|l| !made.applied.pieces.iter().any(|p| l.is(&made.sha256, p)))
+        {
+            self.store
+                .remove_left_as_written(project, document, stale)?;
+        }
+        if leave {
+            self.store.put_left_as_written(project, document, &left)?;
+        } else {
+            self.store
+                .remove_left_as_written(project, document, &left)?;
+        }
+        Ok(())
+    }
+
     /// The copy's text to export, as the researcher was shown it: refused when the text is no
-    /// longer the one whose fingerprint they saw, so a name left as written cannot land on
-    /// other words.
+    /// longer the one whose fingerprint they saw (`shown`), or when the dictionary or the names
+    /// left as written no longer make the copy they read (`made_with`), so the file written is
+    /// the copy checked and no choice lands on other words.
     pub fn pseudonymised_text(
         &self,
         project: ProjectId,
+        document: DocumentId,
         text: &str,
-        kept: &[u32],
         shown: &str,
+        made_with: &str,
     ) -> Result<String, DictionaryError> {
-        if sha256_hex(text.as_bytes()) != shown {
+        let made = self.applied(project, document, text)?;
+        if made.sha256 != shown {
             return Err(DictionaryError::CopyChanged);
         }
-        Ok(self.applied(project, text, kept)?.0.text())
+        if made.made_with != made_with {
+            return Err(DictionaryError::DictionaryChanged);
+        }
+        Ok(made.applied.text())
     }
 
     /// The replacement table, written out only when asked: each entry with a replacement, its

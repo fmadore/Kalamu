@@ -1,14 +1,15 @@
 //! Pseudonyms (#214): the replacements set in a project's dictionary, and a document's
-//! pseudonymised copy made from them each time it is opened, then exported as plain text.
+//! pseudonymised copy made from them each time it is opened, the names left as written kept with
+//! the text they were left on, then exported as plain text.
 //!
 //! The project chooses the text a document is read in, the engine reads it (corrections and
 //! speakers' names applied, nothing frozen), the dictionary replaces; this file only wires them.
-//! Nothing is sent, nothing is stored but the replacements, and the copy's file holds its text
-//! alone: no `provenance.json`, which would name the original file.
+//! Nothing is sent, nothing is stored but the replacements and the names left as written, and
+//! the copy's file holds its text alone: no `provenance.json`, which would name the original file.
 
 use std::path::Path;
 
-use kalamu_core::{DocumentId, ProjectId};
+use kalamu_core::{DocumentId, EntryId, ProjectId};
 use kalamu_dictionary::{Item, PseudonymisedCopy};
 use kalamu_projects::TextOf;
 use serde::Serialize;
@@ -122,13 +123,13 @@ pub async fn export_replacement_table(
     .await
 }
 
-/// A document's pseudonymised copy, `kept` (occurrences numbered from 0) left as written.
+/// A document's pseudonymised copy, the names the researcher left as written on its text kept
+/// as written.
 #[tauri::command]
 pub async fn pseudonymised_document(
     state: State<'_, AppState>,
     project: ProjectId,
     document: DocumentId,
-    kept: Vec<u32>,
 ) -> CmdResult<PseudonymisedDocument> {
     let (projects, engine, dictionary) = (
         state.projects.clone(),
@@ -138,7 +139,7 @@ pub async fn pseudonymised_document(
     super::off_thread(move || {
         Ok(match read(&projects, &engine, project, document)? {
             Read::Text { title, text } => PseudonymisedDocument::Ready {
-                copy: dictionary.pseudonymise(project, &title, &text, &kept)?,
+                copy: dictionary.pseudonymise(project, document, &title, &text)?,
             },
             Read::Undecided => PseudonymisedDocument::Undecided,
             Read::NoText => PseudonymisedDocument::NoText,
@@ -147,16 +148,55 @@ pub async fn pseudonymised_document(
     .await
 }
 
-/// Writes the copy as it was shown (`sha256`, the fingerprint of the text it was made from) to
-/// `path`, a UTF-8 text file holding the copy's text alone. Refused when the text has changed
-/// since, or when there is no text any more.
+/// Leaves a name of a document's copy as written (`leave`), or replaces it again, and keeps
+/// the choice: the name starting at the byte `at` of the text whose fingerprint is `sha256`,
+/// found as `entry` and written `written`, as the copy shown placed it. Refused when the text
+/// or the dictionary no longer place that name there.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)] // the shell's state and the name's place, each its own argument
+pub async fn pseudonym_leave_as_written(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    document: DocumentId,
+    sha256: String,
+    at: u32,
+    entry: EntryId,
+    written: String,
+    leave: bool,
+) -> CmdResult<()> {
+    let (projects, engine, dictionary) = (
+        state.projects.clone(),
+        state.engine.clone(),
+        state.dictionary.clone(),
+    );
+    super::off_thread(move || {
+        let Read::Text { text, .. } = read(&projects, &engine, project, document)? else {
+            return Err(AppError::from(kalamu_core::DictionaryError::CopyChanged));
+        };
+        Ok(dictionary.leave_as_written(
+            project,
+            document,
+            &text,
+            &sha256,
+            (at, entry, &written),
+            leave,
+        )?)
+    })
+    .await
+}
+
+/// Writes the copy as it was shown to `path`, a UTF-8 text file holding the copy's text alone.
+/// `sha256` is the fingerprint of the text it was made from, `made_with` that of the dictionary's
+/// replacements and the names left as written that made it. Refused when the text changed since,
+/// when there is no text any more, or when the dictionary no longer makes the copy shown: the
+/// file written is always the copy the researcher read.
 #[tauri::command]
 pub async fn export_pseudonymised(
     state: State<'_, AppState>,
     project: ProjectId,
     document: DocumentId,
-    kept: Vec<u32>,
     sha256: String,
+    made_with: String,
     path: String,
 ) -> CmdResult<()> {
     let (projects, engine, dictionary) = (
@@ -168,7 +208,7 @@ pub async fn export_pseudonymised(
         let Read::Text { text, .. } = read(&projects, &engine, project, document)? else {
             return Err(AppError::from(kalamu_core::DictionaryError::CopyChanged));
         };
-        let copy = dictionary.pseudonymised_text(project, &text, &kept, &sha256)?;
+        let copy = dictionary.pseudonymised_text(project, document, &text, &sha256, &made_with)?;
         super::write_whole(Path::new(&path), copy.as_bytes())
     })
     .await

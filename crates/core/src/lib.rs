@@ -31,6 +31,7 @@ pub mod list_items;
 pub mod meaning;
 pub mod model_load;
 pub mod ordered;
+pub mod originals;
 pub mod page_sample;
 pub mod pages;
 pub mod passage_correction;
@@ -110,6 +111,9 @@ pub use meaning::{
 };
 pub use model_load::{AnswerTiming, LoadPlace, ModelLoad, PagePace, ProvenanceTiming};
 pub use ordered::{PageFile, PageNote, natural_cmp, natural_sort, page_notes};
+pub use originals::{
+    DifferentFile, FoundOriginal, MissingOriginal, OriginalsProgress, OriginalsSearch,
+};
 pub use page_sample::PageSample;
 pub use pages::PagesPerCall;
 pub use passage_correction::{PassageAsk, PassageError, PassageProposal, ProposalNote};

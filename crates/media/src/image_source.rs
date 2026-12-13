@@ -5,8 +5,8 @@ use std::path::Path;
 use image::{DynamicImage, GenericImageView, ImageDecoder, ImageFormat, ImageReader};
 use kalamu_core::{PageHalf, Preparation, PreparedPage};
 
-use crate::MediaError;
 use crate::region::{MIN_REGION_PIXELS, RegionRefusal, pixel_box};
+use crate::{MediaError, Unprepared};
 
 /// Longest side sent to a provider; larger scans are scaled down (Claude refuses above 8000 px).
 const MAX_SIDE: u32 = 7_680;
@@ -122,11 +122,41 @@ impl ImageSource {
         Some(if self.quarter_turn { (h, w) } else { (w, h) })
     }
 
-    /// Whether page `number`, as photographed, is wider than a page: the input check's test,
-    /// which a preparation does not change.
+    /// Whether page `number`, as photographed, is wider than a page: what a page without a
+    /// preparation is split by, when its file's spreads are.
     pub fn is_spread(&self, number: u32) -> bool {
         self.display_size(number)
-            .is_some_and(|(w, h)| h > 0 && w as f32 / h as f32 > crate::checks::SPREAD_RATIO)
+            .is_some_and(|(w, h)| crate::checks::looks_like_a_spread(w, h))
+    }
+
+    /// The width and height of each piece page `number` is read as (#53): one, or two halves
+    /// when its preparation splits it at a fold, each turned and cropped as its preparation
+    /// says. Worked out from the page's size with the same arithmetic as [`Self::upright`]
+    /// cuts the picture, so nothing is decoded. `None` when the format cannot be read here.
+    /// A page without a preparation is its size as photographed.
+    pub fn read_sizes(&self, number: u32) -> Option<Vec<(u32, u32)>> {
+        let size = self.display_size(number)?;
+        let Some(prep) = self.preparation(number) else {
+            return Some(vec![size]);
+        };
+        let (w, h) = if prep.turns % 2 == 1 {
+            (size.1, size.0)
+        } else {
+            size
+        };
+        let (w, h) = if prep.crop.is_some() {
+            let [_, _, w, h] = crate::region::pixel_box((w, h), prep.kept());
+            (w, h)
+        } else {
+            (w, h)
+        };
+        Some(match prep.fold_fraction() {
+            Some(fold) => {
+                let mid = fold_at(w, fold);
+                vec![(mid, h), (w - mid, h)]
+            }
+            None => vec![(w, h)],
+        })
     }
 
     pub fn is_decodable(&self) -> bool {
@@ -216,10 +246,8 @@ impl ImageSource {
     /// no preparation; what the researcher prepares it from.
     pub fn photographed(&self, number: u32) -> Result<DynamicImage, MediaError> {
         if !self.is_decodable() {
-            return Err(MediaError::NeedsConversion(format!(
-                "This model does not accept {} images and they cannot be converted yet. Convert \
-                 them to JPEG or PNG, or choose Gemini, which reads them directly.",
-                self.mime.trim_start_matches("image/").to_uppercase()
+            return Err(MediaError::NeedsConversion(Unprepared::ImageFormat(
+                self.mime.trim_start_matches("image/").to_uppercase(),
             )));
         }
         // A single image has page 1 only; `decode` reads it whatever the number asked.
@@ -302,9 +330,7 @@ pub(crate) fn encode(
             .map_err(|e| MediaError::Image(e.to_string()))?;
         return Ok(("image/jpeg".into(), out));
     }
-    Err(MediaError::NeedsConversion(
-        "This model does not accept images.".into(),
-    ))
+    Err(MediaError::NeedsConversion(Unprepared::NoImages))
 }
 
 fn tiff_err(e: tiff::TiffError) -> MediaError {

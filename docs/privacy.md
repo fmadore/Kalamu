@@ -32,8 +32,8 @@ give.
 
 ## Files you choose
 
-Kalamu reads only the files and folders you add to a job, any bibliography file (BibTeX or CSL
-JSON) you pick with *Fill descriptions from Zotero* (read locally only; Zotero is never
+Kalamu reads only the files and folders you add to a job, any bibliography file (BibTeX, RIS
+or CSL JSON) you pick with *Fill descriptions from Zotero* (read locally only; Zotero is never
 contacted), and the YouTube links you paste.
 
 **First-use confirmation for cloud providers.** Before sending your first job, workflow run, or
@@ -303,7 +303,8 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   a scan or whose box they change (with the text they give them, never sent), for each
   photograph whose pages the user turned or cropped, its fingerprint (SHA-256), the page of the
   file and that preparation (the photograph itself is never changed, and nothing more is sent
-  than the page as prepared), and what each call cost.
+  than the page as prepared), the labels the user types for the pages of a document of
+  photographs (written in its result files, never sent), and what each call cost.
   Results are kept by a fingerprint of the file and settings, so the same work is never paid
   for twice; deleting a job removes the job, its progress and corrections, while the stored
   results stay until the user clears those no job uses (Settings › General, *Clear unused
@@ -316,11 +317,15 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   sample drawn at random), and its **dictionary**: the entries the user made of the names its analyses
   listed (labels, the forms they gather, review status), the pairs kept apart, each request for
 proposed merges (the job that asked and the forms each of its texts held), the proposals
-turned down, and the **replacements** the user gives entries for a pseudonymised copy (the text
-typed, such as *Person 1*, and when). A document's **pseudonymised copy** is made on the computer
+turned down, the **replacements** the user gives entries for a pseudonymised copy (the text
+typed, such as *Person 1*, and when), and the **names left as written** in a document's copy
+(the name as the text writes it, its entry, where it stands in the text, the text's SHA-256 and
+when). A document's **pseudonymised copy** is made on the computer
 from its text and these replacements each time it is shown, and is not kept; nothing of it is
-sent. Exporting it writes only the copy's text, where the user chooses. The replacements are
-never in an export of the dictionary, a `provenance.json` or a project saved to a file;
+sent. Exporting it writes only the copy's text, where the user chooses. The replacements and the
+names left as written are never in an export of the dictionary, a `provenance.json` or a
+project saved to a file, and are deleted with the project (the names left as written also with
+their document);
 *Save the replacement table…* writes them, with the names they replace, where the user chooses,
 and only when asked. The texts sent for proposals are kept with the frozen text below. A project only
   refers to files where they lie on the computer: it never copies, moves or sends them, except the
@@ -491,14 +496,24 @@ each page, its canvas and the image address it was fetched from.
 *Save to a file…* writes one `.kalamu` file where the user chooses. It holds the names and
 descriptions of the project's documents, the text the models read from them, the models'
 answers, the user's corrections, review marks, tags, what they kept or set aside, the project
-dictionary (without the replacements of its pseudonymised copies) and what each request cost.
+dictionary (without the replacements of its pseudonymised copies or the names left as written in
+them), what each request cost, and how its photographed pages were turned, cropped or split
+(each page's preparation, kept by the SHA-256 fingerprint of the photograph and its page number).
 When the user ticks *Include the original files (scans, recordings)*, it
 also holds their scans and recordings. It never holds API keys, settings or anything from the
 user's other projects. Kalamu sends the file nowhere: it leaves the computer only when the
 user moves, copies or sends it. Whoever receives it can read everything in it, so it deserves
 the care the documents themselves do. Opening a project file sends nothing either; the
 original files it holds are copied into the app's data folder on that computer (`originals`),
-and removed from it when the project is deleted.
+and removed from it when the project is deleted. The photographs' preparations it holds are kept
+in that computer's job database for the next jobs on those photographs, except a page that
+computer had already prepared, whose own preparation is kept.
+
+*Find the files…*, on a project's page when documents' files are missing, reads the files of a
+folder the user chooses and of its sub-folders on the computer, to compute the fingerprints of
+those of a missing file's size or name. It sends nothing, and moves, copies or changes no file.
+Only when the user confirms are the paths of the files found written into the job database, in
+place of the paths the project kept.
 
 ### Moving the data folder
 
@@ -728,11 +743,18 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **12 December 2026 (a project's photographs and files found again)**: a project file also
+  holds the preparations of its photographed pages (turned, cropped, split), by the photograph's
+  fingerprint, kept on the computer that opens it unless that computer has its own for the same
+  page; *Find the files…* reads the files of a folder the user chooses, on the computer, to find
+  a project's missing files by their fingerprints, and writes the paths of those found into the
+  job database once confirmed. Nothing new is sent.
 - **11 December 2026 (Linux)**: adds Linux: the data folder in `~/.local/share/kalamu` and the
   logs in `~/.local/state/kalamu`, keys in the desktop's keyring through the Secret Service and
   never in a file when none is open, the file that points to a moved data folder
   (`kalamu location.json`), the tray where the desktop shows one, and the computer kept awake
   through a systemd inhibitor lock. Nothing new is sent.
+- **12 December 2026 (names left as written)**: the names the user leaves as written in a document's pseudonymised copy are now kept in the job database (and so in its safety copies), with the text they were chosen on, instead of only while the copy is open; never in a project file, a `provenance.json` or the dictionary's export, and deleted with the document or the project. Nothing new is sent.
 - **12 December 2026**: says that on Linux too, as on macOS, YouTube's player never loads in the review; the video is opened on YouTube in the browser instead.
 - **11 December 2026**: notes that Gemini Transcribe 1 receives *Names and words to spell* as custom vocabulary (up to 1,000 terms); documents that a comparison's frozen reference (`frozen_references` in `jobs.sqlite`) stays in the job database after the earlier job is deleted until the comparison (and any comparison made from it) is deleted; and links the Ollama privacy policy for models pulled from ollama.com.
 - **10 December 2026 (Ollama without a terminal)**: Settings › Other servers asks Ollama's usual address on this computer for its version once when it opens, directly and never beyond the computer; a model Kalamu suggests can be downloaded by Ollama on this computer, from ollama.com, with Kalamu sending Ollama only the model's name.

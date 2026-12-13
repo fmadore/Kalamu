@@ -21,6 +21,16 @@ found: Array<Found>,
  */
 sha256: string, 
 /**
+ * The fingerprint of what made the copy from that text: the dictionary's replacements and
+ * the names left as written. An export is refused once it differs.
+ */
+made_with: string, 
+/**
  * Entries of the project with a replacement, found here or not.
  */
-replacements: number, };
+replacements: number, 
+/**
+ * Names left as written for this document earlier that no longer apply, because its text or
+ * the dictionary changed since: they are replaced again, and the screen says so.
+ */
+set_aside: number, };

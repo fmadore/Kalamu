@@ -73,6 +73,7 @@ import type { Expanded } from './bindings/Expanded.js';
 import type { RowEdit } from './bindings/RowEdit.js';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { ImageDocument } from './bindings/ImageDocument.js';
+import type { InputWarning } from './bindings/InputWarning.js';
 import type { Job } from './bindings/Job.js';
 import type { KeptProject } from './bindings/KeptProject.js';
 import type { JobScores } from './bindings/JobScores.js';
@@ -114,6 +115,9 @@ import type { ProjectAnswer } from './bindings/ProjectAnswer.js';
 import type { Neighbour } from './bindings/Neighbour.js';
 import type { SpaceChoice } from './bindings/SpaceChoice.js';
 import type { ProjectSummary } from './bindings/ProjectSummary.js';
+import type { FoundOriginal } from './bindings/FoundOriginal.js';
+import type { OriginalsProgress } from './bindings/OriginalsProgress.js';
+import type { OriginalsSearch } from './bindings/OriginalsSearch.js';
 import type { ProjectFileCheck } from './bindings/ProjectFileCheck.js';
 import type { ProjectFileOpened } from './bindings/ProjectFileOpened.js';
 import type { ProjectFilePlan } from './bindings/ProjectFilePlan.js';
@@ -314,6 +318,13 @@ export const api = {
 	 * page had before, which saved again puts back. The photograph is never changed. */
 	savePreparations: (source: SourceFile, changes: PageChange[]) =>
 		invoke<PreparationsSaved>('save_preparations', { source, changes }),
+	/** The input checks of a source, made again on its pages as prepared now (#53), after a
+	 * preparation is kept or put back. Only the images' sizes are read. */
+	sourceWarnings: (source: SourceFile) => invoke<InputWarning[]>('source_warnings', { source }),
+	/** The `count` labels after `start` (#52): folios, numbers or Roman figures counted on;
+	 * `null` when there is nothing to count on from. */
+	labelsAfter: (start: string, count: number) =>
+		invoke<string[] | null>('labels_after', { start, count }),
 	/** A IIIF manifest or collection read from a library's address, its labels in `language`. */
 	readLibraryAddress: (address: string, language: string) =>
 		invoke<LibraryRead>('read_library_address', { address, language }),
@@ -552,7 +563,7 @@ export const api = {
 		profile: string | null,
 		path: string
 	) => invoke<string[]>('export_descriptions', { project, collection, profile, path }),
-	/** A bibliography file exported from Zotero (BibTeX or CSL JSON) read and matched to the
+	/** A bibliography file exported from Zotero (BibTeX, RIS or CSL JSON) read and matched to the
 	 *  project's documents (#217), each match with what it would fill; nothing is written. */
 	readReferences: (project: string, path: string) =>
 		invoke<ReferencesRead>('read_references', { project, path }),
@@ -664,16 +675,36 @@ export const api = {
 		invoke<number>('dictionary_replacement_count', { project }),
 	exportReplacementTable: (project: string, path: string) =>
 		invoke<string[]>('export_replacement_table', { project, path }),
-	/** A document's pseudonymised copy, made each time; `kept` are the names left as written. */
-	pseudonymisedDocument: (project: string, document: string, kept: number[]) =>
-		invoke<PseudonymisedDocument>('pseudonymised_document', { project, document, kept }),
+	/** A document's pseudonymised copy, made each time, the names left as written kept. */
+	pseudonymisedDocument: (project: string, document: string) =>
+		invoke<PseudonymisedDocument>('pseudonymised_document', { project, document }),
+	/** Leaves a name of the copy shown as written, or replaces it again; the choice is kept. */
+	pseudonymLeaveAsWritten: (
+		project: string,
+		document: string,
+		sha256: string,
+		at: number,
+		entry: string,
+		written: string,
+		leave: boolean
+	) =>
+		invoke<void>('pseudonym_leave_as_written', {
+			project,
+			document,
+			sha256,
+			at,
+			entry,
+			written,
+			leave
+		}),
+	/** Writes the copy shown; refused when its text or the dictionary changed since. */
 	exportPseudonymised: (
 		project: string,
 		document: string,
-		kept: number[],
 		sha256: string,
+		madeWith: string,
 		path: string
-	) => invoke<void>('export_pseudonymised', { project, document, kept, sha256, path }),
+	) => invoke<void>('export_pseudonymised', { project, document, sha256, madeWith, path }),
 	mergeDocuments: (project: string, from: string, into: string) =>
 		invoke<void>('merge_documents', { project, from, into }),
 	documentDetail: (project: string, id: string) =>
@@ -724,6 +755,16 @@ export const api = {
 	openProjectFile: (path: string) => invoke<ProjectFileOpened>('open_project_file', { path }),
 	/** Checks a project file without opening it; its progress comes as `project-file-progress`. */
 	checkProjectFile: (path: string) => invoke<ProjectFileCheck>('check_project_file', { path }),
+	/** Looks in `folder` and its sub-folders for the project's missing originals, by their
+	 * content; changes nothing. Its progress comes as `originals-progress`. */
+	findOriginals: (project: string, folder: string) =>
+		invoke<OriginalsSearch>('find_originals', { project, folder }),
+	/** Stops the search for missing originals under way: what it found so far comes back. */
+	stopFindingOriginals: () => invoke<void>('stop_finding_originals'),
+	/** Points the project's documents, and the jobs that read them, at the files found; how
+	 * many documents now use one. */
+	relinkOriginals: (project: string, found: FoundOriginal[]) =>
+		invoke<number>('relink_originals', { project, found }),
 	setShellLabels: (labels: ShellLabels) => invoke<void>('set_shell_labels', { labels }),
 	hideWindow: () => invoke<void>('hide_window'),
 	/** Whether changes are not saved, so closing the window or quitting asks first. */
@@ -755,6 +796,9 @@ export const on = {
 	/** How far a project file is written or opened, in bytes of the files it carries. */
 	projectFileProgress: (handler: (event: ProjectFileProgress) => void) =>
 		listen('project-file-progress', handler),
+	/** How far a search for a project's missing originals has looked. */
+	originalsProgress: (handler: (event: OriginalsProgress) => void) =>
+		listen('originals-progress', handler),
 	/** How many pages of a library's volume are fetched, after each page. */
 	libraryProgress: (handler: (event: FetchProgress) => void) => listen('library-progress', handler),
 	/** How far Ollama on this computer has come downloading a model asked from Settings. */

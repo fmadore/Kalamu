@@ -19,6 +19,9 @@ use ts_rs::TS;
 use crate::fingerprint::sha256_hex;
 use crate::{InputKind, SourceFile, SourceId};
 
+mod labels;
+pub use labels::{LABEL_MAX, labels_after, settled_label};
+
 /// One file of an ordered document, as it was when added: never copied, moved or changed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
@@ -40,7 +43,8 @@ pub struct PageFile {
     /// The pages the file holds: one, or more for a multi-page TIFF, read in their order.
     #[serde(default = "one")]
     pub frames: u32,
-    /// The researcher's name for the page (`f. 3v`), if any.
+    /// The researcher's name for the page (`f. 3v`), typed in New job, if any; see
+    /// [`PageFile::own_label`] for a page fetched from a library.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub label: Option<String>,
@@ -169,6 +173,7 @@ impl SourceFile {
         for page in &mut self.pages {
             page.id = page_id(&page.path, &page.sha256);
             page.frames = page.frames.max(1);
+            page.label = page.label.as_deref().and_then(settled_label);
         }
         self.file_name = file_name_of(&self.file_name);
         self.sha256 = manifest_sha256(&self.pages);

@@ -1236,7 +1236,11 @@ export const fr: Messages = {
 		left: (n: number) => (n === 1 ? '1 laissé tel quel' : `${n} laissés tels quels`),
 		textTitle: 'La copie',
 		textHint:
-			'Cliquez sur un nom remplacé pour le laisser tel quel à cet endroit ; cliquez de nouveau pour le remplacer.',
+			'Cliquez sur un nom remplacé pour le laisser tel quel à cet endroit ; cliquez de nouveau pour le remplacer. Kalamu garde vos choix pour ce texte, dans la base de données des traitements de cet ordinateur seulement.',
+		setAside: (n: number) =>
+			n === 1
+				? 'Un nom que vous aviez laissé tel quel est de nouveau remplacé : le texte ou le dictionnaire a changé depuis votre choix. Relisez la copie.'
+				: `${n} noms que vous aviez laissés tels quels sont de nouveau remplacés : le texte ou le dictionnaire a changé depuis votre choix. Relisez la copie.`,
 		leaveAsWritten: (written: string, replacement: string) =>
 			`${replacement}, à la place de « ${written} » : le laisser tel quel`,
 		replaceAgain: (written: string, replacement: string) =>
@@ -1938,7 +1942,7 @@ export const fr: Messages = {
 			`Retirer ${n === 1 ? 'ce document' : `ces ${n} documents`} du projet ? Les fichiers, les traitements qui les ont lus et leurs résultats sont conservés.`,
 		missing: 'Fichier introuvable',
 		missingHint:
-			'Le fichier n’est pas là où il a été ajouté, ou ce projet vient d’un autre ordinateur sans ses fichiers. Ses résultats sont conservés ; remettez le fichier en place pour le relire.',
+			'Le fichier n’est pas là où il a été ajouté, ou ce projet vient d’un autre ordinateur sans ses fichiers. Ses résultats sont conservés ; remettez le fichier en place, ou retrouvez-le avec Retrouver les fichiers… sur la page du projet, pour le relire.',
 		sameContent: (n: number) =>
 			n === 1 ? 'Même contenu qu’un autre' : `Même contenu que ${n} autres`,
 		noResults: 'Pas encore lu',
@@ -2229,6 +2233,20 @@ export const fr: Messages = {
 					: `Aucun fichier numéroté de ${from} à ${to} avant celui-ci`,
 			duplicate: (n: number) => `Un autre fichier porte aussi le numéro ${n}`,
 			naturalOrder: 'Revenir à l’ordre des noms',
+			label: (n: number, name: string) => `Libellé de la page ${n} (${name})`,
+			labelPlaceholder: 'Libellé',
+			labelsHint:
+				'Un libellé désigne la page dans la relecture et les fichiers de résultat à la place de son numéro : f. 12v, p. iii, pl. 4. Laissez-le vide pour garder le numéro.',
+			labelsHintLibrary:
+				'Les libellés de la bibliothèque sont affichés en grisé ; ils désignent les pages une fois saisis ou repris.',
+			labelsAfter: (name: string) => `Numéroter les pages après ${name} à partir de son libellé`,
+			labelsAfterShort: 'Numéroter les pages suivantes',
+			labelsCounted: (n: number) => (n === 1 ? '1 page libellée.' : `${n} pages libellées.`),
+			labelsNotCounted: (label: string) =>
+				`Kalamu ne peut pas poursuivre à partir de « ${label} » : terminez le libellé par un nombre, un folio comme 12v ou un chiffre romain comme iii.`,
+			libraryLabels: 'Reprendre les libellés de la bibliothèque',
+			clearLabels: 'Effacer les libellés',
+			labelsCleared: 'Libellés effacés.',
 			formats:
 				'Un PDF interrogeable n’est produit qu’à partir d’un PDF. L’ALTO et le PAGE XML, quand le modèle donne les positions, placent chaque page dans sa propre image.',
 			refused: 'Une analyse lit chaque image comme un document à part.'
@@ -2489,19 +2507,19 @@ export const fr: Messages = {
 		title: 'Remplir les descriptions depuis Zotero',
 		lede: {
 			windows:
-				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.',
+				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX, RIS ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. RIS ne le donne que si vous cochez Exporter les fichiers ; avec CSL JSON, il ne se fie qu’au titre.',
 			macos:
-				'Dans Zotero, faites un Contrôle-clic sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.',
+				'Dans Zotero, faites un Contrôle-clic sur la collection, choisissez Exporter la collection…, puis le format BibTeX, RIS ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. RIS ne le donne que si vous cochez Exporter les fichiers ; avec CSL JSON, il ne se fie qu’au titre.',
 			linux:
-				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. Avec CSL JSON, il ne se fie qu’au titre.'
+				'Dans Zotero, faites un clic droit sur la collection, choisissez Exporter la collection…, puis le format BibTeX, RIS ou CSL JSON. Prenez BibTeX si vous pouvez : il donne le nom du PDF de chaque référence, et Kalamu retrouve le document par son nom de fichier. RIS ne le donne que si vous cochez Exporter les fichiers ; avec CSL JSON, il ne se fie qu’au titre.'
 		},
 		privacy:
 			'Kalamu lit le fichier sur cet ordinateur. Rien n’est envoyé, et rien n’est enregistré avant que vous confirmiez.',
-		fileType: 'Références (BibTeX, CSL JSON)',
+		fileType: 'Références (BibTeX, RIS, CSL JSON)',
 		choose: 'Choisir le fichier…',
 		chooseAnother: 'Choisir un autre fichier…',
 		reading: 'Lecture du fichier…',
-		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON' },
+		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON', ris: 'RIS' },
 		summary: (matched: number, references: number, format: string) =>
 			`Fichier ${format} : ${references === 1 ? '1 référence' : `${references} références`}, dont ${matched === 1 ? '1 correspond à un document' : `${matched} correspondent à un document`}.`,
 		none: 'Aucune référence du fichier ne correspond à un document de ce projet. Voyez plus bas ce qui reste.',
@@ -2554,6 +2572,10 @@ export const fr: Messages = {
 			`Deux pages côte à côte (page ${pages}) : les modèles risquent de lire d’une page à l’autre. Scindez-les avant de lancer le traitement.`,
 		low_resolution: (dpi: number, pages: string) =>
 			`Résolution faible, environ ${dpi} ppp (page ${pages}) : les petits caractères et l’écriture manuscrite risquent d’être mal lus. Numérisez de nouveau à 300 ppp ou plus si possible.`,
+		low_resolution_prepared: (dpi: number, pages: string) =>
+			`Résolution faible une fois recadrée, environ ${dpi} dpi (page ${pages}) : les petits caractères et l’écriture manuscrite risquent d’être mal lus. Recadrez moins dans Tourner ou recadrer…, ou photographiez la page de plus près.`,
+		double_page_spread_prepared: (pages: string) =>
+			`Deux pages côte à côte une fois tournée ou recadrée (page ${pages}) : les modèles risquent de lire d’une page à l’autre. Dans Tourner ou recadrer…, cochez Deux pages côte à côte.`,
 		has_text_layer: (n: number) =>
 			`Ce PDF contient déjà du texte sur ${n} des premières pages. L’extraction n’est peut-être pas nécessaire, ou le texte existant peut servir de point de comparaison.`,
 		unsupported_image: (detail: string) => detail,
@@ -2924,6 +2946,7 @@ export const fr: Messages = {
 		title: 'Relecture',
 		back: 'Retour au traitement',
 		page: (label: string) => `Page ${label}`,
+		pageLabelled: (page: string, label: string) => `${page} · ${label}`,
 		pageHalf: (n: number, half: 'left' | 'right') =>
 			`Page ${n}, moitié ${half === 'left' ? 'gauche' : 'droite'}`,
 		pageHalfShort: (n: number, half: 'left' | 'right') => `${n}${half === 'left' ? 'g' : 'd'}`,
@@ -4391,7 +4414,19 @@ export const fr: Messages = {
 				jobs === 1 ? '1 traitement' : `${jobs} traitements`
 			}. C’est un nouveau projet, à côté des vôtres, qui n’ont pas été modifiés.`,
 		openedWithout:
-			'Les fichiers d’origine n’y ont pas été enregistrés : le texte, vos corrections et les exports sont bien là, et les pages et les enregistrements s’afficheront quand le projet sera de nouveau enregistré avec ses fichiers d’origine.',
+			'Les fichiers d’origine n’y ont pas été enregistrés : le texte, vos corrections et les exports sont bien là. Les pages et les enregistrements s’afficheront quand leurs fichiers auront été retrouvés sur cet ordinateur (Retrouver les fichiers… sur la page du projet), ou quand le projet sera de nouveau enregistré avec ses fichiers d’origine.',
+		openedPreparations: (n: number, kept: number) =>
+			`${
+				n === 1
+					? 'La façon dont 1 page photographiée avait été tournée ou recadrée est venue avec le projet'
+					: `La façon dont ${n} pages photographiées avaient été tournées ou recadrées est venue avec le projet`
+			}, pour les prochains traitements.${
+				kept === 0
+					? ''
+					: kept === 1
+						? ' Cet ordinateur avait déjà préparé 1 de ces pages à sa façon : elle a été gardée telle quelle.'
+						: ` Cet ordinateur avait déjà préparé ${kept} de ces pages à sa façon : elles ont été gardées telles quelles.`
+			}`,
 		missingTexts: (n: number) =>
 			n === 1
 				? 'Un texte corrigé lu par un traitement manquait dans le fichier : le traitement et ses résultats sont là, mais pas le texte qu’il a lu.'
@@ -4444,6 +4479,39 @@ export const fr: Messages = {
 			`${documents ? `${documents} : ` : ''}${from} devient ${to}`,
 		savedChecked: (path: string) =>
 			`Le projet est enregistré dans ${path} et vérifié : tout ce qu’il contient peut être ouvert.`
+	},
+	originals: {
+		notice: (n: number) =>
+			n === 1
+				? 'Le fichier d’1 document est introuvable : ses résultats sont conservés, mais ses pages ne peuvent être ni affichées ni relues.'
+				: `Les fichiers de ${n} documents sont introuvables : leurs résultats sont conservés, mais leurs pages ne peuvent être ni affichées ni relues.`,
+		find: 'Retrouver les fichiers…',
+		title: 'Retrouver les fichiers introuvables',
+		lede: 'Choisissez un dossier : Kalamu y cherche, et dans ses sous-dossiers, les fichiers dont le contenu est exactement celui des fichiers introuvables, quel que soit leur nom. Rien n’est déplacé, copié ni modifié.',
+		choose: 'Choisir un dossier…',
+		another: 'Choisir un autre dossier…',
+		looking: (n: number) =>
+			n === 1 ? 'Recherche… 1 fichier examiné' : `Recherche… ${n} fichiers examinés`,
+		stop: 'Arrêter',
+		looked: (folder: string, n: number) =>
+			`Dans ${folder} : ${n === 1 ? '1 fichier examiné' : `${n} fichiers examinés`}.`,
+		stopped: 'Vous avez arrêté la recherche : voici ce qu’elle avait trouvé jusque-là.',
+		cutShort:
+			'Le dossier contient trop de fichiers, ou des dossiers trop profonds, pour être parcouru d’un coup : certains n’ont pas été examinés. Choisissez un dossier plus proche des fichiers.',
+		found: (n: number) => (n === 1 ? 'Trouvé : 1 fichier' : `Trouvés : ${n} fichiers`),
+		foundAt: (documents: string, path: string) => `${documents} : ${path}`,
+		different: 'Même nom, autre contenu : non utilisés',
+		differentHint:
+			'Ces fichiers portent le nom d’un fichier introuvable, mais leur contenu n’est pas le même : Kalamu ne les utilise pas.',
+		missing: (n: number) =>
+			n === 1 ? 'Toujours introuvable : 1 fichier' : `Toujours introuvables : ${n} fichiers`,
+		none: 'Aucun des fichiers introuvables n’est dans ce dossier.',
+		use: (n: number) => (n === 1 ? 'Utiliser ce fichier' : `Utiliser ces ${n} fichiers`),
+		used: (n: number) =>
+			n === 1
+				? '1 document utilise le fichier trouvé : ses pages s’affichent de nouveau.'
+				: `${n} documents utilisent les fichiers trouvés : leurs pages s’affichent de nouveau.`,
+		close: 'Fermer'
 	},
 	textSize: {
 		title: 'Taille du texte',
@@ -4662,7 +4730,7 @@ export const fr: Messages = {
 		'references.too_many':
 			'Le fichier contient plus de 20 000 références. Exportez de Zotero une collection plus petite.',
 		'references.unknown_format':
-			'Kalamu lit les formats BibTeX et CSL JSON. Dans Zotero, exportez de nouveau la collection dans l’un de ces deux formats.',
+			'Kalamu lit les formats BibTeX, RIS et CSL JSON. Dans Zotero, exportez de nouveau la collection dans l’un de ces trois formats.',
 		'references.not_json':
 			'Le fichier ressemble à du CSL JSON mais il est incomplet. Exportez-le de nouveau depuis Zotero.',
 		'references.not_csl':
@@ -4712,6 +4780,8 @@ export const fr: Messages = {
 			'Le remplacement doit être différent des noms qu’il remplace.',
 		'dictionary.copy_changed':
 			'Le texte a changé depuis l’affichage de la copie. Revoyez la copie avant de l’exporter.',
+		'dictionary.copy_dictionary_changed':
+			'Le dictionnaire a changé depuis l’affichage de cette copie : le fichier ne serait pas la copie que vous avez lue. La copie est affichée de nouveau : relisez-la avant de l’exporter.',
 		'unit.pages_empty': 'Indiquez au moins une page.',
 		'unit.pages_unreadable':
 			'Utilisez des numéros et des étendues de pages, comme 1, 3-5, 8 (gauche).',
@@ -4783,7 +4853,65 @@ export const fr: Messages = {
 		'media.encrypted':
 			'Ce PDF est protégé par un mot de passe. Retirez le mot de passe, puis ajoutez de nouveau le fichier.',
 		'media.unsupported': 'Ce type de fichier n’est pas encore pris en charge.',
-		'media.read': 'Le fichier n’a pas pu être lu.',
+		'media.read': (p: Record<string, string>) =>
+			p.file ? `${p.file} n’a pas pu être lu.` : 'Le fichier n’a pas pu être lu.',
+		'media.pdf': 'Le PDF n’a pas pu être ouvert.',
+		'media.image': 'L’image n’a pas pu être lue.',
+		'media.no_such_page': (p: Record<string, string>) =>
+			`La page ${p.page} n’existe pas dans ce fichier.`,
+		'media.ffmpeg': 'FFmpeg n’a pas pu convertir ou découper ce fichier.',
+		'media.changed':
+			'Ce fichier a changé depuis son ajout au traitement. Lancez un nouveau traitement avec lui pour le lire tel qu’il est maintenant.',
+		'media.page_changed': (p: Record<string, string>) =>
+			`Le fichier de la page, ${p.file}, a changé depuis son ajout au traitement. Lancez un nouveau traitement avec lui pour le lire tel qu’il est maintenant.`,
+		'media.no_text_to_correct':
+			'Ce fichier ne contient aucun texte à corriger. Extrayez d’abord son texte, puis corrigez le résultat.',
+		'media.no_text_for_model':
+			'Ce modèle ne lit que du texte, et ce fichier n’en contient pas. Choisissez un modèle qui lit les PDF et les images.',
+		'media.page_without_text': (p: Record<string, string>) =>
+			`La page ${p.page} n’a pas de texte à lire : c’est une numérisation sans couche de texte. Extrayez d’abord son texte, ou choisissez un modèle qui lit les images de pages.`,
+		'media.no_pdf_of_pages': 'Ce modèle ne lit pas les PDF de plusieurs pages.',
+		'media.no_text_files': 'Ce modèle ne peut pas lire les fichiers texte.',
+		'media.analysis_of_text_only':
+			'Ce modèle ne lit que du texte. Extrayez d’abord le texte, puis analysez le résultat, ou choisissez un modèle qui lit les PDF et les images.',
+		'media.no_whole_pdf':
+			'Ce modèle ne lit pas les PDF en entier. Extrayez d’abord le texte, puis analysez le résultat, ou choisissez un modèle qui lit les PDF.',
+		'media.no_images': 'Ce modèle n’accepte pas les images.',
+		'media.image_format': (p: Record<string, string>) =>
+			`Ce modèle n’accepte pas les images ${p.format}, et elles ne peuvent pas encore être converties. Convertissez-les en JPEG ou en PNG, ou choisissez Gemini, qui les lit directement.`,
+		'media.no_pages_nor_images': 'Ce modèle ne lit ni les pages de PDF ni les images de pages.',
+		'media.photograph_format':
+			'Cette photographie ne peut pas être affichée : convertissez-la d’abord en JPEG ou en PNG.',
+		'media.analysis_of_pages':
+			'Une analyse lit un document comme un seul fichier. Extrayez d’abord le texte de ces pages, puis analysez le résultat.',
+		'media.analysis_of_image_pages': (p: Record<string, string>) =>
+			`Cette image contient ${p.pages} pages, et une analyse lit un document d’un seul tenant. Enregistrez les pages dans un seul PDF pour les analyser ensemble.`,
+		'media.document_kind': 'Ce modèle ne peut pas lire ce type de document.',
+		'media.no_youtube':
+			'Ce modèle ne peut pas lire les vidéos YouTube. Choisissez un modèle Gemini qui les lit.',
+		'media.reading_needs_ffmpeg':
+			'La lecture de ce fichier demande FFmpeg, qui n’a pas été trouvé à côté de l’application.',
+		'media.converting_needs_ffmpeg':
+			'Ce modèle demande que l’enregistrement soit converti ou découpé, ce qui demande FFmpeg ; il n’a pas été trouvé à côté de l’application.',
+		'media.no_audio_format': 'Aucun format audio accepté par ce modèle ne peut être écrit.',
+		'media.playing_needs_ffmpeg':
+			'L’écoute de cet enregistrement demande FFmpeg, qui n’a pas été trouvé à côté de l’application.',
+		'media.no_playing_format': 'Aucun format audio lu par le lecteur ne peut être écrit.',
+		'source.lines_unreadable':
+			'Les lignes horodatées de la transcription dont ce texte est tiré ne peuvent pas être lues. Renvoyez la transcription avec Utiliser ce texte dans un nouveau traitement.',
+		'source.frozen_unreadable':
+			'La transcription à partir de laquelle ce texte a été figé ne peut plus être lue. Renvoyez-la avec Utiliser ce texte dans un nouveau traitement.',
+		'job.pages_unread':
+			'Certaines pages n’ont pas pu être lues. Relancez-les, et les pages seront combinées.',
+		'job.no_page_read': 'Aucune page n’a pu être lue.',
+		'job.no_part_read':
+			'Aucune partie du texte n’a pu être lue. Relancez-les, et elles seront rassemblées.',
+		'job.batch_ended':
+			'Le fournisseur a clos le lot sans répondre pour ces pages. Cliquez sur Relancer les pages en échec pour les envoyer à nouveau.',
+		'job.batch_unreadable':
+			'Le lot n’a pas pu être lu auprès du fournisseur. Cliquez sur Relancer les pages en échec pour les envoyer à nouveau.',
+		'job.batch_overdue':
+			'Le fournisseur est resté injoignable au sujet de ce lot longtemps après son échéance, et ses réponses sont donc abandonnées. Cliquez sur Relancer les pages en échec pour les envoyer à nouveau.',
 		'prompt.invalid':
 			'Le prompt n’a pas pu être enregistré : il lui faut un nom et des instructions.',
 		'prompt.no_fields': 'Une analyse demande au moins un champ.',

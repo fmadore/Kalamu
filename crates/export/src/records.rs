@@ -84,6 +84,11 @@ fn continues(doc: &ExportDocument, at: usize, index: usize) -> Option<String> {
 /// The table for a spreadsheet: guarded, as every task's is.
 pub(crate) fn table(doc: &ExportDocument, columns: &[Field]) -> Table {
     let mut headings: Vec<String> = ["file", "page", "position"].map(String::from).to_vec();
+    // The researcher's page labels (#52) beside the number, when any page has one.
+    let labels = doc.source.has_page_labels();
+    if labels {
+        headings.insert(2, "page_label".into());
+    }
     for column in columns {
         headings.push(column.label.clone());
         if column.reason {
@@ -105,9 +110,12 @@ pub(crate) fn table(doc: &ExportDocument, columns: &[Field]) -> Table {
     };
     let mut out = Vec::new();
     for (at, part) in doc.parts.iter().enumerate() {
-        let start = [doc.source.file_name.clone(), part.piece.label()];
+        let mut start = vec![doc.source.file_name.clone(), part.piece.label()];
+        if labels {
+            start.push(doc.source.page_label(&part.piece).unwrap_or_default());
+        }
         if let Some(reason) = &part.failed {
-            let mut row = start.to_vec();
+            let mut row = start.clone();
             row.push(String::new());
             row.extend(
                 columns
@@ -120,7 +128,7 @@ pub(crate) fn table(doc: &ExportDocument, columns: &[Field]) -> Table {
             continue;
         }
         for (i, entry) in rows(doc, part).iter().enumerate() {
-            let mut row = start.to_vec();
+            let mut row = start.clone();
             row.push((i + 1).to_string());
             for column in columns {
                 row.push(answer_text(entry, &column.key));
@@ -189,6 +197,9 @@ pub(crate) fn json_rows(doc: &ExportDocument) -> Vec<Value> {
                 .iter()
                 .filter_map(|a| Some((a.key.clone(), json!(a.reason.as_ref()?))))
                 .collect();
+            if let Some(label) = doc.source.page_label(&part.piece) {
+                row["page_label"] = json!(label);
+            }
             if !reasons.is_empty() {
                 row["reasons"] = json!(reasons);
             }

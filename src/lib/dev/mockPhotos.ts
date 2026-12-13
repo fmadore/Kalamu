@@ -121,6 +121,27 @@ export function photoCommand(cmd: string, a: Record<string, unknown>): unknown {
 			);
 		case 'stop_photo_checks':
 			return null;
+		// The sample photographs are tall pages of plenty of pixels: nothing to warn of, turned,
+		// cropped or split as they may be.
+		case 'source_warnings':
+			return [];
+		// The engine's counting on, for numbers and folios: enough for the sample data.
+		case 'labels_after': {
+			const start = String(a.start).trim();
+			const out: string[] = [];
+			let last = start;
+			for (let i = 0; i < Number(a.count); i++) {
+				const folio = /^(.*?)(\d+)(\s?)([rv])$/.exec(last);
+				const number = /^(.*?)(\d+)$/.exec(last);
+				if (folio) {
+					const [, before, n, space, side] = folio;
+					last = side === 'r' ? `${before}${n}${space}v` : `${before}${Number(n) + 1}${space}r`;
+				} else if (number) last = `${number[1]}${Number(number[2]) + 1}`;
+				else return null;
+				out.push(last);
+			}
+			return out;
+		}
 		default:
 			return undefined;
 	}

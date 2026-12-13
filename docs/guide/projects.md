@@ -117,7 +117,8 @@ service or a server on the network once a model there is chosen.
 **Save to a file…** writes the whole project as one file ending in `.kalamu`: to open it on a
 new computer, to give it to a colleague who shares the checking, or to keep a copy somewhere
 safe. The file holds the text read from your documents, your corrections, what you marked as
-checked, the tags, the descriptions and the dictionary. It never holds your API keys. Your
+checked, the tags, the descriptions and the dictionary, and how you turned, cropped or split
+your photographs with **Turn or crop…**. It never holds your API keys. Your
 scans and recordings are left out unless you tick **Include the original files (scans,
 recordings)**; Kalamu shows how large the file will be before it writes it.
 
@@ -167,10 +168,40 @@ of the new project's own. **Delete project** removes them with it, and says so b
 confirm; the jobs the file brought keep their results and show those files as missing. Files
 you keep elsewhere are never touched.
 
+The way photographs were turned, cropped or split comes with the project, so the next jobs on
+them read them prepared as before, and the message shown after opening says how many pages it
+brought. If this computer had already prepared one of those photographs its own way, its own
+preparation is kept and the file's is left out: nothing you prepared here is changed.
+
 Anyone who has the file can read everything in it, so look after it as you do the documents. A
 file saved by Kalamu 1.10.0 may lack a corrected text that an analysis, translation or correction
 read: it still opens, and the message shown after opening names each text missing and the jobs
 that read it. Their results are kept, but the text they read is not there.
+
+### Find missing files again
+
+A document shows **File missing** when its file is no longer where it was added: the project
+came from another computer without its original files, or the files were moved or renamed. Its
+results, your corrections and the exports of tables are all kept, but its pages cannot be shown
+in the review nor read again. The project's page then says how many documents miss their file,
+with **Find the files…**:
+
+1. Press **Find the files…**, then **Choose a folder…**, and choose the folder where the files
+   are now, or one above it.
+2. Kalamu looks through that folder and its sub-folders, on your computer, for files with exactly
+   the same content as the missing ones, whatever their names: a file renamed or moved into
+   another folder is found. It counts the files as it goes; **Stop** ends the search and shows
+   what it found until then. A very large folder, or one with folders nested very deep, is
+   looked through only in part, and Kalamu says so: choose a folder closer to the files.
+3. Kalamu shows what it found (**Found: …**), the files that have a missing file's name but not its
+   content (**Same name, other content: not used**), which it never uses, and what is still
+   missing. Nothing has changed yet.
+4. **Use this file** (or **Use these 3 files**, for three) points the documents at the files found, and the jobs that read them
+   too: the review shows their pages again, and **Retry failed pages** or a new job reads them.
+   For what is still missing, choose another folder.
+
+Kalamu only reads the files to compare their content: it never moves, copies, renames or
+changes them, and sends nothing.
 
 ## Describe your sources
 
@@ -196,7 +227,9 @@ and no Zotero account is needed: Kalamu reads the file on your computer.
 1. In Zotero, right-click the collection (on a Mac, Control-click it) and choose **Export
    Collection…**. Choose the format **BibTeX** and press **OK**, then save the file. BibTeX is
    best: it gives the name of each reference's PDF, so Kalamu finds the document by its file
-   name. **CSL JSON** is read too, but Zotero does not put the PDFs' names in it, so Kalamu can
+   name. **RIS** is read too, as Zotero, EndNote and library catalogues write it; Zotero puts
+   the PDFs' names in it only when **Export Files** is ticked (it then copies each PDF beside
+   the file). **CSL JSON** is read too, but Zotero does not put the PDFs' names in it, so Kalamu can
    only match a reference to a document with the same title (or to a PDF Zotero renamed
    *Author - Year - Title*).
 2. On the project's page, press **Fill descriptions from Zotero**, then **Choose the file…**.
@@ -338,12 +371,21 @@ every place it did so.
    text the project reads the document in (the reading you made preferred, your corrections and
    the speakers' names included), and every name it replaced is marked where it stands and listed
    under *What was replaced*. Click a marked name to leave it as written at that place (a person
-   called Rose, and a rose in the garden); click it again to replace it.
+   called Rose, and a rose in the garden); click it again to replace it. Kalamu keeps these
+   choices for the document's text, so the copy shows them again the next time you open it.
 4. Click **Export the pseudonymised copy…** to save it as a text file. The file holds the copy's
    text and nothing else.
 
 The document, its text and your corrections are never changed: the copy is made again each time
 you open it, from the text and the dictionary as they are.
+
+The file you export is always the copy you read. If the dictionary changed after the copy was
+shown (a name given a replacement, two entries merged, a spelling taken out, a replacement
+changed or removed, a name left as written from another window), the export is refused: the copy
+is shown again, as the file would hold it, for you to read before you export it. A name you left
+as written holds only on the text you chose it on: once the text is corrected, or the dictionary
+reads that name another way, it is replaced again and the card says so (*A name you had left as
+written is replaced again…*), so look at the copy again.
 
 > **A pseudonymised copy is not anonymous.** Kalamu replaces only the names you gave a
 > replacement, and only where the text writes them as the dictionary does (capitals, accents,
@@ -352,8 +394,9 @@ you open it, from the text and the dictionary as they are.
 > village, a relative, a date. Read the whole copy before you share it. A recording still carries
 > the voices: shared beside its transcript, it tells who is speaking.
 
-The replacements are kept on this computer, in Kalamu's job database. They are not in the
-dictionary's export, nor in a project saved to a file. **Save the replacement table…**, shown
+The replacements, and the names you left as written, are kept on this computer, in Kalamu's job
+database. They are not in the dictionary's export, nor in a project saved to a file; deleting the
+project or the document deletes them. **Save the replacement table…**, shown
 with the pseudonyms, writes them out on request (an Excel workbook and a CSV beside it): that file links
 every pseudonym to the real name, so keep it apart from the copies you share.
 

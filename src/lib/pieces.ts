@@ -40,6 +40,17 @@ export function pieceLabel(piece: PieceRef, m: Messages, online = false): string
 	}
 }
 
+/** A piece's name in the review: as [`pieceLabel`] names it, with the label the researcher gave
+ * a page of a document of images in New job (#52) after it. */
+export function pieceName(
+	view: { piece: PieceRef; page_label?: string },
+	m: Messages,
+	online = false
+): string {
+	const base = pieceLabel(view.piece, m, online);
+	return view.page_label ? m.review.pageLabelled(base, view.page_label) : base;
+}
+
 /** A piece's short name in the strip: a page's number ("3", "3l"), any other piece its place
  * among the source's pieces, counted from 0 and named from 1. */
 export function pieceNumber(piece: PieceRef, place: number, m: Messages): string {

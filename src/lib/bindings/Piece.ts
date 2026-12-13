@@ -7,9 +7,14 @@ import type { EntryId } from "./EntryId";
  */
 export type Piece = { "kind": "text", text: string, } | { "kind": "name", 
 /**
- * Numbered from 0 in the text's order: what the researcher leaves as written.
+ * Numbered from 0 in the text's order.
  */
 occurrence: number, 
+/**
+ * The byte where the name starts in the text the copy was made from: with the entry
+ * and the spelling, where a name left as written is kept ([`LeftAsWritten`]).
+ */
+at: number, 
 /**
  * As the text writes it.
  */

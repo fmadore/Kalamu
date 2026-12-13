@@ -10,6 +10,6 @@ export type SetAside = {
  */
 place: number, 
 /**
- * Its line in the file, from 1, for a BibTeX entry.
+ * Its line in the file, from 1, for a BibTeX or RIS entry.
  */
 line: number | null, key: string | null, reason: SetAsideReason, };

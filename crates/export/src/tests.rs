@@ -14,6 +14,7 @@ use kalamu_core::{
 use super::*;
 
 mod cited;
+mod labels;
 mod page_xml;
 mod qdpx;
 mod records;
@@ -648,11 +649,8 @@ fn a_document_of_images_matches_golden_files() {
     check("photographed.txt", &run(ExportFormat::Txt, &doc));
     check("photographed.md", &run(ExportFormat::Markdown, &doc));
     check("photographed.json", &run(ExportFormat::Json, &doc));
-    // Pages are numbered as the document's, like a PDF's: the same text as the PDF letter.
-    assert_eq!(
-        run(ExportFormat::Txt, &doc),
-        run(ExportFormat::Txt, &letter())
-    );
+    // Pages are numbered as the document's, like a PDF's; the first is named by its label
+    // (#52), the others by their numbers (see `labels`).
     // No PDF to lay a text layer over: the format is not written for images.
     assert!(exporter(ExportFormat::SearchablePdf).is_some_and(|e| e.export(&doc).is_err()));
 }

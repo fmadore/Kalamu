@@ -154,6 +154,15 @@ xsi:schemaLocation=\"{NAMESPACE} {NAMESPACE}/pagecontent.xsd\">"
         date_time(changed),
         esc_content(&comments),
     );
+    // The researcher's label of the page (#52): the schema has no attribute for a page's own
+    // name, so it is an item of the page's metadata; the file's name and the image's stay.
+    if let Some(label) = &laid.label {
+        let _ = writeln!(
+            x,
+            "    <MetadataItem type=\"other\" name=\"page label\" value=\"{}\"/>",
+            esc(label)
+        );
+    }
     if let (true, Some(at)) = (researcher, laid.changed) {
         let _ = writeln!(
             x,

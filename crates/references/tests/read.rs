@@ -206,7 +206,7 @@ fn a_file_that_is_neither_is_refused_with_its_reason() {
     assert_eq!(read(b"").unwrap_err(), ReferenceError::Empty);
     assert_eq!(read(b"  \n").unwrap_err(), ReferenceError::Empty);
     assert_eq!(
-        read(b"TY  - JOUR\nTI  - A RIS file\nER  - \n").unwrap_err(),
+        read(b"Notes de terrain\nBamako, 1956\n").unwrap_err(),
         ReferenceError::UnknownFormat
     );
     assert!(matches!(

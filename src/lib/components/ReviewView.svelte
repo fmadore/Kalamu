@@ -38,7 +38,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { shifted } from '#lib/platform.js';
 	import type { Chosen } from '#lib/passage.js';
-	import { cutOffNotes, pieceAt, pieceLabel, pieceNumber } from '#lib/pieces.js';
+	import { cutOffNotes, pieceAt, pieceName, pieceNumber } from '#lib/pieces.js';
 	import { Readings, wordsIn } from '#lib/readings.svelte.js';
 	import { followRegions, Regions } from '#lib/regions.svelte.js';
 	import { layout, Review } from '#lib/review.svelte.js';
@@ -249,7 +249,7 @@
 		if (!(await save(first, next, lead.reviewed))) refocus = null;
 	}
 
-	const labelOf = (v: PieceView | undefined) => (v ? pieceLabel(v.piece, m, online) : '');
+	const labelOf = (v: PieceView | undefined) => (v ? pieceName(v, m, online) : '');
 
 	// svelte-ignore state_referenced_locally
 	const finder = new ReviewSearch(

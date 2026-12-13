@@ -2,8 +2,10 @@
 //! nothing, carried through a merge and gone with their entry; a copy made from them each time,
 //! one replacement left as written; and the table, which no other export holds.
 
-use kalamu_core::DictionaryStore;
 use kalamu_core::pseudonym::Piece;
+use kalamu_core::{DictionaryStore, DocumentId, EntryId, ProjectStore};
+
+use crate::PseudonymisedCopy;
 
 use super::*;
 
@@ -154,8 +156,14 @@ fn a_merge_keeps_a_replacement_and_a_deleted_entry_takes_its_own() {
     assert!(f.store.replacements(p).unwrap().is_empty());
 }
 
-#[test]
-fn the_copy_replaces_every_spelling_and_leaves_what_the_researcher_chose() {
+/// The letter's document.
+fn doc(f: &Fixture) -> DocumentId {
+    f.store.documents(f.project).unwrap()[0].id
+}
+
+/// The letter with its two people merged into one entry, *Person 1*, and the town *Place 1*;
+/// Awa Sawadogo is given no replacement.
+fn replaced() -> (Fixture, EntryId) {
     let f = letter();
     let p = f.project;
     let person = f
@@ -178,39 +186,292 @@ fn the_copy_replaces_every_spelling_and_leaves_what_the_researcher_chose() {
     f.dictionary
         .set_replacement(p, "places", &form("Koupéla"), Some("Place 1"))
         .unwrap();
-    // Awa Sawadogo is given no replacement: she stays, as the screen says names may.
-    let copy = f
-        .dictionary
-        .pseudonymise(p, "Letter to Moussa Ouédraogo", TEXT, &[])
+    (f, person.id)
+}
+
+/// The name pieces of a copy: where each starts, its entry and its spelling.
+fn names(copy: &PseudonymisedCopy) -> Vec<(u32, EntryId, String)> {
+    copy.pieces
+        .iter()
+        .filter_map(|p| match p {
+            Piece::Name {
+                at, entry, written, ..
+            } => Some((*at, *entry, written.clone())),
+            Piece::Text { .. } => None,
+        })
+        .collect()
+}
+
+/// Leaves the copy's `n`th name as written, or replaces it again.
+fn leave(f: &Fixture, copy: &PseudonymisedCopy, n: usize, leave: bool) {
+    let (at, entry, written) = names(copy)[n].clone();
+    f.dictionary
+        .leave_as_written(
+            f.project,
+            doc(f),
+            TEXT,
+            &copy.sha256,
+            (at, entry, &written),
+            leave,
+        )
         .unwrap();
+}
+
+fn shown(f: &Fixture) -> PseudonymisedCopy {
+    f.dictionary
+        .pseudonymise(f.project, doc(f), "Letter to Moussa Ouédraogo", TEXT)
+        .unwrap()
+}
+
+fn exported(f: &Fixture, copy: &PseudonymisedCopy) -> Result<String, DictionaryError> {
+    f.dictionary
+        .pseudonymised_text(f.project, doc(f), TEXT, &copy.sha256, &copy.made_with)
+}
+
+#[test]
+fn the_copy_replaces_every_spelling_and_leaves_what_the_researcher_chose() {
+    let (f, _) = replaced();
+    let copy = shown(&f);
     assert_eq!(copy.title, "Letter to Person 1");
     assert_eq!(copy.replacements, 2);
     assert_eq!(copy.found.len(), 2);
-    let names: Vec<&str> = copy
-        .pieces
-        .iter()
-        .filter_map(|p| match p {
-            Piece::Name { written, .. } => Some(written.as_str()),
-            Piece::Text { .. } => None,
-        })
-        .collect();
-    assert_eq!(names, ["Moussa Ouedraogo", "KOUPÉLA", "M. Ouédraogo"]);
+    assert_eq!(copy.set_aside, 0);
+    let written: Vec<String> = names(&copy).into_iter().map(|n| n.2).collect();
+    assert_eq!(written, ["Moussa Ouedraogo", "KOUPÉLA", "M. Ouédraogo"]);
 
-    let text = f
-        .dictionary
-        .pseudonymised_text(p, TEXT, &[2], &copy.sha256)
-        .unwrap();
+    leave(&f, &copy, 2, true);
+    let copy = shown(&f);
     assert_eq!(
-        text,
+        exported(&f, &copy).unwrap(),
         "Dear Person 1,\nAwa Sawadogo wrote from Place 1. M. Ouédraogo answered; Awa kept the \
          letter."
     );
     // The text changed since the copy was shown: refused, nothing left on other words.
     assert!(matches!(
-        f.dictionary
-            .pseudonymised_text(p, &format!("{TEXT} P.S."), &[2], &copy.sha256),
+        f.dictionary.pseudonymised_text(
+            f.project,
+            doc(&f),
+            &format!("{TEXT} P.S."),
+            &copy.sha256,
+            &copy.made_with
+        ),
         Err(DictionaryError::CopyChanged)
     ));
+}
+
+#[test]
+fn a_name_left_as_written_is_kept_when_the_copy_is_shown_again_and_put_back() {
+    let (f, _) = replaced();
+    let copy = shown(&f);
+    leave(&f, &copy, 1, true);
+    // Shown again, as reopening the document's page does: the choice holds.
+    let again = shown(&f);
+    let kept: Vec<bool> = again
+        .pieces
+        .iter()
+        .filter_map(|p| match p {
+            Piece::Name { kept, .. } => Some(*kept),
+            Piece::Text { .. } => None,
+        })
+        .collect();
+    assert_eq!(kept, [false, true, false]);
+    assert!(exported(&f, &again).unwrap().contains("from KOUPÉLA."));
+    assert_eq!(
+        f.store.left_as_written(f.project, doc(&f)).unwrap().len(),
+        1
+    );
+
+    // Replaced again: forgotten.
+    leave(&f, &again, 1, false);
+    assert!(
+        f.store
+            .left_as_written(f.project, doc(&f))
+            .unwrap()
+            .is_empty()
+    );
+    assert!(exported(&f, &shown(&f)).unwrap().contains("from Place 1."));
+}
+
+#[test]
+fn a_choice_made_on_another_text_is_set_aside_and_the_name_replaced() {
+    let (f, _) = replaced();
+    let copy = shown(&f);
+    leave(&f, &copy, 0, true);
+    // The text corrected since: the choice no longer applies, every name is replaced again.
+    let corrected = format!("{TEXT} P.S. Moussa Ouédraogo.");
+    let copy = f
+        .dictionary
+        .pseudonymise(f.project, doc(&f), "Letter", &corrected)
+        .unwrap();
+    assert_eq!(copy.set_aside, 1);
+    let text = f
+        .dictionary
+        .pseudonymised_text(
+            f.project,
+            doc(&f),
+            &corrected,
+            &copy.sha256,
+            &copy.made_with,
+        )
+        .unwrap();
+    assert!(!text.contains("Moussa"), "{text}");
+    // A choice made on a text not shown is refused.
+    assert!(matches!(
+        f.dictionary.leave_as_written(
+            f.project,
+            doc(&f),
+            &corrected,
+            &shown(&f).sha256,
+            (5, EntryId::new(), "Moussa Ouedraogo"),
+            true
+        ),
+        Err(DictionaryError::CopyChanged)
+    ));
+    // A name not where the copy says is refused too, and nothing is kept.
+    assert!(matches!(
+        f.dictionary.leave_as_written(
+            f.project,
+            doc(&f),
+            &corrected,
+            &copy.sha256,
+            (6, EntryId::new(), "Moussa Ouedraogo"),
+            true
+        ),
+        Err(DictionaryError::DictionaryChanged)
+    ));
+    // The next choice on the new text forgets the old one.
+    leave_on(&f, &copy, &corrected, 0);
+    let kept = f.store.left_as_written(f.project, doc(&f)).unwrap();
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].sha256, copy.sha256);
+}
+
+fn leave_on(f: &Fixture, copy: &PseudonymisedCopy, text: &str, n: usize) {
+    let (at, entry, written) = names(copy)[n].clone();
+    f.dictionary
+        .leave_as_written(
+            f.project,
+            doc(f),
+            text,
+            &copy.sha256,
+            (at, entry, &written),
+            true,
+        )
+        .unwrap();
+}
+
+#[test]
+fn the_export_is_written_when_nothing_changed_since_the_copy_was_shown() {
+    let (f, _) = replaced();
+    let copy = shown(&f);
+    leave(&f, &copy, 1, true);
+    let copy = shown(&f);
+    // Rows reviewed, a label changed elsewhere, a form with no replacement: nothing replaced
+    // changes, and the copy is the one read.
+    f.dictionary
+        .set_reviewed(f.project, "people", &[form("Awa Sawadogo")], true)
+        .unwrap();
+    assert!(exported(&f, &copy).is_ok());
+}
+
+#[test]
+fn the_export_is_refused_once_an_entry_is_given_a_replacement() {
+    let (f, _) = replaced();
+    let copy = shown(&f);
+    f.dictionary
+        .set_replacement(f.project, "people", &form("Awa Sawadogo"), Some("Person 2"))
+        .unwrap();
+    assert!(matches!(
+        exported(&f, &copy),
+        Err(DictionaryError::DictionaryChanged)
+    ));
+    // Shown again, it is written, the new name replaced.
+    let copy = shown(&f);
+    assert!(exported(&f, &copy).unwrap().contains("Person 2 wrote"));
+}
+
+#[test]
+fn the_export_is_refused_once_entries_are_merged_or_split() {
+    let (f, person) = replaced();
+    let copy = shown(&f);
+    let awa = f
+        .dictionary
+        .merge(
+            f.project,
+            "people",
+            &[Item::Entry { id: person }, form("Awa Sawadogo")],
+            "Moussa Ouédraogo",
+        )
+        .unwrap();
+    assert!(matches!(
+        exported(&f, &copy),
+        Err(DictionaryError::DictionaryChanged)
+    ));
+    let copy = shown(&f);
+    assert!(exported(&f, &copy).is_ok());
+    f.dictionary
+        .split(f.project, awa.id, &["Awa Sawadogo".to_string()])
+        .unwrap();
+    assert!(matches!(
+        exported(&f, &copy),
+        Err(DictionaryError::DictionaryChanged)
+    ));
+}
+
+#[test]
+fn the_export_is_refused_once_a_pseudonym_is_changed_or_removed() {
+    let (f, person) = replaced();
+    let copy = shown(&f);
+    let item = Item::Entry { id: person };
+    f.dictionary
+        .set_replacement(f.project, "people", &item, Some("Respondent A"))
+        .unwrap();
+    assert!(matches!(
+        exported(&f, &copy),
+        Err(DictionaryError::DictionaryChanged)
+    ));
+    let copy = shown(&f);
+    f.dictionary
+        .set_replacement(f.project, "people", &item, None)
+        .unwrap();
+    assert!(matches!(
+        exported(&f, &copy),
+        Err(DictionaryError::DictionaryChanged)
+    ));
+}
+
+#[test]
+fn the_export_is_refused_once_a_name_is_left_or_replaced_elsewhere() {
+    let (f, _) = replaced();
+    let copy = shown(&f);
+    // Left as written in another window, after this copy was shown.
+    leave(&f, &copy, 0, true);
+    assert!(matches!(
+        exported(&f, &copy),
+        Err(DictionaryError::DictionaryChanged)
+    ));
+}
+
+/// Two rows kept apart is a decision about the dictionary's proposals, not about what is
+/// replaced: the copy stays the one read, so its export is written. A form kept apart becomes
+/// an entry without a replacement, which replaces nothing.
+#[test]
+fn a_pair_kept_apart_changes_nothing_replaced_and_the_export_is_written() {
+    let (f, person) = replaced();
+    let copy = shown(&f);
+    f.dictionary
+        .keep_apart(
+            f.project,
+            "people",
+            &Item::Entry { id: person },
+            &form("Awa Sawadogo"),
+        )
+        .unwrap();
+    assert_eq!(exported(&f, &copy).unwrap(), {
+        let again = shown(&f);
+        assert_eq!(again.made_with, copy.made_with);
+        exported(&f, &again).unwrap()
+    });
 }
 
 #[test]

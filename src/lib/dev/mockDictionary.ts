@@ -350,6 +350,7 @@ export function dictionaryCommand(cmd: string, a: Record<string, unknown>): unkn
 		case 'dictionary_replacement_count':
 		case 'export_replacement_table':
 		case 'pseudonymised_document':
+		case 'pseudonym_leave_as_written':
 		case 'export_pseudonymised':
 			return pseudonymCommand(cmd, a, namespace);
 		case 'dictionary_forget_request':
@@ -371,6 +372,7 @@ type MockPiece =
 	| {
 			kind: 'name';
 			occurrence: number;
+			at: number;
 			written: string;
 			replacement: string;
 			entry: string;
@@ -392,6 +394,7 @@ const plain = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCa
 /** The copy as the core makes it, simplified: each spelling of an entry with a replacement, whole
  *  words, capitals and accents aside, the longest first. */
 function copyOf(text: string, kept: number[]): { pieces: MockPiece[]; found: MockFound[] } {
+	// `kept` are where the names left as written start.
 	const rules = entries
 		.filter((e) => e.replacement)
 		.flatMap((e) => [...new Set([...e.forms, e.label])].map((spelling) => ({ entry: e, spelling })))
@@ -417,11 +420,12 @@ function copyOf(text: string, kept: number[]): { pieces: MockPiece[]; found: Moc
 		}
 		if (at > from) pieces.push({ kind: 'text', text: text.slice(from, at) });
 		const written = text.slice(at, at + hit.spelling.length);
-		const left = kept.includes(occurrence);
+		const left = kept.includes(at);
 		const replacement = hit.entry.replacement ?? '';
 		pieces.push({
 			kind: 'name',
 			occurrence,
+			at,
 			written,
 			replacement,
 			entry: hit.entry.id,
@@ -446,6 +450,17 @@ function copyOf(text: string, kept: number[]): { pieces: MockPiece[]; found: Moc
 	if (from < text.length) pieces.push({ kind: 'text', text: text.slice(from) });
 	return { pieces, found: [...found.values()] };
 }
+
+/** Where the names left as written in the sample copy start, kept as the core keeps them. */
+let leftAt: number[] = [];
+
+/** What made the sample copy: the replacements and the names left as written, as the core's
+ *  fingerprint follows them. */
+const madeWith = () =>
+	JSON.stringify([
+		entries.filter((e) => e.replacement).map((e) => [e.id, e.forms, e.label, e.replacement]),
+		[...leftAt].sort((x, y) => x - y)
+	]);
 
 /** Pseudonyms in the sample dictionary (#214); what was exported is kept for the tests. */
 function pseudonymCommand(cmd: string, a: Record<string, unknown>, namespace: string): unknown {
@@ -491,16 +506,31 @@ function pseudonymCommand(cmd: string, a: Record<string, unknown>, namespace: st
 			record('table');
 			return [];
 		case 'pseudonymised_document': {
-			const { pieces, found } = copyOf(LETTER, (a.kept as number[]) ?? []);
+			const { pieces, found } = copyOf(LETTER, leftAt);
 			const title = copyOf('Letter from Bamako', [])
 				.pieces.map((p) => (p.kind === 'text' ? p.text : p.replacement))
 				.join('');
 			return {
 				state: 'ready',
-				copy: { title, pieces, found, sha256: 'letter', replacements: count() }
+				copy: {
+					title,
+					pieces,
+					found,
+					sha256: 'letter',
+					made_with: madeWith(),
+					replacements: count(),
+					set_aside: 0
+				}
 			};
 		}
+		case 'pseudonym_leave_as_written': {
+			const at = Number(a.at);
+			leftAt = a.leave ? [...leftAt.filter((x) => x !== at), at] : leftAt.filter((x) => x !== at);
+			return null;
+		}
 		case 'export_pseudonymised':
+			if (a.sha256 !== 'letter') throw { id: 'dictionary.copy_changed' };
+			if (a.madeWith !== madeWith()) throw { id: 'dictionary.copy_dictionary_changed' };
 			record('copy');
 			return null;
 		default:

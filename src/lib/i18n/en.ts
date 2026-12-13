@@ -659,7 +659,12 @@ export const en = {
 		times: (n: number) => (n === 1 ? 'once' : `${n} times`),
 		left: (n: number) => (n === 1 ? '1 left as written' : `${n} left as written`),
 		textTitle: 'The copy',
-		textHint: 'Click a replaced name to leave it as written here; click it again to replace it.',
+		textHint:
+			'Click a replaced name to leave it as written here; click it again to replace it. Kalamu keeps your choices for this text, in this computer’s job database only.',
+		setAside: (n: number) =>
+			n === 1
+				? 'A name you had left as written is replaced again: the text or the dictionary changed since you chose. Look at the copy again.'
+				: `${n} names you had left as written are replaced again: the text or the dictionary changed since you chose. Look at the copy again.`,
 		leaveAsWritten: (written: string, replacement: string) =>
 			`${replacement}, replacing “${written}”: leave it as written`,
 		replaceAgain: (written: string, replacement: string) =>
@@ -1351,7 +1356,7 @@ export const en = {
 			`Remove ${n === 1 ? 'this document' : `these ${n} documents`} from the project? The files, the jobs that read them and their results stay.`,
 		missing: 'File missing',
 		missingHint:
-			'The file is not where it was added, or this project came from another computer without its files. Its results are kept; put the file back to read it again.',
+			'The file is not where it was added, or this project came from another computer without its files. Its results are kept; put the file back, or find it with Find the files… on the project’s page, to read it again.',
 		sameContent: (n: number) =>
 			n === 1 ? 'Same content as 1 other' : `Same content as ${n} others`,
 		noResults: 'Not read yet',
@@ -1661,6 +1666,22 @@ export const en = {
 					: `No files numbered ${from} to ${to} before this one`,
 			duplicate: (n: number) => `Another file is also numbered ${n}`,
 			naturalOrder: 'Back to the order of the names',
+			/** A page's own label (#52), typed beside its file in the order. */
+			label: (n: number, name: string) => `Label of page ${n} (${name})`,
+			labelPlaceholder: 'Label',
+			labelsHint:
+				'A label names the page in the review and the result files in place of its number: f. 12v, p. iii, plate 4. Leave it empty to keep the number.',
+			/** Beside the hint when the pages come from a digital library, whose labels are shown greyed. */
+			labelsHintLibrary:
+				'The library’s own labels are shown greyed; they name the pages once you type or take them.',
+			labelsAfter: (name: string) => `Number the pages after ${name} from its label`,
+			labelsAfterShort: 'Number the next pages',
+			labelsCounted: (n: number) => (n === 1 ? '1 page labelled.' : `${n} pages labelled.`),
+			labelsNotCounted: (label: string) =>
+				`Kalamu cannot count on from “${label}”: end the label with a number, a folio such as 12v, or a Roman figure such as iii.`,
+			libraryLabels: 'Take the library’s labels',
+			clearLabels: 'Clear the labels',
+			labelsCleared: 'Labels cleared.',
 			formats:
 				'A searchable PDF is written only from a PDF. ALTO and PAGE XML, when the model gives positions, place each page in its own image.',
 			refused: 'An analysis reads each image as a document of its own.'
@@ -1923,19 +1944,19 @@ export const en = {
 		title: 'Fill descriptions from Zotero',
 		lede: {
 			windows:
-				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.',
+				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX, RIS or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. RIS names it only if you tick Export Files; CSL JSON is matched by title only.',
 			macos:
-				'In Zotero, Control-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.',
+				'In Zotero, Control-click the collection and choose Export Collection…, then the format BibTeX, RIS or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. RIS names it only if you tick Export Files; CSL JSON is matched by title only.',
 			linux:
-				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. CSL JSON is matched by title only.'
+				'In Zotero, right-click the collection and choose Export Collection…, then the format BibTeX, RIS or CSL JSON. BibTeX is best: it names each reference’s PDF, so Kalamu finds the document by its file name. RIS names it only if you tick Export Files; CSL JSON is matched by title only.'
 		},
 		privacy:
 			'Kalamu reads the file on this computer. Nothing is sent anywhere, and nothing is written before you confirm.',
-		fileType: 'Bibliography (BibTeX, CSL JSON)',
+		fileType: 'Bibliography (BibTeX, RIS, CSL JSON)',
 		choose: 'Choose the file…',
 		chooseAnother: 'Choose another file…',
 		reading: 'Reading the file…',
-		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON' },
+		formats: { bibtex: 'BibTeX', csl_json: 'CSL JSON', ris: 'RIS' },
 		summary: (matched: number, references: number, format: string) =>
 			`${format} file: ${references === 1 ? '1 reference' : `${references} references`}, ${matched === 1 ? '1 matches a document' : `${matched} match a document`}.`,
 		none: 'No reference in the file matches a document of this project. Check below what was left.',
@@ -1988,6 +2009,12 @@ export const en = {
 			`Two pages side by side (page ${pages}): models may read across both. Split them before running.`,
 		low_resolution: (dpi: number, pages: string) =>
 			`Low resolution, about ${dpi} dpi (page ${pages}): small print and handwriting may be misread. Rescan at 300 dpi or more if you can.`,
+		/** The same, on pages turned or cropped (#53): what the crop keeps is too small. */
+		low_resolution_prepared: (dpi: number, pages: string) =>
+			`Low resolution once cropped, about ${dpi} dpi (page ${pages}): small print and handwriting may be misread. Crop less in Turn or crop…, or photograph the page closer.`,
+		/** Two pages side by side on pages turned or cropped but not split (#53). */
+		double_page_spread_prepared: (pages: string) =>
+			`Two pages side by side as turned or cropped (page ${pages}): models may read across both. In Turn or crop…, tick Two pages side by side.`,
 		has_text_layer: (n: number) =>
 			`This PDF already contains text on ${n} of the first pages. Extraction may not be needed, or the existing text can serve for comparison.`,
 		unsupported_image: (detail: string) => detail,
@@ -2376,6 +2403,8 @@ export const en = {
 		title: 'Review',
 		back: 'Back to job',
 		page: (label: string) => `Page ${label}`,
+		/** A page and the label the researcher gave it in New job (#52). */
+		pageLabelled: (page: string, label: string) => `${page} · ${label}`,
 		pageHalf: (n: number, half: 'left' | 'right') =>
 			`Page ${n}, ${half === 'left' ? 'left' : 'right'} half`,
 		pageHalfShort: (n: number, half: 'left' | 'right') => `${n}${half === 'left' ? 'l' : 'r'}`,
@@ -3903,7 +3932,19 @@ export const en = {
 				jobs === 1 ? '1 job' : `${jobs} jobs`
 			}. It is a new project beside your others: nothing of theirs was changed.`,
 		openedWithout:
-			'The original files were not saved in it: the text, your corrections and the exports are all here, and the pages and recordings will show once the project is saved again with its original files.',
+			'The original files were not saved in it: the text, your corrections and the exports are all here. The pages and recordings will show once their files are found on this computer (Find the files… on the project’s page), or once the project is saved again with its original files.',
+		openedPreparations: (n: number, kept: number) =>
+			`${
+				n === 1
+					? 'The way 1 photographed page was turned or cropped came with it'
+					: `The way ${n} photographed pages were turned or cropped came with it`
+			}, for the next jobs on them.${
+				kept === 0
+					? ''
+					: kept === 1
+						? ' This computer had already prepared 1 of those pages its own way: that one was kept as it was.'
+						: ` This computer had already prepared ${kept} of those pages its own way: those were kept as they were.`
+			}`,
 		missingTexts: (n: number) =>
 			n === 1
 				? 'One corrected text that a job read was not in the file: the job and its results are here, without the text it read.'
@@ -3954,6 +3995,39 @@ export const en = {
 			`${documents ? `${documents}: ` : ''}${from} becomes ${to}`,
 		savedChecked: (path: string) =>
 			`The project is saved in ${path} and checked: everything in it can be opened.`
+	},
+	/** A project's missing original files found again in a folder, by their content (#213). */
+	originals: {
+		notice: (n: number) =>
+			n === 1
+				? 'The file of 1 document is missing: its results are kept, but its pages cannot be shown or read again.'
+				: `The files of ${n} documents are missing: their results are kept, but their pages cannot be shown or read again.`,
+		find: 'Find the files…',
+		title: 'Find the missing files',
+		lede: 'Choose a folder: Kalamu looks through it and its sub-folders for files with exactly the same content as the missing ones, whatever their names. Nothing is moved, copied or changed.',
+		choose: 'Choose a folder…',
+		another: 'Choose another folder…',
+		looking: (n: number) =>
+			n === 1 ? 'Looking… 1 file looked at' : `Looking… ${n} files looked at`,
+		stop: 'Stop',
+		looked: (folder: string, n: number) =>
+			`In ${folder}: ${n === 1 ? '1 file' : `${n} files`} looked at.`,
+		stopped: 'You stopped the search: here is what it found until then.',
+		cutShort:
+			'The folder holds too many files, or folders too deep, to look through at once: some were not looked at. Choose a folder closer to the files.',
+		found: (n: number) => (n === 1 ? 'Found: 1 file' : `Found: ${n} files`),
+		foundAt: (documents: string, path: string) => `${documents}: ${path}`,
+		different: 'Same name, other content: not used',
+		differentHint:
+			'These files have the name of a missing file, but what they hold is not the same, so Kalamu does not use them.',
+		missing: (n: number) => (n === 1 ? 'Still missing: 1 file' : `Still missing: ${n} files`),
+		none: 'None of the missing files is in this folder.',
+		use: (n: number) => (n === 1 ? 'Use this file' : `Use these ${n} files`),
+		used: (n: number) =>
+			n === 1
+				? '1 document uses the file found: its pages show again.'
+				: `${n} documents use the files found: their pages show again.`,
+		close: 'Close'
 	},
 	/** The size of the interface and of the text being read (Settings › General, and the keys). */
 	textSize: {
@@ -4196,7 +4270,7 @@ export const en = {
 		'references.too_many':
 			'The file holds more than 20,000 references. Export a smaller collection from Zotero.',
 		'references.unknown_format':
-			'Kalamu reads BibTeX and CSL JSON. In Zotero, export the collection again in one of these two formats.',
+			'Kalamu reads BibTeX, RIS and CSL JSON. In Zotero, export the collection again in one of these three formats.',
 		'references.not_json':
 			'The file looks like CSL JSON but is not whole. Export it from Zotero again.',
 		'references.not_csl':
@@ -4243,6 +4317,8 @@ export const en = {
 		'dictionary.replacement_is_a_name': 'A replacement must differ from the names it replaces.',
 		'dictionary.copy_changed':
 			'The text changed since its copy was shown. Look at the copy again before exporting it.',
+		'dictionary.copy_dictionary_changed':
+			'The dictionary changed since this copy was shown, so the file would not be the copy you read. The copy is shown again: read it before exporting it.',
 		'unit.pages_empty': 'Name at least one page.',
 		'unit.pages_unreadable': 'Use page numbers and ranges, such as 1, 3-5, 8 (left).',
 		'unit.no_such_page': 'This document has no such page.',
@@ -4310,7 +4386,63 @@ export const en = {
 		'media.encrypted':
 			'This PDF is password-protected. Remove the password, then add the file again.',
 		'media.unsupported': 'This file type is not supported yet.',
-		'media.read': 'The file could not be read.',
+		'media.read': (p: Record<string, string>) =>
+			p.file ? `${p.file} could not be read.` : 'The file could not be read.',
+		'media.pdf': 'The PDF could not be opened.',
+		'media.image': 'The image could not be read.',
+		'media.no_such_page': (p: Record<string, string>) => `Page ${p.page} is not in this file.`,
+		'media.ffmpeg': 'FFmpeg could not convert or cut this file.',
+		'media.changed':
+			'This file has changed since it was added to the job. Start a new job with it to read it as it is now.',
+		'media.page_changed': (p: Record<string, string>) =>
+			`The page’s file ${p.file} has changed since it was added to the job. Start a new job with it to read it as it is now.`,
+		'media.no_text_to_correct':
+			'This file holds no text to correct. Extract its text first, then correct the result.',
+		'media.no_text_for_model':
+			'This model reads text only, and this file has none. Choose a model that reads PDFs and images.',
+		'media.page_without_text': (p: Record<string, string>) =>
+			`Page ${p.page} has no text to read: it is a scan without a text layer. Extract its text first, or choose a model that reads page images.`,
+		'media.no_pdf_of_pages': 'This model does not read PDFs of several pages.',
+		'media.no_text_files': 'This model cannot read text files.',
+		'media.analysis_of_text_only':
+			'This model reads text only. Extract the text first, then analyse the result, or choose a model that reads PDFs and images.',
+		'media.no_whole_pdf':
+			'This model does not read PDFs whole. Extract the text first, then analyse the result, or choose a model that reads PDFs.',
+		'media.no_images': 'This model does not accept images.',
+		'media.image_format': (p: Record<string, string>) =>
+			`This model does not accept ${p.format} images and they cannot be converted yet. Convert them to JPEG or PNG, or choose Gemini, which reads them directly.`,
+		'media.no_pages_nor_images': 'This model reads neither PDF pages nor page images.',
+		'media.photograph_format': 'This photograph cannot be shown: convert it to JPEG or PNG first.',
+		'media.analysis_of_pages':
+			'An analysis reads a document as one file. Extract the text of these pages first, then analyse the result.',
+		'media.analysis_of_image_pages': (p: Record<string, string>) =>
+			`This image holds ${p.pages} pages, and an analysis reads a document as one. Save the pages as a single PDF to analyse them together.`,
+		'media.document_kind': 'This model cannot read this kind of document.',
+		'media.no_youtube':
+			'This model cannot read YouTube videos. Choose a Gemini model that reads them.',
+		'media.reading_needs_ffmpeg':
+			'Reading this file needs FFmpeg, which was not found next to the app.',
+		'media.converting_needs_ffmpeg':
+			'This model needs the recording converted or split, which needs FFmpeg; it was not found next to the app.',
+		'media.no_audio_format': 'No audio format this model takes can be written.',
+		'media.playing_needs_ffmpeg':
+			'Playing this recording needs FFmpeg, which was not found next to the app.',
+		'media.no_playing_format': 'No audio format the player reads can be written.',
+		'source.lines_unreadable':
+			'The timed lines of the transcript this text was taken from cannot be read. Send the transcript on again with Use this text in a new job.',
+		'source.frozen_unreadable':
+			'The transcript this text was frozen from can no longer be read. Send it on again with Use this text in a new job.',
+		'job.pages_unread':
+			'Some pages could not be read. Retry them, and their pages will be combined.',
+		'job.no_page_read': 'No page could be read.',
+		'job.no_part_read':
+			'No part of the text could be read. Retry them, and they will be brought together.',
+		'job.batch_ended':
+			'The provider ended the batch without answering these pages. Click Retry failed pages to send them again.',
+		'job.batch_unreadable':
+			'The batch could not be read from the provider. Click Retry failed pages to send them again.',
+		'job.batch_overdue':
+			'The provider could not be reached about this batch long after it was due, so its answers are given up on. Click Retry failed pages to send them again.',
 		'prompt.invalid': 'The prompt could not be saved: it needs a name and instructions.',
 		'prompt.no_fields': 'An analysis needs at least one field.',
 		'prompt.unnamed_field': 'Every field needs a name.',

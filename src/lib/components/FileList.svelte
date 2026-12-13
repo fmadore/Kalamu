@@ -19,6 +19,7 @@
 	import { preparable, preparedPageNumbers, preparedPages } from '#lib/prepare.js';
 	import { app, toast } from '#lib/state.svelte.js';
 	import { pickFiles, pickFolder } from '#lib/dialogs.js';
+	import { api } from '#lib/tauri.js';
 
 	let {
 		files = $bindable(),
@@ -89,16 +90,18 @@
 	}
 
 	/** The warnings that matter to the task, as the engine says: double pages only where they
-	 * are split, and not on a page turned or cropped, whose preparation decides whether it is
-	 * read as two (#53); a text layer only where it is not what the task reads. */
+	 * are split; a text layer only where it is not what the task reads. The engine checks a page
+	 * turned or cropped as it will be read (#53), and a spread among such pages is shown apart:
+	 * its preparation, not *Split double pages*, decides whether it is read as two. */
 	function shownWarnings(file: (typeof files)[number]): InputWarning[] {
 		const rule = rulesFor(app.rules, task);
 		const prepared = preparedPageNumbers(file.source);
 		return recounted(file, recordings).warnings.flatMap((w): InputWarning[] => {
 			if (w.kind === 'double_page_spread') {
 				if (!rule.splits_spreads) return [];
-				const pages = w.pages.filter((p) => !prepared.has(p));
-				return pages.length > 0 ? [{ ...w, pages }] : [];
+				const plain = w.pages.filter((p) => !prepared.has(p));
+				const done = w.pages.filter((p) => prepared.has(p));
+				return [plain, done].filter((pages) => pages.length > 0).map((pages) => ({ ...w, pages }));
 			}
 			if (w.kind === 'has_text_layer' && rule.reads_text_layer) return [];
 			return [w];
@@ -121,8 +124,18 @@
 	/** Puts the preparations now kept on the file's source, so its row and the estimate say
 	 * them; the job reads them again from the database when it is made. */
 	function setPrepared(sourceId: string, kept: PreparedPage[]) {
-		const source = files.find((f) => f.source?.id === sourceId)?.source;
-		if (source) source.prepared = kept;
+		const file = files.find((f) => f.source?.id === sourceId);
+		const source = file?.source;
+		if (!file || !source) return;
+		source.prepared = kept;
+		// The checks made again on the pages as now prepared (#53), so a warning follows what was
+		// kept or put back. A check that fails leaves the warnings as they were.
+		void api
+			.sourceWarnings($state.snapshot(source))
+			.then((warnings) => {
+				if (file.source?.id === sourceId) file.warnings = warnings;
+			})
+			.catch(() => {});
 	}
 
 	function setEvenOut(index: number, on: boolean) {
@@ -170,6 +183,7 @@
 				<!-- Frozen text and an item's pages are named after their document, not the stored copy. -->
 				{@const fileName = file.source?.derived_from ? file.source.file_name : baseName(file.path)}
 				{@const warnings = shownWarnings(file)}
+				{@const prepared = preparedPageNumbers(file.source)}
 				{@const photoWarnings =
 					photos && file.source ? photos.warningsFor(file.source.id, present) : []}
 				<li
@@ -214,10 +228,10 @@
 					{#if file.error}
 						<p class="problem danger">{describeError(file.error, m)}</p>
 					{/if}
-					{#each warnings as w (w.kind)}
+					{#each warnings as w (w.kind + ('pages' in w ? w.pages.join() : ''))}
 						<div class="problem">
-							<span>{warningText(w, m)}</span>
-							{#if w.kind === 'double_page_spread' && file.source}
+							<span>{warningText(w, m, undefined, prepared)}</span>
+							{#if w.kind === 'double_page_spread' && file.source && !w.pages.every( (p) => prepared.has(p) )}
 								<label class="inline">
 									<input
 										type="checkbox"

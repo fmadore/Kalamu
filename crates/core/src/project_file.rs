@@ -103,6 +103,12 @@ pub struct ProjectFileOpened {
     /// a text had gone from the data folder, or changed, since a job read it (#239). The jobs
     /// that read them are restored, without the text behind their answers.
     pub missing_texts: Vec<MissingText>,
+    /// The photographs' page preparations the file carried (turned, cropped, split; #53), each
+    /// now kept on this computer for the next job on those photographs.
+    pub preparations: u32,
+    /// Of those, the pages this computer already had a preparation for: its own was kept and
+    /// the file's left out, so nothing prepared here is overwritten.
+    pub preparations_kept_here: u32,
 }
 
 /// A frozen text a project file did not carry, and who read it.
@@ -295,6 +301,19 @@ pub trait ProjectArchive: Send + Sync {
         project: ProjectId,
         places: &ArchivePlaces,
     ) -> Result<FilesRemoved, ProjectFileError>;
+
+    /// Points the documents of `project` whose originals are missing at the files found for
+    /// them on this computer (#213), and every row of its jobs that names those paths, so the
+    /// review shows their pages again and a retry or a new job reads them. Each file found
+    /// replaces a path only when a document of the project names that path with the same
+    /// fingerprint, the path is still missing and the file found is there; any other is left
+    /// out. The files are never touched, nor the models' answers or the corrections. One
+    /// transaction; returns how many documents now name a file found.
+    fn relink_originals(
+        &self,
+        project: ProjectId,
+        found: &[crate::FoundOriginal],
+    ) -> Result<u32, ProjectFileError>;
 
     /// What a crash or an earlier version left, swept at launch before anything else runs:
     /// the working copies in `places.working`, and the folders under `places.originals` whose

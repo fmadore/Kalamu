@@ -167,7 +167,7 @@ fn an_older_file_is_brought_up_to_date_in_the_working_folder() -> Result<(), Pro
          DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
              DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
              DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason; PRAGMA user_version = {};",
+             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written; PRAGMA user_version = {};",
         crate::migrations::before(crate::spending::MIGRATION)
     ))
     .map_err(db)?;

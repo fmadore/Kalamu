@@ -59,6 +59,11 @@ pub struct PieceView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub original_file: Option<String>,
+    /// For a page of a document of images, the label the researcher gave it in New job
+    /// (`f. 12v`, #52), shown beside its number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub page_label: Option<String>,
 }
 
 /// The start of one piece's text as the researcher left it, for the job page's *Latest result*
@@ -173,6 +178,16 @@ impl Engine {
                 original_file: match (&state.piece, source) {
                     (PieceRef::Page { number, .. }, Some(source)) => {
                         source.page_file(*number).map(|(page, _)| page.path.clone())
+                    }
+                    _ => None,
+                },
+                // The file's label, without the half, which the review names itself.
+                page_label: match (&state.piece, source) {
+                    (PieceRef::Page { number, .. }, Some(source)) => {
+                        source.page_label(&PieceRef::Page {
+                            number: *number,
+                            half: None,
+                        })
                     }
                     _ => None,
                 },

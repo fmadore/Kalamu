@@ -85,8 +85,10 @@ time, each at about 3,000 pixels on its long side within what the library's imag
 allows, waiting when the server asks and saying plainly when it refuses; more than 300 pages
 are fetched only once confirmed. The images are kept in the data folder (`libraries/`), each
 with its fingerprint, so a fetch stopped or cut by a restart goes on with the pages missing, and
-they make one document of pages in the manifest's order, each page labelled as the library
-labels it, read, cached and resumed as photographs are. Its results go to a chosen folder.
+they make one document of pages in the manifest's order, each page's label as the library gives
+it kept with where it came from and offered in New job, the page named by it once the
+researcher takes it (a library often labels many pages alike, `NP`), read, cached and resumed
+as photographs are. Its results go to a chosen folder.
 `provenance.json` records the manifest's address and, for each page, its canvas and the image
 address fetched. In a project, the manifest's description (repository, shelfmark, creator,
 date, rights, its address) is offered for the document's, each value saying where in the
@@ -372,8 +374,14 @@ once, not in a batch, since a batch's answers are not checked line by line.
   images are never copied, moved or changed, and a page whose file was moved, deleted or
   replaced since fails alone, named, the others read. The document is read page by page as a
   PDF is, with the same sample of pages; its pages go one per call. An analysis reads
-  each image as a document of its own. Typing a label for each page, reordering a job already
-  made and pairing existing transcriptions with the scans come later.
+  each image as a document of its own. Each page can be given a label of its own beside its
+  file (`f. 12v`, `p. iii`, `plate 4`), and the pages after one numbered from its label
+  (folios recto then verso, numbers, Roman figures), with Undo; the labels are kept with the
+  job, read nothing again, name the pages in the review (*Page 3 · f. 12v*) and in the markers
+  of the text, Markdown and Word files, and go beside the page's number where a program reads
+  it (a `page_label` column and field, ALTO's `PRINTED_IMG_NR`, a PAGE XML `MetadataItem`), never
+  in an id or a file name ([formats](formats.md)). Reordering a job already made and pairing
+  existing transcriptions with the scans come later.
 - **Choice of provider.** Google Gemini, OpenAI, Anthropic Claude, Mistral, offline Whisper,
   Tesseract, OCR models and language models, and any server of the researcher's own the
   researcher adds: Ollama, or a server that speaks like OpenAI's, OpenRouter's open-weights
@@ -675,7 +683,13 @@ with short tips where they are relevant, and checks each file before a job start
 | **A scan without a text layer** (correction, translation) | There is no text to correct or translate | Extract text instead; the page is reported with that advice |
 
 Checks never block a job: users can dismiss a warning. Fixes are applied to working copies,
-never to the originals, and recorded in `provenance.json`.
+never to the originals, and recorded in `provenance.json`. A photograph turned or cropped with
+*Turn or crop…* is checked as it will be read, from its size and its preparation without
+decoding it: a spread split at its fold, or kept whole on purpose, is no longer a spread; a page
+turned or cropped into a wide one is, and its fix is the dialog's *Two pages side by side*, not
+*Split double pages*; a crop that keeps too few pixels is warned about as the low resolution it
+leaves, its fix to crop less. The checks are made again whenever a preparation is kept or put
+back.
 
 **Photographs checked against each other** (#216). Once photographs are added to New job,
 `media` compares them in the order they will be read (the files', or the pages' of the
@@ -1108,16 +1122,17 @@ analysed, compared. A **project** keeps it together
   each value beside where it came from (`document` or `project`), with the documents' ids,
   titles, files, collections and tags
   ([decision](decisions/2026-11-03-source-descriptions.md), [#55](https://github.com/fmadore/Kalamu/issues/55)).
-  *Fill descriptions from Zotero* reads a BibTeX or CSL JSON file exported from Zotero, on
-  this computer, matches each reference to a document by its attachment's file name (BibTeX)
-  or by title, on equal names only, and shows each match with what it fills before anything
+  *Fill descriptions from Zotero* reads a BibTeX, RIS or CSL JSON file exported from Zotero
+  (RIS also as EndNote and library catalogues write it), on this computer, matches each
+  reference to a document by its attachment's file name (BibTeX; RIS when it names one) or by
+  title, on equal names only, and shows each match with what it fills before anything
   is written: creator, date, web address, citation, an archival item's repository and
   shelfmark, and the title of a document still named after its file. A part the researcher
   wrote is kept; the ticked matches are filled, and *Undo* takes back what is still as written
   while the dialog is open. An entry that cannot be read costs that entry, not the file.
   Nothing is sent, no account is asked for, and the file's paths are not kept
   ([decision](decisions/2026-12-02-references-from-a-bibliography-file.md),
-  [#217](https://github.com/fmadore/Kalamu/issues/217)).
+  [RIS](decisions/2026-12-12-references-in-ris.md), [#217](https://github.com/fmadore/Kalamu/issues/217)).
   Each result's `provenance.json`, and the `.json` export that holds it, names the project
   documents its source is, with their titles and descriptions as they stand. When a title, a
   description, the project's defaults or name, or a tie between a job and a document changes,
@@ -1237,8 +1252,10 @@ analysed, compared. A **project** keeps it together
   file…* in a project's header writes one `.kalamu` file: the project (collections, documents,
   tags, descriptions, preferred results), the jobs that read its documents, each kept to those
   documents, with the models' answers, the researcher's corrections and review marks, speakers'
-  names, items, regions, what each call cost and the texts they froze, the review's decisions
-  and the dictionary. Never in it: API keys, settings, anything of another project, and the
+  names, items, regions, what each call cost and the texts they froze, the review's decisions,
+  the dictionary, and the preparations of the photographs its documents and jobs name (#53),
+  put back on opening where that computer has none for the same page, its own kept otherwise
+  ([decision](decisions/2026-12-12-project-file-preparations-and-originals-found.md)). Never in it: API keys, settings, anything of another project, and the
   indexes, which are made again. The original files go in only when *Include the original files
   (scans, recordings)* is ticked; the dialog says what the file will weigh either way, how many
   originals cannot be found, shows the progress, and says where the file is once written, with
@@ -1247,7 +1264,13 @@ analysed, compared. A **project** keeps it together
   and never written over; a name already used takes the date the file was saved. Its jobs
   resume and its results export without a call to a provider. Opened without its originals,
   the documents show as missing, the text, review and exports work, and the sentence after
-  opening says how the pages come back. A file that is not a project file, a damaged one, or
+  opening says how the pages come back. *Find the files…*, on the project's page whenever a
+  document's file is missing (opened without its originals, or moved), looks through a folder
+  the researcher chooses and its sub-folders (bounded, and stoppable) for files of the same
+  fingerprint, never by name alone; it shows what it found, the files of a missing file's name
+  but other content (never used) and what is still missing, and only on confirmation points the
+  documents, and the rows of the jobs that read them, at the files found, so the review shows
+  their pages and a retry or a new job reads them. No file is moved or changed. A file that is not a project file, a damaged one, or
   one saved by a newer Kalamu is refused in a sentence; an open that fails leaves nothing
   behind. *Check a project file…* beside it reads a file without opening it, writing nothing
   and calling no provider ([#246](https://github.com/fmadore/Kalamu/issues/246)): a verdict
@@ -1299,8 +1322,13 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   together, in groups of their own: rows that share the whole name in any order, a name
   written as one word or several, a word with the initials of the others, or one word, each
   compared by a sound key tolerant of transliteration (ou, u and w; sh, ch and sch; dj and j;
-  kh and h; doubled letters), particles and titles left out. A key more than ten rows hold
-  is no reason to look and makes no group; rows kept apart are never sent together; and the
+  kh and h; th and s inside a word; doubled letters), particles and titles left out. The whole
+  name and a word with initials are also compared with one vowel of each word of three
+  consonants or more left open (`Muhammad Bello` and `Mohamed Bello`, `Bakary Coulibaly` and
+  `Boukary Kouloubali`), never a shorter word's (`Koné` and `Kane`, `Sow` and `Sy`); a forename
+  shortened with a full stop (`Moh. Traoré`) counts as its initial, and an initial meets a
+  forename whose first letter transliterations exchange (`O.` and `Umaru`). A key more than
+  ten rows hold is no reason to look and makes no group; rows kept apart are never sent together; and the
   extra rows never outnumber the field's own, so the request costs at most twice the
   alphabetical groups. A key is only a reason to look: nothing is merged by it. The interface
   says how the rows are sent before sending ([decision](decisions/2026-11-18-gemini-file-batches-set-aside-far-apart-names-resume.md)). The prompt asks for groups with a preferred label, a reason and a certainty in
@@ -1317,8 +1345,9 @@ The names and terms a project's analyses listed, gathered for the researcher to 
   keeps two apart, or turns it down; a proposal turned down stays listed as such, survives a
   restart and can be taken back. The same proposal from two requests is offered once.
 - **Later**: import; an accepted dictionary as a fingerprinted input to later analyses;
-  names that differ by their vowels or a shortened forename, and scripts other than Latin,
-  which the extra groups do not bring together; and telling apart
+  a final vowel added (`Ibrahim` and `Ibrahima`, `Ahmad` and `Ahmadou`), the vowels of short
+  words (`Ahmed` and `Ahmad`), and scripts other than Latin, which the extra groups bring
+  together only by a word alone or not at all; and telling apart
   two people who share a spelling, which needs mentions anchored in the text (#47).
 
 **Pseudonyms.** *Pseudonyms*, in a project's dictionary, is off until asked for and shows, when
@@ -1327,12 +1356,20 @@ of name and the next free number, *Person 3*), never by a model. A document's pa
 a *Pseudonymised copy*: the text the project reads the document in, corrected, with every
 spelling an entry holds replaced, whole words only, capitals, accents and apostrophes set
 aside. The copy is made each time it is shown and never stored; every replacement is listed
-and marked, and each can be left as written; it is exported as plain text alone, with no
-`provenance.json`, which would name the original. The original and the corrections never
+and marked, and each can be left as written, a choice kept in the job database with the text it
+was made on (the place in that text, the entry and the spelling) and applied only while the text and all
+three are unchanged, so it is shown again when the copy is reopened and never lands on other words;
+it is exported as plain text alone, with no `provenance.json`, which would name the original.
+The export is the copy shown: it names the text by its fingerprint and the replacements and
+names left as written that made the copy by theirs, and is refused, in the command, when either
+changed since, the copy then shown again to be read
+([decision](decisions/2026-12-12-pseudonymised-copy-safeguards.md)). The original and the corrections never
 change. The screens say what replacement cannot promise (a name spelt another way, one the
 dictionary does not hold, details that point to someone, a voice in a recording) and never call
-the copy anonymous. The replacements are kept in the job database only: never in a project
-file, the dictionary's export or `provenance.json`, and saved on their own on request. Sending
+the copy anonymous. The replacements and the names left as written are kept in the job
+database only: never in a project file, the dictionary's export or `provenance.json`, deleted
+with their project (and the names left as written with their document); the replacements are
+saved on their own on request. Sending
 the copy to a model is not built yet, and a project kept on this computer stays kept,
 pseudonymised or not ([decision](decisions/2026-12-02-assisted-pseudonymisation.md)).
 

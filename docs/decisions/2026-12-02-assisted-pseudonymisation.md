@@ -108,7 +108,8 @@ word "anonymised" (or "anonymisé"). The guide says the same.
   replacement, how many times). Each replacement can be **left as written**, one by one, and put
   back; the choices hold while the copy is open and apply to its export. They are not stored in
   this increment: the text they were made on may change, and a choice kept for another text
-  would leave a name in place without the researcher seeing it.
+  would leave a name in place without the researcher seeing it. (Kept since [12 December](2026-12-12-pseudonymised-copy-safeguards.md),
+  each with the text and the place it was made on.)
 - **The document's title is pseudonymised too**, since it often names the person interviewed:
   it names the file the export offers.
 

@@ -197,6 +197,8 @@ pub async fn fetch_library_pages(
                             index: page.index,
                             image: page.image,
                             fetched_at: page.fetched_at,
+                            // The canvas's label, set by `library_document`.
+                            label: None,
                         },
                     });
                 }

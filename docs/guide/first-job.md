@@ -18,6 +18,24 @@ Open **New job** (<kbd>Ctrl</kbd> <kbd>N</kbd>, or <kbd>⌘</kbd> <kbd>N</kbd> o
 on the window. A folder of photographed pages can be read as one document, its pages in the
 order of their names.
 
+### Naming the pages of a document of photos
+
+With several images, *How the images are read* offers **Pages of one document**: the images are
+then listed under *Order of the pages*, where you move them with their buttons or by dragging
+them. Beside each file is a field, **Label**, for the page's own name as the volume gives it:
+*f. 12v*, *p. iii*, *plate 4*. Type the first page's label and press the button beside it
+(*Number the pages after IMG_1.jpg from its label*): Kalamu fills in the pages after it,
+counting folios recto then verso (*f. 12v*, *f. 13r*, *f. 13v*), page numbers or Roman figures
+(*p. iii*, *p. iv*). Change any label afterwards by typing over it; **Clear the labels** empties
+them all, and the confirmation offers **Undo**.
+
+A labelled page is named by its label in the review (*Page 3 · f. 12v*) and in the result files:
+the page headings of the text, Markdown and Word files say *f. 12v* in place of *Page 3*, the
+spreadsheet and JSON files add a `page_label` beside the page's number, ALTO gives it as the
+page's printed number and PAGE XML as an item of the page's metadata. A page left without a
+label keeps its number. Labels cost nothing and send nothing; typing one never reads a page
+again.
+
 ### A volume from a digital library
 
 Many libraries and archives (Gallica, the Bodleian, the Internet Archive and others) serve their
@@ -42,8 +60,10 @@ only for the pages still missing. A page the library refuses is
 listed with the reason, and you can add the others or **Fetch again**. More than 300 pages
 are fetched only once you tick the confirmation.
 
-The pages become one document, in the library's order and named after the volume, each label
-shown beside its file. Choose a folder for the results: the pages lie in the data folder, so
+The pages become one document, in the library's order and named after the volume, the
+library's label of each page shown greyed in its **Label** field. A page is named by a label
+only once you type one or press **Take the library’s labels**, since libraries often label many
+pages alike (*NP*, for an unnumbered page). Choose a folder for the results: the pages lie in the data folder, so
 Kalamu asks for one. The `provenance.json` beside the results records the manifest's address
 and, for each page, the library's canvas it came from.
 
@@ -54,6 +74,9 @@ never your computer or your local network, whatever the manifest names.
 Kalamu inspects your files before sending anything and warns you about issues that could spoil
 the reading: two pages photographed as one spread, very low resolution, or a skewed page. Each
 warning comes with a suggested fix you can accept, and your original files are never modified.
+A photo you turned or cropped is checked as it will be read: a spread split where its two pages
+meet is no longer a spread, and a crop that keeps too few pixels is warned about as low
+resolution, with the fix to make in **Turn or crop…**.
 
 For photographs, Kalamu also compares images locally and flags when two look like duplicate
 shots of the same page, or when one appears blurred. It displays them side by side and suggests

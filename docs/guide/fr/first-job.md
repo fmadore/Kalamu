@@ -21,6 +21,25 @@ pouvez les sélectionner depuis votre ordinateur ou les faire glisser dans la fe
 photographiées peut être lu comme un seul document, les pages étant prises dans l’ordre de leurs
 noms.
 
+### Nommer les pages d’un document de photos
+
+Avec plusieurs images, *Comment lire les images* propose **Les pages d’un seul document** : les
+images sont alors listées sous *Ordre des pages*, où vous les déplacez avec leurs boutons ou en
+les faisant glisser. À côté de chaque fichier, un champ **Libellé** reçoit le nom propre de la
+page tel que le volume le donne : *f. 12v*, *p. iii*, *pl. 4*. Saisissez le libellé de la
+première page et appuyez sur le bouton à côté (*Numéroter les pages après IMG_1.jpg à partir de
+son libellé*) : Kalamu remplit les pages suivantes en comptant les folios recto puis verso
+(*f. 12v*, *f. 13r*, *f. 13v*), les numéros de page ou les chiffres romains (*p. iii*,
+*p. iv*). Chaque libellé se corrige ensuite en le retapant ; **Effacer les libellés** les vide
+tous, et le message de confirmation propose **Annuler**.
+
+Une page libellée est désignée par son libellé dans la relecture (*Page 3 · f. 12v*) et dans
+les fichiers de résultat : les titres de page des fichiers texte, Markdown et Word indiquent
+*f. 12v* au lieu de *Page 3*, les tableurs et le JSON ajoutent une colonne `page_label` à côté
+du numéro de la page, l’ALTO le donne comme numéro imprimé de la page et le PAGE XML comme une
+information de ses métadonnées. Une page laissée sans libellé garde son numéro. Les libellés
+ne coûtent rien et n’envoient rien ; en saisir un ne fait jamais relire une page.
+
 ### Un volume d’une bibliothèque numérique
 
 Beaucoup de bibliothèques et d’archives (Gallica, la Bodleian, l’Internet Archive et d’autres)
@@ -48,8 +67,11 @@ que les pages qui manquent. Une page que la bibliothèque refuse est listée ave
 vous pouvez ajouter les autres ou **Télécharger à nouveau**. Au-delà de 300 pages, le
 téléchargement attend que vous cochiez la confirmation.
 
-Les pages forment un seul document, dans l’ordre de la bibliothèque et au nom du volume, chaque
-numéro de page affiché à côté de son fichier. Choisissez un dossier pour les résultats : les
+Les pages forment un seul document, dans l’ordre de la bibliothèque et au nom du volume, le
+libellé que la bibliothèque donne à chaque page affiché en grisé dans son champ **Libellé**. Une
+page n’est désignée par un libellé qu’une fois que vous en saisissez un ou appuyez sur
+**Reprendre les libellés de la bibliothèque**, car les bibliothèques libellent souvent beaucoup
+de pages de la même façon (*NP*, pour une page non numérotée). Choisissez un dossier pour les résultats : les
 pages étant dans le dossier de données, Kalamu en demande un. Le `provenance.json` écrit à côté
 des résultats garde l’adresse du manifeste et, pour chaque page, le canevas de la bibliothèque
 dont elle vient.
@@ -62,7 +84,10 @@ le manifeste indique.
 Avant d’envoyer quoi que ce soit, Kalamu examine les fichiers et vous signale ce qui pourrait
 gêner la lecture : deux pages photographiées ensemble en double page, une résolution très
 faible, une page penchée. Chaque avertissement propose une correction, que vous pouvez accepter.
-Vos fichiers d’origine ne sont jamais modifiés.
+Vos fichiers d’origine ne sont jamais modifiés. Une photo tournée ou recadrée est examinée
+telle qu’elle sera lue : une double page scindée là où ses deux pages se rejoignent n’est plus
+signalée, et un recadrage qui garde trop peu de pixels est signalé comme une résolution faible,
+avec la correction à faire dans **Tourner ou recadrer…**.
 
 Avec des photos, Kalamu les compare aussi entre elles sur votre ordinateur et vous prévient
 quand deux semblent montrer la même page prise deux fois, ou quand l’une semble floue. Il les

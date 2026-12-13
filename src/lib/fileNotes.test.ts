@@ -10,6 +10,16 @@ describe('new job form', () => {
 		expect(text).toContain('page 2, 3');
 	});
 
+	it('says what to do in Turn or crop… for pages turned or cropped, not what it did', () => {
+		const spread = { source_id: 'x', kind: 'double_page_spread' as const, pages: [2] };
+		const low = { source_id: 'x', kind: 'low_resolution' as const, pages: [1], dpi: 102 };
+		const prepared = new Set([1, 2]);
+		expect(warningText(spread, en, undefined, prepared)).toContain('tick Two pages side by side');
+		expect(warningText(spread, en)).toContain('Split them before running');
+		expect(warningText(low, en, undefined, prepared)).toContain('Crop less in Turn or crop…');
+		expect(warningText(low, en, undefined, new Set([2]))).toContain('Rescan at 300 dpi');
+	});
+
 	it('names both photographs of one page, the earlier first', () => {
 		const names: Record<string, string> = { a: 'IMG_0142.jpg', b: 'IMG_0143.jpg' };
 		const text = warningText(

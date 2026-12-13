@@ -9,6 +9,7 @@
 	import DictionaryView from './DictionaryView.svelte';
 	import DocumentTable from './DocumentTable.svelte';
 	import ExportDialog from './ExportDialog.svelte';
+	import FindOriginalsDialog from './FindOriginalsDialog.svelte';
 	import Icon from './Icon.svelte';
 	import TermLink from './TermLink.svelte';
 	import ProjectActivity from './ProjectActivity.svelte';
@@ -88,6 +89,9 @@
 	let referencing = $state(false);
 	let saving = $state(false);
 	let adding = $state(false);
+	/** Find the files… (#213) is open. */
+	let finding = $state(false);
+	const missing = $derived(view?.documents.filter((d) => d.missing).length ?? 0);
 
 	// Asked again for a pane (the list of what to check, from the table's selection), it opens.
 	$effect(() => {
@@ -416,6 +420,14 @@
 						<Icon name="link" size={14} />{m.projects.attachJob}
 					</button>
 				</div>
+				{#if missing > 0}
+					<p class="notice missing">
+						<span>{m.originals.notice(missing)}</span>
+						<button class="btn sm" onclick={() => (finding = true)}>
+							<Icon name="folder" size={14} />{m.originals.find}
+						</button>
+					</p>
+				{/if}
 				{#if view.documents.length === 0}
 					<ProjectStart />
 				{:else}
@@ -451,6 +463,10 @@
 
 {#if saving}
 	<SaveProjectDialog {projectId} onclose={() => (saving = false)} />
+{/if}
+
+{#if finding}
+	<FindOriginalsDialog {projectId} onclose={() => (finding = false)} onchange={load} />
 {/if}
 
 {#if fromLibrary}
@@ -517,6 +533,12 @@
 	}
 	.toolbar h2 {
 		font-size: var(--type-lg);
+	}
+	.missing {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
 	}
 	@media (max-width: 900px) {
 		.workspace {

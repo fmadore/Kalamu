@@ -134,7 +134,7 @@ fn preview(
         .collect())
 }
 
-/// Reads the bibliography file at `path` (CSL JSON or BibTeX, told from its bytes) and matches
+/// Reads the bibliography file at `path` (CSL JSON, BibTeX or RIS, told from its bytes) and matches
 /// it to the project's documents. Nothing is written.
 #[tauri::command]
 pub async fn read_references(

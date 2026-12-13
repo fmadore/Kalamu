@@ -52,6 +52,9 @@ pub const CATALOG_CHANGED_EVENT: &str = "catalog-changed";
 /// Name of the event carrying [`kalamu_core::ProjectFileProgress`]: how far a project file is
 /// written or opened, in bytes of the files it carries.
 pub const PROJECT_FILE_PROGRESS_EVENT: &str = "project-file-progress";
+/// Name of the event carrying [`kalamu_core::OriginalsProgress`]: how far a search of a folder for
+/// a project's missing originals has looked.
+pub const ORIGINALS_PROGRESS_EVENT: &str = "originals-progress";
 /// Name of the event carrying [`kalamu_iiif::FetchProgress`]: how many pages of a library's
 /// volume are fetched, after each page.
 pub const LIBRARY_PROGRESS_EVENT: &str = "library-progress";
@@ -212,6 +215,8 @@ pub fn run() {
             commands::jobs::stop_photo_checks,
             commands::jobs::page_to_prepare,
             commands::jobs::save_preparations,
+            commands::jobs::source_warnings,
+            commands::jobs::labels_after,
             commands::library::read_library_address,
             commands::library::library_thumbnail,
             commands::library::fetch_library_pages,
@@ -349,6 +354,9 @@ pub fn run() {
             commands::project_file::save_project_file,
             commands::project_file::open_project_file,
             commands::project_file::check_project_file,
+            commands::originals::find_originals,
+            commands::originals::stop_finding_originals,
+            commands::originals::relink_originals,
             commands::dictionary::dictionary_view,
             commands::dictionary::dictionary_evidence,
             commands::dictionary::dictionary_merge,
@@ -368,6 +376,7 @@ pub fn run() {
             commands::pseudonyms::dictionary_replacement_count,
             commands::pseudonyms::export_replacement_table,
             commands::pseudonyms::pseudonymised_document,
+            commands::pseudonyms::pseudonym_leave_as_written,
             commands::pseudonyms::export_pseudonymised,
             commands::search::project_search,
             commands::search::rebuild_search_index,

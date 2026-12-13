@@ -204,6 +204,9 @@ function results(documentId: string): DocumentResult[] {
 		});
 }
 
+/** The paths of missing originals found again and used (#213): no longer missing. */
+export const relinkedPaths = new Set<string>();
+
 /** The original files a project opened from a file had copied into the data folder, by
  *  project: deleting the project says it removes them. */
 export const copiedOriginals = new Map<string, number>();
@@ -236,7 +239,9 @@ function view(id: string): ProjectView {
 				document,
 				collections: members.filter(([, d]) => d === document.id).map(([c]) => c),
 				tasks,
-				missing: document.source.file_name.startsWith('lettre-1912'),
+				missing:
+					document.source.file_name.startsWith('lettre-1912') &&
+					!relinkedPaths.has(document.source.path),
 				same_content: 0,
 				last_run: rs.length > 0 ? Math.max(...rs.map((r) => r.created_at)) : null
 			};

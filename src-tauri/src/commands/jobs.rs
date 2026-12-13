@@ -349,6 +349,27 @@ pub async fn save_preparations(
     off_thread(move || Ok(engine.save_preparations(&source, &changes)?)).await
 }
 
+/// The input checks of a source already inspected, made again on its pages as prepared now
+/// (#53): after *Turn or crop…* keeps or puts back a preparation, so a warning follows it. The
+/// preparations are read from the database, not taken from the interface; nothing is hashed or
+/// decoded, only the images' sizes read.
+#[tauri::command]
+pub async fn source_warnings(
+    state: State<'_, AppState>,
+    source: SourceFile,
+) -> CmdResult<Vec<kalamu_core::InputWarning>> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.source_warnings(source)?)).await
+}
+
+/// The `count` labels after `start` (#52), for New job to number the pages after a page from
+/// its label: folios (`f. 12v`, `f. 13r`…), numbers, Roman figures. `None` when `start` has
+/// nothing to count on from.
+#[tauri::command]
+pub fn labels_after(start: String, count: u32) -> Option<Vec<String>> {
+    kalamu_core::ordered::labels_after(&start, count.min(10_000) as usize)
+}
+
 /// Stops New job's photograph check, when New job is left or its files emptied.
 #[tauri::command]
 pub fn stop_photo_checks(state: State<'_, AppState>) {

@@ -1,6 +1,6 @@
 // Pseudonyms (#214): off until asked for in a project's dictionary, a replacement suggested and
-// saved on a row, and a document's pseudonymised copy checked, one name left as written, and
-// exported. What is replaced, and where, is Rust's, tested in `crates/core` and
+// saved on a row, and a document's pseudonymised copy checked, one name left as written (kept
+// when the copy is shown again), and exported, the export refused once the dictionary changed. What is replaced, and where, is Rust's, tested in `crates/core` and
 // `crates/dictionary`; the mock follows it, simplified.
 
 import { expect, test, type Page } from '@playwright/test';
@@ -107,8 +107,58 @@ test('a document’s pseudonymised copy is checked, one name left as written, an
 				.__kalamuPseudonyms?.copy
 	);
 	expect(asked?.path).toMatch(/\(pseudonymised\)\.txt$/);
-	expect(asked?.kept).toEqual([2]);
 	expect(asked?.sha256).toBe('letter');
+	expect(asked?.madeWith).toEqual(expect.any(String));
+});
+
+test('a name left as written is kept, and the export is refused once the dictionary changed', async ({
+	page
+}) => {
+	await open(page, 'document&pseudonyms');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: 'Show the pseudonymised copy' }).click();
+	const copy = main.locator('.copy');
+	await main
+		.getByRole('button', { name: 'Person 1, replacing “Traore Moussa”: leave it as written' })
+		.click();
+	await expect(main.getByText('1 left as written')).toBeVisible();
+
+	// Hidden and shown again, as reopening the document does: the choice is still there.
+	await main.getByRole('button', { name: 'Hide the copy' }).click();
+	await main.getByRole('button', { name: 'Show the pseudonymised copy' }).click();
+	await expect(copy).toContainText('Traore Moussa, as the register spells him');
+	await expect(main.getByText('1 left as written')).toBeVisible();
+
+	// The dictionary changes after the copy was shown (another window, the dictionary's page).
+	await page.evaluate(() =>
+		(
+			window as unknown as {
+				__TAURI_INTERNALS__: { invoke: (cmd: string, args: unknown) => Promise<unknown> };
+			}
+		).__TAURI_INTERNALS__.invoke('dictionary_set_replacement', {
+			project: 'any',
+			namespace: 'places',
+			item: { kind: 'form', form: 'Bamako' },
+			replacement: 'City A'
+		})
+	);
+	await expect(copy).toContainText('Town 1, 12 May 1957');
+	await main.getByRole('button', { name: 'Export the pseudonymised copy…' }).click();
+	await expect(main.getByRole('alert')).toContainText(
+		'The dictionary changed since this copy was shown'
+	);
+	// Nothing written; the copy shown again is the one the file would hold.
+	const written = () =>
+		page.evaluate(
+			() =>
+				(window as unknown as { __kalamuPseudonyms?: { copy?: unknown } }).__kalamuPseudonyms?.copy
+		);
+	expect(await written()).toBeUndefined();
+	await expect(copy).toContainText('City A, 12 May 1957');
+
+	await main.getByRole('button', { name: 'Export the pseudonymised copy…' }).click();
+	await expect(page.getByText('Pseudonymised copy saved.')).toBeVisible();
+	expect(await written()).toBeDefined();
 });
 
 test.describe('in French', () => {

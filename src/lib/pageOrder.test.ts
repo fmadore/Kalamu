@@ -5,8 +5,12 @@ import type { TaskRules } from './bindings/TaskRules.js';
 import rulesJson from './dev/taskRules.json';
 import { mockImageDocument } from './dev/mockPages.js';
 import { en, fr } from './i18n/index.js';
+import type { PageFile } from './bindings/PageFile.js';
 import {
+	clearedLabels,
+	countedLabels,
 	imageSources,
+	libraryLabels,
 	jobSources,
 	movePage,
 	noteTexts,
@@ -93,5 +97,37 @@ describe('images read as one document', () => {
 		]);
 		expect(noteTexts(at('p1.jpg'), en)).toEqual([]);
 		expect(noteTexts(undefined, en)).toEqual([]);
+	});
+
+	it('labels the pages after one from the labels counted on, and takes or clears them', () => {
+		const page = (name: string, label?: string, library?: string): PageFile => ({
+			id: name,
+			path: name,
+			file_name: name,
+			sha256: name,
+			size_bytes: 1,
+			frames: 1,
+			label,
+			origin: library
+				? {
+						manifest: 'm',
+						canvas: `c-${name}`,
+						index: 1,
+						image: 'i',
+						fetched_at: 0,
+						label: library
+					}
+				: undefined
+		});
+		const pages = [page('a', 'cover'), page('b', 'f. 12v'), page('c', 'old'), page('d')];
+		expect(countedLabels(pages, 1, ['f. 13r', 'f. 13v'])).toEqual([
+			'cover',
+			'f. 12v',
+			'f. 13r',
+			'f. 13v'
+		]);
+		expect(clearedLabels(pages)).toEqual([null, null, null, null]);
+		const fetched = [page('a', undefined, 'NP'), page('b', 'typed', 'f. 1r'), page('c')];
+		expect(libraryLabels(fetched)).toEqual(['NP', 'f. 1r', null]);
 	});
 });

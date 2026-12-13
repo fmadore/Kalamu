@@ -389,7 +389,7 @@ fn regions_that_cannot_be_cut_are_refused() -> Result<(), MediaError> {
 
     // Recordings, texts and videos have no page.
     let video = SourceFile::youtube("https://youtu.be/dQw4w9WgXcQ")
-        .ok_or_else(|| MediaError::NeedsConversion("not a YouTube link".into()))?;
+        .ok_or(MediaError::NeedsConversion(crate::Unprepared::NoYouTube))?;
     let video = OpenSource::open(&video, None)?;
     assert_eq!(
         refusal(video.prepare_region(&page, crop(0.1, 0.1, 0.5, 0.5), &images, "x")),
@@ -414,7 +414,7 @@ fn regions_that_cannot_be_cut_are_refused() -> Result<(), MediaError> {
     else {
         panic!("a HEIC region is refused");
     };
-    assert!(message.contains("HEIC"), "{message}");
+    assert!(message.to_string().contains("HEIC"), "{message}");
     Ok(())
 }
 

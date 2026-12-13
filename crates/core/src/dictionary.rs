@@ -13,9 +13,10 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
 
+use crate::pseudonym::LeftAsWritten;
 use crate::{
-    AnalysisSchema, CollectionId, EntryId, Field, FieldAnswer, FieldKind, FieldValue, JobId,
-    ProjectId, StoreError, Timestamp,
+    AnalysisSchema, CollectionId, DocumentId, EntryId, Field, FieldAnswer, FieldKind, FieldValue,
+    JobId, ProjectId, StoreError, Timestamp,
 };
 
 /// A form as an analysis wrote it, its spaces trimmed and runs of spaces made one; capitals and
@@ -286,6 +287,13 @@ pub enum DictionaryError {
     /// A pseudonymised copy exported from a text that changed since it was shown.
     #[error("The text changed since its pseudonymised copy was shown")]
     CopyChanged,
+    /// A pseudonymised copy exported after the dictionary changed what it replaces (an entry
+    /// given a replacement, merged, split, its replacement changed) or which names are left as
+    /// written: the file would not be the copy the researcher read.
+    #[error(
+        "The dictionary changed since the pseudonymised copy was shown: show it again and read it before exporting"
+    )]
+    DictionaryChanged,
     #[error(transparent)]
     Store(#[from] StoreError),
 }
@@ -306,6 +314,7 @@ impl DictionaryError {
             Self::NoReplacement => "dictionary.no_replacement",
             Self::ReplacementIsAName => "dictionary.replacement_is_a_name",
             Self::CopyChanged => "dictionary.copy_changed",
+            Self::DictionaryChanged => "dictionary.copy_dictionary_changed",
             Self::Store(StoreError::Full) => crate::disk::FULL_CODE,
             Self::Store(_) => "job.database",
         }
@@ -351,6 +360,28 @@ pub trait DictionaryStore: Send + Sync {
         project: ProjectId,
         entry: EntryId,
         replacement: Option<&str>,
+    ) -> Result<(), StoreError>;
+    /// The names the researcher left as written in a document's pseudonymised copy (#214), each
+    /// with the text it was chosen on, in the order they were left. Kept in the job database
+    /// only, like the replacements, and gone with the document or the project.
+    fn left_as_written(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+    ) -> Result<Vec<LeftAsWritten>, StoreError>;
+    /// Keeps a name left as written; nothing changes if it already is.
+    fn put_left_as_written(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+        left: &LeftAsWritten,
+    ) -> Result<(), StoreError>;
+    /// Replaces a name again: its choice is forgotten.
+    fn remove_left_as_written(
+        &self,
+        project: ProjectId,
+        document: DocumentId,
+        left: &LeftAsWritten,
     ) -> Result<(), StoreError>;
 }
 

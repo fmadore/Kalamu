@@ -33,4 +33,14 @@ saved_at: Timestamp,
  * a text had gone from the data folder, or changed, since a job read it (#239). The jobs
  * that read them are restored, without the text behind their answers.
  */
-missing_texts: Array<MissingText>, };
+missing_texts: Array<MissingText>, 
+/**
+ * The photographs' page preparations the file carried (turned, cropped, split; #53), each
+ * now kept on this computer for the next job on those photographs.
+ */
+preparations: number, 
+/**
+ * Of those, the pages this computer already had a preparation for: its own was kept and
+ * the file's left out, so nothing prepared here is overwritten.
+ */
+preparations_kept_here: number, };

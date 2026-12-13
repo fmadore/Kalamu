@@ -14,6 +14,7 @@ use kalamu_core::{
 
 use super::{BatchOutcome, waiting};
 use crate::control::lock;
+use crate::failure::Failure;
 use crate::{Control, Engine, EngineError};
 
 /// How long after its window a batch that cannot be read is still asked about. Gemini gives a
@@ -28,20 +29,12 @@ const UNREADABLE_POLLS: u32 = 30;
 /// Why a batch that cannot be read is given up on, or `None` to ask again next time: a failure
 /// that will not change (the provider no longer knows the batch, or refuses the request), or
 /// passing failures that have gone on, `failures` polls in a row, well past its window.
-fn given_up(batch: &BatchRecord, err: &ProviderError, failures: u32) -> Option<String> {
+fn given_up(batch: &BatchRecord, err: &ProviderError, failures: u32) -> Option<Failure> {
     if !err.is_retryable() {
-        return Some(format!(
-            "The batch could not be read from the provider: {err}"
-        ));
+        return Some(Failure::batch_unreadable(err));
     }
     let overdue = Timestamp::now().0 > batch.submitted_at.0 + BATCH_WINDOW_MS + OVERDUE_MS;
-    (overdue && failures >= UNREADABLE_POLLS).then(|| {
-        format!(
-            "The provider could not be reached about this batch long after it was due, so its \
-             answers are given up on; retry the failed pages to send them again. Last error: \
-             {err}"
-        )
-    })
+    (overdue && failures >= UNREADABLE_POLLS).then(|| Failure::batch_overdue(err))
 }
 
 impl Engine {
@@ -111,7 +104,8 @@ impl Engine {
                     }
                     Ok(BatchProgress::Abandoned(reason)) => {
                         outcome.failed = true;
-                        self.abandon(job, batch, Some(reason)).await?;
+                        self.abandon(job, batch, Some(Failure::batch_ended(reason)))
+                            .await?;
                     }
                     Err(err) if err.is_fatal_for_job() => {
                         lock(control).pause = true;
@@ -274,7 +268,7 @@ impl Engine {
         &self,
         job: &Job,
         mut batch: BatchRecord,
-        reason: Option<String>,
+        reason: Option<Failure>,
     ) -> Result<(), EngineError> {
         if reason.is_none()
             && let (Some(remote), Some(setup)) = (
@@ -295,13 +289,13 @@ impl Engine {
                 && state.status == PieceStatus::Submitted
                 && held.contains(&(state.source_id, state.index))
             {
-                state.status = if reason.is_some() {
-                    PieceStatus::Failed
-                } else {
-                    PieceStatus::Pending
-                };
-                state.error = reason.clone();
-                state.reason = None;
+                match &reason {
+                    Some(failure) => failure.mark(&mut state),
+                    None => {
+                        state.status = PieceStatus::Pending;
+                        state.clear_error();
+                    }
+                }
                 self.save(&mut state, None)?;
             }
         }

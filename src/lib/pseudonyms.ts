@@ -1,5 +1,5 @@
 // Pseudonyms (#214) as the interface shows them: whether a dictionary has any, the kind a
-// suggestion starts with, and the names the researcher leaves as written in a copy. The rules
+// suggestion starts with. The rules
 // themselves (what is replaced, where) are the core's. Pure, so it is tested without the app.
 
 import type { DictionaryRow } from './bindings/DictionaryRow.js';
@@ -17,12 +17,4 @@ export function suggestionKind(
 	kinds: Record<string, string>
 ): string {
 	return kinds[namespace] ?? shownField;
-}
-
-/** The names left as written once `occurrence` is clicked: left if it was replaced, replaced
- *  again if it was left, in the text's order. */
-export function toggled(kept: readonly number[], occurrence: number): number[] {
-	return kept.includes(occurrence)
-		? kept.filter((k) => k !== occurrence)
-		: [...kept, occurrence].sort((a, b) => a - b);
 }
