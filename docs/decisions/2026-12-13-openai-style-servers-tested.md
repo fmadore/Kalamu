@@ -57,12 +57,16 @@ of the Adreno X1-85 Vulkan driver issue on Gemma 4):
 - **Enrich OpenAI-style `ModelIdentity`** best-effort from `/api/v1/models` and `/meta/ftype` /
   `/quant` when present, for `provenance.json`.
 - **CI strategy:** Add sanitized recorded HTTP fixtures for all three servers to the always-on
-  `wiremock` suite in `crates/providers`; do not add fragile GUI/Electron installs (LM Studio,
-  Unsloth Studio) to CI.
+  `wiremock` suite in `crates/providers`, plus an optional monthly / manual GitHub Actions
+  workflow ([`llama-server-live.yml`](../../.github/workflows/llama-server-live.yml)) running
+  `crates/providers/tests/llama_server_live.rs` against upstream `llama-server` (single-model and
+  router mode) to catch protocol drift without slowing down normal PRs; do not add fragile
+  GUI/Electron installs (LM Studio, Unsloth Studio) to CI.
 
 ## Consequences
 
 - `llama-server` (single-model and router), LM Studio, and Unsloth Studio work out of the box via
   *Add a server* without picking a server kind.
 - Tests: unit tests in `discover.rs`, `identity.rs`, `draft_tests.rs`, `src/lib/servers.test.ts`,
-  and recorded `wiremock` integration tests in `crates/providers/tests/own.rs`.
+  recorded `wiremock` integration tests in `crates/providers/tests/own.rs`, and the optional live
+  `llama-server` drift check in `crates/providers/tests/llama_server_live.rs`.

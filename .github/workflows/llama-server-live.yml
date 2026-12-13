@@ -1,0 +1,176 @@
+name: llama-server live check
+
+# Runs crates/providers/tests/llama_server_live.rs against a real upstream `llama-server` binary
+# (both single-model with `--api-key` and router mode `--models-preset`) using Gemma 4 E2B, to catch
+# upstream `llama-server` HTTP protocol drift without slowing down normal PRs.
+
+on:
+  schedule:
+    # 1st of every month at 06:43 UTC.
+    - cron: "43 6 1 * *"
+  workflow_dispatch:
+    inputs:
+      llama_tag:
+        description: "llama.cpp release tag (e.g. b13171), or latest"
+        required: true
+        default: "latest"
+  pull_request:
+    paths:
+      - .github/workflows/llama-server-live.yml
+      - crates/providers/tests/llama_server_live.rs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: llama-server-live-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  llama-server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Room on the disk
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - run: rustup toolchain install
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: llama-server-live-${{ runner.arch }}-v1
+          cache-on-failure: true
+
+      - name: Download llama-server (ubuntu-x64)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT_TAG: ${{ inputs.llama_tag || 'latest' }}
+        run: |
+          set -euo pipefail
+          if [ "$WANT_TAG" = "latest" ]; then
+            read -r tag url name < <(
+              gh api "repos/ggml-org/llama.cpp/releases?per_page=15" \
+                --jq '[.[] | select(.prerelease == false) | . as $r | ($r.assets[] | select(.name | test("^llama-.*-bin-ubuntu-x64\\.tar\\.gz$"))) | [$r.tag_name, .browser_download_url, .name]] | first | @tsv'
+            )
+          else
+            read -r tag url name < <(
+              gh api "repos/ggml-org/llama.cpp/releases/tags/${WANT_TAG}" \
+                --jq '. as $r | ($r.assets[] | select(.name | test("^llama-.*-bin-ubuntu-x64\\.tar\\.gz$"))) | [$r.tag_name, .browser_download_url, .name] | @tsv'
+            )
+          fi
+          echo "Resolved llama.cpp ${tag}: ${name}"
+          curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "${RUNNER_TEMP}/${name}" "$url"
+          mkdir -p "${RUNNER_TEMP}/llama-bin"
+          tar -xzf "${RUNNER_TEMP}/${name}" -C "${RUNNER_TEMP}/llama-bin"
+          rm -f "${RUNNER_TEMP}/${name}"
+          server_bin=$(find "${RUNNER_TEMP}/llama-bin" -name llama-server -type f | head -1)
+          if [ -z "$server_bin" ]; then
+            echo "::error::llama-server binary not found in ${name}"
+            exit 1
+          fi
+          bin_dir=$(dirname "$server_bin")
+          chmod +x "$server_bin"
+          LD_LIBRARY_PATH="$bin_dir" "$server_bin" --version
+          echo "LLAMA_TAG=${tag}" >> "$GITHUB_ENV"
+          echo "LLAMA_BIN_DIR=${bin_dir}" >> "$GITHUB_ENV"
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: gemma
+        with:
+          path: ${{ runner.temp }}/gemma-4-e2b
+          key: llama-server-live-gemma-4-e2b-675cff4
+
+      - name: Fetch Gemma 4 E2B and vision projector
+        if: steps.gemma.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/gemma-4-e2b"
+          mkdir -p "$dir"
+          base="https://huggingface.co/google/gemma-4-E2B-it-qat-q4_0-gguf/resolve/675cff42a74c774d6cb76f76d8eacb49b48c9b93"
+          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors \
+            -o "${dir}/gemma-4-E2B_q4_0-it.gguf" "${base}/gemma-4-E2B_q4_0-it.gguf"
+          curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors \
+            -o "${dir}/gemma-4-E2B-it-mmproj.gguf" "${base}/gemma-4-E2B-it-mmproj.gguf"
+          cd "$dir"
+          printf '%s  %s\n' \
+            fa401b55b07ee70a54c6dae3903c783a6e65064312529ea57175cb5f8dec6634 gemma-4-E2B_q4_0-it.gguf \
+            021059cce659fe7f9170d5599761d7bbaf644b798dab9503aca30dc43e6beb14 gemma-4-E2B-it-mmproj.gguf \
+            | sha256sum -c -
+
+      - name: Run live llama-server protocol check
+        run: |
+          set -euo pipefail
+          dir="${RUNNER_TEMP}/gemma-4-e2b"
+          model="${dir}/gemma-4-E2B_q4_0-it.gguf"
+          mmproj="${dir}/gemma-4-E2B-it-mmproj.gguf"
+          preset="${RUNNER_TEMP}/router-preset.ini"
+          single_log="${RUNNER_TEMP}/llama-single.log"
+          router_log="${RUNNER_TEMP}/llama-router.log"
+          threads=$(nproc)
+          [ "$threads" -gt 8 ] && threads=8
+
+          cat > "$preset" <<EOF
+          [gemma4-text]
+          model = ${model}
+          ctx-size = 4096
+          parallel = 1
+          threads = ${threads}
+
+          [gemma4-vision]
+          model = ${model}
+          mmproj = ${mmproj}
+          ctx-size = 4096
+          parallel = 1
+          threads = ${threads}
+          EOF
+
+          single_pid=""
+          router_pid=""
+          cleanup() {
+            rc=$?
+            [ -n "$single_pid" ] && kill "$single_pid" 2>/dev/null || true
+            [ -n "$router_pid" ] && kill "$router_pid" 2>/dev/null || true
+            if [ "$rc" -ne 0 ]; then
+              echo "=== llama-server single log ==="
+              tail -60 "$single_log" || true
+              echo "=== llama-server router log ==="
+              tail -60 "$router_log" || true
+            fi
+          }
+          trap cleanup EXIT
+
+          LD_LIBRARY_PATH="${LLAMA_BIN_DIR}" "${LLAMA_BIN_DIR}/llama-server" \
+            -m "$model" --mmproj "$mmproj" -c 4096 -np 1 -t "$threads" \
+            --host 127.0.0.1 --port 18081 --api-key kalamu-live-test-key \
+            --no-warmup > "$single_log" 2>&1 &
+          single_pid=$!
+
+          LD_LIBRARY_PATH="${LLAMA_BIN_DIR}" "${LLAMA_BIN_DIR}/llama-server" \
+            --models-preset "$preset" --host 127.0.0.1 --port 18082 \
+            --no-warmup > "$router_log" 2>&1 &
+          router_pid=$!
+
+          for i in $(seq 1 120); do
+            s_ok=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18081/health || true)
+            r_ok=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18082/v1/models || true)
+            if [ "$s_ok" = "200" ] && [ "$r_ok" = "200" ]; then
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:18081/health > /dev/null
+          curl -fsS http://127.0.0.1:18082/v1/models > /dev/null
+
+          LLAMA_SERVER_SINGLE_URL="http://127.0.0.1:18081" \
+          LLAMA_SERVER_API_KEY="kalamu-live-test-key" \
+          LLAMA_SERVER_ROUTER_URL="http://127.0.0.1:18082" \
+          cargo test -p kalamu-providers --test llama_server_live --locked -- --ignored --nocapture
+
+          echo "Live llama-server check passed against **llama.cpp \`${LLAMA_TAG}\`** (single-model + router preset)." >> "$GITHUB_STEP_SUMMARY"
