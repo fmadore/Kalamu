@@ -33,7 +33,8 @@ player for a recording. The text is on the right.
   shown in bold without its `#`, and words it wrote between emphasis marks in italics or bold
   without their marks (LightOnOCR-3 writes "\*Dakar, le 3 mai 1957\*" for a date in italics). An
   asterisk or underscore that is part of the page, such as a footnote mark, stays as written.
-  The text, the files and **Correct** keep the marks as written.
+  The text, the files and **Correct** keep the marks as written, except the Word file, which
+  sets those words in italics or bold as the review does.
 
 Every shortcut is listed in the **Glossary**, under *Keyboard*, written for your system.
 

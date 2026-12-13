@@ -21,7 +21,7 @@ n’ont pas pu être écrits :*, avec la raison.
 | Format | Utile pour |
 | --- | --- |
 | Texte brut, Markdown | Lire, citer, passer dans n’importe quel autre outil. |
-| Word | Partager avec des collègues, retravailler le texte. |
+| Word | Partager avec des collègues, retravailler le texte. Les mots qu’un modèle a écrits entre des marques d’emphase (\*italique\*, \*\*gras\*\*) y sont en italique ou en gras. |
 | Tableur pour Excel (`.xlsx`) | Lire, trier et filtrer un tableau dans Excel, LibreOffice ou Numbers : il s’ouvre d’un double-clic, quelle que soit la langue de votre tableur. Les analyses s’exportent avec une ligne par document, ou une ligne par entrée pour un registre. |
 | Tableau pour d’autres outils (`.csv`), JSON | Le même tableau pour R, Python, un logiciel de statistiques ou l’import dans une base de données. |
 | Sous-titres | Les transcriptions avec leur horodatage, à superposer à une vidéo. |

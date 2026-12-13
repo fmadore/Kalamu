@@ -44,6 +44,7 @@ The facts:
 
 - The text file, Word and the correction editor still show the marks, as they show a heading's
   `#`. Whether the plain-text exports should write Markdown as plain text (and Word as italics
-  and bold) is a separate choice for every Markdown engine, left to the maintainer.
+  and bold) is a separate choice for every Markdown engine, left to the maintainer
+  (Word decided on 13 December: [it sets them](2026-12-13-word-sets-emphasis.md)).
 - Tests: `src/lib/apparatus.test.ts` reads the issue's line, LightOnOCR-3's and Mistral OCR's
   bold, and the asterisks and underscores of printed pages that must stay.

@@ -1,10 +1,13 @@
 use std::io::Cursor;
 
 use docx_rs::{BreakType, Docx, Paragraph, Run};
+use kalamu_core::emphasis::{Emphasis, emphasised};
 use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, Task};
 
 /// A Word document: title, a line naming the model, then each page under a small heading.
-/// Line breaks inside paragraphs are kept, since diplomatic transcriptions rely on them.
+/// Line breaks inside paragraphs are kept, since diplomatic transcriptions rely on them. Words a
+/// model wrote between Markdown's emphasis marks are set in italics or bold, their marks left
+/// out, as the review shows them.
 pub struct DocxExporter;
 
 impl Exporter for DocxExporter {
@@ -76,14 +79,31 @@ impl Exporter for DocxExporter {
                 );
             }
             for block in crate::part_text(doc, i).split("\n\n") {
-                let mut run = Run::new();
+                let mut paragraph = Paragraph::new();
                 for (n, line) in block.lines().enumerate() {
-                    if n > 0 {
-                        run = run.add_break(BreakType::TextWrapping);
+                    let mut stretches = emphasised(line)
+                        .into_iter()
+                        .filter(|s| s.kind != Emphasis::Mark)
+                        .peekable();
+                    // An empty line still takes its break.
+                    if n > 0 && stretches.peek().is_none() {
+                        paragraph =
+                            paragraph.add_run(Run::new().add_break(BreakType::TextWrapping));
                     }
-                    run = run.add_text(line);
+                    for (m, stretch) in stretches.enumerate() {
+                        let mut run = Run::new();
+                        if n > 0 && m == 0 {
+                            run = run.add_break(BreakType::TextWrapping);
+                        }
+                        run = run.add_text(stretch.text);
+                        paragraph = paragraph.add_run(match stretch.kind {
+                            Emphasis::Italic => run.italic(),
+                            Emphasis::Bold => run.bold(),
+                            Emphasis::Plain | Emphasis::Mark => run,
+                        });
+                    }
                 }
-                docx = docx.add_paragraph(Paragraph::new().add_run(run));
+                docx = docx.add_paragraph(paragraph);
             }
         }
         let mut out = Cursor::new(Vec::new());

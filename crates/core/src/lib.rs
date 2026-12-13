@@ -17,6 +17,7 @@ pub mod cut_off;
 pub mod dictionary;
 pub mod disk;
 pub mod embedding;
+pub mod emphasis;
 pub mod event;
 pub mod export;
 pub mod file_names;

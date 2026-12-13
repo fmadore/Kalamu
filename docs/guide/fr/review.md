@@ -38,7 +38,8 @@ sombre, ou le lecteur pour un enregistrement. Le texte est à droite.
   d’emphase, en italique ou en gras sans leurs marques (LightOnOCR-3 écrit
   « \*Dakar, le 3 mai 1957\* » pour une date en italique). Un astérisque ou un tiret bas qui
   fait partie de la page, comme un appel de note, reste tel qu’il est écrit. Le texte, les
-  fichiers et **Corriger** gardent ces marques.
+  fichiers et **Corriger** gardent ces marques, sauf le fichier Word, qui met ces mots en
+  italique ou en gras comme la relecture.
 
 Tous les raccourcis sont listés dans le **Glossaire**, sous *Clavier*, tels qu’ils s’écrivent
 sur votre système.

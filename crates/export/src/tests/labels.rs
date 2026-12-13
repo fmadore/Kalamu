@@ -198,3 +198,32 @@ fn page_xml_writes_the_label_as_an_item_of_the_page_s_metadata() {
     assert!(!second.contains("page label"), "{second}");
     assert_eq!(files[0].suffix, "p0001.page.xml");
 }
+
+/// The words a model wrote between emphasis marks are italic or bold in the Word file, their
+/// marks left out; a mark that is part of the page stays, and so does every line break.
+#[test]
+fn word_sets_the_emphasis_a_model_wrote() {
+    let runs = |text: &str| {
+        let mut doc = letter();
+        doc.parts.truncate(1);
+        doc.parts[0].text = text.into();
+        let body = docx_document_xml(&run(ExportFormat::Docx, &doc));
+        (
+            body.matches("<w:i ").count() + body.matches("<w:i/>").count(),
+            body.matches("<w:b ").count() + body.matches("<w:b/>").count(),
+            body,
+        )
+    };
+    let (plain_italic, plain_bold, _) = runs("Dakar, le 3 mai 1957\nLa réunion s’est tenue.");
+    let (italic, bold, body) =
+        runs("*Dakar, le 3 mai 1957*\nLa **réunion** s’est tenue.\n\nVoir la note* et 2 * 3.");
+    assert_eq!((italic, bold), (plain_italic + 1, plain_bold + 1), "{body}");
+    assert!(body.contains(">Dakar, le 3 mai 1957<"), "{body}");
+    assert!(body.contains(">réunion<"), "{body}");
+    assert!(!body.contains("*Dakar") && !body.contains("**"), "{body}");
+    assert!(body.contains("Voir la note* et 2 * 3."), "{body}");
+    assert_eq!(body.matches("<w:br").count(), 1, "{body}");
+    // An empty line between two others keeps its break.
+    let (_, _, body) = runs("a\n \nb");
+    assert_eq!(body.matches("<w:br").count(), 2, "{body}");
+}
