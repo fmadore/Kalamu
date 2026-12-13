@@ -117,14 +117,19 @@ jusqu’à sa prochaine ouverture, tant que Kalamu reste ouvert.
 ![Analyser cet entretien : la question de recherche, le modèle, le coût estimé et vos propres thèmes](../images/fr/interview-dialog.png)
 *Analyser cet entretien, avec Plus de choix ouvert : le modèle et vos propres thèmes.*
 
-Sous **Plus de choix**, vous pouvez changer de modèle et saisir **Vos propres thèmes ou votre
-guide d’entretien**, un thème par ligne. Chaque thème de la réponse dit alors s’il vient de
+Sous **Plus de choix**, vous pouvez choisir **Approche d’analyse** (**Thèmes et citations** par
+défaut, **Termes locaux et alternance de codes**, **Notes interactionnelles et réflexives**,
+**Récit de vie et liens sociaux**, **Discussion de groupe et consensus**, ou **Vérifier les
+identifiants indirects**), changer de modèle et saisir **Vos propres thèmes ou votre
+guide d’entretien**, un thème par ligne (avec une définition facultative après un tiret ou
+deux-points, comme `Foncier — manière dont les parcelles sont transmises`). Vous pouvez aussi
+cocher **Inclure une contre-lecture (repère les tensions, contre-exemples et silences pour chaque thème)**. Chaque thème de la réponse dit alors s’il vient de
 votre liste ou de l’entretien, et un thème de votre liste que l’entretien n’aborde pas est
 signalé comme absent, plutôt qu’appuyé sur des citations faibles. Un entretien trop long pour
 être lu d’un coup par le modèle est lu en plusieurs morceaux, puis le tout est rassemblé ;
 Kalamu l’indique à côté du coût.
 
-La réponse donne un résumé, des thèmes, des mots-clés et les passages à citer, chacun indiquant
+La réponse donne un résumé, des thèmes, des mots-clés, les personnes/lieux/organisations nommés (versés dans le dictionnaire du projet) et les passages à citer, chacun indiquant
 qui parle et à quel moment : [Vérifier une analyse](review.md#verifier-une-analyse) explique
 comment la vérifier. À côté de la transcription, Kalamu écrit une note en Markdown (chaque
 citation indiquant qui parle et à quel moment), un fichier JSON et deux tableaux, chacun en tableur pour Excel

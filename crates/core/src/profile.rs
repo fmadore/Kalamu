@@ -398,7 +398,10 @@ mod tests {
             p.columns = starter.columns();
             assert_eq!(p.check(), Ok(()), "{starter:?}");
         }
-        assert_eq!(ProfileStarter::Every.columns().len(), 26);
+        assert_eq!(
+            ProfileStarter::Every.columns().len(),
+            6 + 2 * DescriptionField::ALL.len()
+        );
     }
 
     #[test]

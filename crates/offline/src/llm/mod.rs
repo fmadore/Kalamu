@@ -629,6 +629,7 @@ mod tests {
                 instructions: String::new(),
                 kind: FieldKind::Text,
                 reason: false,
+                no_dictionary: false,
             }],
         };
         schema.assign_keys();

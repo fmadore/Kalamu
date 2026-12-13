@@ -120,12 +120,15 @@ fn descriptions_are_written_out_with_where_each_part_came_from() {
         rows.next().unwrap(),
         "document_id,title,file_name,path,collections,tags,repository,repository_from,fonds,\
          fonds_from,series,series_from,file,file_from,shelfmark,shelfmark_from,creator,\
-         creator_from,date,date_from,url,url_from,citation,citation_from,rights,rights_from"
+         creator_from,date,date_from,url,url_from,citation,citation_from,rights,rights_from,\
+         interlocutor,interlocutor_from,interlocutor_role,interlocutor_role_from,site,site_from,\
+         setting,setting_from,interview_languages,interview_languages_from,interpreter,\
+         interpreter_from,consent,consent_from,interview_number,interview_number_from"
     );
     let path = f.store.document(docs[0]).unwrap().source.path;
     let expected = format!(
         "{},a,a.pdf,{path},Lettres,\"Dakar; Islam, 1957\",ANS,project,,,,,,,,,,,,,,,\
-         \"« Lettre », 1957,\nf. 2\",document,,",
+         \"« Lettre », 1957,\nf. 2\",document,,,,,,,,,,,,,,,,,,",
         docs[0]
     );
     assert!(csv.contains(&expected), "{csv}");

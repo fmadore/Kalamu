@@ -86,7 +86,8 @@ async fn a_passage_selected_in_the_transcript_is_added_as_the_researchers_quotat
     assert!(rows.contains("Et ensuite ?,3,,researcher"), "{rows}");
 
     // Saved again as it stands (a toast's Undo puts a correction back so), it is kept; altered,
-    // or moved across two turns, it is refused.
+    // or starting with whitespace, it is refused; whereas spanning 2 turns succeeds with end_turn
+    // and both speakers.
     let now = f
         .engine
         .store
@@ -110,8 +111,8 @@ async fn a_passage_selected_in_the_transcript_is_added_as_the_researchers_quotat
         Err(EngineError::Cited(_))
     ));
     let (_, across) = span(&text, "Ensuite, «");
-    assert!(matches!(
-        f.engine.edit_cited(
+    f.engine
+        .edit_cited(
             job.id,
             setup,
             source,
@@ -122,9 +123,38 @@ async fn a_passage_selected_in_the_transcript_is_added_as_the_researchers_quotat
                 start,
                 end: across,
             },
-        ),
-        Err(EngineError::Cited(_))
-    ));
+        )
+        .unwrap_or_else(|e| panic!("two-turn quote should succeed: {e}"));
+    let with_multi = f.fields(&job, 0);
+    let multi_ev = cited(&with_multi, "themes").entries[0]
+        .evidence
+        .last()
+        .cloned()
+        .unwrap_or_else(|| panic!("no multi-turn quotation"));
+    assert_eq!(multi_ev.turn, 3);
+    assert_eq!(multi_ev.end_turn, Some(4));
+    assert_eq!(
+        multi_ev.speakers,
+        vec!["Interviewer".to_string(), "Awa".to_string()]
+    );
+
+    // Researcher can also add a whole new entry with an initial quotation.
+    f.engine
+        .edit_cited(
+            job.id,
+            setup,
+            source,
+            0,
+            "themes",
+            &CitedEdit::AddEntry {
+                answers: std::collections::BTreeMap::from([("name".into(), "Solidarité".into())]),
+                start: Some(start),
+                end: Some(end),
+            },
+        )
+        .unwrap_or_else(|e| panic!("add entry should succeed: {e}"));
+    let with_new = f.fields(&job, 0);
+    assert_eq!(cited(&with_new, "themes").entries.len(), 3);
     assert!(before.is_empty());
 }
 

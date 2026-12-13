@@ -43,10 +43,39 @@
 	const c = m.cited;
 
 	const own = $derived(field.kind.type === 'cited' ? field.kind.fields : []);
+	/** The entry whose fields are being typed anew. */
 	const isEditing = (s: Setup, entry: number) =>
 		cited.editing?.setupId === s.id &&
 		cited.editing.key === field.key &&
 		cited.editing.entry === entry;
+
+	/** Inline form for adding a new researcher entry to `field` under setup `setupId`. */
+	let adding = $state<{ setupId: string; draft: Record<string, string> } | null>(null);
+
+	function startAdding(s: Setup) {
+		const initial = Object.fromEntries(own.map((f) => [f.key, '']));
+		adding = { setupId: s.id, draft: initial };
+	}
+
+	async function saveAdding(s: Setup, count: number) {
+		if (!adding) return;
+		const answers: Record<string, string> = {};
+		for (const f of own) {
+			const v = (adding.draft[f.key] ?? '').trim();
+			if (v) answers[f.key] = v;
+		}
+		if (Object.keys(answers).length === 0) return;
+		const title = (own[0] ? answers[own[0].key] : undefined) || field.label;
+		const ok = await cited.change(
+			s,
+			field.key,
+			[{ kind: 'add_entry', answers }],
+			c.entryAdded(title),
+			{ entry: count },
+			null
+		);
+		if (ok) adding = null;
+	}
 
 	function startEditing(s: Setup, entry: number) {
 		const value = citedOf(answersOf(s) ?? [], field.key)?.entries[entry];
@@ -176,7 +205,12 @@
 								</div>
 							</div>
 						{:else}
-							{#if card.title}<h3 class="own-direction">{card.title}</h3>{/if}
+							{#if card.title || card.added}
+								<div class="card-head">
+									{#if card.title}<h3 class="own-direction">{card.title}</h3>{/if}
+									{#if card.added}<span class="chip hand">{c.addedByYou}</span>{/if}
+								</div>
+							{/if}
 							{#if card.notesFirst}
 								{#each card.notes as note (note.key)}{@render noteOf(note)}{/each}
 							{/if}
@@ -246,6 +280,61 @@
 					</li>
 				{/each}
 			</ol>
+			{#if !comparing && s.id === setups[0]?.id}
+				{#if adding?.setupId === s.id}
+					<div class="card edit">
+						{#each own as f, k (f.key)}
+							<label class="field">
+								<span>{f.label}</span>
+								{#if f.kind.type === 'choice'}
+									<select bind:value={adding.draft[f.key]}>
+										<option value=""></option>
+										{#each f.kind.values as v (v)}<option value={v}>
+												{choiceLabel(f, v)}
+											</option>{/each}
+									</select>
+								{:else if k === 0 && own.length > 1}
+									<!-- svelte-ignore a11y_autofocus -->
+									<input
+										type="text"
+										dir="auto"
+										placeholder={c.addEntryPlaceholder}
+										bind:value={adding.draft[f.key]}
+										autofocus
+									/>
+								{:else}
+									<textarea
+										class="own-direction"
+										rows="2"
+										placeholder={c.addEntryDescription}
+										bind:value={adding.draft[f.key]}></textarea>
+								{/if}
+							</label>
+						{/each}
+						<div class="edit-actions">
+							<button class="btn sm" onclick={() => (adding = null)}>{m.common.cancel}</button>
+							<button
+								class="btn sm primary"
+								disabled={cited.busy}
+								onclick={() => saveAdding(s, cards.length)}
+							>
+								{c.addEntry}
+							</button>
+						</div>
+					</div>
+				{:else}
+					<div class="add-row">
+						<button
+							class="btn ghost sm"
+							disabled={cited.busy}
+							onclick={() => startAdding(s)}
+							aria-label={c.addEntryTo(field.label)}
+						>
+							<Icon name="plus" size={12} />{c.addEntry}
+						</button>
+					</div>
+				{/if}
+			{/if}
 			{#if value && value.left_out > 0}<p class="left">{c.leftOut(value.left_out)}</p>{/if}
 			{#if value && value.dropped > 0}<p class="left">{c.dropped(value.dropped)}</p>{/if}
 		</div>
@@ -286,6 +375,15 @@
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
 		background: var(--surface-1);
+	}
+	.card-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.add-row {
+		display: flex;
 	}
 	h3 {
 		margin: 0;

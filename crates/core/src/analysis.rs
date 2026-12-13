@@ -38,6 +38,10 @@ pub struct Field {
     /// Ask for a one-sentence reason with the answer.
     #[serde(default)]
     pub reason: bool,
+    /// Leave this list out of the project dictionary (e.g. guide themes not found).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub no_dictionary: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

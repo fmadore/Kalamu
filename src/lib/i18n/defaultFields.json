@@ -182,7 +182,7 @@
     {
       "key": "themes",
       "label": "Themes",
-      "instructions": "The subjects the interviewee comes back to or develops, the most important first, each backed by one to three quotations.",
+      "instructions": "The subjects the interlocutor(s) come back to or develop, the most important first, each backed by one to three quotations.",
       "kind": {
         "type": "cited",
         "fields": [
@@ -198,7 +198,7 @@
           {
             "key": "description",
             "label": "Description",
-            "instructions": "What the interviewee says about it, in one or two sentences, in {languages}.",
+            "instructions": "What is said about it, in one or two sentences, in {languages}.",
             "kind": {
               "type": "text"
             },
@@ -218,7 +218,7 @@
             "reason": false
           }
         ],
-        "max": 8
+        "max": null
       },
       "reason": false
     },
@@ -230,7 +230,8 @@
         "type": "list",
         "max": null
       },
-      "reason": false
+      "reason": false,
+      "no_dictionary": true
     },
     {
       "key": "keywords",
@@ -243,9 +244,39 @@
       "reason": false
     },
     {
+      "key": "people",
+      "label": "People",
+      "instructions": "People named in the transcript, spelled as written.",
+      "kind": {
+        "type": "list",
+        "max": 30
+      },
+      "reason": false
+    },
+    {
+      "key": "places",
+      "label": "Places",
+      "instructions": "Places named in the transcript, spelled as written.",
+      "kind": {
+        "type": "list",
+        "max": 20
+      },
+      "reason": false
+    },
+    {
+      "key": "organisations",
+      "label": "Organisations",
+      "instructions": "Associations, parties, administrations, companies and religious bodies named in the transcript, spelled as written.",
+      "kind": {
+        "type": "list",
+        "max": 20
+      },
+      "reason": false
+    },
+    {
       "key": "quotations",
       "label": "Quotations",
-      "instructions": "The passages most worth quoting, the most telling first, preferring the interviewee's words.",
+      "instructions": "The passages most worth quoting, the most telling first, preferring the interlocutors' words.",
       "kind": {
         "type": "cited",
         "fields": [
@@ -259,7 +290,580 @@
             "reason": false
           }
         ],
+        "max": 15
+      },
+      "reason": false
+    }
+  ],
+  "analysis.interview_emic": [
+    {
+      "key": "summary",
+      "label": "Summary",
+      "instructions": "Languages used, registers and notable terminological features, in {languages}.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "local_terms_and_idioms",
+      "label": "Local terms and idioms",
+      "instructions": "Emic categories, vernacular expressions, titles or culturally specific terms kept untranslated or glossed in the transcript.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "term",
+            "label": "Term",
+            "instructions": "The term or phrase exactly as written in the transcript.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "language",
+            "label": "Language",
+            "instructions": "The language or register, if stated or evident.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "use_and_nuance",
+            "label": "Use and nuance",
+            "instructions": "How the speaker uses the term in this context, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": null
+      },
+      "reason": false
+    },
+    {
+      "key": "code_switching_moments",
+      "label": "Code-switching moments",
+      "instructions": "Passages where a speaker shifts language or register.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "languages",
+            "label": "Languages",
+            "instructions": "The languages switched between (e.g. Hausa to French).",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "what_prompts_the_switch",
+            "label": "What prompts the switch",
+            "instructions": "What triggers or is accomplished by the switch, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": 12
+      },
+      "reason": false
+    },
+    {
+      "key": "metaphors_and_proverbs",
+      "label": "Metaphors and proverbs",
+      "instructions": "Figurative expressions, proverbs or recurring images used by speakers.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "expression",
+            "label": "Expression",
+            "instructions": "The metaphor, proverb or image, named briefly in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "meaning_in_context",
+            "label": "Meaning in context",
+            "instructions": "What point the speaker makes with it here, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
         "max": 10
+      },
+      "reason": false
+    }
+  ],
+  "analysis.interview_focus_group": [
+    {
+      "key": "discussion_summary",
+      "label": "Discussion summary",
+      "instructions": "Participants present and the overall arc of the discussion, in {languages}.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "points_of_consensus",
+      "label": "Points of consensus",
+      "instructions": "Subjects on which speakers explicitly agree or build together.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "subject",
+            "label": "Subject",
+            "instructions": "The point of consensus in a few words, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "shared_view",
+            "label": "Shared view",
+            "instructions": "What participants agree on and who voices it, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": null
+      },
+      "reason": false
+    },
+    {
+      "key": "points_of_disagreement",
+      "label": "Points of disagreement",
+      "instructions": "Subjects on which speakers diverge, qualify or contest one another.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "subject",
+            "label": "Subject",
+            "instructions": "The point of divergence in a few words, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "positions_and_speakers",
+            "label": "Positions and speakers",
+            "instructions": "The contrasting views and which speakers hold them, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": null
+      },
+      "reason": false
+    },
+    {
+      "key": "group_dynamics",
+      "label": "Group dynamics",
+      "instructions": "Speaking dominance, marginal voices, shifts in stance or alliances.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "observation",
+            "label": "Observation",
+            "instructions": "What happens in the group interaction, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "kind",
+            "label": "Kind",
+            "instructions": "The kind of group dynamic observed.",
+            "kind": {
+              "type": "choice",
+              "values": [
+                "Dominant voice",
+                "Quiet or marginalised voice",
+                "Shift in position",
+                "Interruption or alliance"
+              ]
+            },
+            "reason": false
+          }
+        ],
+        "max": 12
+      },
+      "reason": false
+    },
+    {
+      "key": "themes",
+      "label": "Themes",
+      "instructions": "The subjects the participants develop, each backed by one to three quotations.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "name",
+            "label": "Name",
+            "instructions": "The theme in a few words, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "description",
+            "label": "Description",
+            "instructions": "What the group says about it, in one or two sentences, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "origin",
+            "label": "Origin",
+            "instructions": "Where the theme comes from: the researcher's own guide, listed in the request, or the interview itself. Without a guide, always the interview.",
+            "kind": {
+              "type": "choice",
+              "values": [
+                "The researcher's guide",
+                "The interview"
+              ]
+            },
+            "reason": false
+          }
+        ],
+        "max": null
+      },
+      "reason": false
+    },
+    {
+      "key": "guide_themes_not_found",
+      "label": "Guide themes not found",
+      "instructions": "The themes of the researcher's guide that the discussion does not take up, as the guide words them. Empty when the request lists no guide.",
+      "kind": {
+        "type": "list",
+        "max": null
+      },
+      "reason": false,
+      "no_dictionary": true
+    }
+  ],
+  "analysis.interview_interactional": [
+    {
+      "key": "interactional_summary",
+      "label": "Interactional summary",
+      "instructions": "How the conversation unfolded, rapport, shifts in tone or footing, in {languages}.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "tensions_hesitations_and_pushback",
+      "label": "Tensions, hesitations and pushback",
+      "instructions": "Moments where an interlocutor deflects, qualifies, contradicts or laughs at a sensitive point.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "moment",
+            "label": "Moment",
+            "instructions": "Short label for the moment, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "kind",
+            "label": "Kind",
+            "instructions": "What kind of interactional moment this is.",
+            "kind": {
+              "type": "choice",
+              "values": [
+                "Hesitation or evasion",
+                "Pushback or reframing",
+                "Contradiction",
+                "Laughter or emotional shift",
+                "Topic shift"
+              ]
+            },
+            "reason": false
+          },
+          {
+            "key": "observation",
+            "label": "Observation",
+            "instructions": "What happens in the turn sequence, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": 15
+      },
+      "reason": false
+    },
+    {
+      "key": "interviewer_framing_and_reflexivity",
+      "label": "Interviewer framing and reflexivity",
+      "instructions": "Questions, interruptions or framings by the interviewer that visibly shape the reply.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "question_or_intervention",
+            "label": "Question or intervention",
+            "instructions": "Short label in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "effect_on_the_exchange",
+            "label": "Effect on the exchange",
+            "instructions": "How it guides, narrows or provokes the response, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": 10
+      },
+      "reason": false
+    },
+    {
+      "key": "silences_and_unexplored_leads",
+      "label": "Silences and unexplored leads",
+      "instructions": "Allusions, third-party hints or topics mentioned in passing without follow-up.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "lead",
+            "label": "Lead",
+            "instructions": "The allusion or topic in a few words, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "what_was_left_unsaid_or_unprobed",
+            "label": "What was left unsaid or unprobed",
+            "instructions": "What remained implicit or unasked, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": 10
+      },
+      "reason": false
+    }
+  ],
+  "analysis.interview_life_history": [
+    {
+      "key": "biographical_summary",
+      "label": "Biographical summary",
+      "instructions": "Who recounts their life and the main trajectory covered, in {languages}.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "chronology_and_turning_points",
+      "label": "Chronology and turning points",
+      "instructions": "Dated or periodised events, migrations, apprenticeships or milestones in order.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "period_or_date",
+            "label": "Period or date",
+            "instructions": "Year, decade or period as the speaker states it.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "event_or_turning_point",
+            "label": "Event or turning point",
+            "instructions": "What happened, in a few words, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "place",
+            "label": "Place",
+            "instructions": "Place named in connection with this event, or empty.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "significance",
+            "label": "Significance",
+            "instructions": "Why this moment mattered in the narrator's trajectory, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": null
+      },
+      "reason": false
+    },
+    {
+      "key": "social_ties_and_networks",
+      "label": "Social ties and networks",
+      "instructions": "Named mentors, kin, patrons, peers or institutions that shaped the narrator's path.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "person_or_group",
+            "label": "Person or group",
+            "instructions": "Name or role as spoken in the transcript.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "relationship",
+            "label": "Relationship",
+            "instructions": "Kinship, apprenticeship, patronage, friendship or rivalry, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "context",
+            "label": "Context",
+            "instructions": "What the transcript says about this tie, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": null
+      },
+      "reason": false
+    },
+    {
+      "key": "people",
+      "label": "People",
+      "instructions": "People named in the transcript, spelled as written.",
+      "kind": {
+        "type": "list",
+        "max": 30
+      },
+      "reason": false
+    },
+    {
+      "key": "places",
+      "label": "Places",
+      "instructions": "Places named in the transcript, spelled as written.",
+      "kind": {
+        "type": "list",
+        "max": 20
+      },
+      "reason": false
+    },
+    {
+      "key": "organisations",
+      "label": "Organisations",
+      "instructions": "Organisations and institutions named in the transcript, spelled as written.",
+      "kind": {
+        "type": "list",
+        "max": 20
+      },
+      "reason": false
+    }
+  ],
+  "analysis.quasi_identifiers": [
+    {
+      "key": "overview",
+      "label": "Overview",
+      "instructions": "Summary of re-identification risks remaining in this text, in {languages}.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "indirect_identifiers",
+      "label": "Indirect identifiers",
+      "instructions": "Passages containing missed names, kinship/role clues, small places, exact dates or distinctive events that could identify someone.",
+      "kind": {
+        "type": "cited",
+        "fields": [
+          {
+            "key": "identifier",
+            "label": "Identifier",
+            "instructions": "Short label for the identifying detail, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          },
+          {
+            "key": "kind",
+            "label": "Kind",
+            "instructions": "Category of identifying detail.",
+            "kind": {
+              "type": "choice",
+              "values": [
+                "Direct name missed",
+                "Kinship or role",
+                "Place or institution",
+                "Date or rare event",
+                "Other"
+              ]
+            },
+            "reason": false
+          },
+          {
+            "key": "why_it_could_identify_someone",
+            "label": "Why it could identify someone",
+            "instructions": "Brief explanation of the re-identification risk, in {languages}.",
+            "kind": {
+              "type": "text"
+            },
+            "reason": false
+          }
+        ],
+        "max": null
       },
       "reason": false
     }

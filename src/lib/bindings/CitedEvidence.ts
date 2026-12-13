@@ -16,14 +16,23 @@ anchor: Anchor,
  */
 quote: string, 
 /**
- * The turn it lies in, numbered from 1 as the text was sent: the snapshot's
+ * The starting turn it lies in, numbered from 1 as the text was sent: the snapshot's
  * `turns[turn - 1]`.
  */
 turn: number, 
 /**
- * The turn's speaker, as the researcher named them when the text was frozen.
+ * Ending turn number (from 1) when a quotation spans multiple adjacent turns; `None` when
+ * it lies within a single turn.
+ */
+end_turn?: number, 
+/**
+ * The turn's speaker (or first speaker when multi-turn), as named when the text was frozen.
  */
 speaker: string | null, 
+/**
+ * Ordered distinct speakers when a multi-turn quotation spans more than one speaker.
+ */
+speakers?: Array<string>, 
 /**
  * When the turn starts and ends on the recording's clock, when the text has times.
  */

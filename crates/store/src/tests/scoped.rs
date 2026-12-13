@@ -90,6 +90,7 @@ fn one_source_s_rows_are_read_without_the_rest_of_the_job() -> Result<(), StoreE
                 setup_id: job.setups[1].id,
                 source_id: job.sources[source].id,
                 names: [("Speaker 1".to_string(), format!("Imam {source}"))].into(),
+                roles: Default::default(),
             },
         )?;
     }

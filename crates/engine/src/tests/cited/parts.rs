@@ -32,6 +32,7 @@ fn part_answer() -> serde_json::Value {
                                {"turn": 25, "words": "Paragraphe numéro 25"},
                                {"turn": 4, "words": "jamais dit"}]}],
         "guide_themes_not_found": [], "keywords": ["Dakar"],
+        "people": [], "places": [], "organisations": [],
         "quotations": [{"why_it_matters": "Le début.",
                         "quotes": [{"turn": 3, "words": "Paragraphe numéro 03"}]}],
     })
@@ -45,6 +46,7 @@ fn together_answer() -> serde_json::Value {
         "themes": [{"name": "Le port de Dakar", "description": "Du début à la fin.", "origin": "The interview",
                     "quotes": ["Q2", "Q1", "Paragraphe numéro 99 inventé", "Q40"]}],
         "guide_themes_not_found": [], "keywords": ["Dakar", "port"],
+        "people": [], "places": [], "organisations": [],
         "quotations": [{"why_it_matters": "Le début.", "quotes": ["Q1"]}],
     })
 }
@@ -316,6 +318,7 @@ async fn a_transcript_that_fits_is_read_whole_under_the_key_it_always_had() {
     );
     f.model.script(&[serde_json::json!({
         "summary": "s", "themes": [], "guide_themes_not_found": [], "keywords": [],
+        "people": [], "places": [], "organisations": [],
         "quotations": [{"why_it_matters": "w",
                         "quotes": [{"turn": 1, "words": "Nous partions tôt au marché."}]}],
     })]);

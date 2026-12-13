@@ -16,6 +16,7 @@ fn field(label: &str, kind: FieldKind) -> Field {
         instructions: String::new(),
         kind,
         reason: false,
+        no_dictionary: false,
     }
 }
 
@@ -99,6 +100,8 @@ fn screened() -> ExportDocument {
         original_path: r"C:\archives\conseil-1957.pdf".into(),
         unit: None,
         timed: false,
+        pseudonymised: false,
+        made_with: None,
     });
     let mut doc = document(
         Task::Analysis,

@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 
 use kalamu_core::{
     ArchivePlaces, Collection, CollectionId, DerivedFrom, DescriptionField, DictionaryStore,
-    Document, DocumentId, DocumentLink, Entry, EntryId, FilesRemoved, KeptApart, KeptAside,
-    Project, ProjectArchive, ProjectFileError, ProjectFileOpened, ProjectId, ProjectStore,
-    SampleSpec, Snapshot, SpeakerNames, StoredResult,
+    Document, DocumentId, DocumentLink, Entry, EntryId, FilesRemoved, KeptApart, KeptAside, Memo,
+    MemoId, MemoTarget, Project, ProjectArchive, ProjectFileError, ProjectFileOpened, ProjectId,
+    ProjectStore, SampleSpec, Snapshot, SpeakerNames, StoredResult,
 };
 
 use super::*;
@@ -217,6 +217,7 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
             setup_id: job.setups[0].id,
             source_id: job.sources[0].id,
             names: BTreeMap::from([("Speaker 1".into(), "Père Éric".into())]),
+            roles: BTreeMap::from([("Speaker 1".into(), kalamu_core::SpeakerRole::Interlocutor)]),
         },
     )?;
     store.add_charge(&Charge {
@@ -253,6 +254,7 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
         created_at: Timestamp(9),
         lines: Vec::new(),
         turns: Vec::new(),
+        speaker_roles: Default::default(),
     };
     store.put_snapshot(&snapshot)?;
     let mut derived = self::job();
@@ -273,6 +275,8 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
             original_path: job.sources[0].path.clone(),
             unit: None,
             timed: false,
+            pseudonymised: false,
+            made_with: None,
         }),
         ..derived.sources[0].clone()
     };
@@ -314,6 +318,17 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
     )?;
     store.put_dismissed(p.id, "people", "eric|moussa")?;
     store.put_entry(&entry(other.id, SECRET))?;
+    store.put_memo(&Memo {
+        id: MemoId::new(),
+        project_id: p.id,
+        target: MemoTarget::Document {
+            document_id: doc.id,
+        },
+        title: "Interview note".into(),
+        body: "Spoken in Bambara and French.".into(),
+        created_at: Timestamp(11),
+        updated_at: Timestamp(11),
+    })?;
     store.set_review_sample(
         p.id,
         "project",
@@ -461,6 +476,21 @@ fn a_project_comes_back_whole_on_another_computer() -> Result<(), ProjectFileErr
     assert_eq!(
         there.speaker_names(job.id)?[0].names["Speaker 1"],
         "Père Éric"
+    );
+    assert_eq!(
+        there.speaker_names(job.id)?[0]
+            .roles
+            .get("Speaker 1")
+            .copied(),
+        Some(kalamu_core::SpeakerRole::Interlocutor)
+    );
+    let memos = there.memos(p)?;
+    assert_eq!(memos.len(), 1);
+    assert_eq!(
+        memos[0].target,
+        MemoTarget::Document {
+            document_id: doc.id
+        }
     );
     assert_eq!(there.charges(job.id)?.len(), 1);
     let preferred = there.preferred(p)?;

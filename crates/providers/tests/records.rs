@@ -32,6 +32,7 @@ fn column(key: &str, kind: FieldKind) -> Field {
         instructions: String::new(),
         kind,
         reason: false,
+        no_dictionary: false,
     }
 }
 
@@ -43,6 +44,7 @@ fn rows(columns: Vec<Field>) -> AnalysisSchema {
             instructions: "Every entry on this page, in reading order.".into(),
             kind: FieldKind::Entries { fields: columns },
             reason: false,
+            no_dictionary: false,
         }],
     }
 }

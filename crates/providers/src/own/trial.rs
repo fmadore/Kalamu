@@ -327,6 +327,7 @@ fn form() -> AnalysisSchema {
         instructions: instructions.into(),
         kind: FieldKind::Text,
         reason: false,
+        no_dictionary: false,
     };
     AnalysisSchema {
         fields: vec![

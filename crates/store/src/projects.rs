@@ -583,4 +583,16 @@ impl ProjectStore for SqliteStore {
     ) -> Result<Vec<(JobId, SetupId)>, StoreError> {
         checks::set_aside_of(self, project, scope)
     }
+
+    fn memos(&self, project: ProjectId) -> Result<Vec<kalamu_core::Memo>, StoreError> {
+        super::memos::list(self, project)
+    }
+
+    fn put_memo(&self, memo: &kalamu_core::Memo) -> Result<(), StoreError> {
+        super::memos::put(self, memo)
+    }
+
+    fn delete_memo(&self, id: kalamu_core::MemoId) -> Result<(), StoreError> {
+        super::memos::delete(self, id)
+    }
 }

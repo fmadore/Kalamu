@@ -26,6 +26,7 @@ pub(super) fn filter(table: &str) -> &'static str {
         "projects" => "WHERE id = :project",
         "collections"
         | "documents"
+        | "memos"
         | "review_samples"
         | "dictionary_entries"
         | "dictionary_apart"
@@ -100,6 +101,7 @@ pub(super) fn plan(
         ("snapshots", "data"),
         ("frozen_references", "text"),
         ("units", "data"),
+        ("memos", "target, title, body"),
     ] {
         let sum = columns
             .split(", ")

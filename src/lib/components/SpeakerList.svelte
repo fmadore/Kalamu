@@ -4,6 +4,7 @@
 	// every file; the output keeps its own labels.
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
+	import type { SpeakerRole } from '#lib/bindings/SpeakerRole.js';
 	import { siglum } from '#lib/apparatus.js';
 	import { Action } from '#lib/action.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -30,10 +31,13 @@
 
 	const m = messages();
 	let drafts = $state<Record<string, Record<string, string>>>({});
+	let roleDrafts = $state<Record<string, Record<string, SpeakerRole | ''>>>({});
 	/** Saving names, what went wrong said under the list. */
 	const action = new Action();
 	/** The set-up whose names are being saved, whose button waits meanwhile. */
 	let saving = $state<string | null>(null);
+
+	const ROLES: SpeakerRole[] = ['interviewer', 'interlocutor', 'interpreter', 'other'];
 
 	/** The set-ups that labelled speakers in this piece, with their siglum. */
 	const named = $derived(
@@ -44,10 +48,17 @@
 		})
 	);
 
-	// Start each set-up's fields from the names already saved.
+	// Start each set-up's fields from the names and roles already saved.
 	$effect(() => {
 		for (const { setup, view } of named) {
 			drafts[setup.id] ??= { ...view.speaker_names };
+			if (!roleDrafts[setup.id]) {
+				const initial: Record<string, SpeakerRole | ''> = {};
+				for (const [k, r] of Object.entries(view.speaker_roles ?? {})) {
+					if (r) initial[k] = r;
+				}
+				roleDrafts[setup.id] = initial;
+			}
 		}
 	});
 
@@ -55,7 +66,12 @@
 		saving = setup.id;
 		await action.run(async () => {
 			const names = { ...view.speaker_names, ...drafts[setup.id] };
-			await api.saveSpeakerNames(jobId, { setup_id: setup.id, source_id: sourceId, names });
+			const mergedRoles = { ...(view.speaker_roles ?? {}), ...roleDrafts[setup.id] };
+			const roles: Record<string, SpeakerRole> = {};
+			for (const [k, r] of Object.entries(mergedRoles)) {
+				if (r) roles[k] = r;
+			}
+			await api.saveSpeakerNames(jobId, { setup_id: setup.id, source_id: sourceId, names, roles });
 			await onsaved();
 			toast(m.review.namesSaved);
 		});
@@ -77,7 +93,7 @@
 			>
 				{#if named.length > 1}<i class="siglum">{s}</i>{/if}
 				{#each labels as label (label)}
-					<label class="row">
+					<div class="row">
 						<span class="label-name mono">{label}</span>
 						<input
 							type="text"
@@ -89,7 +105,23 @@
 								drafts[setup.id] = { ...drafts[setup.id], [label]: e.currentTarget.value };
 							}}
 						/>
-					</label>
+						<select
+							class="role-select"
+							aria-label={m.review.speakerRole(label)}
+							value={roleDrafts[setup.id]?.[label] ?? ''}
+							onchange={(e) => {
+								roleDrafts[setup.id] = {
+									...roleDrafts[setup.id],
+									[label]: e.currentTarget.value as SpeakerRole | ''
+								};
+							}}
+						>
+							<option value="">{m.review.speakerRoles.none}</option>
+							{#each ROLES as role (role)}
+								<option value={role}>{m.review.speakerRoles[role]}</option>
+							{/each}
+						</select>
+					</div>
 				{/each}
 				<div class="actions">
 					<button class="btn sm" type="submit" disabled={saving === setup.id}>
@@ -124,7 +156,7 @@
 	}
 	.row {
 		display: grid;
-		grid-template-columns: minmax(7rem, 10rem) minmax(0, 18rem);
+		grid-template-columns: minmax(7rem, 10rem) minmax(0, 14rem) minmax(8rem, 11rem);
 		gap: var(--space-3);
 		align-items: center;
 	}

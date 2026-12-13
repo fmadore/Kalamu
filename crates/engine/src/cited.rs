@@ -13,13 +13,16 @@
 //! The numbered form of the text enters the pieces' cache keys as `cited_turns:<sha256>`, only
 //! for set-ups with a cited field: every other key is unchanged.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use kalamu_catalog::Catalog;
 use kalamu_core::analysis::cited::{self, CitedEdit, CitedError, CitedText};
+use kalamu_core::speakers::format_speaker_roles;
 use kalamu_core::{
     AnalysisSchema, Correction, InputKind, Job, JobId, PieceRef, PreparedInput, ProcessOutput,
-    Setup, SetupId, SetupRequest, SnapshotPart, SourceFile, SourceId, Task, Timestamp, Turn,
+    Setup, SetupId, SetupRequest, SnapshotPart, SourceFile, SourceId, SpeakerRole, Task, Timestamp,
+    Turn,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -35,21 +38,33 @@ pub(crate) struct Quotable {
     pub(crate) parts: Vec<SnapshotPart>,
     pub(crate) turns: Vec<Turn>,
     pub(crate) numbered: String,
+    pub(crate) speaker_roles: BTreeMap<String, SpeakerRole>,
     fix: String,
 }
 
 impl Quotable {
-    fn new(text: String, parts: Vec<SnapshotPart>, turns: Vec<Turn>) -> Self {
+    fn new(
+        text: String,
+        parts: Vec<SnapshotPart>,
+        turns: Vec<Turn>,
+        speaker_roles: BTreeMap<String, SpeakerRole>,
+    ) -> Self {
         let numbered = cited::numbered(&text, &turns);
-        let fix = format!(
+        let role_note = format_speaker_roles(&speaker_roles);
+        let mut fix = format!(
             "cited_turns:{}",
             kalamu_core::fingerprint::sha256_hex(numbered.as_bytes())
         );
+        if let Some(note) = &role_note {
+            fix.push_str(":roles:");
+            fix.push_str(&kalamu_core::fingerprint::sha256_hex(note.as_bytes()));
+        }
         Self {
             text,
             parts,
             turns,
             numbered,
+            speaker_roles,
             fix,
         }
     }
@@ -82,6 +97,9 @@ impl Quotable {
             .schema
             .clone()
             .filter(|s| cited::has_cited(&s.fields))?;
+        let role_suffix = format_speaker_roles(&self.speaker_roles)
+            .map(|r| format!("\n\n{r}"))
+            .unwrap_or_default();
         let (bytes, file_name, request) = match piece {
             PieceRef::Turns {
                 number,
@@ -91,7 +109,7 @@ impl Quotable {
                 cited::windows::window_text(&self.text, &self.turns, *first, *last),
                 format!("{stem}-turns-{number}.txt"),
                 format!(
-                    "{}{}",
+                    "{}{}{role_suffix}",
                     cited::request_for(&self.turns),
                     cited::part_request(&self.turns, *first, *last)
                 ),
@@ -99,7 +117,7 @@ impl Quotable {
             _ => (
                 self.numbered.clone(),
                 format!("{stem}-turns.txt"),
-                cited::request_for(&self.turns).to_string(),
+                format!("{}{role_suffix}", cited::request_for(&self.turns)),
             ),
         };
         Some(Cite {
@@ -201,11 +219,16 @@ impl Engine {
             } else {
                 snapshot.turns
             };
-            return Ok(Quotable::new(read, snapshot.parts, turns));
+            return Ok(Quotable::new(
+                read,
+                snapshot.parts,
+                turns,
+                snapshot.speaker_roles,
+            ));
         }
         let (text, parts) = kalamu_core::snapshot::plain(&read);
         let turns = kalamu_core::snapshot::turns_of(Task::Analysis, &text, &parts);
-        Ok(Quotable::new(text, parts, turns))
+        Ok(Quotable::new(text, parts, turns, BTreeMap::new()))
     }
 
     /// Refuses a new analysis with a cited field whose sources are not all texts: a scan or a

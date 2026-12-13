@@ -3,7 +3,7 @@
 
 use kalamu_core::{AnalysisSchema, FieldKind};
 
-use super::{choice, field, list};
+use super::{choice, field, field_no_dict, list};
 
 pub(super) const ANALYSIS_REQUEST: &str =
     "Read the document above and fill in each field, following the instructions given.";
@@ -288,9 +288,10 @@ const EMERGED: &str = "The interview";
 
 /// An interview read for a researcher: a summary, its themes and the passages worth quoting,
 /// each backed by quotations Kalamu finds in the transcript word for word before they are kept
-/// (`FieldKind::Cited`), and keywords as the research summary's. Each theme says whether it comes
-/// from the researcher's own guide or emerged from the interview, and the guide's themes the
-/// interview does not take up are listed apart, never padded with weak quotations.
+/// (`FieldKind::Cited`), keywords, and named entities for the project dictionary. Each theme says
+/// whether it comes from the researcher's own guide or emerged from the interview, and the guide's
+/// themes the interview does not take up are listed apart (`no_dictionary: true`), never padded
+/// with weak quotations.
 pub(super) fn interview() -> AnalysisSchema {
     AnalysisSchema {
         fields: vec![
@@ -302,7 +303,7 @@ pub(super) fn interview() -> AnalysisSchema {
             ),
             field(
                 "Themes",
-                "The subjects the interviewee comes back to or develops, the most important \
+                "The subjects the interlocutor(s) come back to or develop, the most important \
                  first, each backed by one to three quotations.",
                 FieldKind::Cited {
                     fields: vec![
@@ -314,8 +315,7 @@ pub(super) fn interview() -> AnalysisSchema {
                         ),
                         field(
                             "Description",
-                            "What the interviewee says about it, in one or two sentences, in \
-                             {languages}.",
+                            "What is said about it, in one or two sentences, in {languages}.",
                             FieldKind::Text,
                             false,
                         ),
@@ -328,11 +328,11 @@ pub(super) fn interview() -> AnalysisSchema {
                             false,
                         ),
                     ],
-                    max: Some(8),
+                    max: None,
                 },
                 false,
             ),
-            field(
+            field_no_dict(
                 "Guide themes not found",
                 "The themes of the researcher's guide that the interview does not take up, as \
                  the guide words them. Empty when the request lists no guide.",
@@ -341,9 +341,28 @@ pub(super) fn interview() -> AnalysisSchema {
             ),
             field("Keywords", KEYWORDS, list(12), false),
             field(
+                "People",
+                "People named in the transcript, spelled as written.",
+                list(30),
+                false,
+            ),
+            field(
+                "Places",
+                "Places named in the transcript, spelled as written.",
+                list(20),
+                false,
+            ),
+            field(
+                "Organisations",
+                "Associations, parties, administrations, companies and religious bodies named in \
+                 the transcript, spelled as written.",
+                list(20),
+                false,
+            ),
+            field(
                 "Quotations",
                 "The passages most worth quoting, the most telling first, preferring the \
-                 interviewee's words.",
+                 interlocutors' words.",
                 FieldKind::Cited {
                     fields: vec![field(
                         "Why it matters",
@@ -351,7 +370,453 @@ pub(super) fn interview() -> AnalysisSchema {
                         FieldKind::Text,
                         false,
                     )],
+                    max: Some(15),
+                },
+                false,
+            ),
+        ],
+    }
+}
+
+/// Emic / vernacular terms, code-switching moments, and metaphors/proverbs in an interview.
+pub(super) fn interview_emic() -> AnalysisSchema {
+    AnalysisSchema {
+        fields: vec![
+            field(
+                "Summary",
+                "Languages used, registers and notable terminological features, in {languages}.",
+                FieldKind::Text,
+                false,
+            ),
+            field(
+                "Local terms and idioms",
+                "Emic categories, vernacular expressions, titles or culturally specific terms kept \
+                 untranslated or glossed in the transcript.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Term",
+                            "The term or phrase exactly as written in the transcript.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Language",
+                            "The language or register, if stated or evident.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Use and nuance",
+                            "How the speaker uses the term in this context, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: None,
+                },
+                false,
+            ),
+            field(
+                "Code-switching moments",
+                "Passages where a speaker shifts language or register.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Languages",
+                            "The languages switched between (e.g. Hausa to French).",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "What prompts the switch",
+                            "What triggers or is accomplished by the switch, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: Some(12),
+                },
+                false,
+            ),
+            field(
+                "Metaphors and proverbs",
+                "Figurative expressions, proverbs or recurring images used by speakers.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Expression",
+                            "The metaphor, proverb or image, named briefly in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Meaning in context",
+                            "What point the speaker makes with it here, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
                     max: Some(10),
+                },
+                false,
+            ),
+        ],
+    }
+}
+
+/// Interactional and reflexive audit of an interview: tensions, framing, and unexplored leads.
+pub(super) fn interview_interactional() -> AnalysisSchema {
+    AnalysisSchema {
+        fields: vec![
+            field(
+                "Interactional summary",
+                "How the conversation unfolded, rapport, shifts in tone or footing, in {languages}.",
+                FieldKind::Text,
+                false,
+            ),
+            field(
+                "Tensions, hesitations and pushback",
+                "Moments where an interlocutor deflects, qualifies, contradicts or laughs at a \
+                 sensitive point.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Moment",
+                            "Short label for the moment, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Kind",
+                            "What kind of interactional moment this is.",
+                            choice(&[
+                                "Hesitation or evasion",
+                                "Pushback or reframing",
+                                "Contradiction",
+                                "Laughter or emotional shift",
+                                "Topic shift",
+                            ]),
+                            false,
+                        ),
+                        field(
+                            "Observation",
+                            "What happens in the turn sequence, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: Some(15),
+                },
+                false,
+            ),
+            field(
+                "Interviewer framing and reflexivity",
+                "Questions, interruptions or framings by the interviewer that visibly shape \
+                 the reply.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Question or intervention",
+                            "Short label in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Effect on the exchange",
+                            "How it guides, narrows or provokes the response, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: Some(10),
+                },
+                false,
+            ),
+            field(
+                "Silences and unexplored leads",
+                "Allusions, third-party hints or topics mentioned in passing without follow-up.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Lead",
+                            "The allusion or topic in a few words, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "What was left unsaid or unprobed",
+                            "What remained implicit or unasked, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: Some(10),
+                },
+                false,
+            ),
+        ],
+    }
+}
+
+/// Life history and oral-history trajectory: chronology, turning points, and social ties.
+pub(super) fn interview_life_history() -> AnalysisSchema {
+    AnalysisSchema {
+        fields: vec![
+            field(
+                "Biographical summary",
+                "Who recounts their life and the main trajectory covered, in {languages}.",
+                FieldKind::Text,
+                false,
+            ),
+            field(
+                "Chronology and turning points",
+                "Dated or periodised events, migrations, apprenticeships or milestones in order.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Period or date",
+                            "Year, decade or period as the speaker states it.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Event or turning point",
+                            "What happened, in a few words, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Place",
+                            "Place named in connection with this event, or empty.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Significance",
+                            "Why this moment mattered in the narrator's trajectory, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: None,
+                },
+                false,
+            ),
+            field(
+                "Social ties and networks",
+                "Named mentors, kin, patrons, peers or institutions that shaped the narrator's path.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Person or group",
+                            "Name or role as spoken in the transcript.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Relationship",
+                            "Kinship, apprenticeship, patronage, friendship or rivalry, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Context",
+                            "What the transcript says about this tie, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: None,
+                },
+                false,
+            ),
+            field(
+                "People",
+                "People named in the transcript, spelled as written.",
+                list(30),
+                false,
+            ),
+            field(
+                "Places",
+                "Places named in the transcript, spelled as written.",
+                list(20),
+                false,
+            ),
+            field(
+                "Organisations",
+                "Organisations and institutions named in the transcript, spelled as written.",
+                list(20),
+                false,
+            ),
+        ],
+    }
+}
+
+/// Focus group / multi-speaker discussion: consensus, disagreement, dynamics, and themes.
+pub(super) fn interview_focus_group() -> AnalysisSchema {
+    AnalysisSchema {
+        fields: vec![
+            field(
+                "Discussion summary",
+                "Participants present and the overall arc of the discussion, in {languages}.",
+                FieldKind::Text,
+                false,
+            ),
+            field(
+                "Points of consensus",
+                "Subjects on which speakers explicitly agree or build together.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Subject",
+                            "The point of consensus in a few words, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Shared view",
+                            "What participants agree on and who voices it, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: None,
+                },
+                false,
+            ),
+            field(
+                "Points of disagreement",
+                "Subjects on which speakers diverge, qualify or contest one another.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Subject",
+                            "The point of divergence in a few words, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Positions and speakers",
+                            "The contrasting views and which speakers hold them, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: None,
+                },
+                false,
+            ),
+            field(
+                "Group dynamics",
+                "Speaking dominance, marginal voices, shifts in stance or alliances.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Observation",
+                            "What happens in the group interaction, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Kind",
+                            "The kind of group dynamic observed.",
+                            choice(&[
+                                "Dominant voice",
+                                "Quiet or marginalised voice",
+                                "Shift in position",
+                                "Interruption or alliance",
+                            ]),
+                            false,
+                        ),
+                    ],
+                    max: Some(12),
+                },
+                false,
+            ),
+            field(
+                "Themes",
+                "The subjects the participants develop, each backed by one to three quotations.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Name",
+                            "The theme in a few words, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Description",
+                            "What the group says about it, in one or two sentences, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Origin",
+                            "Where the theme comes from: the researcher's own guide, listed in \
+                             the request, or the interview itself. Without a guide, always the \
+                             interview.",
+                            choice(&[GUIDE, EMERGED]),
+                            false,
+                        ),
+                    ],
+                    max: None,
+                },
+                false,
+            ),
+            field_no_dict(
+                "Guide themes not found",
+                "The themes of the researcher's guide that the discussion does not take up, as \
+                 the guide words them. Empty when the request lists no guide.",
+                FieldKind::List { max: None },
+                false,
+            ),
+        ],
+    }
+}
+
+/// Review a transcript (often after pseudonymisation) for remaining indirect/contextual identifiers.
+pub(super) fn quasi_identifiers() -> AnalysisSchema {
+    AnalysisSchema {
+        fields: vec![
+            field(
+                "Overview",
+                "Summary of re-identification risks remaining in this text, in {languages}.",
+                FieldKind::Text,
+                false,
+            ),
+            field(
+                "Indirect identifiers",
+                "Passages containing missed names, kinship/role clues, small places, exact dates \
+                 or distinctive events that could identify someone.",
+                FieldKind::Cited {
+                    fields: vec![
+                        field(
+                            "Identifier",
+                            "Short label for the identifying detail, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                        field(
+                            "Kind",
+                            "Category of identifying detail.",
+                            choice(&[
+                                "Direct name missed",
+                                "Kinship or role",
+                                "Place or institution",
+                                "Date or rare event",
+                                "Other",
+                            ]),
+                            false,
+                        ),
+                        field(
+                            "Why it could identify someone",
+                            "Brief explanation of the re-identification risk, in {languages}.",
+                            FieldKind::Text,
+                            false,
+                        ),
+                    ],
+                    max: None,
                 },
                 false,
             ),

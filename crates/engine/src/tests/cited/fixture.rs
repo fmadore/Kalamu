@@ -189,6 +189,7 @@ pub(super) fn answer() -> serde_json::Value {
              "quotes": [{"turn": 4, "words": "on ne savait pas"}]},
         ],
         "guide_themes_not_found": [], "keywords": ["port", "1998"],
+        "people": [], "places": [], "organisations": [],
         "quotations": [
             {"why_it_matters": "La devise.", "quotes": [{"turn": 4, "words": "est devenu notre devise."}]},
         ],
@@ -202,6 +203,7 @@ pub(super) fn invented() -> serde_json::Value {
         "themes": [{"name": "n", "description": "d", "origin": "The interview",
                     "quotes": [{"turn": 2, "words": "Nous étions des pionnières."}]}],
         "guide_themes_not_found": [], "keywords": [],
+        "people": [], "places": [], "organisations": [],
         "quotations": [],
     })
 }

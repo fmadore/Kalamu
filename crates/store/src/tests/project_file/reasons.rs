@@ -64,7 +64,8 @@ fn a_file_from_before_reasons_opens_with_the_sentence_alone() -> Result<(), Proj
     // As a Kalamu from before reasons were kept would have saved it: no column for them.
     let file = rusqlite::Connection::open(&path).map_err(db)?;
     file.execute_batch(&format!(
-        "ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written; PRAGMA user_version = {};",
+        "ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
+         ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos; PRAGMA user_version = {};",
         crate::migrations::before(crate::jobs::ERROR_REASON)
     ))
     .map_err(db)?;

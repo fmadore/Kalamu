@@ -89,6 +89,7 @@ async fn a_frozen_transcript_has_its_turns_in_its_text() {
                 setup_id: transcript.setups[0].id,
                 source_id: transcript.sources[0].id,
                 names: [("Speaker 1".to_string(), "Imam Traoré".to_string())].into(),
+                roles: Default::default(),
             },
         )
         .unwrap_or_else(|e| panic!("{e}"));

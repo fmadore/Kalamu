@@ -191,15 +191,24 @@ pub(crate) fn quotations(doc: &ExportDocument, fields: &[Field]) -> Table {
                     .map(|a| a.value.joined())
                     .unwrap_or_default();
                 for evidence in &e.evidence {
+                    let speaker = if !evidence.speakers.is_empty() {
+                        evidence.speakers.join(", ")
+                    } else {
+                        evidence.speaker.clone().unwrap_or_default()
+                    };
+                    let turn = match evidence.end_turn {
+                        Some(end) if end > evidence.turn => format!("{}-{end}", evidence.turn),
+                        _ => evidence.turn.to_string(),
+                    };
                     rows.push(vec![
                         doc.source.file_name.clone(),
                         field.label.trim().to_string(),
                         name.clone(),
-                        evidence.speaker.clone().unwrap_or_default(),
+                        speaker,
                         clock(evidence.start_ms),
                         clock(evidence.end_ms),
                         evidence.quote.clone(),
-                        evidence.turn.to_string(),
+                        turn,
                         evidence
                             .page
                             .as_ref()

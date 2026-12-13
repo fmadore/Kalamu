@@ -32,6 +32,7 @@ fn one_field(label: &str, instructions: &str) -> AnalysisSchema {
             instructions: instructions.to_string(),
             kind: FieldKind::Text,
             reason: false,
+            no_dictionary: false,
         }],
     }
 }

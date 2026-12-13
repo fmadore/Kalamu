@@ -17,13 +17,13 @@
 //! words, or each paragraph, sit in the text, read from the export document's parts with the
 //! text itself ([`kalamu_core::snapshot::build_with_turns`]), so the two cannot disagree.
 
-use std::collections::HashMap;
 use std::collections::hash_map::Entry;
+use std::collections::{BTreeMap, HashMap};
 
-use kalamu_core::snapshot::{Built, PartText, TimedPart, build_with_turns};
+use kalamu_core::snapshot::{Built, PartText, TimedPart, build_with_turns, plain, turns_of};
 use kalamu_core::{
-    DerivedFrom, InputKind, Job, JobId, PieceStatus, SetupId, Snapshot, SourceFile, SourceId, Task,
-    Timestamp,
+    DerivedFrom, InputKind, Job, JobId, PieceStatus, SetupId, Snapshot, SourceFile, SourceId,
+    SpeakerIndex, SpeakerRole, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -62,6 +62,7 @@ struct Frozen {
     lines: Vec<kalamu_core::Segment>,
     /// Where each turn sits in the text ([`kalamu_core::Turn`]).
     turns: Vec<kalamu_core::Turn>,
+    speaker_roles: BTreeMap<String, SpeakerRole>,
 }
 
 impl Engine {
@@ -95,6 +96,14 @@ impl Engine {
             })
             .collect();
         let Built { text, parts, turns } = build_with_turns(job.task, &texts);
+        let speakers = SpeakerIndex::new(
+            self.store
+                .source_speaker_names(job.id, setup_id, source_id)?,
+        );
+        let speaker_roles = kalamu_core::speakers::resolved_speaker_roles(
+            speakers.of(setup_id, source_id),
+            speakers.roles_of(setup_id, source_id),
+        );
         let missing = self
             .store
             .source_pieces(job.id, setup_id, source_id)?
@@ -109,6 +118,7 @@ impl Engine {
             task: job.task,
             lines: kalamu_core::aligned::lines_of(job.task, &doc.parts).unwrap_or_default(),
             turns,
+            speaker_roles,
         })
     }
 
@@ -149,6 +159,7 @@ impl Engine {
                 task,
                 lines,
                 turns,
+                speaker_roles,
             } = self.frozen_text(&job, setup_id, source.id)?;
             let timed = !lines.is_empty();
             if parts.is_empty() || text.trim().is_empty() {
@@ -174,6 +185,7 @@ impl Engine {
                 created_at: Timestamp::now(),
                 lines,
                 turns,
+                speaker_roles,
             };
             self.store.put_snapshot(&snapshot)?;
             let stem = crate::source_stem(&source.file_name, &source.file_name);
@@ -199,6 +211,8 @@ impl Engine {
                     original_path: source.path.clone(),
                     unit: None,
                     timed,
+                    pseudonymised: false,
+                    made_with: None,
                 }),
                 pages: Vec::new(),
                 prepared: Vec::new(),
@@ -208,6 +222,84 @@ impl Engine {
             return Err(EngineError::NothingRead);
         }
         Ok(out)
+    }
+
+    /// Freezes a pseudonymised text (already replaced by the project dictionary) as a snapshot
+    /// linked back to `(job_id, setup_id, source_id)` with `pseudonymised = true`, so later
+    /// cloud or local analyses see only pseudonyms while `kept.rs` still traces its project.
+    pub fn snapshot_pseudonymised(
+        &self,
+        job_id: JobId,
+        setup_id: SetupId,
+        source_id: SourceId,
+        pseudonymised_text: String,
+        made_with: String,
+        speaker_roles: BTreeMap<String, SpeakerRole>,
+    ) -> Result<SourceFile, EngineError> {
+        let job = self.store.job(job_id)?;
+        if !job.setups.iter().any(|s| s.id == setup_id) {
+            return Err(EngineError::Store(kalamu_core::StoreError::NotFound));
+        }
+        let source = job
+            .sources
+            .iter()
+            .find(|s| s.id == source_id)
+            .ok_or(EngineError::Store(kalamu_core::StoreError::NotFound))?;
+        if pseudonymised_text.trim().is_empty() {
+            return Err(EngineError::NothingRead);
+        }
+        let (text, parts) = plain(&pseudonymised_text);
+        let turns = turns_of(job.task, &text, &parts);
+        let sha256 = kalamu_core::fingerprint::sha256_hex(text.as_bytes());
+        std::fs::create_dir_all(&self.config.snapshots)
+            .map_err(|e| EngineError::written(&self.config.snapshots, e))?;
+        let path = self.config.snapshots.join(format!("{sha256}.txt"));
+        write_frozen(&path, &text, &sha256)?;
+        let snapshot = Snapshot {
+            id: Snapshot::new_id(),
+            job_id,
+            setup_id,
+            source_id: source.id,
+            task: job.task,
+            original_path: source.path.clone(),
+            sha256: sha256.clone(),
+            parts,
+            missing: Vec::new(),
+            created_at: Timestamp::now(),
+            lines: Vec::new(),
+            turns,
+            speaker_roles,
+        };
+        self.store.put_snapshot(&snapshot)?;
+        let stem = crate::source_stem(&source.file_name, &source.file_name);
+        Ok(SourceFile {
+            id: SourceId::new(),
+            path: path.display().to_string(),
+            file_name: format!("{stem}-pseudonymised.txt"),
+            sha256,
+            size_bytes: text.len() as u64,
+            modified_ms: None,
+            kind: InputKind::Text,
+            page_count: None,
+            duration_ms: None,
+            split_spreads: false,
+            even_out_volume: false,
+            dense_pages: None,
+            title: None,
+            derived_from: Some(DerivedFrom {
+                snapshot_id: snapshot.id,
+                job_id,
+                setup_id,
+                source_id: source.id,
+                original_path: source.path.clone(),
+                unit: None,
+                timed: false,
+                pseudonymised: true,
+                made_with: Some(made_with),
+            }),
+            pages: Vec::new(),
+            prepared: Vec::new(),
+        })
     }
 
     /// The corrected view of one source under a set-up as one text, as *Use this text* would

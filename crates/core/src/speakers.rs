@@ -10,13 +10,37 @@ use ts_rs::TS;
 
 use crate::{Segment, SetupId, SourceId};
 
-/// The names given to one set-up's speakers in one recording: model label → name.
+/// What role a speaker plays in an interview or discussion.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum SpeakerRole {
+    Interviewer,
+    Interlocutor,
+    Interpreter,
+    Other,
+}
+
+impl SpeakerRole {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Interviewer => "interviewer",
+            Self::Interlocutor => "interlocutor",
+            Self::Interpreter => "interpreter",
+            Self::Other => "other",
+        }
+    }
+}
+
+/// The names and roles given to one set-up's speakers in one recording: model label → name / role.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SpeakerNames {
     pub setup_id: SetupId,
     pub source_id: SourceId,
     pub names: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub roles: BTreeMap<String, SpeakerRole>,
 }
 
 /// Whether the text before a colon reads as a speaker label (`Speaker 2`, `Imam Traoré`, `A`)
@@ -93,28 +117,73 @@ pub fn rename_text(text: &str, names: &BTreeMap<String, String>) -> String {
         .join("\n")
 }
 
-/// The names given to the speakers of every recording of one job, by set-up and source, read
+/// Format speaker roles for inclusion in a transcript analysis request: e.g.
+/// `Speakers: Dr. Diallo (interviewer), Awa (interlocutor)`. Returns `None` when no role is set.
+pub fn format_speaker_roles(roles: &BTreeMap<String, SpeakerRole>) -> Option<String> {
+    if roles.is_empty() {
+        return None;
+    }
+    let list = roles
+        .iter()
+        .map(|(name, role)| format!("{name} ({})", role.as_str()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Some(format!("Speaker roles: {list}."))
+}
+
+/// Map `label -> role` into `resolved_speaker_name -> role` using `names`.
+pub fn resolved_speaker_roles(
+    names: &BTreeMap<String, String>,
+    roles: &BTreeMap<String, SpeakerRole>,
+) -> BTreeMap<String, SpeakerRole> {
+    let renamed = effective(names);
+    roles
+        .iter()
+        .map(|(label, &role)| {
+            let resolved = renamed
+                .get(label.as_str())
+                .map_or_else(|| label.clone(), |name| (*name).to_string());
+            (resolved, role)
+        })
+        .collect()
+}
+
+/// The names and roles given to the speakers of every recording of one job, by set-up and source, read
 /// once from the job's [`SpeakerNames`]: what the review, comparison, search, exports and
 /// profiles all look up piece by piece.
 #[derive(Debug, Clone, Default)]
-pub struct SpeakerIndex(HashMap<(SetupId, SourceId), BTreeMap<String, String>>);
+pub struct SpeakerIndex {
+    names: HashMap<(SetupId, SourceId), BTreeMap<String, String>>,
+    roles: HashMap<(SetupId, SourceId), BTreeMap<String, SpeakerRole>>,
+}
 
 /// The names of a recording no one has renamed.
 static NO_NAMES: BTreeMap<String, String> = BTreeMap::new();
+/// The roles of a recording with no speaker roles set.
+static NO_ROLES: BTreeMap<String, SpeakerRole> = BTreeMap::new();
 
 impl SpeakerIndex {
-    pub fn new(names: Vec<SpeakerNames>) -> Self {
-        Self(
-            names
-                .into_iter()
-                .map(|n| ((n.setup_id, n.source_id), n.names))
-                .collect(),
-        )
+    pub fn new(list: Vec<SpeakerNames>) -> Self {
+        let mut names = HashMap::new();
+        let mut roles = HashMap::new();
+        for n in list {
+            let key = (n.setup_id, n.source_id);
+            names.insert(key, n.names);
+            if !n.roles.is_empty() {
+                roles.insert(key, n.roles);
+            }
+        }
+        Self { names, roles }
     }
 
     /// The names given to one set-up's speakers in one recording; empty when none was given.
     pub fn of(&self, setup: SetupId, source: SourceId) -> &BTreeMap<String, String> {
-        self.0.get(&(setup, source)).unwrap_or(&NO_NAMES)
+        self.names.get(&(setup, source)).unwrap_or(&NO_NAMES)
+    }
+
+    /// The roles given to one set-up's speakers in one recording; empty when none was given.
+    pub fn roles_of(&self, setup: SetupId, source: SourceId) -> &BTreeMap<String, SpeakerRole> {
+        self.roles.get(&(setup, source)).unwrap_or(&NO_ROLES)
     }
 }
 
@@ -188,5 +257,21 @@ mod tests {
             rename_text(text, &map),
             "[00:00:01] Imam Traoré: Speaker 1: is me.\nSpeaker 2: Merci.\n\nSpeaker 10: Non."
         );
+    }
+
+    #[test]
+    fn speaker_roles_resolve_and_format() {
+        let names = names(&[("Speaker 1", "Dr. Diallo"), ("Speaker 2", "Awa")]);
+        let roles = BTreeMap::from([
+            ("Speaker 1".to_string(), SpeakerRole::Interviewer),
+            ("Speaker 2".to_string(), SpeakerRole::Interlocutor),
+        ]);
+        let resolved = resolved_speaker_roles(&names, &roles);
+        assert_eq!(resolved.get("Dr. Diallo"), Some(&SpeakerRole::Interviewer));
+        assert_eq!(resolved.get("Awa"), Some(&SpeakerRole::Interlocutor));
+        let formatted = format_speaker_roles(&resolved).unwrap_or_default();
+        assert!(formatted.contains("Awa (interlocutor)"));
+        assert!(formatted.contains("Dr. Diallo (interviewer)"));
+        assert_eq!(format_speaker_roles(&BTreeMap::new()), None);
     }
 }

@@ -85,6 +85,7 @@ mod tests {
                 created_at: Timestamp::now(),
                 lines: Vec::new(),
                 turns: Vec::new(),
+                speaker_roles: Default::default(),
             },
             text,
         };

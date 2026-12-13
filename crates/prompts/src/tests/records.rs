@@ -12,6 +12,7 @@ fn text_field(label: &str) -> Field {
         instructions: String::new(),
         kind: FieldKind::Text,
         reason: false,
+        no_dictionary: false,
     }
 }
 

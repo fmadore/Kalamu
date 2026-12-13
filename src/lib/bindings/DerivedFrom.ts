@@ -23,4 +23,12 @@ unit?: FrozenUnit,
  * it can write subtitles. False for any other text, and for sources frozen before lines
  * were kept.
  */
-timed?: boolean, };
+timed?: boolean, 
+/**
+ * True when this source was frozen from a pseudonymised copy of the transcript.
+ */
+pseudonymised?: boolean, 
+/**
+ * The dictionary replacements fingerprint (`made_with`) used to build the pseudonymised copy.
+ */
+made_with?: string, };

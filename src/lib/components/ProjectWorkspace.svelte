@@ -21,6 +21,7 @@
 	import ReferencesDialog from './ReferencesDialog.svelte';
 	import ReviewQueue from './ReviewQueue.svelte';
 	import SaveProjectDialog from './SaveProjectDialog.svelte';
+	import ThemesView from './ThemesView.svelte';
 	import type { ProjectView } from '#lib/bindings/ProjectView.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { changed, type Draft } from '#lib/described.js';
@@ -69,7 +70,15 @@
 		}
 	});
 	const PANE_KEY = 'kalamu.project.pane';
-	const PANES: ProjectPane[] = ['documents', 'search', 'map', 'queue', 'dictionary', 'activity'];
+	const PANES: ProjectPane[] = [
+		'documents',
+		'search',
+		'map',
+		'queue',
+		'dictionary',
+		'themes',
+		'activity'
+	];
 	let pane = $state<ProjectPane>(
 		// svelte-ignore state_referenced_locally
 		opening ??
@@ -366,6 +375,12 @@
 					{projectId}
 					projectName={view.project.name}
 					collections={view.collections}
+				/>
+			{:else if pane === 'themes'}
+				<ThemesView
+					{projectId}
+					projectName={view.project.name}
+					keptHere={view.project.kept_here != null}
 				/>
 			{:else}
 				<div class="toolbar">

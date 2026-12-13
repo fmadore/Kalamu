@@ -49,12 +49,13 @@ dans sa propre colonne.
 ## Pour NVivo, MAXQDA ou ATLAS.ti
 
 Une analyse dont les réponses citent le texte, comme **Analyser cet entretien**, peut passer
-dans votre logiciel d’analyse qualitative. Sur la page du traitement de l’analyse, sous **Pour
-NVivo, MAXQDA ou ATLAS.ti**, **Exporter comme projet REFI-QDA…** enregistre un fichier `.qdpx`,
-le format d’échange ouvert que ces logiciels importent. Il contient le texte de chaque document
-tel que l’analyse l’a lu, et chaque citation comme un passage codé : les codes sont rangés sous
-un code au nom de l’analyse (*Kalamu: Interview analysis*, par exemple), puis le champ
-(*Thèmes*), puis le thème. Vos corrections comptent : un thème ou une citation que vous avez
+dans votre logiciel d’analyse qualitative. Depuis la page d’un traitement (**Exporter comme projet
+REFI-QDA…**, sous **Pour NVivo, MAXQDA ou ATLAS.ti**) ou pour l’ensemble du projet sous
+**Thèmes** (**Exporter le projet (.qdpx)…**), Kalamu enregistre un fichier `.qdpx`, le format
+d’échange ouvert que ces logiciels importent. L’export d’un projet entier inclut en plus les codes
+rapprochés par le dictionnaire, les variables archivistiques et de terrain, les fiches cas par
+document, vos mémos analytiques comme notes et les ensembles de collections et d’étiquettes. Vos
+corrections comptent : un thème ou une citation que vous avez
 retirés n’y sont pas, et une citation ajoutée est marquée comme la vôtre. Chaque autre passage
 indique que le modèle l’a proposé, et si vous avez marqué l’analyse de ce document comme
 vérifiée : rien de ce qu’un modèle a proposé ne passe pour votre propre codage. Le fichier est

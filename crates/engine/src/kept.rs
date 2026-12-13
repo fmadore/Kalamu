@@ -296,4 +296,14 @@ impl Engine {
     pub fn kept_project(&self, project: ProjectId) -> Result<Option<KeptProject>, StoreError> {
         Ok(self.kept_here()?.project(project).cloned())
     }
+
+    /// Refuses sending data belonging to `project` to `provider` when `project` is kept here
+    /// and `provider` sends off this computer.
+    pub(crate) fn check_kept_project_provider(
+        &self,
+        project: ProjectId,
+        provider: &ProviderId,
+    ) -> Result<(), EngineError> {
+        self.refuse_leaving(Some(project), None, &[], std::slice::from_ref(provider))
+    }
 }

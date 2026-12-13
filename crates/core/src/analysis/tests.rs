@@ -13,6 +13,7 @@ fn field(label: &str, kind: FieldKind, reason: bool) -> Field {
         instructions: String::new(),
         kind,
         reason,
+        no_dictionary: false,
     }
 }
 

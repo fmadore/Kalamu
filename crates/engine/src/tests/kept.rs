@@ -795,3 +795,81 @@ async fn compare_job_refuses_an_uncached_earlier_cloud_setup_for_a_kept_project(
         name: "Comparison".into(),
     }));
 }
+
+#[tokio::test]
+async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hides_original_names()
+{
+    let k = kept();
+    let interview = k.f.pdf("entretien.pdf", 1);
+    k.add(&interview);
+    let earlier =
+        k.f.engine
+            .create_job(cloud_job(Task::TextExtraction, vec![interview.clone()]))
+            .unwrap_or_else(|e| panic!("{e}"));
+    k.link(earlier.id);
+    assert_eq!(k.f.run(earlier.id).await, JobStatus::Completed);
+
+    // Freeze a pseudonymised copy before locking the project: zero original names reach fake provider.
+    let pseudo =
+        k.f.engine
+            .snapshot_pseudonymised(
+                earlier.id,
+                earlier.setups[0].id,
+                interview.id,
+                "[00:00:05] Speaker 1: I met [Person A] in Kankan.".into(),
+                "hash-1".into(),
+                std::collections::BTreeMap::from([(
+                    "Speaker 1".into(),
+                    kalamu_core::SpeakerRole::Interlocutor,
+                )]),
+            )
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert!(
+        pseudo
+            .derived_from
+            .as_ref()
+            .is_some_and(|d| d.pseudonymised)
+    );
+    let pseudo_text = std::fs::read_to_string(&pseudo.path).unwrap_or_default();
+    assert!(!pseudo_text.contains("Awa"));
+    assert!(pseudo_text.contains("[Person A]"));
+
+    // Locking the project refuses cross-interview synthesis, next-interview brief, AND jobs on pseudonymised copies.
+    k.keep(true);
+    refused(
+        k.f.engine
+            .create_job(cloud_job(Task::Analysis, vec![pseudo])),
+    );
+    refused(
+        k.f.engine
+            .estimate_theme_synthesis(&crate::ThemeSynthesisRequest {
+                project_id: k.project,
+                theme: "Land".into(),
+                passages: vec![crate::CrossPassage {
+                    document_name: "Awa".into(),
+                    speaker: Some("Awa".into()),
+                    turn: Some(1),
+                    quote: "The land was shared.".into(),
+                    description: None,
+                }],
+                language: None,
+                provider: ProviderId::new("fake"),
+                model: "fake-model".into(),
+                counter_reading: false,
+            }),
+    );
+    refused(
+        k.f.engine
+            .estimate_next_interview(&crate::NextInterviewRequest {
+                project_id: k.project,
+                research_question: None,
+                guide: None,
+                covered_themes: vec![("Land".into(), 1)],
+                absent_guide_themes: Vec::new(),
+                unexplored_leads: Vec::new(),
+                language: None,
+                provider: ProviderId::new("fake"),
+                model: "fake-model".into(),
+            }),
+    );
+}

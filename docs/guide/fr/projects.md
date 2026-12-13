@@ -233,8 +233,11 @@ copie, ne les renomme ni ne les modifie jamais, et n’envoie rien.
 
 ## Décrire vos sources
 
-Chaque document peut être décrit comme le ferait un service d’archives : lieu de conservation,
-fonds, cote, auteur, date, référence, droits. Ce que tous les documents d’un projet ont en
+Chaque document peut être décrit à la fois sur le plan archivistique (**Description
+archivistique** : dépôt, fonds, cote, auteur, date, référence, droits) et pour son contexte
+d’enquête (**Contexte de terrain et d’entretien** : interlocuteur, rôle ou position sociale,
+lieu d’enquête, cadre et conditions, langues parlées, interprète, consentement et accès, numéro
+d’entretien). Ce que tous les documents d’un projet ont en
 commun se saisit une seule fois, pour le projet. **Exporter les descriptions** les écrit dans
 trois fichiers portant le nom que vous choisissez : un fichier JSON (`nom.json`), un tableur
 pour Excel (`nom.xlsx`) et un CSV (`nom.csv`), dans les colonnes de Kalamu ou dans les vôtres,
@@ -453,8 +456,32 @@ projet enregistré dans un fichier ; supprimer le projet ou le document les su
 (un classeur Excel, et un CSV à côté) : ce fichier relie chaque pseudonyme au vrai nom, gardez-le donc à
 part des copies que vous partagez.
 
-L’envoi de la copie pseudonymisée à un modèle n’est pas encore proposé. Un projet gardé sur cet
-ordinateur le reste : sa copie peut être faite et exportée, et rien n’est envoyé.
+Depuis la **Copie pseudonymisée** d’un document, vous pouvez aussi lancer **Analyser cette
+copie pseudonymisée…** ou **Vérifier les identifiants indirects…** (afin de repérer métiers,
+fonctions, liens familiaux ou dates qui pourraient encore identifier quelqu’un). Kalamu fige
+uniquement le texte pseudonymisé affiché — sans chemin d’origine ni vrais noms — pour le confier
+au modèle choisi. Un projet gardé sur cet ordinateur le reste : sa copie et ses analyses sur
+copie pseudonymisée ne peuvent alors tourner que sur un modèle hors ligne ou un serveur local de
+cet ordinateur.
+
+## Thèmes entre entretiens et mémos analytiques
+
+La section **Thèmes** d’un projet réunit les analyses d’entretiens dans une matrice cas × thèmes
+rapprochée par le dictionnaire du projet, tout en listant à part les thèmes du guide absents.
+Cliquez sur une case ou un thème pour consulter chaque citation (avec locuteurs et plage de prises
+de parole), ouvrir sa relecture, exporter la matrice ou les citations (Excel/CSV) ou exporter tout
+le projet au format `.qdpx` (**Exporter le projet (.qdpx)…**).
+
+- **Synthétiser entre entretiens…** demande au modèle choisi (local ou en ligne, après estimation
+  et consentement) une synthèse transversale des citations d’un thème, dont chaque phrase est
+  vérifiée mot pour mot contre les passages envoyés ; cochez **Comparer les tensions et
+  contre-exemples (contre-lecture)** pour faire ressortir divergences et cas contraires.
+- **Préparer le prochain entretien…** récapitule la couverture du guide dans les entretiens déjà
+  analysés et propose des relances sur les pistes peu explorées.
+- Les **Mémos analytiques et notes de terrain** s’affichent sur la fiche de chaque document et sur
+  chaque thème ou citation dans **Thèmes**. Ils restent enregistrés localement dans la base et les
+  fichiers projet, peuvent être exportés en Markdown (**Exporter les mémos (.md)…**) et passent
+  comme notes dans l’export `.qdpx` complet du projet sans être envoyés à un modèle.
 
 ## Ce qu’il faut vérifier {#ce-quil-faut-verifier}
 

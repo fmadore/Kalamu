@@ -13,6 +13,7 @@ fn field(label: &str, kind: FieldKind) -> Field {
         instructions: String::new(),
         kind,
         reason: false,
+        no_dictionary: false,
     }
 }
 
@@ -293,6 +294,7 @@ fn each_answer_carries_its_passages_with_their_pages() {
             max: Some(3),
         },
         reason: false,
+        no_dictionary: false,
     });
     let job = f.screening_with(vec![a.clone()], &["Relevant"], schema, "Market women");
     f.projects.link_job(p.id, job.id, None).unwrap();
@@ -304,7 +306,9 @@ fn each_answer_carries_its_passages_with_their_pages() {
         },
         quote: "Les commerçantes demandent un abri.".into(),
         turn: 4,
+        end_turn: None,
         speaker: None,
+        speakers: Vec::new(),
         start_ms: None,
         end_ms: None,
         page: Some(PieceRef::page(2)),
@@ -328,6 +332,7 @@ fn each_answer_carries_its_passages_with_their_pages() {
                             answers: Vec::new(),
                             evidence: vec![passage.clone()],
                             claims: Vec::new(),
+                            added: false,
                         }],
                         left_out: 0,
                         dropped: 0,

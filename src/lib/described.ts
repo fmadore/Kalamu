@@ -9,8 +9,14 @@ import lists from './coreLists.json';
  * test`). */
 export const FIELDS = lists.description_fields as DescriptionField[];
 
+/** Archival provenance fields. */
+export const ARCHIVAL_FIELDS = lists.description_fields_archival as DescriptionField[];
+
+/** Ethnographic fieldwork and interview context fields. */
+export const FIELDWORK_FIELDS = lists.description_fields_fieldwork as DescriptionField[];
+
 /** Parts written over several lines. */
-export const LONG: DescriptionField[] = ['citation', 'rights'];
+export const LONG: DescriptionField[] = ['citation', 'rights', 'setting', 'consent'];
 
 export type Draft = Partial<Record<DescriptionField, string>>;
 

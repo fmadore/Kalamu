@@ -213,3 +213,71 @@ pub async fn export_pseudonymised(
     })
     .await
 }
+
+/// Freezes the pseudonymised copy shown for a document as a text snapshot so it can be sent to
+/// an analysis preset or indirect-identifier check without mutating the document or exposing the
+/// original file path in provenance.
+#[tauri::command]
+pub async fn create_pseudonymised_snapshot(
+    state: State<'_, AppState>,
+    project: ProjectId,
+    document: DocumentId,
+    sha256: String,
+    made_with: String,
+) -> CmdResult<kalamu_core::SourceFile> {
+    let (projects, engine, dictionary) = (
+        state.projects.clone(),
+        state.engine.clone(),
+        state.dictionary.clone(),
+    );
+    super::off_thread(move || {
+        let Some(chosen) = projects.document_texts(project, &[document])?.pop() else {
+            return Err(AppError::from(kalamu_core::DictionaryError::CopyChanged));
+        };
+        match chosen.text {
+            TextOf::Result {
+                job_id,
+                setup_id,
+                source_id,
+            } => {
+                let text = engine.corrected_text(job_id, setup_id, source_id)?;
+                let copy =
+                    dictionary.pseudonymised_text(project, document, &text, &sha256, &made_with)?;
+                let mut roles = std::collections::BTreeMap::new();
+                if let Some(piece) = engine
+                    .source_pieces(job_id, source_id)?
+                    .into_iter()
+                    .find(|p| p.setup_id == setup_id)
+                {
+                    let resolved = kalamu_core::speakers::resolved_speaker_roles(
+                        &piece.speaker_names,
+                        &piece.speaker_roles,
+                    );
+                    for (speaker, role) in resolved {
+                        let mapped = dictionary
+                            .pseudonymise(project, document, &speaker, "")?
+                            .title;
+                        roles.insert(mapped, role);
+                    }
+                }
+                Ok(engine
+                    .snapshot_pseudonymised(job_id, setup_id, source_id, copy, made_with, roles)?)
+            }
+            TextOf::Own(source) => {
+                let text = engine.own_text(&source)?;
+                let copy =
+                    dictionary.pseudonymised_text(project, document, &text, &sha256, &made_with)?;
+                let file_name = format!("{}-pseudonymised.txt", chosen.title);
+                engine
+                    .text_sources(&[(file_name, copy)])?
+                    .into_iter()
+                    .next()
+                    .ok_or_else(|| AppError::from(kalamu_core::DictionaryError::CopyChanged))
+            }
+            TextOf::Undecided | TextOf::Nothing => {
+                Err(AppError::from(kalamu_core::DictionaryError::CopyChanged))
+            }
+        }
+    })
+    .await
+}

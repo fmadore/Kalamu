@@ -13,9 +13,10 @@ use crate::snapshot::{SnapshotPart, Turn};
 /// prompt's own, for a transcript: a text whose turns have a speaker or a time.
 pub const REQUEST: &str = "The text is sent one numbered turn at a time: the turn's number in \
 brackets, such as [12], then its time and its speaker when they are known, then what was said. \
-For every quotation, give the number of the turn it comes from and the words exactly as they \
-stand in that turn, copied character for character: never correct, translate, shorten or join \
-words from two turns, and never quote words that are not in the text. Give only the words said, \
+For every quotation, give the number of the turn it starts in and the words exactly as they \
+stand in the transcript, copied character for character: never correct, translate or shorten \
+them, and never quote words that are not in the text. Stay within one turn unless a short \
+exchange across 2 or 3 adjacent turns carries the meaning together. Give only the words said, \
 without the number, the time or the speaker.";
 
 /// [`REQUEST`] for a document: a text read from pages, or a text file, whose numbered passages

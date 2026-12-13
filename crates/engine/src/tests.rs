@@ -1329,6 +1329,7 @@ async fn speaker_names_rename_the_review_and_the_files_but_not_the_output() {
                 names: [("Speaker 1".to_string(), "Imam Traoré".to_string())]
                     .into_iter()
                     .collect(),
+                roles: Default::default(),
             },
         )
         .unwrap_or_else(|e| panic!("{e}"));

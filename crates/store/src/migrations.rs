@@ -1,8 +1,9 @@
 //! The database's schema: one migration per release that changed it, applied in order.
 
 use super::{
-    batches, checks, dictionary, frozen_references, jobs, meaning, outdated, passages,
-    preparations, progress, projects, region_readings, regions, runs, snapshots, spending, units,
+    batches, checks, dictionary, frozen_references, jobs, meaning, memos, outdated, passages,
+    preparations, progress, projects, region_readings, regions, results, runs, snapshots, spending,
+    units,
 };
 
 /// Schema migrations, applied in order; `PRAGMA user_version` records how many have run.
@@ -164,6 +165,10 @@ CREATE INDEX IF NOT EXISTS results_costs ON results(cache_key, cost_usd, truncat
     // The names left as written in a document's pseudonymised copy, kept beyond the open copy
     // (#214).
     dictionary::LEFT_AS_WRITTEN,
+    // Speaker roles (interviewer, interlocutor, interpreter, other) alongside speaker names.
+    results::SPEAKER_ROLE,
+    // Researcher analytic memos attached to documents, themes, or quotations.
+    memos::MIGRATION,
 ];
 
 /// The schema's version just before `migration` runs: what a test winds a database back to,

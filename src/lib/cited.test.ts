@@ -238,3 +238,37 @@ describe('the interview’s request', () => {
 		expect('question' in interviewRequest(request, '  ').options).toBe(false);
 	});
 });
+
+describe('multi-turn, multi-speaker and researcher-added citations', () => {
+	it('formats distinct speakers and turn ranges in saidBy', () => {
+		const multi: CitedEvidence = {
+			anchor: { part: 0, start: 0, end: 12 },
+			quote: 'Dialogue',
+			turn: 3,
+			end_turn: 5,
+			speaker: 'Claire',
+			speakers: ['Claire', 'Mariam'],
+			start_ms: 62_000,
+			end_ms: 150_000
+		};
+		expect(saidBy(multi)).toBe('Claire, Mariam · turns 3–5 · 00:01:02');
+	});
+
+	it('tracks added flag on cards built by cardOf', () => {
+		const addedValue: CitedValue = {
+			entries: [
+				{
+					answers: [{ key: 'name', value: 'Solidarité' }],
+					evidence: [evidence('chaque semaine', 'Mariam', 158_000)],
+					added: true
+				}
+			],
+			left_out: 0,
+			dropped: 0
+		};
+		const cards = cardsOf(addedValue, fields);
+		expect(cards).toHaveLength(1);
+		expect(cards[0].added).toBe(true);
+		expect(cards[0].title).toBe('Solidarité');
+	});
+});

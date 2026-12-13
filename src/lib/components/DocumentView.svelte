@@ -3,6 +3,7 @@
 	// every result read from it across jobs, task by task, each opening its review. The researcher can mark the result they rely on as
 	// preferred; a newer run never takes its place.
 	import DescriptionFields from './DescriptionFields.svelte';
+	import MemoPanel from './MemoPanel.svelte';
 	import Missing from './Missing.svelte';
 	import PseudonymisedCopy from './PseudonymisedCopy.svelte';
 	import { onMount } from 'svelte';
@@ -362,7 +363,18 @@
 			{/each}
 		</section>
 
-		<PseudonymisedCopy {projectId} {documentId} />
+		<MemoPanel
+			{projectId}
+			projectName={project?.project.name ?? ''}
+			target={{ kind: 'document', document_id: documentId }}
+			showExport
+		/>
+
+		<PseudonymisedCopy
+			{projectId}
+			{documentId}
+			project={project ? { id: projectId, name: project.project.name } : undefined}
+		/>
 	</div>
 {/if}
 

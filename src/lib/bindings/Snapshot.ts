@@ -4,6 +4,7 @@ import type { Segment } from "./Segment";
 import type { SetupId } from "./SetupId";
 import type { SnapshotPart } from "./SnapshotPart";
 import type { SourceId } from "./SourceId";
+import type { SpeakerRole } from "./SpeakerRole";
 import type { Task } from "./Task";
 import type { Timestamp } from "./Timestamp";
 import type { Turn } from "./Turn";
@@ -38,4 +39,8 @@ lines?: Array<Segment>,
  * turn's number is its place in this list. Empty for snapshots taken before turns were
  * kept, and for a document unit's pages.
  */
-turns?: Array<Turn>, };
+turns?: Array<Turn>, 
+/**
+ * Roles of speakers in the transcript (`speaker -> role`), captured when frozen.
+ */
+speaker_roles?: { [key in string]: SpeakerRole }, };

@@ -388,6 +388,8 @@ fn an_analysis_of_frozen_text_joins_the_document_it_was_read_from() {
         original_path: source.path.clone(),
         unit: None,
         timed: false,
+        pseudonymised: false,
+        made_with: None,
     });
     let analysis = f.job(Task::Analysis, vec![frozen]);
     let linked = f.projects.link_job(p.id, analysis.id, None).unwrap();
@@ -560,4 +562,269 @@ fn a_project_and_its_organisation_survive_a_restart() {
     assert_eq!((listed[0].documents, listed[0].collections), (1, 1));
     let view = projects.view(project).unwrap();
     assert_eq!(view.documents[0].collections, vec![collection]);
+}
+
+#[test]
+fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
+    use kalamu_core::analysis::cited::{CitedEntry, CitedValue, Evidence};
+    use kalamu_core::{
+        Anchor, DescriptionField, FieldAnswer, FieldKind, FieldValue, MemoTarget, PieceRef,
+        PieceState, PieceStatus, ProcessOutput, StoredResult,
+    };
+    use std::collections::BTreeMap;
+
+    let f = fixture();
+    let p = f.projects.create("Land interviews", "").unwrap();
+    let doc_a = f.file("awa.txt", "a");
+    let doc_b = f.file("moussa.txt", "b");
+    let doc_ids = f
+        .projects
+        .add_documents(p.id, vec![doc_a.clone(), doc_b.clone()], None)
+        .unwrap();
+
+    // Set fieldwork description fields on document A.
+    f.projects
+        .describe_document(
+            p.id,
+            doc_ids[0],
+            BTreeMap::from([
+                (DescriptionField::Interlocutor, "Awa".into()),
+                (DescriptionField::Site, "Kankan".into()),
+            ]),
+        )
+        .unwrap();
+
+    let field = |key: &str, label: &str, kind: FieldKind| kalamu_core::Field {
+        key: key.into(),
+        label: label.into(),
+        instructions: String::new(),
+        kind,
+        reason: false,
+        no_dictionary: false,
+    };
+    let schema = kalamu_core::AnalysisSchema {
+        fields: vec![
+            field(
+                "themes",
+                "Themes",
+                FieldKind::Cited {
+                    fields: vec![
+                        field("name", "Name", FieldKind::Text),
+                        field("description", "Description", FieldKind::Text),
+                        field(
+                            "origin",
+                            "Origin",
+                            FieldKind::Choice {
+                                values: vec![
+                                    "The researcher's guide".into(),
+                                    "The interview".into(),
+                                ],
+                            },
+                        ),
+                    ],
+                    max: None,
+                },
+            ),
+            field(
+                "guide_themes_not_found",
+                "Guide themes not found",
+                FieldKind::List { max: None },
+            ),
+        ],
+    };
+
+    let mut job = f.job(Task::Analysis, vec![doc_a.clone(), doc_b.clone()]);
+    job.setups[0].prompt.schema = Some(schema);
+    f.store.delete_job(job.id).unwrap();
+    f.store.create_job(&job).unwrap();
+    f.projects.link_job(p.id, job.id, None).unwrap();
+
+    let make_theme = |name: &str,
+                      origin: &str,
+                      turn: u32,
+                      end_turn: Option<u32>,
+                      quote: &str,
+                      speakers: Vec<&str>| CitedEntry {
+        answers: vec![
+            FieldAnswer {
+                key: "name".into(),
+                value: FieldValue::Text(name.into()),
+                reason: None,
+                inferred: None,
+                context: None,
+            },
+            FieldAnswer {
+                key: "description".into(),
+                value: FieldValue::Text(format!("About {name}")),
+                reason: None,
+                inferred: None,
+                context: None,
+            },
+            FieldAnswer {
+                key: "origin".into(),
+                value: FieldValue::Text(origin.into()),
+                reason: None,
+                inferred: None,
+                context: None,
+            },
+        ],
+        evidence: vec![Evidence {
+            anchor: Anchor {
+                part: 0,
+                start: 0,
+                end: quote.len() as u32,
+            },
+            quote: quote.into(),
+            turn,
+            end_turn,
+            speaker: speakers.first().map(|s| (*s).to_string()),
+            speakers: speakers.into_iter().map(String::from).collect(),
+            start_ms: Some(12_000),
+            end_ms: None,
+            page: None,
+            added: false,
+        }],
+        claims: Vec::new(),
+        added: false,
+    };
+
+    let put = |source_id: SourceId, themes: Vec<CitedEntry>, absent: Vec<&str>| {
+        let key = format!("{}-{}", job.id, source_id);
+        f.store
+            .put_result(&StoredResult {
+                cache_key: key.clone(),
+                provider: job.setups[0].provider.clone(),
+                model: job.setups[0].model.clone(),
+                output: ProcessOutput {
+                    fields: vec![
+                        FieldAnswer {
+                            key: "themes".into(),
+                            value: FieldValue::Cited(CitedValue {
+                                entries: themes,
+                                left_out: 0,
+                                dropped: 0,
+                            }),
+                            reason: None,
+                            inferred: None,
+                            context: None,
+                        },
+                        FieldAnswer {
+                            key: "guide_themes_not_found".into(),
+                            value: FieldValue::List(absent.into_iter().map(String::from).collect()),
+                            reason: None,
+                            inferred: None,
+                            context: None,
+                        },
+                    ],
+                    ..ProcessOutput::default()
+                },
+                request: Vec::new(),
+                cost_usd: Some(0.01),
+                duration_ms: 1,
+                created_at: Timestamp::now(),
+                read_on: None,
+            })
+            .unwrap();
+        f.store
+            .upsert_piece(&PieceState {
+                job_id: job.id,
+                setup_id: job.setups[0].id,
+                source_id,
+                index: 0,
+                piece: PieceRef::Whole,
+                status: PieceStatus::Done,
+                cache_key: Some(key),
+                error: None,
+                reason: None,
+                attempts: 1,
+                updated_at: Timestamp::now(),
+                alone: false,
+            })
+            .unwrap();
+    };
+
+    put(
+        doc_a.id,
+        vec![make_theme(
+            "Land disputes",
+            "The researcher's guide",
+            2,
+            Some(3),
+            "We divided the plots.",
+            vec!["Awa", "Interviewer"],
+        )],
+        vec![],
+    );
+    put(
+        doc_b.id,
+        vec![make_theme(
+            "Plot conflicts",
+            "The interview",
+            5,
+            None,
+            "My uncle claimed the field.",
+            vec!["Moussa"],
+        )],
+        vec!["Inheritance"],
+    );
+
+    let labels = BTreeMap::from([
+        ("Land disputes".into(), "Land tenure".into()),
+        ("Plot conflicts".into(), "Land tenure".into()),
+    ]);
+    let matrix = f.projects.theme_matrix(p.id, &labels).unwrap();
+    assert_eq!(matrix.documents.len(), 2);
+    assert_eq!(matrix.themes.len(), 1);
+    assert_eq!(matrix.themes[0].name, "Land tenure");
+    assert_eq!(matrix.themes[0].document_count, 2);
+    assert_eq!(matrix.themes[0].quotation_count, 2);
+    assert_eq!(
+        matrix.absent_guide_themes.get("Inheritance"),
+        Some(&vec![doc_ids[1]])
+    );
+
+    let m_table = crate::theme_matrix_table(&matrix);
+    assert_eq!(m_table.rows.len(), 2);
+    assert_eq!(
+        m_table.headings.last().map(String::as_str),
+        Some("Land tenure")
+    );
+
+    let q_table = crate::theme_quotations_table(&matrix, Some("Land tenure"));
+    assert_eq!(q_table.rows.len(), 2);
+    assert!(
+        q_table
+            .rows
+            .iter()
+            .any(|r| r[5] == "Awa, Interviewer" && r[6] == "2-3")
+    );
+
+    // Memo CRUD + Markdown export.
+    let memo = f
+        .projects
+        .save_memo(
+            p.id,
+            MemoTarget::Theme {
+                theme: "Land tenure".into(),
+            },
+            "Initial pattern",
+            "Both interlocutors stress family arbitration.",
+            None,
+        )
+        .unwrap();
+    let listed = f
+        .projects
+        .memos(
+            p.id,
+            Some(&MemoTarget::Theme {
+                theme: "Land tenure".into(),
+            }),
+        )
+        .unwrap();
+    assert_eq!(listed.len(), 1);
+    let md = crate::memos_markdown("Land interviews", &listed, &Default::default());
+    assert!(md.contains("Initial pattern (Theme: Land tenure)"));
+    assert!(md.contains("family arbitration"));
+    f.projects.delete_memo(p.id, memo.id).unwrap();
+    assert!(f.projects.memos(p.id, None).unwrap().is_empty());
 }

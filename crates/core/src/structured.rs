@@ -234,6 +234,7 @@ mod tests {
                     instructions: String::new(),
                     kind: FieldKind::Text,
                     reason: false,
+                    no_dictionary: false,
                 },
                 Field {
                     key: String::new(),
@@ -243,6 +244,7 @@ mod tests {
                         values: vec!["Positive".into(), "Negative".into()],
                     },
                     reason: true,
+                    no_dictionary: false,
                 },
             ],
         };
@@ -408,6 +410,7 @@ mod tests {
                     instructions: String::new(),
                     kind: FieldKind::List { max: Some(30) },
                     reason: false,
+                    no_dictionary: false,
                 })
                 .collect(),
         };

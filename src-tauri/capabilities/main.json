@@ -281,6 +281,19 @@
     "allow-quit-app",
     "allow-log-interface-error",
     "allow-diagnostics-contents",
-    "allow-save-diagnostics"
+    "allow-save-diagnostics",
+    "allow-project-theme-matrix",
+    "allow-export-theme-matrix-csv",
+    "allow-export-theme-quotations-csv",
+    "allow-export-project-qda",
+    "allow-estimate-theme-synthesis",
+    "allow-synthesise-theme",
+    "allow-estimate-next-interview",
+    "allow-next-interview-brief",
+    "allow-list-memos",
+    "allow-save-memo",
+    "allow-delete-memo",
+    "allow-export-memos-markdown",
+    "allow-create-pseudonymised-snapshot"
   ]
 }

@@ -110,10 +110,12 @@ fn qde(project: &QdaProject) -> (String, Vec<(String, String)>) {
     };
     let mut sources = String::new();
     let mut texts = Vec::new();
+    let mut source_guids = Vec::with_capacity(project.documents.len());
     for (index, document) in project.documents.iter().enumerate() {
-        let (xml, name) = source(document, index, &made, &mut codes);
+        let (xml, name, source_guid) = source(document, index, &made, &mut codes);
         sources.push_str(&xml);
         texts.push((name, document.text.replace("\r\n", "\n")));
+        source_guids.push(source_guid);
     }
 
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -129,17 +131,115 @@ fn qde(project: &QdaProject) -> (String, Vec<(String, String)>) {
         }
         out.push_str("    </Codes>\n  </CodeBook>\n");
     }
+    if !project.variables.is_empty() {
+        out.push_str("  <Variables>\n");
+        for var in &project.variables {
+            let v_guid = guid(&format!("variable/{}", var.key));
+            out.push_str(&format!(
+                "    <Variable guid=\"{v_guid}\" name=\"{}\" typeOfVariable=\"Text\">\n",
+                esc_attr(&var.name),
+            ));
+            if let Some(about) = &var.about
+                && !about.trim().is_empty()
+            {
+                out.push_str(&format!(
+                    "      <Description>{}</Description>\n",
+                    esc_content(about),
+                ));
+            }
+            out.push_str("    </Variable>\n");
+        }
+        out.push_str("  </Variables>\n");
+    }
+    if !project.cases.is_empty() {
+        out.push_str("  <Cases>\n");
+        for (idx, case) in project.cases.iter().enumerate() {
+            let c_guid = guid(&format!("case/{idx}/{}", case.name));
+            out.push_str(&format!(
+                "    <Case guid=\"{c_guid}\" name=\"{}\">\n",
+                esc_attr(&case.name),
+            ));
+            if let Some(about) = &case.about
+                && !about.trim().is_empty()
+            {
+                out.push_str(&format!(
+                    "      <Description>{}</Description>\n",
+                    esc_content(about),
+                ));
+            }
+            for (var_key, value) in &case.values {
+                if value.trim().is_empty() {
+                    continue;
+                }
+                let v_guid = guid(&format!("variable/{var_key}"));
+                out.push_str(&format!(
+                    "      <VariableValue>\n        <VariableRef targetGUID=\"{v_guid}\"/>\n        <TextValue>{}</TextValue>\n      </VariableValue>\n",
+                    esc_content(value),
+                ));
+            }
+            for &src_idx in &case.source_indices {
+                if let Some(s_guid) = source_guids.get(src_idx) {
+                    out.push_str(&format!("      <SourceRef targetGUID=\"{s_guid}\"/>\n"));
+                }
+            }
+            out.push_str("    </Case>\n");
+        }
+        out.push_str("  </Cases>\n");
+    }
     if !project.documents.is_empty() {
         out.push_str("  <Sources>\n");
         out.push_str(&sources);
         out.push_str("  </Sources>\n");
     }
+    if !project.notes.is_empty() {
+        out.push_str("  <Notes>\n");
+        for note in &project.notes {
+            let n_guid = guid(&format!("note/{}", note.key));
+            let created = note.created_at.utc_date_time();
+            out.push_str(&format!(
+                "    <Note guid=\"{n_guid}\" name=\"{}\" creationDateTime=\"{created}\">\n      <PlainTextContent>{}</PlainTextContent>\n    </Note>\n",
+                esc_attr(&note.name),
+                esc_content(&note.body),
+            ));
+        }
+        out.push_str("  </Notes>\n");
+    }
+    if !project.sets.is_empty() {
+        out.push_str("  <Sets>\n");
+        for set in &project.sets {
+            let set_guid = guid(&format!("set/{}", set.key));
+            out.push_str(&format!(
+                "    <Set guid=\"{set_guid}\" name=\"{}\">\n",
+                esc_attr(&set.name),
+            ));
+            if let Some(about) = &set.about
+                && !about.trim().is_empty()
+            {
+                out.push_str(&format!(
+                    "      <Description>{}</Description>\n",
+                    esc_content(about),
+                ));
+            }
+            for &src_idx in &set.source_indices {
+                if let Some(s_guid) = source_guids.get(src_idx) {
+                    out.push_str(&format!("      <MemberSource targetGUID=\"{s_guid}\"/>\n"));
+                }
+            }
+            out.push_str("    </Set>\n");
+        }
+        out.push_str("  </Sets>\n");
+    }
     out.push_str("</Project>\n");
     (out, texts)
 }
 
-/// A document as a `TextSource` with its selections, and the name of its text file.
-fn source(document: &QdaDocument, index: usize, made: &str, codes: &mut Code) -> (String, String) {
+/// A document as a `TextSource` with its selections, the name of its text file, and its GUID.
+fn source(
+    document: &QdaDocument,
+    index: usize,
+    made: &str,
+    codes: &mut Code,
+) -> (String, String, String) {
     let id = guid(&format!(
         "source/{index}/{}/{}",
         document.name,
@@ -191,7 +291,7 @@ fn source(document: &QdaDocument, index: usize, made: &str, codes: &mut Code) ->
         out.push_str("      </PlainTextSelection>\n");
     }
     out.push_str("    </TextSource>\n");
-    (out, file)
+    (out, file, id)
 }
 
 /// A passage's name: its first words, on one line, cut at about sixty characters.

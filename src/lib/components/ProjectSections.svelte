@@ -103,6 +103,14 @@
 		<Icon name="glossary" size={14} /><span class="grow">{m.dictionary.title}</span>
 	</button>
 	<button
+		class="section"
+		class:current={pane === 'themes'}
+		aria-current={pane === 'themes' ? 'page' : undefined}
+		onclick={() => onpane('themes')}
+	>
+		<Icon name="analysis" size={14} /><span class="grow">{m.themes.tab}</span>
+	</button>
+	<button
 		class="section activity"
 		class:current={pane === 'activity'}
 		aria-current={pane === 'activity' ? 'page' : undefined}

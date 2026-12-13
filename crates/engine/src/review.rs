@@ -46,6 +46,9 @@ pub struct PieceView {
     pub speakers: Vec<String>,
     /// The names the researcher gave this set-up's speakers in this recording.
     pub speaker_names: BTreeMap<String, String>,
+    /// The roles assigned to this set-up's speakers (interviewer, interlocutor, interpreter, other).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub speaker_roles: BTreeMap<String, kalamu_core::SpeakerRole>,
     /// For a correction or a translation, the text as it was before: the PDF page's text layer
     /// or the text file's page or passage, which the review compares with the correction and
     /// shows beside the translation.
@@ -125,6 +128,7 @@ impl Engine {
                 .iter()
                 .any(|s| s.id == state.setup_id && s.options.diarize);
             let speaker_names = speakers.of(state.setup_id, source_id).clone();
+            let speaker_roles = speakers.roles_of(state.setup_id, source_id).clone();
             let speakers = match &result {
                 Some(r) if diarized => labels(&r.output.text, &r.output.segments),
                 _ => Vec::new(),
@@ -169,6 +173,7 @@ impl Engine {
                 },
                 speakers,
                 speaker_names,
+                speaker_roles,
                 source_text: match &lines {
                     Some(lines) => lines.source_text(&state.piece),
                     None => opened.as_ref().and_then(|o| o.text_of(&state.piece).ok()),

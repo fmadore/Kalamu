@@ -232,6 +232,8 @@ fn frozen(f: &Fixture, reading: &Job, source: &SourceFile) -> SourceFile {
         original_path: source.path.clone(),
         unit: None,
         timed: false,
+        pseudonymised: false,
+        made_with: None,
     });
     text
 }

@@ -14,8 +14,8 @@ use thiserror::Error;
 use ts_rs::TS;
 
 use crate::{
-    CollectionId, DocumentId, JobId, KeptAside, ProjectId, SampleSpec, SetupId, SourceFile,
-    SourceId, StoreError, Task, Timestamp,
+    CollectionId, DocumentId, JobId, KeptAside, Memo, MemoId, ProjectId, SampleSpec, SetupId,
+    SourceFile, SourceId, StoreError, Task, Timestamp,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -41,7 +41,7 @@ pub struct Project {
     pub updated_at: Timestamp,
 }
 
-/// A part of a source's description, as an archive or a library gives it.
+/// A part of a source's description, as an archive, a library or fieldwork records give it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -65,10 +65,26 @@ pub enum DescriptionField {
     Citation,
     /// Its rights statement or licence.
     Rights,
+    /// Interlocutor identifier or pseudonym.
+    Interlocutor,
+    /// Interlocutor's role, cohort or social position.
+    InterlocutorRole,
+    /// Fieldwork site or locality.
+    Site,
+    /// Setting or circumstances of the interview.
+    Setting,
+    /// Languages spoken during the interview.
+    InterviewLanguages,
+    /// Interpreter or research assistant present, if any.
+    Interpreter,
+    /// Consent and access conditions.
+    Consent,
+    /// Longitudinal interview number (e.g. #1, #2).
+    InterviewNumber,
 }
 
 impl DescriptionField {
-    pub const ALL: [Self; 10] = [
+    pub const ARCHIVAL: [Self; 10] = [
         Self::Repository,
         Self::Fonds,
         Self::Series,
@@ -79,6 +95,38 @@ impl DescriptionField {
         Self::Url,
         Self::Citation,
         Self::Rights,
+    ];
+
+    pub const FIELDWORK: [Self; 8] = [
+        Self::Interlocutor,
+        Self::InterlocutorRole,
+        Self::Site,
+        Self::Setting,
+        Self::InterviewLanguages,
+        Self::Interpreter,
+        Self::Consent,
+        Self::InterviewNumber,
+    ];
+
+    pub const ALL: [Self; 18] = [
+        Self::Repository,
+        Self::Fonds,
+        Self::Series,
+        Self::File,
+        Self::Shelfmark,
+        Self::Creator,
+        Self::Date,
+        Self::Url,
+        Self::Citation,
+        Self::Rights,
+        Self::Interlocutor,
+        Self::InterlocutorRole,
+        Self::Site,
+        Self::Setting,
+        Self::InterviewLanguages,
+        Self::Interpreter,
+        Self::Consent,
+        Self::InterviewNumber,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -93,6 +141,14 @@ impl DescriptionField {
             Self::Url => "url",
             Self::Citation => "citation",
             Self::Rights => "rights",
+            Self::Interlocutor => "interlocutor",
+            Self::InterlocutorRole => "interlocutor_role",
+            Self::Site => "site",
+            Self::Setting => "setting",
+            Self::InterviewLanguages => "interview_languages",
+            Self::Interpreter => "interpreter",
+            Self::Consent => "consent",
+            Self::InterviewNumber => "interview_number",
         }
     }
 }
@@ -366,4 +422,18 @@ pub trait ProjectStore: Send + Sync {
         project: ProjectId,
         scope: &str,
     ) -> Result<Vec<(JobId, SetupId)>, StoreError>;
+
+    /// Analytic memos belonging to a project, newest updated first.
+    fn memos(&self, project: ProjectId) -> Result<Vec<Memo>, StoreError> {
+        let _ = project;
+        Ok(Vec::new())
+    }
+    /// Creates or updates a researcher analytic memo.
+    fn put_memo(&self, _memo: &Memo) -> Result<(), StoreError> {
+        Ok(())
+    }
+    /// Deletes an analytic memo by id.
+    fn delete_memo(&self, _id: MemoId) -> Result<(), StoreError> {
+        Ok(())
+    }
 }

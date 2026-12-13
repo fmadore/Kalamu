@@ -45,11 +45,12 @@ written stays in its own column.
 ## For NVivo, MAXQDA or ATLAS.ti
 
 An analysis whose answers quote the text, such as **Analyse this interview**, can go on into
-your qualitative analysis software. On the analysis's job page, under **For NVivo, MAXQDA or
-ATLAS.ti**, **Export as a REFI-QDA project…** saves a `.qdpx` file, the open exchange format
-these programs import. It holds each document's text as the analysis read it, and each
-quotation as a coded passage: the codes sit under one code named after the analysis
-(*Kalamu: Interview analysis*, say), then the field (*Themes*), then the theme. Your
+your qualitative analysis software. Either from an analysis's job page (**Export as a REFI-QDA
+project…**, under **For NVivo, MAXQDA or ATLAS.ti**) or for the entire project under **Themes**
+(**Export project (.qdpx)…**), Kalamu saves a `.qdpx` file, the open exchange format these programs
+import. A single-job export holds each analysed document's text and coded quotations; a
+whole-project export adds reconciled dictionary codes, archival and fieldwork variables, document
+cases, your analytic memos as project notes, and collection and tag sets. Your
 corrections count: a theme or a quotation you removed is not there, and one you added is marked
 as yours. Every other passage says the model proposed it, and whether you marked that
 document's analysis as checked, so nothing a model proposed passes for your own coding. The

@@ -437,6 +437,7 @@ mod tests {
                     instructions: String::new(),
                     kind: FieldKind::Text,
                     reason: false,
+                    no_dictionary: false,
                 },
                 Field {
                     key: "people".into(),
@@ -444,6 +445,7 @@ mod tests {
                     instructions: String::new(),
                     kind: FieldKind::List { max: None },
                     reason: false,
+                    no_dictionary: false,
                 },
                 Field {
                     key: "tone".into(),
@@ -453,6 +455,7 @@ mod tests {
                         values: vec!["positive".into(), "neutral".into()],
                     },
                     reason: false,
+                    no_dictionary: false,
                 },
             ],
         };

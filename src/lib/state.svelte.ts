@@ -111,7 +111,8 @@ export type View =
 	| { name: 'glossary'; term?: Term | 'formats' };
 
 /** The panes of a project, down its side. */
-export type ProjectPane = 'documents' | 'search' | 'map' | 'queue' | 'dictionary' | 'activity';
+export type ProjectPane =
+	'documents' | 'search' | 'map' | 'queue' | 'dictionary' | 'themes' | 'activity';
 
 /** The sections of Settings, each a tab. */
 export type SettingsTab = 'keys' | 'offline' | 'servers' | 'general' | 'spending' | 'about';

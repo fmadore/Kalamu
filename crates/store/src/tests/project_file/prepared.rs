@@ -98,6 +98,7 @@ fn a_file_saved_before_preparations_travelled_opens_as_before() -> Result<(), Pr
          DROP TABLE frozen_references; DROP INDEX IF EXISTS results_by_model;
          ALTER TABLE results DROP COLUMN read_on; ALTER TABLE pieces DROP COLUMN error_reason;
          DROP TABLE dictionary_left_as_written;
+         ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos;
          PRAGMA user_version = {};",
         crate::migrations::before(crate::preparations::MIGRATION)
     ))

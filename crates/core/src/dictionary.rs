@@ -164,6 +164,7 @@ pub mod proposal {
             instructions: instructions.to_string(),
             kind,
             reason: false,
+            no_dictionary: false,
         }
     }
 

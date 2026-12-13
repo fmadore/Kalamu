@@ -8,6 +8,7 @@
 //! a result. A list answer says a document names someone, not where: the inventory counts
 //! documents, and how many of the results that read each listed the form, never mentions.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use kalamu_core::{
@@ -64,6 +65,23 @@ impl Dictionary {
     pub fn labels(&self, project: ProjectId) -> Result<Labels, DictionaryError> {
         self.check_project(project)?;
         Ok(Labels::of(&self.store.entries(project)?))
+    }
+
+    /// A map from every reconciled form in `namespace` to its preferred entry label.
+    pub fn label_map(
+        &self,
+        project: ProjectId,
+        namespace: &str,
+    ) -> Result<BTreeMap<String, String>, DictionaryError> {
+        self.check_project(project)?;
+        let entries = self.store.entries(project)?;
+        let mut out = BTreeMap::new();
+        for entry in entries.into_iter().filter(|e| e.namespace == namespace) {
+            for form in entry.forms {
+                out.insert(form, entry.label.clone());
+            }
+        }
+        Ok(out)
     }
 
     /// The project, or [`DictionaryError::NotFound`].

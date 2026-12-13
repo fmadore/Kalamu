@@ -36,6 +36,7 @@ fn list(key: &str, label: &str) -> Field {
         instructions: String::new(),
         kind: FieldKind::List { max: None },
         reason: false,
+        no_dictionary: false,
     }
 }
 
@@ -115,6 +116,7 @@ impl Fixture {
                     instructions: String::new(),
                     kind: FieldKind::Text,
                     reason: false,
+                    no_dictionary: false,
                 },
             ],
         };
@@ -533,4 +535,203 @@ fn a_collection_shows_what_its_documents_name() {
     let labels: Vec<&str> = view.rows.iter().map(|r| r.label.as_str()).collect();
     assert_eq!(labels, vec!["Imam Diallo"]);
     assert_eq!(view.documents, 1);
+}
+
+#[test]
+fn cited_themes_and_emic_terms_are_ingested_while_no_dictionary_lists_are_excluded() {
+    use kalamu_core::analysis::cited::{CitedEntry, CitedValue, Evidence};
+    use kalamu_core::{Anchor, PieceRef, PieceState, PieceStatus, ProcessOutput, StoredResult};
+    let f = fixture();
+    let doc = f.document("interview");
+    let mut absent_field = list("guide_themes_not_found", "Guide themes not found");
+    absent_field.no_dictionary = true;
+    let schema = AnalysisSchema {
+        fields: vec![
+            absent_field,
+            Field {
+                key: "themes".into(),
+                label: "Themes".into(),
+                instructions: String::new(),
+                kind: FieldKind::Cited {
+                    fields: vec![Field {
+                        key: "name".into(),
+                        label: "Name".into(),
+                        instructions: String::new(),
+                        kind: FieldKind::Text,
+                        reason: false,
+                        no_dictionary: false,
+                    }],
+                    max: None,
+                },
+                reason: false,
+                no_dictionary: false,
+            },
+            Field {
+                key: "local_terms_and_idioms".into(),
+                label: "Local terms and idioms".into(),
+                instructions: String::new(),
+                kind: FieldKind::Cited {
+                    fields: vec![Field {
+                        key: "term".into(),
+                        label: "Term".into(),
+                        instructions: String::new(),
+                        kind: FieldKind::Text,
+                        reason: false,
+                        no_dictionary: false,
+                    }],
+                    max: None,
+                },
+                reason: false,
+                no_dictionary: false,
+            },
+        ],
+    };
+    let setup_id = SetupId::new();
+    let job = Job {
+        id: JobId::new(),
+        name: "Interview".into(),
+        task: Task::Analysis,
+        sources: vec![doc.1.clone()],
+        setups: vec![Setup {
+            id: setup_id,
+            label: "Claude".into(),
+            provider: ProviderId::new("anthropic"),
+            model: "claude".into(),
+            prompt: PromptSnapshot {
+                preset_id: Some("analysis.interview".into()),
+                preset_name: "Interview".into(),
+                template: String::new(),
+                text: String::new(),
+                user_prompt: String::new(),
+                schema: Some(schema),
+            },
+            options: SetupOptions::default(),
+            merge: None,
+            pages_cap: None,
+            windows: None,
+        }],
+        settings: JobSettings::default(),
+        output: OutputSettings::default(),
+        status: JobStatus::Completed,
+        created_at: Timestamp::now(),
+    };
+    f.store.create_job(&job).unwrap();
+    let ev = Evidence {
+        anchor: Anchor {
+            part: 0,
+            start: 0,
+            end: 5,
+        },
+        quote: "quote".into(),
+        turn: 1,
+        end_turn: None,
+        speaker: None,
+        speakers: Vec::new(),
+        start_ms: None,
+        end_ms: None,
+        page: None,
+        added: false,
+    };
+    let cited_field = |key: &str, head_key: &str, vals: &[&str]| FieldAnswer {
+        key: key.into(),
+        value: FieldValue::Cited(CitedValue {
+            entries: vals
+                .iter()
+                .map(|val| CitedEntry {
+                    answers: vec![FieldAnswer {
+                        key: head_key.into(),
+                        value: FieldValue::Text((*val).into()),
+                        reason: None,
+                        inferred: None,
+                        context: None,
+                    }],
+                    evidence: vec![ev.clone()],
+                    claims: Vec::new(),
+                    added: false,
+                })
+                .collect(),
+            left_out: 0,
+            dropped: 0,
+        }),
+        reason: None,
+        inferred: None,
+        context: None,
+    };
+    let cache_key = format!("{}-cited", job.id);
+    f.store
+        .put_result(&StoredResult {
+            cache_key: cache_key.clone(),
+            provider: ProviderId::new("anthropic"),
+            model: "claude".into(),
+            output: ProcessOutput {
+                fields: vec![
+                    FieldAnswer {
+                        key: "guide_themes_not_found".into(),
+                        value: FieldValue::List(vec!["Unmentioned guide topic".into()]),
+                        reason: None,
+                        inferred: None,
+                        context: None,
+                    },
+                    cited_field("themes", "name", &["Land disputes", "Land conflict"]),
+                    cited_field("local_terms_and_idioms", "term", &["Baraka"]),
+                ],
+                ..ProcessOutput::default()
+            },
+            request: Vec::new(),
+            cost_usd: Some(0.01),
+            duration_ms: 1,
+            created_at: Timestamp::now(),
+            read_on: None,
+        })
+        .unwrap();
+    f.store
+        .upsert_piece(&PieceState {
+            job_id: job.id,
+            setup_id,
+            source_id: doc.1.id,
+            piece: PieceRef::Whole,
+            index: 0,
+            status: PieceStatus::Done,
+            cache_key: Some(cache_key),
+            error: None,
+            reason: None,
+            attempts: 1,
+            updated_at: Timestamp::now(),
+            alone: false,
+        })
+        .unwrap();
+    f.store
+        .put_link(&DocumentLink {
+            document_id: doc.0,
+            job_id: job.id,
+            source_id: doc.1.id,
+            linked_at: Timestamp::now(),
+        })
+        .unwrap();
+
+    let view = f.dictionary.view(f.project, None).unwrap();
+    let ns_keys: Vec<&str> = view.namespaces.iter().map(|n| n.key.as_str()).collect();
+    assert!(!ns_keys.contains(&"guide_themes_not_found"));
+    assert!(ns_keys.contains(&"themes"));
+    assert!(ns_keys.contains(&"local_terms_and_idioms"));
+
+    let entry = f
+        .dictionary
+        .merge(
+            f.project,
+            "themes",
+            &[form("Land disputes"), form("Land conflict")],
+            "Land tenure",
+        )
+        .unwrap();
+    let map = f.dictionary.label_map(f.project, "themes").unwrap();
+    assert_eq!(
+        map.get("Land disputes").map(String::as_str),
+        Some("Land tenure")
+    );
+    assert_eq!(
+        map.get("Land conflict").map(String::as_str),
+        Some("Land tenure")
+    );
+    assert_eq!(entry.label, "Land tenure");
 }

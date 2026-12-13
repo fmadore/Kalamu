@@ -92,7 +92,7 @@ fn a_passage_selected_is_added_as_the_researchers_quotation_with_the_turns_speak
 }
 
 #[test]
-fn a_passage_across_two_turns_or_without_the_text_is_not_added() {
+fn a_passage_spanning_two_turns_is_added_and_too_many_turns_or_spaces_are_refused() {
     let built = transcript();
     let (schema, model) = cited_answers();
     let (start, _) = span(&built.text, "on ne savait pas.", 0);
@@ -102,12 +102,25 @@ fn a_passage_across_two_turns_or_without_the_text_is_not_added() {
         start,
         end,
     };
-    for doc in [Some(doc(&built)), None] {
-        assert_eq!(
-            edit_in(&schema.fields, &model, "themes", &across, doc),
-            Err(CitedError::NotInTurn)
-        );
-    }
+    let added = edit_in(&schema.fields, &model, "themes", &across, Some(doc(&built)))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let ev = added[1]
+        .value
+        .cited()
+        .unwrap_or_else(|| panic!("cited"))
+        .entries[0]
+        .evidence
+        .last()
+        .unwrap_or_else(|| panic!("multi-turn quote"));
+    assert_eq!(ev.turn, 2);
+    assert_eq!(ev.end_turn, Some(3));
+    assert_eq!(ev.speakers, ["Awa", "Interviewer"]);
+    assert!(ev.added);
+    // Without the text, adding fails.
+    assert_eq!(
+        edit_in(&schema.fields, &model, "themes", &across, None),
+        Err(CitedError::NotInTurn)
+    );
     // Spaces alone are no passage.
     let (blank, _) = span(&built.text, "Et ensuite", 1);
     let spaces = CitedEdit::AddQuotation {
@@ -118,5 +131,33 @@ fn a_passage_across_two_turns_or_without_the_text_is_not_added() {
     assert_eq!(
         edit_in(&schema.fields, &model, "themes", &spaces, Some(doc(&built))).map(|_| ()),
         Err(CitedError::NotInTurn)
+    );
+}
+
+#[test]
+fn a_researcher_can_add_a_new_entry_with_or_without_an_initial_quotation() {
+    let built = transcript();
+    let (schema, model) = cited_answers();
+    let (start, end) = span(&built.text, "Et ensuite ?", 0);
+    let mut answers = std::collections::BTreeMap::new();
+    answers.insert("name".into(), "Relance".into());
+    answers.insert("description".into(), "Question courte.".into());
+    let add = CitedEdit::AddEntry {
+        answers,
+        start: Some(start),
+        end: Some(end),
+    };
+    let mut updated = edit_in(&schema.fields, &model, "themes", &add, Some(doc(&built)))
+        .unwrap_or_else(|e| panic!("{e}"));
+    let cited = updated[1].value.cited().unwrap_or_else(|| panic!("cited"));
+    assert_eq!(cited.entries.len(), 3);
+    let entry = &cited.entries[2];
+    assert!(entry.added);
+    assert_eq!(entry.answers[0].value, FieldValue::Text("Relance".into()));
+    assert_eq!(entry.evidence.len(), 1);
+    assert!(entry.evidence[0].added);
+    assert_eq!(
+        keeps_evidence_in(&schema.fields, &model, &mut updated, Some(doc(&built))),
+        Ok(())
     );
 }
