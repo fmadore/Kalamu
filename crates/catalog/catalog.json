@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "updated": "2026-12-12",
-  "revision": 14,
+  "revision": 15,
   "latest_version": "1.13.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -644,8 +644,8 @@
       "provider": "gemini",
       "id": "gemini-3.1-pro-preview",
       "name": "Gemini 3.1 Pro",
-      "description": "The previous Pro model, still in preview: Gemini 4 Neon replaces it. Google still serves it.",
-      "summary": "Previous Pro, in preview; replaced by Gemini 4 Neon.",
+      "description": "The previous Pro model, still in preview. Google still serves it and names neither a replacement nor a shutdown date; Kalamu suggests Gemini 4 Neon in its place.",
+      "summary": "Previous Pro, in preview; Kalamu suggests Gemini 4 Neon.",
       "tasks": [
         "text_extraction",
         "audio_transcription",
@@ -696,8 +696,8 @@
       },
       "translations": {
         "fr": {
-          "description": "Le précédent modèle Pro, toujours en préversion : Gemini 4 Neon le remplace. Google le sert toujours.",
-          "summary": "Ancien Pro, en préversion ; remplacé par Gemini 4 Neon."
+          "description": "Le précédent modèle Pro, toujours en préversion. Google le sert toujours et n’annonce ni remplaçant ni date d’arrêt ; Kalamu suggère Gemini 4 Neon à sa place.",
+          "summary": "Ancien Pro, en préversion ; Kalamu suggère Gemini 4 Neon."
         }
       }
     },
@@ -778,6 +778,7 @@
         "analysis"
       ],
       "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $4 / $15, and cached input twice as much.",
         "input_per_mtok": 2.0,
         "output_per_mtok": 10.0,
         "cached_input_per_mtok": 0.1,
@@ -833,6 +834,7 @@
       "recommended_for": [],
       "provider_default_for": [],
       "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $4 / $15, and cached input twice as much.",
         "input_per_mtok": 2.0,
         "output_per_mtok": 10.0,
         "cached_input_per_mtok": 0.1,
@@ -886,6 +888,7 @@
       "recommended_for": [],
       "provider_default_for": [],
       "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $2 / $7.50, and cached input twice as much.",
         "input_per_mtok": 1.0,
         "output_per_mtok": 5.0,
         "cached_input_per_mtok": 0.05,
@@ -941,6 +944,7 @@
       "provider_default_for": [],
       "costly": true,
       "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $16 / $60, and cached input twice as much.",
         "input_per_mtok": 8.0,
         "output_per_mtok": 40.0,
         "cached_input_per_mtok": 0.4,
@@ -996,6 +1000,7 @@
       "provider_default_for": [],
       "costly": true,
       "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $16 / $60, and cached input twice as much.",
         "input_per_mtok": 8.0,
         "output_per_mtok": 40.0,
         "cached_input_per_mtok": 0.4,
@@ -1104,6 +1109,7 @@
       "recommended_for": [],
       "provider_default_for": [],
       "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $0.20 / $0.75, and cached input twice as much.",
         "input_per_mtok": 0.1,
         "output_per_mtok": 0.5,
         "cached_input_per_mtok": 0.01,
