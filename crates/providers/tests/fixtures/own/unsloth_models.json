@@ -1,0 +1,41 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "gemma-4-E2B_q4_0-it",
+      "object": "model",
+      "created": 1797162034,
+      "owned_by": "unsloth-studio",
+      "context_length": 8192,
+      "max_context_length": 131072,
+      "native_context_length": 131072,
+      "loaded": true,
+      "status": {
+        "value": "loaded"
+      }
+    },
+    {
+      "id": "local/GLM-OCR-GGUF",
+      "object": "model",
+      "created": 1797162034,
+      "owned_by": "unsloth-studio",
+      "loaded": false,
+      "quant": "Q8_0",
+      "display_name": "GLM-OCR-GGUF",
+      "status": {
+        "value": "unloaded"
+      }
+    },
+    {
+      "id": "ollama/gemma3:4b",
+      "object": "model",
+      "created": 1797162034,
+      "owned_by": "unsloth-studio",
+      "loaded": false,
+      "display_name": "gemma3:4b (3.9B Q4_K_M)",
+      "status": {
+        "value": "unloaded"
+      }
+    }
+  ]
+}

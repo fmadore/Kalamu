@@ -41,8 +41,13 @@ alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
   photograph preparation ([#53](https://github.com/fmadore/Kalamu/issues/53)), Gemini
   Transcribe 1 ([decision](decisions/2026-12-10-gemini-transcribe-1.md)), and GPT-6.3 Astra
   ([decision](decisions/2026-12-11-gpt-6-3-astra.md)). Ollama on Windows, Gemini Transcribe 1 and
-  GPT-6.3 Astra passed live runs on `v1.14.0-rc2` and `v1.14.0-rc4` (11 December); OpenAI-style
-  servers still await live runs.
+  GPT-6.3 Astra passed live runs on `v1.14.0-rc2` and `v1.14.0-rc4` (11 December); `llama-server`
+  ([#456](https://github.com/fmadore/Kalamu/issues/456)), LM Studio
+  ([#455](https://github.com/fmadore/Kalamu/issues/455)) and Unsloth Studio
+  ([#454](https://github.com/fmadore/Kalamu/issues/454)) passed live runs on Windows 11 ARM64 on
+  13 December (discovery, trials, text extraction, analysis and context-overflow refusals), with
+  recorded fixtures and English/French guides added
+  ([decision](decisions/2026-12-13-openai-style-servers-tested.md)).
 - **Written on 12 December, for the release after 1.14.0**, from the
   [day on a Mac](mac-test-day/2026-12-06/results.md) of 6 December; none of it has been seen on
   a Mac since:

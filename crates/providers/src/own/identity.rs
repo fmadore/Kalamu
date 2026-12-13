@@ -41,8 +41,18 @@ impl OwnServer {
                 ollama(model, version.as_ref(), tags.as_ref(), show.as_ref())
             }
             Dialect::OpenAi => {
-                let list = self.read(self.client.get(self.at("models")), key).await;
-                listed(model, list.as_ref()?)
+                let root = self
+                    .base()
+                    .strip_suffix("/v1")
+                    .unwrap_or_else(|| self.base());
+                let list = self.read(self.client.get(self.at("models")), key);
+                let api_models = self.read(self.client.get(format!("{root}/api/v1/models")), key);
+                let (list, api_models) = futures::join!(list, api_models);
+                let mut id = list.as_ref().map(|l| listed(model, l)).unwrap_or_default();
+                if let Some(api) = api_models.as_ref() {
+                    merge_api_model(&mut id, model, api);
+                }
+                id
             }
         };
         (!identity.is_empty()).then_some(identity)
@@ -156,9 +166,61 @@ fn listed(model: &str, list: &Value) -> ModelIdentity {
             }
         }
     }
+    let quantisation = entry.and_then(|e| {
+        ["/meta/ftype", "/quant"].iter().find_map(|at| {
+            e.pointer(at)
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        })
+    });
     ModelIdentity {
+        quantisation,
         listed,
         ..ModelIdentity::default()
+    }
+}
+
+/// Adds provenance details from LM Studio's `/api/v1/models` when available.
+fn merge_api_model(identity: &mut ModelIdentity, model: &str, api: &Value) {
+    let Some(entry) = api
+        .get("models")
+        .and_then(Value::as_array)
+        .and_then(|models| {
+            models
+                .iter()
+                .find(|m| m.get("key").and_then(Value::as_str) == Some(model))
+        })
+    else {
+        return;
+    };
+    let text = |at: &str| {
+        entry
+            .pointer(at)
+            .and_then(Value::as_str)
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+    };
+    if identity.quantisation.is_none() {
+        identity.quantisation = text("/quantization/name");
+    }
+    if identity.parameter_size.is_none() {
+        identity.parameter_size = text("/params_string");
+    }
+    for key in ["format", "architecture", "publisher", "display_name"] {
+        if identity.listed.len() >= MOST_LISTED {
+            break;
+        }
+        if !identity.listed.contains_key(key)
+            && let Some(val) = entry
+                .get(key)
+                .and_then(Value::as_str)
+                .filter(|s| !s.is_empty())
+        {
+            identity
+                .listed
+                .insert(key.to_string(), truncate_bytes(val, MAX_LISTED_VALUE));
+        }
     }
 }
 
@@ -229,6 +291,26 @@ mod tests {
             Some("11765788416")
         );
         assert!(listed("absent", &other).is_empty());
+
+        let llamacpp = listed("gemma-4-E2B_q4_0-it.gguf", &fixture("llamacpp_models.json"));
+        assert_eq!(llamacpp.quantisation.as_deref(), Some("Q4_0"));
+        assert_eq!(
+            llamacpp.listed.get("meta.n_ctx").map(String::as_str),
+            Some("8192")
+        );
+
+        let mut lm = listed("gemma-4-e2b-it", &fixture("lmstudio_models.json"));
+        merge_api_model(
+            &mut lm,
+            "gemma-4-e2b-it",
+            &fixture("lmstudio_api_models.json"),
+        );
+        assert_eq!(lm.quantisation.as_deref(), Some("Q4_0"));
+        assert_eq!(lm.parameter_size.as_deref(), Some("4.6B"));
+        assert_eq!(lm.listed.get("format").map(String::as_str), Some("gguf"));
+
+        let unsloth = listed("local/GLM-OCR-GGUF", &fixture("unsloth_models.json"));
+        assert_eq!(unsloth.quantisation.as_deref(), Some("Q8_0"));
     }
 
     #[test]

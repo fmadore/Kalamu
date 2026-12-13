@@ -1337,6 +1337,203 @@ async fn an_openai_style_server_is_found_at_its_address_or_under_v1() {
 }
 
 #[tokio::test]
+async fn llama_server_single_model_discovery_and_props() {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .respond_with(ok(fixture("llamacpp_models.json")))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/props"))
+        .respond_with(ok(fixture("llamacpp_props.json")))
+        .mount(&mock)
+        .await;
+    let found = discover(&client(), &mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.dialect, Dialect::OpenAi);
+    assert_eq!(found.address, format!("{}/v1", mock.uri()));
+    let model = &found.models[0];
+    assert_eq!(model.id, "gemma-4-E2B_q4_0-it.gguf");
+    assert_eq!(model.context, Some(131_072));
+    // `/props` carries the exact per-slot context when `-np 2` halves `meta.n_ctx`.
+    assert_eq!(model.serving_context, Some(4_096));
+    assert_eq!(model.vision, Some(true));
+    assert_eq!(model.quantisation.as_deref(), Some("Q4_0"));
+    assert_eq!(model.size_bytes, Some(3_333_699_724));
+}
+
+#[tokio::test]
+async fn llama_server_router_mode_does_not_autoload_unloaded_models() {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .respond_with(ok(fixture("llamacpp_router_models.json")))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/props"))
+        .respond_with(ok(json!({
+            "role": "router",
+            "default_generation_settings": { "n_ctx": 0 }
+        })))
+        .mount(&mock)
+        .await;
+    let found = discover(&client(), &mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.models.len(), 3);
+
+    let text = &found.models[0];
+    assert_eq!(text.id, "gemma4-text");
+    assert_eq!(text.loaded, Some(false));
+    assert_eq!(text.serving_context, Some(4_096));
+    assert_eq!(text.vision, Some(false));
+
+    let vision = &found.models[1];
+    assert_eq!(vision.id, "gemma4-vision");
+    assert_eq!(vision.loaded, Some(true));
+    assert_eq!(vision.serving_context, Some(8_192));
+    assert_eq!(vision.vision, Some(true));
+
+    let cache_model = &found.models[2];
+    assert_eq!(cache_model.id, "ggml-org/gemma-4-E4B-it-GGUF:Q8_0");
+    assert_eq!(cache_model.loaded, Some(false));
+    assert_eq!(cache_model.serving_context, None);
+
+    let requests = mock.received_requests().await.unwrap_or_default();
+    assert!(
+        !requests
+            .iter()
+            .any(|r| r.url.path() == "/props" && r.url.query().is_some()),
+        "discovery must never call /props?model= on router mode"
+    );
+}
+
+#[tokio::test]
+async fn lm_studio_discovery_enriches_from_api_v1_models() {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .respond_with(ok(fixture("lmstudio_models.json")))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/v1/models"))
+        .respond_with(ok(fixture("lmstudio_api_models.json")))
+        .mount(&mock)
+        .await;
+    let found = discover(&client(), &mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.address, format!("{}/v1", mock.uri()));
+    assert_eq!(found.models.len(), 3);
+
+    let gemma = &found.models[0];
+    assert_eq!(gemma.id, "gemma-4-e2b-it");
+    assert_eq!(gemma.completion, Some(true));
+    assert_eq!(gemma.vision, Some(true));
+    assert_eq!(gemma.loaded, Some(true));
+    assert_eq!(gemma.serving_context, Some(4_096));
+    assert_eq!(gemma.context, Some(131_072));
+    assert_eq!(gemma.quantisation.as_deref(), Some("Q4_0"));
+    assert_eq!(gemma.parameter_size.as_deref(), Some("4.6B"));
+
+    let glm = &found.models[1];
+    assert_eq!(glm.id, "glm-ocr");
+    assert_eq!(glm.completion, Some(true));
+    assert_eq!(glm.vision, Some(true));
+    assert_eq!(glm.loaded, Some(false));
+    assert_eq!(glm.serving_context, None);
+
+    let embed = &found.models[2];
+    assert_eq!(embed.id, "text-embedding-nomic-embed-text-v1.5");
+    assert_eq!(embed.completion, Some(false));
+    assert_eq!(embed.embedding, Some(true));
+    assert_eq!(embed.loaded, Some(false));
+
+    let chat = server(&found.address, Dialect::OpenAi);
+    let identity = chat
+        .identity(&no_key(), "gemma-4-e2b-it")
+        .await
+        .unwrap_or_else(|| panic!("expected identity"));
+    assert_eq!(identity.quantisation.as_deref(), Some("Q4_0"));
+    assert_eq!(identity.parameter_size.as_deref(), Some("4.6B"));
+    assert_eq!(
+        identity.listed.get("format").map(String::as_str),
+        Some("gguf")
+    );
+}
+
+#[tokio::test]
+async fn unsloth_studio_prefers_v1_over_bare_models_and_reads_props() {
+    let mock = MockServer::start().await;
+    // Unsloth serves both GET /models and GET /v1/models, while chat lives only under /v1.
+    Mock::given(method("GET"))
+        .and(path("/models"))
+        .respond_with(ok(fixture("unsloth_models.json")))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/v1/models"))
+        .respond_with(ok(fixture("unsloth_models.json")))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/props"))
+        .respond_with(ok(fixture("unsloth_props.json")))
+        .mount(&mock)
+        .await;
+
+    let found = discover(&client(), &mock.uri(), None)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(found.address, format!("{}/v1", mock.uri()));
+    assert_eq!(found.models.len(), 3);
+
+    let loaded = &found.models[0];
+    assert_eq!(loaded.id, "gemma-4-E2B_q4_0-it");
+    assert_eq!(loaded.loaded, Some(true));
+    assert_eq!(loaded.context, Some(131_072));
+    assert_eq!(loaded.serving_context, Some(8_192));
+    assert_eq!(loaded.vision, Some(true));
+    assert_eq!(loaded.quantisation.as_deref(), Some("Q4_0"));
+
+    let glm = &found.models[1];
+    assert_eq!(glm.id, "local/GLM-OCR-GGUF");
+    assert_eq!(glm.loaded, Some(false));
+    assert_eq!(glm.quantisation.as_deref(), Some("Q8_0"));
+    assert_eq!(glm.vision, None);
+}
+
+#[tokio::test]
+async fn overflow_errors_from_llamacpp_lmstudio_and_unsloth_are_recognised() {
+    let input = document();
+    for name in [
+        "llamacpp_overflow.json",
+        "lmstudio_overflow.json",
+        "unsloth_overflow.json",
+    ] {
+        let mock = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/chat/completions"))
+            .respond_with(ResponseTemplate::new(400).set_body_json(fixture(name)))
+            .expect(1)
+            .mount(&mock)
+            .await;
+        let err = server(&mock.uri(), Dialect::OpenAi)
+            .process(&no_key(), request(Task::TextExtraction, &input, &NEVER))
+            .await
+            .err();
+        assert!(
+            matches!(&err, Some(ProviderError::InvalidRequest(m)) if m.contains("is longer than")),
+            "{name}: {err:?}"
+        );
+    }
+}
+
+#[tokio::test]
 async fn each_failure_to_find_a_server_is_told_apart() {
     let closed = closed_address();
     assert!(matches!(

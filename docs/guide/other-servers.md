@@ -30,6 +30,46 @@ Nothing about other servers shows in New job until you add one.
 whoever runs it which models read images, then go to
 [Add a server, step by step](#add-a-server-step-by-step).
 
+### LM Studio
+
+[LM Studio](https://lmstudio.ai) runs models on Windows, macOS and Linux with a graphical
+interface. Turn on its local server (under the **Developer** tab): by default it answers on
+`http://localhost:1234` and asks for no key. Load the model you want to use and set its context
+length in LM Studio before pressing **Connect** in Kalamu — or leave just-in-time loading on so
+LM Studio loads a model when the first trial request arrives.
+
+Kalamu reads LM Studio's richer model list alongside the OpenAI-style one: it sees which models
+are *loaded* or *not loaded*, which read images, and the context length set for each loaded
+model, while embedding models appear under **Not offered for work** because Kalamu uses Ollama's
+for the search by meaning. Models do not stay on a separate trial timeout: LM Studio applies its
+own unloading setting.
+
+### Unsloth Studio
+
+[Unsloth Studio](https://unsloth.ai) starts an OpenAI-style server (`unsloth studio run`) on
+`http://localhost:8888` by default. If authentication is enabled, copy the key it prints or shows
+in its settings, tick **This server asks for a key** in Kalamu and paste the **Key**.
+
+Kalamu sees which model is *loaded* and which are *not loaded*, reads the loaded model's context
+length and whether it accepts images, and records the running context without guessing it from the
+model's training maximum. Unloaded models will fail if *Switch model by request* is off in
+Unsloth Studio: either tick the loaded model or enable request switching there. If you start
+Unsloth Studio with `--secure` (a Cloudflare tunnel), enter its `https://` address rather than
+`localhost`: Kalamu treats it as a server on the network and asks before sending files.
+
+### `llama.cpp`'s server (`llama-server`)
+
+`llama-server` answers on `http://localhost:8080` by default. For a vision model that reads
+pages, start it with `--mmproj <mmproj-file>` alongside the model; if you protect it with
+`--api-key`, tick **This server asks for a key** in Kalamu and paste the key.
+
+Kalamu works with `llama-server` both in single-model mode and in router mode (`--models-preset`),
+reading each model's context (when single-slot or reported directly) and whether it is *loaded* or
+*not loaded* without asking the server to load idle models while connecting.
+
+Other OpenAI-style servers such as vLLM, Jan, KoboldCpp or LocalAI work in the same way under
+[Add a server, step by step](#add-a-server-step-by-step).
+
 **Ollama** is free and runs on Windows 10 or 11, macOS 14 or later, and Linux. It is a program that
 runs models on your own computer; Kalamu then talks to it. Install it (step 1), and Kalamu can
 do the rest without a terminal: it finds Ollama, adds it, and asks it to download a model (see
@@ -189,18 +229,20 @@ choose. It says so in one line, such as *Ollama 0.40.18, on the network at 192.1
 network, it warns that your files travel unencrypted (see
 [What is sent, and where](#what-is-sent-and-where)).
 
-Under **Models on this server**, each model shows what the server says of it: its size on disk,
-its size in parameters and how its weights are stored, as Ollama gives them (*3.4 GB · 3.9B
+Under **Models on this server**, each model shows what the server says of it: whether it is
+*loaded* or *not loaded* when the server reports it, its size on disk,
+its size in parameters and how its weights are stored, as the server gives them (*loaded · 3.4 GB · 3.9B
 parameters · Q4_K_M*), then *reads images, the server says*, or *does not read images, the
-server says*. Tick the models to use. A model that *Runs at ollama.com, not on this server, so
+server says* (or *the server does not say whether it reads images*). Tick the models to use. A model that *Runs at ollama.com, not on this server, so
 it cannot be added.* cannot be ticked: Ollama would pass your pages on to a company's servers,
 unseen behind an address on your own computer.
 
 Models that the server says write no answer are listed apart, under **Not offered for work**,
-with what each is, such as *A speech model: it hears recordings and writes no answer.* They
+with what each is, such as *A speech model: it hears recordings and writes no answer.* or, on an
+OpenAI-style server, *An embedding model: it turns texts into numbers for searching.* They
 can neither read a page nor fill a form, so they have no box to tick and are never tried.
 
-An embedding model (Ollama's `embeddinggemma` or `nomic-embed-text`, for instance) is not set
+On Ollama, an embedding model (`embeddinggemma` or `nomic-embed-text`, for instance) is not set
 apart: it can be ticked, for the [search by meaning](#for-the-search-by-meaning) alone. Beside
 its name, Kalamu says what the server says of it: *An embedding model: it turns texts into 768
 numbers, the server says. Tried for the search by meaning only.*
@@ -211,7 +253,8 @@ You do not need to change any of this to start: Kalamu fills in every value. Eac
 **More choices**:
 
 - **Reads up to**: how many tokens (pieces of words) the model reads at once, its answer
-  included. Kalamu starts from what the server already runs the model with, where Ollama says;
+  included. Kalamu starts from what the server already runs the model with, where Ollama,
+  `llama-server`, LM Studio (for a loaded model) or Unsloth Studio says;
   otherwise from what the model was trained for, up to 16,384. Under the field, *Trained to read
   up to* … *tokens.* says the most it was made for. More lets it read longer pages and texts,
   but takes more of the server's memory: a page is about 1,500 tokens, so 4,096 is enough to
@@ -493,10 +536,11 @@ when only **Reads up to** changed: a text too long is refused, never cut, so tha
 no answer given. The same holds for the companies' models when Kalamu's model list raises a
 limit.
 
-With Ollama, Kalamu tells the server to refuse rather than cut. An OpenAI-style server cannot
-be told to refuse: Kalamu compares the number of tokens the server says it read with the text sent,
-and refuses an answer that read only part of it. A server that does not say how much it read
-is trusted on its word.
+With Ollama, Kalamu tells the server to refuse rather than cut. `llama-server`, LM Studio and
+Unsloth Studio refuse requests longer than their loaded context with an error as well. For any
+other OpenAI-style server that cannot be told to refuse, Kalamu compares the number of tokens the
+server says it read with the text sent, and refuses an answer that read only part of it. A server
+that does not say how much it read is trusted on its word.
 
 ## A model changed on the server
 
@@ -561,6 +605,7 @@ Anything else: [When something goes wrong](help.md).
 
 ## Still new
 
-Other servers are new in Kalamu. They have been tried against answers recorded from Ollama,
-not yet against every kind of server. If something does not work as this page says, please
-[tell us](help.md#questions).
+Other servers are new in Kalamu. They have been tried by hand against Ollama (0.40.21),
+`llama-server` (`b13171`), LM Studio (`0.4.30+2`) and Unsloth Studio (`0.1.934-beta`) on
+Windows 11 ARM64, as well as against recorded answers, not yet against every OpenAI-style server.
+If something does not work as this page says, please [tell us](help.md#questions).

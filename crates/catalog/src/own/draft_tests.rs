@@ -316,6 +316,7 @@ fn a_server_found_shows_the_models_already_added_with_their_limits() {
         max_output: 8_192,
         image_max_side: DEFAULT_IMAGE_SIDE,
         added: false,
+        loaded: None,
     };
     let mut mac = server.clone();
     mac.models[0].context = 12_000;
@@ -549,16 +550,26 @@ fn a_thinking_model_s_levels_come_from_its_trial_and_survive_a_save_without_one(
 
 #[test]
 fn a_model_that_writes_no_answer_is_shown_apart_with_what_it_is() {
-    assert_eq!(Apart::of(Some(true), None, None), None);
+    assert_eq!(Apart::of(Dialect::Ollama, Some(true), None, None), None);
     // The server does not say: its trial decides.
-    assert_eq!(Apart::of(None, Some(true), None), None);
-    // An embedding model is tried for the search by meaning instead (#373).
-    assert_eq!(Apart::of(Some(false), Some(true), None), None);
+    assert_eq!(Apart::of(Dialect::Ollama, None, Some(true), None), None);
+    // An embedding model is tried for the search by meaning on Ollama (#373), and shown apart on OpenAI-style servers.
     assert_eq!(
-        Apart::of(Some(false), None, Some(true)),
+        Apart::of(Dialect::Ollama, Some(false), Some(true), None),
+        None
+    );
+    assert_eq!(
+        Apart::of(Dialect::OpenAi, Some(false), Some(true), None),
+        Some(Apart::Embeddings)
+    );
+    assert_eq!(
+        Apart::of(Dialect::Ollama, Some(false), None, Some(true)),
         Some(Apart::Speech)
     );
-    assert_eq!(Apart::of(Some(false), None, None), Some(Apart::Other));
+    assert_eq!(
+        Apart::of(Dialect::Ollama, Some(false), None, None),
+        Some(Apart::Other)
+    );
 }
 
 #[test]

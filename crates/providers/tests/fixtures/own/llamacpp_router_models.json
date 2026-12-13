@@ -1,0 +1,154 @@
+{
+  "data": [
+    {
+      "id": "gemma4-text",
+      "aliases": [],
+      "tags": [],
+      "object": "model",
+      "owned_by": "llamacpp",
+      "created": 1797160091,
+      "status": {
+        "value": "unloaded",
+        "args": [
+          "llama-server",
+          "--host",
+          "127.0.0.1",
+          "--log-colors",
+          "off",
+          "--port",
+          "0",
+          "--alias",
+          "gemma4-text",
+          "--ctx-size",
+          "4096",
+          "--device",
+          "none",
+          "--model",
+          "gemma-4-E2B_q4_0-it.gguf",
+          "--parallel",
+          "1",
+          "--threads",
+          "8"
+        ],
+        "preset": "[gemma4-text]\nlog-colors = off\nctx-size = 4096\ndevice = none\nmodel = gemma-4-E2B_q4_0-it.gguf\nparallel = 1\nthreads = 8\n\n"
+      },
+      "architecture": {
+        "input_modalities": [
+          "text"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "source": "preset",
+      "can_remove": false,
+      "context_length": 131072
+    },
+    {
+      "id": "gemma4-vision",
+      "aliases": [],
+      "tags": [],
+      "object": "model",
+      "owned_by": "llamacpp",
+      "created": 1797160091,
+      "status": {
+        "value": "loaded",
+        "args": [
+          "llama-server",
+          "--host",
+          "127.0.0.1",
+          "--log-colors",
+          "off",
+          "--port",
+          "56478",
+          "--alias",
+          "gemma4-vision",
+          "--ctx-size",
+          "8192",
+          "--device",
+          "none",
+          "--model",
+          "gemma-4-E2B_q4_0-it.gguf",
+          "--mmproj",
+          "gemma-4-E2B-it-mmproj.gguf",
+          "--parallel",
+          "1",
+          "--threads",
+          "8"
+        ],
+        "preset": "[gemma4-vision]\nlog-colors = off\nctx-size = 8192\ndevice = none\nmodel = gemma-4-E2B_q4_0-it.gguf\nmmproj = gemma-4-E2B-it-mmproj.gguf\nparallel = 1\nthreads = 8\n\n"
+      },
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "source": "preset",
+      "can_remove": false,
+      "context_length": 131072,
+      "meta": {
+        "vocab_type": 2,
+        "n_vocab": 262144,
+        "n_ctx": 8192,
+        "n_ctx_train": 131072,
+        "n_embd": 1536,
+        "n_params": 4628569635,
+        "size": 3333699724,
+        "ftype": "Q4_0"
+      }
+    },
+    {
+      "id": "ggml-org/gemma-4-E4B-it-GGUF:Q8_0",
+      "aliases": [],
+      "tags": [],
+      "object": "model",
+      "owned_by": "llamacpp",
+      "created": 1797160091,
+      "status": {
+        "value": "unloaded",
+        "args": [
+          "llama-server",
+          "--host",
+          "127.0.0.1",
+          "--log-colors",
+          "off",
+          "--port",
+          "0",
+          "--alias",
+          "ggml-org/gemma-4-E4B-it-GGUF:Q8_0",
+          "--device",
+          "none",
+          "--hf-repo",
+          "ggml-org/gemma-4-E4B-it-GGUF:Q8_0",
+          "--parallel",
+          "1"
+        ],
+        "preset": "[ggml-org/gemma-4-E4B-it-GGUF:Q8_0]\nlog-colors = off\ndevice = none\nhf-repo = ggml-org/gemma-4-E4B-it-GGUF:Q8_0\nparallel = 1\n\n"
+      },
+      "architecture": {
+        "input_modalities": [
+          "text",
+          "image",
+          "audio"
+        ],
+        "output_modalities": [
+          "text"
+        ]
+      },
+      "source": "cache",
+      "can_remove": true,
+      "context_length": 131072,
+      "sidecars": [
+        "mmproj",
+        "mtp"
+      ]
+    }
+  ],
+  "object": "list"
+}

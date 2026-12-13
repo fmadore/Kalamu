@@ -80,6 +80,10 @@ pub struct FoundServerModel {
     pub image_max_side: u32,
     /// Already one of the server's models (the server edited, or a saved one at this address).
     pub added: bool,
+    /// Whether the server says the model is currently loaded in memory (`None` where the server
+    /// does not say).
+    #[serde(default)]
+    pub loaded: Option<bool>,
 }
 
 /// A model its server says writes no answer, so neither reads a page nor fills a form: shown
@@ -88,9 +92,9 @@ pub struct FoundServerModel {
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum Apart {
-    /// It turns texts into vectors and nothing else. Since #373 such a model is tried for the
-    /// search by meaning instead ([`FoundServerModel::embeds`]); kept for the interface's
-    /// words, never given by [`Apart::of`] any more.
+    /// It turns texts into vectors and nothing else. On Ollama, such a model is tried for the
+    /// search by meaning instead ([`FoundServerModel::embeds`]); on OpenAI-style servers without
+    /// an embedder yet, it stays apart.
     Embeddings,
     /// It hears recordings and writes no answer (`audio` without `completion`).
     Speech,
@@ -101,14 +105,20 @@ pub enum Apart {
 impl Apart {
     /// What a model is, from what its server says it can do: none for one that writes answers
     /// or whose server does not say (`completion` unknown), which its trial decides, and none
-    /// for an embedding model, tried for the search by meaning.
+    /// for an embedding model on Ollama, which is tried for the search by meaning.
     pub fn of(
+        dialect: Dialect,
         completion: Option<bool>,
         embedding: Option<bool>,
         audio: Option<bool>,
     ) -> Option<Self> {
-        if completion != Some(false) || embedding == Some(true) {
+        if completion != Some(false) {
             return None;
+        }
+        if embedding == Some(true) {
+            // Embedding models are tried for the search by meaning on Ollama alone (#373);
+            // OpenAI-style servers have no embedder yet, so theirs are shown apart.
+            return (dialect != Dialect::Ollama).then_some(Self::Embeddings);
         }
         Some(if audio == Some(true) {
             Self::Speech

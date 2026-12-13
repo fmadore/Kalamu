@@ -129,6 +129,7 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		max_output: 4_096,
 		image_max_side: 2_048,
 		added: false,
+		loaded: null,
 		...rest
 	});
 	const models = [

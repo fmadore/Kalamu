@@ -3818,6 +3818,8 @@ export const en = {
 		elsewhere: (host: string) => `Runs at ${host}, not on this server, so it cannot be added.`,
 		/** Beside a model's size on disk: its size in parameters, as the server writes it. */
 		parameters: (size: string) => `${size} parameters`,
+		loaded: 'loaded',
+		notLoaded: 'not loaded',
 		/** The models the server says write no answer, listed apart and never tried. */
 		apartTitle: 'Not offered for work',
 		apartHint:

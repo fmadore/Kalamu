@@ -105,22 +105,24 @@ export function visionWords(m: Messages, vision: boolean | null): string {
 }
 
 /**
- * What the server gives about a model, beside its name: its size on disk, its size in parameters,
- * how its weights are stored, and whether it reads images; each left out where the server does
- * not say.
+ * What the server gives about a model, beside its name: whether it is loaded where the server
+ * says, its size on disk, its size in parameters, how its weights are stored, and whether it
+ * reads images; each left out where the server does not say.
  */
 export function aboutWords(
 	m: Messages,
 	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation' | 'vision'> &
-		Partial<Pick<FoundServerModel, 'embeds' | 'vector_length'>>
+		Partial<Pick<FoundServerModel, 'embeds' | 'vector_length' | 'loaded'>>
 ): string {
+	const loaded =
+		x.loaded === true ? m.servers.loaded : x.loaded === false ? m.servers.notLoaded : null;
 	// An embedding model reads no images: what it is says more (#373).
 	if (x.embeds) {
-		return [sizeWords(m, x), m.servers.embedsAbout(x.vector_length ?? null)]
+		return [loaded, sizeWords(m, x), m.servers.embedsAbout(x.vector_length ?? null)]
 			.filter(Boolean)
 			.join(' · ');
 	}
-	return [sizeWords(m, x), visionWords(m, x.vision)].filter(Boolean).join(' · ');
+	return [loaded, sizeWords(m, x), visionWords(m, x.vision)].filter(Boolean).join(' · ');
 }
 
 /** A model the server says turns texts into vectors: tried, and offered, for the search by
