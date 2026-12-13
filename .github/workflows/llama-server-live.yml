@@ -57,13 +57,17 @@ jobs:
           if [ "$WANT_TAG" = "latest" ]; then
             read -r tag url name < <(
               gh api "repos/ggml-org/llama.cpp/releases?per_page=15" \
-                --jq '[.[] | select(.prerelease == false) | . as $r | ($r.assets[] | select(.name | test("^llama-.*-bin-ubuntu-x64\\.tar\\.gz$"))) | [$r.tag_name, .browser_download_url, .name]] | first | @tsv'
+                --jq '[.[] | select(.draft == false) | . as $r | ($r.assets[] | select(.name | test("^llama-.*-bin-ubuntu-x64\\.tar\\.gz$"))) | [$r.tag_name, .browser_download_url, .name]] | first | @tsv'
             )
           else
             read -r tag url name < <(
               gh api "repos/ggml-org/llama.cpp/releases/tags/${WANT_TAG}" \
                 --jq '. as $r | ($r.assets[] | select(.name | test("^llama-.*-bin-ubuntu-x64\\.tar\\.gz$"))) | [$r.tag_name, .browser_download_url, .name] | @tsv'
             )
+          fi
+          if [ -z "${tag:-}" ] || [ -z "${url:-}" ]; then
+            echo "::error::Could not resolve ubuntu-x64 llama.cpp release archive (tag=${WANT_TAG})"
+            exit 1
           fi
           echo "Resolved llama.cpp ${tag}: ${name}"
           curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "${RUNNER_TEMP}/${name}" "$url"
@@ -114,7 +118,7 @@ jobs:
           single_log="${RUNNER_TEMP}/llama-single.log"
           router_log="${RUNNER_TEMP}/llama-router.log"
           threads=$(nproc)
-          [ "$threads" -gt 8 ] && threads=8
+          if [ "$threads" -gt 8 ]; then threads=8; fi
 
           cat > "$preset" <<EOF
           [gemma4-text]
