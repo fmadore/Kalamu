@@ -3,7 +3,6 @@
 	// document, filterable by theme/speaker/site, clickable cells opening verbatim quotations with
 	// speakers and turn ranges, attached theme/quotation memos, Excel/CSV/REFI-QDA exports, and
 	// optional verified cross-interview AI synthesis + next-interview fieldwork brief.
-	import { onMount } from 'svelte';
 	import Icon from './Icon.svelte';
 	import MemoPanel from './MemoPanel.svelte';
 	import ModelPicker from './ModelPicker.svelte';
@@ -63,7 +62,11 @@
 	let provider = $state('');
 	let model = $state('');
 	$effect(() => {
-		if (!catalog || providers.length === 0) return;
+		if (!catalog || providers.length === 0) {
+			provider = '';
+			model = '';
+			return;
+		}
 		if (!provider || !providers.includes(provider)) {
 			const usable =
 				providers.find((id) => canRun(id, providerDefault(catalog, rule, id, undefined, canRun))) ??
@@ -78,7 +81,8 @@
 	let counterReading = $state(false);
 	let synthEstimate = $state<CrossInterviewEstimate | null>(null);
 	let synthResult = $state<ThemeSynthesisResult | null>(null);
-	let synthBusy = $state(false);
+	let synthEstimating = $state(false);
+	let synthRunning = $state(false);
 
 	// Next-interview brief panel state.
 	let briefOpen = $state(false);
@@ -87,7 +91,8 @@
 	let leadLines = $state('');
 	let briefEstimate = $state<CrossInterviewEstimate | null>(null);
 	let briefResult = $state<NextInterviewBrief | null>(null);
-	let briefBusy = $state(false);
+	let briefEstimating = $state(false);
+	let briefRunning = $state(false);
 
 	async function load() {
 		matrix = await citedApi.projectThemeMatrix(projectId);
@@ -96,18 +101,16 @@
 		}
 	}
 
-	onMount(() => {
-		void action.run(load, null);
-	});
-
 	$effect(() => {
 		void projectId;
 		selectedTheme = null;
 		selectedDocId = null;
 		synthOpen = false;
 		synthResult = null;
+		synthEstimate = null;
 		briefOpen = false;
 		briefResult = null;
+		briefEstimate = null;
 		void action.run(load, null);
 	});
 
@@ -216,42 +219,73 @@
 		};
 	}
 
+	let briefTicket = 0;
 	$effect(() => {
-		if (!briefOpen || !provider || !model) return;
-		void researchQuestion;
-		void guideLines;
-		void leadLines;
-		void estimateBrief();
-	});
-
-	$effect(() => {
-		if (!synthOpen || !selectedTheme || !provider || !model) return;
-		void counterReading;
-		void estimateSynthesis();
-	});
-
-	async function estimateSynthesis() {
-		if (!selectedTheme || !provider || !model) return;
-		synthBusy = true;
-		try {
-			synthEstimate = await citedApi.estimateThemeSynthesis(buildSynthRequest(selectedTheme));
-		} catch (e) {
-			action.fail(e);
-		} finally {
-			synthBusy = false;
+		if (!briefOpen || !provider || !model) {
+			briefEstimate = null;
+			briefEstimating = false;
+			return;
 		}
-	}
+		const request = buildBriefRequest();
+		const mine = ++briefTicket;
+		let cancelled = false;
+		briefEstimating = true;
+		const timer = setTimeout(() => {
+			citedApi
+				.estimateNextInterview(request)
+				.then((est) => {
+					if (!cancelled && mine === briefTicket) briefEstimate = est;
+				})
+				.catch((e) => {
+					if (!cancelled && mine === briefTicket) action.fail(e);
+				})
+				.finally(() => {
+					if (!cancelled && mine === briefTicket) briefEstimating = false;
+				});
+		}, 250);
+		return () => {
+			cancelled = true;
+			clearTimeout(timer);
+		};
+	});
+
+	let synthTicket = 0;
+	$effect(() => {
+		if (!synthOpen || !selectedTheme || !provider || !model) {
+			synthEstimate = null;
+			synthEstimating = false;
+			return;
+		}
+		const request = buildSynthRequest(selectedTheme);
+		const mine = ++synthTicket;
+		let cancelled = false;
+		synthEstimating = true;
+		citedApi
+			.estimateThemeSynthesis(request)
+			.then((est) => {
+				if (!cancelled && mine === synthTicket) synthEstimate = est;
+			})
+			.catch((e) => {
+				if (!cancelled && mine === synthTicket) action.fail(e);
+			})
+			.finally(() => {
+				if (!cancelled && mine === synthTicket) synthEstimating = false;
+			});
+		return () => {
+			cancelled = true;
+		};
+	});
 
 	async function runSynthesis() {
-		if (!selectedTheme || !provider || !model || !catalog) return;
-		synthBusy = true;
+		if (!selectedTheme || !provider || !model || !catalog || !canRun(provider, model)) return;
+		synthRunning = true;
 		try {
 			if (!(await askConsent([provider], catalog))) return;
 			synthResult = await citedApi.synthesiseTheme(buildSynthRequest(selectedTheme));
 		} catch (e) {
 			action.fail(e);
 		} finally {
-			synthBusy = false;
+			synthRunning = false;
 		}
 	}
 
@@ -283,28 +317,16 @@
 		};
 	}
 
-	async function estimateBrief() {
-		if (!provider || !model) return;
-		briefBusy = true;
-		try {
-			briefEstimate = await citedApi.estimateNextInterview(buildBriefRequest());
-		} catch (e) {
-			action.fail(e);
-		} finally {
-			briefBusy = false;
-		}
-	}
-
 	async function runBrief() {
-		if (!provider || !model || !catalog) return;
-		briefBusy = true;
+		if (!provider || !model || !catalog || !canRun(provider, model)) return;
+		briefRunning = true;
 		try {
 			if (!(await askConsent([provider], catalog))) return;
 			briefResult = await citedApi.nextInterviewBrief(buildBriefRequest());
 		} catch (e) {
 			action.fail(e);
 		} finally {
-			briefBusy = false;
+			briefRunning = false;
 		}
 	}
 </script>
@@ -333,7 +355,6 @@
 					disabled={action.busy}
 					onclick={() => {
 						briefOpen = !briefOpen;
-						if (briefOpen) void estimateBrief();
 					}}
 				>
 					<Icon name="prompts" size={14} />{t.nextBrief}
@@ -386,10 +407,14 @@
 				<div class="actions">
 					<button
 						class="btn sm primary"
-						disabled={briefBusy || !provider || !model}
+						disabled={briefRunning ||
+							briefEstimating ||
+							!provider ||
+							!model ||
+							!canRun(provider, model)}
 						onclick={runBrief}
 					>
-						{briefBusy ? t.preparingBrief : t.sendBrief}
+						{briefRunning ? t.preparingBrief : t.sendBrief}
 					</button>
 				</div>
 			{/if}
@@ -400,25 +425,25 @@
 					{#if briefResult.well_covered.length > 0}
 						<h4>{t.wellCovered}</h4>
 						<ul>
-							{#each briefResult.well_covered as item (item)}<li>{item}</li>{/each}
+							{#each briefResult.well_covered as item, i (i)}<li>{item}</li>{/each}
 						</ul>
 					{/if}
 					{#if briefResult.under_explored.length > 0}
 						<h4>{t.underExplored}</h4>
 						<ul>
-							{#each briefResult.under_explored as item (item)}<li>{item}</li>{/each}
+							{#each briefResult.under_explored as item, i (i)}<li>{item}</li>{/each}
 						</ul>
 					{/if}
 					{#if briefResult.follow_up_probes.length > 0}
 						<h4>{t.followUpProbes}</h4>
 						<ul>
-							{#each briefResult.follow_up_probes as item (item)}<li>{item}</li>{/each}
+							{#each briefResult.follow_up_probes as item, i (i)}<li>{item}</li>{/each}
 						</ul>
 					{/if}
 					{#if briefResult.emergent_leads.length > 0}
 						<h4>{t.emergentLeads}</h4>
 						<ul>
-							{#each briefResult.emergent_leads as item (item)}<li>{item}</li>{/each}
+							{#each briefResult.emergent_leads as item, i (i)}<li>{item}</li>{/each}
 						</ul>
 					{/if}
 				</div>
@@ -521,7 +546,6 @@
 						class="btn sm"
 						onclick={() => {
 							synthOpen = !synthOpen;
-							if (synthOpen) void estimateSynthesis();
 						}}
 					>
 						<Icon name="analysis" size={14} />{t.synthesise}
@@ -563,10 +587,14 @@
 						<div class="actions">
 							<button
 								class="btn sm primary"
-								disabled={synthBusy || !provider || !model}
+								disabled={synthRunning ||
+									synthEstimating ||
+									!provider ||
+									!model ||
+									!canRun(provider, model)}
 								onclick={runSynthesis}
 							>
-								{synthBusy ? t.synthesising : t.sendSynthesis}
+								{synthRunning ? t.synthesising : t.sendSynthesis}
 							</button>
 						</div>
 					{/if}
@@ -577,7 +605,7 @@
 								<p class="own-direction" dir="auto">
 									{sent.text}
 									{#each sent.quotes as q, qIdx (`${q.passage}-${qIdx}`)}
-										<span class="chip" title={q.quote}>[P{q.passage}]</span>
+										<span class="chip" title={q.quote}>{t.passage(q.passage)}</span>
 									{/each}
 								</p>
 							{/each}
@@ -708,7 +736,7 @@
 		padding: 0;
 		font: inherit;
 		font-weight: 600;
-		color: var(--accent);
+		color: var(--hand);
 		cursor: pointer;
 		text-align: left;
 	}
@@ -727,8 +755,8 @@
 		font: inherit;
 	}
 	.cell-btn.active {
-		border-color: var(--accent);
-		background: var(--accent-soft, var(--wash));
+		border-color: var(--hand);
+		background: var(--hand-wash);
 	}
 	.block {
 		display: grid;

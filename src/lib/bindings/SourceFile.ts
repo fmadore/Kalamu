@@ -66,4 +66,10 @@ pages?: Array<PageFile>,
  * file and frame, as the job database kept them when the job was made, which freezes them
  * for the job. Empty for every source but an image or a document of images.
  */
-prepared?: Array<PreparedPage>, };
+prepared?: Array<PreparedPage>, 
+/**
+ * Original document content SHA-256 when this source was derived from a plain-text document
+ * without an upstream job (e.g., a pseudonymised copy of a `TextOf::Own` project document),
+ * so `KeptHere` still traces it back to its project.
+ */
+origin_sha256?: string, };

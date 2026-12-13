@@ -31,4 +31,10 @@ pseudonymised?: boolean,
 /**
  * The dictionary replacements fingerprint (`made_with`) used to build the pseudonymised copy.
  */
-made_with?: string, };
+made_with?: string, 
+/**
+ * SHA-256 of the upstream unpseudonymised text at the time this pseudonymised snapshot was
+ * frozen, so freshness checks compare against the upstream text rather than the pseudonymised
+ * bytes.
+ */
+upstream_sha256?: string, };

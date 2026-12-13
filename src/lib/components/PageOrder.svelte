@@ -144,7 +144,11 @@
 		requestAnimationFrame(() => {
 			const list = button.closest('ol');
 			const target = list?.querySelectorAll<HTMLButtonElement>(`button[data-move="${which}"]`)[to];
-			(target && !target.disabled ? target : list?.querySelectorAll('button')[to * 2])?.focus();
+			const other = which === 'up' ? 'down' : 'up';
+			const fallback = list?.querySelectorAll<HTMLButtonElement>(`button[data-move="${other}"]`)[
+				to
+			];
+			(target && !target.disabled ? target : fallback)?.focus();
 		});
 	}
 </script>
@@ -325,10 +329,10 @@
 	}
 	/* Where the page dragged would go: above the row when moved up, below it when moved down. */
 	.pages li.over {
-		box-shadow: inset 0 2px 0 var(--accent, var(--text-bright));
+		box-shadow: inset 0 2px 0 var(--ink);
 	}
 	.pages li.under {
-		box-shadow: inset 0 -2px 0 var(--accent, var(--text-bright));
+		box-shadow: inset 0 -2px 0 var(--ink);
 	}
 	.grip {
 		color: var(--text-muted);

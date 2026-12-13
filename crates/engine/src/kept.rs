@@ -81,6 +81,12 @@ impl Engine {
             if let Some(found) = job
                 .and_then(|j| kept.linked(j, source.id))
                 .or_else(|| kept.holding(&source.sha256))
+                .or_else(|| {
+                    source
+                        .origin_sha256
+                        .as_deref()
+                        .and_then(|hash| kept.holding(hash))
+                })
             {
                 return Some(found.clone());
             }
@@ -299,7 +305,7 @@ impl Engine {
 
     /// Refuses sending data belonging to `project` to `provider` when `project` is kept here
     /// and `provider` sends off this computer.
-    pub(crate) fn check_kept_project_provider(
+    pub fn check_kept_project_provider(
         &self,
         project: ProjectId,
         provider: &ProviderId,

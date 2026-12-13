@@ -211,6 +211,26 @@ impl Engine {
         })
     }
 
+    fn analysis_model(
+        &self,
+        provider: &Arc<dyn kalamu_core::Provider>,
+        provider_id: &ProviderId,
+        model_id: &str,
+    ) -> Result<kalamu_catalog::ModelInfo, EngineError> {
+        let catalog = self.current_catalog();
+        let model = catalog
+            .model(provider_id, model_id)
+            .ok_or_else(|| EngineError::UnsupportedModel(model_id.to_string()))?;
+        if model.retired
+            || !model.does(Task::Analysis)
+            || !crate::piece::accepted_inputs(provider.as_ref(), Some(model), Task::Analysis)
+                .contains(&"text/plain")
+        {
+            return Err(EngineError::UnsupportedModel(model_id.to_string()));
+        }
+        Ok(model.clone())
+    }
+
     fn plan_theme_synthesis(
         &self,
         req: &ThemeSynthesisRequest,
@@ -220,10 +240,7 @@ impl Engine {
         }
         let provider = self.provider(&req.provider)?;
         self.check_kept_project_provider(req.project_id, &req.provider)?;
-        let catalog = self.current_catalog();
-        let model = catalog
-            .model(&req.provider, &req.model)
-            .ok_or_else(|| EngineError::UnsupportedModel(req.model.clone()))?;
+        let model = self.analysis_model(&provider, &req.provider, &req.model)?;
 
         let formatted: Vec<String> = req
             .passages
@@ -254,9 +271,11 @@ impl Engine {
         };
         let prompt_text = format!(
             "{}\nSynthesise how speakers across these interviews discuss the theme “{}”: \
-             points of convergence, clear divergences, and contextual nuance.{counter_note}",
+             points of convergence, clear divergences, and contextual nuance.\nWrite clearly in {}.{}",
             asked::INSTRUCTIONS,
-            req.theme.trim()
+            req.theme.trim(),
+            language_label(&language_choice),
+            counter_note
         );
         let user_prompt = format!(
             "Theme: {}\n\nSynthesise what these numbered interview quotations say across cases. \
@@ -316,10 +335,7 @@ impl Engine {
         }
         let provider = self.provider(&req.provider)?;
         self.check_kept_project_provider(req.project_id, &req.provider)?;
-        let catalog = self.current_catalog();
-        let model = catalog
-            .model(&req.provider, &req.model)
-            .ok_or_else(|| EngineError::UnsupportedModel(req.model.clone()))?;
+        let model = self.analysis_model(&provider, &req.provider, &req.model)?;
 
         let mut corpus = String::new();
         if let Some(q) = req
@@ -927,5 +943,90 @@ mod tests {
             vec!["Ask who arbitrates boundary disputes."]
         );
         assert_eq!(mock.calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn theme_synthesis_respects_language_and_rejects_retired_or_non_analysis_models() {
+        let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|e| panic!("{e}")));
+        let mock = CrossMock::new();
+        let mut catalog = Catalog::bundled();
+        let mut provider_info = catalog.providers[0].clone();
+        provider_info.id = mock.id();
+        provider_info.name = "CrossMock".into();
+        let base_model = catalog
+            .models
+            .iter()
+            .find(|m| m.tasks.contains(&Task::Analysis))
+            .unwrap_or_else(|| panic!("no analysis model"))
+            .clone();
+        let mut active = base_model.clone();
+        active.provider = mock.id();
+        active.id = "m-active".into();
+        active.name = "Active".into();
+
+        let mut retired = active.clone();
+        retired.id = "m-retired".into();
+        retired.retired = true;
+
+        let mut non_analysis = active.clone();
+        non_analysis.id = "m-ocr-only".into();
+        non_analysis.tasks = vec![Task::TextExtraction];
+
+        catalog.providers = vec![provider_info];
+        catalog.models = vec![active, retired, non_analysis];
+
+        let engine = Engine::new(
+            store,
+            vec![mock.clone()],
+            catalog,
+            PromptLibrary::in_memory(),
+            Arc::new(NoKeys),
+            EngineConfig::default(),
+        );
+
+        let project_id = ProjectId::new();
+        let base_req = ThemeSynthesisRequest {
+            project_id,
+            theme: "Land tenure".into(),
+            passages: vec![CrossPassage {
+                document_name: "Awa".into(),
+                speaker: Some("Awa".into()),
+                turn: Some(1),
+                quote: "We divided the plots together.".into(),
+                description: None,
+            }],
+            language: Some("en".into()),
+            provider: mock.id(),
+            model: "m-active".into(),
+            counter_reading: false,
+        };
+
+        let en = engine
+            .synthesise_theme(base_req.clone())
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(!en.cached);
+        let mut fr_req = base_req.clone();
+        fr_req.language = Some("fr".into());
+        let fr = engine
+            .synthesise_theme(fr_req)
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(!fr.cached, "different language must not hit English cache");
+        assert_eq!(mock.calls.load(Ordering::SeqCst), 2);
+
+        let mut retired_req = base_req.clone();
+        retired_req.model = "m-retired".into();
+        assert!(matches!(
+            engine.estimate_theme_synthesis(&retired_req),
+            Err(EngineError::UnsupportedModel(_))
+        ));
+
+        let mut ocr_req = base_req;
+        ocr_req.model = "m-ocr-only".into();
+        assert!(matches!(
+            engine.estimate_theme_synthesis(&ocr_req),
+            Err(EngineError::UnsupportedModel(_))
+        ));
     }
 }

@@ -219,7 +219,7 @@
 		font-size: var(--type-sm);
 	}
 	.sub {
-		font-size: var(--type-base);
+		font-size: var(--type-md);
 		margin-top: var(--space-2);
 	}
 	.path {

@@ -838,8 +838,60 @@ async fn cross_interview_calls_refuse_kept_project_and_pseudonymised_snapshot_hi
     k.keep(true);
     refused(
         k.f.engine
-            .create_job(cloud_job(Task::Analysis, vec![pseudo])),
+            .create_job(cloud_job(Task::Analysis, vec![pseudo.clone()])),
     );
+    // A pseudonymised copy of a plain-text source (`TextOf::Own`) carries `origin_sha256` and is
+    // refused too.
+    let pseudo_own =
+        k.f.engine
+            .snapshot_pseudonymised_own(
+                &interview,
+                "entretien-pseudonymised.txt".into(),
+                "I met [Person A] in Kankan.".into(),
+            )
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(
+        pseudo_own.origin_sha256.as_deref(),
+        Some(interview.sha256.as_str())
+    );
+    refused(
+        k.f.engine
+            .create_job(cloud_job(Task::Analysis, vec![pseudo_own])),
+    );
+
+    // Freshness of a pseudonymised snapshot tracks the upstream text hash, not the replaced bytes.
+    k.keep(false);
+    let analysis_job =
+        k.f.engine
+            .create_job(cloud_job(Task::Analysis, vec![pseudo]))
+            .unwrap_or_else(|e| panic!("{e}"));
+    let states =
+        k.f.engine
+            .derived_states(analysis_job.id)
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(states.len(), 1);
+    assert_eq!(states[0].freshness, crate::Freshness::Current);
+
+    // Editing the upstream transcript flips the pseudonymised snapshot to Changed.
+    k.f.engine
+        .save_correction(kalamu_core::Correction {
+            job_id: earlier.id,
+            setup_id: earlier.setups[0].id,
+            source_id: interview.id,
+            index: 0,
+            text: Some("Edited transcript text".into()),
+            fields: None,
+            reviewed: true,
+            updated_at: kalamu_core::Timestamp::now(),
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    let states_after =
+        k.f.engine
+            .derived_states(analysis_job.id)
+            .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(states_after[0].freshness, crate::Freshness::Changed);
+
+    k.keep(true);
     refused(
         k.f.engine
             .estimate_theme_synthesis(&crate::ThemeSynthesisRequest {

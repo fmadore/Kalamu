@@ -268,11 +268,7 @@ pub async fn create_pseudonymised_snapshot(
                 let copy =
                     dictionary.pseudonymised_text(project, document, &text, &sha256, &made_with)?;
                 let file_name = format!("{}-pseudonymised.txt", chosen.title);
-                engine
-                    .text_sources(&[(file_name, copy)])?
-                    .into_iter()
-                    .next()
-                    .ok_or_else(|| AppError::from(kalamu_core::DictionaryError::CopyChanged))
+                Ok(engine.snapshot_pseudonymised_own(&source, file_name, copy)?)
             }
             TextOf::Undecided | TextOf::Nothing => {
                 Err(AppError::from(kalamu_core::DictionaryError::CopyChanged))

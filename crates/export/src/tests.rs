@@ -39,6 +39,7 @@ fn source(name: &str, kind: InputKind) -> SourceFile {
         derived_from: None,
         pages: Vec::new(),
         prepared: Vec::new(),
+        origin_sha256: None,
     }
 }
 

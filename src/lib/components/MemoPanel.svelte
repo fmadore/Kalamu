@@ -34,9 +34,18 @@
 	}
 
 	$effect(() => {
-		void projectId;
-		void JSON.stringify(target);
-		void action.run(load, null);
+		const pId = projectId;
+		const currentTarget = target;
+		void JSON.stringify(currentTarget);
+		editing = null;
+		let stale = false;
+		void action.run(async () => {
+			const list = await citedApi.listMemos(pId, currentTarget);
+			if (!stale) memos = list;
+		}, null);
+		return () => {
+			stale = true;
+		};
 	});
 
 	function startNew() {

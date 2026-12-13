@@ -291,6 +291,7 @@ mod tests {
             timed: true,
             pseudonymised: false,
             made_with: None,
+            upstream_sha256: None,
         });
         assert!(Task::Translation.writes(ExportFormat::Vtt, &[text]));
     }

@@ -71,6 +71,7 @@ impl Fixture {
             derived_from: None,
             pages: Vec::new(),
             prepared: Vec::new(),
+            origin_sha256: None,
         }
     }
 
@@ -390,6 +391,7 @@ fn an_analysis_of_frozen_text_joins_the_document_it_was_read_from() {
         timed: false,
         pseudonymised: false,
         made_with: None,
+        upstream_sha256: None,
     });
     let analysis = f.job(Task::Analysis, vec![frozen]);
     let linked = f.projects.link_job(p.id, analysis.id, None).unwrap();
@@ -542,6 +544,7 @@ fn a_project_and_its_organisation_survive_a_restart() {
         derived_from: None,
         pages: Vec::new(),
         prepared: Vec::new(),
+        origin_sha256: None,
     };
     let (project, collection) = {
         let store = Arc::new(SqliteStore::open(&path).unwrap());

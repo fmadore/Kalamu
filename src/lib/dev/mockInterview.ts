@@ -488,7 +488,9 @@ export function interviewCommand(cmd: string, a: Record<string, unknown>): unkno
 			return mine ? null : undefined;
 		case 'edit_cited': {
 			if (!mine) return undefined;
-			const piece = interviewPieces.find((p) => p.setup_id === a.setupId);
+			const piece = interviewPieces.find(
+				(p) => p.setup_id === a.setupId && (a.index === undefined || p.index === a.index)
+			);
 			if (!piece) throw { id: 'job.not_found' };
 			piece.corrected_fields = editCited(
 				piece.corrected_fields ?? piece.ai_fields,

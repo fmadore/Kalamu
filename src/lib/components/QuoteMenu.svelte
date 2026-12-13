@@ -177,7 +177,7 @@
 		background: var(--wash);
 	}
 	.item.new-entry {
-		color: var(--accent);
+		color: var(--hand);
 	}
 	.item:focus-visible {
 		outline: var(--focus-width) solid var(--focus);

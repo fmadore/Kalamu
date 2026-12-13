@@ -274,6 +274,7 @@ fn an_image_read_whole_is_its_first_page_and_other_sources_have_none() {
             frame: 1,
             preparation: turned,
         }],
+        origin_sha256: None,
     };
     assert_eq!(photo.preparation_fix(&PieceRef::Whole), Some(turned.fix()));
     assert_eq!(photo.page_identities(), vec![(1, "pp".to_string(), 1)]);

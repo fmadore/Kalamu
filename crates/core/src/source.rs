@@ -125,6 +125,12 @@ pub struct SourceFile {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<crate::PreparedPage>>")]
     pub prepared: Vec<crate::PreparedPage>,
+    /// Original document content SHA-256 when this source was derived from a plain-text document
+    /// without an upstream job (e.g., a pseudonymised copy of a `TextOf::Own` project document),
+    /// so `KeptHere` still traces it back to its project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub origin_sha256: Option<String>,
 }
 
 impl SourceFile {

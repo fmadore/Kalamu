@@ -234,6 +234,7 @@ fn frozen(f: &Fixture, reading: &Job, source: &SourceFile) -> SourceFile {
         timed: false,
         pseudonymised: false,
         made_with: None,
+        upstream_sha256: None,
     });
     text
 }

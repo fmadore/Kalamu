@@ -53,6 +53,7 @@ fn job() -> Job {
             derived_from: None,
             pages: Vec::new(),
             prepared: Vec::new(),
+            origin_sha256: None,
         }],
         setups: vec![Setup {
             id: SetupId::new(),

@@ -213,9 +213,11 @@ impl Engine {
                     timed,
                     pseudonymised: false,
                     made_with: None,
+                    upstream_sha256: None,
                 }),
                 pages: Vec::new(),
                 prepared: Vec::new(),
+                origin_sha256: None,
             });
         }
         if out.is_empty() {
@@ -248,6 +250,9 @@ impl Engine {
         if pseudonymised_text.trim().is_empty() {
             return Err(EngineError::NothingRead);
         }
+        let upstream_sha256 = kalamu_core::fingerprint::sha256_hex(
+            self.frozen_text(&job, setup_id, source_id)?.text.as_bytes(),
+        );
         let (text, parts) = plain(&pseudonymised_text);
         let turns = turns_of(job.task, &text, &parts);
         let sha256 = kalamu_core::fingerprint::sha256_hex(text.as_bytes());
@@ -272,6 +277,10 @@ impl Engine {
         };
         self.store.put_snapshot(&snapshot)?;
         let stem = crate::source_stem(&source.file_name, &source.file_name);
+        let origin_sha256 = source
+            .origin_sha256
+            .clone()
+            .or_else(|| Some(source.sha256.clone()));
         Ok(SourceFile {
             id: SourceId::new(),
             path: path.display().to_string(),
@@ -296,9 +305,53 @@ impl Engine {
                 timed: false,
                 pseudonymised: true,
                 made_with: Some(made_with),
+                upstream_sha256: Some(upstream_sha256),
             }),
             pages: Vec::new(),
             prepared: Vec::new(),
+            origin_sha256,
+        })
+    }
+
+    /// Freezes a pseudonymised copy of a plain-text source (`TextOf::Own`) into the snapshots
+    /// folder, keeping `origin_sha256` pointing at the original file's hash so `kept.rs` still
+    /// traces it back to a project kept on this computer.
+    pub fn snapshot_pseudonymised_own(
+        &self,
+        original: &SourceFile,
+        file_name: String,
+        pseudonymised_text: String,
+    ) -> Result<SourceFile, EngineError> {
+        if pseudonymised_text.trim().is_empty() {
+            return Err(EngineError::NothingRead);
+        }
+        std::fs::create_dir_all(&self.config.snapshots)
+            .map_err(|e| EngineError::written(&self.config.snapshots, e))?;
+        let sha256 = kalamu_core::fingerprint::sha256_hex(pseudonymised_text.as_bytes());
+        let path = self.config.snapshots.join(format!("{sha256}.txt"));
+        write_frozen(&path, &pseudonymised_text, &sha256)?;
+        let origin_sha256 = original
+            .origin_sha256
+            .clone()
+            .or_else(|| Some(original.sha256.clone()));
+        Ok(SourceFile {
+            id: SourceId::new(),
+            path: path.display().to_string(),
+            file_name,
+            sha256,
+            size_bytes: pseudonymised_text.len() as u64,
+            modified_ms: None,
+            kind: InputKind::Text,
+            page_count: None,
+            duration_ms: None,
+            split_spreads: false,
+            even_out_volume: false,
+            dense_pages: None,
+            title: None,
+            derived_from: None,
+            pages: Vec::new(),
+            prepared: Vec::new(),
+            origin_sha256,
         })
     }
 
@@ -356,6 +409,7 @@ impl Engine {
                 derived_from: None,
                 pages: Vec::new(),
                 prepared: Vec::new(),
+                origin_sha256: None,
             });
         }
         Ok(out)
@@ -402,7 +456,8 @@ impl Engine {
             };
             let freshness = match frozen {
                 Ok(Frozen { text, .. }) => {
-                    if kalamu_core::fingerprint::sha256_hex(text.as_bytes()) == source.sha256 {
+                    let expected = from.upstream_sha256.as_deref().unwrap_or(&source.sha256);
+                    if kalamu_core::fingerprint::sha256_hex(text.as_bytes()) == expected {
                         Freshness::Current
                     } else {
                         Freshness::Changed
