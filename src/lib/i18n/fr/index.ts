@@ -1,0 +1,110 @@
+// The French interface, typed `Messages` so that a key missing or added here fails the type
+// check. Written as a French-speaking researcher reads it: the terms of archival practice and
+// the digital humanities (pièce, vérité terrain, couche texte), not calques of the English.
+// Product, provider and model names stay as they are. French typography: « » with no-break
+// spaces, and a no-break space before : ; ? and !. One file per part of the app, named as the
+// English ones in `../en/`, each part typed `Messages['part']`, assembled here.
+
+import type { Messages } from '../en/index.js';
+import {
+	access,
+	app,
+	close,
+	common,
+	consent,
+	format,
+	keys,
+	languageNames,
+	locale,
+	nav,
+	os,
+	shell,
+	status,
+	task,
+	textSize,
+	tray,
+	useText
+} from './shell.js';
+import { presets } from './presets.js';
+import { cited, interview, memos, qda, screening, themes, units } from './analysis.js';
+import { agreement, pipeline, scores, workflows } from './workflows.js';
+import { dictionary, pseudonyms } from './dictionary.js';
+import { meaning, meaningAnswer, search } from './search.js';
+import { originals, projectFile, projects, references } from './projects.js';
+import { library, newJob, pageBefore, prepare, tips, warning } from './newJob.js';
+import { allJobs, jobs, modelLoad, queue } from './jobs.js';
+import { passage, regionReading, review } from './review.js';
+import { fields, prompts } from './prompts.js';
+import { database, secondPlace, settings, spending, storage } from './settings.js';
+import { ollamaHere, servers } from './servers.js';
+import { diagnostics, glossary, report, support, unexpected } from './help.js';
+import { error } from './errors.js';
+
+export const fr: Messages = {
+	locale,
+	languageNames,
+	presets,
+	app,
+	shell,
+	nav,
+	task,
+	useText,
+	interview,
+	screening,
+	cited,
+	units,
+	workflows,
+	dictionary,
+	pseudonyms,
+	themes,
+	memos,
+	search,
+	meaningAnswer,
+	meaning,
+	queue,
+	projects,
+	newJob,
+	library,
+	prepare,
+	references,
+	warning,
+	tips,
+	pipeline,
+	scores,
+	agreement,
+	jobs,
+	allJobs,
+	status,
+	review,
+	passage,
+	regionReading,
+	prompts,
+	fields,
+	qda,
+	spending,
+	settings,
+	database,
+	secondPlace,
+	storage,
+	report,
+	diagnostics,
+	unexpected,
+	glossary,
+	support,
+	servers,
+	consent,
+	access,
+	format,
+	close,
+	projectFile,
+	originals,
+	textSize,
+	os,
+	ollamaHere,
+	keys,
+	tray,
+	modelLoad,
+	pageBefore,
+	common,
+	error
+};

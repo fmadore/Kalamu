@@ -3,7 +3,7 @@ import type { PieceView } from './bindings/PieceView.js';
 import type { Setup } from './bindings/Setup.js';
 import { comparedOf, shownText, witnessesOf, witnessName } from './compare.svelte.js';
 import { pieces } from './dev/mockJobs.js';
-import { en } from './i18n/en.js';
+import { en } from './i18n/en/index.js';
 
 const setup = (id: string, label: string) => ({ id, label }) as Setup;
 const setups = [setup('a', 'flash'), setup('b', 'mistral'), setup('c', 'claude')];

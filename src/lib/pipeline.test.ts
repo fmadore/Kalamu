@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { InspectedFile } from './bindings/InspectedFile.js';
 import { source } from './dev/mockJobs.js';
-import { en } from './i18n/en.js';
+import { en } from './i18n/en/index.js';
 import {
 	barsOf,
 	BARS,

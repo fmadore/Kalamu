@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { QueueItem } from './bindings/QueueItem.js';
 import type { Signal } from './bindings/Signal.js';
-import { en } from './i18n/en.js';
-import { fr } from './i18n/fr.js';
+import { en } from './i18n/en/index.js';
+import { fr } from './i18n/fr/index.js';
 import {
 	DEFAULT_FILTER,
 	grouped,

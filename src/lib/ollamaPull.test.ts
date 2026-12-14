@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { en } from './i18n/en.js';
+import { en } from './i18n/en/index.js';
 import { pullWords, suggestionWords } from './ollamaPull.js';
 
 describe('a model suggested for Ollama on this computer', () => {

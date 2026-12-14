@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Volume } from './bindings/Volume.js';
-import { en } from './i18n/en.js';
-import { fr } from './i18n/fr.js';
+import { en } from './i18n/en/index.js';
+import { fr } from './i18n/fr/index.js';
 import { chosenCount, chosenPages, confirmAsked, describedBy, offeredFrom } from './library.js';
 
 function volume(n: number): Volume {

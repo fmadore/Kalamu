@@ -17,7 +17,7 @@ import {
 	type CompareChoice
 } from './compareWith.js';
 import { en } from './i18n/index.js';
-import { fr } from './i18n/fr.js';
+import { fr } from './i18n/fr/index.js';
 
 const options = { temperature: null, diarize: false, timestamps: false, speakers: null };
 

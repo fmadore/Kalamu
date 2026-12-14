@@ -9,8 +9,8 @@ import type { Field } from '../bindings/Field.js';
 import type { Setup } from '../bindings/Setup.js';
 import { shownSetup } from '../review.svelte.js';
 import shippedJson from './defaultFields.json';
-import type { FieldText } from './en.js';
-import { fr } from './fr.js';
+import type { FieldText } from './en/index.js';
+import { fr } from './fr/index.js';
 import {
 	choiceLabel,
 	fieldLabel,
