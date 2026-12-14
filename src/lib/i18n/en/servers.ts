@@ -68,9 +68,9 @@ export const servers = {
 	/** Before `contextHint`, where the server says what the model was trained to read. */
 	contextTrained: (tokens: string) => `Trained to read up to ${tokens} tokens.`,
 	pictureSide: 'Largest side of a picture',
-	pictureSideHint:
-		'In pixels, from 512 to 7,680. A page is made smaller to fit before it is sent: smaller takes less of the server’s memory, but small writing may be lost.',
-	pictureSideOut: 'From 512 to 7,680 pixels.',
+	pictureSideHint: (least: string, most: string) =>
+		`In pixels, from ${least} to ${most}. A page is made smaller to fit before it is sent: smaller takes less of the server’s memory, but small writing may be lost.`,
+	pictureSideOut: (least: string, most: string) => `From ${least} to ${most} pixels.`,
 	/** Under a model's two limits, as they are typed: what saving would refuse. */
 	limitsNoAnswer: '“Longest answer” must be more than 0 tokens.',
 	limitsTooSmall:
@@ -85,7 +85,8 @@ export const servers = {
 	priceHint:
 		'In US dollars. Left empty, a job’s cost reads as nothing to pay for a server on this computer, and as not priced for one on the network, which may cost something.',
 	atOnce: 'Requests at the same time',
-	atOnceHint: `From 1 to 8. More is faster only if the server answers several at once.`,
+	atOnceHint: (most: string) =>
+		`From 1 to ${most}. More is faster only if the server answers several at once.`,
 	tryAndAdd: 'Try and add',
 	/** The same, for a server already added and being changed (#418). */
 	tryAndSave: 'Try and save',
