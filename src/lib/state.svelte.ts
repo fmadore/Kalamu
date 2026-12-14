@@ -333,6 +333,14 @@ export function go(view: View, { replace = false } = {}): void {
 	});
 }
 
+/** Which screen a view is, and of which project or job: the same as a project's pane, a
+ * document opened in it or a review's page changes, another when the researcher goes to another
+ * screen or another project's or job's. */
+export function screenOf(view: View): string {
+	const v = view as { name: string; projectId?: string; jobId?: string; sourceId?: string };
+	return [v.name, v.projectId ?? '', v.jobId ?? '', v.sourceId ?? ''].join('\u0000');
+}
+
 /** Sets what the screen on view shows, as it changes inside it (a project's pane), so that
  * coming back to it shows the same; nothing is added to go back through. */
 export function settle(view: View): void {
@@ -558,6 +566,11 @@ export function liveJob(id: string): LiveJob {
 	return app.live[id];
 }
 
+/** Lets go of what was followed of jobs deleted: no screen shows them any more. */
+export function forgetJobs(ids: string[]): void {
+	for (const id of ids) delete app.live[id];
+}
+
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Refresh the job list at most every half second while events stream in. */
@@ -628,6 +641,11 @@ export function applyProgress(event: ProgressEvent): void {
 		// The notification it sends is the app's own (`activity.rs`), like the tray's line.
 		case 'job_finished':
 			live.pausing = false;
+			// Nothing of it runs any more: its pieces' states, read only to count those running
+			// (the close dialog), and its problems are let go, so a long session does not keep
+			// every piece of every job it ran. A run started again fills them afresh.
+			live.pieces = {};
+			live.problems = [];
 			app.runs++;
 			void refreshJobs().catch(sayFailure);
 			void refreshWaiting();
