@@ -392,6 +392,8 @@ fn an_analysis_of_frozen_text_joins_the_document_it_was_read_from() {
         pseudonymised: false,
         made_with: None,
         upstream_sha256: None,
+        placed: false,
+        has_pages: false,
     });
     let analysis = f.job(Task::Analysis, vec![frozen]);
     let linked = f.projects.link_job(p.id, analysis.id, None).unwrap();

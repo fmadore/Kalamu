@@ -63,7 +63,8 @@ contents' items) are named as their CSV, with `.xlsx`.
 The original PDF, unchanged, with an invisible text layer so it can be searched and its text
 copied. Only models that report where text sits on the page can feed it: Tesseract, which
 places every line and word, and Mistral OCR and LightOnOCR-3, whose block boxes are kept with
-each page.
+each page; and **Correct existing text** jobs derived from a placed extraction, whose corrected
+text is laid back onto the extraction's frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)).
 Text is set invisibly (render mode 3) in a glyph-less Unicode font, so any script stays
 searchable: each of Tesseract's lines over its own box, and each of Mistral's or LightOnOCR's blocks spread
 over the lines that fit its box; every line is stretched to its box's width. A corrected page
@@ -90,16 +91,20 @@ are estimated. A page split into halves is put back together on the whole page. 
 researcher labelled gives its label as `PRINTED_IMG_NR`, ALTO's place for the number printed on
 a page; its `ID` (`page_N`) and `PHYSICAL_IMG_NR` stay its place in the document.
 
-Offered only from models that report where text sits. Tesseract places every word. Mistral
+Offered from models that report where text sits, and from **Correct existing text** jobs
+derived from a placed extraction ([#262](https://github.com/fmadore/Kalamu/issues/262)). Tesseract places every word. Mistral
 OCR and LightOnOCR-3 place blocks only: a paragraph the model wrote on one line is wrapped into
 as many lines as its block holds on the page (taking characters about half as wide as they are
 tall, and lines 1.2 times their height apart), a line the model broke itself is kept, the lines
 share the block's height and their words each line's width by their length, as the review draws
-them; the file says these positions are estimated. A corrected page keeps its
-words' places, as iwac-ai-pipelines' ALTO correction does: the researcher's text is matched to
-the words the engine read, a word kept or changed staying in its box, words added sharing the
+them; the file says these positions are estimated. A corrected page (whether edited in the review
+or produced by a **Correct existing text** job over a placed extraction) keeps its
+words' places, as iwac-ai-pipelines' ALTO correction does: line by line first when line counts
+match, then word by word, a word kept or changed staying in its box, words added sharing the
 box before them, words removed leaving theirs; the engine's confidence is kept only for words
-left as it read them.
+left as it read them. For a block-placed extraction, block boxes are kept when paragraphs still
+match; a page rewritten past what its boxes can hold falls back to one whole-page estimated
+block.
 
 ## PAGE XML (`.pNNNN.page.xml`)
 

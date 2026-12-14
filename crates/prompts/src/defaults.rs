@@ -427,6 +427,18 @@ pub(crate) const DEFAULTS: &[Default] = &[
         made_for: None,
     },
     Default {
+        id: "text_correction.keep_layout",
+        task: Task::TextCorrection,
+        name: "OCR correction keeping the layout",
+        description: "Fixes misread characters and words line by line without moving words between lines, so ALTO, PAGE XML and a searchable PDF keep their positions.",
+        instructions: include_str!("../defaults/correction-keep-layout.md"),
+        user_prompt: CORRECTION_REQUEST,
+        schema: None,
+        merge: None,
+        dense: false,
+        made_for: None,
+    },
+    Default {
         id: "translation.research",
         task: Task::Translation,
         name: "Translation for research",

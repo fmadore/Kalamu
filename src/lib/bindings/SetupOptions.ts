@@ -65,4 +65,9 @@ page_before?: boolean,
  * or fall outside the researcher's framing and guide. Left out when off, so earlier cache
  * keys stay valid.
  */
-counter_reading?: boolean, };
+counter_reading?: boolean, 
+/**
+ * Send each page's image alongside its OCR text when correcting text from a PDF or a
+ * frozen extraction (#262). Left out when off, so earlier cache keys stay valid.
+ */
+with_page?: boolean, };

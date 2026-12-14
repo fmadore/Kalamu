@@ -358,4 +358,38 @@ describe('the files each task’s picker offers', () => {
 		// A transcription always has its own.
 		expect(offeredFormats(catalog, rule('audio_transcription'), [], [])).toContain('srt');
 	});
+
+	it('offers ALTO, PAGE XML and searchable PDF on text correction only for placed extractions (#262)', () => {
+		const plain = { file_name: 'notes.txt', kind: 'text' } as SourceFile;
+		const placedPdf = {
+			file_name: 'letter.txt',
+			kind: 'text',
+			derived_from: {
+				placed: true,
+				has_pages: true,
+				original_path: '/scans/letter.pdf'
+			}
+		} as SourceFile;
+		const placedImage = {
+			file_name: 'page1.txt',
+			kind: 'text',
+			derived_from: {
+				placed: true,
+				has_pages: true,
+				original_path: '/scans/page1.png'
+			}
+		} as SourceFile;
+		const offered = (sources?: SourceFile[]) =>
+			offeredFormats(catalog, rule('text_correction'), [], sources);
+		expect(offered([plain])).not.toContain('alto');
+		expect(offered([plain])).not.toContain('page_xml');
+		expect(offered([plain])).not.toContain('searchable_pdf');
+		expect(offered([placedPdf])).toEqual(
+			expect.arrayContaining(['alto', 'page_xml', 'searchable_pdf'])
+		);
+		expect(offered()).toEqual(expect.arrayContaining(['alto', 'page_xml', 'searchable_pdf']));
+		expect(pdfReach([placedPdf])).toBe('all');
+		expect(pdfReach([placedImage])).toBe('none');
+		expect(pdfReach([placedPdf, placedImage])).toBe('some');
+	});
 });

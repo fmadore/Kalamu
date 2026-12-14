@@ -24,14 +24,23 @@ pub enum AtOnce {
     /// Records read with the page before: each page's request carries the answer to the page
     /// before it, which a batch, made before any answer, cannot ([`crate::page_before`]).
     PageBefore,
+    /// OCR correction keeping the layout (#262): each page's numbered lines are validated
+    /// against the lines sent as the answer comes in.
+    KeepLayout,
+    /// OCR correction sent *with the page* (#262): each page's image is paired with its OCR
+    /// text when the page is sent.
+    WithPage,
 }
 
-/// How a set-up reads what economy mode would batch: whether its fields cite the text, and
-/// whether it reads each page with the page before.
+/// How a set-up reads what economy mode would batch: whether its fields cite the text,
+/// whether it reads each page with the page before, and for text correction whether it keeps
+/// the layout or sends each page's image.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Reads {
     pub(crate) cites: bool,
     pub(crate) page_before: bool,
+    pub(crate) keep_layout: bool,
+    pub(crate) with_page: bool,
 }
 
 /// Whether `task` reads `source` as timed lines: a translation of a transcript frozen with them.
@@ -44,6 +53,13 @@ pub(crate) fn reads_timed_lines(task: Task, source: &SourceFile) -> bool {
 pub(crate) fn at_once(task: Task, source: &SourceFile, reads: Reads) -> Option<AtOnce> {
     if reads_timed_lines(task, source) {
         Some(AtOnce::TimedLines)
+    } else if task == Task::TextCorrection
+        && reads.with_page
+        && crate::placed::source_has_pages(source)
+    {
+        Some(AtOnce::WithPage)
+    } else if task == Task::TextCorrection && reads.keep_layout {
+        Some(AtOnce::KeepLayout)
     } else if task == Task::Analysis && reads.cites {
         Some(AtOnce::Quotes)
     } else if task == Task::Analysis

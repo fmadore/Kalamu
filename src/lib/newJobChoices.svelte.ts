@@ -20,6 +20,7 @@ import { languageBlocker, takesLanguage } from './languages.js';
 import {
 	draftsOf,
 	formPipeline,
+	hasPagesForCorrection,
 	inputOf,
 	jobSettings,
 	type Mode,
@@ -43,6 +44,7 @@ import {
 	onLastOffline,
 	providerDefault,
 	readLastOffline,
+	readsImages,
 	readsInput,
 	withinCatalog
 } from './newJobModels.js';
@@ -138,6 +140,20 @@ export class JobChoices {
 			)
 	);
 	readonly models = $derived(this.drafts.map((d) => modelInfo(this.catalog, d)));
+	/** Text correction *with the page* (#262): offered when a source has scan/PDF pages and
+	 * at least one chosen model reads images. */
+	readonly withPageOffered = $derived.by(
+		() =>
+			this.task === 'text_correction' &&
+			hasPagesForCorrection(this.#files.list.flatMap((f) => (f.source ? [f.source] : []))) &&
+			this.models.some((m) => readsImages(m))
+	);
+	get withPage(): boolean {
+		return this.withPageOffered && this.drafts.length > 0 && this.drafts.every((d) => d.withPage);
+	}
+	set withPage(on: boolean) {
+		this.drafts = this.drafts.map((d) => ({ ...d, withPage: on }));
+	}
 	/** Distinct names of the chosen models matching a test, for the notes under a choice. */
 	readonly namesOf = (test: (model: ModelInfo | undefined) => boolean) => [
 		...new Set(this.models.filter(test).map((model) => model?.name ?? ''))

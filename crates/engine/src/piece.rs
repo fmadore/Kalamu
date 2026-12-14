@@ -42,6 +42,13 @@ pub(crate) enum Input {
         opened: Arc<OpenSource>,
         check: Box<dyn AnswerCheck>,
     },
+    /// A text-correction page sent *with the page* (#262): the page's rendered image is cut
+    /// from `opened` (the original scan or PDF), while the OCR text travels in `check`'s
+    /// request.
+    WithPage {
+        opened: Arc<OpenSource>,
+        check: Box<dyn AnswerCheck>,
+    },
 }
 
 /// How a call ended, after its retries.
@@ -108,6 +115,21 @@ pub(crate) fn accepted_inputs(
         .copied()
         .filter(|mime| model.is_none_or(|m| m.inputs.iter().any(|i| i == mime)))
         .filter(|mime| !task.rewrites_text() || *mime == "text/plain")
+        .collect()
+}
+
+/// The image formats a vision model accepts when a text correction sends each page's image
+/// alongside its OCR text (*with the page*, #262).
+pub(crate) fn accepted_images(
+    provider: &dyn Provider,
+    model: Option<&kalamu_catalog::ModelInfo>,
+) -> Vec<&'static str> {
+    provider
+        .accepted_inputs(Task::Analysis)
+        .iter()
+        .copied()
+        .filter(|mime| mime.starts_with("image/"))
+        .filter(|mime| model.is_none_or(|m| m.inputs.iter().any(|i| i == mime)))
         .collect()
 }
 
@@ -226,6 +248,10 @@ impl Engine {
                 check = Some(own);
                 self.cut(job, source, step, &state, opened).await?
             }
+            Input::WithPage { opened, check: own } => {
+                check = Some(own);
+                self.cut_image(source, step, &state, opened).await?
+            }
         };
         let input = match prepared {
             Ok(input) => input,
@@ -319,6 +345,31 @@ impl Engine {
         opened: Arc<OpenSource>,
     ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
         let accepted = self.accepted(job, step)?;
+        let most = self.most_request_bytes(step.provider, step.model);
+        let side = self.image_max_side(step.provider, step.model);
+        let stem = crate::source_stem(&source.file_name, "page");
+        let piece = state.piece.clone();
+        tokio::task::spawn_blocking(move || {
+            opened
+                .prepare_within(&piece, &accepted, &stem, most)
+                .and_then(|input| fitted(input, side))
+        })
+        .await
+        .map_err(|e| EngineError::Output(e.to_string()))
+    }
+
+    /// Cuts a page image from `opened` for a vision-assisted correction (*with the page*, #262).
+    async fn cut_image(
+        &self,
+        source: &SourceFile,
+        step: Step<'_>,
+        state: &PieceState,
+        opened: Arc<OpenSource>,
+    ) -> Result<Result<PreparedInput, MediaError>, EngineError> {
+        let provider = self.provider(step.provider)?;
+        let catalog = self.current_catalog();
+        let model = catalog.model(step.provider, step.model);
+        let accepted = accepted_images(provider.as_ref(), model);
         let most = self.most_request_bytes(step.provider, step.model);
         let side = self.image_max_side(step.provider, step.model);
         let stem = crate::source_stem(&source.file_name, "page");

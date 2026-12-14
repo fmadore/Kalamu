@@ -60,6 +60,8 @@ fn meeting(f: &Fixture) -> Vec<SourceFile> {
             pseudonymised: false,
             made_with: None,
             upstream_sha256: None,
+            placed: false,
+            has_pages: false,
         }),
         ..at(f, &template, "snapshots", "Scan.pdf")
     };

@@ -357,6 +357,15 @@ export const newJob = {
 		`With ${names}, an analysis that quotes the text is sent at once, at the usual price, so that Kalamu can check each quotation against the text.`,
 	paceTimedLines: (names: string) =>
 		`With ${names}, a transcript translated line by line is sent at once, at the usual price, so that Kalamu can check that no line is missing.`,
+	paceKeepLayout: (names: string) =>
+		`With ${names}, OCR correction keeping the layout is sent at once, at the usual price, so that Kalamu can check that every line comes back in its place.`,
+	paceWithPage: (names: string) =>
+		`With ${names}, a correction sent with each page’s image is sent at once, at the usual price.`,
+	withPageTitle: 'Page images',
+	withPageLabel: 'Send each page’s image alongside its text',
+	withPageHint:
+		'Lets the model check misread words against the scan. Costs more than correcting text alone, and only models that read images can receive the pages.',
+	withPageDisclosure: 'Each page’s image will be sent alongside its text to the model.',
 	start: 'Start',
 	startShortcut: '↵',
 	starting: 'Starting…',

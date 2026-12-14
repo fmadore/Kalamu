@@ -51,6 +51,7 @@ mod page_before;
 mod pages;
 mod passages;
 mod pausing;
+mod placed_correction;
 mod plain_text;
 mod prepared;
 mod reading;
@@ -2479,7 +2480,7 @@ async fn a_recording_planned_in_part_is_planned_again_on_resume() {
         let (engine, job, source, opened) = (&f.engine, &job, &source, &opened);
         async move {
             engine
-                .plan(job, source, opened, &existing, None)
+                .plan(job, source, opened, &existing, None, None)
                 .await
                 .unwrap_or_else(|e| panic!("{e}"))
                 .unwrap_or_else(|e| panic!("{e}"))

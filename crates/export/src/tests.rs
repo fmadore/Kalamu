@@ -137,6 +137,7 @@ fn document(task: Task, source: SourceFile, parts: Vec<ExportPart>) -> ExportDoc
         parts,
         provenance,
         options: ExportOptions::default(),
+        layout_source: None,
     }
 }
 

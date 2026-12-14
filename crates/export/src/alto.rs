@@ -38,11 +38,12 @@ impl Exporter for AltoExporter {
     }
 
     fn supports(&self, task: Task) -> bool {
-        task == Task::TextExtraction
+        matches!(task, Task::TextExtraction | Task::TextCorrection)
     }
 
     fn export(&self, doc: &ExportDocument) -> Result<Vec<u8>, ExportError> {
         let layout = Layout::of(doc, "ALTO")?;
+        let layout_source = doc.layout_source();
 
         let mut x = String::new();
         x.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -56,14 +57,17 @@ http://www.loc.gov/alto/v4/alto-4-4.xsd\">\n",
         let _ = writeln!(
             x,
             "    <sourceImageInformation>\n      <fileName>{}</fileName>\n    </sourceImageInformation>",
-            esc(&doc.source.file_name)
+            esc(&layout_source.file_name)
         );
         let mut settings = format!(
             "{} {}",
             doc.provenance.provider.as_str(),
             doc.provenance.model
         );
-        if doc.source.kind == InputKind::Pdf {
+        if doc.task == Task::TextCorrection && doc.provenance.source.derived_from.is_some() {
+            settings.push_str("; corrected text laid onto frozen extraction positions");
+        }
+        if layout_source.kind == InputKind::Pdf {
             settings.push_str(&layout.measured());
         }
         if layout.estimated() {

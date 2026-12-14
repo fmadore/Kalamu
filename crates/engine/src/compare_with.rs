@@ -291,7 +291,13 @@ impl Engine {
         let mut output = earlier.output.clone();
         let requests: Vec<SetupRequest> =
             setups.iter().map(|s| request_of(earlier.task, s)).collect();
-        crate::rules::writable_formats(&catalog, earlier.task, &requests, &mut output.formats);
+        crate::rules::writable_formats(
+            &catalog,
+            earlier.task,
+            &earlier.sources,
+            &requests,
+            &mut output.formats,
+        );
         let planned = self.reference_plan(&earlier, &sources)?;
         let job = self.insert_job(
             request.name,

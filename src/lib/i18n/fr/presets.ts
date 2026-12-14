@@ -24,6 +24,7 @@ import bookPage from '../prompts/fr/contents-book-page.md?raw';
 import bookMerge from '../prompts/fr/contents-book-merge.md?raw';
 import correctionGeneral from '../prompts/fr/correction-general.md?raw';
 import correctionHandwritten from '../prompts/fr/correction-handwritten.md?raw';
+import correctionKeepLayout from '../prompts/fr/correction-keep-layout.md?raw';
 import translationResearch from '../prompts/fr/translation-research.md?raw';
 import dictionaryMerges from '../prompts/fr/dictionary-merges.md?raw';
 import { interviewPresets } from './presetsInterviews.js';
@@ -509,6 +510,16 @@ export const presets: Messages['presets'] = {
 		prompt: {
 			from: 'cf777a6ee4ea',
 			instructions: correctionHandwritten,
+			request: REQUEST.CORRECTION
+		}
+	},
+	'text_correction.keep_layout': {
+		name: 'Correction OCR en gardant la mise en page',
+		description:
+			'Corrige les caractères et les mots mal lus ligne par ligne sans déplacer de mots d’une ligne à l’autre, afin que les fichiers ALTO, PAGE XML et le PDF interrogeable gardent leurs positions.',
+		prompt: {
+			from: '2aca010db4bd',
+			instructions: correctionKeepLayout,
 			request: REQUEST.CORRECTION
 		}
 	},

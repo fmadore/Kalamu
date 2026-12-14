@@ -17,6 +17,8 @@
 		pageBefore = $bindable(false),
 		records = false,
 		pageBeforeCost = null,
+		withPage = $bindable(false),
+		withPageOffered = false,
 		linesApply,
 		pagesTogether,
 		models,
@@ -46,6 +48,10 @@
 		records?: boolean;
 		/** What the page before adds, as the estimate prices it; none until it is ticked. */
 		pageBeforeCost?: { tokens: number; usd: number | null } | null;
+		/** Text correction sent *with the page* (#262). */
+		withPage?: boolean;
+		/** Sources have scan/PDF pages and a chosen model reads images. */
+		withPageOffered?: boolean;
 	} = $props();
 	const m = messages();
 
@@ -116,6 +122,17 @@
 				)}
 			</p>
 		{/if}
+	</section>
+{/if}
+
+{#if withPageOffered}
+	<section class="step block" aria-labelledby="with-page-title">
+		<h2 id="with-page-title">{m.newJob.withPageTitle}</h2>
+		<label class="inline">
+			<input type="checkbox" bind:checked={withPage} />
+			{m.newJob.withPageLabel}
+		</label>
+		<p class="hint">{m.newJob.withPageHint}</p>
 	</section>
 {/if}
 

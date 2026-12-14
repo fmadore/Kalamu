@@ -199,11 +199,32 @@ extraites, analysées ou exportées séparément du reste.
 
 ## Corriger un texte existant
 
-Pour un texte qu’une machine a déjà mal lu : la couche texte d’un PDF, ou un fichier texte venu
-d’une bibliothèque numérique. Un modèle le corrige page par page en gardant l’orthographe et la
-formulation de l’époque, et chaque modification est montrée face à l’original : vous l’acceptez
-en connaissance de cause. Choisissez **Document imprimé ou journal** pour un texte imprimé,
-**Document manuscrit** pour la transcription d’un manuscrit.
+Pour un texte qu’une machine a déjà mal lu : la couche texte d’un PDF, un fichier texte venu
+d’une bibliothèque numérique ou le texte figé d’une extraction précédente. Un modèle le corrige
+page par page en gardant l’orthographe et la formulation de l’époque, et chaque modification est
+montrée face à l’original : vous l’acceptez en connaissance de cause. Choisissez **Document
+imprimé ou journal** pour un texte imprimé, **Document manuscrit** pour la transcription d’un
+manuscrit, ou **Correction OCR en gardant la mise en page** pour corriger les mots mal lus ligne
+par ligne sans déplacer de mots d’une ligne à l’autre afin que les fichiers ALTO XML, PAGE XML
+et le PDF interrogeable gardent leurs positions.
+
+Quand la source est un PDF ou une extraction figée et que le modèle choisi lit les images,
+**Images des pages** propose **Envoyer l’image de chaque page avec son texte**. En cochant cette
+option, Kalamu envoie l’image rendue de chaque page avec son texte OCR afin que le modèle puisse
+vérifier les mots douteux sur la numérisation ; le coût est plus élevé que la correction du texte
+seul (l’estimation inclut les jetons d’image), et **Nouveau traitement** l’indique au-dessus de
+**Lancer**.
+
+**Garder la position des mots (ALTO, PAGE XML, PDF interrogeable).** Si le texte vient d’une
+extraction qui place le texte (Tesseract, LightOnOCR-3 ou Mistral OCR), **Résultats** propose
+aussi **ALTO XML**, **PAGE XML** et **PDF interrogeable** (pour les PDF) sur le traitement de
+correction, en replaçant le texte corrigé dans les boîtes figées (ou dans un bloc estimé sur la
+page entière si la page a été profondément réécrite). Dans **Chaînes de traitement**, l’exemple
+**Lire et corriger, en gardant les positions** enchaîne Tesseract en local puis une correction
+ligne par ligne avec l’image de chaque page. N’utilisez cette chaîne que sur des pages que
+Tesseract lit déjà lisiblement : pour des numérisations dégradées, des colonnes complexes, des
+tableaux ou des manuscrits que Tesseract lit mal, extrayez plutôt directement avec LightOnOCR-3
+(hors ligne) ou Mistral OCR.
 
 ## Traduire un texte
 

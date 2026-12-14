@@ -221,11 +221,24 @@ impl Catalog {
             ),
             // Each page's text sent and written back corrected or translated, as JSON; a
             // translation runs a little longer than its source in most pairs of languages.
+            // A correction sent *with the page* (#262) also sends each page's image.
             Task::TextCorrection | Task::Translation => {
-                match p.io(TEXT_TOKENS_PER_PAGE + prompt_tokens) {
+                let pages = f64::from(work.pages.max(1));
+                let images = if task == Task::TextCorrection {
+                    f64::from(work.image_pages.min(work.pages))
+                } else {
+                    0.0
+                };
+                let (more, _) = model.image_page_extra();
+                let image_per_page = if images > 0.0 {
+                    INPUT_TOKENS_PER_PAGE + more
+                } else {
+                    0.0
+                };
+                match p.io(TEXT_TOKENS_PER_PAGE + image_per_page + prompt_tokens) {
                     Some((input, output)) => {
-                        let pages = f64::from(work.pages.max(1));
-                        let tokens_in = pages * (TEXT_TOKENS_PER_PAGE + prompt_tokens);
+                        let tokens_in = pages * (TEXT_TOKENS_PER_PAGE + prompt_tokens)
+                            + images * (INPUT_TOKENS_PER_PAGE + more);
                         let longer = if task == Task::Translation { 1.25 } else { 1.1 };
                         let tokens_out = pages
                             * (TEXT_TOKENS_PER_PAGE * longer + THINKING_TOKENS_PER_PAGE * thinks);

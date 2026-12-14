@@ -138,7 +138,15 @@
 		const step = workflow.steps[i];
 		if (offline(i)) return w.offline;
 		const to = [...new Set(step.pipeline.setups.map((s) => providerName(s.provider)))].join(', ');
-		return step.input.kind === 'step' ? w.sendsText(step.input.step + 1, to) : w.sendsFiles(to);
+		const withPage =
+			step.pipeline.task === 'text_correction' &&
+			step.pipeline.setups.some((s) => s.options.with_page);
+		if (step.input.kind === 'step') {
+			return withPage
+				? w.sendsTextWithPage(step.input.step + 1, to)
+				: w.sendsText(step.input.step + 1, to);
+		}
+		return w.sendsFiles(to);
 	}
 
 	async function start() {

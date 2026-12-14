@@ -26,6 +26,7 @@
 		naming = $bindable(),
 		ceiling = $bindable(),
 		analysisAfter = false,
+		withPageNotice = false,
 		onstart,
 		onsave
 	}: {
@@ -55,6 +56,8 @@
 		ceiling: string;
 		/** An analysis follows: each of the two jobs takes the default ceiling instead. */
 		analysisAfter?: boolean;
+		/** Text correction is sending each page's image alongside its text (#262). */
+		withPageNotice?: boolean;
 		onstart: () => void;
 		/** Saves the form as a pipeline under the name typed. */
 		onsave: () => void;
@@ -117,6 +120,9 @@
 				/>
 				<small id="ceiling-hint">{m.spending.ceilingHint}</small>
 			</label>
+		{/if}
+		{#if withPageNotice}
+			<p class="hint" role="status">{m.newJob.withPageDisclosure}</p>
 		{/if}
 		{#if blocker && !starting}
 			<p class="blocker" id="start-blocker">{blocker}</p>

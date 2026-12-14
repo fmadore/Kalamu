@@ -140,10 +140,12 @@ pub fn task_rules(catalog: &Catalog) -> Vec<TaskRules> {
 }
 
 /// The formats a job of these set-ups can write: those of its task, and a searchable PDF, ALTO
-/// and PAGE XML only when a set-up's model reports where text sits on the page.
+/// and PAGE XML only when a set-up's model reports where text sits on the page or, for a text
+/// correction, a source is an extraction frozen with its text positions (#262).
 pub(crate) fn writable_formats(
     catalog: &Catalog,
     task: Task,
+    sources: &[kalamu_core::SourceFile],
     setups: &[crate::SetupRequest],
     formats: &mut Vec<ExportFormat>,
 ) {
@@ -151,7 +153,10 @@ pub(crate) fn writable_formats(
         catalog
             .model(&s.provider, &s.model)
             .is_some_and(|m| m.layout)
-    });
+    }) || (task == Task::TextCorrection
+        && sources
+            .iter()
+            .any(|s| s.derived_from.as_ref().is_some_and(|d| d.placed)));
     formats.retain(|f| task.formats().contains(f) && (layout || !f.needs_layout()));
 }
 
@@ -219,12 +224,24 @@ impl Engine {
             };
             let provider = self.provider(&request.provider)?;
             let accepted = crate::piece::accepted_inputs(provider.as_ref(), Some(model), new.task);
+            let images = (new.task == Task::TextCorrection && request.options.with_page)
+                .then(|| crate::piece::accepted_images(provider.as_ref(), Some(model)));
             for source in &new.sources {
                 if let Err(e) = kalamu_media::readable(source.kind, reading, &accepted) {
                     return Err(EngineError::CannotRead {
                         model: model.name.clone(),
                         file: source.file_name.clone(),
                         reason: e.to_string(),
+                    });
+                }
+                if let Some(images) = &images
+                    && crate::placed::source_has_pages(source)
+                    && images.is_empty()
+                {
+                    return Err(EngineError::CannotRead {
+                        model: model.name.clone(),
+                        file: source.file_name.clone(),
+                        reason: "this model reads text only and cannot receive page images".into(),
                     });
                 }
             }
@@ -277,14 +294,14 @@ mod tests {
         let asked = vec![ExportFormat::Txt, ExportFormat::SearchablePdf];
         let mut formats = asked.clone();
         let gemini = [setup("gemini", "gemini-3.8-flash")];
-        writable_formats(&catalog, Task::TextExtraction, &gemini, &mut formats);
+        writable_formats(&catalog, Task::TextExtraction, &[], &gemini, &mut formats);
         assert_eq!(formats, [ExportFormat::Txt]);
         let mut formats = asked.clone();
         let both = [
             setup("gemini", "gemini-3.8-flash"),
             setup("mistral", "mistral-ocr-4-1"),
         ];
-        writable_formats(&catalog, Task::TextExtraction, &both, &mut formats);
+        writable_formats(&catalog, Task::TextExtraction, &[], &both, &mut formats);
         assert_eq!(formats, asked);
     }
 

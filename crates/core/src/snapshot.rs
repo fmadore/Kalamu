@@ -35,6 +35,21 @@ pub struct SnapshotPart {
     pub corrected: bool,
 }
 
+/// Frozen text positions of one page from a placed extraction, kept beside the snapshot so a
+/// later correction of that text can write ALTO, PAGE XML and a searchable PDF (#262).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SnapshotPageRegions {
+    pub piece: PieceRef,
+    pub regions: Vec<crate::TextRegion>,
+    #[serde(
+        default,
+        skip_serializing_if = "crate::export::ResearcherGeometry::is_empty"
+    )]
+    pub researcher: crate::export::ResearcherGeometry,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawn_dpi: Option<f32>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct Snapshot {
@@ -70,6 +85,17 @@ pub struct Snapshot {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<BTreeMap<String, SpeakerRole>>")]
     pub speaker_roles: BTreeMap<String, SpeakerRole>,
+    /// Frozen text positions per page from a placed extraction (#262), kept so a later
+    /// correction can write ALTO, PAGE XML and a searchable PDF.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(skip)]
+    pub page_regions: Vec<SnapshotPageRegions>,
+    /// The original scan or PDF the frozen extraction read, kept so a later correction can
+    /// render each page (*with the page*) and measure or overlay it in ALTO, PAGE XML and
+    /// searchable PDF (#262).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(skip)]
+    pub original_source: Option<crate::SourceFile>,
 }
 
 impl Snapshot {
@@ -115,6 +141,16 @@ pub struct DerivedFrom {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub upstream_sha256: Option<String>,
+    /// The snapshot kept page text positions (`Snapshot::page_regions`), so a correction of it
+    /// can write ALTO, PAGE XML and a searchable PDF (#262).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub placed: bool,
+    /// The snapshot came from a scan or PDF whose pages can be sent alongside the text
+    /// (*with the page* in text correction, #262).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub has_pages: bool,
 }
 
 /// A piece's text as it goes into a snapshot.

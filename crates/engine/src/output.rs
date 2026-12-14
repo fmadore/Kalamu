@@ -137,14 +137,21 @@ impl Engine {
         let mut problems = Vec::new();
         // A searchable PDF, ALTO and PAGE XML need a model that reports where text sits: in a
         // comparison they are chosen for the set-ups whose model does, and skipped for the
-        // others.
+        // others. A correction derived from a placed extraction keeps its frozen positions (#262).
         let layout = {
             let catalog = self.current_catalog();
-            job.setups
-                .iter()
-                .find(|s| s.id == setup_id)
-                .and_then(|s| catalog.model(&s.provider, &s.model))
-                .is_none_or(|m| m.layout)
+            (job.task == Task::TextCorrection
+                && document
+                    .source
+                    .derived_from
+                    .as_ref()
+                    .is_some_and(|d| d.placed))
+                || job
+                    .setups
+                    .iter()
+                    .find(|s| s.id == setup_id)
+                    .and_then(|s| catalog.model(&s.provider, &s.model))
+                    .is_none_or(|m| m.layout)
         };
         for format in &job.output.formats {
             if format.needs_layout() && !layout {

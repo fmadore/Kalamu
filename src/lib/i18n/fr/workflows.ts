@@ -63,6 +63,8 @@ export const workflows: Messages['workflows'] = {
 	sends: 'Ce que chaque étape envoie',
 	sendsFiles: (provider: string) => `les fichiers, à ${provider}`,
 	sendsText: (n: number, provider: string) => `le texte de l’étape ${n}, à ${provider}`,
+	sendsTextWithPage: (n: number, provider: string) =>
+		`le texte de l’étape ${n} et l’image de chaque page, à ${provider}`,
 	offline: 'reste sur cet ordinateur',
 	costKnown: (usd: string) => `environ ${usd}`,
 	costLater: (n: number) => `connu une fois les fichiers lus par l’étape ${n}`,
@@ -109,6 +111,12 @@ export const workflows: Messages['workflows'] = {
 			about:
 				'Documents numérisés lus et vérifiés, traduits dans la langue de votre choix, puis résumés à partir de la traduction.',
 			steps: ['Lire le texte', 'Traduire le texte', 'Résumé et mots-clés']
+		},
+		ocr_keep_layout: {
+			name: 'Lire et corriger, en gardant les positions',
+			about:
+				'Tesseract place chaque mot sur cet ordinateur, puis un modèle de vision corrige le texte ligne par ligne face à l’image de chaque page afin que les fichiers ALTO, PAGE XML et le PDF interrogeable gardent leurs boîtes. Pour des numérisations dégradées ou des manuscrits que Tesseract lit mal, utilisez plutôt LightOnOCR-3 ou Mistral OCR directement.',
+			steps: ['Lire avec Tesseract', 'Corriger en gardant la mise en page']
 		}
 	},
 	stepState: {

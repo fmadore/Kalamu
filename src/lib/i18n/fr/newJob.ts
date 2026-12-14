@@ -333,6 +333,15 @@ export const newJob: Messages['newJob'] = {
 		`Avec ${names}, une analyse qui cite le texte est envoyée tout de suite, au prix habituel, pour que Kalamu puisse retrouver chaque citation dans le texte.`,
 	paceTimedLines: (names: string) =>
 		`Avec ${names}, une transcription traduite ligne par ligne est envoyée tout de suite, au prix habituel, pour que Kalamu vérifie qu’aucune ligne ne manque.`,
+	paceKeepLayout: (names: string) =>
+		`Avec ${names}, une correction OCR qui garde la mise en page est envoyée tout de suite, au prix habituel, pour que Kalamu vérifie que chaque ligne revient à sa place.`,
+	paceWithPage: (names: string) =>
+		`Avec ${names}, une correction envoyée avec l’image de chaque page est envoyée tout de suite, au prix habituel.`,
+	withPageTitle: 'Images des pages',
+	withPageLabel: 'Envoyer l’image de chaque page avec son texte',
+	withPageHint:
+		'Permet au modèle de vérifier les mots mal lus sur la numérisation. Coûte plus cher que la correction du texte seul, et seuls les modèles qui lisent les images peuvent recevoir les pages.',
+	withPageDisclosure: 'L’image de chaque page sera envoyée avec son texte au modèle.',
 	start: 'Lancer',
 	startShortcut: '↵',
 	starting: 'Lancement…',

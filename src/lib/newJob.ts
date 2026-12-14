@@ -144,12 +144,25 @@ export function keepsTimes(rule: TaskRules, sources: SourceFile[]): boolean {
 	return rule.task !== 'translation' || sources.some((s) => s.derived_from?.timed === true);
 }
 
+/** Whether a correction of these sources keeps an extraction's text positions (#262):
+ * a source is an extraction frozen with its page regions. */
+export function keepsLayout(rule: TaskRules, sources: SourceFile[]): boolean {
+	return rule.task === 'text_correction' && sources.some((s) => s.derived_from?.placed === true);
+}
+
+/** Whether any source has scan or PDF pages available for *with the page* correction (#262). */
+export function hasPagesForCorrection(sources: SourceFile[]): boolean {
+	return sources.some(
+		(s) => s.kind === 'pdf' || s.derived_from?.has_pages === true || s.derived_from?.placed === true
+	);
+}
+
 /**
  * The formats to offer: a searchable PDF, ALTO and PAGE XML only when a chosen model reports
- * where text sits on the page (Tesseract, Mistral OCR), and a translation's subtitles only when it
- * reads a
- * transcript that kept its times. Without `sources` (a pipeline, whose texts come later) the
- * subtitles stay, and the engine leaves them out of a job whose text has no times.
+ * where text sits on the page (Tesseract, Mistral OCR) or a text correction reads a placed
+ * extraction (#262), and a translation's subtitles only when it reads a transcript that kept
+ * its times. Without `sources` (a pipeline, whose texts come later) those formats stay, and
+ * the engine leaves them out of a job whose sources lack them.
  */
 export function offeredFormats(
 	catalog: Catalog,
@@ -157,7 +170,9 @@ export function offeredFormats(
 	drafts: Draft[],
 	sources?: SourceFile[]
 ): ExportFormat[] {
-	const layout = drafts.some((d) => modelInfo(catalog, d)?.layout === true);
+	const layout =
+		drafts.some((d) => modelInfo(catalog, d)?.layout === true) ||
+		(rule.task === 'text_correction' && (sources === undefined || keepsLayout(rule, sources)));
 	const times = sources === undefined || keepsTimes(rule, sources);
 	return rule.formats.filter(
 		(f) => (!LAYOUT_FORMATS.includes(f) || layout) && (!TIMED_FORMATS.includes(f) || times)
@@ -169,9 +184,14 @@ export function offeredFormats(
 export const PDF_FORMATS = lists.pdf_formats as ExportFormat[];
 
 /** Which of the chosen sources a format written only for a PDF reaches: `all` of them, `some`,
- * or `none`; `all` while nothing is chosen yet, so an empty form says nothing. */
+ * or `none`; `all` while nothing is chosen yet, so an empty form says nothing. A placed
+ * extraction frozen from a PDF counts as a PDF so a corrected extraction can write one (#262). */
 export function pdfReach(sources: SourceFile[]): 'all' | 'some' | 'none' {
-	const pdfs = sources.filter((s) => s.kind === 'pdf').length;
+	const pdfs = sources.filter(
+		(s) =>
+			s.kind === 'pdf' ||
+			(s.derived_from?.placed === true && /\.pdf$/i.test(s.derived_from.original_path))
+	).length;
 	return pdfs === sources.length ? 'all' : pdfs === 0 ? 'none' : 'some';
 }
 
@@ -371,6 +391,7 @@ export function draftsOf(p: Pipeline, catalog?: Catalog): Draft[] {
 		vocabulary: s.options.vocabulary ?? '',
 		translate: s.options.translate ?? false,
 		...(s.options.page_before ? { pageBefore: true } : {}),
+		...(s.options.with_page ? { withPage: true } : {}),
 		...(s.options.question ? { question: s.options.question } : {}),
 		mergeProvider: s.merge?.provider ?? s.provider,
 		mergeModel: id(s.merge?.provider ?? s.provider, s.merge?.model ?? s.model)

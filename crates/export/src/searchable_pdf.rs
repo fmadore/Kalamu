@@ -41,11 +41,12 @@ impl Exporter for SearchablePdfExporter {
     }
 
     fn supports(&self, task: Task) -> bool {
-        task == Task::TextExtraction
+        matches!(task, Task::TextExtraction | Task::TextCorrection)
     }
 
     fn export(&self, doc: &ExportDocument) -> Result<Vec<u8>, ExportError> {
-        if self.format().needs_pdf_source() && doc.source.kind != InputKind::Pdf {
+        let layout_source = doc.layout_source();
+        if self.format().needs_pdf_source() && layout_source.kind != InputKind::Pdf {
             return Err(ExportError::Unsupported(
                 "Searchable PDF (from a PDF source)",
             ));
@@ -57,7 +58,7 @@ impl Exporter for SearchablePdfExporter {
                  searchable PDF",
             ));
         }
-        let bytes = std::fs::read(&doc.source.path).map_err(error)?;
+        let bytes = std::fs::read(&layout_source.path).map_err(error)?;
         let mut pdf = Document::load_mem(&bytes).map_err(error)?;
         let font = add_font(&mut pdf);
         let ids = pdf.get_pages();

@@ -338,6 +338,8 @@ impl Engine {
                     lines: Vec::new(),
                     turns: Vec::new(),
                     speaker_roles: Default::default(),
+                    page_regions: Vec::new(),
+                    original_source: None,
                 };
                 self.store.put_reference(&FrozenReference {
                     job_id: job,
