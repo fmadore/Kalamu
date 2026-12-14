@@ -13,5 +13,9 @@ serde_json.workspace = true
 thiserror.workspace = true
 ts-rs.workspace = true
 
+[dev-dependencies]
+# Writing the limits the interface imports (`src/lib/serverLimits.json`).
+kalamu-core = { workspace = true, features = ["test-support"] }
+
 [lints]
 workspace = true

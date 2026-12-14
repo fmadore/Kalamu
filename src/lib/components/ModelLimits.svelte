@@ -33,6 +33,10 @@
 
 	const m = messages();
 	const s = m.servers;
+	/** The bounds of a picture's side, written as the interface language writes numbers. */
+	const sides = [IMAGE_SIDES.least, IMAGE_SIDES.most].map((n) =>
+		new Intl.NumberFormat(m.locale.tag).format(n)
+	) as [string, string];
 
 	/** Under *Reads up to*: what the model was trained to read, where the server says, and that
 	 *  more takes more memory. */
@@ -120,7 +124,7 @@
 					disabled={locked}
 				/>
 				<small class:err={sideOut} aria-live="polite">
-					{sideOut ? s.pictureSideOut : s.pictureSideHint}
+					{sideOut ? s.pictureSideOut(...sides) : s.pictureSideHint(...sides)}
 				</small>
 			</label>
 			<label class="field">

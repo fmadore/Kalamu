@@ -14,6 +14,8 @@ package-lock.json
 src/lib/dev/taskRules.json
 src/lib/searchRules.json
 src/lib/coreLists.json
+src/lib/serverLimits.json
+src/lib/settingsLimits.json
 src/lib/matchCases.json
 src/lib/i18n/defaultFields.json
 src/lib/i18n/defaultPrompts.json

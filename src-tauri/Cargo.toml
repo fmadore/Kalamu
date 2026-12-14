@@ -112,6 +112,8 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = [
 ] }
 
 [dev-dependencies]
+# Writing the settings' limits the interface imports (`src/lib/settingsLimits.json`).
+kalamu-core = { workspace = true, features = ["test-support"] }
 # The live check (`examples/live/`): its relay listens on a local port, and its tests stand
 # wiremock in for the providers' services. Both already built for the providers' tests.
 tokio = { workspace = true, features = ["net", "io-util"] }

@@ -18,6 +18,7 @@
 
 import { emit } from '@tauri-apps/api/event';
 import { pulledHere, suggestedBytes } from './mockOllama.js';
+import { IMAGE_SIDES } from '../servers.js';
 import type { Catalog } from '../bindings/Catalog.js';
 import type { EmbeddingModel } from '../bindings/EmbeddingModel.js';
 import type { FoundServer } from '../bindings/FoundServer.js';
@@ -286,13 +287,13 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			refuse('server.no_answer_room', { server: name, model: m.id });
 		if (!embedsOnly && m.context <= m.max_output)
 			refuse('server.context_too_small', { server: name, model: m.id });
-		const side = m.image_max_side ?? 2_048;
-		if (side < 512 || side > 7_680)
+		const side = m.image_max_side ?? IMAGE_SIDES.suggested;
+		if (side < IMAGE_SIDES.least || side > IMAGE_SIDES.most)
 			refuse('server.picture_side', {
 				server: name,
 				model: m.id,
-				least: '512',
-				most: '7680'
+				least: String(IMAGE_SIDES.least),
+				most: String(IMAGE_SIDES.most)
 			});
 		return {
 			id: m.id,

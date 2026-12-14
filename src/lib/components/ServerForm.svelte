@@ -474,7 +474,7 @@
 								bind:value={atOnce}
 								disabled={locked}
 							/>
-							<small>{s.atOnceHint}</small>
+							<small>{s.atOnceHint(String(MOST_AT_ONCE))}</small>
 						</label>
 					</details>
 				{/if}

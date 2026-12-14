@@ -64,9 +64,9 @@ export const servers: Messages['servers'] = {
 	maxOutputHint: 'En jetons.',
 	contextTrained: (tokens: string) => `Entraîné à lire jusqu’à ${tokens} jetons.`,
 	pictureSide: 'Plus grand côté d’une image',
-	pictureSideHint:
-		'En pixels, de 512 à 7 680. Une page est réduite à cette taille avant d’être envoyée : plus petite, elle prend moins de mémoire sur le serveur, mais une écriture fine peut se perdre.',
-	pictureSideOut: 'De 512 à 7 680 pixels.',
+	pictureSideHint: (least: string, most: string) =>
+		`En pixels, de ${least} à ${most}. Une page est réduite à cette taille avant d’être envoyée : plus petite, elle prend moins de mémoire sur le serveur, mais une écriture fine peut se perdre.`,
+	pictureSideOut: (least: string, most: string) => `De ${least} à ${most} pixels.`,
 	limitsNoAnswer: '« Réponse la plus longue » doit dépasser 0 jeton.',
 	limitsTooSmall:
 		'Ce modèle doit lire plus de jetons que sa réponse la plus longue : augmentez « Lit jusqu’à » ou réduisez « Réponse la plus longue ».',
@@ -79,7 +79,8 @@ export const servers: Messages['servers'] = {
 	priceHint:
 		'En dollars américains. Laissé vide, le coût d’un traitement se lit « rien à payer » pour un serveur sur cet ordinateur, et « sans prix » pour un serveur sur le réseau, qui peut coûter quelque chose.',
 	atOnce: 'Requêtes simultanées',
-	atOnceHint: 'De 1 à 8. Davantage n’accélère que si le serveur répond à plusieurs à la fois.',
+	atOnceHint: (most: string) =>
+		`De 1 à ${most}. Davantage n’accélère que si le serveur répond à plusieurs à la fois.`,
 	tryAndAdd: 'Essayer et ajouter',
 	tryAndSave: 'Essayer et enregistrer',
 	trying: 'Essai en cours… un modèle peut mettre quelques minutes à se charger la première fois.',

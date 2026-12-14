@@ -19,13 +19,19 @@ import type { TrialModel } from './bindings/TrialModel.js';
 import type { TrialReason } from './bindings/TrialReason.js';
 import { modelNameOf, ownOf, providerNameOf } from './catalogText.js';
 import { listNames, type Messages } from './i18n/index.js';
+import limits from './serverLimits.json';
 
-/** The most requests a server is sent at the same time, as the shell allows (`MOST_AT_ONCE`). */
-export const MOST_AT_ONCE = 8;
+/** The most requests a server is sent at the same time, as the catalogue allows (`MOST_AT_ONCE`),
+ *  read from `serverLimits.json`, which its tests write, so the two cannot drift. */
+export const MOST_AT_ONCE: number = limits.most_at_once;
 
-/** The largest side of a picture sent to a server's model, in pixels: what the shell takes
- *  (`IMAGE_SIDES`), and what it suggests (`DEFAULT_IMAGE_SIDE`). */
-export const IMAGE_SIDES = { least: 512, most: 7680, suggested: 2048 } as const;
+/** The largest side of a picture sent to a server's model, in pixels: what the catalogue takes
+ *  (`IMAGE_SIDES`), and what it suggests (`DEFAULT_IMAGE_SIDE`), from `serverLimits.json`. */
+export const IMAGE_SIDES: {
+	readonly least: number;
+	readonly most: number;
+	readonly suggested: number;
+} = limits.image_sides;
 
 /** Where a server is, in words: on this computer, or on the network at its host. */
 export function whereWords(m: Messages, at: { this_computer: boolean; host: string }): string {

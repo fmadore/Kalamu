@@ -454,6 +454,19 @@ mod tests {
     use super::command_names::COMMANDS;
     use kalamu_catalog::Catalog;
 
+    /// The bounds Settings keeps its fields within as they are typed: the pages sent at the same
+    /// time and a provider's requests a minute, as the settings bound them. `cargo test` keeps
+    /// `src/lib/settingsLimits.json` current, as core does `coreLists.json`; the interface
+    /// imports it, so the two cannot drift.
+    #[test]
+    fn export_settings_limits_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
+        let limits = serde_json::json!({
+            "most_at_once": crate::settings::MOST_AT_ONCE,
+            "most_per_minute": crate::settings::MOST_PER_MINUTE,
+        });
+        kalamu_core::test_support::write_interface_json("src/lib/settingsLimits.json", &limits)
+    }
+
     /// The handler, the command list and the capability must agree: a command missing from
     /// any of them is a rejected call at run time, and a name listed twice hides a mistake.
     #[test]
