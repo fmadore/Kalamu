@@ -92,18 +92,16 @@ export function followEstimate(
 	request: () => EstimateRequest,
 	set: (estimate: Estimate | null) => void
 ): void {
-	let estimateTimer: ReturnType<typeof setTimeout> | null = null;
 	/** Raised by each change to what is estimated, so an older, slower answer is dropped. */
 	let estimateTicket = 0;
 	$effect(() => {
 		const req = request();
-		if (estimateTimer) clearTimeout(estimateTimer);
 		const ticket = ++estimateTicket;
 		if (req.sources.length === 0 || req.setups.length === 0) {
 			set(null);
 			return;
 		}
-		estimateTimer = setTimeout(() => {
+		const timer = setTimeout(() => {
 			api
 				.estimateCost(req)
 				.then((e) => {
@@ -113,5 +111,11 @@ export function followEstimate(
 					if (ticket === estimateTicket) set(null);
 				});
 		}, 250);
+		// The component gone, or what is estimated changed: the wait ends and a late answer is
+		// dropped.
+		return () => {
+			clearTimeout(timer);
+			estimateTicket++;
+		};
 	});
 }

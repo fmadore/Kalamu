@@ -10,8 +10,9 @@ import { untrack } from 'svelte';
 import { api } from './tauri.js';
 
 export class Differences {
-	/** Each witness's differences from the text, by its key, once worked out. */
-	spans = $state<Record<string, DiffSpan[]>>({});
+	/** Each witness's differences from the text, by its key, once worked out. Replaced whole
+	 * with each answer, never changed in place. */
+	spans = $state.raw<Record<string, DiffSpan[]>>({});
 	/** How many times the differences were worked out afresh. */
 	rounds = $state(0);
 	readonly #text: () => string;
@@ -36,14 +37,20 @@ export class Differences {
 			const list = this.#witnesses();
 			this.spans = {};
 			untrack(() => this.rounds++);
+			// Set when the text or the witnesses change again, or the review closes: a late answer
+			// for this round is dropped.
+			let gone = false;
 			for (const w of list) {
 				api
 					.diffTexts(shown, w.text)
 					.then((d) => {
-						if (this.#text() === shown) this.spans = { ...this.spans, [w.key]: d };
+						if (!gone && this.#text() === shown) this.spans = { ...this.spans, [w.key]: d };
 					})
 					.catch(() => undefined);
 			}
+			return () => {
+				gone = true;
+			};
 		});
 	}
 }
