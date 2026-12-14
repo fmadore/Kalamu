@@ -28,6 +28,7 @@ pub(crate) mod audio;
 // helper's half of the messages) is only used there.
 #[allow(dead_code, reason = "the helper's half of the shared file")]
 mod engine;
+mod language;
 pub(crate) mod speech;
 pub(crate) mod text;
 
@@ -485,6 +486,7 @@ fn transcribe(
     job: &Job,
     mut vad: Option<&mut Vad>,
     stop: &StopSignal,
+    on_preview: Option<&(dyn Fn(String) + Send + Sync)>,
 ) -> Result<Transcript, helper::Failure> {
     let threads = usize::try_from(threads(
         std::thread::available_parallelism().map_or(2, usize::from),
@@ -501,7 +503,10 @@ fn transcribe(
     let mut segments = Vec::new();
     // How long each language detected was spoken, to name the recording's.
     let mut heard: Vec<(&'static str, usize)> = Vec::new();
-    for (start, end) in windows(samples) {
+    let mut languages = language::Languages::new(job.language.as_deref());
+    let spans = windows(samples);
+    let total = spans.len();
+    for (window_index, (start, end)) in spans.into_iter().enumerate() {
         if stop.is_stopped() {
             return Err(helper::Failure::Stopped);
         }
@@ -514,10 +519,12 @@ fn transcribe(
             },
             _ => Speech::whole(window),
         };
+        let speech_ms = (speech.samples.len() * 1000 / SAMPLE_RATE) as u64;
         // Whisper needs at least a second of audio; padding affects inference, not timestamps.
         let mut audio = speech.samples.clone();
         audio.resize(audio.len().max(SAMPLE_RATE), 0.0);
-        let detected = match job.language {
+        let asked = languages.for_window(speech_ms);
+        let detected = match asked {
             Some(_) => None,
             None => {
                 let (from, to) = loudest_stretch(&audio, DETECT);
@@ -539,12 +546,13 @@ fn transcribe(
             }
         }
         let decode = engine::Decode {
-            language: job.language.clone().or(detected.map(str::to_owned)),
+            language: asked.map(str::to_owned).or(detected.map(str::to_owned)),
             translate: job.translate,
             threads: i32::try_from(threads).unwrap_or(1),
             prompt: prompt.tokens.clone(),
         };
         let offset_ms = (start * 1000 / SAMPLE_RATE) as u64;
+        let before = segments.len();
         for line in runner.decode(&decode, &audio, stop)? {
             let cleaned = strip_replacement(&line.text);
             let text = cleaned.trim();
@@ -557,6 +565,18 @@ fn transcribe(
                 speaker: None,
                 text: text.to_owned(),
             });
+        }
+        languages.observe(speech_ms, asked, segments.len() > before, detected);
+        if let Some(report) = on_preview
+            && total > 1
+        {
+            let tail = segments.last().map(|s| s.text.as_str()).unwrap_or_default();
+            let note = if tail.is_empty() {
+                format!("[{}/{total}]", window_index + 1)
+            } else {
+                format!("[{}/{total}] {tail}", window_index + 1)
+            };
+            report(note);
         }
     }
     let detected = heard
@@ -636,8 +656,17 @@ impl Provider for Whisper {
 
     async fn process(
         &self,
+        key: &ApiKey,
+        request: ProcessRequest<'_>,
+    ) -> Result<ProcessOutput, ProviderError> {
+        self.process_with_progress(key, request, None).await
+    }
+
+    async fn process_with_progress(
+        &self,
         _key: &ApiKey,
         request: ProcessRequest<'_>,
+        on_preview: Option<Arc<dyn Fn(String) + Send + Sync>>,
     ) -> Result<ProcessOutput, ProviderError> {
         if request.input.mime != PCM_16K_MONO {
             return Err(ProviderError::Unsupported(format!(
@@ -693,17 +722,30 @@ impl Provider for Whisper {
                         context: context.as_ref(),
                         state: context.create_state().map_err(whisper_error)?,
                     };
-                    transcribe(&mut runner, &samples, &job, vad.as_mut(), &stop).map_err(
-                        |failure| match failure {
-                            helper::Failure::Stopped => ProviderError::Interrupted,
-                            helper::Failure::Failed(reason) => whisper_error(reason),
-                        },
+                    transcribe(
+                        &mut runner,
+                        &samples,
+                        &job,
+                        vad.as_mut(),
+                        &stop,
+                        on_preview.as_deref(),
                     )
+                    .map_err(|failure| match failure {
+                        helper::Failure::Stopped => ProviderError::Interrupted,
+                        helper::Failure::Failed(reason) => whisper_error(reason),
+                    })
                 }
                 Runtime::Helper(worker) => {
                     let mut runner = Runner::Helper(worker);
-                    transcribe(&mut runner, &samples, &job, vad.as_mut(), &stop)
-                        .map_err(|failure| inner.helper_failed(&failure))
+                    transcribe(
+                        &mut runner,
+                        &samples,
+                        &job,
+                        vad.as_mut(),
+                        &stop,
+                        on_preview.as_deref(),
+                    )
+                    .map_err(|failure| inner.helper_failed(&failure))
                 }
                 #[cfg(test)]
                 Runtime::Stand => Err(ProviderError::Other("no model in tests".into())),
@@ -1019,6 +1061,7 @@ mod tests {
             &smoke_job(),
             vad.as_mut(),
             &StopSignal::default(),
+            None,
         )
         .map_err(|f| format!("{f:?}"))
         .unwrap();
@@ -1041,7 +1084,7 @@ mod tests {
             context: &context,
             state: context.create_state().unwrap(),
         };
-        let stopped = transcribe(&mut runner, &samples, &smoke_job(), None, &stop);
+        let stopped = transcribe(&mut runner, &samples, &smoke_job(), None, &stop, None);
         assert!(
             matches!(stopped, Err(helper::Failure::Stopped)),
             "not stopped"
@@ -1081,6 +1124,7 @@ mod tests {
             &smoke_job(),
             None,
             &StopSignal::default(),
+            None,
         )
         .map_err(|f| format!("{f:?}"))
         .unwrap();

@@ -29,7 +29,9 @@ impl Vad {
     /// decoded whole.
     pub fn load(path: &str) -> Option<Self> {
         let mut params = WhisperVadContextParams::new();
-        params.set_n_threads(2);
+        // One thread avoids multi-second ggml busy-wait stalls seen on Windows ARM64 with two
+        // threads (Live Translation parity, #466); Silero VAD takes milliseconds on one core.
+        params.set_n_threads(1);
         params.set_use_gpu(false);
         match WhisperVadContext::new(path, params) {
             Ok(context) => Some(Self(context)),

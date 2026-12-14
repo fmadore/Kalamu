@@ -5,9 +5,11 @@
 //! Downloads are in `download.rs`. Ported from Live Translation's `whisper/models.rs`, with the larger models a batch
 //! transcription app needs (Live Translation stops at Small for real-time captions).
 
+use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, Weak};
+use std::time::SystemTime;
 
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -152,6 +154,21 @@ pub struct ModelStatus {
     pub languages: Vec<String>,
 }
 
+/// What can be told of a model file without reading it: its length and last write time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct Stamp {
+    bytes: u64,
+    modified: Option<SystemTime>,
+}
+
+fn stamp(path: &std::path::Path) -> Result<Stamp, OfflineError> {
+    let metadata = fs::metadata(path).map_err(io)?;
+    Ok(Stamp {
+        bytes: metadata.len(),
+        modified: metadata.modified().ok(),
+    })
+}
+
 #[derive(Default)]
 pub(crate) struct State {
     /// The model being downloaded, its cancel token and the bytes received so far.
@@ -160,6 +177,9 @@ pub(crate) struct State {
     /// downloading while a file it needs first (a companion, an encoder) comes.
     pub(crate) wanted: Option<&'static str>,
     pub(crate) leases: Vec<&'static str>,
+    /// Files already verified against their pinned SHA-256 in this session, by model id: a
+    /// reload after `IDLE_UNLOAD` skips re-hashing ~1 GB when length and write time match.
+    pub(crate) verified: HashMap<&'static str, Stamp>,
 }
 
 /// An engine that keeps files loaded while it holds no lease on them (Tesseract's idle
@@ -277,7 +297,7 @@ impl ModelManager {
         let model = self
             .find(id)
             .ok_or_else(|| OfflineError::UnknownModel(id.to_owned()))?;
-        let state = lock(&self.state);
+        let mut state = lock(&self.state);
         if state.leases.contains(&model.id)
             || model.pair.is_some_and(|p| state.leases.contains(&p.id))
         {
@@ -288,6 +308,7 @@ impl ModelManager {
         }
         // What an unfinished download kept goes with it, to give the space back.
         for file in std::iter::once(model).chain(model.pair) {
+            state.verified.remove(file.id);
             for name in [file.file.to_owned(), file.partial()] {
                 match fs::remove_file(self.dir.join(name)) {
                     Ok(()) => {}
@@ -359,29 +380,52 @@ impl ModelLease {
     }
 
     /// Checks the file is exactly the pinned model without holding it in memory: for engines
-    /// that open the file themselves, a gigabyte at a time.
+    /// that open the file themselves, a gigabyte at a time. Hashed once per session; later calls
+    /// whose file has the same length and write time skip re-hashing.
     pub fn verify(&self) -> Result<(), OfflineError> {
-        let bytes = fs::metadata(&self.path).map_err(io)?.len();
-        if bytes != self.model.bytes {
+        let before = stamp(&self.path)?;
+        if before.bytes != self.model.bytes {
             return Err(OfflineError::Integrity);
+        }
+        if lock(&self.manager.state).verified.get(self.model.id) == Some(&before) {
+            return Ok(());
         }
         if sha256_of_file(&self.path)? != self.model.sha256 {
             return Err(OfflineError::Integrity);
+        }
+        if stamp(&self.path).is_ok_and(|now| now == before) {
+            lock(&self.manager.state)
+                .verified
+                .insert(self.model.id, before);
         }
         Ok(())
     }
 
     /// The whole file, provided it is exactly the pinned model: a damaged or replaced file must
     /// never reach native inference. Read through Rust's Unicode-aware file API, since Windows
-    /// user names may not be ASCII.
+    /// user names may not be ASCII. Hashed once per session; a later load whose file has the
+    /// same length and write time skips hashing it again.
     pub fn read_verified(&self) -> Result<Vec<u8>, OfflineError> {
-        let bytes = fs::metadata(&self.path).map_err(io)?.len();
-        if bytes != self.model.bytes {
+        let before = stamp(&self.path)?;
+        if before.bytes != self.model.bytes {
             return Err(OfflineError::Integrity);
         }
+        let cached = lock(&self.manager.state).verified.get(self.model.id) == Some(&before);
         let data = fs::read(&self.path).map_err(io)?;
-        if hex::encode(Sha256::digest(&data)) != self.model.sha256 {
+        if data.len() as u64 != self.model.bytes {
             return Err(OfflineError::Integrity);
+        }
+        if cached && stamp(&self.path).is_ok_and(|now| now == before) {
+            return Ok(data);
+        }
+        if hex::encode(Sha256::digest(&data)) != self.model.sha256 {
+            lock(&self.manager.state).verified.remove(self.model.id);
+            return Err(OfflineError::Integrity);
+        }
+        if stamp(&self.path).is_ok_and(|now| now == before) {
+            lock(&self.manager.state)
+                .verified
+                .insert(self.model.id, before);
         }
         Ok(data)
     }
@@ -508,5 +552,49 @@ mod tests {
                 .iter()
                 .all(|r| r.strong_count() == 0)
         );
+    }
+
+    #[test]
+    fn verify_caches_stamp_and_invalidates_when_file_changes_or_is_removed() {
+        static TEST_FILES: [ModelFile; 1] = [ModelFile {
+            id: "test-cache",
+            file: "test-cache.bin",
+            source: "",
+            bytes: 3,
+            // SHA-256 of b"abc"
+            sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+            languages: &[],
+            pair: None,
+        }];
+        static TEST_SET: ModelSet = ModelSet {
+            files: &TEST_FILES,
+            companion: None,
+        };
+        let model = &TEST_FILES[0];
+
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(model.file);
+        fs::write(&path, b"abc").unwrap();
+
+        let manager = ModelManager::new(dir.path().to_owned(), &TEST_SET);
+        let lease = manager.lease(model).unwrap();
+        lease.verify().unwrap();
+        assert!(lock(&manager.state).verified.contains_key(model.id));
+        // Second verify hits cache, and read_verified returns the bytes.
+        assert_eq!(lease.read_verified().unwrap(), b"abc");
+        drop(lease);
+
+        // Removing the model clears its cached stamp.
+        manager.remove(model.id).unwrap();
+        assert!(!lock(&manager.state).verified.contains_key(model.id));
+
+        // Corrupt bytes of the same length fail verification.
+        fs::write(&path, b"xyz").unwrap();
+        let lease = manager.lease(model).unwrap();
+        assert!(matches!(lease.verify(), Err(OfflineError::Integrity)));
+        assert!(matches!(
+            lease.read_verified(),
+            Err(OfflineError::Integrity)
+        ));
     }
 }

@@ -160,8 +160,14 @@ fn not_loaded() -> Response {
 
 /// The model at `path` on the chosen graphics processor, and that device's name.
 fn load(path: &Path, bytes: u64, sha256: &str) -> Result<(Loaded, String), String> {
-    // Read through Rust's filesystem API, which takes any Windows path, and checked again here:
-    // a file replaced since Kalamu checked it must never reach whisper.cpp.
+    // Check size first so an oversized or corrupt file is rejected before allocating memory,
+    // then read through Rust's filesystem API (which takes any Windows path) and verify SHA-256.
+    let len = std::fs::metadata(path)
+        .map_err(|e| format!("Could not read the model: {e}"))?
+        .len();
+    if len != bytes {
+        return Err("The model file is damaged".into());
+    }
     let data = std::fs::read(path).map_err(|e| format!("Could not read the model: {e}"))?;
     if data.len() as u64 != bytes || hex::encode(Sha256::digest(&data)) != sha256 {
         return Err("The model file is damaged".into());
