@@ -212,14 +212,14 @@ pub struct PagePreview {
 pub(crate) static INTERRUPTED: Mutex<Vec<JobId>> = Mutex::new(Vec::new());
 
 pub fn remember_interrupted(ids: Vec<JobId>) {
-    *INTERRUPTED.lock().unwrap_or_else(|p| p.into_inner()) = ids;
+    *crate::lock(&INTERRUPTED) = ids;
 }
 
 /// Where an unreadable settings file was moved at this launch, if one was.
 pub(crate) static SETTINGS_SET_ASIDE: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 pub fn remember_settings_reset(set_aside: Option<PathBuf>) {
-    *SETTINGS_SET_ASIDE.lock().unwrap_or_else(|p| p.into_inner()) = set_aside;
+    *crate::lock(&SETTINGS_SET_ASIDE) = set_aside;
 }
 
 /// The providers among `providers` that send files off this computer and that the researcher
@@ -232,11 +232,7 @@ fn unconsented(
     state: &AppState,
     providers: impl IntoIterator<Item = ProviderId>,
 ) -> Vec<ProviderId> {
-    let agreed = state
-        .settings
-        .lock()
-        .map(|s| s.ai_consent.clone())
-        .unwrap_or_default();
+    let agreed = crate::lock(&state.settings).ai_consent.clone();
     // The engine's rule, which `kalamu-cli` asks too.
     state.engine.unconsented(&agreed, providers)
 }

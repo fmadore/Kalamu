@@ -62,19 +62,6 @@ pub struct ReferencesRead {
     pub set_aside: Vec<SetAside>,
 }
 
-/// A file that could not be read as a bibliography: the sentence says why, the detail only
-/// where the JSON broke.
-impl From<ReferenceError> for AppError {
-    fn from(e: ReferenceError) -> Self {
-        Self {
-            id: e.code().to_string(),
-            detail: e.detail(),
-            step: None,
-            params: None,
-        }
-    }
-}
-
 fn brief(document: &Document) -> ReferencedDocument {
     ReferencedDocument {
         id: document.id,

@@ -226,7 +226,7 @@ fn copies_view(database: &Database) -> DatabaseCopies {
         .into_iter()
         .map(|c| shown_copy(&folder, c))
         .collect();
-    let launch = database.launch.lock().unwrap_or_else(|p| p.into_inner());
+    let launch = crate::lock(&database.launch);
     let second_place = protection.second_place().map(|place| SecondPlaceView {
         folder: platform::shown_path(&place.folder).display().to_string(),
         there: place.sent.map(|s| SentCopy {
@@ -365,11 +365,7 @@ pub async fn set_second_place(
             .protection
             .forget_second_place()
             .map_err(|e| AppError::new(id::FILE, e))?;
-        database
-            .launch
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .second = None;
+        crate::lock(&database.launch).second = None;
         tracing::info!("no second place for the copies any more");
         return Ok(copies_view(&database));
     };

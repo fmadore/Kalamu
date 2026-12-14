@@ -158,8 +158,8 @@ pub async fn inspect_files(
 ) -> CmdResult<Vec<InspectedFile>> {
     state.grants.keep(&paths);
     let engine = state.engine.clone();
-    tokio::task::spawn_blocking(move || {
-        engine
+    off_thread(move || {
+        Ok(engine
             .inspect(&paths)
             .into_iter()
             .zip(paths)
@@ -179,10 +179,9 @@ pub async fn inspect_files(
                     pieces: None,
                 },
             })
-            .collect()
+            .collect())
     })
     .await
-    .map_err(|e| AppError::new(id::INTERNAL, e))
 }
 
 /// New job's photographs checked against each other, in the order given (the files', or the
@@ -196,14 +195,12 @@ pub async fn check_photos(
     use base64::Engine as _;
     let stop = kalamu_core::StopSignal::default();
     {
-        let mut running = state.photo_check.lock().unwrap_or_else(|p| p.into_inner());
+        let mut running = crate::lock(&state.photo_check);
         running.stop();
         *running = stop.clone();
     }
     let engine = state.engine.clone();
-    let report = tokio::task::spawn_blocking(move || engine.check_photos(&sources, &stop))
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))?;
+    let report = off_thread(move || Ok(engine.check_photos(&sources, &stop))).await?;
     let report = match report {
         Ok(report) => report,
         Err(kalamu_engine::EngineError::Media(kalamu_media::MediaError::Stopped)) => {
@@ -284,11 +281,7 @@ pub fn labels_after(start: String, count: u32) -> Option<Vec<String>> {
 /// Stops New job's photograph check, when New job is left or its files emptied.
 #[tauri::command]
 pub fn stop_photo_checks(state: State<'_, AppState>) {
-    state
-        .photo_check
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .stop();
+    crate::lock(&state.photo_check).stop();
 }
 
 /// YouTube links pasted for a new job, each checked; `path` is the link as pasted. Each video's

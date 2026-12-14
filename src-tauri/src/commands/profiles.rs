@@ -9,11 +9,7 @@ use crate::errors::{AppError, CmdResult, id};
 
 #[tauri::command]
 pub fn list_export_profiles(state: State<'_, AppState>) -> Vec<ExportProfile> {
-    state
-        .profiles
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .list()
+    crate::lock(&state.profiles).list()
 }
 
 #[tauri::command]
@@ -21,11 +17,7 @@ pub fn save_export_profile(
     state: State<'_, AppState>,
     profile: ExportProfile,
 ) -> CmdResult<ExportProfile> {
-    Ok(state
-        .profiles
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .save(profile)?)
+    Ok(crate::lock(&state.profiles).save(profile)?)
 }
 
 #[tauri::command]
@@ -34,20 +26,12 @@ pub fn duplicate_export_profile(
     id: String,
     name: String,
 ) -> CmdResult<ExportProfile> {
-    Ok(state
-        .profiles
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .duplicate(&id, &name)?)
+    Ok(crate::lock(&state.profiles).duplicate(&id, &name)?)
 }
 
 #[tauri::command]
 pub fn delete_export_profile(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(state
-        .profiles
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .delete(&id)?)
+    Ok(crate::lock(&state.profiles).delete(&id)?)
 }
 
 /// What keeps the profile from being saved, if anything: checked as it is edited.
@@ -79,20 +63,12 @@ pub fn share_export_profile(
     fixed_texts: bool,
     path: String,
 ) -> CmdResult<()> {
-    let json = state
-        .profiles
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .file(&id, fixed_texts, env!("CARGO_PKG_VERSION"))?;
+    let json = crate::lock(&state.profiles).file(&id, fixed_texts, env!("CARGO_PKG_VERSION"))?;
     super::write_text(std::path::Path::new(&path).with_extension("json"), json)
 }
 
 #[tauri::command]
 pub fn import_export_profile(state: State<'_, AppState>, path: String) -> CmdResult<ExportProfile> {
     let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
-    Ok(state
-        .profiles
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .import(&json)?)
+    Ok(crate::lock(&state.profiles).import(&json)?)
 }

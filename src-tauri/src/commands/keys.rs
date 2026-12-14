@@ -54,18 +54,14 @@ pub async fn set_api_key(
 ) -> CmdResult<()> {
     not_a_server(&provider)?;
     let keys = state.keys.clone();
-    tokio::task::spawn_blocking(move || keys.set(&provider, &key))
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))?
+    super::off_thread(move || keys.set(&provider, &key)).await
 }
 
 #[tauri::command]
 pub async fn clear_api_key(state: State<'_, AppState>, provider: ProviderId) -> CmdResult<()> {
     not_a_server(&provider)?;
     let keys = state.keys.clone();
-    tokio::task::spawn_blocking(move || keys.clear(&provider))
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))?
+    super::off_thread(move || keys.clear(&provider)).await
 }
 
 /// Lists the provider's models with the saved key: proves the key works, and shows models the
@@ -84,7 +80,7 @@ pub async fn test_api_key(
         let provider = provider.clone();
         super::off_thread(move || {
             keys.key(&provider)
-                .ok_or_else(|| AppError::new("provider.missing_key", &provider))
+                .ok_or_else(|| AppError::new(id::MISSING_KEY, &provider))
         })
         .await?
     };

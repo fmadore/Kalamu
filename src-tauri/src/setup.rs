@@ -63,12 +63,7 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
     activity::watch(app.handle(), state.engine.subscribe());
     resume(&state.engine, waiting);
     // The test build reaches no service but the stand-in, whatever its settings say.
-    let refresh = state
-        .settings
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .refresh_catalog
-        && !cfg!(feature = "test-overrides");
+    let refresh = crate::lock(&state.settings).refresh_catalog && !cfg!(feature = "test-overrides");
     app.manage(state);
     // Checked whole, and copied for the day, once the window is up (#275); the copy then sent
     // to the second place, which asks the projects first (#304).
@@ -104,7 +99,7 @@ fn fail(app: &tauri::App, failure: &StartError, logs: Option<&Path>) -> ! {
     // The log is written out first: the message waits for the researcher, who may end the
     // process instead of closing it.
     if let Some(log) = app.try_state::<Mutex<Option<WorkerGuard>>>() {
-        drop(log.lock().unwrap_or_else(|p| p.into_inner()).take());
+        drop(crate::lock(&log).take());
     }
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();

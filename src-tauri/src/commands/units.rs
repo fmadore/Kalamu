@@ -8,7 +8,7 @@ use kalamu_engine::{SeedReport, UnitEdit, UnitsView};
 use tauri::State;
 
 use super::AppState;
-use crate::errors::{AppError, CmdResult, id};
+use crate::errors::CmdResult;
 
 #[tauri::command]
 pub fn units_view(
@@ -63,9 +63,7 @@ pub async fn unit_sources(
     ids: Vec<UnitId>,
 ) -> CmdResult<Vec<SourceFile>> {
     let engine = state.engine.clone();
-    tokio::task::spawn_blocking(move || Ok(engine.unit_sources(&ids)?))
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))?
+    super::off_thread(move || Ok(engine.unit_sources(&ids)?)).await
 }
 
 /// Each unit's pages as a PDF in the chosen folder, with the list of them, off the window's
@@ -77,7 +75,5 @@ pub async fn export_units(
     folder: String,
 ) -> CmdResult<Vec<String>> {
     let engine = state.engine.clone();
-    tokio::task::spawn_blocking(move || Ok(engine.export_units(&ids, Path::new(&folder))?))
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))?
+    super::off_thread(move || Ok(engine.export_units(&ids, Path::new(&folder))?)).await
 }

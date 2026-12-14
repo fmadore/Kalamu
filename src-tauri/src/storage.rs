@@ -5,7 +5,7 @@
 //! there. What happened is kept for the logs, once they start, and for Settings.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock, PoisonError};
+use std::sync::{Mutex, OnceLock};
 
 use kalamu_storage::{Settled, Switch};
 use tauri::utils::config::AppDirectoriesOverride;
@@ -61,7 +61,7 @@ const LOCK_WAIT: std::time::Duration = std::time::Duration::from_millis(250);
 /// Takes the system's lock on `folder`'s lock file and keeps it, letting go of one held on
 /// another folder; false when another process holds it, or it cannot be made.
 fn hold(folder: &Path) -> bool {
-    let mut held = HELD.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut held = crate::lock(&HELD);
     if held.as_ref().is_some_and(|(f, _)| f == folder) {
         return true;
     }

@@ -30,6 +30,15 @@ use crate::commands::AppState;
 // The settings file, shared with `kalamu-cli` (`headless`).
 use crate::headless::settings;
 
+/// Locks `mutex`, taking the value back from a thread that panicked while holding it: what
+/// the shell keeps behind a lock (settings, lists, a stop signal) is whole after each write,
+/// so a panic elsewhere never leaves the window without it. Every lock in the shell goes here.
+pub(crate) fn lock<T: ?Sized>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// Name of the event carrying [`kalamu_core::ProgressEvent`]s.
 pub const PROGRESS_EVENT: &str = "progress";
 /// Sent when the window is closed or the app quit while jobs run or changes are not saved, so

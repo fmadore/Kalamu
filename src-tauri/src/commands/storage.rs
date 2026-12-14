@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use kalamu_storage::{
@@ -52,10 +52,7 @@ fn report(data: &Path, logs: &Path) -> StorageReport {
         free: crate::storage::free_space(data).ok(),
         previous: previous.as_deref().map(shown),
         waiting: kalamu_storage::waiting(data).map(|r| shown(&r.to)),
-        copying: COPYING
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_some(),
+        copying: crate::lock(&COPYING).is_some(),
         failed: kalamu_storage::failed(data).map(|(to, _)| shown(&to)),
         moved_from: match switch {
             Some(Switch::Moved { from, .. }) => Some(shown(from)),
@@ -200,7 +197,7 @@ pub async fn move_data_folder(
     .await?;
     let stop = Arc::new(AtomicBool::new(false));
     {
-        let mut copying = COPYING.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut copying = crate::lock(&COPYING);
         if copying.is_some() {
             return Err(AppError::with(id::MOVE_BUSY, []));
         }
@@ -224,7 +221,7 @@ pub async fn move_data_folder(
                 );
             }
         });
-        *COPYING.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        *crate::lock(&COPYING) = None;
         let outcome = match copied {
             Ok(request) => {
                 tracing::info!(to = %request.to.display(), "data folder copied and checked");
@@ -249,11 +246,7 @@ pub async fn move_data_folder(
 /// Stops a copy under way, or forgets a move waiting for the restart and removes its copy.
 #[tauri::command]
 pub async fn cancel_data_move(state: State<'_, AppState>) -> CmdResult<()> {
-    if let Some(stop) = COPYING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()
-    {
+    if let Some(stop) = crate::lock(&COPYING).as_ref() {
         stop.store(true, Ordering::SeqCst);
         return Ok(());
     }

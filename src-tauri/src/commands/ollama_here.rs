@@ -16,6 +16,6 @@ use crate::errors::CmdResult;
 #[tauri::command]
 pub async fn ollama_here(state: State<'_, AppState>) -> CmdResult<Option<OllamaHere>> {
     let version = own::ollama_here(&state.http).await;
-    let servers = state.servers.lock().unwrap_or_else(|p| p.into_inner());
+    let servers = crate::lock(&state.servers);
     Ok(servers.ollama_here(own::OLLAMA_HERE, version))
 }

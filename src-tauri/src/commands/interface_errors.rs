@@ -65,10 +65,7 @@ static LIMIT: Mutex<Limiter> = Mutex::new(Limiter::new());
 /// ten in a minute, only how many were left out.
 #[tauri::command]
 pub fn log_interface_error(error: InterfaceError) {
-    let admitted = LIMIT
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .admit(Instant::now());
+    let admitted = crate::lock(&LIMIT).admit(Instant::now());
     let Admit::Log { dropped_before } = admitted else {
         return;
     };

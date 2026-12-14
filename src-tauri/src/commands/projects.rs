@@ -16,7 +16,7 @@ use tauri::{AppHandle, State};
 use ts_rs::TS;
 
 use super::AppState;
-use crate::errors::{AppError, CmdResult, id};
+use crate::errors::CmdResult;
 
 /// Writes again, away from the command, the provenance of these job sources' results, so that
 /// it names their documents as they now stand. Only files already written are; a failure is
@@ -330,13 +330,7 @@ pub async fn export_descriptions(
     path: String,
 ) -> CmdResult<Vec<String>> {
     let profile = match profile {
-        Some(id) => Some(
-            state
-                .profiles
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .get(&id)?,
-        ),
+        Some(id) => Some(crate::lock(&state.profiles).get(&id)?),
         None => None,
     };
     let projects = state.projects.clone();
@@ -617,17 +611,19 @@ async fn queue_view(
     project: ProjectId,
     selection: &QueueSelection,
 ) -> CmdResult<QueueView> {
-    let plan = state.projects.queue_plan(project, selection)?;
+    let projects = state.projects.clone();
     let engine = state.engine.clone();
-    let scope = plan.scope;
-    let queue = tokio::task::spawn_blocking(move || engine.review_queue(&scope))
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))??;
-    Ok(QueueView {
-        queue,
-        choices: plan.choices,
-        preferred: plan.preferred,
+    let selection = selection.clone();
+    super::off_thread(move || {
+        let plan = projects.queue_plan(project, &selection)?;
+        let queue = engine.review_queue(&plan.scope)?;
+        Ok(QueueView {
+            queue,
+            choices: plan.choices,
+            preferred: plan.preferred,
+        })
     })
+    .await
 }
 
 /// Draws a new random sample of `size` pages nothing flags in the queue over `selection` (with
@@ -696,12 +692,10 @@ pub async fn export_review_manifest(
     path: String,
 ) -> CmdResult<Vec<String>> {
     let view = queue_view(&state, project, &selection).await?;
-    let manifest =
-        state
-            .projects
-            .review_manifest(project, &selection, &view.queue, &view.choices)?;
+    let projects = state.projects.clone();
     let ledger = state.exports.clone();
     super::off_thread(move || {
+        let manifest = projects.review_manifest(project, &selection, &view.queue, &view.choices)?;
         write_manifest(
             std::path::Path::new(&path),
             manifest.json()?,

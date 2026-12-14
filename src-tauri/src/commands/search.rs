@@ -10,9 +10,9 @@ use kalamu_engine::{Engine, Freshness};
 use kalamu_search::{SearchError, SearchProgress, SearchRequest, SearchView};
 use tauri::{AppHandle, Emitter, State};
 
-use super::AppState;
+use super::{AppState, off_thread};
 use crate::SEARCH_PROGRESS_EVENT;
-use crate::errors::{AppError, CmdResult, id};
+use crate::errors::CmdResult;
 
 /// Tells the interface how far a project's text is prepared.
 fn tell(app: &AppHandle, project_id: ProjectId) -> impl Fn(u32, u32) {
@@ -59,14 +59,13 @@ pub async fn project_search(
     let mine = generation.fetch_add(1, Ordering::SeqCst) + 1;
     let search = state.search.clone();
     let engine = state.engine.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    off_thread(move || {
         let stop = || generation.load(Ordering::SeqCst) != mine;
         let mut view = search.search(project, &request, &stop, &tell(&app, project))?;
         mark_stale(&engine, &mut view);
         Ok(view)
     })
     .await
-    .map_err(|e| AppError::new(id::INTERNAL, e))?
 }
 
 /// Empties the index; the next search makes again what it needs from the results.
@@ -74,10 +73,7 @@ pub async fn project_search(
 pub async fn rebuild_search_index(state: State<'_, AppState>) -> CmdResult<()> {
     state.search_generation.fetch_add(1, Ordering::SeqCst);
     let search = state.search.clone();
-    tauri::async_runtime::spawn_blocking(move || search.rebuild())
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))??;
-    Ok(())
+    off_thread(move || Ok(search.rebuild()?)).await
 }
 
 /// Prepares the text of every result of a project ahead of its first search, telling the
@@ -94,15 +90,14 @@ pub async fn prepare_project_search(
     let search_seen = searches.load(Ordering::SeqCst);
     let mine = preparations.fetch_add(1, Ordering::SeqCst) + 1;
     let search = state.search.clone();
-    let prepared = tauri::async_runtime::spawn_blocking(move || {
+    let prepared = off_thread(move || {
         let stop = || {
             searches.load(Ordering::SeqCst) != search_seen
                 || preparations.load(Ordering::SeqCst) != mine
         };
-        search.prepare(project, &stop, &tell(&app, project))
+        Ok(search.prepare(project, &stop, &tell(&app, project)))
     })
-    .await
-    .map_err(|e| AppError::new(id::INTERNAL, e))?;
+    .await?;
     match prepared {
         Ok(_) | Err(SearchError::Stopped) => Ok(()),
         Err(e) => Err(e.into()),

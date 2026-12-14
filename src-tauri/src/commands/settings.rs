@@ -20,15 +20,13 @@ pub fn app_info(state: State<'_, AppState>) -> AppInfo {
         logs_dir: platform::shown_path(&state.paths.logs)
             .display()
             .to_string(),
-        interrupted: INTERRUPTED.lock().map(|v| v.clone()).unwrap_or_default(),
+        interrupted: crate::lock(&INTERRUPTED).clone(),
         // Asked of the system rather than the webview: WebKit gives an app only the languages
         // its bundle declares.
         system_languages: sys_locale::get_locales().collect(),
         app_store: platform::access().sandboxed,
-        settings_set_aside: SETTINGS_SET_ASIDE
-            .lock()
-            .map(|p| p.clone())
-            .unwrap_or_default()
+        settings_set_aside: crate::lock(&SETTINGS_SET_ASIDE)
+            .clone()
             .map(|p| platform::shown_path(&p).display().to_string()),
         unreadable_jobs: match state.engine.unreadable_jobs() {
             Ok(jobs) => jobs,
@@ -82,7 +80,7 @@ pub async fn clear_unused_results(state: State<'_, AppState>) -> CmdResult<Prune
 
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> Settings {
-    state.settings.lock().map(|s| s.clone()).unwrap_or_default()
+    crate::lock(&state.settings).clone()
 }
 
 #[tauri::command]
@@ -91,12 +89,7 @@ pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResul
     // Consent is given by `consent_providers` alone, and withdrawn only when a server of the
     // researcher's own changes address or is removed (`commands::servers`): saving a copy of
     // the settings read before either never undoes the one nor brings back the other.
-    settings.ai_consent = state
-        .settings
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .ai_consent
-        .clone();
+    settings.ai_consent = crate::lock(&state.settings).ai_consent.clone();
     // The field's bounds are only the browser's hint: a typed 50 is saved as what runs.
     settings.concurrency = settings.pages_at_once();
     // The results folder, just picked, is needed again at later launches.
@@ -117,7 +110,7 @@ pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResul
     state
         .whisper
         .use_graphics_processor(settings.ocr_graphics_processor);
-    *state.settings.lock().unwrap_or_else(|p| p.into_inner()) = settings;
+    *crate::lock(&state.settings) = settings;
     Ok(())
 }
 
@@ -247,7 +240,7 @@ pub fn providers_to_consent(
 /// Records that the researcher agreed to send their files to these providers.
 #[tauri::command]
 pub fn consent_providers(state: State<'_, AppState>, providers: Vec<ProviderId>) -> CmdResult<()> {
-    let mut settings = state.settings.lock().unwrap_or_else(|p| p.into_inner());
+    let mut settings = crate::lock(&state.settings);
     let mut changed = false;
     for provider in providers {
         if !settings.ai_consent.contains(&provider) {

@@ -16,15 +16,12 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use super::AppState;
 use crate::OLLAMA_PULL_EVENT;
-use crate::errors::{AppError, CmdResult};
+use crate::errors::{AppError, CmdResult, id};
 
 /// The download under way's stop; none while nothing downloads.
 fn pulling() -> MutexGuard<'static, Option<StopSignal>> {
     static PULLING: OnceLock<Mutex<Option<StopSignal>>> = OnceLock::new();
-    PULLING
-        .get_or_init(|| Mutex::new(None))
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
+    crate::lock(PULLING.get_or_init(|| Mutex::new(None)))
 }
 
 /// Clears the download under way on every way out, an error included.
@@ -64,7 +61,7 @@ pub async fn pull_ollama_model(
 ) -> CmdResult<PullEnd> {
     let Some(suggested) = ollama_suggestion(&model) else {
         return Err(AppError::with(
-            "ollama.pull_not_suggested",
+            id::OLLAMA_PULL_NOT_SUGGESTED,
             [("model", model)],
         ));
     };
@@ -90,7 +87,7 @@ pub async fn pull_ollama_model(
     {
         let mut current = pulling();
         if current.is_some() {
-            return Err(AppError::with("ollama.pull_busy", []));
+            return Err(AppError::with(id::OLLAMA_PULL_BUSY, []));
         }
         *current = Some(stop.clone());
     }

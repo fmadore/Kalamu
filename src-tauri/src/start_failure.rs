@@ -648,7 +648,11 @@ mod tests {
 
         // The message this system shows is its own webview's.
         let (_, here) = message(Cause::Window, "x", None, &tags(&["en-US"]));
-        let mine = if cfg!(windows) { "WebView2" } else { "WebKit" };
+        let mine = match crate::platform::WEBVIEW {
+            Webview::WebView2 => "WebView2",
+            Webview::WebKit => "WebKit",
+            Webview::WebKitGtk => "WebKitGTK",
+        };
         assert!(here.contains(mine), "{here}");
     }
 

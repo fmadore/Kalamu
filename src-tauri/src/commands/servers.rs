@@ -8,7 +8,7 @@
 //! the trial the providers'. Only the downloaded model list is ever written to its cache: the
 //! catalogue with the servers merged in is never stored as one.
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use kalamu_catalog::{
     Catalog, DraftError, FoundServer, KeyFrom, ModelTrial, OwnServer, OwnServers, OwnTrial,
@@ -21,12 +21,8 @@ use kalamu_providers::own::{self, ServerConfig};
 use tauri::{AppHandle, Emitter, State};
 
 use super::AppState;
-use crate::CATALOG_CHANGED_EVENT;
 use crate::errors::{AppError, CmdResult, id};
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|p| p.into_inner())
-}
+use crate::{CATALOG_CHANGED_EVENT, lock};
 
 // Read at launch by both shells (`headless`): the file, and the entries as the providers take
 // them.

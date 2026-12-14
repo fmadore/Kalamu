@@ -14,7 +14,7 @@ use super::AppState;
 
 /// What each saved server says now, in the order `servers.json` lists them.
 pub(crate) async fn asked(state: &AppState) -> Vec<ServerRunning> {
-    let servers = state.servers.lock().map(|s| s.clone()).unwrap_or_default();
+    let servers = crate::lock(&state.servers).clone();
     let mut asking = Vec::new();
     for (index, config) in super::servers::configs(&servers).into_iter().enumerate() {
         // A key saved for the server goes with the request, as with any other.
