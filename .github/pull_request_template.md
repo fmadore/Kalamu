@@ -15,7 +15,7 @@
 ## Documents that follow the change
 
 - [ ] The guide, in English (`docs/guide/`) and French (`docs/guide/fr/`), with labels quoted as
-      `src/lib/i18n/en.ts` and `fr.ts` write them, or nothing a researcher sees changed.
+      `src/lib/i18n/en/` and `fr/` write them, or nothing a researcher sees changed.
 - [ ] `docs/privacy.md`, with a new effective date, or nothing sent, to whom, or kept changed.
 - [ ] `docs/store-listing.md`, or nothing advertised changed.
 - [ ] The specification, the roadmap, the README or a decision in `docs/decisions/`, where a
