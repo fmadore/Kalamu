@@ -378,10 +378,9 @@ inventée ou vide, avec la même assurance.
   chose, par des phrases comme *Son serveur indique que ce modèle ne lit pas d’images.* ou *Il
   n’a pas rempli le formulaire correctement ; il a répondu :* suivi de sa réponse.
 - **Un modèle de parole sur un serveur de type OpenAI** est essayé avec un extrait audio généré
-  d’une demi-seconde envoyé à `/audio/transcriptions` (directement si le serveur l’annonce comme
-  modèle audio, ou après le refus de la question de texte par un serveur de parole dédié). Si le
-  serveur renvoie un JSON contenant un champ `text`, sa seule ligne indique **Transcrit les
-  enregistrements** **Oui**, *proposé pour la transcription audio*.
+  d’une demi-seconde envoyé à `/audio/transcriptions` après le refus de la question de texte par le
+  serveur de parole. Si le serveur renvoie un JSON contenant un champ `text`, sa seule ligne
+  indique **Transcrit les enregistrements** **Oui**, *proposé pour la transcription audio*.
 - **Un modèle de plongements** est essayé avec une seule phrase courte, qu’il doit transformer
   en autant de nombres que le serveur l’a dit, sans nombre manquant et pas tous nuls. Sa seule
   ligne indique **Pour la recherche par le sens** **Oui**, *a transformé le texte de l’essai en

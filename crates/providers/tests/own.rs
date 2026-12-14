@@ -1833,27 +1833,51 @@ async fn an_openai_style_speech_model_earns_audio_transcription_in_its_trial() {
     assert!(result.transcribes_audio, "{result:?}");
     assert!(!result.reads_pages && !result.fills_forms);
 
-    // Direct when the server declared `audio: Some(true)` (never hits `/chat/completions`).
-    let direct_mock = MockServer::start().await;
+    // Multimodal OpenAI-style model reporting `vision: Some(true)` and `audio: Some(true)`
+    // (such as Gemma 4 on `llama-server`): still runs chat, picture and form trials normally
+    // rather than short-circuiting to audio-only.
+    let multi_mock = MockServer::start().await;
+    let openai_reply = |content: &str| {
+        ResponseTemplate::new(200).set_body_json(json!({
+            "choices": [{ "message": { "content": content }, "finish_reason": "stop" }],
+            "usage": { "prompt_tokens": 80, "completion_tokens": 10 }
+        }))
+    };
     Mock::given(method("POST"))
-        .and(path("/audio/transcriptions"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "text": "" })))
-        .expect(1)
-        .mount(&direct_mock)
+        .and(path("/chat/completions"))
+        .and(|r: &Request| String::from_utf8_lossy(&r.body).contains("image_url"))
+        .respond_with(openai_reply("4729\nKALAMU"))
+        .mount(&multi_mock)
         .await;
-    let direct_server = config(&direct_mock.uri(), Dialect::OpenAi);
-    let direct = try_model(
+    Mock::given(method("POST"))
+        .and(path("/chat/completions"))
+        .and(|r: &Request| String::from_utf8_lossy(&r.body).contains("json_schema"))
+        .respond_with(openai_reply(r#"{"city":"Bamako","year":"1957"}"#))
+        .mount(&multi_mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/chat/completions"))
+        .and(|r: &Request| {
+            let s = String::from_utf8_lossy(&r.body);
+            !s.contains("image_url") && !s.contains("json_schema")
+        })
+        .respond_with(openai_reply("Kalamu"))
+        .mount(&multi_mock)
+        .await;
+    let multi_server = config(&multi_mock.uri(), Dialect::OpenAi);
+    let multi = try_model(
         &client(),
-        &direct_server,
-        "whisper-large-v3",
-        None,
+        &multi_server,
+        "gemma4-e2b",
+        Some(true),
         Some(true),
         None,
         None,
     )
     .await;
-    assert_eq!(direct.answers, Ok(()));
-    assert!(direct.transcribes_audio);
+    assert_eq!(multi.answers, Ok(()));
+    assert!(multi.reads_pages && multi.fills_forms, "{multi:?}");
+    assert!(!multi.transcribes_audio);
 }
 
 #[tokio::test]

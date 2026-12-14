@@ -114,9 +114,8 @@ loaded-model identity), and then tries each model
 you choose with three small requests: a one-line question about the word "Kalamu", a small
 picture bundled with Kalamu that holds a number, and a two-field form about one sentence bundled
 with Kalamu. These carry none of your material. A speech model on an OpenAI-style server is tried
-instead with a half-second synthetic WAV clip generated in memory and sent to
-`/audio/transcriptions` (directly when the server declares it as a speech model, or after a
-dedicated speech server refuses `/chat/completions`), carrying none of your material. An embedding
+with a half-second synthetic WAV clip generated in memory and sent to `/audio/transcriptions`
+after the speech server refuses `/chat/completions`, carrying none of your material. An embedding
 model on an Ollama server is
 tried instead with one short sentence bundled with Kalamu, which it turns into numbers. Before a
 job on such a server starts, is resumed or its failed pages retried, and on the page of a job

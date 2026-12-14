@@ -24,7 +24,6 @@
 	import {
 		aboutWords,
 		apartWords,
-		audioOnly,
 		changedModel,
 		didSomething,
 		embedContextProblem,
@@ -221,10 +220,10 @@
 		}
 	}
 
-	/** Whether `x` is a speech-only model (declared by the server or saved from an audio trial):
-	 *  no text token limits or picture side apply. */
+	/** Whether `x` is already saved as a speech-only model: no text token limits or picture side
+	 *  apply. Multimodal models that also report `audio: true` (such as Gemma 4 on `llama-server`)
+	 *  still keep their text and image limits. */
 	function isAudioOnly(x: FoundServerModel): boolean {
-		if (audioOnly(x)) return true;
 		const own = start?.models.find((o) => o.id === x.id);
 		return own !== undefined && own.transcribes_audio && !own.reads_pages && !own.fills_forms;
 	}

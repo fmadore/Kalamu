@@ -128,9 +128,6 @@ export function aboutWords(
 			.filter(Boolean)
 			.join(' · ');
 	}
-	if (x.audio === true) {
-		return [loaded, sizeWords(m, x), m.servers.audioAbout].filter(Boolean).join(' · ');
-	}
 	return [loaded, sizeWords(m, x), visionWords(m, x.vision)].filter(Boolean).join(' · ');
 }
 
@@ -138,12 +135,6 @@ export function aboutWords(
  *  meaning only; it writes no answer, so it has no longest answer nor pictures (#373). */
 export function embedsOnly(x: Pick<FoundServerModel, 'embeds'>): boolean {
 	return x.embeds;
-}
-
-/** A speech model declared by an OpenAI-style server: tried on `/audio/transcriptions` and has no
- *  text context, answer token limit or picture size (#283 / #466). */
-export function audioOnly(x: Pick<FoundServerModel, 'audio'>): boolean {
-	return x.audio === true;
 }
 
 /** The model a trial is asked of, as found on the server. */

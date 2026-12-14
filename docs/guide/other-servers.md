@@ -343,10 +343,9 @@ just as confident doing it.
   such as *Its server says this model reads no pictures.* or *It did not fill the form right; it
   answered:* followed by its answer.
 - **A speech model on an OpenAI-style server** is tried with a half-second generated audio clip
-  sent to `/audio/transcriptions` (directly when the server declares it as an audio model, or
-  after the text question is refused by a dedicated speech server). If the server returns JSON
-  with a `text` field, its one line reads **Transcribes recordings** **Yes**, *offered for audio
-  transcription*.
+  sent to `/audio/transcriptions` once the text question is refused by the speech server. If the
+  server returns JSON with a `text` field, its one line reads **Transcribes recordings** **Yes**,
+  *offered for audio transcription*.
 - **An embedding model** is tried with one short sentence instead, which it must turn into as
   many numbers as the server said, none of them missing and not all zero. Its one line reads
   **For the search by meaning** **Yes**, *turned the trial's text into 768 numbers: offered for

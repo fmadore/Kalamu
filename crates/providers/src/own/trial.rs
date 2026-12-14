@@ -129,33 +129,6 @@ async fn tried(
     vision: Option<bool>,
     audio: Option<bool>,
 ) -> TrialResult {
-    // An OpenAI-style model whose server declares it as audio-only goes straight to
-    // `/audio/transcriptions` rather than hitting `/chat/completions` first.
-    if trial.server.config.dialect == Dialect::OpenAi && audio == Some(true) {
-        return match trial.transcribes_audio().await {
-            Ok(()) => TrialResult {
-                answers: Ok(()),
-                reads_pages: false,
-                fills_forms: false,
-                transcribes_audio: true,
-                note: None,
-                reasons: Vec::new(),
-                load: None,
-            },
-            Err(e) => TrialResult {
-                answers: Err(TrialFailure {
-                    code: e.code().to_string(),
-                    words: shortened(&e.to_string()),
-                }),
-                reads_pages: false,
-                fills_forms: false,
-                transcribes_audio: false,
-                note: None,
-                reasons: Vec::new(),
-                load: None,
-            },
-        };
-    }
     if let Err(e) = trial.answers().await {
         let failure = TrialFailure {
             code: e.code().to_string(),

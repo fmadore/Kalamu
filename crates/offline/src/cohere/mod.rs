@@ -629,7 +629,14 @@ mod tests {
     async fn smoke() {
         let model_src = PathBuf::from(std::env::var_os("COHERE_SMOKE_MODEL").unwrap());
         let vad_src = PathBuf::from(std::env::var_os("COHERE_SMOKE_VAD").unwrap());
-        let helper = PathBuf::from(std::env::var_os("COHERE_SMOKE_HELPER").unwrap());
+        let helper_raw = PathBuf::from(std::env::var_os("COHERE_SMOKE_HELPER").unwrap());
+        let helper = if helper_raw.is_file() {
+            helper_raw
+        } else {
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../..")
+                .join(&helper_raw)
+        };
         assert!(helper.is_file(), "helper missing at {}", helper.display());
 
         let dir = tempfile::tempdir().unwrap();

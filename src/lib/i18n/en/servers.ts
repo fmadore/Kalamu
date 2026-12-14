@@ -108,8 +108,6 @@ export const servers = {
 	/** The result of an audio transcription trial on an OpenAI-style server (#283 / #466). */
 	transcribesAudio: 'Transcribes recordings',
 	transcribesAudioYes: 'offered for audio transcription',
-	/** Beside a speech model's name on an OpenAI-style server, before its trial. */
-	audioAbout: 'A speech model: tried for audio transcription.',
 	/** The result of an embedding model's trial (#373). */
 	embeds: 'For the search by meaning',
 	embedsYes: (n: number) =>

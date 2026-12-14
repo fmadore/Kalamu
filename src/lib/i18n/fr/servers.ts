@@ -99,7 +99,6 @@ export const servers: Messages['servers'] = {
 	neither: 'Non proposé : il n’a fait ni l’un ni l’autre.',
 	transcribesAudio: 'Transcrit les enregistrements',
 	transcribesAudioYes: 'proposé pour la transcription audio',
-	audioAbout: 'Un modèle de parole : essayé pour la transcription audio.',
 	embeds: 'Pour la recherche par le sens',
 	embedsYes: (n: number) =>
 		`a transformé le texte de l’essai en ${n} nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte, et pour rien d’autre`,
