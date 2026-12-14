@@ -117,21 +117,18 @@ fn names_left_as_written_go_with_their_document_and_their_project() -> Result<()
 fn a_database_from_before_names_were_kept_opens_with_none() -> Result<(), StoreError> {
     let dir = tempfile::tempdir().map_err(corrupt)?;
     let path = dir.path().join("jobs.sqlite");
-    let previous = migrations::before(crate::dictionary::LEFT_AS_WRITTEN) as i64;
+    let now = dir.path().join("now.sqlite");
     let (project, document, entry) = {
-        let p = place(SqliteStore::open(&path)?)?;
+        let p = place(SqliteStore::open(&now)?)?;
         p.store
             .set_replacement(p.project, p.entry, Some("Person 1"))?;
-        let conn = p.store.conn();
-        conn.execute_batch(
-            "DROP TABLE dictionary_left_as_written;
-             ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos;",
-        )
-        .map_err(db)?;
-        conn.pragma_update(None, "user_version", previous)
-            .map_err(db)?;
         (p.project, p.document, p.entry)
     };
+    wound_back(
+        &now,
+        &path,
+        migrations::before(crate::dictionary::LEFT_AS_WRITTEN),
+    )?;
     let store = SqliteStore::open(&path)?;
     assert!(store.left_as_written(project, document)?.is_empty());
     assert_eq!(

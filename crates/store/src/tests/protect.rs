@@ -457,34 +457,30 @@ fn a_damaged_database_stays_where_it_is_when_its_copy_cannot_be_read() -> Result
 #[test]
 fn damage_a_migration_meets_offers_the_copy_too() -> Result<(), StoreError> {
     let place = Place::new();
+    let now = place.database.with_file_name("now.sqlite");
     {
-        let store = SqliteStore::open(&place.database)?;
+        let store = SqliteStore::open(&now)?;
         let mut kept = job();
         kept.name = "Survivor".into();
         store.create_job(&kept)?;
-        let mut gone = Vec::new();
         for n in 0..60 {
             let mut job = job();
             job.name = format!("Gone {n}");
             store.create_job(&job)?;
-            gone.push(job.id);
         }
-        store.delete_jobs(&gone)?;
-        // Behind from the region readings on: the region readings' table is made again at the
-        // next open, from a page taken off the list of free pages, before a kept project's
-        // column, the spending ledger and the dictionary's replacements are added.
-        let conn = store.conn();
-        conn.execute_batch(&format!(
-            "DROP TABLE region_readings; ALTER TABLE projects DROP COLUMN kept_here;
-             DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-             DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
-             DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
-             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
-              ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos; PRAGMA user_version = {};",
-            migrations::before(crate::region_readings::MIGRATION)
-        ))
-        .map_err(db)?;
+    }
+    // Behind from the region readings on: the region readings' table is made again at the
+    // next open, from a page taken off the list of free pages, before a kept project's
+    // column, the spending ledger and the dictionary's replacements are added.
+    wound_back(
+        &now,
+        &place.database,
+        migrations::before(crate::region_readings::MIGRATION),
+    )?;
+    {
+        let conn = rusqlite::Connection::open(&place.database).map_err(db)?;
+        conn.execute_batch("PRAGMA foreign_keys = ON; DELETE FROM jobs WHERE name LIKE 'Gone %';")
+            .map_err(db)?;
     }
     // The first page of free pages, from the header, overwritten.
     let mut bytes = std::fs::read(&place.database).map_err(fail)?;

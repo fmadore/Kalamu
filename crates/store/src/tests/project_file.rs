@@ -65,6 +65,15 @@ impl Fixture {
     }
 }
 
+/// The project file at `path` made again as a Kalamu with the first `up_to` migrations would
+/// have saved it ([`wound_back`]): its rows in the columns that release had, the file's own
+/// tables as they were.
+fn saved_by_an_older_kalamu(path: &Path, up_to: usize) -> Result<(), ProjectFileError> {
+    let older = path.with_extension("older");
+    wound_back(path, &older, up_to).map_err(ProjectFileError::Store)?;
+    std::fs::rename(&older, path).map_err(|e| ProjectFileError::Write(e.to_string()))
+}
+
 pub(super) fn places(root: &Path, name: &str) -> ArchivePlaces {
     ArchivePlaces {
         snapshots: root.join(name).join("snapshots"),

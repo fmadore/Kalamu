@@ -254,8 +254,9 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
     let dir = tempfile::tempdir().map_err(corrupt)?;
     let path = dir.path().join("jobs.sqlite");
     let job = job();
+    let now = dir.path().join("now.sqlite");
     {
-        let store = SqliteStore::open(&path)?;
+        let store = SqliteStore::open(&now)?;
         store.create_job(&job)?;
         let letters = project(&store, "Letters")?;
         link(&store, letters, &job)?;
@@ -294,18 +295,8 @@ fn the_update_counts_what_was_spent_before() -> Result<(), StoreError> {
             cost_usd: Some(0.01),
             created_at: APRIL,
         })?;
-        let conn = store.conn();
-        conn.execute_batch(&format!(
-            "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-             DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
-             DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
-             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
-             ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos; PRAGMA user_version = {};",
-            migrations::before(crate::spending::MIGRATION)
-        ))
-        .map_err(db)?;
     }
+    wound_back(&now, &path, migrations::before(crate::spending::MIGRATION))?;
     let store = SqliteStore::open(&path)?;
     let entries = store.spending_entries(None, &[])?;
     assert_eq!(entries.len(), 2);
