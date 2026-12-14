@@ -9,7 +9,9 @@ name: FFmpeg
 # tarballs they were built from, which the LGPL requires to be offered with them.
 #
 # Run by hand when FFmpeg or Opus is updated, then pin the archives' SHA-256 in
-# `scripts/ffmpeg.json` so `npm run fetch:ffmpeg` installs exactly these binaries.
+# `scripts/ffmpeg.json` so `npm run fetch:ffmpeg` installs exactly these binaries. A new
+# FFmpeg, Opus or llvm-mingw also needs its archive's SHA-256 below: each download is checked
+# against it before it is unpacked.
 
 on:
   workflow_dispatch:
@@ -18,9 +20,15 @@ permissions:
   contents: read
 
 env:
+  # Each source archive's SHA-256: FFmpeg's checked against its release signature, Opus's
+  # against Xiph's SHA256SUMS.txt.
   FFMPEG_VERSION: "9.0.2"
+  FFMPEG_SHA256: "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e"
   OPUS_VERSION: "1.6.1"
+  OPUS_SHA256: "6ffcb593207be92584df15b32466ed64bbec99109f007c82205f0194572411a1"
+  # The release's ucrt-ubuntu-22.04-x86_64 archive, and its SHA-256.
   LLVM_MINGW: "20261020"
+  LLVM_MINGW_SHA256: "55064b60b991a1e1e8090b8c2f84e82b22cfe5903d12c159d65064cf5e8ae335"
 
 jobs:
   build:
@@ -43,6 +51,7 @@ jobs:
         run: |
           curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o llvm-mingw.tar.xz \
             "https://github.com/mstorsjo/llvm-mingw/releases/download/${LLVM_MINGW}/llvm-mingw-${LLVM_MINGW}-ucrt-ubuntu-22.04-x86_64.tar.xz"
+          echo "${LLVM_MINGW_SHA256}  llvm-mingw.tar.xz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/llvm-mingw"
           tar -xf llvm-mingw.tar.xz -C "$RUNNER_TEMP/llvm-mingw" --strip-components=1
           echo "$RUNNER_TEMP/llvm-mingw/bin" >> "$GITHUB_PATH"
@@ -55,6 +64,8 @@ jobs:
             "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz"
           curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "sources/opus-${OPUS_VERSION}.tar.gz" \
             "https://downloads.xiph.org/releases/opus/opus-${OPUS_VERSION}.tar.gz"
+          printf '%s  %s\n' "${FFMPEG_SHA256}" "ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+            "${OPUS_SHA256}" "opus-${OPUS_VERSION}.tar.gz" | (cd sources && sha256sum -c -)
           (cd sources && sha256sum *) | tee SOURCES.sha256
 
       # On ARM64, libopus's NEON code does not build for Windows with MinGW (neither its runtime
@@ -158,6 +169,8 @@ jobs:
             "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz"
           curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "sources/opus-${OPUS_VERSION}.tar.gz" \
             "https://downloads.xiph.org/releases/opus/opus-${OPUS_VERSION}.tar.gz"
+          printf '%s  %s\n' "${FFMPEG_SHA256}" "ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+            "${OPUS_SHA256}" "opus-${OPUS_VERSION}.tar.gz" | (cd sources && shasum -a 256 -c -)
           (cd sources && shasum -a 256 *) | tee SOURCES.sha256
 
       - name: libopus
@@ -289,6 +302,8 @@ jobs:
             "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz"
           curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "sources/opus-${OPUS_VERSION}.tar.gz" \
             "https://downloads.xiph.org/releases/opus/opus-${OPUS_VERSION}.tar.gz"
+          printf '%s  %s\n' "${FFMPEG_SHA256}" "ffmpeg-${FFMPEG_VERSION}.tar.xz" \
+            "${OPUS_SHA256}" "opus-${OPUS_VERSION}.tar.gz" | (cd sources && sha256sum -c -)
           (cd sources && sha256sum *) | tee SOURCES.sha256
 
       - name: libopus
