@@ -1,15 +1,11 @@
 //! Adding files, estimating, and running jobs.
 
-use std::path::{Path, PathBuf};
-
 use kalamu_core::{
-    InputKind, Job, JobId, JobSources, JobSummary, ProjectId, ProviderId, SourceFile, SourceId,
-    Task,
+    Job, JobId, JobSources, JobSummary, ProjectId, ProviderId, SourceFile, SourceId, Task,
 };
 use kalamu_engine::{Estimate, EstimateRequest, NewJob};
-use serde::Serialize;
+use kalamu_providers::youtube::{self, VideoRefused};
 use tauri::State;
-use ts_rs::TS;
 
 use super::{AppState, InspectedFile, off_thread};
 use crate::errors::{AppError, CmdResult, id};
@@ -25,9 +21,9 @@ pub async fn expand_paths(
     state: State<'_, AppState>,
     paths: Vec<String>,
     task: Task,
-) -> CmdResult<Expanded> {
+) -> CmdResult<kalamu_media::Expanded> {
     state.grants.keep(&paths);
-    off_thread(move || Ok(expand(paths, task))).await
+    off_thread(move || Ok(kalamu_media::expand(paths, task))).await
 }
 
 /// The folders results would be written to beside these files that the app may not write to
@@ -47,91 +43,6 @@ pub fn folders_to_ask(state: State<'_, AppState>, paths: Vec<String>) -> Vec<Str
 #[tauri::command]
 pub fn keep_access(state: State<'_, AppState>, paths: Vec<String>) {
     state.grants.keep(&paths);
-}
-
-/// What dropping or choosing files gave a task.
-#[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
-pub struct Expanded {
-    /// The files the task reads, in order.
-    pub paths: Vec<String>,
-    /// The files and folders dropped or chosen that gave none: a file of another kind, or a
-    /// folder with nothing the task reads inside. Files of another kind inside a folder are not
-    /// listed: a folder of scans often holds a stray file or two.
-    pub refused: Vec<Refused>,
-}
-
-/// A file or folder that gave the task nothing to read.
-#[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
-pub struct Refused {
-    pub path: String,
-    pub file_name: String,
-    /// The kind of a file Kalamu reads in another task; `None` for a folder or a file of a
-    /// kind Kalamu does not read at all.
-    pub kind: Option<InputKind>,
-    pub folder: bool,
-}
-
-fn expand(paths: Vec<String>, task: Task) -> Expanded {
-    fn walk(path: &Path, task: Task, out: &mut Vec<PathBuf>, depth: usize) {
-        if is_apple_double(path) {
-            return;
-        }
-        if path.is_dir() {
-            if depth > 8 {
-                return;
-            }
-            let Ok(entries) = std::fs::read_dir(path) else {
-                return;
-            };
-            let mut children: Vec<PathBuf> = entries.flatten().map(|e| e.path()).collect();
-            children.sort();
-            for child in children {
-                walk(&child, task, out, depth + 1);
-            }
-        } else if InputKind::from_path(path).is_some_and(|k| task.reads_source(k)) {
-            out.push(path.to_path_buf());
-        }
-    }
-    let mut out = Vec::new();
-    let mut refused = Vec::new();
-    for p in paths {
-        let path = Path::new(&p);
-        let before = out.len();
-        walk(path, task, &mut out, 0);
-        if out.len() == before && !is_apple_double(path) {
-            let folder = path.is_dir();
-            refused.push(Refused {
-                file_name: path
-                    .file_name()
-                    .map_or_else(|| p.clone(), |n| n.to_string_lossy().into_owned()),
-                kind: if folder {
-                    None
-                } else {
-                    InputKind::from_path(path)
-                },
-                folder,
-                path: p,
-            });
-        }
-    }
-    // A folder dropped with a file inside it names that file twice: once each, in order.
-    let mut seen = std::collections::HashSet::new();
-    out.retain(|p| seen.insert(p.clone()));
-    Expanded {
-        paths: out.into_iter().map(|p| p.display().to_string()).collect(),
-        refused,
-    }
-}
-
-/// The `._name.pdf` beside `name.pdf` that macOS writes on USB drives and network shares to
-/// hold the file's metadata: it has the extension of the file but none of its content, and
-/// the folder reaches Windows PCs too.
-fn is_apple_double(path: &Path) -> bool {
-    path.file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| n.starts_with("._"))
 }
 
 /// Freezes the corrected text of a job's sources under one set-up, as sources a new analysis
@@ -393,7 +304,7 @@ pub async fn inspect_links(
     for (index, result) in checked.iter().enumerate() {
         if let Ok(source) = result {
             let (http, url) = (state.http.clone(), source.path.clone());
-            lookups.spawn(async move { (index, youtube_title(&http, &url).await) });
+            lookups.spawn(async move { (index, youtube::video_title(&http, &url).await) });
         }
     }
     let mut found = vec![Ok(None); checked.len()];
@@ -412,7 +323,11 @@ pub async fn inspect_links(
                 (Ok(_), Err(refused)) => (
                     None,
                     Some(AppError {
-                        id: refused.into(),
+                        id: match refused {
+                            VideoRefused::Private => id::SOURCE_PRIVATE,
+                            VideoRefused::Missing => id::SOURCE_MISSING,
+                        }
+                        .into(),
                         detail: None,
                         step: None,
                         params: None,
@@ -430,51 +345,6 @@ pub async fn inspect_links(
             }
         })
         .collect())
-}
-
-/// A video's title from YouTube's oEmbed endpoint; `Ok(None)` when YouTube could not be asked.
-async fn youtube_title(http: &reqwest::Client, url: &str) -> Result<Option<String>, &'static str> {
-    let response = http
-        .get(format!(
-            "https://www.youtube.com/oembed?format=json&url={}",
-            encode(url)
-        ))
-        .timeout(std::time::Duration::from_secs(8))
-        .send()
-        .await;
-    let Ok(response) = response else {
-        return Ok(None);
-    };
-    let status = response.status().as_u16();
-    let body = response.text().await.unwrap_or_default();
-    oembed_title(status, &body)
-}
-
-/// Percent-encodes a query value, keeping only URL-safe characters as they are.
-fn encode(value: &str) -> String {
-    value
-        .bytes()
-        .map(|b| match b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                (b as char).to_string()
-            }
-            _ => format!("%{b:02X}"),
-        })
-        .collect()
-}
-
-/// What oEmbed's answer says about a video: its title, or why it cannot be read. Unlisted videos
-/// answer like public ones, so Gemini may still refuse them.
-fn oembed_title(status: u16, body: &str) -> Result<Option<String>, &'static str> {
-    match status {
-        200 => Ok(serde_json::from_str::<serde_json::Value>(body)
-            .ok()
-            .and_then(|v| v.get("title")?.as_str().map(str::to_string))
-            .filter(|t| !t.trim().is_empty())),
-        401 | 403 => Err(id::SOURCE_PRIVATE),
-        400 | 404 => Err(id::SOURCE_MISSING),
-        _ => Ok(None),
-    }
 }
 
 #[tauri::command]
@@ -611,69 +481,4 @@ pub async fn job_progress(
 ) -> CmdResult<kalamu_engine::JobProgress> {
     let engine = state.engine.clone();
     off_thread(move || Ok(engine.job_progress(id, &sources)?)).await
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn oembed_gives_the_title_or_says_why_a_video_cannot_be_read() {
-        assert_eq!(
-            oembed_title(
-                200,
-                r#"{"title":"Prêche du vendredi","author_name":"Mosquée"}"#
-            ),
-            Ok(Some("Prêche du vendredi".to_string()))
-        );
-        assert_eq!(oembed_title(401, "Unauthorized"), Err(id::SOURCE_PRIVATE));
-        assert_eq!(oembed_title(404, "Not Found"), Err(id::SOURCE_MISSING));
-        // YouTube busy or changed: the link is kept, untitled.
-        assert_eq!(oembed_title(503, ""), Ok(None));
-        assert_eq!(oembed_title(200, "not json"), Ok(None));
-        assert_eq!(
-            encode("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
-            "https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ"
-        );
-    }
-    #[test]
-    #[allow(clippy::unwrap_used)]
-    fn a_folder_expands_without_the_metadata_files_macos_leaves() {
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("page-01.jpg"), b"jpeg").unwrap();
-        std::fs::write(dir.path().join("._page-01.jpg"), b"metadata").unwrap();
-        let found = expand(vec![dir.path().display().to_string()], Task::TextExtraction).paths;
-        assert_eq!(found.len(), 1);
-        assert!(found[0].ends_with("page-01.jpg") && !found[0].contains("._"));
-    }
-
-    #[test]
-    #[allow(clippy::unwrap_used)]
-    fn files_the_task_cannot_read_are_named_with_their_kind() {
-        let dir = tempfile::tempdir().unwrap();
-        let scan = dir.path().join("page-01.jpg");
-        let interview = dir.path().join("interview.mp3");
-        let archive = dir.path().join("letters.zip");
-        let empty = dir.path().join("empty");
-        for f in [&scan, &interview, &archive] {
-            std::fs::write(f, b"bytes").unwrap();
-        }
-        std::fs::create_dir(&empty).unwrap();
-        let all = [&scan, &interview, &archive, &empty].map(|p| p.display().to_string());
-        let found = expand(all.to_vec(), Task::TextExtraction);
-        assert_eq!(found.paths, vec![all[0].clone()]);
-        let refused: Vec<_> = found
-            .refused
-            .iter()
-            .map(|r| (r.file_name.as_str(), r.kind, r.folder))
-            .collect();
-        assert_eq!(
-            refused,
-            vec![
-                ("interview.mp3", Some(InputKind::Audio), false),
-                ("letters.zip", None, false),
-                ("empty", None, true),
-            ]
-        );
-    }
 }
