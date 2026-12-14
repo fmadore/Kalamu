@@ -898,6 +898,61 @@ candidate") had no pass to sign off; its release notes say so at their top.
 One line per failure, and an issue for each real problem. The first pass's steps are named as
 that pass numbered them, in order within each part; its checklist is in the file's history.
 
+### 14 December 2026, 1.15.0-rc1 and rc2 on the Snapdragon (Windows 11 ARM64)
+
+The `v1.15.0-rc1` ARM64 installer (`SHA256SUMS` `d05d8c64…8ce0a`, build attestation verified) was
+installed silently over the maintainer's 1.14.0 copy and driven over WebView2 CDP with local
+Ollama `0.40.21` (`gemma4:e2b`, `embeddinggemma:latest`) and saved API keys, followed by a
+targeted verification on `v1.15.0-rc2` (`SHA256SUMS` `d2e02f53…72da`, build attestation verified,
+installed silently over `rc1`). About $0.023 of live Gemini 4 Hydrogen calls in all (theme
+synthesis, next-interview brief, search-by-meaning answer and unanswerable check).
+
+**Passed**:
+
+- **Upgrade & clean startup**: automatic pre-update safety copy (`jobs-before-update-2026-12-14`),
+  schema migrations 36–39 cleanly applied, 106 jobs and 5 projects intact, Settings › About shows
+  `Version 1.15.0` and Zenodo DOI `10.5281/zenodo.24730622`.
+- **Pre-1.15 checkpoint (#465) checklist** (all 12 items): cached theme synthesis returned at no
+  cost with all word-for-word `sentences[].quotes` intact; simultaneous double next-interview
+  brief deduplicated to 1 API call and 1 Spending ledger entry ($0.0056); search-by-meaning answer
+  live on Gemini 4 Hydrogen ($0.006, confirming `cacheControl: { "mode": "OFF" }` on the normal
+  endpoint), cached on repeat ($0), unanswerable refusal wording (#388), and Ollama cancellation;
+  three rapid concurrent `save_settings` persisted across clean `quit_app` and cold restart;
+  whole-project `.qdpx` export schema-ordered (`CodeBook → Variables → Cases → Sources → Notes`)
+  with fieldwork variables and analytic memos; Windows OneDrive synced-folder detection on both
+  `check_data_move` and `check_second_place`; `$state.raw` live updates across sidebar, jobs list,
+  review speakers, `CitedEdit::AddEntry`, Themes matrix, Words/Meaning search and pseudonymised
+  copy; off-thread `list_jobs` + `project_view` + `dictionary_view` (545 rows) in 34 ms with
+  12 ms max frame gap; French server *More choices* (`7 680`, invalid `99999` error and focus
+  return); `expand_paths`, YouTube oEmbed title, Ollama discovery, Bodleian IIIF manifest (84
+  pages) and thumbnail sniff; `LLVM_MINGW_SHA256` verified against llvm-mingw `20261020`;
+  `panic.log` untouched, zero console/page errors.
+- **New features since 1.14.0**: five anthropological interview presets (EN/FR), speaker roles,
+  `Theme — definition` guide and counter-reading pass, researcher-added entries, fieldwork vs.
+  archival metadata, local analytic memos and Markdown export, Themes matrix, kept-here
+  enforcement (#463) across synthesis, brief, interview dialog and pseudonymised snapshots,
+  graceful **Pause** → **Stop now** (#388, stopping offline `llama-completion` in 0.7 s),
+  French default prompts with *Duplicate in French* (#435), custom page labels (#52, `f. 12v` →
+  `f. 13r`/`f. 13v`/`f. 14r` in review and exports), Markdown emphasis in `.docx` (`<w:i/>`,
+  `<w:b/>`, raw stars stripped, `#` kept) while `.txt` keeps raw marks (#388), input checks on
+  prepared pages (#53, spread cleared after fold, low-DPI warning after tight crop), project-file
+  image preparations and *Find the files…* fingerprint relinking (#213), RIS reference import
+  (#217), persistent pseudonymised exclusions and stale-export refusal (#214), translated
+  failed-piece reasons, no-key server connect refusal (#388), skip link on first Tab, 640 × 560
+  New job with zero overflow, and catalogue revisions 14–15 (Gemini 4 Carbon replacing Argon;
+  GPT-6 >272k note).
+
+| Area | What happened on `rc1` | Fix (verified on `rc2`) |
+| --- | --- | --- |
+| Prompts (FR) | With the French translation banner shown above, the instructions textarea shrank so its text overlapped *Requête envoyée avec chaque page* | `PromptsView.svelte` sets `flex-shrink: 0` on `.editor > *` and `min-height: 12rem` on `.grow`; verified on `rc2` (166 px textarea, 12 px gap, zero overlap) and covered by `e2e/prompt-translation.spec.ts` |
+| Audio review › Speakers | In the two-column review at 1280 × 860, adding the speaker Role `<select>` squeezed the Name `<input>` to ~55 px | `SpeakerList.svelte` uses `@container` queries (`max-width: 30rem` puts the label above Name + Role); verified on `rc2` at both 1280 × 860 (stacked label, full `Adama Sawadogo` visible) and 900 × 860 (3-column layout, zero overflow), covered by `e2e/interview-analysis.spec.ts` |
+| Interview dialog | Selecting a local model (e.g. `Gemma 4 E2B`) showed `Estimated cost: $0.000` instead of *nothing to pay, on this computer* | `InterviewDialog.svelte` and `interviewStart.svelte.ts` read `nothing_to_pay` as `ScreeningDialog.svelte` does; verified on `rc2` (*rien à payer, sur cet ordinateur*) and covered by `e2e/interview-analysis.spec.ts` |
+
+**Not tried**: Mac-only and Linux-only items (#389, #87); offline OOM retry under real memory
+exhaustion (#380); `gemini-4-hydrogen` batch endpoint with `cacheControl: { "mode": "OFF" }`;
+opening whole-project `.qdpx` in NVivo / MAXQDA / ATLAS.ti (#285); and maintainer-only hardware /
+external-drive steps already listed under 1.14.0.
+
 ### 11 December 2026, 1.14.0-rc2 and rc4 on the Snapdragon (Windows 11 ARM64)
 
 The `v1.14.0-rc2` ARM64 installer, checked against `SHA256SUMS` (along with `kalamu-samples.zip`
