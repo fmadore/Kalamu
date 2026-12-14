@@ -4,13 +4,13 @@
 use super::SAMPLE_RATE;
 
 /// Target window length, and how far back from it the cut may move to find a pause.
-pub(super) const WINDOW: usize = 120 * SAMPLE_RATE;
+pub(crate) const WINDOW: usize = 120 * SAMPLE_RATE;
 const SEARCH_BACK: usize = 20 * SAMPLE_RATE;
 /// The frame over which loudness is measured when looking for the quietest moment.
 const FRAME: usize = SAMPLE_RATE / 10;
 
 /// 16-bit little-endian samples to the floats whisper.cpp reads.
-pub(super) fn to_float(pcm: &[u8]) -> Vec<f32> {
+pub(crate) fn to_float(pcm: &[u8]) -> Vec<f32> {
     pcm.as_chunks::<2>()
         .0
         .iter()
@@ -21,7 +21,7 @@ pub(super) fn to_float(pcm: &[u8]) -> Vec<f32> {
 /// Where to cut `samples` into windows of about [`WINDOW`]: at the quietest frame of the last
 /// [`SEARCH_BACK`] before each target, so a cut falls in a pause rather than inside a word. The
 /// last window may be up to a quarter longer rather than leaving a scrap.
-pub(super) fn windows(samples: &[f32]) -> Vec<(usize, usize)> {
+pub(crate) fn windows(samples: &[f32]) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let mut start = 0;
     while samples.len() - start > WINDOW + WINDOW / 4 {

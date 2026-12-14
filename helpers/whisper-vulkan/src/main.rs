@@ -15,6 +15,10 @@
 //! a graphics processor.
 
 mod device;
+// Shared word for word with the app and `transcribe-helper`; some of it is the app's half.
+#[allow(dead_code, reason = "the app's half of the shared file")]
+#[path = "../../../crates/offline/src/speech_protocol.rs"]
+mod speech_protocol;
 // Shared word for word with the app; some of it is the app's half of the messages.
 #[allow(dead_code, reason = "the app's half of the shared file")]
 #[path = "../../../crates/offline/src/whisper/engine.rs"]

@@ -79,9 +79,11 @@ In priority order: keeping shipped workflows reliable comes before new features.
   `latest_version` in `crates/catalog/catalog.json` once published, and submit `1.15.0` to the
   Microsoft Store and Mac App Store.
 - **Offline transcription with Cohere Transcribe 2**
-  ([#397](https://github.com/fmadore/Kalamu/issues/397)): port Live Translation's
-  `transcribe-helper` (`transcribe-cpp` 0.6.0, processor-only, `cohere-transcribe-2.0-nano` and
-  `2B` GGUF with Silero VAD and word-timed sentences) as Kalamu's next offline speech engine.
+  ([#397](https://github.com/fmadore/Kalamu/issues/397),
+  [decision](decisions/2026-12-14-cohere-transcribe-2.md)): implemented on `feat/cohere-transcribe-2`
+  with `helpers/transcribe-helper` (`transcribe-cpp` 0.6.0, processor-only, Nano and 2B GGUF with
+  Silero VAD and word-timed sentences); real-recording validation on macOS and Linux remains for
+  the next test pass.
 - **Audio transcription follow-ups and Live Translation parity**
   ([#466](https://github.com/fmadore/Kalamu/issues/466)): the five local transcription faults
   landed in `1.15.0-rc3`; cloud transcription validation and remaining Whisper robustness items

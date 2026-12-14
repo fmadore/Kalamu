@@ -33,6 +33,8 @@ on:
       - scripts/ffmpeg.json
       - scripts/llama.json
       - scripts/build-whisper-vulkan.mjs
+      - scripts/build-transcribe-helper.mjs
+      - helpers/transcribe-helper/**
       - scripts/third-party-notices.mjs
       - scripts/release-asset.mjs
       - src-tauri/tauri.conf.json
@@ -66,6 +68,8 @@ on:
       - scripts/ffmpeg.json
       - scripts/llama.json
       - scripts/build-whisper-vulkan.mjs
+      - scripts/build-transcribe-helper.mjs
+      - helpers/transcribe-helper/**
       - scripts/third-party-notices.mjs
       - scripts/release-asset.mjs
       - src-tauri/tauri.conf.json
@@ -112,6 +116,7 @@ jobs:
           arch: ${{ matrix.arch }}
           profile: debug
           whisper-vulkan: placeholder
+          transcribe-helper: placeholder
           save-cache: ${{ github.event_name != 'pull_request' }}
 
   linux:
@@ -128,4 +133,5 @@ jobs:
         with:
           profile: debug
           whisper-vulkan: placeholder
+          transcribe-helper: placeholder
           save-cache: ${{ github.event_name != 'pull_request' }}

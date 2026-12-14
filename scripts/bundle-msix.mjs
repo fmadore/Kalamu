@@ -43,7 +43,8 @@ for (const [tool, fetch] of [
 	['llama-completion-vulkan', 'fetch:llama'],
 	['llama-embedding', 'fetch:llama'],
 	...(arch === 'arm64' ? [['llama-mtmd-cli-opencl', 'fetch:llama']] : []),
-	['whisper-vulkan', 'build:whisper-vulkan']
+	['whisper-vulkan', 'build:whisper-vulkan'],
+	['transcribe-helper', 'build:transcribe-helper']
 ]) {
 	if (!existsSync(`src-tauri/binaries/${tool}-${target}.exe`)) {
 		console.error(`${tool} is missing: run \`npm run ${fetch} -- ${target}\` first.`);

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-12",
-  "revision": 15,
+  "updated": "2026-12-14",
+  "revision": 16,
   "latest_version": "1.13.0",
   "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
   "providers": [
@@ -38,6 +38,18 @@
       "translations": {
         "fr": {
           "name": "Whisper (sur cet ordinateur)"
+        }
+      }
+    },
+    {
+      "id": "cohere-transcribe",
+      "name": "Cohere Transcribe (on this computer)",
+      "key_url": "",
+      "key_prefix": null,
+      "local": true,
+      "translations": {
+        "fr": {
+          "name": "Cohere Transcribe (sur cet ordinateur)"
         }
       }
     },
@@ -2218,6 +2230,104 @@
       }
     },
     {
+      "provider": "cohere-transcribe",
+      "id": "cohere-transcribe-2-nano",
+      "name": "Cohere Transcribe 2 Nano",
+      "description": "Offline. Faster and often more accurate than Whisper Large v3 Turbo on its fourteen languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese); runs on the processor with no vocabulary list or translation. 528 MB download.",
+      "summary": "Offline. Fast and accurate on 14 languages; runs on the processor. 528 MB.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "it",
+        "es",
+        "pt",
+        "el",
+        "nl",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "vi",
+        "ar"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "audio_transcription"
+      ],
+      "accepts_prompt": false,
+      "speakers": false,
+      "vocabulary": false,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Hors ligne. Plus rapide et souvent plus précis que Whisper Large v3 Turbo dans ses quatorze langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien) ; tourne sur le processeur, sans liste de vocabulaire ni traduction. Téléchargement de 528 Mo.",
+          "summary": "Hors ligne. Rapide et précis dans 14 langues ; tourne sur le processeur. 528 Mo."
+        }
+      }
+    },
+    {
+      "provider": "cohere-transcribe",
+      "id": "cohere-transcribe-2",
+      "name": "Cohere Transcribe 2",
+      "description": "Offline. The larger 2B Cohere Transcribe 2 model: higher accuracy than Nano across its fourteen languages, slower on the processor, with no vocabulary list or translation. 1.4 GB download.",
+      "summary": "Offline. Highest offline accuracy on 14 languages; slower on the processor. 1.4 GB.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "it",
+        "es",
+        "pt",
+        "el",
+        "nl",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "vi",
+        "ar"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "speakers": false,
+      "vocabulary": false,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Hors ligne. Le grand modèle Cohere Transcribe 2 (2B) : plus précis que Nano dans ses quatorze langues, plus lent sur le processeur, sans liste de vocabulaire ni traduction. Téléchargement de 1,4 Go.",
+          "summary": "Hors ligne. La meilleure précision hors ligne dans 14 langues ; plus lent. 1,4 Go."
+        }
+      }
+    },
+    {
       "provider": "tesseract",
       "id": "tesseract-5",
       "name": "Tesseract 5",
@@ -2657,6 +2767,10 @@
     {
       "code": "ko",
       "name": "Korean"
+    },
+    {
+      "code": "vi",
+      "name": "Vietnamese"
     },
     {
       "code": "id",

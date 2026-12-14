@@ -9,8 +9,8 @@ use std::sync::Arc;
 
 use kalamu_core::Provider;
 use kalamu_offline::{
-    Backend, LLM, Llama, LlamaHost, LocalEmbedder, LocalLlm, ModelManager, TESSDATA, Tesseract,
-    VISION, Vision, WHISPER, Whisper,
+    Backend, COHERE, CohereTranscribe, LLM, Llama, LlamaHost, LocalEmbedder, LocalLlm,
+    ModelManager, TESSDATA, Tesseract, VISION, Vision, WHISPER, Whisper,
 };
 
 /// The engines inside Kalamu, and the model folders the app's Settings manage.
@@ -25,6 +25,8 @@ pub struct Offline {
     /// The search by meaning's model on this computer.
     pub embedder: Arc<LocalEmbedder>,
     pub whisper: Arc<Whisper>,
+    /// Cohere Transcribe 2, run through `transcribe-helper`.
+    pub cohere: Arc<CohereTranscribe>,
 }
 
 /// The engines inside Kalamu, their models in `data` and their programs in `programs`;
@@ -83,6 +85,16 @@ pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> O
         Whisper::locate_helper(programs),
         graphics_processor,
     ));
+    let cohere_helper = CohereTranscribe::locate_helper(programs);
+    if cohere_helper.is_none() {
+        tracing::warn!(
+            "transcribe-helper not found: offline Cohere Transcribe models are unavailable"
+        );
+    }
+    let cohere = Arc::new(CohereTranscribe::new(
+        ModelManager::new(data.join("cohere-models"), &COHERE),
+        cohere_helper,
+    ));
     Offline {
         models,
         tessdata,
@@ -91,6 +103,7 @@ pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> O
         llm,
         embedder,
         whisper,
+        cohere,
     }
 }
 
@@ -103,6 +116,7 @@ pub fn fixed(
 ) -> Vec<Arc<dyn Provider>> {
     let mut fixed = kalamu_providers::registry_at(http.clone(), addresses);
     fixed.push(offline.whisper.clone());
+    fixed.push(offline.cohere.clone());
     fixed.push(Arc::new(Tesseract::new(offline.tessdata.clone())));
     fixed.push(offline.vision.clone());
     fixed.push(offline.llm.clone());

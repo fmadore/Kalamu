@@ -21,6 +21,11 @@ inputs:
       placeholder to stand a copy of FFmpeg in for it, so a dry run checks that the packages
       carry it without spending a build of whisper.cpp on it (CI's Linux lane builds it).
     default: build
+  transcribe-helper:
+    description: >-
+      build to build Cohere Transcribe 2's helper (helpers/transcribe-helper) as a release does;
+      placeholder to stand a copy of FFmpeg in for it on packaging dry runs.
+    default: build
   save-cache:
     description: Whether the Rust cache is saved at the end ("true" or "false").
     default: "false"
@@ -41,10 +46,15 @@ runs:
       env:
         PROFILE: ${{ inputs.profile }}
         WHISPER_VULKAN: ${{ inputs.whisper-vulkan }}
+        TRANSCRIBE_HELPER: ${{ inputs.transcribe-helper }}
       run: |
         case "$WHISPER_VULKAN" in
           build | placeholder) ;;
           *) echo "::error::whisper-vulkan must be build or placeholder, not '$WHISPER_VULKAN'"; exit 1 ;;
+        esac
+        case "$TRANSCRIBE_HELPER" in
+          build | placeholder) ;;
+          *) echo "::error::transcribe-helper must be build or placeholder, not '$TRANSCRIBE_HELPER'"; exit 1 ;;
         esac
         case "$PROFILE" in
           release) echo "KALAMU_PROFILE_DIR=release" >> "$GITHUB_ENV" ;;
@@ -125,6 +135,18 @@ runs:
         cp "src-tauri/binaries/ffmpeg-$KALAMU_TARGET"
         "src-tauri/binaries/whisper-vulkan-$KALAMU_TARGET"
 
+    - name: Build Cohere Transcribe's helper
+      if: inputs.transcribe-helper == 'build'
+      shell: bash
+      run: node scripts/build-transcribe-helper.mjs "$KALAMU_TARGET"
+
+    - name: Stand in for Cohere Transcribe's helper
+      if: inputs.transcribe-helper == 'placeholder'
+      shell: bash
+      run: >-
+        cp "src-tauri/binaries/ffmpeg-$KALAMU_TARGET"
+        "src-tauri/binaries/transcribe-helper-$KALAMU_TARGET"
+
     - name: Write the third-party notices
       shell: bash
       run: node scripts/third-party-notices.mjs "$KALAMU_TARGET"
@@ -161,7 +183,7 @@ runs:
         (cd "$RUNNER_TEMP" && "$OLDPWD/$appimage" --appimage-extract >/dev/null)
         for root in "$RUNNER_TEMP/deb-root/usr/lib/Kalamu" "$RUNNER_TEMP/squashfs-root/usr/lib/Kalamu"; do
           for program in ffmpeg ffprobe llama-mtmd-cli llama-completion llama-embedding \
-            llama-mtmd-cli-vulkan llama-completion-vulkan whisper-vulkan; do
+            llama-mtmd-cli-vulkan llama-completion-vulkan whisper-vulkan transcribe-helper; do
             test -x "$root/bin/$program" \
               || { echo "::error::$program is not executable in $root/bin"; exit 1; }
           done

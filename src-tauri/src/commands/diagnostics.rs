@@ -128,6 +128,8 @@ impl Gathered {
             "engines",
             serde_json::json!({
                 "whisper_models": installed(&offline.models),
+                "cohere_engine": offline.cohere_engine,
+                "cohere_models": installed(&offline.cohere_models),
                 "language_data": installed(&offline.language_data),
                 "ocr_engine": offline.ocr_engine,
                 "ocr_models": installed(&offline.ocr_models),

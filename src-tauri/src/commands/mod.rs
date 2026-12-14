@@ -85,6 +85,8 @@ pub struct AppState {
     pub models: kalamu_offline::ModelManager,
     /// The Whisper provider, for its graphics processor (Settings, the offline status).
     pub whisper: Arc<kalamu_offline::Whisper>,
+    /// The Cohere Transcribe 2 provider, backed by `transcribe-helper`.
+    pub cohere: Arc<kalamu_offline::CohereTranscribe>,
     /// Tesseract's language data, shared with the Tesseract provider inside the engine.
     pub tessdata: kalamu_offline::ModelManager,
     /// llama.cpp's programs, shared by the offline OCR and language models.

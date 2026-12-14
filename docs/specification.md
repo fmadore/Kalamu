@@ -1640,6 +1640,18 @@ workbook by default. The same table gives the same workbook, byte for byte
   over and over, subtitle credits written over silence) are cut back, and lines it was unsure of
   in a window it judged silent are dropped. Pausing stops a transcription within one pass of
   the model. Provenance records each of these settings and the device.
+- **Audio transcription with Cohere Transcribe 2** (`transcribe-cpp`), as a second offline
+  speech engine beside Whisper ([decision](decisions/2026-12-14-cohere-transcribe-2.md)): Nano
+  (528 MB, Q8_0, default) and 2B (1.4 GB, Q4_K_M), downloaded once from Hugging Face from
+  Settings and verified before use. Because `transcribe-cpp` and `whisper-rs` each statically
+  link their own ggml with 632 overlapping symbols, Cohere Transcribe 2 runs in a bundled
+  processor-only helper (`helpers/transcribe-helper`) over the same length-prefixed protocol as
+  `whisper-vulkan`, shipped on Windows, macOS and Linux. It pairs with Silero VAD to skip silent
+  passages (preventing silence hallucinations), splits pieces into two-minute windows cut at
+  pauses, rebuilds sentence-level timed segments from its 10 ms word alignments, and supports
+  fourteen languages (`en`, `fr`, `de`, `it`, `es`, `pt`, `el`, `nl`, `pl`, `zh`, `ja`, `ko`,
+  `vi`, `ar`) with no vocabulary prompt, speaker labelling or translation. Provenance records
+  its device (`cpu`), VAD, helper and runtime version.
 - **Text extraction with Tesseract** (Tesseract 5, built into the app), for clean print: PDFs
   and images read page by page on the computer, each word with its place on the page, so ALTO
   and a searchable PDF come from it too. Its language data is downloaded once per language from

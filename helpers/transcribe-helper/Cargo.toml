@@ -1,0 +1,21 @@
+[package]
+name = "transcribe-helper"
+description = "Kalamu's Cohere Transcribe 2 engine, through transcribe.cpp, as a helper program beside the app."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# A program of its own rather than part of the app: transcribe.cpp links its own ggml statically,
+# sharing 632 global symbols with whisper.cpp's ggml, so the two cannot be linked into the same
+# binary. Runs on the processor on every system (docs/decisions/2026-12-14-cohere-transcribe-2.md).
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+hex.workspace = true
+transcribe-cpp = { version = "=0.6.0", default-features = false }
+
+[lints]
+workspace = true

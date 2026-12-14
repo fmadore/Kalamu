@@ -21,6 +21,11 @@ inputs:
       placeholder to stand a copy of FFmpeg in for it, so a dry run checks that the packages
       carry the sidecar without spending a build of whisper.cpp on it (CI's x64 lane builds it).
     default: build
+  transcribe-helper:
+    description: >-
+      build to build Cohere Transcribe 2's helper (helpers/transcribe-helper) as a release does;
+      placeholder to stand a copy of FFmpeg in for it on packaging dry runs.
+    default: build
   save-cache:
     description: Whether the Rust cache is saved at the end ("true" or "false").
     default: "false"
@@ -47,6 +52,7 @@ runs:
         ARCH: ${{ inputs.arch }}
         PROFILE: ${{ inputs.profile }}
         WHISPER_VULKAN: ${{ inputs.whisper-vulkan }}
+        TRANSCRIBE_HELPER: ${{ inputs.transcribe-helper }}
       run: |
         $target = switch ($env:ARCH) {
           'x64' { 'x86_64-pc-windows-msvc' }
@@ -55,6 +61,7 @@ runs:
         }
         if ($env:PROFILE -notin 'release', 'debug') { throw "profile must be release or debug, not '$env:PROFILE'." }
         if ($env:WHISPER_VULKAN -notin 'build', 'placeholder') { throw "whisper-vulkan must be build or placeholder, not '$env:WHISPER_VULKAN'." }
+        if ($env:TRANSCRIBE_HELPER -notin 'build', 'placeholder') { throw "transcribe-helper must be build or placeholder, not '$env:TRANSCRIBE_HELPER'." }
         "KALAMU_TARGET=$target" >> $env:GITHUB_ENV
 
     # MSVC 14.52 on the x64 image refuses a Clang older than 22: see the action.
@@ -135,6 +142,20 @@ runs:
       run: >-
         Copy-Item -LiteralPath "src-tauri/binaries/ffmpeg-$env:KALAMU_TARGET.exe"
         -Destination "src-tauri/binaries/whisper-vulkan-$env:KALAMU_TARGET.exe"
+
+    # Cohere Transcribe 2 helper (helpers/transcribe-helper), CPU-only, shipped beside the app
+    # (docs/decisions/2026-12-14-cohere-transcribe-2.md).
+    - name: Build Cohere Transcribe's helper
+      if: inputs.transcribe-helper == 'build'
+      shell: pwsh
+      run: node scripts/build-transcribe-helper.mjs $env:KALAMU_TARGET
+
+    - name: Stand in for Cohere Transcribe's helper
+      if: inputs.transcribe-helper == 'placeholder'
+      shell: pwsh
+      run: >-
+        Copy-Item -LiteralPath "src-tauri/binaries/ffmpeg-$env:KALAMU_TARGET.exe"
+        -Destination "src-tauri/binaries/transcribe-helper-$env:KALAMU_TARGET.exe"
 
     # Installed in licenses/ beside FFmpeg's: every crate and package built into the app.
     - name: Write the third-party notices
@@ -226,7 +247,7 @@ runs:
         try { $entries = $zip.Entries | ForEach-Object { $_.FullName -replace '\\', '/' } } finally { $zip.Dispose() }
         $required = @(
           'kalamu.exe', 'ffmpeg.exe', 'ffprobe.exe',
-          'whisper-vulkan.exe',
+          'whisper-vulkan.exe', 'transcribe-helper.exe',
           'llama-mtmd-cli.exe', 'llama-mtmd-cli-vulkan.exe',
           'llama-completion.exe', 'llama-completion-vulkan.exe',
           'llama-embedding.exe'

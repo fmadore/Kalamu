@@ -4,7 +4,7 @@ lang: fr
 title: Travailler hors ligne
 order: 6
 lede: "Certaines sources ne peuvent pas être envoyées sur les serveurs d’une entreprise, et certains budgets sont nuls. Kalamu peut lire, transcrire et analyser sur votre propre ordinateur, avec des modèles téléchargés une fois pour toutes."
-description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper, Tesseract et de petits modèles locaux."
+description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper, Cohere Transcribe 2, Tesseract et de petits modèles locaux."
 ---
 
 [English](../offline.md)
@@ -17,6 +17,7 @@ description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper
 | Pour | Modèle | À quoi s’attendre |
 | --- | --- | --- |
 | Les enregistrements | **Whisper**, en plusieurs tailles | Une bonne transcription dans de nombreuses langues. Les grandes tailles sont plus justes et plus lentes. |
+| Les enregistrements (14 langues) | **Cohere Transcribe 2** (Nano et 2B) | Tourne sur le processeur ; souvent plus rapide et plus précis que Whisper dans ses 14 langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien). Sans liste de vocabulaire, ni locuteurs, ni traduction. |
 | L’imprimé net | **Tesseract** | Rapide, gratuit, chaque mot avec sa place sur la page. Les données se téléchargent langue par langue. Ne lit pas l’écriture manuscrite. |
 | L’imprimé abîmé, les colonnes, les tableaux | **LightOnOCR-3**, **GLM-OCR** | De petits modèles de vision. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
 | La recherche par le sens | **EmbeddingGemma 2** | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte). |
@@ -58,7 +59,7 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
   processeur, ce qui est plus lent, parfois beaucoup plus pour les modèles de vision et de langue.
   Sous Linux, le pilote Vulkan de la carte doit être installé : celui de Mesa pour Intel et AMD,
   que la plupart des distributions installent, ou celui de NVIDIA pour ses cartes.
-- Tesseract tourne toujours sur le processeur, et il est rapide partout.
+- Tesseract et Cohere Transcribe 2 tournent toujours sur le processeur ; Tesseract est rapide partout, et Cohere Transcribe 2 Nano est généralement plus rapide que Whisper Large v3 Turbo sur le processeur.
 
 Essayez d’abord un enregistrement ou quelques pages pour voir ce que votre ordinateur peut faire,
 puis laissez tourner un long traitement : vous pouvez le mettre en pause, et il reprend là où il

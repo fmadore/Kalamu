@@ -151,7 +151,7 @@ pub(super) fn bare(word: &str) -> String {
 
 /// Strip U+FFFD replacement characters left when a Whisper token cuts inside a multi-byte
 /// UTF-8 sequence.
-pub(super) fn strip_replacement(text: &str) -> String {
+pub(crate) fn strip_replacement(text: &str) -> String {
     text.replace('\u{FFFD}', "")
 }
 
@@ -250,7 +250,7 @@ fn is_credit(text: &str) -> bool {
 
 /// The lines without Whisper's loops: credits dropped, words said over and over kept once, and
 /// three or more lines in a row saying the same kept as one, lasting as long as they did.
-pub(super) fn without_loops(segments: Vec<Segment>) -> Vec<Segment> {
+pub(crate) fn without_loops(segments: Vec<Segment>) -> Vec<Segment> {
     let mut out: Vec<Segment> = Vec::new();
     let mut run = 0;
     for mut segment in segments {
@@ -284,7 +284,7 @@ pub(super) fn without_loops(segments: Vec<Segment>) -> Vec<Segment> {
 
 /// The lines as running text: one sentence a line, as the lines of subtitle length are cut
 /// inside sentences.
-pub(super) fn sentences(segments: &[Segment]) -> String {
+pub(crate) fn sentences(segments: &[Segment]) -> String {
     let mut out = String::new();
     for segment in segments {
         let text = segment.text.trim();

@@ -1442,6 +1442,18 @@
         "model": "whisper-base",
         "recommended": false,
         "provider_default": false
+      },
+      {
+        "provider": "cohere-transcribe",
+        "model": "cohere-transcribe-2-nano",
+        "recommended": false,
+        "provider_default": true
+      },
+      {
+        "provider": "cohere-transcribe",
+        "model": "cohere-transcribe-2",
+        "recommended": false,
+        "provider_default": false
       }
     ],
     "merge_models": [],

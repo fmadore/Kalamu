@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 13 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 14 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -21,7 +21,7 @@ for each job:
 - **A server of your own** that you add in Settings by its address: Ollama, or a server that
   speaks like OpenAI's (a university's or computing centre's service, `llama-server`, LM Studio,
   Unsloth Studio, vLLM, OpenRouter), on your computer or elsewhere on a network; or
-- **Offline on your computer**: Whisper for transcription, Tesseract and small OCR vision models
+- **Offline on your computer**: Whisper and Cohere Transcribe 2 for transcription, Tesseract and small OCR vision models
   (LightOnOCR-3, GLM-OCR) for reading page images, small language models (Gemma 4 E4B and E2B) for
   analyses, tables of contents, corrections and translations, and EmbeddingGemma 2 for search by
   meaning.
@@ -164,12 +164,14 @@ Google kept from requests sent by earlier versions of Kalamu stay until their re
 ends or the project's owner deletes them in AI Studio. See Google's
 [logs policy](https://aistudio.google.com/docs/logs-policy).
 
-**Offline**, Whisper converts and transcribes recordings locally; Tesseract and local OCR models
+**Offline**, Whisper and Cohere Transcribe 2 convert and transcribe recordings locally; Tesseract and local OCR models
 render and read PDF pages and images locally; and local language models read and analyse texts
 and page images locally. Nothing is uploaded. The OCR and language models run inside bundled
 llama.cpp executables that open no network connections. On Windows and Linux, Whisper may run in
 `whisper-vulkan`, a bundled helper for your graphics processor that receives audio through local
-memory and likewise opens no network connection.
+memory and likewise opens no network connection. Cohere Transcribe 2 runs on the processor on
+Windows, macOS and Linux inside `transcribe-helper`, a bundled helper that likewise receives
+audio locally over standard input/output and opens no network connection.
 
 Source files and results may contain personal information about the people named or recorded in
 them. Choose a provider whose terms suit your material, a server whose owner and rules you
@@ -436,6 +438,8 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   stops (the connection lost, cancelled, the app closed) keeps what arrived beside the model,
   under its name ending in `.part`, so the next download continues it; removing the model
   removes it too. This holds for every model and language file below.
+- **Cohere Transcribe 2 models**, downloaded only when the user asks (`cohere-models`), paired
+  with the Silero voice-activity model so silent passages are skipped locally.
 - **Tesseract language data**, one file per language, downloaded only when the user asks
   (`tesseract-data`).
 - **Offline OCR models**, each with its image encoder, downloaded only when the user asks, and
@@ -676,13 +680,14 @@ Besides the provider the user chooses, the app connects to:
   a newer one is out, with a link to its page on GitHub that opens in the browser only if the
   user follows it. Nothing more is fetched or sent for it, and the Microsoft Store and Mac App
   Store apps, which their stores keep up to date, never say it.
-- **Hugging Face** (`huggingface.co`), only when the user downloads a Whisper model, an
-  offline OCR model, an offline language model or the offline embedding model, from a fixed
-  version of the model's repository there (for the OCR models,
-  `prithivMLmods/LightOnOCR-3-1B-GGUF` and `ggml-org/GLM-OCR-GGUF`; for the language models,
-  Google's `google/gemma-4-E4B-it-qat-q4_0-gguf` and `google/gemma-4-E2B-it-qat-q4_0-gguf`; for
-  search by meaning, `ggml-org/embeddinggemma-2-GGUF`). The download is checked against its size
-  and SHA-256 before use, and nothing about the user is sent.
+- **Hugging Face** (`huggingface.co`), only when the user downloads a Whisper model, a Cohere
+  Transcribe 2 model (`handy-computer/cohere-transcribe-2.0-nano-gguf` and
+  `handy-computer/cohere-transcribe-2.0-gguf`), an offline OCR model, an offline language model
+  or the offline embedding model, from a fixed version of the model's repository there (for the
+  OCR models, `prithivMLmods/LightOnOCR-3-1B-GGUF` and `ggml-org/GLM-OCR-GGUF`; for the language
+  models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf` and `google/gemma-4-E2B-it-qat-q4_0-gguf`;
+  for search by meaning, `ggml-org/embeddinggemma-2-GGUF`). The download is checked against its
+  size and SHA-256 before use, and nothing about the user is sent.
 - **GitHub** (`raw.githubusercontent.com`), only when the user downloads Tesseract's data for a
   language, from the Tesseract project's own repository at a fixed version. The download is
   checked against its size and SHA-256 before use, and nothing about the user is sent.
@@ -792,6 +797,11 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **14 December 2026 (Cohere Transcribe 2)**: adds Cohere Transcribe 2 (Nano and 2B, downloaded
+  from pinned `handy-computer` repositories on Hugging Face into `cohere-models` alongside
+  Silero VAD, verified by size and SHA-256) as a second offline transcription engine running
+  locally on the processor inside the bundled `transcribe-helper` executable. Nothing is sent
+  off the computer during transcription.
 - **13 December 2026 (second revision)**: reconciles the body of this policy with the
   13 December features — adds dedicated sections for cross-interview synthesis, next-interview
   preparation, pseudonymised-copy analyses and indirect-identifier checks (removing the earlier

@@ -7,6 +7,14 @@ export type OfflineStatus = {
  */
 models: Array<OfflineModel>, 
 /**
+ * Cohere Transcribe 2's speech models.
+ */
+cohere_models: Array<OfflineModel>, 
+/**
+ * Whether this copy of the app carries `transcribe-helper`.
+ */
+cohere_engine: boolean, 
+/**
  * Tesseract's language data, each file with the languages it reads.
  */
 language_data: Array<OfflineModel>, 

@@ -84,6 +84,9 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/fetch-llama.mjs "$TARGET"
 
+      - name: Build Cohere Transcribe's helper
+        run: node scripts/build-transcribe-helper.mjs "$TARGET"
+
       - name: Write the third-party notices
         run: node scripts/third-party-notices.mjs "$TARGET"
 
@@ -97,7 +100,7 @@ jobs:
         run: |
           app="target/$TARGET/release/bundle/macos/Kalamu.app"
           scripts/sign-app-store.sh "$app" - src-tauri/appstore/Sandbox.plist
-          for tool in ffmpeg ffprobe llama-mtmd-cli llama-completion llama-embedding; do
+          for tool in ffmpeg ffprobe llama-mtmd-cli llama-completion llama-embedding transcribe-helper; do
             codesign -d --entitlements - --xml "$app/Contents/MacOS/$tool" 2>/dev/null \
               | grep -q 'com.apple.security.inherit' \
               || { echo "::error::$tool is not signed to inherit the app's sandbox."; exit 1; }
@@ -150,6 +153,10 @@ jobs:
             echo "::error::The app did not find llama.cpp's embedding program inside the sandbox."
             exit 1
           fi
+          if grep -q "transcribe-helper not found" "$logs"/kalamu.log*; then
+            echo "::error::The app did not find transcribe-helper inside the sandbox."
+            exit 1
+          fi
 
       - name: Take the store's screenshots
         if: github.event_name == 'workflow_dispatch' && inputs.screenshots
@@ -200,6 +207,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/fetch-llama.mjs "$TARGET"
+
+      - name: Build Cohere Transcribe's helper
+        run: node scripts/build-transcribe-helper.mjs "$TARGET"
 
       - name: Write the third-party notices
         run: node scripts/third-party-notices.mjs "$TARGET"

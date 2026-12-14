@@ -22,7 +22,7 @@ const MARGIN: usize = SAMPLE_RATE / 5;
 const GAP: usize = SAMPLE_RATE / 10;
 
 /// The voice-activity model, loaded once and kept with the speech model.
-pub(super) struct Vad(WhisperVadContext);
+pub(crate) struct Vad(WhisperVadContext);
 
 impl Vad {
     /// The model at `path`; `None` (logged) when it will not load, and the windows are then
@@ -71,7 +71,7 @@ fn to_samples(centiseconds: f32) -> usize {
 
 /// A window's speech, joined, and where each part of it came from.
 #[derive(Debug, PartialEq)]
-pub(super) struct Speech {
+pub(crate) struct Speech {
     pub samples: Vec<f32>,
     /// Each stretch: where it starts in `samples`, where in the window, and its length.
     stretches: Vec<(usize, usize, usize)>,

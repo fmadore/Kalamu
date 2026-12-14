@@ -323,6 +323,7 @@ fn assemble(
         llm,
         embedder,
         whisper,
+        cohere,
     } = offline;
     let providers = commands::servers::providers(&fixed_providers, &http, &servers);
     let engine = Engine::new(
@@ -382,6 +383,7 @@ fn assemble(
         photo_check: Mutex::default(),
         models,
         whisper,
+        cohere,
         tessdata,
         llama,
         vision,

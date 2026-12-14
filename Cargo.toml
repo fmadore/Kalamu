@@ -1,9 +1,11 @@
 [workspace]
 resolver = "3"
 # `helpers/whisper-vulkan` is Whisper on the graphics processor through Vulkan, a program of its
-# own beside the app (`crates/offline/src/whisper/helper.rs`) on Windows and Linux. It needs
+# own beside the app (`crates/offline/src/speech_helper.rs`) on Windows and Linux. It needs
 # LunarG's Vulkan SDK, so `--workspace` commands that run where there is none exclude it.
-members = ["crates/*", "src-tauri", "helpers/whisper-vulkan"]
+# `helpers/transcribe-helper` is Cohere Transcribe 2 (CPU-only, through `transcribe-cpp`) and
+# needs no extra SDK, so `--workspace --exclude whisper-vulkan` includes it everywhere.
+members = ["crates/*", "src-tauri", "helpers/whisper-vulkan", "helpers/transcribe-helper"]
 default-members = ["crates/*"]
 
 [workspace.package]
