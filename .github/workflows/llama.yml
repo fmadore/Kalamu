@@ -54,9 +54,13 @@ env:
   # compiler; nothing from it is shipped but the headers' licence.
   VULKAN_SDK_VERSION: "1.4.363.1"
   VULKAN_HEADERS_TAG: "vulkan-sdk-1.4.363.0"
+  # The commit that tag names (`git ls-remote`), which the headers' licence is fetched from.
+  VULKAN_HEADERS_COMMIT: "6802bb4733b63ed5efd3adb308a6c885ef180ea1" # vulkan-sdk-1.4.363.0
   # Khronos's OpenCL headers (compiled in) and loader (its import library only), for the Adreno
-  # build.
+  # build, each fetched at the commit the tag names (`git ls-remote`, the peeled `^{}` line).
   OPENCL_TAG: "v2026.05.29"
+  OPENCL_HEADERS_COMMIT: "6fe718c31a45fe25151362a72ef041c3a1047cbd" # v2026.05.29
+  OPENCL_ICD_LOADER_COMMIT: "b7bd2803acc779c03d96588e9ca9e9568a18698a" # v2026.05.29
 
 jobs:
   build:
@@ -180,12 +184,19 @@ jobs:
         shell: pwsh
         run: |
           $prefix = Join-Path $env:RUNNER_TEMP 'opencl'
-          git clone --depth 1 --branch $env:OPENCL_TAG https://github.com/KhronosGroup/OpenCL-Headers
+          function Get-Commit($repo, $commit) {
+            git init --quiet $repo
+            git -C $repo fetch --quiet --depth 1 "https://github.com/KhronosGroup/$repo" $commit
+            if ($LASTEXITCODE -ne 0) { throw "$repo has no commit $commit." }
+            git -C $repo checkout --quiet --detach FETCH_HEAD
+            if ($LASTEXITCODE -ne 0) { throw "$repo could not check out $commit." }
+          }
+          Get-Commit OpenCL-Headers $env:OPENCL_HEADERS_COMMIT
           cmake -S OpenCL-Headers -B OpenCL-Headers/build -G Ninja -DBUILD_TESTING=OFF `
             -DOPENCL_HEADERS_BUILD_TESTING=OFF -DOPENCL_HEADERS_BUILD_CXX_TESTS=OFF `
             -DCMAKE_INSTALL_PREFIX="$prefix"
           cmake --build OpenCL-Headers/build --target install
-          git clone --depth 1 --branch $env:OPENCL_TAG https://github.com/KhronosGroup/OpenCL-ICD-Loader
+          Get-Commit OpenCL-ICD-Loader $env:OPENCL_ICD_LOADER_COMMIT
           cmake -S OpenCL-ICD-Loader -B OpenCL-ICD-Loader/build -G Ninja -DCMAKE_BUILD_TYPE=Release `
             -DBUILD_TESTING=OFF -DCMAKE_POLICY_DEFAULT_CMP0091=NEW `
             -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded `
@@ -279,7 +290,7 @@ jobs:
           if [ "${{ matrix.variant }}" = vulkan ]; then
             # Vulkan's headers (Apache-2.0 OR MIT; taken under MIT) are compiled into the program.
             curl -fsSL --retry 5 --retry-delay 15 --retry-all-errors -o "$dir/licenses/Vulkan-Headers-MIT.txt" \
-              "https://raw.githubusercontent.com/KhronosGroup/Vulkan-Headers/${VULKAN_HEADERS_TAG}/LICENSES/MIT.txt"
+              "https://raw.githubusercontent.com/KhronosGroup/Vulkan-Headers/${VULKAN_HEADERS_COMMIT}/LICENSES/MIT.txt"
           fi
           if [ "${{ matrix.variant }}" = opencl ]; then
             # Khronos's OpenCL headers (Apache 2.0) are compiled into the program.
@@ -663,7 +674,7 @@ jobs:
           # As the repository's Prettier writes it, so CI's format check passes on the pin commit;
           # with its settings given here, since its own file names a plugin this job has not
           # installed.
-          npx --yes prettier@3.9.10 --no-config --use-tabs --print-width 100 --write scripts/llama.json
+          npx --yes prettier@3.10.2 --no-config --use-tabs --print-width 100 --write scripts/llama.json
           cat scripts/llama.json
           echo "RELEASE=$release" >> "$GITHUB_ENV"
 

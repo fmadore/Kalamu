@@ -108,8 +108,11 @@ program is built again.
 
 1. Set `LLAMA_TAG` and `LLAMA_SHA256` in the workflow to the new release and its source
    archive's SHA-256, and run it: through a pull request that changes it, or by hand. A new
-   Vulkan SDK means a new `VULKAN_SDK_VERSION`, both installers' SHA-256 and
-   `VULKAN_HEADERS_TAG`.
+   Vulkan SDK means a new `VULKAN_SDK_VERSION`, both installers' SHA-256, and
+   `VULKAN_HEADERS_TAG` with the commit it names in `VULKAN_HEADERS_COMMIT`. A new `OPENCL_TAG`
+   also moves `OPENCL_HEADERS_COMMIT` and `OPENCL_ICD_LOADER_COMMIT` to the commits it names in
+   each repository (`git ls-remote https://github.com/KhronosGroup/<repo> <tag>`, the peeled
+   `^{}` line for an annotated tag): the workflow fetches those commits, never the tag.
 2. When the builds and their timings pass, its `publish` job does the rest: it publishes the
    three `llama-<tag>-<target>.zip`, the two `llama-vulkan-<tag>-<target>.zip` and the
    `llama-opencl-<tag>-aarch64-pc-windows-msvc.zip` archives as a
