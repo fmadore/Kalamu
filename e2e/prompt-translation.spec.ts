@@ -69,6 +69,15 @@ test.describe('in French', () => {
 		await expect(editor.getByLabel('Requête envoyée avec chaque page')).toHaveValue(
 			'Transcrivez cette page en entier, en suivant les instructions données.'
 		);
+		// The translation banner must not crush the instructions box into the next field's label.
+		const instructionsBox = await instructions.boundingBox();
+		const nextFieldBox = await editor
+			.getByText('Requête envoyée avec chaque page', { exact: true })
+			.boundingBox();
+		expect(instructionsBox).not.toBeNull();
+		expect(nextFieldBox).not.toBeNull();
+		expect(instructionsBox!.height).toBeGreaterThanOrEqual(120);
+		expect(instructionsBox!.y + instructionsBox!.height).toBeLessThanOrEqual(nextFieldBox!.y + 1);
 
 		await note.getByRole('button', { name: 'Afficher l’original' }).click();
 		await expect(instructions).toHaveValue(SHIPPED['text_extraction.printed'].instructions);

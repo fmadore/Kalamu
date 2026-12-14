@@ -74,6 +74,10 @@
 		}),
 		(estimate) => {
 			a.cost = estimate?.total_usd ?? null;
+			a.nothingToPay =
+				estimate !== null &&
+				estimate.rows.length > 0 &&
+				estimate.rows.every((r) => r.nothing_to_pay);
 			a.tooLong = tooLongOf(estimate, a.catalog, m);
 			a.parts = estimate?.rows.find((r) => r.parts)?.parts ?? null;
 		}
@@ -214,7 +218,11 @@
 	{:else}
 		<p class="model">
 			<span>{t.model(a.model?.name ?? a.draft.model, a.providerName)}</span>
-			{#if a.cost !== null && !a.tooLong}<span class="cost">{t.cost(formatUsd(a.cost))}</span>{/if}
+			{#if !a.tooLong && a.nothingToPay}
+				<span class="cost">{m.newJob.estimateHere}</span>
+			{:else if a.cost !== null && !a.tooLong}
+				<span class="cost">{t.cost(formatUsd(a.cost))}</span>
+			{/if}
 		</p>
 		{#if a.parts && !a.tooLong}<p class="small parts">{t.inParts(a.parts)}</p>{/if}
 		{#if a.tooLong}<p class="chip danger" role="alert">{a.tooLong}</p>{/if}

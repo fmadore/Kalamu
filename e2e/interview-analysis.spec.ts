@@ -199,12 +199,13 @@ test('a transcript too long to be read at once is read in parts, said beside the
 	await expect(
 		dialog.getByText('This interview is long: it will be read in 13 parts, then brought together.')
 	).toBeVisible();
-	await expect(dialog.getByText(/^Estimated cost: /)).toBeVisible();
+	await expect(dialog.getByText('nothing to pay, on this computer')).toBeVisible();
 	await expect(dialog.getByRole('alert')).toHaveCount(0);
 	await expect(start).toBeEnabled();
-	// A model that reads it all at once reads it whole.
+	// A model that reads it all at once reads it whole, with its cloud estimate.
 	await chooseModel(dialog, 'Model', /^Gemini 4 Hydrogen/);
 	await expect(dialog.getByText(/^This interview is long/)).toHaveCount(0);
+	await expect(dialog.getByText(/^Estimated cost: /)).toBeVisible();
 });
 
 test('a long interview read in parts says so, names the part not read, and reads it again', async ({
@@ -649,4 +650,40 @@ test.describe('kept descriptions in French', () => {
 			'Les commerçantes et le crédit.'
 		);
 	});
+});
+
+test('a local model in Analyse this interview says nothing to pay instead of $0.000', async ({
+	page
+}) => {
+	await open(page, 'jobs-audio');
+	const dialog = await interviewDialog(page);
+	await dialog.locator('details.more summary').click();
+	await dialog.getByRole('combobox', { name: /^Model/ }).click();
+	const offlineOpt = page
+		.getByRole('listbox')
+		.getByRole('option', { name: /Gemma 4 E2B/i })
+		.first();
+	await offlineOpt.click();
+	await expect(dialog.getByText(/nothing to pay, on this computer/i)).toBeVisible();
+	await expect(dialog.getByText(/\$0\.000/)).toHaveCount(0);
+});
+
+test('the audio review speakers list gives each speaker name input room beside its role', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1280, height: 860 });
+	await open(page, 'review-audio');
+	const speakers = page.getByRole('region', { name: 'Speakers' });
+	await expect(speakers).toBeVisible();
+	const nameInput = speakers.getByRole('textbox').first();
+	const roleSelect = speakers.getByRole('combobox').first();
+	const nameBox = await nameInput.boundingBox();
+	const roleBox = await roleSelect.boundingBox();
+	const paneBox = await speakers.boundingBox();
+	expect(nameBox).not.toBeNull();
+	expect(roleBox).not.toBeNull();
+	expect(paneBox).not.toBeNull();
+	expect(nameBox!.width).toBeGreaterThanOrEqual(140);
+	expect(nameBox!.x + nameBox!.width).toBeLessThanOrEqual(paneBox!.x + paneBox!.width + 1);
+	expect(roleBox!.x + roleBox!.width).toBeLessThanOrEqual(paneBox!.x + paneBox!.width + 1);
 });

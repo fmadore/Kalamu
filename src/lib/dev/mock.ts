@@ -373,20 +373,25 @@ export function installMock(): void {
 			case 'estimate_cost': {
 				const request = a.request as EstimateRequest;
 				window.__kalamuEstimates = [...(window.__kalamuEstimates ?? []), request];
+				const isLocal = (provider: string) =>
+					catalog.providers.some((p) => p.id === provider && p.local);
 				const rows = request.setups.map((s) => ({
 					provider: s.provider,
 					model: s.model,
 					pages: 120,
 					merge: false,
-					estimate:
-						serverPrice(s.provider, s.model) !== undefined
+					estimate: isLocal(s.provider)
+						? { usd: 0, economy_usd: null }
+						: serverPrice(s.provider, s.model) !== undefined
 							? { usd: serverPrice(s.provider, s.model) ?? null, economy_usd: null }
 							: {
 									usd: s.provider === 'mistral' ? null : 0.42,
 									economy_usd: s.provider === 'mistral' ? null : 0.21
 								},
 					// Nothing to pay on this computer, as the engine says it (#412).
-					nothing_to_pay: serverHere(s.provider) && serverPrice(s.provider, s.model) === 0,
+					nothing_to_pay:
+						isLocal(s.provider) ||
+						(serverHere(s.provider) && serverPrice(s.provider, s.model) === 0),
 					// How long a page took, for a model that has read pages on its server (#375).
 					pace: paceOf(s.provider, s.model),
 					...interviewLength(request, s, catalog),

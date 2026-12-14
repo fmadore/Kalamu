@@ -140,6 +140,7 @@
 		margin-top: var(--space-6);
 		padding-top: var(--space-4);
 		border-top: 1px solid var(--line);
+		container-type: inline-size;
 	}
 	.speakers h2 {
 		font-size: var(--type-sm);
@@ -156,9 +157,14 @@
 	}
 	.row {
 		display: grid;
-		grid-template-columns: minmax(7rem, 10rem) minmax(0, 14rem) minmax(8rem, 11rem);
-		gap: var(--space-3);
+		grid-template-columns: minmax(5.5rem, 8.5rem) minmax(10rem, 1fr) minmax(8.5rem, 11.5rem);
+		gap: var(--space-2) var(--space-3);
 		align-items: center;
+	}
+	.row input,
+	.row select {
+		min-width: 0;
+		width: 100%;
 	}
 	.label-name {
 		font-size: var(--type-xs);
@@ -170,6 +176,21 @@
 	}
 	.error {
 		color: var(--danger-text);
+	}
+	@container (max-width: 30rem) {
+		.row {
+			grid-template-columns: minmax(9rem, 1fr) minmax(8.5rem, 11rem);
+			gap: var(--space-1) var(--space-2);
+		}
+		.label-name {
+			grid-column: 1 / -1;
+		}
+	}
+	@container (max-width: 20rem) {
+		.row {
+			grid-template-columns: 1fr;
+			gap: var(--space-1);
+		}
 	}
 	@media (max-width: 820px) {
 		.row {

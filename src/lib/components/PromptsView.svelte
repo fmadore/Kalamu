@@ -535,17 +535,21 @@
 		min-height: 0;
 		overflow: auto;
 	}
+	.editor > * {
+		flex-shrink: 0;
+	}
 	.tall {
 		min-height: 12rem;
 	}
 	.grow {
-		flex: 1;
-		min-height: 0;
+		flex: 1 0 auto;
+		min-height: 12rem;
 		display: flex;
 		flex-direction: column;
 	}
 	.grow textarea {
 		flex: 1;
+		min-height: 10rem;
 	}
 	textarea {
 		font-size: var(--type-sm);

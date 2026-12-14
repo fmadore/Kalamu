@@ -155,6 +155,8 @@ export class InterviewAnalysis {
 	sources = $state<SourceFile[] | null>(null);
 	/** What the job would cost, in dollars, when the engine can tell. */
 	cost = $state<number | null>(null);
+	/** True when every row of the estimate runs on this computer at no cost. */
+	nothingToPay = $state(false);
 	/** The transcript is too long for the model chosen, in a sentence; none when it fits. */
 	tooLong = $state<string | null>(null);
 	/** How many parts a transcript too long to be read at once will be read in; none when it
