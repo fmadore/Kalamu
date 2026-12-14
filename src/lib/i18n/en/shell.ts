@@ -148,8 +148,6 @@ export const common = {
 	retired: 'no longer served',
 	/** An offline model not on this computer yet, after its name in a list of models. */
 	notDownloaded: 'not downloaded',
-	/** Beside a very expensive model's name in a list of models. */
-	costly: 'very expensive',
 	opensInBrowser: ' (opens in your browser)',
 	/** An exported record's Markdown, written under another name than the JSON's. */
 	markdownBeside: (name: string) =>

@@ -77,9 +77,9 @@ the analysis of a long text: the estimate and the cost count it.
 - **Cancel stops what is not yet sent.** The pages already sent when you press **Cancel** on a
   job's page finish first, and are paid for: the page says *Cancelling: the pages already sent
   finish first, and are paid for.* until the job ends.
-- **A very expensive model is marked in the list.** In New job's model list, a model far
-  dearer than the task needs reads *(very expensive)* after its name, and once chosen it is
-  explained under the field.
+- **A very expensive model is flagged once chosen.** When you pick a model far dearer than the
+  task needs in New job, a warning appears under the field suggesting a recommended model or a
+  small sample first.
 
 ## What you spent, month by month
 

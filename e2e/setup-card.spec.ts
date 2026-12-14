@@ -64,6 +64,34 @@ test('the set-up’s fields share the card’s width, and a select leaves room f
 	expect(fits.right).toBeGreaterThanOrEqual(24);
 });
 
+test('changing the thinking level keeps the model and thinking controls at one stable width', async ({
+	page
+}) => {
+	await page.goto('/?mock&view=new');
+	await page.waitForLoadState('networkidle');
+	const setups = page
+		.getByRole('main')
+		.getByRole('region', { name: /^Which model should do the work\?/ });
+	const model = setups.getByRole('combobox', { name: 'Model' }).first();
+	const thinking = setups.getByRole('combobox', { name: 'Thinking' });
+	await expect(thinking).toBeVisible();
+
+	const beforeModel = await model.boundingBox();
+	const beforeThinking = await thinking.boundingBox();
+	expect(beforeModel).toBeTruthy();
+	expect(beforeThinking).toBeTruthy();
+
+	const options = await thinking.locator('option').allTextContents();
+	expect(options.length).toBeGreaterThan(1);
+	await thinking.selectOption({ index: options.length - 1 });
+
+	const afterModel = await model.boundingBox();
+	const afterThinking = await thinking.boundingBox();
+	expect(Math.abs((afterModel?.width ?? 0) - (beforeModel?.width ?? 0))).toBeLessThan(1);
+	expect(Math.abs((afterThinking?.width ?? 0) - (beforeThinking?.width ?? 0))).toBeLessThan(1);
+	expect(Math.abs((afterThinking?.x ?? 0) - (beforeThinking?.x ?? 0))).toBeLessThan(1);
+});
+
 /** Whether a select's chosen option, or the model menu's name, shows whole. */
 async function whole(control: Locator): Promise<boolean> {
 	return control.evaluate((el) => {

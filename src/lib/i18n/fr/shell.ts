@@ -133,7 +133,6 @@ export const common: Messages['common'] = {
 	replaced: 'remplacé',
 	retired: 'plus servi',
 	notDownloaded: 'pas téléchargé',
-	costly: 'très cher',
 	opensInBrowser: ' (s’ouvre dans votre navigateur)',
 	/** An exported record's Markdown, written under another name than the JSON's. */
 	markdownBeside: (name: string) =>

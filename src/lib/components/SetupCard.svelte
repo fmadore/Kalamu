@@ -108,10 +108,10 @@
 			: modelsFor(catalog, rule, provider, input);
 	/** The card, whose fields share its row by what each shows (`fieldWidth.ts`). */
 	let card = $state<HTMLElement>();
-	// Measured again whenever what a field shows changes: the provider, the model or the level of
-	// thinking.
+	// Measured again whenever the provider, model or available thinking levels change (never when
+	// only the chosen thinking level changes, so the field stays at one stable width).
 	$effect(() => {
-		void [d.provider, d.model, d.reasoning, info];
+		void [d.provider, d.model, info];
 		const row = card;
 		if (row) void tick().then(() => fitFields(row));
 	});
@@ -337,15 +337,19 @@
 		flex: 1 1 var(--want, 0);
 		min-width: min(10rem, 100%);
 	}
-	/* A level of thinking is a word and "(suggested)": on a line of its own it keeps to that. */
+	/* A level of thinking keeps one stable width across all its options (measured from the longest
+	   option, with a 14rem floor so switching levels never shifts the model button), while Model
+	   fills the rest of the row. */
 	.setup > :global(.thinking) {
-		max-width: max(var(--want, 0px), 16rem);
+		flex: 0 0 max(var(--want, 0px), 14rem);
+		max-width: 100%;
 	}
 	/* In a comparison each column stacks its fields, so every set-up reads top to bottom. */
 	:global(.compare) > .setup > :global(*) {
 		flex-basis: 100%;
 	}
 	:global(.compare) > .setup > :global(.thinking) {
+		flex: 1 1 100%;
 		max-width: none;
 	}
 	/* The label's text field fills its column; the transcription's checkboxes keep their own
