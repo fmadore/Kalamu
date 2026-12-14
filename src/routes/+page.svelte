@@ -37,6 +37,7 @@
 		refreshJobs,
 		refreshKeys,
 		refreshOffline,
+		refreshProjects,
 		refreshRelease,
 		refreshWaiting,
 		sayFailure,
@@ -305,6 +306,9 @@
 			await Promise.all([
 				refreshKeys(),
 				refreshJobs(),
+				// Read here too, not only by the sidebar as it is drawn: whether a project is kept on
+				// this computer decides what every screen offers, from the first.
+				refreshProjects(),
 				refreshOffline(),
 				refreshWaiting(),
 				refreshRelease()
