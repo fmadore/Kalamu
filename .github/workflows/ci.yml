@@ -99,15 +99,19 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev \
             libssl-dev libclang-dev
-      # whisper.cpp and Tesseract (crates/offline) build with clang-cl and Ninja, as in Live
-      # Translation: MSVC's compiler lacks ggml's fast paths on ARM64. Both ship with the Windows
-      # images. On macOS the image's Apple clang and CMake need no setting.
+      # whisper.cpp, transcribe.cpp and Tesseract (crates/offline) build with clang-cl and Ninja,
+      # as in Live Translation: MSVC's compiler lacks ggml's fast paths on ARM64. On Windows x64,
+      # clang-cl is selected for CMake alone through `crates/offline/cmake/windows-x64.cmake` so
+      # `cc`-based crates (`tract-linalg`) stay on MSVC's cl.exe + ml64.exe; on ARM64 `CC`/`CXX`
+      # stay `clang-cl` for both. On macOS the image's Apple clang and CMake need no setting.
       - name: Configure native Whisper and Tesseract compiler
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          "CC=clang-cl" >> $env:GITHUB_ENV
-          "CXX=clang-cl" >> $env:GITHUB_ENV
+          if ($env:RUNNER_ARCH -eq 'ARM64') {
+            "CC=clang-cl" >> $env:GITHUB_ENV
+            "CXX=clang-cl" >> $env:GITHUB_ENV
+          }
           "CXXFLAGS=/EHsc" >> $env:GITHUB_ENV
           "CMAKE_GENERATOR=Ninja" >> $env:GITHUB_ENV
           "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV

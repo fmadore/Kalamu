@@ -22,7 +22,7 @@ from **Settings › Offline models** just like Silero VAD or EmbeddingGemma 2.
 
 | Runtime | Language / build | Store & cross-platform fit | Licences (`deny.toml`) |
 | --- | --- | --- | --- |
-| **`tract-onnx` 0.23.11** (chosen) | 100% pure Rust (no C++, no `unsafe`, no native `.dll`/`.dylib`/`.so`) | Identical build on Windows x64, Windows ARM64, macOS Apple Silicon (standalone + Mac App Store sandbox), Linux x86-64; no sidecar binary needed | MIT OR Apache-2.0; all 120 transitive crates pass `deny.toml` |
+| **`tract-onnx` 0.23.11** (chosen) | Pure Rust + build-time SIMD assembly kernels (no C++, no `unsafe`, no native `.dll`/`.dylib`/`.so`). On Windows x64, `crates/offline/cmake/windows-x64.cmake` selects `clang-cl` for CMake builds alone so `tract-linalg` stays on MSVC's `cl.exe` + `ml64.exe` (its 0.23.11 AVX-512 VNNI probe renders MASM syntax when `CC=clang-cl` is set globally). | Identical build on Windows x64, Windows ARM64, macOS Apple Silicon (standalone + Mac App Store sandbox), Linux x86-64; no sidecar binary needed | MIT OR Apache-2.0; all 120 transitive crates pass `deny.toml` |
 | `ort` (ONNX Runtime) | C++ shared/static runtime (`ort-sys` fetches prebuilt binaries or compiles C++) | Extra per-target native binaries to bundle, sign and sandbox on Windows ARM64 and Mac App Store | MIT / Apache-2.0, but adds supply-chain and packaging complexity |
 | `sherpa-rs` / `pyannote-rs` | C++ / ONNX Runtime bindings | Same native bundling issues as `ort`, plus Windows ARM64 build fragility | MIT |
 

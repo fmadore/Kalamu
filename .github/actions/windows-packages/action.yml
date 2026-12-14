@@ -68,13 +68,16 @@ runs:
     - name: A Clang the image's standard library accepts
       if: runner.os == 'Windows' && runner.arch == 'X64'
       uses: ./.github/actions/clang-for-msvc
-    # As in CI: whisper.cpp and Tesseract build with clang-cl and Ninja, which ship with the
-    # Windows images.
+    # As in CI: whisper.cpp, transcribe.cpp and Tesseract build with clang-cl and Ninja. On x64
+    # clang-cl is chosen for CMake alone through `crates/offline/cmake/windows-x64.cmake` so
+    # `cc`-based crates (`tract-linalg`) stay on MSVC's cl.exe + ml64.exe.
     - name: Configure native Whisper compiler
       shell: pwsh
       run: |
-        "CC=clang-cl" >> $env:GITHUB_ENV
-        "CXX=clang-cl" >> $env:GITHUB_ENV
+        if ($env:RUNNER_ARCH -eq 'ARM64') {
+          "CC=clang-cl" >> $env:GITHUB_ENV
+          "CXX=clang-cl" >> $env:GITHUB_ENV
+        }
         "CXXFLAGS=/EHsc" >> $env:GITHUB_ENV
         "CMAKE_GENERATOR=Ninja" >> $env:GITHUB_ENV
         "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
