@@ -11,12 +11,13 @@ import { listNames, messages } from './i18n/index.js';
 import { documentExtensions, taskExtensions } from './newJob.js';
 import { baseName } from './paths.js';
 import { consentMessage } from './servers.js';
+import { dialogPlugin } from './dialogPlugin.js';
 import { api, isTauri, PRIVACY_URL } from './tauri.js';
 
 /** Files with these extensions, several at once. */
 async function pickSources(extensions: string[]): Promise<string[]> {
 	if (!isTauri()) return [];
-	const { open } = await import('@tauri-apps/plugin-dialog');
+	const { open } = await dialogPlugin();
 	const picked = await open({
 		multiple: true,
 		filters: [{ name: messages().common.sources, extensions }]
@@ -36,7 +37,7 @@ export function pickDocuments(): Promise<string[]> {
 
 export async function pickFolder(): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { open } = await import('@tauri-apps/plugin-dialog');
+	const { open } = await dialogPlugin();
 	const picked = await open({ directory: true, multiple: false });
 	return typeof picked === 'string' ? picked : null;
 }
@@ -45,28 +46,28 @@ export async function pickFolder(): Promise<string | null> {
  *  descriptions or a pipeline's record, some with a CSV or Markdown twin written beside it. */
 export async function pickJsonSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { save } = await import('@tauri-apps/plugin-dialog');
+	const { save } = await dialogPlugin();
 	return save({ defaultPath: `${name}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
 }
 
 /** Where to write the diagnostics file, `name` (with its extension) offered. */
 export async function pickDiagnosticsSave(name: string, fileType: string): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { save } = await import('@tauri-apps/plugin-dialog');
+	const { save } = await dialogPlugin();
 	return save({ defaultPath: name, filters: [{ name: fileType, extensions: ['zip'] }] });
 }
 
 /** Where to write a table named `name`: an Excel workbook, its CSV twin written beside it. */
 export async function pickTableSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { save } = await import('@tauri-apps/plugin-dialog');
+	const { save } = await dialogPlugin();
 	return save({ defaultPath: `${name}.xlsx`, filters: [{ name: 'Excel', extensions: ['xlsx'] }] });
 }
 
 /** Where to write a plain text file named `name`: a document's pseudonymised copy (#214). */
 export async function pickTextSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { save } = await import('@tauri-apps/plugin-dialog');
+	const { save } = await dialogPlugin();
 	return save({
 		defaultPath: `${name}.txt`,
 		filters: [{ name: messages().pseudonyms.textFile, extensions: ['txt'] }]
@@ -76,7 +77,7 @@ export async function pickTextSave(name: string): Promise<string | null> {
 /** Where to write a Markdown file named `name` (analytic memos export). */
 export async function pickMarkdownSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { save } = await import('@tauri-apps/plugin-dialog');
+	const { save } = await dialogPlugin();
 	return save({
 		defaultPath: `${name}.md`,
 		filters: [{ name: 'Markdown', extensions: ['md'] }]
@@ -86,7 +87,7 @@ export async function pickMarkdownSave(name: string): Promise<string | null> {
 /** Where to write a REFI-QDA project named `name`, for NVivo, MAXQDA and ATLAS.ti (#285). */
 export async function pickQdaSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { save } = await import('@tauri-apps/plugin-dialog');
+	const { save } = await dialogPlugin();
 	return save({
 		defaultPath: `${name}.qdpx`,
 		filters: [{ name: 'REFI-QDA', extensions: ['qdpx'] }]
@@ -105,7 +106,7 @@ export function tableExported(message: string, renamed: string[] | null | undefi
 
 export async function pickPresetFile(): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { open } = await import('@tauri-apps/plugin-dialog');
+	const { open } = await dialogPlugin();
 	const picked = await open({ multiple: false, filters: [{ name: 'JSON', extensions: ['json'] }] });
 	return typeof picked === 'string' ? picked : null;
 }
@@ -113,7 +114,7 @@ export async function pickPresetFile(): Promise<string | null> {
 /** A bibliography file exported from Zotero, BibTeX, RIS or CSL JSON (#217). */
 export async function pickReferencesFile(): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { open } = await import('@tauri-apps/plugin-dialog');
+	const { open } = await dialogPlugin();
 	const picked = await open({
 		multiple: false,
 		filters: [{ name: messages().references.fileType, extensions: ['bib', 'ris', 'json'] }]
@@ -125,7 +126,7 @@ export async function pickReferencesFile(): Promise<string | null> {
  *  a service renamed is still checked by the shell, and refused if it is not one. */
 export async function pickDatabaseCopy(): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { open } = await import('@tauri-apps/plugin-dialog');
+	const { open } = await dialogPlugin();
 	const picked = await open({
 		multiple: false,
 		filters: [{ name: 'SQLite', extensions: ['sqlite'] }]
@@ -147,7 +148,7 @@ export function besidePlaces(sources: SourceFile[]): string[] {
 export async function askForFolders(paths: string[]): Promise<boolean> {
 	if (!isTauri() || paths.length === 0) return true;
 	const m = messages();
-	const { ask, open } = await import('@tauri-apps/plugin-dialog');
+	const { ask, open } = await dialogPlugin();
 	const nameOf = (folder: string) => baseName(folder) || folder;
 	for (const folder of await api.foldersToAsk(paths)) {
 		const go = await ask(m.access.ask(nameOf(folder)), {
@@ -186,7 +187,7 @@ export async function askConsent(providers: string[], catalog: Catalog | null): 
 	const { title, message } = consentMessage(needed, catalog, m, PRIVACY_URL);
 	let go: boolean;
 	if (isTauri()) {
-		const { ask } = await import('@tauri-apps/plugin-dialog');
+		const { ask } = await dialogPlugin();
 		go = await ask(message, {
 			title,
 			kind: 'warning',
@@ -239,7 +240,7 @@ export async function ask(
 	labels?: { ok: string; cancel: string }
 ): Promise<boolean> {
 	if (!isTauri()) return window.confirm(message);
-	const { ask } = await import('@tauri-apps/plugin-dialog');
+	const { ask } = await dialogPlugin();
 	// Yes and No in the interface's language: the system's would answer in its own.
 	const common = messages().common;
 	const { ok, cancel } = labels ?? { ok: common.yes, cancel: common.no };
