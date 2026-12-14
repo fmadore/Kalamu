@@ -1869,7 +1869,7 @@ in AGENTS.md and updates the specification and user-facing documentation when fe
 
 ## Later
 
-- German interface: `de.ts` beside `en.ts` and `fr.ts`.
+- German interface: `src/lib/i18n/de/` beside `en/` and `fr/`, with the same files.
 - OpenRouter for open-weights models: covered by a server of the researcher's own
   ([#283](https://github.com/fmadore/Kalamu/issues/283)), its address added as an OpenAI-style
   server, its compression of long texts turned off. Untried: no request has reached OpenRouter,

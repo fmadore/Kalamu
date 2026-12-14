@@ -6,7 +6,7 @@ import type { OwnServer } from './bindings/OwnServer.js';
 import type { ProviderInfo } from './bindings/ProviderInfo.js';
 import { staysHere } from './catalogText.js';
 import { en, setLocale } from './i18n/index.js';
-import { fr } from './i18n/fr.js';
+import { fr } from './i18n/fr/index.js';
 import {
 	aboutWords,
 	didSomething,

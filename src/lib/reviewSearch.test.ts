@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PieceView } from './bindings/PieceView.js';
 import { pieces } from './dev/mockJobs.js';
-import { en } from './i18n/en.js';
+import { en } from './i18n/en/index.js';
 import { chosenHit, searchedPieces, searchSummary } from './reviewSearch.svelte.js';
 import type { Hit } from './search.js';
 

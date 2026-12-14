@@ -3,25 +3,18 @@
 	// document, filterable by theme/speaker/site, clickable cells opening verbatim quotations with
 	// speakers and turn ranges, attached theme/quotation memos, Excel/CSV/REFI-QDA exports, and
 	// optional verified cross-interview AI synthesis + next-interview fieldwork brief.
+	import { untrack } from 'svelte';
 	import Icon from './Icon.svelte';
 	import MemoPanel from './MemoPanel.svelte';
-	import ModelPicker from './ModelPicker.svelte';
-	import type { CrossInterviewEstimate } from '#lib/bindings/CrossInterviewEstimate.js';
-	import type { NextInterviewBrief } from '#lib/bindings/NextInterviewBrief.js';
+	import NextInterviewBriefPanel from './NextInterviewBriefPanel.svelte';
+	import ThemeSynthesisPanel from './ThemeSynthesisPanel.svelte';
 	import type { ThemeMatrix } from '#lib/bindings/ThemeMatrix.js';
 	import type { ThemeOrigin } from '#lib/bindings/ThemeOrigin.js';
 	import type { ThemeQuotation } from '#lib/bindings/ThemeQuotation.js';
 	import type { ThemeRow } from '#lib/bindings/ThemeRow.js';
-	import type { ThemeSynthesisResult } from '#lib/bindings/ThemeSynthesisResult.js';
 	import { Action } from '#lib/action.svelte.js';
-	import {
-		askConsent,
-		askForFolders,
-		pickQdaSave,
-		pickTableSave,
-		tableExported
-	} from '#lib/dialogs.js';
-	import { formatUsd, messages } from '#lib/i18n/index.js';
+	import { askForFolders, pickQdaSave, pickTableSave, tableExported } from '#lib/dialogs.js';
+	import { messages } from '#lib/i18n/index.js';
 	import { catalogFor } from '#lib/keptHere.js';
 	import { rulesFor } from '#lib/newJob.js';
 	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
@@ -42,10 +35,10 @@
 
 	const m = messages();
 	const t = m.themes;
-	const numberFormat = new Intl.NumberFormat(m.locale.tag);
 
 	const action = new Action();
-	let matrix = $state<ThemeMatrix | null>(null);
+	// Replaced whole by each reading, never changed in place.
+	let matrix = $state.raw<ThemeMatrix | null>(null);
 	let query = $state('');
 	let selectedTheme = $state<ThemeRow | null>(null);
 	let selectedDocId = $state<string | null>(null);
@@ -76,23 +69,12 @@
 		}
 	});
 
-	// Theme synthesis panel state.
+	// The theme synthesis panel, in the drawer, and the next-interview brief's.
 	let synthOpen = $state(false);
 	let counterReading = $state(false);
-	let synthEstimate = $state<CrossInterviewEstimate | null>(null);
-	let synthResult = $state<ThemeSynthesisResult | null>(null);
-	let synthEstimating = $state(false);
-	let synthRunning = $state(false);
-
-	// Next-interview brief panel state.
+	let synthPanel = $state<ThemeSynthesisPanel>();
 	let briefOpen = $state(false);
-	let researchQuestion = $state('');
-	let guideLines = $state('');
-	let leadLines = $state('');
-	let briefEstimate = $state<CrossInterviewEstimate | null>(null);
-	let briefResult = $state<NextInterviewBrief | null>(null);
-	let briefEstimating = $state(false);
-	let briefRunning = $state(false);
+	let briefPanel = $state<NextInterviewBriefPanel>();
 
 	async function load() {
 		matrix = await citedApi.projectThemeMatrix(projectId);
@@ -106,11 +88,12 @@
 		selectedTheme = null;
 		selectedDocId = null;
 		synthOpen = false;
-		synthResult = null;
-		synthEstimate = null;
 		briefOpen = false;
-		briefResult = null;
-		briefEstimate = null;
+		// Not followed: the panels appearing is no other project.
+		untrack(() => {
+			synthPanel?.reset();
+			briefPanel?.reset();
+		});
 		void action.run(load, null);
 	});
 
@@ -164,8 +147,7 @@
 		selectedDocId = docId;
 		openQuotationMemo = null;
 		synthOpen = false;
-		synthResult = null;
-		synthEstimate = null;
+		synthPanel?.reset();
 	}
 
 	async function exportMatrix() {
@@ -196,138 +178,6 @@
 			await citedApi.exportProjectQda(projectId, path);
 			toast(t.exportedQda);
 		}, null);
-	}
-
-	function buildSynthRequest(row: ThemeRow) {
-		const passages = Object.values(row.cells)
-			.flatMap((c) => c.quotations)
-			.map((qt) => ({
-				document_name: qt.document_name,
-				speaker: qt.speakers?.length ? qt.speakers.join(', ') : qt.speaker,
-				turn: qt.turn,
-				quote: qt.words,
-				description: qt.description
-			}));
-		return {
-			project_id: projectId,
-			theme: row.name,
-			passages,
-			language: m.locale.name,
-			provider,
-			model,
-			counter_reading: counterReading
-		};
-	}
-
-	let briefTicket = 0;
-	$effect(() => {
-		if (!briefOpen || !provider || !model) {
-			briefEstimate = null;
-			briefEstimating = false;
-			return;
-		}
-		const request = buildBriefRequest();
-		const mine = ++briefTicket;
-		let cancelled = false;
-		briefEstimating = true;
-		const timer = setTimeout(() => {
-			citedApi
-				.estimateNextInterview(request)
-				.then((est) => {
-					if (!cancelled && mine === briefTicket) briefEstimate = est;
-				})
-				.catch((e) => {
-					if (!cancelled && mine === briefTicket) action.fail(e);
-				})
-				.finally(() => {
-					if (!cancelled && mine === briefTicket) briefEstimating = false;
-				});
-		}, 250);
-		return () => {
-			cancelled = true;
-			clearTimeout(timer);
-		};
-	});
-
-	let synthTicket = 0;
-	$effect(() => {
-		if (!synthOpen || !selectedTheme || !provider || !model) {
-			synthEstimate = null;
-			synthEstimating = false;
-			return;
-		}
-		const request = buildSynthRequest(selectedTheme);
-		const mine = ++synthTicket;
-		let cancelled = false;
-		synthEstimating = true;
-		citedApi
-			.estimateThemeSynthesis(request)
-			.then((est) => {
-				if (!cancelled && mine === synthTicket) synthEstimate = est;
-			})
-			.catch((e) => {
-				if (!cancelled && mine === synthTicket) action.fail(e);
-			})
-			.finally(() => {
-				if (!cancelled && mine === synthTicket) synthEstimating = false;
-			});
-		return () => {
-			cancelled = true;
-		};
-	});
-
-	async function runSynthesis() {
-		if (!selectedTheme || !provider || !model || !catalog || !canRun(provider, model)) return;
-		synthRunning = true;
-		try {
-			if (!(await askConsent([provider], catalog))) return;
-			synthResult = await citedApi.synthesiseTheme(buildSynthRequest(selectedTheme));
-		} catch (e) {
-			action.fail(e);
-		} finally {
-			synthRunning = false;
-		}
-	}
-
-	function buildBriefRequest() {
-		const covered_themes: [string, number][] = (matrix?.themes ?? []).map((r) => [
-			r.name,
-			r.document_count
-		]);
-		const absent = absentEntries.map(([name]) => name);
-		const typedGuide = guideLines
-			.split('\n')
-			.map((l) => l.trim())
-			.filter(Boolean);
-		const guideText = typedGuide.length > 0 ? typedGuide.join('\n') : undefined;
-		const leads = leadLines
-			.split('\n')
-			.map((l) => l.trim())
-			.filter(Boolean);
-		return {
-			project_id: projectId,
-			research_question: researchQuestion.trim() || undefined,
-			guide: guideText,
-			covered_themes,
-			absent_guide_themes: absent,
-			unexplored_leads: leads,
-			language: m.locale.name,
-			provider,
-			model
-		};
-	}
-
-	async function runBrief() {
-		if (!provider || !model || !catalog || !canRun(provider, model)) return;
-		briefRunning = true;
-		try {
-			if (!(await askConsent([provider], catalog))) return;
-			briefResult = await citedApi.nextInterviewBrief(buildBriefRequest());
-		} catch (e) {
-			action.fail(e);
-		} finally {
-			briefRunning = false;
-		}
 	}
 </script>
 
@@ -365,91 +215,20 @@
 
 	{#if action.error}<p class="chip danger" role="alert">{action.error}</p>{/if}
 
-	{#if briefOpen}
-		<section class="card block" aria-label={t.nextBrief}>
-			<h3>{t.nextBrief}</h3>
-			{#if keptHere && providers.length === 0}
-				<p class="notice">{t.keptNotice}</p>
-			{:else if catalog && providers.length > 0}
-				<div class="form-grid">
-					<label class="field">
-						<span>{t.researchQuestion}</span>
-						<input type="text" dir="auto" bind:value={researchQuestion} />
-					</label>
-					<label class="field">
-						<span>{t.guideLabel}</span>
-						<textarea class="own-direction" rows="3" bind:value={guideLines}></textarea>
-					</label>
-					<label class="field">
-						<span>{t.briefLeads}</span>
-						<textarea class="own-direction" rows="3" bind:value={leadLines}></textarea>
-					</label>
-					<ModelPicker
-						{catalog}
-						by="tier"
-						{providers}
-						models={(p) => modelsFor(catalog, rule, p)}
-						defaultFor={(p) => providerDefault(catalog, rule, p, undefined, canRun)}
-						bind:provider
-						bind:model
-					/>
-				</div>
-				{#if briefEstimate}
-					<p class="muted small">
-						{t.estimateLine(
-							briefEstimate.items,
-							numberFormat.format(briefEstimate.chars),
-							briefEstimate.usd != null ? formatUsd(briefEstimate.usd) : null,
-							briefEstimate.offline
-						)}
-					</p>
-				{/if}
-				<div class="actions">
-					<button
-						class="btn sm primary"
-						disabled={briefRunning ||
-							briefEstimating ||
-							!provider ||
-							!model ||
-							!canRun(provider, model)}
-						onclick={runBrief}
-					>
-						{briefRunning ? t.preparingBrief : t.sendBrief}
-					</button>
-				</div>
-			{/if}
-
-			{#if briefResult}
-				<div class="brief-result">
-					<p class="own-direction" dir="auto">{briefResult.summary}</p>
-					{#if briefResult.well_covered.length > 0}
-						<h4>{t.wellCovered}</h4>
-						<ul>
-							{#each briefResult.well_covered as item, i (i)}<li>{item}</li>{/each}
-						</ul>
-					{/if}
-					{#if briefResult.under_explored.length > 0}
-						<h4>{t.underExplored}</h4>
-						<ul>
-							{#each briefResult.under_explored as item, i (i)}<li>{item}</li>{/each}
-						</ul>
-					{/if}
-					{#if briefResult.follow_up_probes.length > 0}
-						<h4>{t.followUpProbes}</h4>
-						<ul>
-							{#each briefResult.follow_up_probes as item, i (i)}<li>{item}</li>{/each}
-						</ul>
-					{/if}
-					{#if briefResult.emergent_leads.length > 0}
-						<h4>{t.emergentLeads}</h4>
-						<ul>
-							{#each briefResult.emergent_leads as item, i (i)}<li>{item}</li>{/each}
-						</ul>
-					{/if}
-				</div>
-			{/if}
-		</section>
-	{/if}
+	<NextInterviewBriefPanel
+		bind:this={briefPanel}
+		open={briefOpen}
+		{projectId}
+		{matrix}
+		absent={absentEntries.map(([name]) => name)}
+		{keptHere}
+		{catalog}
+		{rule}
+		{providers}
+		{action}
+		bind:provider
+		bind:model
+	/>
 
 	{#if matrix && matrix.themes.length === 0}
 		<p class="muted">{t.empty}</p>
@@ -556,69 +335,20 @@
 				</div>
 			</div>
 
-			{#if synthOpen}
-				<div class="synth-box">
-					{#if keptHere && providers.length === 0}
-						<p class="notice">{t.keptNotice}</p>
-					{:else if catalog && providers.length > 0}
-						<ModelPicker
-							{catalog}
-							by="tier"
-							{providers}
-							models={(p) => modelsFor(catalog, rule, p)}
-							defaultFor={(p) => providerDefault(catalog, rule, p, undefined, canRun)}
-							bind:provider
-							bind:model
-						/>
-						<label class="inline">
-							<input type="checkbox" bind:checked={counterReading} />
-							{t.counterReading}
-						</label>
-						{#if synthEstimate}
-							<p class="muted small">
-								{t.estimateLine(
-									synthEstimate.items,
-									numberFormat.format(synthEstimate.chars),
-									synthEstimate.usd != null ? formatUsd(synthEstimate.usd) : null,
-									synthEstimate.offline
-								)}
-							</p>
-						{/if}
-						<div class="actions">
-							<button
-								class="btn sm primary"
-								disabled={synthRunning ||
-									synthEstimating ||
-									!provider ||
-									!model ||
-									!canRun(provider, model)}
-								onclick={runSynthesis}
-							>
-								{synthRunning ? t.synthesising : t.sendSynthesis}
-							</button>
-						</div>
-					{/if}
-
-					{#if synthResult}
-						<div class="synth-result">
-							{#each synthResult.sentences as sent, idx (idx)}
-								<p class="own-direction" dir="auto">
-									{sent.text}
-									{#each sent.quotes as q, qIdx (`${q.passage}-${qIdx}`)}
-										<span class="chip" title={q.quote}>{t.passage(q.passage)}</span>
-									{/each}
-								</p>
-							{/each}
-							{#if synthResult.unchecked.length > 0}
-								<p class="chip warn">{t.uncheckedWarning(synthResult.unchecked.length)}</p>
-							{/if}
-							{#if synthResult.left_out > 0}
-								<p class="muted small">{t.leftOut(synthResult.left_out)}</p>
-							{/if}
-						</div>
-					{/if}
-				</div>
-			{/if}
+			<ThemeSynthesisPanel
+				bind:this={synthPanel}
+				open={synthOpen}
+				{projectId}
+				theme={selectedTheme}
+				{keptHere}
+				{catalog}
+				{rule}
+				{providers}
+				{action}
+				bind:provider
+				bind:model
+				bind:counterReading
+			/>
 
 			<ul class="quote-list">
 				{#each visibleQuotations as qt, qi (`${qt.document_id}-${qt.anchor.start}-${qi}`)}
@@ -696,8 +426,7 @@
 		gap: var(--space-3);
 	}
 	h2,
-	h3,
-	h4 {
+	h3 {
 		margin: 0;
 	}
 	.lede {
@@ -761,19 +490,6 @@
 	.block {
 		display: grid;
 		gap: var(--space-3);
-	}
-	.form-grid,
-	.synth-box,
-	.brief-result,
-	.synth-result {
-		display: grid;
-		gap: var(--space-2);
-	}
-	.synth-box {
-		padding: var(--space-3);
-		border: 1px solid var(--line);
-		border-radius: var(--radius-control);
-		background: var(--surface-2);
 	}
 	.quote-list {
 		list-style: none;

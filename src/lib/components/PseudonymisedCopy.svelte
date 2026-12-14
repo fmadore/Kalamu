@@ -31,7 +31,8 @@
 
 	/** Entries of the project with a replacement: none, and the card is not drawn. */
 	let replacements = $state(0);
-	let shown = $state<PseudonymisedDocument | null>(null);
+	// Replaced whole by each reading, never changed in place.
+	let shown = $state.raw<PseudonymisedDocument | null>(null);
 	const copy = $derived(shown?.state === 'ready' ? shown.copy : null);
 
 	async function load() {

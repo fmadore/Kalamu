@@ -45,8 +45,9 @@ export class Regions {
 	readonly sourceId: string;
 	/** Whether the regions are drawn over the scan. */
 	shown = $state(recall(SHOWN_KEY, (v) => (typeof v === 'boolean' ? v : null), false));
-	/** The page's regions: null while they load, or for a source that has no pages. */
-	page = $state<PageRegions | null>(null);
+	/** The page's regions: null while they load, or for a source that has no pages. Replaced
+	 * whole by each reading, never changed in place. */
+	page = $state.raw<PageRegions | null>(null);
 	chosen = $state<Chosen | null>(null);
 	/** The granularity drawn now, which suits the zoom: set by the layer that draws them. */
 	level = $state<Level>('blocks');

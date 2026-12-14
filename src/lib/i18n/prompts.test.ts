@@ -9,8 +9,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Field } from '../bindings/Field.js';
 import type { Preset } from '../bindings/Preset.js';
 import shippedFieldsJson from './defaultFields.json';
-import type { PromptText } from './en.js';
-import { fr } from './fr.js';
+import type { PromptText } from './en/index.js';
+import { fr } from './fr/index.js';
 import {
 	SHIPPED_PROMPTS,
 	type ShippedPrompt,

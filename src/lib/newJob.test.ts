@@ -5,8 +5,8 @@ import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { Task } from './bindings/Task.js';
 import rulesJson from './dev/taskRules.json';
-import { en } from './i18n/en.js';
-import { fr } from './i18n/fr.js';
+import { en } from './i18n/en/index.js';
+import { fr } from './i18n/fr/index.js';
 import type { Preset } from './bindings/Preset.js';
 import type { Refused } from './bindings/Refused.js';
 import {

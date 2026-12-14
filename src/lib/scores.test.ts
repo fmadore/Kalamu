@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SetupScore } from './bindings/SetupScore.js';
 import { en } from './i18n/index.js';
-import { fr } from './i18n/fr.js';
+import { fr } from './i18n/fr/index.js';
 import { describeAgainst, describeScore, oneIn, scoreNotes } from './scores.js';
 
 const score = (cer: number | null, wer: number | null, pages: number): SetupScore => ({

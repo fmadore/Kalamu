@@ -17,9 +17,10 @@ follows the [code of conduct](CODE_OF_CONDUCT.md). Report security problems priv
 Each of these stays in one place, as the architecture promises. If yours needs edits across
 several crates, say so in an issue first: the design may need to change before the code does.
 
-- **A translation.** The interface's text lives in one file per language, `src/lib/i18n/en.ts`
-  and `src/lib/i18n/fr.ts`; a new language is a new file beside them, registered in
-  `src/lib/i18n/index.ts`, without changing any component. The guide has a folder per language
+- **A translation.** The interface's text lives in one folder per language, `src/lib/i18n/en/`
+  and `src/lib/i18n/fr/`, one file per part of the app with the same names in each; a new
+  language is a new folder beside them, registered in `src/lib/i18n/index.ts`, without changing
+  any component. The guide has a folder per language
   (`docs/guide/`, `docs/guide/fr/`). Corrections to the French are welcome too.
 - **A prompt.** Each default prompt is a Markdown file in `crates/prompts/defaults/`, registered
   in `crates/prompts/src/defaults.rs`. Say what material it is for and show what it gave on a

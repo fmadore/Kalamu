@@ -3,8 +3,8 @@ import type { ChoiceAnswers } from './bindings/ChoiceAnswers.js';
 import type { CitedEvidence } from './bindings/CitedEvidence.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
 import { saidBy } from './cited.js';
-import { en } from './i18n/en.js';
-import { fr } from './i18n/fr.js';
+import { en } from './i18n/en/index.js';
+import { fr } from './i18n/fr/index.js';
 import { everyCatalog, LOCALES, setLocale, type Messages } from './i18n/index.js';
 import {
 	answerKey,

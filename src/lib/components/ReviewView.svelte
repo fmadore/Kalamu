@@ -27,12 +27,12 @@
 	import SiglaKey from './SiglaKey.svelte';
 	import SpeakerList from './SpeakerList.svelte';
 	import VideoPane from './VideoPane.svelte';
-	import { apparatus, lines, siglum, type Entry } from '#lib/apparatus.js';
-	import type { DiffSpan } from '#lib/bindings/DiffSpan.js';
+	import { lines, siglum, type Entry } from '#lib/apparatus.js';
 	import type { PieceView } from '#lib/bindings/PieceView.js';
 	import type { Setup } from '#lib/bindings/Setup.js';
 	import { caretTop, growWithText, placeInText, reveal } from '#lib/caret.js';
 	import { Comparison, shownText, witnessesOf, witnessName } from '#lib/compare.svelte.js';
+	import { Differences } from '#lib/differences.svelte.js';
 	import { failureText } from '#lib/errors.js';
 	import { followHeard } from '#lib/heard.svelte.js';
 	import { messages } from '#lib/i18n/index.js';
@@ -46,7 +46,6 @@
 	import { FIELDS } from '#lib/keys.js';
 	import { describeScore } from '#lib/scores.js';
 	import { guardDraft, leaveThen, shortcutsHeld, type ReviewFind } from '#lib/state.svelte.js';
-	import { api } from '#lib/tauri.js';
 	import { withReading } from '#lib/withReading.js';
 
 	let {
@@ -82,7 +81,6 @@
 	/** The text being corrected, and the text it was opened on, to tell whether it changed. */
 	let editing = $state<{ setupId: string; text: string; from: string } | null>(null);
 	let showDiff = $state(true);
-	let spans = $state<Record<string, DiffSpan[]>>({});
 	let textPane = $state<HTMLElement | null>(null);
 	let comparePane = $state<HTMLElement | null>(null);
 
@@ -142,29 +140,12 @@
 	const witnesses = $derived(witnessesOf(setups, viewFor, job?.task, m));
 	const comparison = new Comparison(() => witnesses);
 
-	/** How many times the differences were worked out afresh. */
-	let rounds = $state(0);
-	$effect(() => {
-		const text = base;
-		const list = witnesses;
-		spans = {};
-		untrack(() => rounds++);
-		for (const w of list) {
-			api
-				.diffTexts(text, w.text)
-				.then((d) => {
-					if (base === text) spans = { ...spans, [w.key]: d };
-				})
-				.catch(() => undefined);
-		}
-	});
-
-	const entries: Entry[] = $derived(
-		apparatus(
-			base,
-			witnesses.filter((w) => spans[w.key]).map((w) => ({ siglum: w.siglum, spans: spans[w.key] }))
-		)
+	const differences = new Differences(
+		() => base,
+		() => witnesses
 	);
+	const spans = $derived(differences.spans);
+	const entries: Entry[] = $derived(differences.entries);
 	const reading = $derived(lines(base, entries));
 	/** The speakers a transcript's lines open with. */
 	const speakers = $derived(
@@ -200,7 +181,8 @@
 	// goes back to that place, or to the next one if it no longer differs.
 	$effect(() => {
 		const want = refocus;
-		if (!want || rounds <= want.round || Object.keys(spans).length < witnesses.length) return;
+		if (!want || differences.rounds <= want.round || differences.received < witnesses.length)
+			return;
 		const target = entries.find((x) => x.start >= want.at) ?? entries.at(-1);
 		untrack(() => {
 			refocus = null;
@@ -245,7 +227,7 @@
 		const first = setups[0];
 		if (!first || !lead) return;
 		const next = withReading(base, e, text);
-		if (readings.leave(e.id)) refocus = { at: e.start, round: rounds };
+		if (readings.leave(e.id)) refocus = { at: e.start, round: differences.rounds };
 		if (!(await save(first, next, lead.reviewed))) refocus = null;
 	}
 
@@ -456,7 +438,7 @@
 			>
 				<Icon name="down" size={14} />
 			</button>
-		{:else if Object.keys(spans).length === witnesses.length}
+		{:else if differences.received === witnesses.length}
 			<span class="count">{m.review.noDifferences}</span>
 		{/if}
 		<label class="switch">

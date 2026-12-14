@@ -1,0 +1,469 @@
+// The English interface: Settings: spending, the job database, its second place and storage.
+// Assembled with the other parts in `index.ts`.
+
+export const settings = {
+	title: 'Settings',
+	lede: 'Keys, offline models, other servers, processing, spending, appearance and language.',
+	tabsLabel: 'Settings sections',
+	tabs: {
+		keys: 'API keys',
+		offline: 'Offline models',
+		servers: 'Other servers',
+		general: 'General',
+		spending: 'Spending',
+		about: 'About'
+	},
+	/** The welcome at the top of Settings, only while no key is saved and nothing is
+	 * installed offline: two ways to start, each opening its tab. */
+	welcomeTitle: 'Welcome to Kalamu',
+	welcomeLede:
+		'To read your documents and recordings, Kalamu needs a model. Choose one of two ways to start; you can add the other later.',
+	welcomeOffline: 'Use a model on this computer',
+	welcomeOfflineHint:
+		'Free, with no account. Nothing leaves your computer. The model is downloaded once; it is slower than an online one.',
+	welcomeKey: 'Add a key from an online provider',
+	welcomeKeyHint:
+		'Faster and often more accurate. You open an account with the provider, which charges for what you use, and your files are sent to it.',
+	welcomeGuide: 'New to these tools? The guide explains each step.',
+	/** Settings › About, before the guide's link. */
+	aboutGuide: 'Step by step, from installing Kalamu to exporting checked results.',
+	/** Settings › About, before Kalamu's DOI; shown only once Kalamu has one. */
+	aboutCite: 'To cite Kalamu in a publication, give the version above and its DOI:',
+	keysTitle: 'API keys',
+	keysHint: (keychain: string) =>
+		`Keys are stored in ${keychain} and sent only to their provider. Files go directly from this computer to the provider you choose.`,
+	keySaved: 'Saved',
+	keyMissing: 'No key',
+	keyPlaceholder: 'Paste the key',
+	save: 'Save',
+	test: 'Test',
+	remove: 'Remove',
+	/** Asked before a provider's key is removed, naming where the system keeps it. */
+	removeKeyAsk: (provider: string, keychain: string) =>
+		`Remove the ${provider} key? The key saved in ${keychain} is deleted. To use ${provider} again, you will need to paste a key.`,
+	getKey: 'Get a key',
+	testOk: (n: number) =>
+		n === 1 ? 'Key works: 1 model available' : `Key works: ${n} models available`,
+	more: 'More choices',
+	perMinute: 'Requests a minute, at most',
+	perMinuteNone: 'No limit',
+	perMinuteHint:
+		'For an account whose tier allows few requests a minute. Left empty, Kalamu sends as fast as the provider answers, and slows down for every job by itself when the provider asks.',
+	offlineTitle: 'Working offline',
+	whisperTitle: 'Transcription with Whisper',
+	tesseractTitle: 'Text extraction with Tesseract',
+	tesseractHint: (version: string) =>
+		`Tesseract ${version} reads printed pages on this computer: nothing is sent, no key or account is needed, and it works without an internet connection once a language is downloaded. It is meant for clean print; handwriting, faded or damaged pages and complex layouts read better with a cloud model. Its speed depends on this computer’s processor: from about a second to several seconds a page. It does not detect the language: download each language you read, then choose it in New job.`,
+	latinScript: (languages: string) =>
+		`Languages written in Latin letters without a model of their own: ${languages}`,
+	noLanguageData: 'No language downloaded yet.',
+	ocrTitle: 'Text extraction with OCR models',
+	ocrHint:
+		'Small vision models trained to read pages, run on this computer: nothing is sent, no key or account is needed, and they work without an internet connection once downloaded. They read degraded print, old newspapers in columns, tables and mixed layouts far better than Tesseract, but are much slower: from tens of seconds to over a minute a page, depending on this computer’s processor, its memory and how much text the page holds. On a Mac, and on Windows and Linux when Kalamu finds a graphics processor it can use, they run on the graphics processor and are several times faster. Like any language model they can write text that is not on the page, so compare doubtful pages with Tesseract or a cloud model. For clean print Tesseract is quicker; for large volumes a cloud model is.',
+	ocrSpeed: (seconds: number, graphics: boolean) =>
+		`On this computer${graphics ? ', with its graphics processor' : ''}: about ${seconds} s a page, from the pages it read last.`,
+	ocrGraphics: (name: string) =>
+		`Run Whisper, the OCR and the language models on the graphics processor (${name})`,
+	ocrGraphicsHint:
+		'Usually faster than the processor, often several times. Only the models known to read correctly on this graphics processor use it; the others read on the processor. If a page fails there, Kalamu reads it again on the processor and keeps to the processor until it is restarted. The offline language models below follow this choice too, putting as much of the model there as its memory holds, and so does Whisper on Windows and Linux: a recording that fails there is transcribed again on the processor. Turn this off to leave the graphics processor free for other work.',
+	ocrNotTimed: 'Not yet timed on this computer: the first pages read will tell.',
+	ocrNoEngine:
+		'This copy of Kalamu was built without the engine that runs OCR models: the installers and the Store’s version carry it.',
+	ocrCpu: (missing: string) =>
+		`This processor lacks ${missing}, which offline OCR models need. Use Tesseract or a cloud model instead.`,
+	llmTitle: 'Analyses with language models',
+	llmHint:
+		'Small language models from Google, run on this computer, for analyses, tables of contents and corrections: nothing is sent, no key or account is needed, and they work without an internet connection once downloaded. They are far weaker than the cloud models: their answers are plainer, they can miss or invent names and facts, and they follow long instructions less well, so check what they write. They read texts of up to about 11,000 words, and photographed pages; to analyse a PDF, extract its text first. They are slow on a processor, up to several minutes for a long text, and several times faster on a graphics processor: a Mac’s, or on Windows and Linux one Kalamu can use; one with little memory of its own takes part of the model. Each needs several gigabytes of free memory while it runs.',
+	llmNoEngine:
+		'This copy of Kalamu was built without the engine that runs offline language models: the installers and the Store’s version carry it.',
+	llmCpu: (missing: string) =>
+		`This processor lacks ${missing}, which offline language models need. Use a cloud model instead.`,
+	embeddingTitle: 'Search by meaning',
+	embeddingHint:
+		'A small model from Google, run on this computer, that lets a project’s search find passages by what they mean, not only by their words, and draws the map of its documents: nothing is sent, no key or account is needed, and it works without an internet connection once downloaded. It reads more than a hundred languages. It is quick, even on a processor, and needs less than a gigabyte of free memory while it runs.',
+	embeddingNoEngine:
+		'This copy of Kalamu was built without the engine that runs the offline search by meaning: the installers and the Store’s version carry it.',
+	embeddingCpu: (missing: string) =>
+		`This processor lacks ${missing}, which the offline search by meaning needs. Choose a cloud model for it instead.`,
+	embeddingName: 'EmbeddingGemma 2',
+	embeddingDescription:
+		'Google’s model that places texts of like meaning close together, for texts only, in more than a hundred languages.',
+	addLanguageData: 'Download a language for Tesseract',
+	/** Beside a language New job asked for whose data is not downloaded. */
+	askedByNewJob: 'New job needs this language. Download it here.',
+	findLanguageData: 'Find a language by its name',
+	oneDownload: 'One download at a time: the next can start once this one is done.',
+	offlineHint:
+		'Whisper runs on this computer: recordings never leave it, no key or account is needed, and it works without an internet connection once a model is downloaded. It is slower than the cloud models and cannot label speakers. Large v3 Turbo suits most computers.',
+	offlineCpu: (missing: string) =>
+		`This processor lacks ${missing}, which offline transcription needs. Use a cloud model instead.`,
+	modelInstalled: 'Downloaded',
+	modelMissing: 'Not downloaded',
+	modelDownloading: (pct: number) => `Downloading… ${pct}%`,
+	modelStarting: 'Starting the download…',
+	modelStopped: (pct: number) => `Stopped at ${pct}%`,
+	modelKept: (size: string) =>
+		`The ${size} already downloaded are kept: the download will continue from there.`,
+	continueDownload: 'Continue download',
+	discardDownload: 'Discard',
+	modelInUse: 'In use by a job',
+	download: 'Download',
+	cancelDownload: 'Cancel',
+	removeModel: 'Remove',
+	size: (bytes: number) =>
+		bytes >= 1e9
+			? `${(bytes / 1e9).toFixed(1)} GB`
+			: bytes > 0 && bytes < 5e5
+				? 'less than 1 MB'
+				: `${Math.round(bytes / 1e6)} MB`,
+	jobsTitle: 'Processing',
+	concurrency: 'Pages sent at the same time',
+	concurrencyHint:
+		'Takes effect the next time Kalamu opens. When a provider asks Kalamu to slow down, every job does so by itself; a limit a minute can be set for each provider under API keys.',
+	catalogTitle: 'Models',
+	catalogUpdated: (date: string) => `Model list from ${date}`,
+	catalogRefresh: 'Check for an updated model list',
+	catalogAuto: 'Check at startup',
+	catalogRefused:
+		'The latest model list from Kalamu’s repository failed Kalamu’s checks, so it is not used. Kalamu keeps the list above.',
+	catalogNote:
+		'Prices are in US dollars, from each provider’s published list on the date above. They change, so Kalamu shows estimates only. A model marked “preview” may change or be withdrawn.',
+	appearanceTitle: 'Appearance and language',
+	theme: 'Theme',
+	themeSystem: 'Same as the system',
+	themeLight: 'Light',
+	themeDark: 'Dark',
+	language: 'Language of the interface',
+	languageSystem: 'Same as the system',
+	languageHint:
+		'Prompts, the models’ answers and the files Kalamu writes keep their own language: choose the language of the answers in New job.',
+	aboutTitle: 'About',
+	version: (v: string) => `Version ${v}`,
+	dataFolder: 'Data folder',
+	/** `{name}` marks a link; the names it shows are in `creditNames`. */
+	credits:
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT) and {gemma} (Apache 2.0). The full licences are in the licences folder installed with the app.',
+	creditNames: {
+		ffmpeg: 'FFmpeg',
+		source: 'source',
+		opus: 'Opus',
+		whisper: 'whisper.cpp',
+		models: 'Whisper models',
+		tesseract: 'Tesseract',
+		leptonica: 'Leptonica',
+		hayro: 'hayro',
+		llama: 'llama.cpp',
+		lighton: 'LightOnOCR-3',
+		glm: 'GLM-OCR',
+		gemma: 'Gemma 4'
+	},
+	privacy:
+		'Nothing is sent to the developer: no files, keys, results or usage data. AI output can contain fluent but wrong text; check a sample against the source.',
+	/** A release newer than this copy, named by the model list (never in a store's copy). */
+	newerRelease: (version: string) => `Kalamu ${version} is available.`,
+	releasePage: 'What’s new, and the download',
+	hideRelease: 'Hide until the next version',
+	storageTitle: 'Stored answers',
+	storageHint:
+		'Kalamu keeps every answer a model gave, so a page asked for again with the same settings costs nothing. Clearing removes the answers kept from jobs you deleted, to free space on the disk; asking for one of those pages again would be paid for again.',
+	clearUnused: 'Clear unused results',
+	clearUnusedBusy: 'Available once no job is running.',
+	clearUnusedOk: 'Clear',
+	clearUnusedDone: (count: number, answers: string, size: string) =>
+		count === 0
+			? 'No unused answers to remove.'
+			: `${answers} ${count === 1 ? 'answer' : 'answers'} removed, ${size} freed.`,
+	/** At start-up, when the settings file could not be read and was moved aside. */
+	setAside: (path: string) =>
+		`Your settings could not be read, so Kalamu started with its defaults. The old file is kept as ${path}.`,
+	/** Clear unused results, when counting found none: said without asking. */
+	clearUnusedNothing: 'Nothing to remove: every stored answer belongs to a job you kept.',
+	/** Clear unused results, asked once counted. */
+	clearUnusedAsk: (count: number, answers: string, bytes: number) =>
+		`Remove ${answers} ${count === 1 ? 'answer' : 'answers'} kept from deleted jobs (${
+			bytes < 1e6
+				? 'less than 1 MB'
+				: `about ${bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.round(bytes / 1e6)} MB`}`
+		})? Asking for the same pages again would be paid for again.`
+};
+
+export const spending = {
+	title: 'Spending',
+	lede: 'What your work cost, month by month, from the record Kalamu keeps on this computer of every paid call. Prices are in US dollars, as the providers set them; the figures are what Kalamu worked out from them, not the providers’ invoices.',
+	limitsTitle: 'Limits',
+	defaultCeiling: 'Stop a job at (USD)',
+	defaultCeilingHint:
+		'Offered at Start in New job, and taken by every job started without a ceiling of its own: a workflow’s steps, the rest of a sample. Empty for none.',
+	monthCeiling: 'Stop all work in a month at (USD)',
+	monthCeilingHint:
+		'Once what every job and the search by meaning cost this month reaches this, each job pauses before its next paid call, and says why. Calls already sent are paid. Months follow this computer’s calendar. Empty for none.',
+	pastEstimate: 'Pause a job whose cost runs well past its estimate',
+	pastEstimateHint:
+		'A job that has cost half as much again as its estimate, and at least ten cents more, pauses and says why. Resume lets it go on.',
+	reportTitle: 'What was spent',
+	year: 'Year',
+	allYears: 'Every year',
+	month: 'Month',
+	cost: 'Cost',
+	notPriced: 'Not priced',
+	/** Calls on this computer without a cost: nothing to pay (#412). */
+	here: 'On this computer',
+	hereShare: 'On this computer, nothing to pay',
+	byProvider: 'By provider',
+	byProject: 'By project',
+	noProject: 'No project',
+	calls: (n: number) => (n === 1 ? '1 call' : `${n} calls`),
+	total: (amount: string) => `${amount} in all`,
+	unpricedNote:
+		'Calls on this computer, to an engine of Kalamu’s or to a server of your own there given no price, have nothing to pay and are counted apart. Calls to a server of your own on the network given no price are not priced: they are counted apart and never added in as nothing.',
+	earlierNote: (day: string) =>
+		`Spending before ${day} was counted from the jobs and projects Kalamu held that day; jobs deleted before then are not counted.`,
+	nothing: 'Nothing spent yet.',
+	export: 'Export as a spreadsheet…',
+	exportTitle: 'Every paid call of the year shown, as an Excel workbook with a CSV file beside it.',
+	exportName: 'Kalamu spending',
+	exported: 'Spending exported.',
+	/** New job's Start. */
+	ceiling: 'Stop at (USD)',
+	ceilingHint:
+		'The job pauses once its cost reaches this; calls already sent are paid, and a batch already sent is paid when it comes back. Empty for no ceiling.',
+	ceilingAnalysis:
+		'Each job of the reading and the analysis after it takes the ceiling set in Settings › Spending.',
+	/** A job Kalamu paused at its ceiling, or past its estimate. */
+	ceilingNotice: (limit: string, spent: string) =>
+		`Paused by Kalamu: this job has cost ${spent}, which reached its ceiling of ${limit}. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, set a higher ceiling or none.`,
+	newCeiling: 'New ceiling (USD)',
+	resumeWith: 'Resume with this ceiling',
+	resumeWithout: 'Resume without a ceiling',
+	ceilingAbove: (spent: string) => `Set a ceiling above ${spent}, what the job has cost.`,
+	pastEstimateNotice: (estimate: string, spent: string) =>
+		`Paused by Kalamu: this job has cost ${spent}, well past its estimate of ${estimate}. Look at the cost of the pieces finished before going on. Resume lets it go on, and it is not paused for this again.`,
+	/** A job Kalamu paused at the month's ceiling, set in Settings › Spending. */
+	monthNotice: (limit: string, spent: string) =>
+		`Paused by Kalamu: your work has cost ${spent} this month, which reached the monthly ceiling of ${limit} set in Settings › Spending. Nothing more was sent; finished pieces are saved, and nothing is sent or paid for twice. To go on, raise the monthly ceiling or remove it; it applies to every job.`,
+	newMonthCeiling: 'New monthly ceiling (USD)',
+	resumeWithMonth: 'Resume with this monthly ceiling',
+	resumeWithoutMonth: 'Resume without a monthly ceiling',
+	monthCeilingAbove: (spent: string) =>
+		`Set a monthly ceiling above ${spent}, what this month has cost.`
+};
+
+/** The copies of the job database (Settings, General) and what a launch did to it. */
+export const database = {
+	title: 'Safety copies',
+	hint: 'Kalamu keeps copies of its job database, which holds your jobs, your corrections, your projects and the answers you paid for: one each day you open Kalamu, the last three kept, and one before an update changes it. They stay on this computer, in this folder:',
+	show: {
+		windows: 'Show in File Explorer',
+		macos: 'Show in Finder',
+		linux: 'Show in File Manager'
+	},
+	none: 'No copy yet: the first is made a moment after Kalamu opens.',
+	listLabel: 'Copies kept',
+	kinds: {
+		daily: 'Daily copy',
+		before_update: 'Before an update',
+		set_aside: 'Set aside',
+		brought_in: 'From another folder'
+	},
+	/** A copy's line: its date, what it is, its size. */
+	line: (date: string, kind: string, size: string) => `${date} · ${kind} · ${size}`,
+	setAsideHint:
+		'A file set aside is your job database as it was when a copy took its place, or when it could not be read. Kalamu never deletes it: you can delete it yourself once you no longer need it.',
+	open: 'Open this copy…',
+	openBusy: 'Available once no job is running.',
+	openAsk: (date: string) =>
+		`Open the copy of ${date} in place of your job database? Kalamu will restart. Your database as it is now is kept in the copies folder, so nothing is deleted, but what you did after ${date} will not show.`,
+	openOk: 'Open and restart',
+	skipped: (free: string) =>
+		`No copy was made this time: the disk would have been left with too little free space (${free} free). Free some space so that Kalamu can make copies again.`,
+	damaged:
+		'Kalamu found damage in its job database a moment after it opened. Open the newest copy below to go back to it.',
+	damagedAsk: (date: string) =>
+		`Kalamu found damage in its job database. Open the copy of ${date} in its place? Kalamu will restart. The damaged file is kept in the copies folder, so nothing is deleted, but what you did after ${date} will not show.`,
+	damagedNoCopy:
+		'Kalamu found damage in its job database, and there is no copy of it yet. Export what matters to you now; Kalamu’s logs say more.',
+	later: 'Not now',
+	restored: (date: string) =>
+		`The copy of ${date} is open in place of your job database. The database it replaced is kept in the copies folder.`,
+	restoreFailed:
+		'The copy you chose could not be opened, so Kalamu opened your job database as it was. Kalamu’s logs say why.',
+	startedEmpty:
+		'Your job database could not be read, so Kalamu started with an empty list. The damaged file is kept in the copies folder.',
+	/** At start-up: jobs whose record this version cannot read, left out of the list. */
+	unreadable: (names: string, count: number) =>
+		count === 1
+			? `One job could not be read by this version of Kalamu, so it is not listed: ${names}. Its record is kept as it is; a newer version of Kalamu may read it.`
+			: `${count} jobs could not be read by this version of Kalamu, so they are not listed: ${names}. Their records are kept as they are; a newer version of Kalamu may read them.`
+};
+
+/** Settings › General › Safety copies: the newest copy kept in a second place, a folder the
+ * researcher chooses, and a copy opened from another folder (#304). */
+export const secondPlace = {
+	title: 'A copy in a second place',
+	hint: 'These copies are on this computer, so a lost, stolen or broken computer takes them with it. Kalamu can also put the newest copy in a folder you choose: one that OneDrive, Google Drive, iCloud Drive, Dropbox or Proton Drive keeps in sync, or a USB drive.',
+	choose: 'Also keep a copy in another folder…',
+	refused: {
+		not_absolute: 'Choose a folder.',
+		missing: 'This folder cannot be found. Choose another one.',
+		inside_data:
+			'This folder is inside Kalamu’s data folder, so it would be lost with this computer too. Choose another one.',
+		redirected:
+			'This folder is part of the place this computer keeps for Kalamu itself, which no service syncs. Choose another one.'
+	},
+	/** A second place refused while projects are kept on this computer (#282). */
+	keptHere: (names: string, count: number) =>
+		count === 1
+			? `The project ${names} is kept on this computer, so no copy of your job database may leave it: a copy holds every project.`
+			: `The projects ${names} are kept on this computer, so no copy of your job database may leave it: a copy holds every project.`,
+	/** The question before a folder is used, in parts: where, who syncs it, what a copy holds. */
+	askWhere: (folder: string) =>
+		`Each day you open Kalamu, it will put the newest copy of your job database in this folder, and remove the copy it put there before:\n\n${folder}`,
+	askService: (service: string) =>
+		`${service} syncs this folder, so the copy will also be kept on ${service}’s servers.`,
+	askUnnamed: 'A cloud service syncs this folder, so the copy will also be kept on its servers.',
+	askMaybe: (service: string) =>
+		`${service} may sync this folder, if you turned that on. The copy will then also be kept on its servers.`,
+	askUnknown:
+		'Kalamu cannot tell whether a service syncs this folder. If it is on this computer’s own disk and nothing syncs it, the copy will be lost with the computer.',
+	askWhat:
+		'The copy holds everything: the text of your sources, your transcripts and corrections, your projects and your dictionary.',
+	ok: 'Keep a copy there',
+	sending: 'Putting the newest copy there…',
+	done: 'A copy is now kept there too.',
+	/** The toast once a folder is chosen but no copy went there yet, with why (#381). */
+	chosenNoCopy: (why: string) => `Kalamu will put its copies in this folder from now on. ${why}`,
+	on: 'The newest copy is also kept in this folder:',
+	/** The copy there: the date of the database it holds, its size. */
+	there: (date: string, size: string) => `Copy there: ${date} · ${size}`,
+	noneYet: 'No copy there yet: the next one is put there a moment after Kalamu opens.',
+	unreachable:
+		'This folder cannot be reached just now (a drive not plugged in, or a service signed out), so no copy was put there. Kalamu tries again the next time it opens.',
+	skipped: (needed: string, free: string) =>
+		`No copy was put there: its disk must keep 1 GB free beyond the copy (${needed}), and it has ${free} free.`,
+	failed:
+		'No copy could be put there. Kalamu’s logs say why; it tries again the next time it opens.',
+	/** The newest copy is there, but one Kalamu put there earlier could not be removed (#381). */
+	earlierLeft:
+		'An older copy Kalamu put there could not be removed yet (its sync service may still be using it). Kalamu tries again the next time it opens.',
+	heldBack: (names: string, count: number) =>
+		count === 1
+			? `No copy is put there while the project ${names} is kept on this computer. The copy already there stays: delete it yourself if it must not be kept there.`
+			: `No copy is put there while the projects ${names} are kept on this computer. The copy already there stays: delete it yourself if it must not be kept there.`,
+	stop: 'Stop keeping a copy there',
+	stopAsk: (folder: string) =>
+		`Stop putting copies in ${folder}? The copy already there stays: delete it yourself if you no longer want it there.`,
+	stopOk: 'Stop',
+	bringIn: 'Open a copy from another folder…',
+	bringInHint:
+		'On a new computer, or after a loss: open the copy you kept in another folder. Kalamu checks it before offering to open it.',
+	bringing: 'Checking the copy…',
+	bringRefused: {
+		not_kalamu: 'This file is not a copy of Kalamu’s job database.',
+		newer: 'This copy was made by a newer version of Kalamu. Update Kalamu, then open it again.',
+		damaged:
+			'This copy cannot be read whole: it may not be fully downloaded yet, or it was damaged. Try again once your service has finished syncing it, or choose another copy.',
+		too_little_room: (needed: string, free: string) =>
+			`There is not enough free space to bring this copy in: it takes ${needed}, and 1 GB must stay free beyond it (${free} free).`
+	}
+};
+
+/** Settings › General › Storage: the data folder, what each part takes, and moving it (#288). */
+export const storage = {
+	title: 'Storage',
+	hint: 'Everything Kalamu keeps is in its data folder, on this computer:',
+	show: {
+		windows: 'Show in File Explorer',
+		macos: 'Show in Finder',
+		linux: 'Show in File Manager'
+	},
+	measuring: 'Measuring what each part takes…',
+	total: (size: string, files: string) => `${size} in ${files} files.`,
+	free: (size: string) => `${size} free on this disk.`,
+	unreadable: (count: number) =>
+		count === 1
+			? 'One folder or file could not be read and is left out.'
+			: `${count} folders or files could not be read and are left out.`,
+	listLabel: 'What each part takes',
+	parts: {
+		models: 'Offline models',
+		originals: 'Original files from project files',
+		job_database: 'Jobs, answers and corrections',
+		frozen: 'Frozen texts and items’ pages',
+		search_index: 'Word search index',
+		vectors: 'Search by meaning',
+		safety_copies: 'Safety copies',
+		logs: 'Logs',
+		working: 'Working copies',
+		other: 'Settings, prompts and the rest'
+	},
+	/** What clearing each part costs, and where it is cleared. */
+	costs: {
+		models:
+			'Remove a model in Settings › Offline models; downloading it again costs nothing but the time.',
+		originals:
+			'Removed with the project that brought them. Its jobs then show those files as missing.',
+		job_database:
+			'Your work: never cleared here. Clear unused results, below, shrinks it; deleting a job removes its corrections.',
+		frozen:
+			'Kept: the jobs that read them would no longer find their text. Removed when Kalamu is uninstalled.',
+		search_index:
+			'Made again from your results, on this computer and for nothing: Prepare the text again, in a project’s search.',
+		vectors:
+			'Made again only by sending the text to be embedded again, which is paid for again: kept unless you remove a project’s preparation.',
+		safety_copies:
+			'The last three daily copies and one before an update are kept and replaced by themselves. A file set aside may be deleted once you no longer need it.',
+		logs: 'Removed by themselves after thirty days.',
+		working:
+			'Copies of recordings converted for listening are made again when played; the rest is removed when done.',
+		other: 'Small: your settings, prompts, pipelines, workflows and the window’s own data.'
+	},
+	clearListening: 'Clear the copies for listening',
+	clearListeningDone: (size: string) => `${size} freed.`,
+	moveTitle: 'Move the data folder',
+	moveHint:
+		'To a larger disk, or an encrypted one. Kalamu copies everything and checks each file, then uses the new folder from the next time it opens. The old folder stays as it was until you remove it.',
+	move: 'Move…',
+	moveBusy: 'Available once no job is running.',
+	moveStoreBuild:
+		'The Mac App Store’s Kalamu keeps its data in the folder macOS gives it, which it cannot move. The copy from Kalamu’s disk image can.',
+	/** Asked once the destination is checked. */
+	moveAsk: (to: string, size: string, free: string) =>
+		`Copy ${size} into ${to}? That disk has ${free} free. Kalamu checks each file, then uses the new folder from the next time it opens; until then nothing changes, and you can cancel.`,
+	moveWarning: (service: string) =>
+		`${service} may sync this folder. A synced folder can damage the job database while Kalamu writes to it: choose a folder outside it unless you know it is not synced.`,
+	moveOk: 'Copy',
+	refused: {
+		not_absolute: 'Choose a folder.',
+		same: 'This is the data folder already.',
+		inside_current: 'This folder is inside the data folder: choose one elsewhere.',
+		holds_current: 'This folder holds the data folder: choose one elsewhere.',
+		synced: (service: string | null) =>
+			`${service ?? 'A cloud service'} syncs this folder. A synced folder can damage the job database while Kalamu writes to it: choose a folder outside it.`,
+		redirected:
+			'Windows keeps this folder for the Microsoft Store’s apps, and removes it with them: choose a folder outside AppData.',
+		moved_from: (folder: string) =>
+			`${folder} is where Kalamu’s data was before it was moved, left as it was. To come back to this place, rename that folder or move it elsewhere (keep it until you are sure you no longer need it: anything done there while the moved folder could not be found is only in it), then choose this place again. Kalamu copies the data folder in use there and uses it from the next time it opens.`,
+		not_empty: (folder: string) =>
+			`${folder} already holds files: choose an empty folder, or another place.`,
+		too_little_room: (needed: string, free: string) =>
+			`That disk has ${free} free; the copy needs ${needed}, a gigabyte to spare included.`,
+		unreachable: (detail: string) => `That folder cannot be reached (${detail}).`
+	},
+	copying: (done: string, total: string, files: string, totalFiles: string) =>
+		`Copying and checking: ${done} of ${total}, ${files} of ${totalFiles} files…`,
+	stop: 'Stop',
+	copied: (to: string) => `Copied and checked. Kalamu uses ${to} from the next time it opens.`,
+	restart: 'Restart now',
+	cancelMove: 'Cancel the move',
+	stopped: 'The copy was stopped and removed. Nothing changed.',
+	copyFailed: (reason: string) => `The copy failed and was removed; nothing changed. (${reason})`,
+	copyFull: 'That disk filled during the copy, which was removed. Nothing changed.',
+	movedFrom: (from: string) =>
+		`The data folder was moved when Kalamu opened. The old folder, ${from}, is left as it was: remove it once you have checked that your work is here.`,
+	previous: (from: string) =>
+		`The previous data folder, ${from}, is no longer used. You may remove it.`,
+	failed: (to: string) =>
+		`The move to ${to} could not be finished when Kalamu opened, so the old folder is still in use and the copy was removed. Kalamu’s logs say why.`,
+	missing: (folder: string) =>
+		`The moved data folder, ${folder}, was not found when Kalamu opened, so Kalamu opened with the folder on this computer. Connect its disk and restart Kalamu to use it again.`
+};

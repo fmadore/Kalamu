@@ -4,7 +4,10 @@ import { DESKTOP_ONLY, NO_RESULT } from './noResult.js';
 
 describe('the development mock', () => {
 	it('answers every command the interface calls, or says why it does not', () => {
-		const tauri = readFileSync('src/lib/tauri.ts', 'utf8');
+		// The bridge and the parts kept beside it (`commands.test.ts` lists them).
+		const tauri = ['tauri', 'tauriCited', 'tauriProjects', 'tauriServers', 'tauriStorage']
+			.map((name) => readFileSync(`src/lib/${name}.ts`, 'utf8'))
+			.join('\n');
 		const called = [...tauri.matchAll(/invoke(?:<[^>]*>)?\(\s*'([a-z_]+)'/g)].map((m) => m[1]);
 		const mocks = readdirSync('src/lib/dev')
 			.filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))

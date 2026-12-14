@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ModelLoad } from './bindings/ModelLoad.js';
 import { en } from './i18n/index.js';
-import { fr } from './i18n/fr.js';
+import { fr } from './i18n/fr/index.js';
 import { loadDetails, loadSentence, memorySize, paceSentence } from './modelLoad.js';
 
 // Ollama's documented /api/ps answer, as the providers' fixture holds it (#375).
