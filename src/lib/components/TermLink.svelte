@@ -16,14 +16,25 @@
 	let mark = $state<HTMLButtonElement | null>(null);
 	let bubble = $state<HTMLElement | null>(null);
 
+	/** Hides the bubble synchronously before its first paint until `ontoggle` measures and places
+	 *  it, preventing a one-frame flash at `(0, 0)` on the first open. */
+	function beforeToggle(e: ToggleEvent) {
+		if (e.newState === 'open' && bubble) bubble.style.visibility = 'hidden';
+	}
+
 	/** Under the mark, or over it when the window has no room below; kept inside the window. */
 	function place(e: ToggleEvent) {
-		if (e.newState !== 'open' || !mark || !bubble) return;
+		if (!bubble) return;
+		if (e.newState !== 'open' || !mark) {
+			bubble.style.visibility = '';
+			return;
+		}
 		const at = mark.getBoundingClientRect();
 		const { offsetWidth: w, offsetHeight: h } = bubble;
 		const below = innerHeight - at.bottom > h + 16 || at.top < h + 16;
 		bubble.style.top = `${below ? at.bottom + 6 : at.top - h - 6}px`;
 		bubble.style.left = `${Math.max(8, Math.min(at.left - 12, innerWidth - w - 8))}px`;
+		bubble.style.visibility = '';
 	}
 
 	// The mark often sits in a <label>: a click on the bubble's text would otherwise reach the
@@ -58,6 +69,7 @@
 	role="dialog"
 	aria-label={word}
 	tabindex="-1"
+	onbeforetoggle={beforeToggle}
 	ontoggle={place}
 	onclick={keepClick}
 	onkeydown={() => {}}

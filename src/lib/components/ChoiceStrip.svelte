@@ -33,6 +33,7 @@
 		max-width: 60ch;
 	}
 	.choices {
+		--r: calc(var(--radius-card) - 1px);
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		border: 1px solid var(--line);
@@ -49,10 +50,10 @@
 	}
 	.choice:first-child {
 		border-left: 0;
-		border-radius: var(--radius-card) 0 0 var(--radius-card);
+		border-radius: var(--r) 0 0 var(--r);
 	}
 	.choice:last-child {
-		border-radius: 0 var(--radius-card) var(--radius-card) 0;
+		border-radius: 0 var(--r) var(--r) 0;
 	}
 	.choice:hover {
 		background: var(--surface-1);
@@ -86,6 +87,15 @@
 			border-left: 0;
 			border-top: 1px solid var(--line);
 			border-radius: 0;
+		}
+		.choice:first-child {
+			border-top: 0;
+			border-top-left-radius: var(--r);
+			border-top-right-radius: var(--r);
+		}
+		.choice:last-child {
+			border-bottom-left-radius: var(--r);
+			border-bottom-right-radius: var(--r);
 		}
 	}
 </style>

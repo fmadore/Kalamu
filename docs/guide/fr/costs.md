@@ -93,9 +93,9 @@ le coût en tiennent compte.
   sur **Annuler**, sur la page du traitement, se terminent d’abord, et sont payées : la page
   indique *Annulation en cours : les pages déjà envoyées se terminent d’abord, et sont payées.*
   jusqu’à la fin du traitement.
-- **Un modèle très cher est signalé dans la liste.** Dans la liste des modèles de Nouveau
-  traitement, un modèle bien plus cher que ce que la tâche demande porte *(très cher)* après son
-  nom, et une fois choisi, l’explication s’affiche sous le champ.
+- **Un modèle très cher est signalé dès qu’il est choisi.** Quand vous choisissez dans Nouveau
+  traitement un modèle bien plus cher que ce que la tâche demande, un avertissement s’affiche sous
+  le champ et vous propose un modèle recommandé ou un petit échantillon d’abord.
 
 ## Ce que vous avez dépensé, mois par mois {#ce-que-vous-avez-depense}
 

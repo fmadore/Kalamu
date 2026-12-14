@@ -104,13 +104,15 @@
 		gap: var(--space-2);
 		min-width: 0;
 	}
-	/* As the tasks of the first step: two by two, joined by their lines; one column when narrow. */
+	/* As the tasks of the first step: two by two, joined by their lines; one column when narrow.
+	   Each outer corner gets its own concentric radius (`--r`) rather than clipping via
+	   `overflow: hidden`, so `.selected`'s inset ring curves cleanly around every corner. */
 	.cards {
+		--r: calc(var(--radius-card) - 1px);
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
-		overflow: hidden;
 	}
 	.card {
 		display: flex;
@@ -130,6 +132,20 @@
 	/* An odd one out at the end takes the whole row. */
 	.card:last-child:nth-child(odd) {
 		grid-column: 1 / -1;
+		border-bottom-left-radius: var(--r);
+	}
+	.card:first-child {
+		border-top-left-radius: var(--r);
+	}
+	.card:nth-child(2),
+	.card:only-child {
+		border-top-right-radius: var(--r);
+	}
+	.card:nth-last-child(2):nth-child(odd) {
+		border-bottom-left-radius: var(--r);
+	}
+	.card:last-child {
+		border-bottom-right-radius: var(--r);
 	}
 	.card:hover {
 		background: var(--surface-1);
@@ -205,9 +221,16 @@
 		.card:nth-child(n) {
 			border-inline-start: 0;
 			border-top: 1px solid var(--line);
+			border-radius: 0;
 		}
 		.card:first-child {
 			border-top: 0;
+			border-top-left-radius: var(--r);
+			border-top-right-radius: var(--r);
+		}
+		.card:last-child {
+			border-bottom-left-radius: var(--r);
+			border-bottom-right-radius: var(--r);
 		}
 	}
 </style>

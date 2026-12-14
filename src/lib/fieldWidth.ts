@@ -20,8 +20,9 @@ const px = (value: string) => parseFloat(value) || 0;
 const SLACK = 2;
 
 /** The width `control` needs to show its value whole, its padding, border, mark and chevron
- * included, in CSS pixels; null for a control that holds no value to measure. */
-export function wantedWidth(control: HTMLElement): number | null {
+ * included, in CSS pixels; null for a control that holds no value to measure. When `allOptions` is
+ * set on a `<select>`, measures the longest option so switching values never resizes the field. */
+export function wantedWidth(control: HTMLElement, allOptions = false): number | null {
 	const style = getComputedStyle(control);
 	const frame =
 		px(style.paddingLeft) +
@@ -29,8 +30,10 @@ export function wantedWidth(control: HTMLElement): number | null {
 		px(style.borderLeftWidth) +
 		px(style.borderRightWidth);
 	if (control instanceof HTMLSelectElement) {
-		const text = control.selectedOptions[0]?.text ?? '';
-		return Math.ceil(textWidth(text, style) + frame + SLACK);
+		const widest = allOptions
+			? Math.max(0, ...[...control.options].map((option) => textWidth(option.text, style)))
+			: textWidth(control.selectedOptions[0]?.text ?? '', style);
+		return Math.ceil(widest + frame + SLACK);
 	}
 	// A button laid out in a row: its texts (the model's name, and in a list across providers the
 	// provider's), cut to the room left, at the width they need; its mark and chevron at theirs,
@@ -57,7 +60,7 @@ export function fitFields(row: HTMLElement): void {
 		const control = field.querySelector<HTMLElement>(
 			':scope > select, :scope > button[aria-haspopup]'
 		);
-		const want = control ? wantedWidth(control) : null;
+		const want = control ? wantedWidth(control, field.classList.contains('thinking')) : null;
 		if (want) field.style.setProperty('--want', `${want}px`);
 		else field.style.removeProperty('--want');
 	}

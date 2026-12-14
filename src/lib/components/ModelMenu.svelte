@@ -120,6 +120,12 @@
 		}
 	}
 
+	/** Places the popup synchronously before the browser paints its first frame in the top layer:
+	 *  `toggle` fires asynchronously, which otherwise lets the first open paint at `(0, 0)`. */
+	function beforeToggle(e: ToggleEvent) {
+		if (e.newState === 'open') place();
+	}
+
 	function toggled(e: ToggleEvent) {
 		open = e.newState === 'open';
 		if (!open) {
@@ -217,7 +223,14 @@
 		{/if}
 		<span class="chevron" aria-hidden="true"><Icon name="expand" size={16} /></span>
 	</button>
-	<div bind:this={popup} id="{id}-popup" class="popup" popover="auto" ontoggle={toggled}>
+	<div
+		bind:this={popup}
+		id="{id}-popup"
+		class="popup"
+		popover="auto"
+		onbeforetoggle={beforeToggle}
+		ontoggle={toggled}
+	>
 		<div class="search">
 			<Icon name="search" size={16} />
 			<input
