@@ -74,31 +74,10 @@ pub async fn read_library_address(address: String, language: String) -> CmdResul
 /// never asks a library for anything.
 #[tauri::command]
 pub async fn library_thumbnail(url: String) -> CmdResult<String> {
-    let fetched = library().small(&url).await?;
-    let mime = match fetched.bytes.as_slice() {
-        [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
-        [0x89, b'P', b'N', b'G', ..] => "image/png",
-        [
-            b'R',
-            b'I',
-            b'F',
-            b'F',
-            _,
-            _,
-            _,
-            _,
-            b'W',
-            b'E',
-            b'B',
-            b'P',
-            ..,
-        ] => "image/webp",
-        [b'G', b'I', b'F', ..] => "image/gif",
-        _ => return Err(IiifError::NotAnImage(fetched.content_type.unwrap_or_default()).into()),
-    };
+    let (mime, bytes) = library().small(&url).await?.into_image()?;
     Ok(format!(
         "data:{mime};base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(&fetched.bytes)
+        base64::engine::general_purpose::STANDARD.encode(&bytes)
     ))
 }
 

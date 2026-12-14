@@ -84,6 +84,26 @@ impl Dictionary {
         Ok(out)
     }
 
+    /// [`label_map`](Self::label_map) of each of `namespaces`, keyed by `(namespace, form)`:
+    /// the labels an export codes several fields' answers under, the entries read once.
+    pub fn labels_by_namespace(
+        &self,
+        project: ProjectId,
+        namespaces: &[&str],
+    ) -> Result<BTreeMap<(String, String), String>, DictionaryError> {
+        self.check_project(project)?;
+        let entries = self.store.entries(project)?;
+        let mut out = BTreeMap::new();
+        for &namespace in namespaces {
+            for entry in entries.iter().filter(|e| e.namespace == namespace) {
+                for form in &entry.forms {
+                    out.insert((namespace.to_string(), form.clone()), entry.label.clone());
+                }
+            }
+        }
+        Ok(out)
+    }
+
     /// The project, or [`DictionaryError::NotFound`].
     pub(crate) fn check_project(&self, project: ProjectId) -> Result<(), DictionaryError> {
         match self.projects.project(project) {

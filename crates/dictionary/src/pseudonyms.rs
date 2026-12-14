@@ -197,6 +197,22 @@ impl Dictionary {
         })
     }
 
+    /// Short labels (a speaker's name, a title) with the project's replacements applied, in the
+    /// order given: the dictionary read once for all of them. No name is left as written in a
+    /// label, those choices being kept for a document's text.
+    pub fn pseudonymise_labels<'a>(
+        &self,
+        project: ProjectId,
+        labels: impl IntoIterator<Item = &'a str>,
+    ) -> Result<Vec<String>, DictionaryError> {
+        let rules = self.rules(project)?;
+        let none = BTreeSet::new();
+        Ok(labels
+            .into_iter()
+            .map(|label| pseudonym::apply(label, &rules, &none).text())
+            .collect())
+    }
+
     /// Leaves the name at the byte `at` of a document's copy as written (`leave`), or replaces it
     /// again, and keeps the choice for the next time the copy is shown. Refused when the text is
     /// no longer the one shown (`shown`, its fingerprint) or no longer holds that name there.

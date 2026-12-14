@@ -14,7 +14,37 @@ use std::collections::BTreeMap;
 
 use crate::analysis::cited::CitedEntry;
 use crate::fingerprint::sha256_hex;
-use crate::{Field, FieldAnswer, FieldKind, FieldValue, Timestamp};
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    DescriptionField, Field, FieldAnswer, FieldKind, FieldValue, JobId, Memo, SetupId, SourceId,
+    Timestamp,
+};
+
+/// One project document handed to the engine's whole-project export, as `projects` reads it
+/// (its metadata, collections, tags and chosen analysis result), so neither crate knows the
+/// other.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProjectQdaDoc {
+    pub title: String,
+    pub metadata: BTreeMap<DescriptionField, String>,
+    pub collections: Vec<String>,
+    pub tags: Vec<String>,
+    /// The chosen cited analysis (`themes` / interview analysis) when one exists for this document.
+    pub analysis: Option<(JobId, SetupId, SourceId)>,
+    /// Fallback readable text source when the document has not yet been analysed.
+    pub fallback_text_source: Option<(JobId, SetupId, SourceId)>,
+}
+
+/// Whole-project REFI-QDA input, read by `projects` with the dictionary's labels.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ProjectQdaInput {
+    pub name: String,
+    pub documents: Vec<ProjectQdaDoc>,
+    pub memos: Vec<Memo>,
+    /// Dictionary canonical labels keyed by `(field_key, raw_spelling)` -> canonical label.
+    pub labels: BTreeMap<(String, String), String>,
+}
 
 /// The exchange: a name, when it was made and by which Kalamu, and its documents, optionally
 /// enriched with variables, cases, researcher notes and collection sets for whole-project export.

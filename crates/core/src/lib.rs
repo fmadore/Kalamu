@@ -22,6 +22,7 @@ pub mod event;
 pub mod export;
 pub mod file_names;
 pub mod fingerprint;
+pub mod found;
 pub mod identity;
 pub mod ids;
 pub mod job;

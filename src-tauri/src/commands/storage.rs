@@ -135,14 +135,6 @@ pub async fn clear_listening_copies(state: State<'_, AppState>) -> CmdResult<u64
     .await
 }
 
-/// OneDrive's folders, as Windows names them; on a Mac none of these is set.
-pub(crate) fn synced_folders() -> Vec<PathBuf> {
-    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
-        .iter()
-        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
-        .collect()
-}
-
 /// A move of the data folder `data` into `chosen`, checked with the places this system and
 /// copy know.
 fn checked(data: &Path, chosen: &Path) -> Result<Plan, Refusal> {
@@ -151,7 +143,7 @@ fn checked(data: &Path, chosen: &Path) -> Result<Plan, Refusal> {
         .or_else(|| data.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Kalamu Data".into());
-    let synced = synced_folders();
+    let synced = platform::synced_folders();
     let maybe: Vec<(PathBuf, String)> = platform::maybe_synced();
     let refused: Vec<PathBuf> = platform::redirected();
     let left: Vec<String> = platform::WEBVIEW_DATA

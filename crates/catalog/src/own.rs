@@ -11,6 +11,7 @@
 
 mod draft;
 mod embedding;
+mod found;
 pub(crate) mod here;
 mod problems;
 pub(crate) mod suggested;

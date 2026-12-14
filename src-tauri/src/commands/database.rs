@@ -306,7 +306,7 @@ pub async fn open_database_copy(
 
 /// `folder` checked as a second place against the places this system knows.
 fn second_checked(data: &Path, folder: &Path) -> Result<SyncedBy, SecondRefusal> {
-    let synced = super::storage::synced_folders();
+    let synced = platform::synced_folders();
     let maybe = platform::maybe_synced();
     let refused = platform::redirected();
     kalamu_storage::second_place::check(
