@@ -1,8 +1,7 @@
 <script lang="ts" module>
-	// Thumbnails drawn once per page and kept for the session, so paging through a long scan
-	// does not draw them again. Drawn two at a time: a 400-page strip asks for them as it
-	// scrolls into view, not all at once.
-	const drawn = new Map<string, string>();
+	// Thumbnails drawn once per page and kept for the session, the most recent of them
+	// (`thumbnails.ts`). Drawn two at a time: a 400-page strip asks for them as it scrolls into
+	// view, not all at once.
 	const waiting: (() => Promise<void>)[] = [];
 	let running = 0;
 
@@ -29,31 +28,34 @@
 	// One page of a source, small, in the review's strip of pages: drawn by the app at the
 	// thumbnail's size, so a few kilobytes cross over rather than the whole page.
 	import { api } from '#lib/tauri.js';
+	import { drawThumbnail, thumbKey, thumbnails, type ThumbPage } from '#lib/thumbnails.js';
 
 	let { jobId, sourceId, index }: { jobId: string; sourceId: string; index: number } = $props();
 
 	/** The thumbnail's width in CSS pixels (2.5rem), drawn at twice that or the screen's density. */
 	const WIDTH = 40;
-	const key = $derived(`${jobId}/${sourceId}/${index}`);
+	const key = $derived(thumbKey({ jobId, sourceId, index }));
 	let src = $state<string | null>(null);
 	let box = $state<HTMLElement | null>(null);
 
-	async function draw(key: string) {
+	/** Draws the page asked for, kept under its own key; shown only if it is still this one's. */
+	async function draw(page: ThumbPage, k: string) {
 		const pixels = Math.round(WIDTH * Math.max(2, window.devicePixelRatio || 1));
-		const small = await api.pieceThumbnail(jobId, sourceId, index, pixels);
-		const url = small.mime.startsWith('image/') ? `data:${small.mime};base64,${small.data}` : null;
-		if (url) drawn.set(key, url);
-		src = url;
+		const url = await drawThumbnail(page, (p) =>
+			api.pieceThumbnail(p.jobId, p.sourceId, p.index, pixels)
+		);
+		if (k === key) src = url;
 	}
 
 	$effect(() => {
+		const page = { jobId, sourceId, index };
 		const k = key;
-		src = drawn.get(k) ?? null;
+		src = thumbnails.get(k) ?? null;
 		if (src || !box) return;
 		const observer = new IntersectionObserver((entries) => {
 			if (!entries.some((e) => e.isIntersecting)) return;
 			observer.disconnect();
-			enqueue(() => draw(k).catch(() => {}));
+			enqueue(() => draw(page, k).catch(() => {}));
 		});
 		observer.observe(box);
 		return () => observer.disconnect();
