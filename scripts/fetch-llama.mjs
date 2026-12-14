@@ -18,6 +18,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	rmSync,
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -77,29 +78,36 @@ for (const { archive, program, text, embedding, pins, build } of builds) {
 	if (actual !== expected) throw new Error(`${name}: SHA-256 ${actual}, expected ${expected}`);
 
 	const work = mkdtempSync(join(tmpdir(), 'kalamu-llama-'));
-	writeFileSync(join(work, name), bytes);
-	unzip(join(work, name), work);
-
 	const programs = [program, text, embedding].filter(Boolean);
-	for (const name of programs) {
-		if (!existsSync(join(work, `${name}${exe}`))) {
-			throw new Error(
-				`${archive}-${pin.version}-${target}.zip has no ${name}: run the llama.cpp workflow again and pin its archives.`
-			);
+	try {
+		writeFileSync(join(work, name), bytes);
+		unzip(join(work, name), work);
+
+		for (const name of programs) {
+			if (!existsSync(join(work, `${name}${exe}`))) {
+				throw new Error(
+					`${archive}-${pin.version}-${target}.zip has no ${name}: run the llama.cpp workflow again and pin its archives.`
+				);
+			}
+			const installed = `src-tauri/binaries/${name}-${target}${exe}`;
+			copyFileSync(join(work, `${name}${exe}`), installed);
+			chmodSync(installed, 0o755);
 		}
-		const installed = `src-tauri/binaries/${name}-${target}${exe}`;
-		copyFileSync(join(work, `${name}${exe}`), installed);
-		chmodSync(installed, 0o755);
-	}
-	copyFileSync(
-		join(work, 'licenses', 'llama.cpp-MIT.txt'),
-		'src-tauri/binaries/licenses/llama.cpp-MIT.txt'
-	);
-	copyFileSync(join(work, 'BUILD.txt'), `src-tauri/binaries/licenses/llama.cpp${build}-BUILD.txt`);
-	// The headers compiled into the graphics-processor builds.
-	for (const licence of ['Vulkan-Headers-MIT.txt', 'OpenCL-Headers-Apache-2.0.txt']) {
-		const path = join(work, 'licenses', licence);
-		if (existsSync(path)) copyFileSync(path, `src-tauri/binaries/licenses/${licence}`);
+		copyFileSync(
+			join(work, 'licenses', 'llama.cpp-MIT.txt'),
+			'src-tauri/binaries/licenses/llama.cpp-MIT.txt'
+		);
+		copyFileSync(
+			join(work, 'BUILD.txt'),
+			`src-tauri/binaries/licenses/llama.cpp${build}-BUILD.txt`
+		);
+		// The headers compiled into the graphics-processor builds.
+		for (const licence of ['Vulkan-Headers-MIT.txt', 'OpenCL-Headers-Apache-2.0.txt']) {
+			const path = join(work, 'licenses', licence);
+			if (existsSync(path)) copyFileSync(path, `src-tauri/binaries/licenses/${licence}`);
+		}
+	} finally {
+		rmSync(work, { recursive: true, force: true });
 	}
 	console.log(
 		`${programs.join(', ')} (llama.cpp ${pin.version}) for ${target} installed in src-tauri/binaries.`
