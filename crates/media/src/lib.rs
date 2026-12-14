@@ -10,6 +10,7 @@ mod audio;
 mod audio_format;
 pub mod bundled;
 mod checks;
+mod expand;
 mod ffmpeg;
 mod fitted;
 mod image_source;
@@ -38,6 +39,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 pub use audio::{AudioSource, DEFAULT_PIECE_MS, Playback, audio_mime, plan};
+pub use expand::{Expanded, Refused, expand, is_apple_double};
 pub use ffmpeg::{AudioFormat, Ffmpeg, Probe};
 pub use fitted::within_side;
 pub use image_source::ImageSource;

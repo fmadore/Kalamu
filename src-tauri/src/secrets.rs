@@ -125,7 +125,7 @@ impl CredentialKeys {
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<ProviderId, Option<String>>> {
-        self.cache.lock().unwrap_or_else(|p| p.into_inner())
+        crate::lock(&self.cache)
     }
 }
 

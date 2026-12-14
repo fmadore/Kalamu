@@ -138,7 +138,7 @@ impl Grants {
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, BTreeMap<PathBuf, String>> {
-        self.kept.lock().unwrap_or_else(|p| p.into_inner())
+        crate::lock(&self.kept)
     }
 
     /// Written whole through a temporary file, as the settings are, so a crash never leaves

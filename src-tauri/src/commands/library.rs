@@ -65,7 +65,7 @@ pub struct LibraryFetched {
 pub async fn read_library_address(address: String, language: String) -> CmdResult<LibraryRead> {
     let read = library().read(&address, &languages(&language)).await?;
     if let LibraryRead::Volume(volume) = &read {
-        *last_read().lock().unwrap_or_else(|p| p.into_inner()) = Some(volume.clone());
+        *crate::lock(last_read()) = Some(volume.clone());
     }
     Ok(read)
 }
@@ -74,31 +74,10 @@ pub async fn read_library_address(address: String, language: String) -> CmdResul
 /// never asks a library for anything.
 #[tauri::command]
 pub async fn library_thumbnail(url: String) -> CmdResult<String> {
-    let fetched = library().small(&url).await?;
-    let mime = match fetched.bytes.as_slice() {
-        [0xFF, 0xD8, 0xFF, ..] => "image/jpeg",
-        [0x89, b'P', b'N', b'G', ..] => "image/png",
-        [
-            b'R',
-            b'I',
-            b'F',
-            b'F',
-            _,
-            _,
-            _,
-            _,
-            b'W',
-            b'E',
-            b'B',
-            b'P',
-            ..,
-        ] => "image/webp",
-        [b'G', b'I', b'F', ..] => "image/gif",
-        _ => return Err(IiifError::NotAnImage(fetched.content_type.unwrap_or_default()).into()),
-    };
+    let (mime, bytes) = library().small(&url).await?.into_image()?;
     Ok(format!(
         "data:{mime};base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(&fetched.bytes)
+        base64::engine::general_purpose::STANDARD.encode(&bytes)
     ))
 }
 
@@ -119,15 +98,13 @@ pub async fn fetch_library_pages(
     // page's `info.json` is read reaches it too.
     let stop = StopSignal::default();
     {
-        let mut current = fetching().lock().unwrap_or_else(|p| p.into_inner());
+        let mut current = crate::lock(fetching());
         current.stop();
         *current = stop.clone();
     }
     let library = library();
     let asked = library.address(&address)?;
-    let known = last_read()
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
+    let known = crate::lock(last_read())
         .clone()
         .filter(|v| v.address == asked.as_str());
     let volume = match known {
@@ -144,7 +121,7 @@ pub async fn fetch_library_pages(
     };
     if count > kalamu_iiif::CONFIRM_ABOVE && !confirmed {
         return Err(AppError::with(
-            "library.confirm_many",
+            id::LIBRARY_CONFIRM_MANY,
             [("count", count.to_string())],
         ));
     }
@@ -177,7 +154,7 @@ pub async fn fetch_library_pages(
     let manifest = volume.address.clone();
     let failed = report.failed.clone();
     let stopped = report.stopped;
-    tokio::task::spawn_blocking(move || -> CmdResult<LibraryFetched> {
+    super::off_thread(move || {
         let paths: Vec<String> = report.pages.iter().map(|p| p.path.clone()).collect();
         let inspected = engine.inspect(&paths);
         let mut files = Vec::new();
@@ -228,12 +205,11 @@ pub async fn fetch_library_pages(
         })
     })
     .await
-    .map_err(|e| AppError::new(id::INTERNAL, e))?
 }
 
 /// Stops the fetch under way: pages being fetched finish, no new one is asked, those waiting
 /// their turn included. What was kept stays, and fetching again goes on from there.
 #[tauri::command]
 pub fn stop_library_fetch() {
-    fetching().lock().unwrap_or_else(|p| p.into_inner()).stop();
+    crate::lock(fetching()).stop();
 }

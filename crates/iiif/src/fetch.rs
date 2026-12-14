@@ -98,6 +98,43 @@ pub struct Fetched {
     pub content_type: Option<String>,
 }
 
+impl Fetched {
+    /// The kind of picture a thumbnail is, from its first bytes rather than what the server
+    /// says: JPEG, PNG, WebP or GIF, the kinds a window shows from a `data:` address.
+    pub fn image_mime(&self) -> Option<&'static str> {
+        match self.bytes.as_slice() {
+            [0xFF, 0xD8, 0xFF, ..] => Some("image/jpeg"),
+            [0x89, b'P', b'N', b'G', ..] => Some("image/png"),
+            [
+                b'R',
+                b'I',
+                b'F',
+                b'F',
+                _,
+                _,
+                _,
+                _,
+                b'W',
+                b'E',
+                b'B',
+                b'P',
+                ..,
+            ] => Some("image/webp"),
+            [b'G', b'I', b'F', ..] => Some("image/gif"),
+            _ => None,
+        }
+    }
+
+    /// The thumbnail's kind and bytes; refused when it is no picture a window shows, naming
+    /// what the server said it is.
+    pub fn into_image(self) -> Result<(&'static str, Vec<u8>), IiifError> {
+        match self.image_mime() {
+            Some(mime) => Ok((mime, self.bytes)),
+            None => Err(IiifError::NotAnImage(self.content_type.unwrap_or_default())),
+        }
+    }
+}
+
 impl Library {
     /// The client of the app, `version` naming Kalamu's in its requests.
     pub fn new(version: &str) -> Self {

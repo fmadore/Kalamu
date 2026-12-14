@@ -828,6 +828,40 @@ fn theme_matrix_merges_reconciled_themes_and_exports_tables_and_memos() {
     let md = crate::memos_markdown("Land interviews", &listed, &Default::default());
     assert!(md.contains("Initial pattern (Theme: Land tenure)"));
     assert!(md.contains("family arbitration"));
+
+    // The whole project as its REFI-QDA export reads it: each document's chosen analysis, the
+    // source its column names, its description, and the memos.
+    let chosen: Vec<_> = matrix.documents.iter().map(|d| d.source_id).collect();
+    assert_eq!(chosen, [Some(doc_a.id), Some(doc_b.id)]);
+    let qda_labels = BTreeMap::from([(
+        ("themes".to_string(), "Land disputes".to_string()),
+        "Land tenure".to_string(),
+    )]);
+    let input = f.projects.qda_input(p.id, qda_labels.clone()).unwrap();
+    assert_eq!(input.name, "Land interviews");
+    assert_eq!(input.labels, qda_labels);
+    assert_eq!(input.memos.len(), 1);
+    let read: Vec<_> = input
+        .documents
+        .iter()
+        .map(|d| (d.title.as_str(), d.analysis))
+        .collect();
+    let setup = job.setups[0].id;
+    assert_eq!(
+        read,
+        [
+            ("awa", Some((job.id, setup, doc_a.id))),
+            ("moussa", Some((job.id, setup, doc_b.id))),
+        ]
+    );
+    assert_eq!(
+        input.documents[0]
+            .metadata
+            .get(&DescriptionField::Interlocutor)
+            .map(String::as_str),
+        Some("Awa")
+    );
+
     f.projects.delete_memo(p.id, memo.id).unwrap();
     assert!(f.projects.memos(p.id, None).unwrap().is_empty());
 }

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { describeError, errorStep, failureText } from './errors.js';
 import { en } from './i18n/index.js';
-import { fr } from './i18n/fr.js';
+import { fr } from './i18n/fr/index.js';
 
 /** Every id the Rust side can send, read from its source so a new id needs a sentence. */
 function rustIds(): string[] {

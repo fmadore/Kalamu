@@ -4,7 +4,7 @@
 import type { JobSummary } from './bindings/JobSummary.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
-import { app, go, refreshJobs, toast } from './state.svelte.js';
+import { app, forgetJobs, go, refreshJobs, toast } from './state.svelte.js';
 import { ask } from './dialogs.js';
 import { api } from './tauri.js';
 
@@ -29,6 +29,7 @@ export async function renameJob(id: string, typed: string): Promise<boolean> {
 export async function deleteJob(id: string): Promise<boolean> {
 	if (!(await ask(messages().jobs.deleteConfirm))) return false;
 	await api.deleteJob(id);
+	forgetJobs([id]);
 	const shown = app.view.name === 'jobs' || app.view.name === 'review' ? app.view.jobId : null;
 	if (shown === id) go({ name: 'jobs' });
 	await refreshJobs();

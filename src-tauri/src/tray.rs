@@ -120,7 +120,7 @@ pub struct TrayMenu {
 
 impl TrayMenu {
     pub fn apply(&self, app: &AppHandle, state: &TrayState) {
-        let mut guard = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = crate::lock(&self.items);
         let Some(items) = guard.as_mut() else {
             return;
         };
@@ -133,7 +133,7 @@ impl TrayMenu {
 
     /// Only whether jobs run, before the interface's words have arrived.
     pub fn set_running(&self, running: bool) {
-        let mut guard = self.items.lock().unwrap_or_else(|e| e.into_inner());
+        let mut guard = crate::lock(&self.items);
         if let Some(items) = guard.as_mut() {
             items.set_running(running);
         }
@@ -151,17 +151,13 @@ pub fn init(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, ID_QUIT, "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&status, &open, &pause, &separator, &quit])?;
 
-    app.state::<TrayMenu>()
-        .items
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .replace(Items {
-            status,
-            open,
-            pause,
-            quit,
-            written: Written::default(),
-        });
+    crate::lock(&app.state::<TrayMenu>().items).replace(Items {
+        status,
+        open,
+        pause,
+        quit,
+        written: Written::default(),
+    });
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)

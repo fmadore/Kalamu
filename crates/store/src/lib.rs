@@ -27,12 +27,25 @@ impl SqliteStore {
     /// [`Self::open`], with SQLite's own error kept, so the job database's protection can tell
     /// a damaged file from a failure that is not the file's (`protect`).
     pub(crate) fn open_telling(path: &Path) -> Result<Self, OpenFailure> {
+        Self::open_to(path, migrations::MIGRATIONS.len())
+    }
+
+    /// A new database at `path` as the release that had the first `up_to` migrations made it,
+    /// its schema version included: the same opening and the same migrations, stopped there.
+    /// What a test of an update starts from, with nothing to undo when a migration is added.
+    #[cfg(test)]
+    pub(crate) fn open_at(path: &Path, up_to: usize) -> Result<Self, StoreError> {
+        Self::open_to(path, up_to).map_err(OpenFailure::into_store)
+    }
+
+    /// [`Self::open_telling`], with no migration past the first `up_to` run.
+    fn open_to(path: &Path, up_to: usize) -> Result<Self, OpenFailure> {
         let conn = Connection::open(path)?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "synchronous", "NORMAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         forget_deleted(&conn)?;
-        migrate_telling(&conn)?;
+        migrate_to(&conn, up_to)?;
         Ok(Self {
             conn: Mutex::new(conn),
         })
@@ -81,14 +94,20 @@ pub(crate) fn forget_deleted(conn: &Connection) -> rusqlite::Result<()> {
 /// Brings a database's schema up to date, one migration at a time; a project file's too, on
 /// a copy, when an older Kalamu saved it.
 fn migrate(conn: &Connection) -> Result<(), StoreError> {
-    migrate_telling(conn).map_err(OpenFailure::into_store)
+    migrate_to(conn, migrations::MIGRATIONS.len()).map_err(OpenFailure::into_store)
 }
 
-/// [`migrate`], with SQLite's own error kept.
-fn migrate_telling(conn: &Connection) -> Result<(), OpenFailure> {
+/// [`migrate`] with SQLite's own error kept, and no migration past the first `up_to` run: only
+/// tests stop early ([`SqliteStore::open_at`]).
+fn migrate_to(conn: &Connection, up_to: usize) -> Result<(), OpenFailure> {
     let applied: i64 = conn.pragma_query_value(None, "user_version", |row| row.get(0))?;
     let applied = schema_known(applied, migrations::MIGRATIONS.len())?;
-    for (i, migration) in migrations::MIGRATIONS.iter().enumerate().skip(applied) {
+    for (i, migration) in migrations::MIGRATIONS
+        .iter()
+        .enumerate()
+        .take(up_to)
+        .skip(applied)
+    {
         conn.execute_batch(&format!(
             "BEGIN; {migration} PRAGMA user_version = {}; COMMIT;",
             i + 1

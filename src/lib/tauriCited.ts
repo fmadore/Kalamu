@@ -13,7 +13,7 @@ import type { SourceFile } from './bindings/SourceFile.js';
 import type { ThemeMatrix } from './bindings/ThemeMatrix.js';
 import type { ThemeSynthesisRequest } from './bindings/ThemeSynthesisRequest.js';
 import type { ThemeSynthesisResult } from './bindings/ThemeSynthesisResult.js';
-import { invoke } from './tauri.js';
+import { invoke } from './tauriCore.js';
 
 export const citedApi = {
 	/** Makes one change to the entries of a field that quotes the text (an entry's field typed,

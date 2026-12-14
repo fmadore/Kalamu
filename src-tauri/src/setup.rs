@@ -63,12 +63,7 @@ pub(crate) fn setup(app: &mut tauri::App, moved: platform::Moved) -> SetupResult
     activity::watch(app.handle(), state.engine.subscribe());
     resume(&state.engine, waiting);
     // The test build reaches no service but the stand-in, whatever its settings say.
-    let refresh = state
-        .settings
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .refresh_catalog
-        && !cfg!(feature = "test-overrides");
+    let refresh = crate::lock(&state.settings).refresh_catalog && !cfg!(feature = "test-overrides");
     app.manage(state);
     // Checked whole, and copied for the day, once the window is up (#275); the copy then sent
     // to the second place, which asks the projects first (#304).
@@ -104,7 +99,7 @@ fn fail(app: &tauri::App, failure: &StartError, logs: Option<&Path>) -> ! {
     // The log is written out first: the message waits for the researcher, who may end the
     // process instead of closing it.
     if let Some(log) = app.try_state::<Mutex<Option<WorkerGuard>>>() {
-        drop(log.lock().unwrap_or_else(|p| p.into_inner()).take());
+        drop(crate::lock(&log).take());
     }
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.hide();
@@ -393,11 +388,12 @@ fn assemble(
         llm,
         embedder,
         keys,
-        grants,
+        grants: Arc::new(grants),
         exports: Arc::new(crate::exports::ExportLedger::open(
             data.join("exports.json"),
         )),
-        settings: Mutex::new(settings),
+        settings: Arc::new(Mutex::new(settings)),
+        settings_writes: tokio::sync::Mutex::new(()),
         servers: Mutex::new(servers),
         server_edits: tokio::sync::Mutex::new(()),
         trials: Mutex::default(),
@@ -406,9 +402,9 @@ fn assemble(
         paths,
         http,
         preview: Mutex::new(None),
-        pipelines: Mutex::new(pipelines),
-        workflows: Mutex::new(workflows),
-        profiles: Mutex::new(profiles),
+        pipelines: Arc::new(Mutex::new(pipelines)),
+        workflows: Arc::new(Mutex::new(workflows)),
+        profiles: Arc::new(Mutex::new(profiles)),
         quitting: std::sync::atomic::AtomicBool::new(false),
         draft_open: std::sync::atomic::AtomicBool::new(false),
     };

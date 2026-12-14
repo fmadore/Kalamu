@@ -7,36 +7,12 @@ use std::collections::BTreeMap;
 use kalamu_core::qda::{
     self, Proposed, QdaCase, QdaDocument, QdaNote, QdaPassage, QdaProject, QdaSet, QdaVariable,
 };
+pub use kalamu_core::qda::{ProjectQdaDoc, ProjectQdaInput};
 use kalamu_core::{
-    DescriptionField, Field, Job, JobId, Memo, MemoTarget, SetupId, SourceId, StoreError, Timestamp,
+    DescriptionField, Field, Job, JobId, MemoTarget, SetupId, SourceId, StoreError, Timestamp,
 };
-use serde::{Deserialize, Serialize};
 
 use crate::{Engine, EngineError};
-
-/// One project document handed to [`Engine::project_qda`] (the shell reads its metadata,
-/// collections, tags and chosen analysis result without coupling `engine` to `projects`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ProjectQdaDoc {
-    pub title: String,
-    pub metadata: BTreeMap<DescriptionField, String>,
-    pub collections: Vec<String>,
-    pub tags: Vec<String>,
-    /// The chosen cited analysis (`themes` / interview analysis) when one exists for this document.
-    pub analysis: Option<(JobId, SetupId, SourceId)>,
-    /// Fallback readable text source when the document has not yet been analysed.
-    pub fallback_text_source: Option<(JobId, SetupId, SourceId)>,
-}
-
-/// Whole-project REFI-QDA input built by the shell using `Projects` + `Dictionary`.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ProjectQdaInput {
-    pub name: String,
-    pub documents: Vec<ProjectQdaDoc>,
-    pub memos: Vec<Memo>,
-    /// Dictionary canonical labels keyed by `(field_key, raw_spelling)` -> canonical label.
-    pub labels: BTreeMap<(String, String), String>,
-}
 
 impl Engine {
     /// Reads one document's text, provenance description and coded passages from a finished set-up.

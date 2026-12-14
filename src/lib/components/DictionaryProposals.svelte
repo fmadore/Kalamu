@@ -39,7 +39,8 @@
 	/** Models read the rows as text. */
 	const TEXT = ['text/plain'];
 
-	let view = $state<ProposalsView | null>(null);
+	// Replaced whole by each reading, never changed in place.
+	let view = $state.raw<ProposalsView | null>(null);
 	const action = new Action({ after: () => load() });
 	let asking = $state(false);
 	let plan = $state<ProposalPlan | null>(null);
@@ -76,11 +77,16 @@
 		(view?.proposals ?? []).filter((x) => x.namespace === namespace && x.dismissed)
 	);
 
+	/** Raised by each reading, so a slower answer, for another project say, is dropped. */
+	let ticket = 0;
+
 	async function load() {
+		const mine = ++ticket;
 		try {
-			view = await api.dictionaryProposals(projectId);
+			const read = await api.dictionaryProposals(projectId);
+			if (mine === ticket) view = read;
 		} catch (e) {
-			action.fail(e);
+			if (mine === ticket) action.fail(e);
 		}
 	}
 
@@ -121,14 +127,22 @@
 			cost = null;
 			return;
 		}
+		// Set when the model or the groups change again: the answer for these is dropped.
+		let gone = false;
 		void api
 			.estimateCost({ task: 'analysis', sources, setups: [setup()], sample_pages: null })
 			.then(({ rows }) => {
+				if (gone) return;
 				const r = rows[0]?.estimate;
 				cost = r ? { usd: r.usd, economy: r.economy_usd } : null;
 				if (r?.economy_usd === null) economy = false;
 			})
-			.catch(() => (cost = null));
+			.catch(() => {
+				if (!gone) cost = null;
+			});
+		return () => {
+			gone = true;
+		};
 	});
 
 	async function start() {
@@ -172,8 +186,18 @@
 		void action.run(() => api.dictionaryMerge(projectId, namespace, chosen(x), label), changed);
 	}
 
+	/** Where the jobs that ask for proposals stand, as one line: it changes as one answers or
+	 * ends, not each time the list of jobs is read while other work runs. */
+	const asked = $derived.by(() => {
+		const ids = new Set((view?.requests ?? []).map((r) => r.job_id));
+		return app.jobs
+			.filter((j) => ids.has(j.id))
+			.map((j) => `${j.id}:${j.status}:${j.pieces_finished}`)
+			.join(' ');
+	});
+
 	$effect(() => {
-		void app.jobs;
+		void asked;
 		void projectId;
 		void load();
 	});

@@ -6,8 +6,8 @@ import type { Field } from '../bindings/Field.js';
 import shippedFields from './defaultFields.json';
 import shippedNames from './defaultNames.json';
 import shippedPrompts from './defaultPrompts.json';
-import { en, type FieldText, type Messages, type PromptText } from './en.js';
-import { fr } from './fr.js';
+import { en, type FieldText, type Messages, type PromptText } from './en/index.js';
+import { fr } from './fr/index.js';
 
 export const LOCALES = ['en', 'fr'] as const;
 export type Locale = (typeof LOCALES)[number];

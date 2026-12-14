@@ -275,6 +275,15 @@ pub fn show_app(_app: &AppHandle) {}
 /// conveniences kept there (panes, sorting) start afresh in the new folder.
 pub const WEBVIEW_DATA: &[&str] = &["EBWebView"];
 
+/// Folders a cloud service syncs: OneDrive's, as Windows names them in the environment
+/// (`OneDrive`, `OneDriveConsumer`, `OneDriveCommercial`).
+pub fn synced_folders() -> Vec<PathBuf> {
+    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
+        .iter()
+        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
+        .collect()
+}
+
 /// Folders a cloud service may sync though their path does not say so: none on Windows, where
 /// OneDrive's own Desktop and Documents lie under its folder, which the move refuses.
 pub fn maybe_synced() -> Vec<(PathBuf, String)> {

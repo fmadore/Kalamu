@@ -107,11 +107,7 @@ pub fn check_after_launch(app: &tauri::AppHandle) {
                 tracing::warn!(error = %e, "job database not copied today");
             }
         }
-        database
-            .launch
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .checked = Some(checked);
+        crate::lock(&database.launch).checked = Some(checked);
         let _ = handle.emit(DATABASE_CHECKED_EVENT, ());
         // Never a copy of a database the check found damaged.
         if sound && database.protection.second_place().is_some() {
@@ -168,11 +164,7 @@ pub fn send_second(app: &tauri::AppHandle) -> Option<Second> {
             "no copy sent to the second place: a project is kept on this computer"
         ),
     }
-    database
-        .launch
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .second = Some(second.clone());
+    crate::lock(&database.launch).second = Some(second.clone());
     Some(second)
 }
 
@@ -187,7 +179,7 @@ pub fn kept_changed(app: &tauri::AppHandle) {
     let Ok(kept) = kept_projects(app) else {
         return;
     };
-    let mut launch = database.launch.lock().unwrap_or_else(|p| p.into_inner());
+    let mut launch = crate::lock(&database.launch);
     if !kept.is_empty() {
         launch.second = Some(Second::KeptHere(kept));
         drop(launch);

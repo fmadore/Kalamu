@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { en } from './en.js';
-import { fr } from './fr.js';
+import { en } from './en/index.js';
+import { fr } from './fr/index.js';
 
 describe('counts in English', () => {
 	it('say one thing in the singular', () => {

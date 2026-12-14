@@ -6,6 +6,9 @@
 //!
 //! A server of the researcher's own (Ollama, or any OpenAI-style address) is [`own`]: one
 //! provider per server added, listed by [`own::providers`] from the values the shell hands in.
+//!
+//! A YouTube link's title, asked of YouTube's public oEmbed endpoint before Gemini is sent it,
+//! is [`youtube`].
 
 mod analysis;
 mod anthropic;
@@ -19,6 +22,8 @@ mod mistral;
 mod openai;
 pub mod own;
 mod repetition;
+mod turns;
+pub mod youtube;
 
 use std::collections::HashMap;
 use std::sync::Arc;

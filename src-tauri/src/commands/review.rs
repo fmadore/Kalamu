@@ -57,9 +57,7 @@ pub async fn piece_audio(
 ) -> CmdResult<PieceAudio> {
     let engine = state.engine.clone();
     let audio =
-        tokio::task::spawn_blocking(move || engine.piece_audio(job_id, source_id, index, convert))
-            .await
-            .map_err(|e| AppError::new(id::INTERNAL, e))??;
+        off_thread(move || Ok(engine.piece_audio(job_id, source_id, index, convert)?)).await?;
     app.asset_protocol_scope()
         .allow_file(&audio.path)
         .map_err(|e| AppError::new(id::INTERNAL, e))?;
@@ -73,19 +71,25 @@ pub async fn source_text(
     job_id: JobId,
     source_id: SourceId,
 ) -> CmdResult<String> {
-    let job = state.engine.job(job_id)?;
-    let source = job
-        .sources
-        .into_iter()
-        .find(|s| s.id == source_id)
-        .ok_or_else(|| AppError::new("job.not_found", source_id))?;
-    tokio::task::spawn_blocking(move || match OpenSource::open(&source, None)? {
-        OpenSource::Text(text) => text.text(),
-        _ => Err(kalamu_media::MediaError::UnsupportedKind),
+    let engine = state.engine.clone();
+    off_thread(move || {
+        let job = engine.job(job_id)?;
+        let source = job
+            .sources
+            .into_iter()
+            .find(|s| s.id == source_id)
+            .ok_or_else(|| AppError::new(id::JOB_NOT_FOUND, source_id))?;
+        match OpenSource::open(&source, None).map_err(media_read)? {
+            OpenSource::Text(text) => text.text().map_err(media_read),
+            _ => Err(media_read(kalamu_media::MediaError::UnsupportedKind)),
+        }
     })
     .await
-    .map_err(|e| AppError::new(id::INTERNAL, e))?
-    .map_err(|e| AppError::new("media.read", e))
+}
+
+/// A page or a text that could not be read for the review.
+fn media_read(e: impl std::fmt::Display) -> AppError {
+    AppError::new(id::MEDIA_READ, e)
 }
 
 /// One page of a source as a single-page PDF or an image, for the review view.
@@ -185,12 +189,10 @@ pub async fn piece_thumbnail(
     width: u32,
 ) -> CmdResult<PagePreview> {
     let prepared = page_of(&state, job_id, source_id, index).await?;
-    let (mime, bytes) = tokio::task::spawn_blocking(move || {
-        kalamu_media::thumbnail(&prepared.bytes, &prepared.mime, width)
+    let (mime, bytes) = off_thread(move || {
+        kalamu_media::thumbnail(&prepared.bytes, &prepared.mime, width).map_err(media_read)
     })
-    .await
-    .map_err(|e| AppError::new(id::INTERNAL, e))?
-    .map_err(|e| AppError::new("media.read", e))?;
+    .await?;
     Ok(PagePreview {
         mime,
         data: base64::engine::general_purpose::STANDARD.encode(bytes),
@@ -205,62 +207,66 @@ async fn page_of(
     source_id: SourceId,
     index: u32,
 ) -> CmdResult<kalamu_core::PreparedInput> {
-    let job = state.engine.job(job_id)?;
-    let source = job
-        .sources
-        .iter()
-        .find(|s| s.id == source_id)
-        .cloned()
-        .ok_or_else(|| AppError::new("job.not_found", source_id))?;
-    // Only scans and images are previewed, never a link: a path that is not a file was moved
-    // or deleted since the job read it. A document of pages has a file per page, checked below.
-    fn missing(file: Option<&str>) -> Option<&str> {
-        file.filter(|f| !std::path::Path::new(f).is_file())
-    }
-    if let Some(file) = missing(source.file_of(&kalamu_core::PieceRef::Whole)) {
-        return Err(AppError::new(id::FILE_MISSING, file));
-    }
-    let cached = state.preview.lock().ok().and_then(|c| {
-        c.as_ref()
-            .filter(|(id, _)| *id == source_id)
-            .map(|(_, o)| o.clone())
-    });
+    let engine = state.engine.clone();
+    // The job read and its file looked for, off the window's thread.
+    let (job, source) = off_thread(move || {
+        let job = engine.job(job_id)?;
+        let source = job
+            .sources
+            .iter()
+            .find(|s| s.id == source_id)
+            .cloned()
+            .ok_or_else(|| AppError::new(id::JOB_NOT_FOUND, source_id))?;
+        if let Some(file) = missing(source.file_of(&kalamu_core::PieceRef::Whole)) {
+            return Err(AppError::new(id::FILE_MISSING, file));
+        }
+        Ok((job, source))
+    })
+    .await?;
+    let cached = crate::lock(&state.preview)
+        .as_ref()
+        .filter(|(id, _)| *id == source_id)
+        .map(|(_, o)| o.clone());
     let opened = match cached {
         Some(o) => o,
         None => {
             let s = source.clone();
             // Previews are of pages only; recordings need no FFmpeg here.
-            let o = tokio::task::spawn_blocking(move || OpenSource::open(&s, None))
-                .await
-                .map_err(|e| AppError::new(id::INTERNAL, e))?
-                .map_err(|e| AppError::new("media.read", e))?;
+            let o = off_thread(move || OpenSource::open(&s, None).map_err(media_read)).await?;
             let o = Arc::new(o);
-            *state.preview.lock().unwrap_or_else(|p| p.into_inner()) = Some((source_id, o.clone()));
+            *crate::lock(&state.preview) = Some((source_id, o.clone()));
             o
         }
     };
-    let pieces = opened.pieces(
-        source.split_spreads,
-        job.settings.page_sample(),
-        kalamu_media::DEFAULT_PIECE_MS,
-    );
-    let piece = pieces
-        .get(index as usize)
-        .cloned()
-        .ok_or_else(|| AppError::new("media.read", format!("no piece {index}")))?;
-    if let Some(file) = missing(source.file_of(&piece)) {
-        return Err(AppError::new(id::FILE_MISSING, file));
-    }
-    tokio::task::spawn_blocking(move || {
-        opened.prepare(
-            &piece,
-            &["application/pdf", "image/png", "image/jpeg", "image/webp"],
-            "preview",
-        )
+    off_thread(move || {
+        let pieces = opened.pieces(
+            source.split_spreads,
+            job.settings.page_sample(),
+            kalamu_media::DEFAULT_PIECE_MS,
+        );
+        let piece = pieces
+            .get(index as usize)
+            .cloned()
+            .ok_or_else(|| media_read(format!("no piece {index}")))?;
+        if let Some(file) = missing(source.file_of(&piece)) {
+            return Err(AppError::new(id::FILE_MISSING, file));
+        }
+        opened
+            .prepare(
+                &piece,
+                &["application/pdf", "image/png", "image/jpeg", "image/webp"],
+                "preview",
+            )
+            .map_err(media_read)
     })
     .await
-    .map_err(|e| AppError::new(id::INTERNAL, e))?
-    .map_err(|e| AppError::new("media.read", e))
+}
+
+/// Only scans and images are previewed, never a link: a path that is not a file was moved or
+/// deleted since the job read it. A document of pages has a file per page, checked for the page.
+fn missing(file: Option<&str>) -> Option<String> {
+    file.filter(|f| !std::path::Path::new(f).is_file())
+        .map(str::to_string)
 }
 
 /// Stores a correction; the source's files are written again a few seconds after the last

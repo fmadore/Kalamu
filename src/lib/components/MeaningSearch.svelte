@@ -45,13 +45,14 @@
 	// svelte-ignore state_referenced_locally
 	const left = keptSearch(projectId);
 	let request = $state<MeaningRequest>(left?.request ?? blankMeaningRequest());
-	let view = $state<MeaningView | null>(left?.view ?? null);
+	// Replaced whole by each search, never changed in place.
+	let view = $state.raw<MeaningView | null>(left?.view ?? null);
 	/** The question the results listed were found for. */
 	let searched = $state(left?.searched ?? '');
 	$effect(() => {
 		keepSearch(projectId, {
 			request: $state.snapshot(request),
-			view: $state.snapshot(view),
+			view,
 			searched
 		});
 	});

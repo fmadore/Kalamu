@@ -253,12 +253,9 @@ pub async fn create_pseudonymised_snapshot(
                         &piece.speaker_names,
                         &piece.speaker_roles,
                     );
-                    for (speaker, role) in resolved {
-                        let mapped = dictionary
-                            .pseudonymise(project, document, &speaker, "")?
-                            .title;
-                        roles.insert(mapped, role);
-                    }
+                    let mapped = dictionary
+                        .pseudonymise_labels(project, resolved.keys().map(String::as_str))?;
+                    roles.extend(mapped.into_iter().zip(resolved.into_values()));
                 }
                 Ok(engine
                     .snapshot_pseudonymised(job_id, setup_id, source_id, copy, made_with, roles)?)

@@ -62,14 +62,7 @@ fn a_file_from_before_reasons_opens_with_the_sentence_alone() -> Result<(), Proj
     with_a_failed_page(&f)?;
     let path = f.saved(false)?;
     // As a Kalamu from before reasons were kept would have saved it: no column for them.
-    let file = rusqlite::Connection::open(&path).map_err(db)?;
-    file.execute_batch(&format!(
-        "ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
-         ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos; PRAGMA user_version = {};",
-        crate::migrations::before(crate::jobs::ERROR_REASON)
-    ))
-    .map_err(db)?;
-    drop(file);
+    saved_by_an_older_kalamu(&path, crate::migrations::before(crate::jobs::ERROR_REASON))?;
 
     let there = SqliteStore::in_memory()?;
     let opened = opened(&f, &there, &path, "there")?;

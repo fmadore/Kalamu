@@ -154,20 +154,48 @@ export interface LiveJob {
 	pausing: boolean;
 }
 
+// The catalogue, the task rules, the jobs and the projects are large, read often, and replaced
+// whole by each reading from the shell, never changed in place: they are kept raw, not proxied
+// property by property, and `app` reaches them through accessors.
+let catalog = $state.raw<Catalog | null>(null);
+let rules = $state.raw<TaskRules[]>([]);
+let jobs = $state.raw<JobSummary[]>([]);
+let projects = $state.raw<ProjectSummary[]>([]);
+
 export const app = $state({
 	view: { name: 'new' } as View,
 	info: null as AppInfo | null,
-	catalog: null as Catalog | null,
+	get catalog(): Catalog | null {
+		return catalog;
+	},
+	set catalog(value: Catalog | null) {
+		catalog = value;
+	},
 	/** Which sources, models and formats suit each task, from the engine. */
-	rules: [] as TaskRules[],
+	get rules(): TaskRules[] {
+		return rules;
+	},
+	set rules(value: TaskRules[]) {
+		rules = value;
+	},
 	keys: [] as KeyStatus[],
 	offline: null as OfflineStatus | null,
 	/** A release newer than this copy, as the model list names it; never in a store's copy. */
 	release: null as Release | null,
 	settings: null as Settings | null,
-	jobs: [] as JobSummary[],
+	get jobs(): JobSummary[] {
+		return jobs;
+	},
+	set jobs(value: JobSummary[]) {
+		jobs = value;
+	},
 	/** The projects, for the sidebar's list of them. */
-	projects: [] as ProjectSummary[],
+	get projects(): ProjectSummary[] {
+		return projects;
+	},
+	set projects(value: ProjectSummary[]) {
+		projects = value;
+	},
 	live: {} as Record<string, LiveJob>,
 	/** Raised whenever a workflow run changes, so its views read it again. */
 	runs: 0,
@@ -303,6 +331,14 @@ export function go(view: View, { replace = false } = {}): void {
 		returnScroll = null;
 		app.view = view;
 	});
+}
+
+/** Which screen a view is, and of which project or job: the same as a project's pane, a
+ * document opened in it or a review's page changes, another when the researcher goes to another
+ * screen or another project's or job's. */
+export function screenOf(view: View): string {
+	const v = view as { name: string; projectId?: string; jobId?: string; sourceId?: string };
+	return [v.name, v.projectId ?? '', v.jobId ?? '', v.sourceId ?? ''].join('\u0000');
 }
 
 /** Sets what the screen on view shows, as it changes inside it (a project's pane), so that
@@ -530,6 +566,11 @@ export function liveJob(id: string): LiveJob {
 	return app.live[id];
 }
 
+/** Lets go of what was followed of jobs deleted: no screen shows them any more. */
+export function forgetJobs(ids: string[]): void {
+	for (const id of ids) delete app.live[id];
+}
+
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Refresh the job list at most every half second while events stream in. */
@@ -600,6 +641,11 @@ export function applyProgress(event: ProgressEvent): void {
 		// The notification it sends is the app's own (`activity.rs`), like the tray's line.
 		case 'job_finished':
 			live.pausing = false;
+			// Nothing of it runs any more: its pieces' states, read only to count those running
+			// (the close dialog), and its problems are let go, so a long session does not keep
+			// every piece of every job it ran. A run started again fills them afresh.
+			live.pieces = {};
+			live.problems = [];
 			app.runs++;
 			void refreshJobs().catch(sayFailure);
 			void refreshWaiting();

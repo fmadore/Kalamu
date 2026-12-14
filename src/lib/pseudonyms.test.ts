@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DictionaryRow } from './bindings/DictionaryRow.js';
-import { en } from './i18n/en.js';
-import { fr } from './i18n/fr.js';
+import { en } from './i18n/en/index.js';
+import { fr } from './i18n/fr/index.js';
 import { anyReplacement, suggestionKind } from './pseudonyms.js';
 
 function row(replacement: string | null): DictionaryRow {

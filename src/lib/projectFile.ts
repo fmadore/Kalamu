@@ -3,6 +3,7 @@
 // is checked are Rust's.
 
 import { messages } from './i18n/index.js';
+import { dialogPlugin } from './dialogPlugin.js';
 import { isTauri } from './tauri.js';
 
 /** A project file's extension, without its dot, as Rust writes it. */
@@ -15,14 +16,14 @@ function filters() {
 /** Where to save a project's file, `name` (with its extension) offered. */
 export async function pickProjectFileSave(name: string): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { save } = await import('@tauri-apps/plugin-dialog');
+	const { save } = await dialogPlugin();
 	return save({ defaultPath: name, filters: filters() });
 }
 
 /** A project file to open. */
 export async function pickProjectFile(): Promise<string | null> {
 	if (!isTauri()) return null;
-	const { open } = await import('@tauri-apps/plugin-dialog');
+	const { open } = await dialogPlugin();
 	const picked = await open({ multiple: false, filters: filters() });
 	return typeof picked === 'string' ? picked : null;
 }

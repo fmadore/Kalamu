@@ -9,6 +9,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { describeError } from '#lib/errors.js';
 	import { guideUrl } from '#lib/guide.js';
+	import settingsLimits from '#lib/settingsLimits.json';
 	import { formatDay, localeNames, messages, placeholders } from '#lib/i18n/index.js';
 	import { osNames } from '#lib/platform.js';
 	import { ask } from '#lib/dialogs.js';
@@ -108,10 +109,9 @@
 		await change.run(() => api.saveSettings(settings));
 	}
 
-	/** The most requests a minute that may be set for a provider, as the shell bounds it. */
-	const MOST_PER_MINUTE = 10_000;
-	/** The most pages sent at once, as `MOST_AT_ONCE` in the app's settings. */
-	const MOST_AT_ONCE = 8;
+	/** The most requests a minute that may be set for a provider, and the most pages sent at
+	 *  once, as the shell's settings bound them (`settingsLimits.json`, written by its tests). */
+	const { most_per_minute: MOST_PER_MINUTE, most_at_once: MOST_AT_ONCE } = settingsLimits;
 
 	/** The requests a minute set for a provider, or `null` for none. */
 	function perMinute(id: string): number | null {

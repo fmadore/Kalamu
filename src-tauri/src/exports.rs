@@ -74,7 +74,7 @@ impl ExportLedger {
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Vec<Written>> {
-        self.written.lock().unwrap_or_else(|p| p.into_inner())
+        crate::lock(&self.written)
     }
 }
 

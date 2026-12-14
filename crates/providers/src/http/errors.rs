@@ -1,310 +1,18 @@
-//! What every provider shares: the HTTP client and turning HTTP failures into
-//! [`ProviderError`]s the engine knows how to handle.
+//! Turning HTTP failures into [`ProviderError`]s the engine knows how to handle: a proxy's
+//! answer told apart from the provider's, a status and its body read as what to do next, and
+//! the waits a provider asks for.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use base64::Engine as _;
-use kalamu_core::{ProviderError, Segment};
-use reqwest::{Client, RequestBuilder, Response, StatusCode};
+use kalamu_core::ProviderError;
+use reqwest::{Response, StatusCode};
 use serde_json::Value;
-
-/// How long a streamed answer may go without a byte, its headers included, before it is called
-/// stalled and tried again.
-pub(crate) const STREAMED_IDLE: Duration = Duration::from_secs(600);
-/// The most a streamed request may take in all, in place of the client's 900-second limit on a
-/// request answered whole.
-pub(crate) const STREAMED_LIMIT: Duration = Duration::from_secs(4 * 60 * 60);
-
-/// One client for all providers: it keeps connections alive and follows the system proxy, which
-/// many institutional networks require.
-///
-/// A connection gone silent (the network dropped, the laptop woke from sleep) is found by TCP
-/// keep-alive rather than a read timeout: reqwest's read timeout also runs while a model thinks
-/// before its first byte, which on a long handwritten page takes minutes, whereas the
-/// provider's computer answers the keep-alive probes all the while. Unanswered for about a
-/// minute (30 s idle, then three probes 10 s apart, where the system lets the count be set),
-/// the request fails and is tried again. The total limit stays for a provider that keeps the
-/// connection and never answers, and a batch's upload keeps its own allowance
-/// ([`upload_timeout`]).
-pub fn client() -> Client {
-    builder().build().unwrap_or_default()
-}
-
-/// A client that never goes through a proxy and never follows redirects, for a server on this
-/// computer: the system's proxy settings may send even `localhost` through a university's proxy,
-/// and a redirect could leave loopback despite `Reach::ThisComputer`. A server elsewhere keeps
-/// [`client`], which follows them. Otherwise the same as [`client`].
-pub(crate) fn client_without_proxy() -> Client {
-    builder()
-        .no_proxy()
-        .redirect(reqwest::redirect::Policy::none())
-        .build()
-        .unwrap_or_default()
-}
-
-/// What [`client`] and [`client_without_proxy`] share.
-fn builder() -> reqwest::ClientBuilder {
-    Client::builder()
-        .connect_timeout(Duration::from_secs(15))
-        // Long handwritten pages and recordings can take minutes on the slower models, and
-        // Google advises at least 15 minutes for hard prompts on Gemini 4 Argon.
-        .timeout(Duration::from_secs(900))
-        .tcp_keepalive(KEEPALIVE_IDLE)
-        .tcp_keepalive_interval(KEEPALIVE_INTERVAL)
-        .tcp_keepalive_retries(KEEPALIVE_PROBES)
-        .user_agent(concat!("Kalamu/", env!("CARGO_PKG_VERSION")))
-}
-
-/// How long a connection may carry nothing before the system asks whether the other end is
-/// still there.
-const KEEPALIVE_IDLE: Duration = Duration::from_secs(30);
-/// Between two of those questions.
-const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(10);
-/// Questions unanswered before the connection is called lost.
-const KEEPALIVE_PROBES: u32 = 3;
-
-pub(crate) fn base64(bytes: &[u8]) -> String {
-    base64::engine::general_purpose::STANDARD.encode(bytes)
-}
-
-pub(crate) fn data_url(mime: &str, bytes: &[u8]) -> String {
-    format!("data:{mime};base64,{}", base64(bytes))
-}
-
-/// The slowest upload a batch is given time for: 1 Mbit/s, a weak connection's upstream.
-const SLOWEST_UPLOAD_BYTES_PER_SEC: u64 = 128 * 1024;
-
-/// What a request that uploads `bytes` is given before it is called timed out: five minutes
-/// for the provider to answer, plus the body at the slowest upload. A batch of 64 MB has about
-/// thirteen minutes, one of 200 MB half an hour; a fixed fifteen minutes cut the large ones off
-/// while they were still being sent.
-pub(crate) fn upload_timeout(bytes: usize) -> Duration {
-    Duration::from_secs(300 + bytes as u64 / SLOWEST_UPLOAD_BYTES_PER_SEC)
-}
-
-/// A request carrying a JSON body already written (a batch's), given the time to upload it.
-/// The bytes become the request's body as they are, without another copy.
-pub(crate) fn with_json_body(request: RequestBuilder, body: Vec<u8>) -> RequestBuilder {
-    request
-        .timeout(upload_timeout(body.len()))
-        .header(reqwest::header::CONTENT_TYPE, "application/json")
-        .body(body)
-}
-
-/// Sends a request and returns the JSON body of a successful response.
-pub(crate) async fn send_json(request: RequestBuilder) -> Result<Value, ProviderError> {
-    let body = send_text(request).await?;
-    serde_json::from_str(&body).map_err(|e| ProviderError::Other(format!("invalid JSON: {e}")))
-}
-
-/// Logs metadata of an HTTP response (never URLs with query strings, keys, prompts, or bodies)
-/// so exported diagnostics can trace latency, status codes, headroom, and provider request ids.
-fn log_response(who: &str, status: StatusCode, heard: &Heard, started: Instant) {
-    tracing::debug!(
-        provider = who,
-        status = status.as_u16(),
-        elapsed_ms = started.elapsed().as_millis() as u64,
-        request_id = heard.request_id.as_deref().unwrap_or(""),
-        should_retry = ?heard.should_retry,
-        retry_after = ?heard.retry_after,
-        remaining_requests = ?heard.remaining_requests,
-        remaining_tokens = ?heard.remaining_tokens,
-        "provider response"
-    );
-    if status.is_success()
-        && (heard.remaining_requests == Some(0) || heard.remaining_tokens == Some(0))
-    {
-        tracing::warn!(
-            provider = who,
-            remaining_requests = ?heard.remaining_requests,
-            remaining_tokens = ?heard.remaining_tokens,
-            "provider rate-limit headroom exhausted"
-        );
-    }
-}
-
-/// Sends a request and returns the body of a successful response as text, for the JSON Lines
-/// files batch services answer with.
-pub(crate) async fn send_text(request: RequestBuilder) -> Result<String, ProviderError> {
-    let started = Instant::now();
-    let response = request.send().await.map_err(network)?;
-    let status = response.status();
-    let heard = Heard::from(&response);
-    let who = answered_by(response.url());
-    let proxied = proxy_headers(&response);
-    log_response(who, status, &heard, started);
-    let body = response.text().await.map_err(network)?;
-    if status.is_success() {
-        return Ok(body);
-    }
-    Err(failed(status, &heard, &body, who, proxied))
-}
-
-/// Sends a request and returns the header `name` of a successful response, for an upload
-/// session that answers with where to send the bytes.
-pub(crate) async fn send_for_header(
-    request: RequestBuilder,
-    name: &str,
-) -> Result<Option<String>, ProviderError> {
-    let started = Instant::now();
-    let response = request.send().await.map_err(network)?;
-    let status = response.status();
-    let heard = Heard::from(&response);
-    let who = answered_by(response.url());
-    let proxied = proxy_headers(&response);
-    log_response(who, status, &heard, started);
-    let value = response
-        .headers()
-        .get(name)
-        .and_then(|v| v.to_str().ok())
-        .map(str::to_string);
-    let body = response.text().await.map_err(network)?;
-    if status.is_success() {
-        return Ok(value);
-    }
-    Err(failed(status, &heard, &body, who, proxied))
-}
-
-/// Sends a request and returns the JSON body of a successful response, or `None` when the
-/// provider answers that what was asked for does not exist (404): a batch it no longer knows,
-/// a file already deleted.
-pub(crate) async fn send_json_if_found(
-    request: RequestBuilder,
-) -> Result<Option<Value>, ProviderError> {
-    let started = Instant::now();
-    let response = request.send().await.map_err(network)?;
-    let status = response.status();
-    let heard = Heard::from(&response);
-    let who = answered_by(response.url());
-    let proxied = proxy_headers(&response);
-    log_response(who, status, &heard, started);
-    let body = response.text().await.map_err(network)?;
-    if status == StatusCode::NOT_FOUND && !proxied {
-        return Ok(None);
-    }
-    if !status.is_success() {
-        return Err(failed(status, &heard, &body, who, proxied));
-    }
-    if body.trim().is_empty() {
-        return Ok(Some(Value::Null));
-    }
-    serde_json::from_str(&body)
-        .map(Some)
-        .map_err(|e| ProviderError::Other(format!("invalid JSON: {e}")))
-}
-
-/// Sends a request whose answer is streamed and returns the response once its status says it
-/// succeeded, for the caller to read as it comes ([`next_chunk`]); a failure is read whole and
-/// turned into an error as [`send_text`] turns one.
-pub(crate) async fn send_streamed(request: RequestBuilder) -> Result<Response, ProviderError> {
-    let started = Instant::now();
-    let response = request.send().await.map_err(network)?;
-    let status = response.status();
-    let heard = Heard::from(&response);
-    let who = answered_by(response.url());
-    log_response(who, status, &heard, started);
-    if status.is_success() {
-        return Ok(response);
-    }
-    let proxied = proxy_headers(&response);
-    let body = response.text().await.map_err(network)?;
-    Err(failed(status, &heard, &body, who, proxied))
-}
-
-/// The next bytes of a streamed answer, or `None` at its end; a connection lost on the way is
-/// the same error as for a request answered whole.
-pub(crate) async fn next_chunk(
-    response: &mut Response,
-) -> Result<Option<impl AsRef<[u8]> + use<>>, ProviderError> {
-    response.chunk().await.map_err(network)
-}
-
-/// Reassembles a provider's server-sent events into the JSON message a non-streamed response
-/// would have returned.
-pub(crate) trait SseCollector: Default {
-    fn feed(&mut self, bytes: &[u8]) -> Result<(), ProviderError>;
-    fn finish(self) -> Result<Value, ProviderError>;
-}
-
-/// Sends a streamed request and reassembles its answer through `S`, failing after
-/// [`STREAMED_IDLE`] with nothing received. A server that answers with the whole message rather
-/// than a stream (a proxy that buffers it, a test's stand-in) is read as it is. Any mid-stream
-/// error carries the provider's request id from the HTTP response headers when present.
-pub(crate) async fn receive_streamed<S: SseCollector>(
-    request: RequestBuilder,
-    who: &str,
-) -> Result<Value, ProviderError> {
-    let stalled = || ProviderError::Transient(format!("{who} sent nothing for ten minutes"));
-    let mut response = tokio::time::timeout(STREAMED_IDLE, send_streamed(request))
-        .await
-        .map_err(|_| stalled())??;
-    let request_id = Heard::from(&response).request_id;
-    let attach = |err: ProviderError| match request_id.as_deref() {
-        Some(id) => with_request_id(err, id),
-        None => err,
-    };
-    let events = response
-        .headers()
-        .get(reqwest::header::CONTENT_TYPE)
-        .and_then(|v| v.to_str().ok())
-        .is_some_and(|t| t.to_ascii_lowercase().starts_with("text/event-stream"));
-    if !events {
-        tracing::debug!(
-            provider = who,
-            "response was not event-stream; reading whole body"
-        );
-        let body = tokio::time::timeout(STREAMED_IDLE, response.text())
-            .await
-            .map_err(|_| attach(stalled()))?
-            .map_err(|e| attach(ProviderError::Transient(e.to_string())))?;
-        return serde_json::from_str(&body)
-            .map_err(|e| attach(ProviderError::Other(format!("invalid JSON: {e}"))));
-    }
-    let mut read = S::default();
-    while let Some(chunk) = tokio::time::timeout(STREAMED_IDLE, next_chunk(&mut response))
-        .await
-        .map_err(|_| attach(stalled()))?
-        .map_err(attach)?
-    {
-        read.feed(chunk.as_ref()).map_err(attach)?;
-    }
-    read.finish().map_err(attach)
-}
-
-/// What came back for a request, whatever its status: for a provider that names who answered
-/// itself and reads some failures in its own words (a server of the researcher's own), before
-/// handing the rest to [`status_error`].
-pub(crate) struct Exchange {
-    pub status: StatusCode,
-    /// What the answer's headers say about a failure.
-    pub heard: Heard,
-    pub body: String,
-}
-
-/// Sends a request and returns what came back, failed or not; a failure to reach the address
-/// is left to the caller to word.
-pub(crate) async fn exchange(request: RequestBuilder) -> Result<Exchange, reqwest::Error> {
-    exchanged(request.send().await?).await
-}
-
-/// What came back, read whole from a response already received: for a streamed request whose
-/// answer turned out to be a failure.
-pub(crate) async fn exchanged(response: Response) -> Result<Exchange, reqwest::Error> {
-    let status = response.status();
-    let heard = Heard::from(&response);
-    let body = response.text().await?;
-    Ok(Exchange {
-        status,
-        heard,
-        body,
-    })
-}
 
 /// A request that got no answer, as the engine handles it. A connection that could not be made
 /// is [`ProviderError::Unreachable`]: the request never left, so it is tried again without
 /// counting as an attempt, and several in a row pause the job. A proxy that refused to open
 /// the way to the provider is said to be the proxy's doing.
-fn network(err: reqwest::Error) -> ProviderError {
+pub(super) fn network(err: reqwest::Error) -> ProviderError {
     let who = err.url().map_or("the provider", answered_by);
     if let Some(proxy) = proxy_refusal(&err, who) {
         return proxy;
@@ -368,7 +76,7 @@ fn asks_for_password(who: &str, status: Option<StatusCode>) -> String {
 
 /// Whether a response's headers say a proxy answered it: one that asks for a name and password
 /// (`Proxy-Authenticate`), or Squid's own error.
-fn proxy_headers(response: &Response) -> bool {
+pub(super) fn proxy_headers(response: &Response) -> bool {
     let headers = response.headers();
     headers.contains_key(reqwest::header::PROXY_AUTHENTICATE)
         || headers.contains_key("x-squid-error")
@@ -581,7 +289,7 @@ const PROVIDER_DOMAINS: [(&str, &str); 4] = [
 
 /// Who answered a request with an error, as [`error_message`] names it: the provider whose
 /// service the address belongs to, or "The provider" for any other (a proxy, a test server).
-fn answered_by(url: &reqwest::Url) -> &'static str {
+pub(super) fn answered_by(url: &reqwest::Url) -> &'static str {
     let host = url.host_str().unwrap_or_default();
     PROVIDER_DOMAINS
         .iter()
@@ -794,200 +502,9 @@ pub(crate) fn status_error(
     }
 }
 
-/// `data[].id`, the list shape Anthropic, OpenAI and Mistral share.
-pub(crate) fn ids(response: &Value) -> Vec<String> {
-    response
-        .get("data")
-        .and_then(Value::as_array)
-        .map(|models| {
-            models
-                .iter()
-                .filter_map(|m| m.get("id").and_then(Value::as_str))
-                .map(str::to_string)
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Seconds as a JSON number, in milliseconds.
-pub(crate) fn secs_to_ms(value: Option<&Value>) -> u64 {
-    value
-        .and_then(Value::as_f64)
-        .map(|s| (s * 1000.0).round().max(0.0) as u64)
-        .unwrap_or(0)
-}
-
-/// `Speaker 1` from what a diarizing model calls a speaker: `A` (OpenAI), `speaker_1` (Voxtral),
-/// `spk_1` (Gemini) or a number.
-pub(crate) fn speaker_label(id: &str) -> String {
-    let id = id.trim();
-    let bare = ["speaker_", "speaker ", "spk_"]
-        .iter()
-        .find_map(|prefix| {
-            id.get(..prefix.len())
-                .filter(|p| p.eq_ignore_ascii_case(prefix))
-                .map(|_| id[prefix.len()..].trim())
-        })
-        .unwrap_or(id);
-    format!("Speaker {bare}")
-}
-
-/// Longest turn made by [`join_turns`], so subtitle cues cut from it keep close timings.
-const MAX_TURN_MS: u64 = 30_000;
-/// Longest pause inside one turn.
-const MAX_PAUSE_MS: u64 = 2_000;
-
-/// Consecutive segments from the same speaker joined into one turn. Diarizing models return a
-/// segment per clause, which reads as a new line at every comma.
-///
-/// Segments are first ordered by their start (in a stable order, so segments without times keep
-/// theirs), since a diarizing model may give two speakers the same stretch of time (Voxtral 3:
-/// "order segments by `start`, and keep both segments when their times overlap"). A segment
-/// that overlaps another speaker's is kept whole, as a turn of its own: joining it to its
-/// speaker's next clause would stretch the turn over the other voice.
-pub(crate) fn join_turns(mut segments: Vec<Segment>) -> Vec<Segment> {
-    segments.sort_by_key(|s| s.start_ms);
-    let overlapped = overlapping_speakers(&segments);
-    let mut out: Vec<Segment> = Vec::with_capacity(segments.len());
-    let mut last_overlapped = false;
-    for (seg, overlapped) in segments.into_iter().zip(overlapped) {
-        if let Some(last) = out.last_mut()
-            && !overlapped
-            && !last_overlapped
-            && seg.speaker.is_some()
-            && last.speaker == seg.speaker
-            && seg.start_ms.saturating_sub(last.end_ms) <= MAX_PAUSE_MS
-            && seg.end_ms.saturating_sub(last.start_ms) <= MAX_TURN_MS
-        {
-            last.text = format!("{} {}", last.text, seg.text).trim().to_string();
-            last.end_ms = last.end_ms.max(seg.end_ms);
-            continue;
-        }
-        last_overlapped = overlapped;
-        out.push(seg);
-    }
-    out
-}
-
-/// For each segment of `segments`, ordered by start, whether its time overlaps a segment of
-/// another speaker. Segments without a speaker overlap nobody.
-fn overlapping_speakers(segments: &[Segment]) -> Vec<bool> {
-    let mut overlapped = vec![false; segments.len()];
-    for (i, seg) in segments.iter().enumerate() {
-        if seg.speaker.is_none() {
-            continue;
-        }
-        // Ordered by start: only the segments that start before this one ends can overlap it.
-        for (j, other) in segments.iter().enumerate().skip(i + 1) {
-            if other.start_ms >= seg.end_ms {
-                break;
-            }
-            if other.speaker.is_some() && other.speaker != seg.speaker {
-                overlapped[i] = true;
-                overlapped[j] = true;
-            }
-        }
-    }
-    overlapped
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn seg(start: u64, end: u64, speaker: &str, text: &str) -> Segment {
-        Segment {
-            start_ms: start,
-            end_ms: end,
-            speaker: Some(speaker.into()),
-            text: text.into(),
-        }
-    }
-
-    #[test]
-    fn speakers_are_named_alike_whatever_the_model_calls_them() {
-        assert_eq!(speaker_label("A"), "Speaker A");
-        assert_eq!(speaker_label("speaker_1"), "Speaker 1");
-        assert_eq!(speaker_label("spk_2"), "Speaker 2");
-        assert_eq!(speaker_label("0"), "Speaker 0");
-        assert_eq!(speaker_label("Speakerine"), "Speaker Speakerine");
-    }
-
-    #[test]
-    fn clauses_from_one_speaker_become_one_turn() {
-        let turns = join_turns(vec![
-            seg(0, 900, "Speaker A", "Bonjour,"),
-            seg(1_000, 2_000, "Speaker A", "merci de me recevoir."),
-            seg(2_200, 4_000, "Speaker B", "Je vous en prie."),
-            // A long pause starts a new turn.
-            seg(7_000, 8_000, "Speaker B", "Alors,"),
-        ]);
-        let texts: Vec<&str> = turns.iter().map(|t| t.text.as_str()).collect();
-        assert_eq!(
-            texts,
-            [
-                "Bonjour, merci de me recevoir.",
-                "Je vous en prie.",
-                "Alors,"
-            ]
-        );
-        assert_eq!((turns[0].start_ms, turns[0].end_ms), (0, 2_000));
-        // Turns stay short enough for subtitles.
-        let long: Vec<Segment> = (0..40)
-            .map(|i| seg(i * 1_000, i * 1_000 + 900, "Speaker A", "mot"))
-            .collect();
-        assert_eq!(join_turns(long).len(), 2);
-    }
-
-    /// Voxtral 3 may give two speakers the same stretch of time, in any order: the turns are
-    /// ordered by start, both voices kept, and no turn stretched over the other's.
-    #[test]
-    fn overlapping_speech_keeps_both_voices_in_order() {
-        let turns = join_turns(vec![
-            seg(0, 900, "Speaker 1", "Je suis arrivé"),
-            // Given out of order, and spoken over Speaker 1's next clause.
-            seg(1_500, 2_200, "Speaker 2", "Oui."),
-            seg(1_000, 2_500, "Speaker 1", "à Bamako en 1962,"),
-            seg(2_600, 3_500, "Speaker 1", "après l'indépendance."),
-        ]);
-        let said: Vec<(u64, &str, &str)> = turns
-            .iter()
-            .map(|t| {
-                (
-                    t.start_ms,
-                    t.speaker.as_deref().unwrap_or(""),
-                    t.text.as_str(),
-                )
-            })
-            .collect();
-        assert_eq!(
-            said,
-            [
-                (0, "Speaker 1", "Je suis arrivé"),
-                (1_000, "Speaker 1", "à Bamako en 1962,"),
-                (1_500, "Speaker 2", "Oui."),
-                (2_600, "Speaker 1", "après l'indépendance."),
-            ]
-        );
-        // Without overlap, the same clauses join as before; segments without speakers stay
-        // in the order given.
-        let plain = join_turns(vec![
-            Segment {
-                start_ms: 0,
-                end_ms: 0,
-                speaker: None,
-                text: "un".into(),
-            },
-            Segment {
-                start_ms: 0,
-                end_ms: 0,
-                speaker: None,
-                text: "deux".into(),
-            },
-        ]);
-        let texts: Vec<&str> = plain.iter().map(|t| t.text.as_str()).collect();
-        assert_eq!(texts, ["un", "deux"]);
-    }
 
     #[test]
     fn errors_are_sorted_by_what_to_do_next() {
@@ -1123,18 +640,6 @@ mod tests {
         assert_eq!(named("http://127.0.0.1:4000/batch/jobs"), "The provider");
         // A look-alike is not the provider.
         assert_eq!(named("https://notmistral.ai/v1"), "The provider");
-    }
-
-    #[test]
-    fn an_upload_has_time_in_proportion_to_its_size() {
-        assert_eq!(upload_timeout(0), Duration::from_secs(300));
-        let mb = |n: usize| upload_timeout(n * 1_000_000).as_secs();
-        assert_eq!(mb(64), 300 + 488);
-        assert_eq!(mb(200), 300 + 1525);
-        assert!(
-            mb(200) > 900,
-            "longer than the fixed fifteen minutes it replaces"
-        );
     }
 
     #[test]
@@ -1394,22 +899,5 @@ mod tests {
             Some(ProviderError::Proxy(m)) if m.contains("refused to connect")
         ));
         assert!(proxy_refusal(&Tunnel(Cause("connection refused")), "Anthropic").is_none());
-    }
-
-    /// Nothing listens on the address: the request never left, which the engine waits out
-    /// rather than counting as an attempt.
-    #[tokio::test]
-    async fn a_connection_not_made_is_unreachable() {
-        let closed = std::net::TcpListener::bind("127.0.0.1:0")
-            .and_then(|l| l.local_addr())
-            .unwrap_or_else(|e| panic!("{e}"));
-        // The listener is dropped: the port refuses.
-        let url = format!("http://{closed}/v1/models");
-        let client = Client::builder().no_proxy().build().unwrap_or_default();
-        let err = send_text(client.get(url)).await.err();
-        assert!(
-            matches!(err, Some(ProviderError::Unreachable(_))),
-            "{err:?}"
-        );
     }
 }

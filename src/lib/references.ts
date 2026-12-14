@@ -7,7 +7,7 @@ import type { Fill } from './bindings/Fill.js';
 import type { ReferenceBrief } from './bindings/ReferenceBrief.js';
 import type { ReferenceMatch } from './bindings/ReferenceMatch.js';
 import type { SetAside } from './bindings/SetAside.js';
-import type { Messages } from './i18n/en.js';
+import type { Messages } from './i18n/en/index.js';
 
 /** The documents of the matches that start ticked: those a fill would change. */
 export function startTicked(matches: ReferenceMatch[]): Set<string> {

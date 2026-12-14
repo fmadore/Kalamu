@@ -32,7 +32,6 @@
 		foundWords,
 		sizeWords,
 		hostOf,
-		IMAGE_SIDES,
 		keptModel,
 		limitsProblem,
 		modelDraft,
@@ -40,13 +39,13 @@
 		sameAddress,
 		serverDraft,
 		sideProblem,
-		trainedWords,
 		trialModel,
 		typedUnencrypted,
 		unencrypted,
 		type ModelChoices
 	} from '#lib/servers.js';
 	import { api } from '#lib/tauri.js';
+	import ModelLimits from './ModelLimits.svelte';
 	import OllamaDownload from './OllamaDownload.svelte';
 	import TrialLine, { type TrialState } from './TrialLine.svelte';
 
@@ -199,13 +198,6 @@
 		found = null;
 		trials = {};
 		connectError = null;
-	}
-
-	/** Under *Reads up to*: what the model was trained to read, where the server says, and that
-	 *  more takes more memory. */
-	function contextHint(x: FoundServerModel): string {
-		const trained = trainedWords(m, x.trained_context);
-		return trained ? `${trained} ${s.contextHint}` : s.contextHint;
 	}
 
 	async function tryOne(server: TrialServer, x: FoundServerModel): Promise<void> {
@@ -454,110 +446,14 @@
 									{s.changedSince(changed.tried_at ? formatDay(changed.tried_at) : null)}
 								</p>
 							{/if}
-							{#if ticked[x.id] && x.elsewhere === null && !saved && embedsOnly(x)}
-								{@const badContext = embedContextProblem(choices[x.id])}
-								<details class="more" bind:open={moreOpen[x.id]}>
-									<summary>{s.more}</summary>
-									<div class="limits">
-										<label class="field">
-											<span>{s.context}</span>
-											<input
-												type="number"
-												min="1"
-												step="1"
-												bind:value={choices[x.id].context}
-												id="{id}-{x.id}-context"
-												aria-invalid={badContext || undefined}
-												disabled={locked}
-											/>
-											<small>{s.embedsContextHint}</small>
-										</label>
-										{#if badContext}
-											<p class="err small" role="alert">
-												{describeError({ id: 'server.context_too_small' }, m)}
-											</p>
-										{/if}
-									</div>
-								</details>
-							{:else if ticked[x.id] && x.elsewhere === null && !saved}
-								{@const problem = limitsProblem(choices[x.id])}
-								{@const sideOut = sideProblem(choices[x.id])}
-								{@const limitsId = `${id}-${x.id}-limits`}
-								<details class="more" bind:open={moreOpen[x.id]}>
-									<summary>{s.more}</summary>
-									<div class="limits">
-										<label class="field">
-											<span>{s.context}</span>
-											<input
-												type="number"
-												min="1"
-												step="1"
-												bind:value={choices[x.id].context}
-												id="{id}-{x.id}-context"
-												aria-invalid={problem === 'context_too_small'}
-												aria-describedby={problem === 'context_too_small' ? limitsId : undefined}
-												disabled={locked}
-											/>
-											<small>{contextHint(x)}</small>
-										</label>
-										<label class="field">
-											<span>{s.maxOutput}</span>
-											<input
-												type="number"
-												min="1"
-												step="1"
-												bind:value={choices[x.id].max_output}
-												id="{id}-{x.id}-max"
-												aria-invalid={problem !== null}
-												aria-describedby={problem !== null ? limitsId : undefined}
-												disabled={locked}
-											/>
-											<small>{s.maxOutputHint}</small>
-										</label>
-										{#if problem}
-											<p class="err small wide" id={limitsId} aria-live="polite">
-												{problem === 'no_answer_room' ? s.limitsNoAnswer : s.limitsTooSmall}
-											</p>
-										{/if}
-										<label class="field">
-											<span>{s.pictureSide}</span>
-											<input
-												type="number"
-												min={IMAGE_SIDES.least}
-												max={IMAGE_SIDES.most}
-												step="1"
-												bind:value={choices[x.id].image_side}
-												id="{id}-{x.id}-side"
-												aria-invalid={sideOut}
-												disabled={locked}
-											/>
-											<small class:err={sideOut} aria-live="polite">
-												{sideOut ? s.pictureSideOut : s.pictureSideHint}
-											</small>
-										</label>
-										<label class="field">
-											<span>{s.priceIn}</span>
-											<input
-												type="number"
-												min="0"
-												step="any"
-												bind:value={choices[x.id].input_price}
-												disabled={locked}
-											/>
-										</label>
-										<label class="field">
-											<span>{s.priceOut}</span>
-											<input
-												type="number"
-												min="0"
-												step="any"
-												bind:value={choices[x.id].output_price}
-												disabled={locked}
-											/>
-										</label>
-										<p class="muted small wide">{s.priceHint}</p>
-									</div>
-								</details>
+							{#if ticked[x.id] && x.elsewhere === null && !saved}
+								<ModelLimits
+									prefix="{id}-{x.id}"
+									model={x}
+									{locked}
+									bind:choice={choices[x.id]}
+									bind:open={moreOpen[x.id]}
+								/>
 							{/if}
 							{#if trials[x.id]}
 								<TrialLine state={trials[x.id]} model={x.id} onstop={stop} />
@@ -578,7 +474,7 @@
 								bind:value={atOnce}
 								disabled={locked}
 							/>
-							<small>{s.atOnceHint}</small>
+							<small>{s.atOnceHint(String(MOST_AT_ONCE))}</small>
 						</label>
 					</details>
 				{/if}
@@ -741,24 +637,10 @@
 		font-size: var(--type-sm);
 		cursor: pointer;
 	}
-	.limits {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: var(--space-3);
-		margin-top: var(--space-3);
-	}
-	.limits .wide {
-		grid-column: 1 / -1;
-	}
 	.more > .field {
 		margin-top: var(--space-3);
 	}
 	.narrow {
 		max-width: 18rem;
-	}
-	@media (max-width: 560px) {
-		.limits {
-			grid-template-columns: minmax(0, 1fr);
-		}
 	}
 </style>

@@ -71,7 +71,8 @@
 	// svelte-ignore state_referenced_locally
 	const kept = lastSearch(projectId);
 	let request = $state<SearchRequest>(kept?.request ?? blankRequest());
-	let view = $state<SearchView | null>(kept?.view ?? null);
+	// Replaced whole by each search, never changed in place.
+	let view = $state.raw<SearchView | null>(kept?.view ?? null);
 	let error = $state<string | null>(null);
 	let busy = $state(false);
 	/** How far the project's text is prepared for searching, while it is. */

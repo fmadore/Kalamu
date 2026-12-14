@@ -96,6 +96,84 @@ fn piece(job: &Job, index: u32, status: PieceStatus) -> PieceState {
     }
 }
 
+/// The database at `from` as the release with the first `up_to` migrations would have held it,
+/// written to `to` (which must not exist): made by those migrations alone
+/// ([`SqliteStore::open_at`]), then given every row of `from` in the columns that release had,
+/// and `from`'s journal mode. A table no migration makes (a project file's own) is copied whole;
+/// one a later migration makes is left out. Nothing here names a migration, so adding one never
+/// changes it.
+fn wound_back(from: &Path, to: &Path, up_to: usize) -> Result<(), StoreError> {
+    fn tables(conn: &Connection, schema: &str) -> Result<Vec<(String, String)>, StoreError> {
+        let mut stmt = conn
+            .prepare(&format!(
+                "SELECT name, sql FROM {schema}.sqlite_master
+                 WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            ))
+            .map_err(db)?;
+        let rows = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+            .map_err(db)?
+            .collect::<Result<_, _>>()
+            .map_err(db)?;
+        Ok(rows)
+    }
+    fn columns(conn: &Connection, schema: &str, table: &str) -> Result<Vec<String>, StoreError> {
+        let mut stmt = conn
+            .prepare(&format!("PRAGMA {schema}.table_info(\"{table}\")"))
+            .map_err(db)?;
+        let names = stmt
+            .query_map([], |row| row.get(1))
+            .map_err(db)?
+            .collect::<Result<_, _>>()
+            .map_err(db)?;
+        Ok(names)
+    }
+
+    let made_by_migrations: Vec<String> = tables(&SqliteStore::in_memory()?.conn(), "main")?
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    let store = SqliteStore::open_at(to, up_to)?;
+    let conn = store.conn();
+    conn.execute(
+        "ATTACH DATABASE ?1 AS newer",
+        [from.to_string_lossy().as_ref()],
+    )
+    .map_err(db)?;
+    let mode: String = conn
+        .query_row("PRAGMA newer.journal_mode", [], |row| row.get(0))
+        .map_err(db)?;
+    // Rows go in table by table, a child before its parent at times.
+    conn.pragma_update(None, "foreign_keys", "OFF")
+        .map_err(db)?;
+    conn.execute_batch("BEGIN").map_err(db)?;
+    let older = tables(&conn, "main")?;
+    for (table, sql) in tables(&conn, "newer")? {
+        if !older.iter().any(|(t, _)| *t == table) {
+            if made_by_migrations.contains(&table) {
+                continue;
+            }
+            conn.execute_batch(&sql).map_err(db)?;
+        }
+        let kept = columns(&conn, "main", &table)?;
+        let names = columns(&conn, "newer", &table)?
+            .into_iter()
+            .filter(|c| kept.contains(c))
+            .map(|c| format!("\"{c}\""))
+            .collect::<Vec<_>>()
+            .join(", ");
+        conn.execute_batch(&format!(
+            "INSERT INTO main.\"{table}\" ({names}) SELECT {names} FROM newer.\"{table}\";"
+        ))
+        .map_err(db)?;
+    }
+    conn.execute_batch("COMMIT; DETACH DATABASE newer;")
+        .map_err(db)?;
+    conn.pragma_update(None, "foreign_keys", "ON").map_err(db)?;
+    conn.pragma_update(None, "journal_mode", mode).map_err(db)?;
+    Ok(())
+}
+
 #[test]
 fn jobs_round_trip_and_are_listed_with_progress() -> Result<(), StoreError> {
     let store = SqliteStore::in_memory()?;
@@ -824,20 +902,13 @@ fn a_database_from_before_frozen_references_opens_without_any() -> Result<(), St
     let dir = tempfile::tempdir().map_err(corrupt)?;
     let path = dir.path().join("jobs.sqlite");
     let job = job();
-    let previous = migrations::before(frozen_references::MIGRATION) as i64;
-    {
-        let store = SqliteStore::open(&path)?;
-        store.create_job(&job)?;
-        let conn = store.conn();
-        conn.execute_batch(
-            "DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
-             ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos;",
-        )
-        .map_err(db)?;
-        conn.pragma_update(None, "user_version", previous)
-            .map_err(db)?;
-    }
+    let now = dir.path().join("now.sqlite");
+    SqliteStore::open(&now)?.create_job(&job)?;
+    wound_back(
+        &now,
+        &path,
+        migrations::before(frozen_references::MIGRATION),
+    )?;
     let store = SqliteStore::open(&path)?;
     assert_eq!(store.job(job.id)?.name, job.name);
     assert!(store.references(job.id)?.is_empty());
@@ -857,27 +928,13 @@ fn a_database_from_before_batch_cleanup_opens_with_its_batches() -> Result<(), S
     let dir = tempfile::tempdir().map_err(corrupt)?;
     let path = dir.path().join("jobs.sqlite");
     let job = job();
-    // The migrations before the one that added the table; those after it are undone too.
-    let previous = migrations::before(batches::LEFTOVERS) as i64;
     let batch = ended_batch(&job, "b1", None);
+    let now = dir.path().join("now.sqlite");
+    SqliteStore::open(&now)?.create_job(&job)?;
+    // As the release before the table was added held it.
+    wound_back(&now, &path, migrations::before(batches::LEFTOVERS))?;
     {
-        let store = SqliteStore::open(&path)?;
-        store.create_job(&job)?;
-        let conn = store.conn();
-        conn.execute_batch(
-            "DROP TABLE batch_leftovers; DROP TABLE review_kept; DROP TABLE review_samples;
-             DROP TABLE review_set_aside; DROP TABLE passages; DROP TABLE meaning_runs;
-             DROP TABLE meaning_spaces; DROP TABLE drawn_regions; DROP TABLE region_readings;
-             ALTER TABLE projects DROP COLUMN kept_here; DROP TABLE spending;
-             DROP TABLE spending_began; DROP TABLE job_limits; DROP TABLE dictionary_replacements;
-             ALTER TABLE pieces DROP COLUMN alone; DROP TABLE unwritten_files;
-             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
-             ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos;",
-        )
-        .map_err(db)?;
-        conn.pragma_update(None, "user_version", previous)
-            .map_err(db)?;
+        let conn = Connection::open(&path).map_err(db)?;
         // A batch as the previous version wrote it: no `cleanup` field.
         let mut old = serde_json::to_value(&batch).map_err(corrupt)?;
         if let Some(fields) = old.as_object_mut() {

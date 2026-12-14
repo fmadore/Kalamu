@@ -8,11 +8,11 @@
 //! the trial the providers'. Only the downloaded model list is ever written to its cache: the
 //! catalogue with the servers merged in is never stored as one.
 
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::Arc;
 
 use kalamu_catalog::{
-    Apart, Catalog, DEFAULT_IMAGE_SIDE, DraftError, FoundServer, FoundServerModel, KeyFrom,
-    ModelTrial, OwnServer, OwnServers, OwnTrial, ServerDraft, TrialModel, TrialReason, TrialServer,
+    Catalog, DraftError, FoundServer, KeyFrom, ModelTrial, OwnServer, OwnServers, OwnTrial,
+    ServerDraft, TrialModel, TrialReason, TrialServer,
 };
 use kalamu_core::address::checked_address;
 use kalamu_core::{ApiKey, ProviderId, Timestamp};
@@ -21,12 +21,8 @@ use kalamu_providers::own::{self, ServerConfig};
 use tauri::{AppHandle, Emitter, State};
 
 use super::AppState;
-use crate::CATALOG_CHANGED_EVENT;
 use crate::errors::{AppError, CmdResult, id};
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(|p| p.into_inner())
-}
+use crate::{CATALOG_CHANGED_EVENT, lock};
 
 // Read at launch by both shells (`headless`): the file, and the entries as the providers take
 // them.
@@ -155,44 +151,7 @@ pub async fn find_server(
     let address = checked_address(&address)?;
     let key = key_for(&state, asks_key, key, id.as_ref(), &address).await?;
     let found = own::discover(&state.http, &address, key.as_ref()).await?;
-    let can_embed = found.dialect == kalamu_core::Dialect::Ollama;
-    let models = found
-        .models
-        .into_iter()
-        .map(|model| {
-            let (context, max_output) = own::suggested_limits(model.context, model.serving_context);
-            FoundServerModel {
-                think: model.think(),
-                think_values: model.think_values.clone(),
-                apart: Apart::of(
-                    found.dialect,
-                    model.completion,
-                    model.embedding,
-                    model.audio,
-                ),
-                // An embedding model is offered for the search by meaning on Ollama alone (#373).
-                embeds: can_embed
-                    && model.embedding == Some(true)
-                    && model.completion != Some(true),
-                vector_length: model.vector_length,
-                id: model.id,
-                vision: model.vision,
-                audio: model.audio,
-                trained_context: model.context,
-                elsewhere: model.elsewhere,
-                size_bytes: model.size_bytes,
-                digest: model.digest,
-                parameter_size: model.parameter_size,
-                quantisation: model.quantisation,
-                context,
-                max_output,
-                image_max_side: DEFAULT_IMAGE_SIDE,
-                added: false,
-                loaded: model.loaded,
-            }
-        })
-        .collect();
-    let found = FoundServer::new(found.dialect, found.address, found.version, models);
+    let found = FoundServer::from_found(found, own::suggested_limits);
     Ok(lock(&state.servers).found(id.as_ref(), found))
 }
 

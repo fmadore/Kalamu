@@ -16,7 +16,7 @@ use tauri::{AppHandle, State};
 use ts_rs::TS;
 
 use super::AppState;
-use crate::errors::{AppError, CmdResult, id};
+use crate::errors::CmdResult;
 
 /// Writes again, away from the command, the provenance of these job sources' results, so that
 /// it names their documents as they now stand. Only files already written are; a failure is
@@ -37,16 +37,21 @@ pub(super) fn refresh_provenance(state: &AppState, sources: Vec<(JobId, SourceId
 
 /// [`refresh_provenance`] for every source of a job.
 fn refresh_job(state: &AppState, job: JobId) {
-    let sources = match state.engine.job(job) {
+    refresh_provenance(state, sources_of_job(&state.engine, job));
+}
+
+/// Every source of a job, as [`refresh_provenance`] takes them; none when the job is gone.
+fn sources_of_job(engine: &kalamu_engine::Engine, job: JobId) -> Vec<(JobId, SourceId)> {
+    match engine.job(job) {
         Ok(job) => job.sources.iter().map(|s| (job.id, s.id)).collect(),
-        Err(_) => return,
-    };
-    refresh_provenance(state, sources);
+        Err(_) => Vec::new(),
+    }
 }
 
 #[tauri::command]
-pub fn list_projects(state: State<'_, AppState>) -> CmdResult<Vec<ProjectSummary>> {
-    Ok(state.projects.list()?)
+pub async fn list_projects(state: State<'_, AppState>) -> CmdResult<Vec<ProjectSummary>> {
+    let projects = state.projects.clone();
+    super::off_thread(move || Ok(projects.list()?)).await
 }
 
 #[tauri::command]
@@ -134,9 +139,18 @@ pub async fn sources_kept_here(
 /// a file kept elsewhere. A file that cannot be removed is logged and tried again at the next
 /// launch; the project stays deleted.
 #[tauri::command]
-pub fn delete_project(app: AppHandle, state: State<'_, AppState>, id: ProjectId) -> CmdResult<()> {
-    let sources = state.projects.sources_of(id, None)?;
-    state.projects.delete(id)?;
+pub async fn delete_project(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: ProjectId,
+) -> CmdResult<()> {
+    let projects = state.projects.clone();
+    let sources = super::off_thread(move || {
+        let sources = projects.sources_of(id, None)?;
+        projects.delete(id)?;
+        Ok(sources)
+    })
+    .await?;
     let archive = state.archive.clone();
     let places = super::project_file::places(&state.paths.data);
     tauri::async_runtime::spawn_blocking(move || {
@@ -161,17 +175,19 @@ pub fn delete_project(app: AppHandle, state: State<'_, AppState>, id: ProjectId)
 
 /// The project as its screen shows it, with how many original files deleting it would remove.
 #[tauri::command]
-pub fn project_view(state: State<'_, AppState>, id: ProjectId) -> CmdResult<ProjectView> {
-    let mut view = state.projects.view(id)?;
+pub async fn project_view(state: State<'_, AppState>, id: ProjectId) -> CmdResult<ProjectView> {
+    let projects = state.projects.clone();
+    let archive = state.archive.clone();
     let places = super::project_file::places(&state.paths.data);
-    view.copied_originals = state
-        .archive
-        .copied_originals(id, &places)
-        .unwrap_or_else(|e| {
+    super::off_thread(move || {
+        let mut view = projects.view(id)?;
+        view.copied_originals = archive.copied_originals(id, &places).unwrap_or_else(|e| {
             tracing::warn!(project = %id, error = %e, "copied-in originals not counted");
             0
         });
-    Ok(view)
+        Ok(view)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -330,13 +346,7 @@ pub async fn export_descriptions(
     path: String,
 ) -> CmdResult<Vec<String>> {
     let profile = match profile {
-        Some(id) => Some(
-            state
-                .profiles
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .get(&id)?,
-        ),
+        Some(id) => Some(crate::lock(&state.profiles).get(&id)?),
         None => None,
     };
     let projects = state.projects.clone();
@@ -563,16 +573,24 @@ pub fn link_job(
 /// Ties several jobs to their documents as [`link_job`] ties one, all or none: the jobs chosen
 /// on the Jobs page, added to a project.
 #[tauri::command]
-pub fn link_jobs(
+pub async fn link_jobs(
     state: State<'_, AppState>,
     project: ProjectId,
     jobs: Vec<JobId>,
     collection: Option<CollectionId>,
 ) -> CmdResult<Vec<DocumentId>> {
-    let documents = state.projects.link_jobs(project, &jobs, collection)?;
-    for job in jobs {
-        refresh_job(&state, job);
-    }
+    let projects = state.projects.clone();
+    let engine = state.engine.clone();
+    let (documents, sources) = super::off_thread(move || {
+        let documents = projects.link_jobs(project, &jobs, collection)?;
+        let sources: Vec<(JobId, SourceId)> = jobs
+            .iter()
+            .flat_map(|job| sources_of_job(&engine, *job))
+            .collect();
+        Ok((documents, sources))
+    })
+    .await?;
+    refresh_provenance(&state, sources);
     Ok(documents)
 }
 
@@ -617,17 +635,19 @@ async fn queue_view(
     project: ProjectId,
     selection: &QueueSelection,
 ) -> CmdResult<QueueView> {
-    let plan = state.projects.queue_plan(project, selection)?;
+    let projects = state.projects.clone();
     let engine = state.engine.clone();
-    let scope = plan.scope;
-    let queue = tokio::task::spawn_blocking(move || engine.review_queue(&scope))
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))??;
-    Ok(QueueView {
-        queue,
-        choices: plan.choices,
-        preferred: plan.preferred,
+    let selection = selection.clone();
+    super::off_thread(move || {
+        let plan = projects.queue_plan(project, &selection)?;
+        let queue = engine.review_queue(&plan.scope)?;
+        Ok(QueueView {
+            queue,
+            choices: plan.choices,
+            preferred: plan.preferred,
+        })
     })
+    .await
 }
 
 /// Draws a new random sample of `size` pages nothing flags in the queue over `selection` (with
@@ -696,12 +716,10 @@ pub async fn export_review_manifest(
     path: String,
 ) -> CmdResult<Vec<String>> {
     let view = queue_view(&state, project, &selection).await?;
-    let manifest =
-        state
-            .projects
-            .review_manifest(project, &selection, &view.queue, &view.choices)?;
+    let projects = state.projects.clone();
     let ledger = state.exports.clone();
     super::off_thread(move || {
+        let manifest = projects.review_manifest(project, &selection, &view.queue, &view.choices)?;
         write_manifest(
             std::path::Path::new(&path),
             manifest.json()?,

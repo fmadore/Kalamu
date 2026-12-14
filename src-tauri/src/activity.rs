@@ -218,7 +218,7 @@ struct Inner {
 
 impl Activity {
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
-        self.inner.lock().unwrap_or_else(|p| p.into_inner())
+        crate::lock(&self.inner)
     }
 }
 

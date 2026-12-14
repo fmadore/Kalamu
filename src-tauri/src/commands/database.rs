@@ -226,7 +226,7 @@ fn copies_view(database: &Database) -> DatabaseCopies {
         .into_iter()
         .map(|c| shown_copy(&folder, c))
         .collect();
-    let launch = database.launch.lock().unwrap_or_else(|p| p.into_inner());
+    let launch = crate::lock(&database.launch);
     let second_place = protection.second_place().map(|place| SecondPlaceView {
         folder: platform::shown_path(&place.folder).display().to_string(),
         there: place.sent.map(|s| SentCopy {
@@ -306,7 +306,7 @@ pub async fn open_database_copy(
 
 /// `folder` checked as a second place against the places this system knows.
 fn second_checked(data: &Path, folder: &Path) -> Result<SyncedBy, SecondRefusal> {
-    let synced = super::storage::synced_folders();
+    let synced = platform::synced_folders();
     let maybe = platform::maybe_synced();
     let refused = platform::redirected();
     kalamu_storage::second_place::check(
@@ -334,8 +334,8 @@ pub async fn check_second_place(
     folder: String,
 ) -> CmdResult<SecondPlaceCheck> {
     let data = state.paths.data.clone();
-    let kept_here = kept_here(&app)?;
     super::off_thread(move || {
+        let kept_here = kept_here(&app)?;
         let chosen = PathBuf::from(&folder);
         let checked = second_checked(&data, &chosen);
         Ok(SecondPlaceCheck {
@@ -359,41 +359,39 @@ pub async fn set_second_place(
     state: State<'_, AppState>,
     folder: Option<String>,
 ) -> CmdResult<DatabaseCopies> {
-    let Some(folder) = folder else {
+    let data = state.paths.data.clone();
+    let grants = state.grants.clone();
+    super::off_thread(move || {
         let database = app.state::<Database>();
+        let Some(folder) = folder else {
+            database
+                .protection
+                .forget_second_place()
+                .map_err(|e| AppError::new(id::FILE, e))?;
+            crate::lock(&database.launch).second = None;
+            tracing::info!("no second place for the copies any more");
+            return Ok(copies_view(&database));
+        };
+        let chosen = PathBuf::from(&folder);
+        if let Err(refusal) = second_checked(&data, &chosen) {
+            return Err(AppError::new(id::FILE, format!("{refusal:?}")));
+        }
+        let kept = kept_here(&app)?;
+        if let Some(project) = kept.first() {
+            return Err(AppError::new(
+                id::FILE,
+                format!("{project} is kept on this computer"),
+            ));
+        }
+        // In the Mac App Store's build, reached again after a restart.
+        grants.keep([&chosen]);
         database
             .protection
-            .forget_second_place()
+            .set_second_place(&chosen)
             .map_err(|e| AppError::new(id::FILE, e))?;
-        database
-            .launch
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .second = None;
-        tracing::info!("no second place for the copies any more");
-        return Ok(copies_view(&database));
-    };
-    let chosen = PathBuf::from(&folder);
-    if let Err(refusal) = second_checked(&state.paths.data, &chosen) {
-        return Err(AppError::new(id::FILE, format!("{refusal:?}")));
-    }
-    let kept = kept_here(&app)?;
-    if let Some(project) = kept.first() {
-        return Err(AppError::new(
-            id::FILE,
-            format!("{project} is kept on this computer"),
-        ));
-    }
-    // In the Mac App Store's build, reached again after a restart.
-    state.grants.keep([&chosen]);
-    app.state::<Database>()
-        .protection
-        .set_second_place(&chosen)
-        .map_err(|e| AppError::new(id::FILE, e))?;
-    tracing::info!("a second place chosen for the copies");
-    super::off_thread(move || {
+        tracing::info!("a second place chosen for the copies");
         crate::database::send_second(&app);
-        Ok(copies_view(&app.state::<Database>()))
+        Ok(copies_view(&database))
     })
     .await
 }

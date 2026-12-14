@@ -30,6 +30,15 @@ use crate::commands::AppState;
 // The settings file, shared with `kalamu-cli` (`headless`).
 use crate::headless::settings;
 
+/// Locks `mutex`, taking the value back from a thread that panicked while holding it: what
+/// the shell keeps behind a lock (settings, lists, a stop signal) is whole after each write,
+/// so a panic elsewhere never leaves the window without it. Every lock in the shell goes here.
+pub(crate) fn lock<T: ?Sized>(mutex: &std::sync::Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
 /// Name of the event carrying [`kalamu_core::ProgressEvent`]s.
 pub const PROGRESS_EVENT: &str = "progress";
 /// Sent when the window is closed or the app quit while jobs run or changes are not saved, so
@@ -444,6 +453,19 @@ pub fn run() {
 mod tests {
     use super::command_names::COMMANDS;
     use kalamu_catalog::Catalog;
+
+    /// The bounds Settings keeps its fields within as they are typed: the pages sent at the same
+    /// time and a provider's requests a minute, as the settings bound them. `cargo test` keeps
+    /// `src/lib/settingsLimits.json` current, as core does `coreLists.json`; the interface
+    /// imports it, so the two cannot drift.
+    #[test]
+    fn export_settings_limits_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
+        let limits = serde_json::json!({
+            "most_at_once": crate::settings::MOST_AT_ONCE,
+            "most_per_minute": crate::settings::MOST_PER_MINUTE,
+        });
+        kalamu_core::test_support::write_interface_json("src/lib/settingsLimits.json", &limits)
+    }
 
     /// The handler, the command list and the capability must agree: a command missing from
     /// any of them is a rejected call at run time, and a name listed twice hides a mistake.

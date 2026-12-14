@@ -11,20 +11,12 @@ use crate::errors::{AppError, CmdResult, id};
 
 #[tauri::command]
 pub fn list_workflows(state: State<'_, AppState>) -> Vec<Workflow> {
-    state
-        .workflows
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .list()
+    crate::lock(&state.workflows).list()
 }
 
 #[tauri::command]
 pub fn save_workflow(state: State<'_, AppState>, workflow: Workflow) -> CmdResult<Workflow> {
-    Ok(state
-        .workflows
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .save(workflow)?)
+    Ok(crate::lock(&state.workflows).save(workflow)?)
 }
 
 #[tauri::command]
@@ -33,47 +25,47 @@ pub fn duplicate_workflow(
     id: String,
     name: String,
 ) -> CmdResult<Workflow> {
-    Ok(state
-        .workflows
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .duplicate(&id, &name)?)
+    Ok(crate::lock(&state.workflows).duplicate(&id, &name)?)
 }
 
 #[tauri::command]
 pub fn delete_workflow(state: State<'_, AppState>, id: String) -> CmdResult<()> {
-    Ok(state
-        .workflows
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .delete(&id)?)
+    Ok(crate::lock(&state.workflows).delete(&id)?)
 }
 
 /// Writes the workflow's record twice, side by side: the JSON file another Kalamu imports at
 /// `path`, and the same as Markdown for a methods section, whose path it returns.
 #[tauri::command]
-pub fn export_workflow(state: State<'_, AppState>, id: String, path: String) -> CmdResult<String> {
-    let workflow = state
-        .workflows
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .get(&id)?;
-    let file = state.engine.workflow_file(workflow)?;
-    super::write_record(
-        std::path::Path::new(&path),
-        file.to_json()?,
-        file.to_markdown(),
-    )
+pub async fn export_workflow(
+    state: State<'_, AppState>,
+    id: String,
+    path: String,
+) -> CmdResult<String> {
+    let workflows = state.workflows.clone();
+    let engine = state.engine.clone();
+    super::off_thread(move || {
+        let workflow = crate::lock(&workflows).get(&id)?;
+        let file = engine.workflow_file(workflow)?;
+        super::write_record(
+            std::path::Path::new(&path),
+            file.to_json()?,
+            file.to_markdown(),
+        )
+    })
+    .await
 }
 
 /// Adds a shared workflow and the presets it brings.
 #[tauri::command]
-pub fn import_workflow(state: State<'_, AppState>, path: String) -> CmdResult<Workflow> {
-    let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
-    let mut workflows = state.workflows.lock().unwrap_or_else(|p| p.into_inner());
-    Ok(state
-        .engine
-        .with_prompts(|prompts| workflows.import(&json, prompts))?)
+pub async fn import_workflow(state: State<'_, AppState>, path: String) -> CmdResult<Workflow> {
+    let workflows = state.workflows.clone();
+    let engine = state.engine.clone();
+    super::off_thread(move || {
+        let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
+        let mut workflows = crate::lock(&workflows);
+        Ok(engine.with_prompts(|prompts| workflows.import(&json, prompts))?)
+    })
+    .await
 }
 
 /// Freezes the workflow with the files chosen and starts its first steps. Async so that it
@@ -96,8 +88,9 @@ pub async fn start_run(state: State<'_, AppState>, start: StartRun) -> CmdResult
 }
 
 #[tauri::command]
-pub fn list_runs(state: State<'_, AppState>) -> CmdResult<Vec<RunView>> {
-    Ok(state.engine.run_views()?)
+pub async fn list_runs(state: State<'_, AppState>) -> CmdResult<Vec<RunView>> {
+    let engine = state.engine.clone();
+    super::off_thread(move || Ok(engine.run_views()?)).await
 }
 
 #[tauri::command]

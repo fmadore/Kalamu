@@ -22,6 +22,8 @@ serde_json.workspace = true
 sha2.workspace = true
 tiff.workspace = true
 thiserror.workspace = true
+# What New job is told a drop gave, shared with the interface.
+ts-rs.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

@@ -13,8 +13,17 @@ vi.mock('./tauri.js', () => ({
 	openUrl: async () => undefined
 }));
 
-const { app, applyProgress, holdToast, toast, undoFromToast, TOAST_ACTION_MS, TOAST_MS } =
-	await import('./state.svelte.js');
+const {
+	app,
+	applyProgress,
+	forgetJobs,
+	holdToast,
+	screenOf,
+	toast,
+	undoFromToast,
+	TOAST_ACTION_MS,
+	TOAST_MS
+} = await import('./state.svelte.js');
 
 describe('toasts', () => {
 	it('keeps a toast that offers to undo for twelve seconds, and while it is pointed at', () => {
@@ -75,6 +84,20 @@ describe('toasts', () => {
 	});
 });
 
+describe('screens', () => {
+	it('tells a screen changed apart from a change inside it (#461)', () => {
+		const project = screenOf({ name: 'projects', projectId: 'p1', pane: 'documents' });
+		expect(screenOf({ name: 'projects', projectId: 'p1', pane: 'search' })).toBe(project);
+		expect(screenOf({ name: 'projects', projectId: 'p1', documentId: 'd1' })).toBe(project);
+		expect(screenOf({ name: 'projects', projectId: 'p2' })).not.toBe(project);
+		expect(screenOf({ name: 'projects' })).not.toBe(project);
+		const page = screenOf({ name: 'review', jobId: 'j', sourceId: 's', index: 0 });
+		expect(screenOf({ name: 'review', jobId: 'j', sourceId: 's', index: 3 })).toBe(page);
+		expect(screenOf({ name: 'review', jobId: 'j', sourceId: 't' })).not.toBe(page);
+		expect(screenOf({ name: 'jobs', jobId: 'j' })).not.toBe(screenOf({ name: 'jobs' }));
+	});
+});
+
 describe('live progress', () => {
 	it('reads the offline status again when a job ends, so what it held can be removed', async () => {
 		const released = { language_data: [{ id: 'tesseract-fra', in_use: false }] };
@@ -113,6 +136,36 @@ describe('live progress', () => {
 		});
 		expect(app.live.latest.preview).toBe('tattitude');
 		expect(app.live.latest.previewOf).toEqual({ setupId: 'setup', sourceId: 'source', index: 4 });
+	});
+
+	it('lets the pieces of a job go once it ends, and all of a job deleted (#461)', () => {
+		const piece = (index: number, status: 'running' | 'failed') =>
+			applyProgress({
+				type: 'piece_updated',
+				job_id: 'ending',
+				setup_id: 'setup',
+				source_id: 'source',
+				index,
+				piece: { kind: 'page', number: index + 1 },
+				status,
+				error: status === 'failed' ? 'refused' : null,
+				preview: null
+			});
+		piece(0, 'running');
+		piece(1, 'failed');
+		applyProgress({ type: 'cost_updated', job_id: 'ending', spent_usd: 0.25 });
+		expect(Object.keys(app.live.ending.pieces)).toHaveLength(2);
+		expect(app.live.ending.problems).toEqual(['refused']);
+		applyProgress({ type: 'job_finished', job_id: 'ending', status: 'completed_with_errors' });
+		expect(app.live.ending.pieces).toEqual({});
+		expect(app.live.ending.problems).toEqual([]);
+		// What the job's page still shows stays.
+		expect(app.live.ending.spent).toBe(0.25);
+		// Run again, it is followed afresh.
+		piece(2, 'running');
+		expect(Object.keys(app.live.ending.pieces)).toEqual(['setup/source/2']);
+		forgetJobs(['ending', 'never-followed']);
+		expect(app.live.ending).toBeUndefined();
 	});
 
 	it('keeps how each model runs on its server, by provider and model (#375)', () => {

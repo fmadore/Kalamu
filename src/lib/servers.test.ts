@@ -6,8 +6,10 @@ import type { OwnServer } from './bindings/OwnServer.js';
 import type { ProviderInfo } from './bindings/ProviderInfo.js';
 import { staysHere } from './catalogText.js';
 import { en, setLocale } from './i18n/index.js';
-import { fr } from './i18n/fr.js';
+import { fr } from './i18n/fr/index.js';
 import {
+	IMAGE_SIDES,
+	MOST_AT_ONCE,
 	aboutWords,
 	didSomething,
 	embedsOnly,
@@ -262,8 +264,11 @@ describe('a server saved', () => {
 	});
 
 	it('finds a picture’s largest side out of what the shell takes, and saves it as typed', () => {
-		for (const ok of [512, 2048, 7680, '1600']) expect(sideProblem({ image_side: ok })).toBe(false);
-		for (const bad of [0, 511, 7681, '', 'x']) expect(sideProblem({ image_side: bad })).toBe(true);
+		const { least, most, suggested } = IMAGE_SIDES;
+		for (const ok of [least, suggested, most, '1600'])
+			expect(sideProblem({ image_side: ok })).toBe(false);
+		for (const bad of [0, least - 1, most + 1, '', 'x'])
+			expect(sideProblem({ image_side: bad })).toBe(true);
 		expect(sideProblem(undefined)).toBe(false);
 		const choices = { context: 16384, max_output: 4096, input_price: '', output_price: null };
 		expect(modelDraft('gemma3:12b', { ...choices, image_side: '1600' }).image_max_side).toBe(1600);
@@ -400,7 +405,7 @@ describe('a server saved', () => {
 		expect(priceOf('abc')).toBeNull();
 	});
 
-	it('drafts a server with its requests at once kept from 1 to 8', () => {
+	it('drafts a server with its requests at once kept from 1 to the most the catalogue allows', () => {
 		const draft = serverDraft({
 			editing: null,
 			name: '  Lab ',
@@ -409,7 +414,12 @@ describe('a server saved', () => {
 			atOnce: 20,
 			models: []
 		});
-		expect(draft).toMatchObject({ id: null, name: 'Lab', at_once: 8, dialect: 'ollama' });
+		expect(draft).toMatchObject({
+			id: null,
+			name: 'Lab',
+			at_once: MOST_AT_ONCE,
+			dialect: 'ollama'
+		});
 		expect(draft.address).toBe(found.address);
 	});
 

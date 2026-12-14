@@ -68,8 +68,8 @@ struct Gathered {
 
 impl Gathered {
     fn now(app: &AppHandle, state: &AppState) -> Self {
-        let settings = state.settings.lock().map(|s| s.clone()).unwrap_or_default();
-        let servers = state.servers.lock().map(|s| s.clone()).unwrap_or_default();
+        let settings = crate::lock(&state.settings).clone();
+        let servers = crate::lock(&state.servers).clone();
         let offline = super::offline::status(state);
 
         // The user name, as the system and the home folder give it, and each server's name and

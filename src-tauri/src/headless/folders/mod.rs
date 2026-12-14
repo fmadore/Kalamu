@@ -17,6 +17,11 @@ mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::*;
 
+#[cfg(not(any(windows, target_os = "macos", target_os = "linux")))]
+compile_error!(
+    "Kalamu ships for Windows, macOS and Linux: add src-tauri/src/headless/folders/<os>.rs first."
+);
+
 use std::path::{Path, PathBuf};
 
 /// The usual data folder, before any move the researcher made in Settings › Storage, and the

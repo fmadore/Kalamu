@@ -1,0 +1,8 @@
+{
+  "image_sides": {
+    "least": 512,
+    "most": 7680,
+    "suggested": 2048
+  },
+  "most_at_once": 8
+}

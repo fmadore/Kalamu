@@ -5,8 +5,8 @@
 //! `kalamu_media` (never written); pointing is the job database's (`ProjectArchive`).
 
 use std::path::Path;
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use kalamu_core::originals::set_against;
@@ -35,11 +35,7 @@ pub async fn find_originals(
     let projects = state.projects.clone();
     let stop = StopSignal::default();
     let number = SEARCHES.fetch_add(1, Ordering::Relaxed);
-    if let Some((_, before)) = SEARCHING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .replace((number, stop.clone()))
-    {
+    if let Some((_, before)) = crate::lock(&SEARCHING).replace((number, stop.clone())) {
         before.stop();
     }
     let signal = stop;
@@ -73,7 +69,7 @@ pub async fn find_originals(
         Ok(set_against(&folder, missing, looked))
     })
     .await;
-    let mut searching = SEARCHING.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut searching = crate::lock(&SEARCHING);
     if searching.as_ref().is_some_and(|(n, _)| *n == number) {
         *searching = None;
     }
@@ -83,11 +79,7 @@ pub async fn find_originals(
 /// Stops the search under way, if any: what it found so far is shown.
 #[tauri::command]
 pub async fn stop_finding_originals() -> CmdResult<()> {
-    if let Some((_, stop)) = SEARCHING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()
-    {
+    if let Some((_, stop)) = crate::lock(&SEARCHING).as_ref() {
         stop.stop();
     }
     Ok(())

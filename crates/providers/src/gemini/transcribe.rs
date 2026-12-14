@@ -15,7 +15,8 @@ use kalamu_core::{
 use serde_json::{Value, json};
 
 use super::Gemini;
-use crate::http::{base64, join_turns, speaker_label};
+use crate::http::base64;
+use crate::turns::{join_turns, speaker_label};
 
 /// The most terms Google's `customVocabulary` accepts in one request (Gemini Transcribe 1).
 const MAX_CUSTOM_VOCABULARY: usize = 1_000;

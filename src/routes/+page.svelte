@@ -37,6 +37,7 @@
 		refreshJobs,
 		refreshKeys,
 		refreshOffline,
+		refreshProjects,
 		refreshRelease,
 		refreshWaiting,
 		sayFailure,
@@ -247,6 +248,43 @@
 	const unlisten: (() => void)[] = [];
 	/** Whether the listeners the first reading needs before it ends are registered. */
 	let listening = false;
+	/** Set once the page is gone: a listener registered after is let go at once. */
+	let gone = false;
+
+	/** Registers a listener, let go when the page goes, even if it went while registering. */
+	async function hold(subscribe: () => Promise<() => void>): Promise<void> {
+		const stop = await subscribe();
+		if (gone) stop();
+		else unlisten.push(stop);
+	}
+
+	/** Registers the listeners the first reading needs, all or none: one that fails lets go of
+	 * those registered before it, for Try again to register them afresh. */
+	async function listenFirst(): Promise<void> {
+		const held: (() => void)[] = [];
+		try {
+			// Before the first reading, so a graphics processor found meanwhile is not missed.
+			held.push(await on.offlineChanged(() => void refreshOffline().catch(sayFailure)));
+			// The model list refreshed at start-up may answer after the first reading.
+			held.push(
+				await on.catalogChanged(() => {
+					void (async () => {
+						app.catalog = await api.getCatalog();
+						app.rules = await api.taskRules();
+						await refreshRelease();
+					})().catch(() => undefined);
+				})
+			);
+			// Damage the job database's check after launch finds, said once (#275).
+			held.push(await watchDatabase());
+		} catch (e) {
+			held.forEach((stop) => stop());
+			throw e;
+		}
+		if (gone) held.forEach((stop) => stop());
+		else unlisten.push(...held);
+		listening = true;
+	}
 
 	/** Reads what every screen needs, at start-up and again from its failure's Try again: kept
 	 * failing, the failure stays on screen. */
@@ -264,26 +302,13 @@
 			app.rules = rules;
 			app.settings = settings;
 			applyLanguage();
-			if (!listening) {
-				listening = true;
-				// Before the first reading, so a graphics processor found meanwhile is not missed.
-				unlisten.push(await on.offlineChanged(() => void refreshOffline().catch(sayFailure)));
-				// The model list refreshed at start-up may answer after the first reading.
-				unlisten.push(
-					await on.catalogChanged(() => {
-						void (async () => {
-							app.catalog = await api.getCatalog();
-							app.rules = await api.taskRules();
-							await refreshRelease();
-						})().catch(() => undefined);
-					})
-				);
-				// Damage the job database's check after launch finds, said once (#275).
-				unlisten.push(await watchDatabase());
-			}
+			if (!listening) await listenFirst();
 			await Promise.all([
 				refreshKeys(),
 				refreshJobs(),
+				// Read here too, not only by the sidebar as it is drawn: whether a project is kept on
+				// this computer decides what every screen offers, from the first.
+				refreshProjects(),
 				refreshOffline(),
 				refreshWaiting(),
 				refreshRelease()
@@ -325,16 +350,20 @@
 				app.filesOver = mock.mockDragging();
 			}
 			await load();
-			unlisten.push(await on.progress(applyProgress));
-			unlisten.push(await onDragging((over) => (app.filesOver = over)));
-			unlisten.push(await on.closeRequested(onCloseRequested));
-			unlisten.push(
-				await on.openSettings(() => {
+			if (gone) return;
+			await hold(() => on.progress(applyProgress));
+			await hold(() => onDragging((over) => (app.filesOver = over)));
+			await hold(() => on.closeRequested(onCloseRequested));
+			await hold(() =>
+				on.openSettings(() => {
 					if (!shortcutsHeld()) go({ name: 'settings' });
 				})
 			);
 		})();
-		return () => unlisten.forEach((u) => u());
+		return () => {
+			gone = true;
+			unlisten.forEach((u) => u());
+		};
 	});
 </script>
 

@@ -31,10 +31,8 @@ use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
 use crate::analysis;
-use crate::http::{
-    STREAMED_LIMIT, data_url, ids, join_turns, receive_streamed, secs_to_ms, send_json,
-    speaker_label,
-};
+use crate::http::{STREAMED_LIMIT, data_url, ids, receive_streamed, send_json};
+use crate::turns::{join_turns, secs_to_ms, speaker_label};
 
 const BASE_URL: &str = "https://api.openai.com/v1";
 /// For a model the catalogue lacks; one in the catalogue gets its own output limit (128,000 on

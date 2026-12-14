@@ -7,8 +7,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import shippedNames from './defaultNames.json';
-import { en } from './en.js';
-import { fr } from './fr.js';
+import { en } from './en/index.js';
+import { fr } from './fr/index.js';
 import { localisePrompt, presetName, setLocale, shownName } from './index.js';
 
 afterEach(() => setLocale('en'));

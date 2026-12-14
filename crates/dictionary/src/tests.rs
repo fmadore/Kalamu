@@ -735,4 +735,27 @@ fn cited_themes_and_emic_terms_are_ingested_while_no_dictionary_lists_are_exclud
         Some("Land tenure")
     );
     assert_eq!(entry.label, "Land tenure");
+
+    // Several namespaces at once, each keyed by its own: the same labels.
+    let keyed = f
+        .dictionary
+        .labels_by_namespace(f.project, &["themes", "local_terms_and_idioms"])
+        .unwrap();
+    let themes: std::collections::BTreeMap<String, String> = keyed
+        .iter()
+        .filter(|((namespace, _), _)| namespace == "themes")
+        .map(|((_, form), label)| (form.clone(), label.clone()))
+        .collect();
+    assert_eq!(themes, map);
+    assert!(
+        keyed
+            .keys()
+            .all(|(namespace, _)| namespace == "themes" || namespace == "local_terms_and_idioms")
+    );
+    assert!(
+        f.dictionary
+            .labels_by_namespace(f.project, &[])
+            .unwrap()
+            .is_empty()
+    );
 }

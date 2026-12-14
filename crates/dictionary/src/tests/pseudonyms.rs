@@ -229,6 +229,31 @@ fn exported(f: &Fixture, copy: &PseudonymisedCopy) -> Result<String, DictionaryE
 }
 
 #[test]
+fn labels_are_replaced_as_a_copy_replaces_its_title() {
+    let (f, _) = replaced();
+    let labels = f
+        .dictionary
+        .pseudonymise_labels(
+            f.project,
+            ["Moussa Ouédraogo", "Awa Sawadogo", "", "Koupéla"],
+        )
+        .unwrap();
+    assert_eq!(labels, ["Person 1", "Awa Sawadogo", "", "Place 1"]);
+    // Each as the copy's title is made, one at a time.
+    for (label, made) in ["Moussa Ouédraogo", "Koupéla"]
+        .iter()
+        .zip(["Person 1", "Place 1"])
+    {
+        let title = f
+            .dictionary
+            .pseudonymise(f.project, doc(&f), label, "")
+            .unwrap()
+            .title;
+        assert_eq!(title, made);
+    }
+}
+
+#[test]
 fn the_copy_replaces_every_spelling_and_leaves_what_the_researcher_chose() {
     let (f, _) = replaced();
     let copy = shown(&f);

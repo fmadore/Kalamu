@@ -97,10 +97,13 @@ pub struct AppState {
     pub embedder: Arc<kalamu_offline::LocalEmbedder>,
     pub keys: Arc<CredentialKeys>,
     /// Folders and files the researcher handed the app, kept where a sandbox requires it.
-    pub grants: crate::grants::Grants,
+    pub grants: Arc<crate::grants::Grants>,
     /// The files table exports wrote, so exporting again replaces them and nothing else.
     pub exports: Arc<crate::exports::ExportLedger>,
-    pub settings: Mutex<Settings>,
+    pub settings: Arc<Mutex<Settings>>,
+    /// Saves of the settings, one at a time in the order the interface asked: a newer save
+    /// never lands before an older one.
+    pub settings_writes: tokio::sync::Mutex<()>,
     /// The researcher's servers, as `servers.json` holds them and the engine was last handed
     /// them (`servers::hand_over`).
     pub servers: Mutex<kalamu_catalog::OwnServers>,
@@ -121,11 +124,11 @@ pub struct AppState {
     /// again each time.
     pub preview: Mutex<Option<(SourceId, Arc<OpenSource>)>>,
     /// Saved job settings; the engine does not need them.
-    pub pipelines: Mutex<kalamu_prompts::PipelineLibrary>,
+    pub pipelines: Arc<Mutex<kalamu_prompts::PipelineLibrary>>,
     /// Saved workflows; their runs are the engine's.
-    pub workflows: Mutex<kalamu_prompts::WorkflowLibrary>,
+    pub workflows: Arc<Mutex<kalamu_prompts::WorkflowLibrary>>,
     /// Saved export profiles for project descriptions.
-    pub profiles: Mutex<kalamu_prompts::ProfileLibrary>,
+    pub profiles: Arc<Mutex<kalamu_prompts::ProfileLibrary>>,
     /// Set once quitting has begun: asked to quit again, the app stops waiting.
     pub quitting: std::sync::atomic::AtomicBool,
     /// Whether the interface holds changes not saved (a correction, a prompt, a workflow), as
@@ -212,14 +215,14 @@ pub struct PagePreview {
 pub(crate) static INTERRUPTED: Mutex<Vec<JobId>> = Mutex::new(Vec::new());
 
 pub fn remember_interrupted(ids: Vec<JobId>) {
-    *INTERRUPTED.lock().unwrap_or_else(|p| p.into_inner()) = ids;
+    *crate::lock(&INTERRUPTED) = ids;
 }
 
 /// Where an unreadable settings file was moved at this launch, if one was.
 pub(crate) static SETTINGS_SET_ASIDE: Mutex<Option<PathBuf>> = Mutex::new(None);
 
 pub fn remember_settings_reset(set_aside: Option<PathBuf>) {
-    *SETTINGS_SET_ASIDE.lock().unwrap_or_else(|p| p.into_inner()) = set_aside;
+    *crate::lock(&SETTINGS_SET_ASIDE) = set_aside;
 }
 
 /// The providers among `providers` that send files off this computer and that the researcher
@@ -232,11 +235,7 @@ fn unconsented(
     state: &AppState,
     providers: impl IntoIterator<Item = ProviderId>,
 ) -> Vec<ProviderId> {
-    let agreed = state
-        .settings
-        .lock()
-        .map(|s| s.ai_consent.clone())
-        .unwrap_or_default();
+    let agreed = crate::lock(&state.settings).ai_consent.clone();
     // The engine's rule, which `kalamu-cli` asks too.
     state.engine.unconsented(&agreed, providers)
 }

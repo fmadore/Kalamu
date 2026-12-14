@@ -6,14 +6,14 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use kalamu_storage::{
     MoveCheck, MoveError, MoveProgress, Places, Plan, Refusal, StorageReport, Switch,
 };
 use serde::Deserialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
 use super::AppState;
@@ -52,10 +52,7 @@ fn report(data: &Path, logs: &Path) -> StorageReport {
         free: crate::storage::free_space(data).ok(),
         previous: previous.as_deref().map(shown),
         waiting: kalamu_storage::waiting(data).map(|r| shown(&r.to)),
-        copying: COPYING
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .is_some(),
+        copying: crate::lock(&COPYING).is_some(),
         failed: kalamu_storage::failed(data).map(|(to, _)| shown(&to)),
         moved_from: match switch {
             Some(Switch::Moved { from, .. }) => Some(shown(from)),
@@ -90,28 +87,35 @@ pub enum ShownFolder {
 pub async fn show_folder(
     app: AppHandle,
     state: State<'_, AppState>,
-    database: State<'_, crate::database::Database>,
     which: ShownFolder,
 ) -> CmdResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    let folder = match which {
-        ShownFolder::Data => state.paths.data.clone(),
-        ShownFolder::Backups => database.protection.folder().to_path_buf(),
-        ShownFolder::SecondPlace => {
-            let place = database
-                .protection
-                .second_place()
-                .ok_or_else(|| AppError::new(id::FILE_MISSING, "no second place"))?;
-            if place.folder.is_dir() {
-                place.folder
-            } else {
-                place.chosen
+    let data = state.paths.data.clone();
+    let handle = app.clone();
+    // Looking for the folder waits on the disk, or on a share that is not connected.
+    let folder = super::off_thread(move || {
+        let database = handle.state::<crate::database::Database>();
+        let folder = match which {
+            ShownFolder::Data => data,
+            ShownFolder::Backups => database.protection.folder().to_path_buf(),
+            ShownFolder::SecondPlace => {
+                let place = database
+                    .protection
+                    .second_place()
+                    .ok_or_else(|| AppError::new(id::FILE_MISSING, "no second place"))?;
+                if place.folder.is_dir() {
+                    place.folder
+                } else {
+                    place.chosen
+                }
             }
+        };
+        if !folder.is_dir() {
+            return Err(AppError::new(id::FILE_MISSING, folder.display()));
         }
-    };
-    if !folder.is_dir() {
-        return Err(AppError::new(id::FILE_MISSING, folder.display()));
-    }
+        Ok(folder)
+    })
+    .await?;
     app.opener()
         .open_path(shown(&folder), None::<&str>)
         .map_err(|e| AppError::new(id::OPEN, e))
@@ -135,14 +139,6 @@ pub async fn clear_listening_copies(state: State<'_, AppState>) -> CmdResult<u64
     .await
 }
 
-/// OneDrive's folders, as Windows names them; on a Mac none of these is set.
-pub(crate) fn synced_folders() -> Vec<PathBuf> {
-    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
-        .iter()
-        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
-        .collect()
-}
-
 /// A move of the data folder `data` into `chosen`, checked with the places this system and
 /// copy know.
 fn checked(data: &Path, chosen: &Path) -> Result<Plan, Refusal> {
@@ -151,7 +147,7 @@ fn checked(data: &Path, chosen: &Path) -> Result<Plan, Refusal> {
         .or_else(|| data.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Kalamu Data".into());
-    let synced = synced_folders();
+    let synced = platform::synced_folders();
     let maybe: Vec<(PathBuf, String)> = platform::maybe_synced();
     let refused: Vec<PathBuf> = platform::redirected();
     let left: Vec<String> = platform::WEBVIEW_DATA
@@ -208,7 +204,7 @@ pub async fn move_data_folder(
     .await?;
     let stop = Arc::new(AtomicBool::new(false));
     {
-        let mut copying = COPYING.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut copying = crate::lock(&COPYING);
         if copying.is_some() {
             return Err(AppError::with(id::MOVE_BUSY, []));
         }
@@ -232,7 +228,7 @@ pub async fn move_data_folder(
                 );
             }
         });
-        *COPYING.lock().unwrap_or_else(PoisonError::into_inner) = None;
+        *crate::lock(&COPYING) = None;
         let outcome = match copied {
             Ok(request) => {
                 tracing::info!(to = %request.to.display(), "data folder copied and checked");
@@ -257,11 +253,7 @@ pub async fn move_data_folder(
 /// Stops a copy under way, or forgets a move waiting for the restart and removes its copy.
 #[tauri::command]
 pub async fn cancel_data_move(state: State<'_, AppState>) -> CmdResult<()> {
-    if let Some(stop) = COPYING
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .as_ref()
-    {
+    if let Some(stop) = crate::lock(&COPYING).as_ref() {
         stop.store(true, Ordering::SeqCst);
         return Ok(());
     }

@@ -27,6 +27,7 @@ mod manifest;
 mod memos;
 mod originals;
 mod profiled;
+mod qda;
 mod queue;
 mod resulted;
 mod tabled;

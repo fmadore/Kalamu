@@ -9,17 +9,8 @@ use kalamu_engine::{AnswerAsk, AnswerEstimate, MeaningStatus, ProjectAnswer};
 use kalamu_search::{MapView, MeaningRequest, MeaningView, Neighbour};
 use tauri::State;
 
-use super::AppState;
-use crate::errors::{AppError, CmdResult, id};
-
-/// Runs `work` on a thread of its own, where it may read the database at length.
-async fn blocking<T: Send + 'static>(
-    work: impl FnOnce() -> Result<T, kalamu_engine::MeaningError> + Send + 'static,
-) -> CmdResult<T> {
-    Ok(tauri::async_runtime::spawn_blocking(work)
-        .await
-        .map_err(|e| AppError::new(id::INTERNAL, e))??)
-}
+use super::{AppState, off_thread};
+use crate::errors::CmdResult;
 
 /// The project's model, what preparing would embed and cost (nothing sent), the run in
 /// progress, the runs recorded and what the index holds.
@@ -29,7 +20,7 @@ pub async fn meaning_status(
     project: ProjectId,
 ) -> CmdResult<MeaningStatus> {
     let meaning = state.meaning.clone();
-    blocking(move || meaning.status(project)).await
+    off_thread(move || Ok(meaning.status(project)?)).await
 }
 
 /// Makes a model the project's. Nothing is sent.
@@ -84,7 +75,7 @@ pub async fn remove_meaning_space(
     space: EmbeddingSpace,
 ) -> CmdResult<()> {
     let meaning = state.meaning.clone();
-    blocking(move || meaning.remove_space(project, &space)).await
+    off_thread(move || Ok(meaning.remove_space(project, &space)?)).await
 }
 
 /// Searches the project by meaning: the question embedded by its model, then compared with
@@ -103,7 +94,7 @@ pub async fn meaning_search(
 #[tauri::command]
 pub async fn meaning_map(state: State<'_, AppState>, project: ProjectId) -> CmdResult<MapView> {
     let meaning = state.meaning.clone();
-    blocking(move || meaning.map(project)).await
+    off_thread(move || Ok(meaning.map(project)?)).await
 }
 
 /// The documents most like one of the project's.
@@ -114,7 +105,7 @@ pub async fn meaning_neighbours(
     document: DocumentId,
 ) -> CmdResult<Vec<Neighbour>> {
     let meaning = state.meaning.clone();
-    blocking(move || meaning.neighbours(project, document)).await
+    off_thread(move || Ok(meaning.neighbours(project, document)?)).await
 }
 
 /// What an answer written from the passages the project's last search by meaning found would
@@ -126,7 +117,7 @@ pub async fn meaning_answer_estimate(
     ask: AnswerAsk,
 ) -> CmdResult<AnswerEstimate> {
     let meaning = state.meaning.clone();
-    blocking(move || meaning.answer_estimate(project, &ask)).await
+    off_thread(move || Ok(meaning.answer_estimate(project, &ask)?)).await
 }
 
 /// Writes an answer from the passages the project's last search of this question found, with

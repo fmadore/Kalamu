@@ -24,7 +24,7 @@
 	import { focusName, RowRename } from '#lib/jobActions.svelte.js';
 	import { Paging, rowIndex } from '#lib/paging.svelte.js';
 	import { Selection } from '#lib/selection.svelte.js';
-	import { app, go, refreshJobs, refreshProjects, toast } from '#lib/state.svelte.js';
+	import { app, forgetJobs, go, refreshJobs, refreshProjects, toast } from '#lib/state.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
@@ -126,7 +126,10 @@
 		const ids = chosen.map((j) => j.id);
 		if (ids.length === 0 || anyRunning) return;
 		if (!(await ask(m.allJobs.deleteConfirm(ids.length)))) return;
-		await action.run(() => api.deleteJobs(ids));
+		await action.run(async () => {
+			await api.deleteJobs(ids);
+			forgetJobs(ids);
+		});
 		selection.clear();
 		await refreshJobs();
 	}

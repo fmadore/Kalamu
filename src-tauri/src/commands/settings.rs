@@ -11,33 +11,35 @@ use crate::platform;
 use crate::settings::Settings;
 
 #[tauri::command]
-pub fn app_info(state: State<'_, AppState>) -> AppInfo {
-    AppInfo {
-        version: env!("CARGO_PKG_VERSION").into(),
-        data_dir: platform::shown_path(&state.paths.data)
-            .display()
-            .to_string(),
-        logs_dir: platform::shown_path(&state.paths.logs)
-            .display()
-            .to_string(),
-        interrupted: INTERRUPTED.lock().map(|v| v.clone()).unwrap_or_default(),
-        // Asked of the system rather than the webview: WebKit gives an app only the languages
-        // its bundle declares.
-        system_languages: sys_locale::get_locales().collect(),
-        app_store: platform::access().sandboxed,
-        settings_set_aside: SETTINGS_SET_ASIDE
-            .lock()
-            .map(|p| p.clone())
-            .unwrap_or_default()
-            .map(|p| platform::shown_path(&p).display().to_string()),
-        unreadable_jobs: match state.engine.unreadable_jobs() {
-            Ok(jobs) => jobs,
-            Err(e) => {
-                tracing::warn!(error = %e, "jobs that cannot be read not looked for");
-                Vec::new()
-            }
-        },
-    }
+pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
+    let engine = state.engine.clone();
+    let data = state.paths.data.clone();
+    let logs = state.paths.logs.clone();
+    // The jobs this version cannot read are looked for in the database: off the window's
+    // thread.
+    super::off_thread(move || {
+        Ok(AppInfo {
+            version: env!("CARGO_PKG_VERSION").into(),
+            data_dir: platform::shown_path(&data).display().to_string(),
+            logs_dir: platform::shown_path(&logs).display().to_string(),
+            interrupted: crate::lock(&INTERRUPTED).clone(),
+            // Asked of the system rather than the webview: WebKit gives an app only the
+            // languages its bundle declares.
+            system_languages: sys_locale::get_locales().collect(),
+            app_store: platform::access().sandboxed,
+            settings_set_aside: crate::lock(&SETTINGS_SET_ASIDE)
+                .clone()
+                .map(|p| platform::shown_path(&p).display().to_string()),
+            unreadable_jobs: match engine.unreadable_jobs() {
+                Ok(jobs) => jobs,
+                Err(e) => {
+                    tracing::warn!(error = %e, "jobs that cannot be read not looked for");
+                    Vec::new()
+                }
+            },
+        })
+    })
+    .await
 }
 
 /// A release newer than this copy, as the catalogue in use names it. Never for a copy a store
@@ -82,43 +84,48 @@ pub async fn clear_unused_results(state: State<'_, AppState>) -> CmdResult<Prune
 
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> Settings {
-    state.settings.lock().map(|s| s.clone()).unwrap_or_default()
+    crate::lock(&state.settings).clone()
 }
 
 #[tauri::command]
-pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResult<()> {
-    let mut settings = settings;
-    // Consent is given by `consent_providers` alone, and withdrawn only when a server of the
-    // researcher's own changes address or is removed (`commands::servers`): saving a copy of
-    // the settings read before either never undoes the one nor brings back the other.
-    settings.ai_consent = state
-        .settings
-        .lock()
-        .unwrap_or_else(|p| p.into_inner())
-        .ai_consent
-        .clone();
-    // The field's bounds are only the browser's hint: a typed 50 is saved as what runs.
-    settings.concurrency = settings.pages_at_once();
-    // The results folder, just picked, is needed again at later launches.
-    let folders = [
-        settings.last_folder.as_deref(),
-        destination_folder(&settings.destination),
-    ];
-    state.grants.keep(folders.into_iter().flatten());
-    settings
-        .save(&state.paths.settings)
-        .map_err(|e| AppError::new(id::SETTINGS, e))?;
-    // At once, for the calls of jobs already running too.
-    state.engine.set_requests_per_minute(settings.per_minute());
-    state.engine.set_spending_rules(settings.spending_rules());
-    state
-        .llama
-        .use_graphics_processor(settings.ocr_graphics_processor);
-    state
-        .whisper
-        .use_graphics_processor(settings.ocr_graphics_processor);
-    *state.settings.lock().unwrap_or_else(|p| p.into_inner()) = settings;
-    Ok(())
+pub async fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResult<()> {
+    // Taken before anything else, so that saves land in the order they were asked.
+    let _turn = state.settings_writes.lock().await;
+    let shared = state.settings.clone();
+    let path = state.paths.settings.clone();
+    let grants = state.grants.clone();
+    let engine = state.engine.clone();
+    let llama = state.llama.clone();
+    let whisper = state.whisper.clone();
+    super::off_thread(move || {
+        let mut settings = settings;
+        // Held to the end, as `consent_providers` and a server's change hold it: consent is
+        // given by `consent_providers` alone, and withdrawn only when a server of the
+        // researcher's own changes address or is removed (`commands::servers`), so saving a
+        // copy of the settings read before either never undoes the one nor brings back the
+        // other.
+        let mut current = crate::lock(&shared);
+        settings.ai_consent = current.ai_consent.clone();
+        // The field's bounds are only the browser's hint: a typed 50 is saved as what runs.
+        settings.concurrency = settings.pages_at_once();
+        // The results folder, just picked, is needed again at later launches.
+        let folders = [
+            settings.last_folder.as_deref(),
+            destination_folder(&settings.destination),
+        ];
+        grants.keep(folders.into_iter().flatten());
+        settings
+            .save(&path)
+            .map_err(|e| AppError::new(id::SETTINGS, e))?;
+        // At once, for the calls of jobs already running too.
+        engine.set_requests_per_minute(settings.per_minute());
+        engine.set_spending_rules(settings.spending_rules());
+        llama.use_graphics_processor(settings.ocr_graphics_processor);
+        whisper.use_graphics_processor(settings.ocr_graphics_processor);
+        *current = settings;
+        Ok(())
+    })
+    .await
 }
 
 /// The catalogue in use: the model list with the researcher's servers merged in.
@@ -246,19 +253,28 @@ pub fn providers_to_consent(
 
 /// Records that the researcher agreed to send their files to these providers.
 #[tauri::command]
-pub fn consent_providers(state: State<'_, AppState>, providers: Vec<ProviderId>) -> CmdResult<()> {
-    let mut settings = state.settings.lock().unwrap_or_else(|p| p.into_inner());
-    let mut changed = false;
-    for provider in providers {
-        if !settings.ai_consent.contains(&provider) {
-            settings.ai_consent.push(provider);
-            changed = true;
+pub async fn consent_providers(
+    state: State<'_, AppState>,
+    providers: Vec<ProviderId>,
+) -> CmdResult<()> {
+    let _turn = state.settings_writes.lock().await;
+    let shared = state.settings.clone();
+    let path = state.paths.settings.clone();
+    super::off_thread(move || {
+        let mut settings = crate::lock(&shared);
+        let mut changed = false;
+        for provider in providers {
+            if !settings.ai_consent.contains(&provider) {
+                settings.ai_consent.push(provider);
+                changed = true;
+            }
         }
-    }
-    if changed {
-        settings
-            .save(&state.paths.settings)
-            .map_err(|e| AppError::new(id::SETTINGS, e))?;
-    }
-    Ok(())
+        if changed {
+            settings
+                .save(&path)
+                .map_err(|e| AppError::new(id::SETTINGS, e))?;
+        }
+        Ok(())
+    })
+    .await
 }

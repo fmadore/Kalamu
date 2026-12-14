@@ -127,6 +127,11 @@ pub const WEBVIEW_DATA: &[&str] = &[
     "storage",
 ];
 
+/// Folders a cloud service syncs, known for certain: none.
+pub fn synced_folders() -> Vec<PathBuf> {
+    Vec::new()
+}
+
 /// Folders a cloud service may sync though their path does not say so: none known.
 pub fn maybe_synced() -> Vec<(PathBuf, String)> {
     Vec::new()

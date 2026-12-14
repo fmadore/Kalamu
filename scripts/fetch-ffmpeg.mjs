@@ -13,6 +13,7 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	rmSync,
 	writeFileSync
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -37,17 +38,21 @@ const actual = createHash('sha256').update(bytes).digest('hex');
 if (actual !== expected) throw new Error(`${name}: SHA-256 ${actual}, expected ${expected}`);
 
 const work = mkdtempSync(join(tmpdir(), 'kalamu-ffmpeg-'));
-writeFileSync(join(work, name), bytes);
-unzip(join(work, name), work);
+try {
+	writeFileSync(join(work, name), bytes);
+	unzip(join(work, name), work);
 
-mkdirSync('src-tauri/binaries/licenses', { recursive: true });
-for (const tool of ['ffmpeg', 'ffprobe']) {
-	const installed = `src-tauri/binaries/${tool}-${target}${exe}`;
-	copyFileSync(join(work, `${tool}${exe}`), installed);
-	chmodSync(installed, 0o755);
+	mkdirSync('src-tauri/binaries/licenses', { recursive: true });
+	for (const tool of ['ffmpeg', 'ffprobe']) {
+		const installed = `src-tauri/binaries/${tool}-${target}${exe}`;
+		copyFileSync(join(work, `${tool}${exe}`), installed);
+		chmodSync(installed, 0o755);
+	}
+	for (const file of readdirSync(join(work, 'licenses'))) {
+		copyFileSync(join(work, 'licenses', file), join('src-tauri/binaries/licenses', file));
+	}
+	copyFileSync(join(work, 'BUILD.txt'), 'src-tauri/binaries/licenses/FFmpeg-BUILD.txt');
+} finally {
+	rmSync(work, { recursive: true, force: true });
 }
-for (const file of readdirSync(join(work, 'licenses'))) {
-	copyFileSync(join(work, 'licenses', file), join('src-tauri/binaries/licenses', file));
-}
-copyFileSync(join(work, 'BUILD.txt'), 'src-tauri/binaries/licenses/FFmpeg-BUILD.txt');
 console.log(`FFmpeg ${pin.version} for ${target} installed in src-tauri/binaries.`);

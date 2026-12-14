@@ -2,6 +2,8 @@
 //! data, one file per language, the OCR and language models, each with its encoder, and the
 //! search by meaning's embedding model.
 
+use std::sync::Arc;
+
 use kalamu_offline::{ModelManager, ModelStatus};
 use serde::Serialize;
 use tauri::State;
@@ -47,42 +49,73 @@ pub struct OfflineStatus {
 }
 
 #[tauri::command]
-pub fn offline_status(state: State<'_, AppState>) -> OfflineStatus {
-    status(&state)
+pub async fn offline_status(state: State<'_, AppState>) -> CmdResult<OfflineStatus> {
+    let engines = Engines::of(&state);
+    // Listing the models reads their folders: off the window's thread.
+    super::off_thread(move || Ok(engines.status())).await
 }
 
 /// The offline engines as they are now, for Settings and the diagnostics file.
 pub(crate) fn status(state: &AppState) -> OfflineStatus {
-    OfflineStatus {
-        models: state.models.list(),
-        language_data: state.tessdata.list(),
-        tesseract_version: kalamu_offline::Tesseract::version(),
-        ocr_models: state.vision.models().list(),
-        ocr_engine: state.vision.available(),
-        ocr_seconds_per_page: state.vision.speeds(),
-        ocr_devices: state
-            .vision
-            .placements()
-            .into_iter()
-            .map(|(model, placement)| (model, placement.kind().to_owned()))
-            .collect(),
-        // The OCR models' graphics build, or else Whisper's helper: the one Settings choice
-        // covers both.
-        ocr_graphics_processor: state
-            .llama
-            .graphics_processor()
-            .or_else(|| state.whisper.graphics_processor()),
-        llm_models: state.llm.models().list(),
-        llm_engine: state.llm.available(),
-        llm_devices: state
-            .llm
-            .placements()
-            .into_iter()
-            .map(|(model, placement)| (model, placement.kind().to_owned()))
-            .collect(),
-        embedding_models: state.embedder.models().list(),
-        embedding_engine: state.embedder.available(),
-        missing_cpu: kalamu_offline::missing_features().to_vec(),
+    Engines::of(state).status()
+}
+
+/// What [`status`] reads, taken from the app's state so it can be read on another thread.
+struct Engines {
+    models: ModelManager,
+    tessdata: ModelManager,
+    vision: Arc<kalamu_offline::Vision>,
+    llm: Arc<kalamu_offline::LocalLlm>,
+    embedder: Arc<kalamu_offline::LocalEmbedder>,
+    llama: Arc<kalamu_offline::LlamaHost>,
+    whisper: Arc<kalamu_offline::Whisper>,
+}
+
+impl Engines {
+    fn of(state: &AppState) -> Self {
+        Self {
+            models: state.models.clone(),
+            tessdata: state.tessdata.clone(),
+            vision: state.vision.clone(),
+            llm: state.llm.clone(),
+            embedder: state.embedder.clone(),
+            llama: state.llama.clone(),
+            whisper: state.whisper.clone(),
+        }
+    }
+
+    fn status(&self) -> OfflineStatus {
+        OfflineStatus {
+            models: self.models.list(),
+            language_data: self.tessdata.list(),
+            tesseract_version: kalamu_offline::Tesseract::version(),
+            ocr_models: self.vision.models().list(),
+            ocr_engine: self.vision.available(),
+            ocr_seconds_per_page: self.vision.speeds(),
+            ocr_devices: self
+                .vision
+                .placements()
+                .into_iter()
+                .map(|(model, placement)| (model, placement.kind().to_owned()))
+                .collect(),
+            // The OCR models' graphics build, or else Whisper's helper: the one Settings choice
+            // covers both.
+            ocr_graphics_processor: self
+                .llama
+                .graphics_processor()
+                .or_else(|| self.whisper.graphics_processor()),
+            llm_models: self.llm.models().list(),
+            llm_engine: self.llm.available(),
+            llm_devices: self
+                .llm
+                .placements()
+                .into_iter()
+                .map(|(model, placement)| (model, placement.kind().to_owned()))
+                .collect(),
+            embedding_models: self.embedder.models().list(),
+            embedding_engine: self.embedder.available(),
+            missing_cpu: kalamu_offline::missing_features().to_vec(),
+        }
     }
 }
 

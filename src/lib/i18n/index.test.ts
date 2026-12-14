@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { en } from './en.js';
-import { fr } from './fr.js';
+import { en } from './en/index.js';
+import { fr } from './fr/index.js';
 import { locale, placeholders, readerOrder, resolveLocale, setLocale } from './index.js';
 import { CREDIT_URLS } from '../credits.js';
 

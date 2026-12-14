@@ -62,13 +62,7 @@
 	const m = messages();
 
 	let view = $state<ProjectView | null>(null);
-	const action = new Action({
-		after: async () => {
-			await load();
-			// The sidebar lists the projects by name: a renamed or archived one changes there too.
-			void refreshProjects();
-		}
-	});
+	const action = new Action({ after: () => load() });
 	const PANE_KEY = 'kalamu.project.pane';
 	const PANES: ProjectPane[] = [
 		'documents',
@@ -120,9 +114,17 @@
 	const project = $derived(view?.project);
 	const collection = $derived(view?.collections.find((c) => c.collection.id === collectionId));
 
+	/** Whether the project was read once already: the sidebar read the projects as it opened. */
+	let read = false;
+
+	/** Reads the project, after a change made to it here as when it opens. */
 	async function load() {
 		try {
 			view = await api.projectView(projectId);
+			// The sidebar lists the projects by name with their documents: a project renamed,
+			// archived or given documents here changes there too.
+			if (read) void refreshProjects();
+			read = true;
 		} catch (e) {
 			action.fail(e);
 		}

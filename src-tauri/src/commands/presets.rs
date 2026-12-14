@@ -29,13 +29,25 @@ pub fn duplicate_preset(state: State<'_, AppState>, id: String, name: String) ->
 }
 
 #[tauri::command]
-pub fn export_presets(state: State<'_, AppState>, ids: Vec<String>, path: String) -> CmdResult<()> {
-    let json = state.engine.with_prompts(|p| p.export(&ids))?;
-    super::write_text(path.into(), json)
+pub async fn export_presets(
+    state: State<'_, AppState>,
+    ids: Vec<String>,
+    path: String,
+) -> CmdResult<()> {
+    let engine = state.engine.clone();
+    super::off_thread(move || {
+        let json = engine.with_prompts(|p| p.export(&ids))?;
+        super::write_text(path.into(), json)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn import_presets(state: State<'_, AppState>, path: String) -> CmdResult<Vec<Preset>> {
-    let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
-    Ok(state.engine.with_prompts(|p| p.import(&json))?)
+pub async fn import_presets(state: State<'_, AppState>, path: String) -> CmdResult<Vec<Preset>> {
+    let engine = state.engine.clone();
+    super::off_thread(move || {
+        let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
+        Ok(engine.with_prompts(|p| p.import(&json))?)
+    })
+    .await
 }

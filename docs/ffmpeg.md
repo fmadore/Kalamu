@@ -57,6 +57,11 @@ published as assets of a GitHub release (`ffmpeg-<version>-<n>`) and their SHA-2
 bundles both programs as sidecars and their licences as resources. Development builds need
 none of this.
 
+The workflow checks each archive it downloads against a SHA-256 pinned beside its version
+(`FFMPEG_SHA256`, `OPUS_SHA256`, `LLVM_MINGW_SHA256`) before unpacking it. A new FFmpeg, Opus or
+llvm-mingw changes both: the version and the SHA-256 of the archive it names, checked against
+FFmpeg's release signature (`.asc`) and Xiph's `SHA256SUMS.txt` where they publish one.
+
 ## Licence obligations, and how each is met
 
 From FFmpeg's [licence checklist](https://ffmpeg.org/legal.html):

@@ -63,7 +63,8 @@
 	let filter = $state<QueueFilter>(
 		kept ? { ...kept.filter, reasons: [...kept.filter.reasons] } : { ...DEFAULT_FILTER }
 	);
-	let view = $state<QueueView | null>(null);
+	// Replaced whole by each reading, never changed in place.
+	let view = $state.raw<QueueView | null>(null);
 	/** What went wrong reading the queue, said above it. Only its error is used: a reading
 	 * overtaken by a newer one neither says its failure nor ends the newer one's wait. */
 	const action = new Action();

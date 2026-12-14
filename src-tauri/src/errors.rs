@@ -115,6 +115,19 @@ impl From<kalamu_iiif::IiifError> for AppError {
     }
 }
 
+/// A file that could not be read as a bibliography: the sentence says why, the detail only
+/// where the JSON broke.
+impl From<kalamu_references::ReferenceError> for AppError {
+    fn from(e: kalamu_references::ReferenceError) -> Self {
+        Self {
+            id: e.code().to_string(),
+            detail: e.detail(),
+            step: None,
+            params: None,
+        }
+    }
+}
+
 /// An address the researcher typed for a server, refused: the sentence says why.
 impl From<kalamu_core::address::AddressError> for AppError {
     fn from(e: kalamu_core::address::AddressError) -> Self {
@@ -223,7 +236,7 @@ impl From<kalamu_catalog::CatalogError> for AppError {
     fn from(e: kalamu_catalog::CatalogError) -> Self {
         match e {
             kalamu_catalog::CatalogError::Refused(_) => Self::new(id::CATALOG_REFUSED, e),
-            e => Self::new("catalog.invalid", e),
+            e => Self::new(id::CATALOG_INVALID, e),
         }
     }
 }
@@ -273,6 +286,20 @@ pub mod id {
     /// Work that names a server removed in Settings › Other servers: a server added again is a
     /// new one, under a new id, which the work does not name.
     pub const SERVER_REMOVED: &str = "server.removed";
+    /// A job, or a source within one, that is not in the database (also the engine's id).
+    pub const JOB_NOT_FOUND: &str = "job.not_found";
+    /// A source's page or piece that could not be read for the review (also the media's id).
+    pub const MEDIA_READ: &str = "media.read";
+    /// No key saved for a provider (also the engine's id).
+    pub const MISSING_KEY: &str = "provider.missing_key";
+    /// A library's volume of many pages, fetched only once the researcher confirms.
+    pub const LIBRARY_CONFIRM_MANY: &str = "library.confirm_many";
+    /// A model to download with Ollama that is not among those Kalamu suggests.
+    pub const OLLAMA_PULL_NOT_SUGGESTED: &str = "ollama.pull_not_suggested";
+    /// A model download with Ollama asked while another is under way.
+    pub const OLLAMA_PULL_BUSY: &str = "ollama.pull_busy";
+    /// A model list that could not be read.
+    pub const CATALOG_INVALID: &str = "catalog.invalid";
     /// A destination for the data folder that the check refuses (the interface checks first).
     pub const MOVE_REFUSED: &str = "storage.refused";
     /// A move asked while another's copy is under way.

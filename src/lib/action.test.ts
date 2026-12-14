@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Action } from './action.svelte.js';
-import { en } from './i18n/en.js';
+import { en } from './i18n/en/index.js';
 
 describe('an action on a screen', () => {
 	it('runs the work, then reads again, busy throughout', async () => {

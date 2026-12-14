@@ -24,6 +24,8 @@ pub struct ProposalPlan {
     pub rows: u32,
 }
 
+/// The groups of a field's rows written as texts the engine reads, the same texts each time
+/// for the same rows.
 fn prepared_with(
     dictionary: &kalamu_dictionary::Dictionary,
     engine: &kalamu_engine::Engine,
@@ -39,23 +41,6 @@ fn prepared_with(
         .collect();
     let sources = engine.text_sources(&texts)?;
     Ok((prepared, sources))
-}
-
-/// The groups of a field's rows written as texts the engine reads, the same texts each time
-/// for the same rows.
-fn prepared(
-    state: &AppState,
-    project: ProjectId,
-    collection: Option<CollectionId>,
-    namespace: &str,
-) -> CmdResult<(kalamu_dictionary::Prepared, Vec<SourceFile>)> {
-    prepared_with(
-        &state.dictionary,
-        &state.engine,
-        project,
-        collection,
-        namespace,
-    )
 }
 
 #[tauri::command]
@@ -95,56 +80,65 @@ pub async fn dictionary_propose(
 ) -> CmdResult<Job> {
     // A project kept on this computer sends its names to no model off it: asked first, and
     // again by the engine when the job is made for the project.
-    state.engine.check_kept_project(project, &setup)?;
+    let engine = state.engine.clone();
+    let setup = super::off_thread(move || {
+        engine.check_kept_project(project, &setup)?;
+        Ok(setup)
+    })
+    .await?;
     super::require_consent(&state, [&setup])?;
-    let (prepared, sources) = prepared(&state, project, collection, &namespace)?;
-    let sha256: Vec<String> = sources.iter().map(|s| s.sha256.clone()).collect();
-    let folder = state
-        .paths
-        .data
-        .join("dictionary")
-        .join(project.to_string())
-        .join(Timestamp::now().0.to_string());
-    std::fs::create_dir_all(&folder).map_err(|e| AppError::new(id::INTERNAL, e))?;
-    let job = state.engine.create_job_for(
-        NewJob {
-            name,
-            task: kalamu_core::Task::Analysis,
-            sources,
-            setups: vec![SetupRequest {
-                preset_id: Some(kalamu_prompts::DICTIONARY_MERGES.to_string()),
-                ..setup
-            }],
-            settings: JobSettings {
-                pace,
-                ..JobSettings::default()
+    let dictionary = state.dictionary.clone();
+    let engine = state.engine.clone();
+    let data = state.paths.data.clone();
+    let job = super::off_thread(move || {
+        let (prepared, sources) =
+            prepared_with(&dictionary, &engine, project, collection, &namespace)?;
+        let sha256: Vec<String> = sources.iter().map(|s| s.sha256.clone()).collect();
+        let folder = data
+            .join("dictionary")
+            .join(project.to_string())
+            .join(Timestamp::now().0.to_string());
+        std::fs::create_dir_all(&folder).map_err(|e| AppError::new(id::INTERNAL, e))?;
+        let job = engine.create_job_for(
+            NewJob {
+                name,
+                task: kalamu_core::Task::Analysis,
+                sources,
+                setups: vec![SetupRequest {
+                    preset_id: Some(kalamu_prompts::DICTIONARY_MERGES.to_string()),
+                    ..setup
+                }],
+                settings: JobSettings {
+                    pace,
+                    ..JobSettings::default()
+                },
+                output: OutputSettings {
+                    formats: Vec::new(),
+                    destination: OutputDestination::Folder(folder.to_string_lossy().into_owned()),
+                    ..OutputSettings::default()
+                },
             },
-            output: OutputSettings {
-                formats: Vec::new(),
-                destination: OutputDestination::Folder(folder.to_string_lossy().into_owned()),
-                ..OutputSettings::default()
-            },
-        },
-        Some(project),
-    )?;
-    // A job the dictionary does not know would be paid for and never read.
-    if let Err(e) = state
-        .dictionary
-        .record_request(project, collection, &prepared, job.id, &sha256)
-    {
-        let _ = state.engine.delete_job(job.id);
-        return Err(e.into());
-    }
+            Some(project),
+        )?;
+        // A job the dictionary does not know would be paid for and never read.
+        if let Err(e) = dictionary.record_request(project, collection, &prepared, job.id, &sha256) {
+            let _ = engine.delete_job(job.id);
+            return Err(e.into());
+        }
+        Ok(job)
+    })
+    .await?;
     state.engine.start(job.id)?;
     Ok(job)
 }
 
 #[tauri::command]
-pub fn dictionary_proposals(
+pub async fn dictionary_proposals(
     state: State<'_, AppState>,
     project: ProjectId,
 ) -> CmdResult<ProposalsView> {
-    Ok(state.dictionary.proposals(project)?)
+    let dictionary = state.dictionary.clone();
+    super::off_thread(move || Ok(dictionary.proposals(project)?)).await
 }
 
 #[tauri::command]
@@ -171,22 +165,24 @@ pub fn dictionary_forget_request(
 }
 
 #[tauri::command]
-pub fn dictionary_view(
+pub async fn dictionary_view(
     state: State<'_, AppState>,
     project: ProjectId,
     collection: Option<CollectionId>,
 ) -> CmdResult<DictionaryView> {
-    Ok(state.dictionary.view(project, collection)?)
+    let dictionary = state.dictionary.clone();
+    super::off_thread(move || Ok(dictionary.view(project, collection)?)).await
 }
 
 #[tauri::command]
-pub fn dictionary_evidence(
+pub async fn dictionary_evidence(
     state: State<'_, AppState>,
     project: ProjectId,
     namespace: String,
     forms: Vec<String>,
 ) -> CmdResult<Vec<Evidence>> {
-    Ok(state.dictionary.evidence(project, &namespace, &forms)?)
+    let dictionary = state.dictionary.clone();
+    super::off_thread(move || Ok(dictionary.evidence(project, &namespace, &forms)?)).await
 }
 
 #[tauri::command]
