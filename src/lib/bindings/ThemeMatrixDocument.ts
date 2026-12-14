@@ -2,8 +2,13 @@
 import type { DocumentId } from "./DocumentId";
 import type { JobId } from "./JobId";
 import type { SetupId } from "./SetupId";
+import type { SourceId } from "./SourceId";
 
 /**
  * One interview / case column in the matrix, with its fieldwork context.
  */
-export type ThemeMatrixDocument = { id: DocumentId, title: string, interlocutor?: string, site?: string, date?: string, tags: Array<string>, job_id?: JobId, setup_id?: SetupId, setup_label?: string, absent_guide_themes?: Array<string>, };
+export type ThemeMatrixDocument = { id: DocumentId, title: string, interlocutor?: string, site?: string, date?: string, tags: Array<string>, job_id?: JobId, setup_id?: SetupId, setup_label?: string, 
+/**
+ * The source of the chosen analysis that is this document.
+ */
+source_id?: SourceId, absent_guide_themes?: Array<string>, };

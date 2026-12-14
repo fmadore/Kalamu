@@ -107,6 +107,10 @@ pub struct ThemeMatrixDocument {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub setup_label: Option<String>,
+    /// The source of the chosen analysis that is this document.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source_id: Option<SourceId>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub absent_guide_themes: Vec<String>,
@@ -227,9 +231,14 @@ impl Projects {
             }
 
             let mut absent = Vec::new();
-            let mut meta = (None, None, None);
+            let mut meta = (None, None, None, None);
             if let Some((job_id, setup_id, setup_label, source_id, answers)) = chosen {
-                meta = (Some(job_id), Some(setup_id), Some(setup_label));
+                meta = (
+                    Some(job_id),
+                    Some(setup_id),
+                    Some(setup_label),
+                    Some(source_id),
+                );
                 if let Some(FieldValue::List(items)) = answers
                     .iter()
                     .find(|a| a.key == "guide_themes_not_found")
@@ -313,6 +322,7 @@ impl Projects {
                 job_id: meta.0,
                 setup_id: meta.1,
                 setup_label: meta.2,
+                source_id: meta.3,
                 absent_guide_themes: absent,
             });
         }
