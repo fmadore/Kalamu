@@ -113,6 +113,12 @@ pub fn find(id: &str) -> Option<&'static ModelFile> {
     MODELS.iter().find(|m| m.id == id)
 }
 
+/// Whether this Whisper model was trained to translate into English (`whisper-large-v3-turbo`
+/// was not; matching the catalogue's `translates` flag).
+pub fn translates(id: &str) -> bool {
+    id != "whisper-large-v3-turbo"
+}
+
 impl ModelSet {
     pub fn find(&self, id: &str) -> Option<&'static ModelFile> {
         self.files.iter().find(|m| m.id == id)

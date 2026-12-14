@@ -8,11 +8,10 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
 **Version 1.14.0** ([notes](release-1.14.0.md)) is the latest tagged release, out on 11 December
 after `v1.14.0-rc2` and `v1.14.0-rc4` passed on Windows 11 ARM64
-([results](windows-test-pass.md#results)). **1.15.0** is ready for final release on `main`:
-`v1.15.0-rc1` passed its Windows 11 ARM64 test pass on 14 December (including every item of the
-pre-1.15 checkpoint [#465](https://github.com/fmadore/Kalamu/pull/465) and live Gemini 4 Hydrogen
-and Ollama runs), and all three UI fixes landed and passed verification on the installed
-`v1.15.0-rc2` ARM64 build.
+([results](windows-test-pass.md#results)). **1.15.0** is in final release candidate on `main`:
+`v1.15.0-rc1` passed its Windows 11 ARM64 test pass on 14 December, `v1.15.0-rc2` verified all
+three UI fixes, and `v1.15.0-rc3` adds the five local audio transcription fixes from
+[#466](https://github.com/fmadore/Kalamu/issues/466).
 
 | Where | Version | Since |
 | --- | --- | --- |
@@ -78,14 +77,13 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate (1.15.0 release and near-term reliability)
 
-- **Finish `1.15.0`**: write `docs/release-1.15.0.md`, tag `v1.15.0` (gated on `v1.15.0-rc2`),
-  approve the `release` environment deployment on GitHub, and submit `1.15.0` to the Microsoft
-  Store and Mac App Store.
-- **Audio transcription faults and Live Translation parity**
-  ([#466](https://github.com/fmadore/Kalamu/issues/466)): fix the five faults found in code review
-  (`whisper-vulkan` stdin timeout/stop deadlock, duplicate words at non-pause overlap cuts,
-  comma-containing dictionary prompt echoes, unspaced-script repetition loops, engine-level Turbo
-  translation guard) plus cloud transcription validation and Whisper robustness improvements.
+- **Finish `1.15.0`**: verify `v1.15.0-rc3`, write `docs/release-1.15.0.md`, tag `v1.15.0`
+  (gated on `v1.15.0-rc3`), approve the `release` environment deployment on GitHub, and submit
+  `1.15.0` to the Microsoft Store and Mac App Store.
+- **Audio transcription follow-ups and Live Translation parity**
+  ([#466](https://github.com/fmadore/Kalamu/issues/466)): the five local transcription faults
+  landed in `1.15.0-rc3`; cloud transcription validation and remaining Whisper robustness items
+  stay open alongside Cohere Transcribe 2 ([#397](https://github.com/fmadore/Kalamu/issues/397)).
 - **Gemini 4 Hydrogen batch `cacheControl: { "mode": "OFF" }`** (before 12 January 2027,
   [decision](decisions/2026-12-11-gemini-4-cache-writes.md)): the live normal endpoint passed on
   `v1.15.0-rc1`; confirm the batch endpoint accepts `cacheControl: { "mode": "OFF" }` live too.

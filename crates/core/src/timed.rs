@@ -77,6 +77,117 @@ fn split_speaker(rest: &str) -> (Option<String>, &str) {
     (None, rest)
 }
 
+/// Scripts written without spaces between words, where the only boundaries to compare on are
+/// characters: Chinese, Japanese, Thai, Lao, Khmer, Myanmar and Tibetan. Korean uses spaces.
+pub fn unspaced(c: char) -> bool {
+    matches!(c,
+        '\u{0E00}'..='\u{0EFF}' // Thai, Lao
+        | '\u{0F00}'..='\u{0FFF}' // Tibetan
+        | '\u{1000}'..='\u{109F}' // Myanmar
+        | '\u{1780}'..='\u{17FF}' // Khmer
+        | '\u{3000}'..='\u{30FF}' // CJK punctuation, Hiragana, Katakana
+        | '\u{3100}'..='\u{312F}' // Bopomofo
+        | '\u{31F0}'..='\u{31FF}' // Katakana extensions
+        | '\u{3400}'..='\u{4DBF}' // CJK extension A
+        | '\u{4E00}'..='\u{9FFF}' // CJK unified ideographs
+        | '\u{F900}'..='\u{FAFF}' // CJK compatibility ideographs
+        | '\u{FF66}'..='\u{FF9F}' // Half-width Katakana
+        | '\u{20000}'..='\u{2FA1F}' // CJK extensions B onwards
+    )
+}
+
+/// A word as compared across a piece overlap: case-folded, punctuation dropped, so `"We,"` at
+/// the start of one piece matches `"we"` at the end of the previous one.
+fn normalise(word: &str) -> String {
+    word.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// Remove from the start of `current` what `previous` already ended with. Only reconciles an
+/// actual time overlap; a repeated phrase later in a recording is kept. Ported from Live
+/// Translation's `whisper/reconcile.rs`.
+pub fn trim_overlap<'a>(previous: &str, current: &'a str, overlaps: bool) -> &'a str {
+    if !overlaps {
+        return current;
+    }
+    // On the first letter: an opening "「" or "…" says nothing about the script.
+    if current
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .is_some_and(unspaced)
+    {
+        trim_characters(previous, current)
+    } else {
+        trim_words(previous, current)
+    }
+}
+
+fn trim_words<'a>(previous: &str, current: &'a str) -> &'a str {
+    let before: Vec<String> = previous
+        .split_whitespace()
+        .map(normalise)
+        .filter(|w| !w.is_empty())
+        .collect();
+    // Each comparable word of `current` with the byte offset just past it; pure punctuation
+    // ("—", "…") has nothing to compare and is skipped.
+    let mut words = Vec::new();
+    let mut rest = current;
+    while let Some(start) = rest.find(|c: char| !c.is_whitespace()) {
+        let word_len = rest[start..]
+            .find(char::is_whitespace)
+            .unwrap_or(rest.len() - start);
+        let end = start + word_len;
+        let word = normalise(&rest[start..end]);
+        let offset = current.len() - rest.len() + end;
+        if !word.is_empty() {
+            words.push((word, offset));
+        }
+        rest = &rest[end..];
+    }
+    // Longest match first: with "yes yes" on both sides a one-word match would leave a "yes".
+    for k in (1..=before.len().min(words.len())).rev() {
+        let suffix = &before[before.len() - k..];
+        if words[..k].iter().map(|(w, _)| w).eq(suffix.iter()) {
+            let remainder = &current[words[k - 1].1..];
+            // Drop punctuation left dangling at the cut: ", and then" reads as "and then".
+            return remainder
+                .trim_start_matches(|c: char| c.is_whitespace() || !c.is_alphanumeric());
+        }
+    }
+    current
+}
+
+fn trim_characters<'a>(previous: &str, current: &'a str) -> &'a str {
+    // Letters and digits only, as `trim_words` compares them: Whisper ends nearly every piece in
+    // these scripts with "。", "、" or "？", which no start of the next piece would match.
+    fn letters(text: &str) -> Vec<(char, usize)> {
+        text.char_indices()
+            .filter(|(_, c)| c.is_alphanumeric())
+            .flat_map(|(at, c)| {
+                c.to_lowercase()
+                    .map(move |lower| (lower, at + c.len_utf8()))
+            })
+            .collect()
+    }
+    let before: Vec<char> = letters(previous).into_iter().map(|(c, _)| c).collect();
+    let after = letters(current);
+    // Longest match first, all of `current` included. Two characters is a word in these scripts;
+    // one is too often a coincidence.
+    for k in (2..=before.len().min(after.len())).rev() {
+        if after[..k]
+            .iter()
+            .map(|(c, _)| c)
+            .eq(&before[before.len() - k..])
+        {
+            return current[after[k - 1].1..]
+                .trim_start_matches(|c: char| c.is_whitespace() || !c.is_alphanumeric());
+        }
+    }
+    current
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -103,5 +214,41 @@ mod tests {
     #[test]
     fn text_without_markers_has_no_timed_lines() {
         assert!(timed_lines("Pas de minutage ici.").is_empty());
+    }
+
+    #[test]
+    fn overlap_trims_matching_words_and_preserves_non_overlapping_repeats() {
+        assert_eq!(
+            trim_overlap("bonjour tout le monde", "tout le monde et bienvenue", true),
+            "et bienvenue"
+        );
+        assert_eq!(
+            trim_overlap("bonjour tout le monde.", "Monde, et bienvenue", true),
+            "et bienvenue"
+        );
+        assert_eq!(
+            trim_overlap("C'est l'heure.", "l’heure — on commence", true),
+            "on commence"
+        );
+        assert_eq!(trim_overlap("yes yes", "yes yes", true), "");
+        assert_eq!(trim_overlap("yes yes", "yes yes", false), "yes yes");
+        // Whole words only, never word fragments.
+        assert_eq!(
+            trim_overlap("and then we went there", "here we go", true),
+            "here we go"
+        );
+    }
+
+    #[test]
+    fn overlap_trims_unspaced_scripts_by_characters() {
+        assert_eq!(trim_overlap("你好世界朋友", "世界朋友再见", true), "再见");
+        assert_eq!(
+            trim_overlap("今日はいい天気。", "いい天気、ですね", true),
+            "ですね"
+        );
+        assert_eq!(trim_overlap("สวัสดีครับ", "ครับวันนี้", true), "วันนี้");
+        assert_eq!(trim_overlap("你好你好你好", "你好你好", true), "");
+        // One shared character is too often a coincidence.
+        assert_eq!(trim_overlap("我们", "们好", true), "们好");
     }
 }

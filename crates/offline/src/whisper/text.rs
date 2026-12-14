@@ -3,16 +3,21 @@
 //! credits it learnt from its training data — before the lines are joined into sentences.
 
 use kalamu_core::Segment;
+use kalamu_core::timed::unspaced;
 
 use super::engine::RawSegment;
 
 /// Longest list of names and words offered as the prompt, before the model's tokenizer has its
 /// say: whisper.cpp keeps at most 223 tokens, which this much Latin text stays well within.
 const MAX_PROMPT_CHARS: usize = 600;
+const PROMPT_SEPARATORS: [char; 4] = [',', '、', '，', '،'];
 
 /// How many times running a word, or a group of words, is repeated before it counts as a loop.
 const LOOP_WORD: usize = 6;
 const LOOP_GROUP: usize = 4;
+/// The longest group compared, in words. A word of a script written without spaces is often two
+/// characters, so there a group may hold twice as many.
+const LOOP_SPAN: usize = 8;
 
 // whisper.cpp's own defaults (`no_speech_thold` 0.6, `logprob_thold` -1.0, as in OpenAI's
 // reference implementation), which it applies to a whole decoding pass, averaging over every
@@ -66,8 +71,13 @@ pub(super) struct Prompt {
     pub tokens: Vec<i32>,
     /// The list as kept, for provenance: the terms that fit, joined as the model reads them.
     pub text: String,
-    /// The terms that made it in, in order and compared without case or punctuation.
-    terms: Vec<String>,
+    /// How many of the researcher's terms made it in.
+    count: usize,
+    /// Comma-split, normalised pieces of the terms that made it in, in order, each tagged with
+    /// the index of the term it came from. Splitting on commas keeps `is_echo` matching entries
+    /// like `"Ki-Zerbo, Joseph"`, while the term index keeps a single comma-containing name
+    /// spoken on its own from being mistaken for an echo.
+    pieces: Vec<(usize, String)>,
 }
 
 impl Prompt {
@@ -91,8 +101,16 @@ impl Prompt {
             let text = format!("{candidate}.");
             match tokenize(&text) {
                 Some(tokens) if tokens.len() <= budget => {
+                    let index = prompt.count;
                     prompt.tokens = tokens;
-                    prompt.terms.push(bare(&term));
+                    prompt.count += 1;
+                    for piece in term
+                        .split(PROMPT_SEPARATORS)
+                        .map(bare)
+                        .filter(|part| !part.is_empty())
+                    {
+                        prompt.pieces.push((index, piece));
+                    }
                     prompt.text = text;
                     list = candidate;
                 }
@@ -104,23 +122,24 @@ impl Prompt {
 
     /// How many of the terms offered made it in.
     pub fn len(&self) -> usize {
-        self.terms.len()
+        self.count
     }
 
-    /// Whether a line is the prompt read back rather than speech: two or more of its terms in a
-    /// row, in the list's order, and nothing else, as Whisper writes over noise or music it
-    /// cannot make out. A term said on its own is kept: that is what the list is for.
+    /// Whether a line is the prompt read back rather than speech: pieces spanning two or more
+    /// of its terms in a row, in the list's order, and nothing else, as Whisper writes over noise
+    /// or music it cannot make out. A single term said on its own (even one containing a comma,
+    /// like `"Ki-Zerbo, Joseph"`) is kept: that is what the list is for.
     pub fn is_echo(&self, text: &str) -> bool {
         let parts: Vec<String> = text
-            .split([',', '、', '，', '،'])
+            .split(PROMPT_SEPARATORS)
             .map(bare)
             .filter(|part| !part.is_empty())
             .collect();
         parts.len() >= 2
-            && self
-                .terms
-                .windows(parts.len())
-                .any(|run| run.iter().eq(parts.iter()))
+            && self.pieces.windows(parts.len()).any(|run| {
+                run[0].0 != run[run.len() - 1].0
+                    && run.iter().map(|(_, piece)| piece).eq(parts.iter())
+            })
     }
 }
 
@@ -130,35 +149,94 @@ pub(super) fn bare(word: &str) -> String {
         .to_lowercase()
 }
 
+/// Strip U+FFFD replacement characters left when a Whisper token cuts inside a multi-byte
+/// UTF-8 sequence.
+pub(super) fn strip_replacement(text: &str) -> String {
+    text.replace('\u{FFFD}', "")
+}
+
+/// A word as `collapse_repeats` compares it, with the punctuation that follows it.
+struct Token<'a> {
+    text: &'a str,
+    /// Whether a space came before it; the words of an unspaced script join up again without.
+    spaced: bool,
+}
+
+/// The words of `text`: what lies between spaces, except that each letter of a script written
+/// without spaces is a word of its own. Punctuation stays with the word before it, so text in
+/// other scripts splits exactly as on whitespace.
+fn tokens(text: &str) -> Vec<Token<'_>> {
+    let mut out = Vec::new();
+    for word in text.split_whitespace() {
+        let mut start = 0;
+        // Whether the word being read has a letter yet, and whether that letter belongs to an
+        // unspaced script, so that only punctuation may follow it.
+        let (mut lettered, mut closed) = (false, false);
+        for (index, c) in word.char_indices() {
+            if !c.is_alphanumeric() {
+                continue;
+            }
+            if closed || (lettered && unspaced(c)) {
+                out.push(Token {
+                    text: &word[start..index],
+                    spaced: start == 0,
+                });
+                start = index;
+            }
+            lettered = true;
+            closed = unspaced(c);
+        }
+        out.push(Token {
+            text: &word[start..],
+            spaced: start == 0,
+        });
+    }
+    out
+}
+
 /// The text with a word said over and over, or a group of words, kept once: Whisper's loops
-/// on noise or silence. Words repeated a few times, as people do, are left.
+/// on noise or silence. Words repeated a few times, as people do, are left. In scripts written
+/// without spaces each character counts as a word, with groups up to 16 characters. Ported from
+/// Live Translation's `whisper/reconcile.rs`.
 fn collapse_repeats(text: &str) -> String {
-    let words: Vec<&str> = text.split_whitespace().collect();
-    let keys: Vec<String> = words.iter().map(|w| bare(w)).collect();
-    let mut out: Vec<&str> = Vec::new();
+    let all = tokens(text);
+    let keys: Vec<String> = all.iter().map(|token| bare(token.text)).collect();
+    let span = if text.chars().any(unspaced) {
+        2 * LOOP_SPAN
+    } else {
+        LOOP_SPAN
+    };
+    let mut out: Vec<&Token<'_>> = Vec::new();
     let mut i = 0;
-    'words: while i < words.len() {
-        for n in 1..=8 {
+    'words: while i < all.len() {
+        for n in 1..=span {
             let needed = if n == 1 { LOOP_WORD } else { LOOP_GROUP };
-            if i + n * needed > words.len() || keys[i..i + n].iter().all(String::is_empty) {
+            if i + n * needed > all.len() || keys[i..i + n].iter().all(String::is_empty) {
                 continue;
             }
             let mut times = 1;
-            while i + (times + 1) * n <= words.len()
+            while i + (times + 1) * n <= all.len()
                 && keys[i + times * n..i + (times + 1) * n] == keys[i..i + n]
             {
                 times += 1;
             }
             if times >= needed {
-                out.extend(&words[i..i + n]);
+                out.extend(&all[i..i + n]);
                 i += times * n;
                 continue 'words;
             }
         }
-        out.push(words[i]);
+        out.push(&all[i]);
         i += 1;
     }
-    out.join(" ")
+    let mut joined = String::with_capacity(text.len());
+    for token in out {
+        if token.spaced && !joined.is_empty() {
+            joined.push(' ');
+        }
+        joined.push_str(token.text);
+    }
+    joined
 }
 
 /// Subtitle credits Whisper learnt from its training data and writes over silence or music.
@@ -176,10 +254,11 @@ pub(super) fn without_loops(segments: Vec<Segment>) -> Vec<Segment> {
     let mut out: Vec<Segment> = Vec::new();
     let mut run = 0;
     for mut segment in segments {
-        if is_credit(&segment.text) {
+        let cleaned = strip_replacement(&segment.text);
+        if is_credit(&cleaned) {
             continue;
         }
-        segment.text = collapse_repeats(&segment.text);
+        segment.text = collapse_repeats(cleaned.trim());
         if segment.text.is_empty() {
             continue;
         }
@@ -213,8 +292,9 @@ pub(super) fn sentences(segments: &[Segment]) -> String {
             out.push(' ');
         }
         out.push_str(text);
-        let end = text.trim_end_matches(|c: char| c.is_whitespace() || "\"'»”’)]".contains(c));
-        if end.ends_with(['.', '?', '!', '…']) {
+        let end =
+            text.trim_end_matches(|c: char| c.is_whitespace() || "\"'»”’)]」』】》".contains(c));
+        if end.ends_with(['.', '?', '!', '…', '。', '？', '！', '؟']) {
             out.push('\n');
         }
     }
@@ -347,6 +427,55 @@ mod tests {
         assert_eq!(
             sentences(&lines),
             "Nous sommes arrivés à Bobo-Dioulasso en 1957, avec mon père.\nVous vous souvenez?\n« Oui. »"
+        );
+    }
+
+    #[test]
+    fn comma_containing_entries_are_caught_in_echoes_but_kept_when_spoken_alone() {
+        let prompt = Prompt::fit(
+            &terms(&["Ki-Zerbo, Joseph", "Madore, Frédérick", "IWAC"]),
+            100,
+            words,
+        );
+        assert_eq!(prompt.len(), 3);
+        assert!(prompt.is_echo("Ki-Zerbo, Joseph, Madore, Frédérick"));
+        assert!(prompt.is_echo("Ki-Zerbo, Joseph, Madore, Frédérick, IWAC."));
+        assert!(prompt.is_echo("Madore, Frédérick, IWAC"));
+        assert!(prompt.is_echo("Joseph, Madore, Frédérick"));
+        // One comma-containing name spoken on its own is real speech, not an echo.
+        assert!(!prompt.is_echo("Ki-Zerbo, Joseph"));
+        assert!(!prompt.is_echo("Madore, Frédérick."));
+    }
+
+    #[test]
+    fn loops_in_unspaced_scripts_and_replacement_chars_are_cleaned() {
+        assert_eq!(collapse_repeats("谢谢谢谢谢谢谢谢"), "谢");
+        assert_eq!(
+            collapse_repeats(
+                "ありがとうございますありがとうございますありがとうございますありがとうございます"
+            ),
+            "ありがとうございます"
+        );
+        assert_eq!(collapse_repeats("สวัสดีสวัสดีสวัสดีสวัสดี"), "สวัสดี");
+        assert_eq!(collapse_repeats("សួស្តីសួស្តីសួស្តីសួស្តី"), "សួស្តី");
+        // Short natural repetition is kept.
+        assert_eq!(collapse_repeats("谢谢谢谢"), "谢谢谢谢");
+        let kept = without_loops(vec![line(0, 1_000, "你好\u{FFFD}世界")]);
+        assert_eq!(kept[0].text, "你好世界");
+    }
+
+    #[test]
+    fn sentences_break_on_cjk_and_arabic_punctuation() {
+        let lines = [
+            line(0, 1_000, "今天天气很好。"),
+            line(1_000, 2_000, "你好吗？"),
+            line(2_000, 3_000, "太好了！"),
+            line(3_000, 4_000, "كيف حالك؟"),
+            line(4_000, 5_000, "بخير."),
+        ];
+        assert_eq!(
+            sentences(&lines),
+            "今天天气很好。\n你好吗？\n太好了！\nكيف حالك؟\nبخير."
         );
     }
 }

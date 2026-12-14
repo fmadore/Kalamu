@@ -5,9 +5,9 @@
 //! caller then transcribes on the processor. Ported from Live Translation's `whisper/gpu.rs`.
 
 use std::collections::VecDeque;
-use std::io::{self, BufRead, BufReader, Read};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -122,10 +122,32 @@ pub(super) fn find_device(program: &Path) -> Option<String> {
     found.chosen
 }
 
+/// How long to wait for a dying helper whose pipes closed to report its exit status.
+const SETTLE_TIMEOUT: Duration = Duration::from_millis(300);
+
+/// One request on its way to the helper: its JSON frame, and a window's samples, which are
+/// framed as they are written.
+struct Outgoing {
+    /// Which `ask` sent it, so an acknowledgement left over from an earlier one is not taken
+    /// for this one's.
+    serial: u64,
+    request: Vec<u8>,
+    samples: Option<Vec<u8>>,
+}
+
 pub(super) struct Worker {
-    child: Child,
+    /// The helper's process; `None` for the tests' helper, which talks over in-memory streams.
+    child: Option<Child>,
     program: PathBuf,
-    stdin: ChildStdin,
+    /// Requests for the thread that owns the helper's input. Writing there rather than in `ask`
+    /// keeps every request's timeout and stop signal over the write too: a helper that is alive
+    /// but not reading would otherwise block a two-minute window's ~7.7 MB in a pipe write,
+    /// holding the transcription turn past `DECODE_TIMEOUT` and past *Stop now*. `None` once
+    /// stopped or dropped, which closes the helper's input.
+    outgoing: Option<mpsc::Sender<Outgoing>>,
+    /// What became of each write, by serial.
+    written: Receiver<(u64, io::Result<()>)>,
+    serial: u64,
     /// The last lines of its standard error, logged when it fails.
     stderr: Arc<Mutex<VecDeque<String>>>,
     /// What the helper answers, read on a thread of its own so every wait can time out.
@@ -148,36 +170,7 @@ impl Worker {
             program::reaped(&child);
             return Err(Failure::failed("The helper started without its pipes"));
         };
-        let (sender, answers) = mpsc::channel();
-        std::thread::spawn(move || {
-            let mut stdout = BufReader::new(stdout);
-            loop {
-                match engine::receive::<Response>(&mut stdout) {
-                    Ok(Some(answer)) => {
-                        if sender.send(Ok(answer)).is_err() {
-                            return;
-                        }
-                    }
-                    Ok(None) => return,
-                    Err(error) => {
-                        let _ = sender.send(Err(error));
-                        return;
-                    }
-                }
-            }
-        });
-        // whisper.cpp and ggml write what they are doing to standard error: the last lines are
-        // logged when the helper fails (`diagnostics`).
-        let stderr = keep_last_lines(stderr);
-        let mut worker = Self {
-            child,
-            program: program.to_path_buf(),
-            stdin,
-            stderr,
-            answers,
-            device: String::new(),
-            text_context: 0,
-        };
+        let mut worker = Self::attach(Some(child), program.to_path_buf(), stdin, stdout, stderr);
         let load = Request::Load {
             path: lease.path().to_path_buf(),
             bytes: lease.model.bytes,
@@ -198,6 +191,68 @@ impl Worker {
         Err(worker.logged(loaded))
     }
 
+    /// A worker talking to a helper over these streams: its input, its answers and its log.
+    fn attach(
+        child: Option<Child>,
+        program: PathBuf,
+        mut stdin: impl Write + Send + 'static,
+        stdout: impl Read + Send + 'static,
+        stderr: impl Read + Send + 'static,
+    ) -> Self {
+        let (sender, answers) = mpsc::channel();
+        std::thread::spawn(move || {
+            let mut stdout = BufReader::new(stdout);
+            loop {
+                match engine::receive::<Response>(&mut stdout) {
+                    Ok(Some(answer)) => {
+                        if sender.send(Ok(answer)).is_err() {
+                            return;
+                        }
+                    }
+                    Ok(None) => return,
+                    Err(error) => {
+                        let _ = sender.send(Err(error));
+                        return;
+                    }
+                }
+            }
+        });
+        let (outgoing, requests) = mpsc::channel::<Outgoing>();
+        let (acknowledge, written) = mpsc::channel();
+        std::thread::spawn(move || {
+            // Ends when the worker drops `outgoing`, closing the helper's input with it.
+            for Outgoing {
+                serial,
+                request,
+                samples,
+            } in requests
+            {
+                let result = stdin.write_all(&request).and_then(|()| match &samples {
+                    Some(samples) => engine::write_frame(&mut stdin, samples),
+                    None => stdin.flush(),
+                });
+                let failed = result.is_err();
+                if acknowledge.send((serial, result)).is_err() || failed {
+                    return;
+                }
+            }
+        });
+        // whisper.cpp and ggml write what they are doing to standard error: the last lines are
+        // logged when the helper fails (`diagnostics`).
+        let stderr = keep_last_lines(stderr);
+        Self {
+            child,
+            program,
+            outgoing: Some(outgoing),
+            written,
+            serial: 0,
+            stderr,
+            answers,
+            device: String::new(),
+            text_context: 0,
+        }
+    }
+
     /// `failure`, once the end of the helper's standard error is in the log when it failed.
     fn logged(&self, failure: Failure) -> Failure {
         if let Failure::Failed(_) = &failure {
@@ -206,8 +261,10 @@ impl Worker {
         failure
     }
 
-    /// Send `request` (and `samples`) and wait for its answer. The helper is stopped when the
-    /// wait times out or `stop` fires, so it can never answer late.
+    /// Send `request` (and `samples`) and wait for its answer. The timeout and `stop` run from
+    /// the start of the write, not from its end. The helper is stopped when the wait times out,
+    /// its answer is unreadable or `stop` fires, so it can never answer late; stopping it also
+    /// ends a write it was not reading.
     fn ask(
         &mut self,
         request: &Request,
@@ -215,36 +272,76 @@ impl Worker {
         timeout: Duration,
         stop: Option<&StopSignal>,
     ) -> Result<Response, Failure> {
-        let sent = engine::send(&mut self.stdin, request).and_then(|()| match samples {
-            Some(samples) => {
-                engine::write_frame(&mut self.stdin, &engine::samples_to_bytes(samples))
-            }
-            None => Ok(()),
+        let deadline = Instant::now() + timeout;
+        let mut framed = Vec::new();
+        if let Err(error) = engine::send(&mut framed, request) {
+            return Err(self.logged(Failure::failed(error)));
+        }
+        self.serial += 1;
+        let serial = self.serial;
+        let queued = self.outgoing.as_ref().is_some_and(|outgoing| {
+            outgoing
+                .send(Outgoing {
+                    serial,
+                    request: framed,
+                    samples: samples.map(engine::samples_to_bytes),
+                })
+                .is_ok()
         });
-        if let Err(error) = sent {
-            let failure =
-                Failure::failed(format!("The helper stopped ({}): {error}", self.status()));
+        if !queued {
+            self.settle();
+            let failure = Failure::failed(format!(
+                "The helper stopped ({}): its input is closed",
+                self.status()
+            ));
             return Err(self.logged(failure));
         }
-        let deadline = Instant::now() + timeout;
         loop {
             if stop.is_some_and(StopSignal::is_stopped) {
                 self.stop();
                 return Err(Failure::Stopped);
             }
+            // A write that failed: the helper has closed its input, so no answer is coming.
+            // An acknowledgement from an earlier request is not this one's.
+            while let Ok((written, result)) = self.written.try_recv() {
+                if let (true, Err(error)) = (written == serial, result) {
+                    self.settle();
+                    let failure =
+                        Failure::failed(format!("The helper stopped ({}): {error}", self.status()));
+                    return Err(self.logged(failure));
+                }
+            }
             match self.answers.recv_timeout(POLL) {
-                Ok(answer) => return answer.map_err(|e| self.logged(Failure::failed(e))),
+                Ok(Ok(answer)) => return Ok(answer),
+                Ok(Err(error)) => {
+                    // The stream is out of step: nothing it says after this can be trusted.
+                    self.stop();
+                    return Err(self.logged(Failure::failed(error)));
+                }
                 Err(RecvTimeoutError::Timeout) if Instant::now() < deadline => {}
                 Err(RecvTimeoutError::Timeout) => {
                     self.stop();
                     return Err(self.logged(Failure::failed("The helper stopped answering")));
                 }
                 Err(RecvTimeoutError::Disconnected) => {
+                    self.settle();
                     let failure =
                         Failure::failed(format!("The helper stopped ({})", self.status()));
                     return Err(self.logged(failure));
                 }
             }
+        }
+    }
+
+    /// Give a helper whose pipes have closed a brief moment to end so its exit status can be
+    /// logged. On Windows a dying process closes its pipes slightly before its handle signals.
+    fn settle(&mut self) {
+        let Some(child) = self.child.as_mut() else {
+            return;
+        };
+        let deadline = Instant::now() + SETTLE_TIMEOUT;
+        while matches!(child.try_wait(), Ok(None)) && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
         }
     }
 
@@ -288,15 +385,18 @@ impl Worker {
     }
 
     fn stop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-        program::reaped(&self.child);
+        self.outgoing = None;
+        if let Some(child) = self.child.as_mut() {
+            let _ = child.kill();
+            let _ = child.wait();
+            program::reaped(child);
+        }
     }
 
     /// How the helper ended, for the log, once it has.
     fn status(&mut self) -> String {
-        match self.child.try_wait() {
-            Ok(Some(status)) => status.to_string(),
+        match self.child.as_mut().map(Child::try_wait) {
+            Some(Ok(Some(status))) => status.to_string(),
             _ => "still running".into(),
         }
     }
@@ -305,5 +405,140 @@ impl Worker {
 impl Drop for Worker {
     fn drop(&mut self) {
         self.stop();
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    /// A writer that blocks until `release` is dropped: models a helper process that is alive
+    /// but stopped reading its stdin pipe.
+    struct BlockedWrite {
+        release: Receiver<()>,
+    }
+
+    impl Write for BlockedWrite {
+        fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+            let _ = self.release.recv();
+            Ok(buf.len())
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    /// A reader that blocks until `release` is dropped: keeps the worker's answer channel open.
+    struct SilentRead {
+        release: Receiver<()>,
+    }
+
+    impl Read for SilentRead {
+        fn read(&mut self, _buf: &mut [u8]) -> io::Result<usize> {
+            let _ = self.release.recv();
+            Ok(0)
+        }
+    }
+
+    struct BrokenWrite;
+
+    impl Write for BrokenWrite {
+        fn write(&mut self, _buf: &[u8]) -> io::Result<usize> {
+            Err(io::Error::new(io::ErrorKind::BrokenPipe, "broken pipe"))
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn a_helper_that_stops_reading_times_out_during_the_write() {
+        let (unblock_in, release_in) = mpsc::channel();
+        let (unblock_out, release_out) = mpsc::channel();
+        let mut worker = Worker::attach(
+            None,
+            PathBuf::from("whisper-vulkan"),
+            BlockedWrite {
+                release: release_in,
+            },
+            SilentRead {
+                release: release_out,
+            },
+            io::empty(),
+        );
+        let started = Instant::now();
+        let result = worker.ask(
+            &Request::Decode(Decode::default()),
+            Some(&vec![0.0; 1024]),
+            Duration::from_millis(250),
+            None,
+        );
+        assert!(matches!(result, Err(Failure::Failed(msg)) if msg.contains("stopped answering")));
+        assert!(started.elapsed() < Duration::from_secs(2));
+        drop(unblock_in);
+        drop(unblock_out);
+    }
+
+    #[test]
+    fn a_helper_that_stops_reading_responds_to_stop_during_the_write() {
+        let (unblock_in, release_in) = mpsc::channel();
+        let (unblock_out, release_out) = mpsc::channel();
+        let mut worker = Worker::attach(
+            None,
+            PathBuf::from("whisper-vulkan"),
+            BlockedWrite {
+                release: release_in,
+            },
+            SilentRead {
+                release: release_out,
+            },
+            io::empty(),
+        );
+        let stop = StopSignal::default();
+        let trigger = stop.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(120));
+            trigger.stop();
+        });
+        let started = Instant::now();
+        let result = worker.ask(
+            &Request::Decode(Decode::default()),
+            Some(&vec![0.0; 1024]),
+            Duration::from_secs(30),
+            Some(&stop),
+        );
+        assert!(matches!(result, Err(Failure::Stopped)));
+        assert!(started.elapsed() < Duration::from_secs(2));
+        drop(unblock_in);
+        drop(unblock_out);
+    }
+
+    #[test]
+    fn a_write_failure_ends_the_request_without_waiting_for_timeout() {
+        let (unblock_out, release_out) = mpsc::channel();
+        let mut worker = Worker::attach(
+            None,
+            PathBuf::from("whisper-vulkan"),
+            BrokenWrite,
+            SilentRead {
+                release: release_out,
+            },
+            io::empty(),
+        );
+        let started = Instant::now();
+        let result = worker.ask(
+            &Request::Tokenize {
+                text: "hello".into(),
+            },
+            None,
+            Duration::from_secs(30),
+            None,
+        );
+        assert!(matches!(result, Err(Failure::Failed(msg)) if msg.contains("broken pipe")));
+        assert!(started.elapsed() < Duration::from_secs(2));
+        drop(unblock_out);
     }
 }

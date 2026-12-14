@@ -50,7 +50,7 @@ use crate::models::{self, ModelFile, ModelLease, ModelManager, Release};
 use audio::{WINDOW, loudest_stretch, to_float, windows};
 use engine::{BEAM_SIZE, MAX_LINE_CHARS, RawSegment};
 use speech::{Speech, Vad};
-use text::{Prompt, initial_prompt, is_silence, sentences, without_loops};
+use text::{Prompt, initial_prompt, is_silence, sentences, strip_replacement, without_loops};
 
 pub const PROVIDER_ID: &str = "whisper";
 
@@ -546,7 +546,8 @@ fn transcribe(
         };
         let offset_ms = (start * 1000 / SAMPLE_RATE) as u64;
         for line in runner.decode(&decode, &audio, stop)? {
-            let text = line.text.trim();
+            let cleaned = strip_replacement(&line.text);
+            let text = cleaned.trim();
             if text.is_empty() || is_silence(&line) || prompt.is_echo(text) {
                 continue;
             }
@@ -648,6 +649,12 @@ impl Provider for Whisper {
         let model = models::find(request.model).ok_or_else(|| {
             ProviderError::Unsupported(format!("Unknown Whisper model {}", request.model))
         })?;
+        if request.options.translate && !models::translates(model.id) {
+            return Err(ProviderError::Unsupported(format!(
+                "{} does not translate into English",
+                model.id
+            )));
+        }
         self.start_janitor();
         // Where `sent_settings` said, just before: the record must name the device that ran.
         let planned = self.inner.graphics.placement();
@@ -826,7 +833,7 @@ mod tests {
             assert_eq!(model.inputs, [PCM_16K_MONO]);
             assert!(model.vocabulary, "{} takes names to spell", model.id);
             // Turbo was trained without translation; the others translate into English.
-            assert_eq!(model.translates, model.id != "whisper-large-v3-turbo");
+            assert_eq!(model.translates, models::translates(&model.id));
             let kalamu_catalog::LanguageSupport::List(codes) = &model.languages else {
                 panic!("{} must list its languages", model.id);
             };
@@ -1078,5 +1085,42 @@ mod tests {
         .map_err(|f| format!("{f:?}"))
         .unwrap();
         check(&transcript, &samples);
+    }
+
+    #[tokio::test]
+    async fn turbo_refuses_translation_in_the_provider() {
+        let dir = tempfile::tempdir().unwrap();
+        let whisper = Whisper::new(ModelManager::new(
+            dir.path().to_path_buf(),
+            &models::WHISPER,
+        ));
+        let input = kalamu_core::PreparedInput {
+            piece: kalamu_core::PieceRef::Whole,
+            mime: PCM_16K_MONO.into(),
+            bytes: Vec::new(),
+            file_name: "clip.wav".into(),
+        };
+        let options = kalamu_core::SetupOptions {
+            translate: true,
+            ..Default::default()
+        };
+        let stop = StopSignal::default();
+        let request = ProcessRequest {
+            task: Task::AudioTranscription,
+            model: "whisper-large-v3-turbo",
+            prompt: "",
+            user_prompt: "",
+            input: &input,
+            languages: &LanguageChoice::Auto,
+            options: &options,
+            analysis: None,
+            tuning: &Tuning::default(),
+            stop: &stop,
+        };
+        let refused = whisper.process(&ApiKey::new(""), request).await;
+        assert!(
+            matches!(refused, Err(ProviderError::Unsupported(ref msg)) if msg.contains("whisper-large-v3-turbo")),
+            "expected Unsupported for turbo translation, got {refused:?}"
+        );
     }
 }
