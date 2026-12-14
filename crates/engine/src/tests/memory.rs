@@ -3,6 +3,7 @@
 //! failure is in the log, as every failed piece's is, so the diagnostics file shows it.
 
 use std::io::Write;
+use std::sync::{OnceLock, Weak};
 
 use super::*;
 
@@ -23,12 +24,39 @@ impl Log {
     }
 }
 
-impl Write for Log {
+/// Process-wide sinks for the single global subscriber: a thread-local `set_default` races with
+/// `tracing`'s global callsite interest cache when parallel tests emit the same `warn!` with no
+/// subscriber installed. Holding `Weak` references lets each test's `Log` unregister itself on
+/// drop.
+type Sinks = Mutex<Vec<Weak<Mutex<Vec<u8>>>>>;
+
+fn sinks() -> &'static Sinks {
+    static SINKS: OnceLock<Sinks> = OnceLock::new();
+    SINKS.get_or_init(|| {
+        let subscriber = tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::WARN)
+            .with_ansi(false)
+            .with_writer(|| FanOut)
+            .finish();
+        let _ = tracing::subscriber::set_global_default(subscriber);
+        Mutex::new(Vec::new())
+    })
+}
+
+struct FanOut;
+
+impl Write for FanOut {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-        self.0
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .extend_from_slice(bytes);
+        let mut list = sinks().lock().unwrap_or_else(|p| p.into_inner());
+        list.retain(|weak| {
+            let Some(buf) = weak.upgrade() else {
+                return false;
+            };
+            buf.lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .extend_from_slice(bytes);
+            true
+        });
         Ok(bytes.len())
     }
 
@@ -37,16 +65,14 @@ impl Write for Log {
     }
 }
 
-/// The log written while the test's thread runs, at warn and above, as the app keeps it.
-fn logged() -> (Log, tracing::subscriber::DefaultGuard) {
+/// Captures every warn-and-above line written while the returned `Log` lives, as the app keeps it.
+fn logged() -> Log {
     let log = Log::default();
-    let writer = log.clone();
-    let subscriber = tracing_subscriber::fmt()
-        .with_max_level(tracing::Level::WARN)
-        .with_ansi(false)
-        .with_writer(move || writer.clone())
-        .finish();
-    (log, tracing::subscriber::set_default(subscriber))
+    sinks()
+        .lock()
+        .unwrap_or_else(|p| p.into_inner())
+        .push(Arc::downgrade(&log.0));
+    log
 }
 
 #[tokio::test]
@@ -60,7 +86,7 @@ async fn a_page_short_of_memory_is_read_again_once() {
 
 #[tokio::test]
 async fn a_page_short_of_memory_twice_fails_saying_what_to_do_and_is_logged() {
-    let (log, _guard) = logged();
+    let log = logged();
     let f = fixture();
     f.fake.fail(2, vec![short(), short(), short()]);
     let job = f.new_job(vec![f.pdf("nebraskan.pdf", 3)], &["fake-model"]);
@@ -85,13 +111,19 @@ async fn a_page_short_of_memory_twice_fails_saying_what_to_do_and_is_logged() {
         "the engine's line is for the log: {said}"
     );
 
+    let job_id = job.id.to_string();
     let log = log.text();
-    let line = log
+    let job_lines: Vec<&str> = log
         .lines()
-        .find(|l| l.contains("a piece failed"))
-        .unwrap_or_else(|| panic!("the failure is logged: {log}"));
+        .filter(|l| l.contains(&job_id) && l.contains("a piece failed"))
+        .collect();
+    assert_eq!(
+        job_lines.len(),
+        1,
+        "only the failed piece for this job is logged: {log}"
+    );
+    let line = job_lines[0];
     assert!(line.contains(" WARN "), "{line}");
-    assert!(line.contains(&job.id.to_string()), "{line}");
     assert!(
         line.contains(&format!("source={}", failed[0].source_id)),
         "{line}"
@@ -101,6 +133,4 @@ async fn a_page_short_of_memory_twice_fails_saying_what_to_do_and_is_logged() {
         "{line}"
     );
     assert!(line.contains("Close other apps"), "{line}");
-    // Only failures: the pages read are not logged as failed.
-    assert_eq!(log.matches("a piece failed").count(), 1, "{log}");
 }
