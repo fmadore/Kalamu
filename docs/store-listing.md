@@ -1,7 +1,7 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.13.0 is live or following and 1.14.0's *What's new* and certification notes are ready below
+first, where 1.12.0 is live and 1.15.0's *What's new* and certification notes are ready below
 (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where 1.10.1, the
@@ -58,7 +58,21 @@ Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Kalamu is an independent project, not affiliated with or endorsed by any of them.
 ```
 
-### What's new in this version — 1.14.0
+### What's new in this version — 1.15.0
+
+```text
+An anthropological interview workflow, default prompts readable in French, graceful Pause with Stop now, Markdown emphasis in reviews and Word exports, and five local Whisper fixes.
+
+Anthropological interviews: five new presets (emic terms, reflexive notes, life history, focus groups, indirect identifiers), speaker roles, Theme — definition guides with counter-reading, fieldwork metadata, analytic memos, a project Themes matrix, verified cross-interview syntheses and next-interview briefs, and pseudonymised-copy analysis.
+
+Prompts and review: default prompts can be read in French in Prompts (with Duplicate in French). Pause lets in-flight pages finish and keeps them; Stop now ends local work immediately. OCR italics and bold render in reviews and Word (.docx) exports.
+
+Archives and models: custom page labels (f. 12v), input checks on prepared photos, RIS reference import, project files carrying photo preparations with Find the files… fingerprint relinking, persistent pseudonymised exclusions, Gemini 4 Carbon replacing Argon, and live-tested llama-server, LM Studio and Unsloth Studio.
+
+Fixed: five local Whisper faults (Vulkan helper pipe timeout/stop, overlap deduplication, comma-containing prompt echoes, unspaced-script loops and U+FFFD, Turbo translation refusal), kept-project locks on syntheses and briefs, translated failure reasons, and layout fixes.
+```
+
+The 1.14.0 text:
 
 ```text
 Compare any finished job against another model, use Ollama on this computer without a terminal, copy corrected text from the review, and use Gemini Transcribe 1 and GPT-6.3 Astra.
@@ -395,7 +409,21 @@ Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
-### Nouveautés de cette version — 1.14.0
+### Nouveautés de cette version — 1.15.0
+
+```text
+Analyse d’entretiens anthropologiques, prompts par défaut lisibles en français, Pause qui termine la page en cours avec Arrêter maintenant, italique et gras en relecture et dans Word, et cinq correctifs Whisper local.
+
+Entretiens : cinq nouveaux prompts (termes émiques, notes réflexives, récit de vie, groupes de discussion, identifiants indirects), rôles des intervenants, guides Thème — définition et contre-lecture, métadonnées de terrain, mémos analytiques, matrice Thèmes, synthèses et notes de préparation vérifiées, et analyse sur copie pseudonymisée.
+
+Prompts et relecture : les prompts par défaut s’affichent en français dans Prompts (avec Dupliquer en français). Pause laisse finir les pages en cours ; Arrêter maintenant interrompt aussitôt le travail local. L’italique et le gras OCR s’affichent en relecture et dans Word (.docx).
+
+Archives et modèles : étiquettes de pages (f. 12v), contrôles sur photos préparées, import RIS, préparations conservées dans les fichiers de projet avec Retrouver les fichiers… par empreinte, exclusions pseudonymisées mémorisées, Gemini 4 Carbon (au lieu d’Argon), et llama-server, LM Studio et Unsloth Studio testés.
+
+Corrigé : cinq défauts Whisper local (blocage Vulkan, doublons aux coupes sans pause, échos à virgules, boucles sans espaces et U+FFFD, refus de traduction Turbo), verrou local sur synthèses et notes, motifs d’échec traduits et interface.
+```
+
+Le texte de 1.14.0 :
 
 ```text
 Comparez tout traitement terminé avec un autre modèle, lancez Ollama sur cet ordinateur sans terminal, copiez le texte corrigé en relecture et passez à Gemini Transcribe 1 et GPT-6.3 Astra.
@@ -941,7 +969,7 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
 1.10.1, the first, was submitted. For the next version sent there, the Microsoft Store's
-[1.14.0 text](#whats-new-in-this-version--1140) works as is: it never mentions "File Explorer",
+[1.15.0 text](#whats-new-in-this-version--1150) works as is: it never mentions "File Explorer",
 uses "this computer" throughout, and names nothing specific to Windows; the versions between are
 summed up by their own texts above it. Kept for the record:
 what was added since 1.6.0, the version withdrawn before 1.10.1 (Apple allows 4,000

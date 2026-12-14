@@ -6,17 +6,14 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
 ## Status (14 December 2026)
 
-**Version 1.14.0** ([notes](release-1.14.0.md)) is the latest tagged release, out on 11 December
-after `v1.14.0-rc2` and `v1.14.0-rc4` passed on Windows 11 ARM64
-([results](windows-test-pass.md#results)). **1.15.0** is ready for final release on `main`:
-`v1.15.0-rc1` passed its Windows 11 ARM64 test pass on 14 December, `v1.15.0-rc2` verified all
-three UI fixes, and `v1.15.0-rc3` passed CI, `App driven`, and installed ARM64 verification with
-the five local audio transcription fixes from [#466](https://github.com/fmadore/Kalamu/issues/466).
+**Version 1.15.0** ([notes](release-1.15.0.md)) is tagged on 14 December 2026 after
+`v1.15.0-rc1` to `v1.15.0-rc3` passed on Windows 11 ARM64
+([results](windows-test-pass.md#results)) and across CI and `App driven` on all platforms.
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (Windows x64/ARM64 installers, signed & notarised macOS `.dmg`, Linux x86-64 `.deb` & AppImage) | [1.14.0](https://github.com/fmadore/Kalamu/releases/tag/v1.14.0) (`1.15.0` in RC) | 11 December 2026 |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.14.0 / 1.15.0 to follow | 8 December 2026 |
+| GitHub releases (Windows x64/ARM64 installers, signed & notarised macOS `.dmg`, Linux x86-64 `.deb` & AppImage) | [1.15.0](https://github.com/fmadore/Kalamu/releases/tag/v1.15.0) | 14 December 2026 |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.15.0 to follow | 8 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review | 24 November 2026 |
 
 **In 1.15.0 (release candidate):**
@@ -62,6 +59,7 @@ Detailed release notes live in `docs/release-*.md` and design rationale in [deci
 
 | Release | Date | Highlights |
 | --- | --- | --- |
+| [1.15.0](release-1.15.0.md) | 14 Dec 2026 | Anthropological interview analysis workflow (5 presets, speaker roles, `Theme — definition` guides, counter-reading, analytic memos, Themes matrix, whole-project `.qdpx`, verified syntheses & briefs, pseudonymised-copy analysis), French default prompts (#435), graceful Pause & Stop now, Markdown emphasis in review & Word, live-tested `llama-server`/LM Studio/Unsloth Studio, page labels (#52), prepared-page checks (#53), RIS import (#217), project-file preparations & *Find the files…* (#213), Gemini 4 Carbon & cache opt-out, pre-1.15 checkpoint (#465), 5 local Whisper fixes (#466). |
 | [1.14.0](release-1.14.0.md) | 11 Dec 2026 | Benchmarking from finished work with frozen references ([#361](https://github.com/fmadore/Kalamu/issues/361)), Ollama one-click setup, downloads, streaming, digests, memory/pace reporting and embeddings, *Copy text*, batch photo preparation, Gemini Transcribe 1, GPT-6.3 Astra, Linux x86-64 builds with Vulkan. |
 | [1.13.0](release-1.13.0.md) | 9 Dec 2026 | Second Mac test day; persistent photo turn/crop/fold, neighbouring-page register context, Zotero BibTeX/CSL JSON import, assisted pseudonymisation, ask-a-project answers from search passages, safety copy in a second place, monthly spending ceiling, two-step New job prompt picker. |
 | [1.12.0](release-1.12.0.md) | 1 Dec 2026 | Projects kept on this computer, spending ledger & job ceilings, per-provider pacing & lost-connection resume, Storage & movable data folder, text size & forced colours, IIIF library manifest fetch, diagnostics zip, Zenodo DOI. |
@@ -77,9 +75,13 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate (1.15.0 release and near-term reliability)
 
-- **Finish `1.15.0`**: write `docs/release-1.15.0.md`, tag `v1.15.0` (gated on `v1.15.0-rc3`),
-  approve the `release` environment deployment on GitHub, and submit `1.15.0` to the Microsoft
-  Store and Mac App Store.
+- **Finish `1.15.0` rollout**: approve the `release` environment deployment on GitHub, bump
+  `latest_version` in `crates/catalog/catalog.json` once published, and submit `1.15.0` to the
+  Microsoft Store and Mac App Store.
+- **Offline transcription with Cohere Transcribe 2**
+  ([#397](https://github.com/fmadore/Kalamu/issues/397)): port Live Translation's
+  `transcribe-helper` (`transcribe-cpp` 0.6.0, processor-only, `cohere-transcribe-2.0-nano` and
+  `2B` GGUF with Silero VAD and word-timed sentences) as Kalamu's next offline speech engine.
 - **Audio transcription follow-ups and Live Translation parity**
   ([#466](https://github.com/fmadore/Kalamu/issues/466)): the five local transcription faults
   landed in `1.15.0-rc3`; cloud transcription validation and remaining Whisper robustness items
