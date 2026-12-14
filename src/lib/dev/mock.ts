@@ -590,8 +590,8 @@ export function installMock(): void {
 			const a = (args ?? {}) as Record<string, unknown>;
 			const result = answer(cmd, args);
 			return result instanceof Promise
-				? result.then((r) => enlarge(cmd, a, r, rows, job))
-				: enlarge(cmd, a, result, rows, job);
+				? result.then((r) => copied(enlarge(cmd, a, r, rows, job)))
+				: copied(enlarge(cmd, a, result, rows, job));
 		},
 		{ shouldMockEvents: true }
 	);
@@ -600,6 +600,17 @@ export function installMock(): void {
 	(
 		window as unknown as { __TAURI_INTERNALS__: { convertFileSrc: (path: string) => string } }
 	).__TAURI_INTERNALS__.convertFileSrc = (path) => path;
+}
+
+/** An answer as the shell's would arrive: a fresh copy, never the mock's own objects, which it
+ * goes on changing in place. The interface keeps some answers as they came (`$state.raw`) and
+ * sees a change only when a new one replaces them. What cannot be copied is passed as it is. */
+function copied<T>(value: T): T {
+	try {
+		return structuredClone(value);
+	} catch {
+		return value;
+	}
 }
 
 /** A recording's pieces cut every `length` minutes, the last running a quarter over, as the

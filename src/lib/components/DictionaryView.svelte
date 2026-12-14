@@ -35,7 +35,8 @@
 	const m = messages();
 	const filters: RowFilter[] = ['all', 'to_review', 'similar', 'reviewed', 'unseen'];
 
-	let view = $state<DictionaryView | null>(null);
+	// Replaced whole by each reading, never changed in place.
+	let view = $state.raw<DictionaryView | null>(null);
 	/** After a change, the selection and the merge typed are dropped and the rows read again. */
 	const action = new Action({
 		after: async () => {

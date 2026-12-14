@@ -37,7 +37,8 @@
 	const t = m.themes;
 
 	const action = new Action();
-	let matrix = $state<ThemeMatrix | null>(null);
+	// Replaced whole by each reading, never changed in place.
+	let matrix = $state.raw<ThemeMatrix | null>(null);
 	let query = $state('');
 	let selectedTheme = $state<ThemeRow | null>(null);
 	let selectedDocId = $state<string | null>(null);

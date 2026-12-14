@@ -154,20 +154,48 @@ export interface LiveJob {
 	pausing: boolean;
 }
 
+// The catalogue, the task rules, the jobs and the projects are large, read often, and replaced
+// whole by each reading from the shell, never changed in place: they are kept raw, not proxied
+// property by property, and `app` reaches them through accessors.
+let catalog = $state.raw<Catalog | null>(null);
+let rules = $state.raw<TaskRules[]>([]);
+let jobs = $state.raw<JobSummary[]>([]);
+let projects = $state.raw<ProjectSummary[]>([]);
+
 export const app = $state({
 	view: { name: 'new' } as View,
 	info: null as AppInfo | null,
-	catalog: null as Catalog | null,
+	get catalog(): Catalog | null {
+		return catalog;
+	},
+	set catalog(value: Catalog | null) {
+		catalog = value;
+	},
 	/** Which sources, models and formats suit each task, from the engine. */
-	rules: [] as TaskRules[],
+	get rules(): TaskRules[] {
+		return rules;
+	},
+	set rules(value: TaskRules[]) {
+		rules = value;
+	},
 	keys: [] as KeyStatus[],
 	offline: null as OfflineStatus | null,
 	/** A release newer than this copy, as the model list names it; never in a store's copy. */
 	release: null as Release | null,
 	settings: null as Settings | null,
-	jobs: [] as JobSummary[],
+	get jobs(): JobSummary[] {
+		return jobs;
+	},
+	set jobs(value: JobSummary[]) {
+		jobs = value;
+	},
 	/** The projects, for the sidebar's list of them. */
-	projects: [] as ProjectSummary[],
+	get projects(): ProjectSummary[] {
+		return projects;
+	},
+	set projects(value: ProjectSummary[]) {
+		projects = value;
+	},
 	live: {} as Record<string, LiveJob>,
 	/** Raised whenever a workflow run changes, so its views read it again. */
 	runs: 0,

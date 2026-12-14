@@ -39,14 +39,15 @@ export function leading<T extends { id: string }>(setups: T[], lead: string | un
 export class Review {
 	readonly jobId: string;
 	readonly sourceId: string;
-	job = $state<Job | null>(null);
-	views = $state<PieceView[]>([]);
+	// Replaced whole by each reading, never changed in place: kept raw, not proxied deeply.
+	job = $state.raw<Job | null>(null);
+	views = $state.raw<PieceView[]>([]);
 	/** The whole text of a text file, shown as the source. */
 	text = $state<string | null>(null);
 	/** The set-ups' error rates on this source, for reviews that give them. */
-	report = $state<ComparisonReport | null>(null);
+	report = $state.raw<ComparisonReport | null>(null);
 	/** The page of a scan on the lightbox: null while it loads. */
-	preview = $state<PagePreview | null>(null);
+	preview = $state.raw<PagePreview | null>(null);
 	error = $state<string | null>(null);
 	readonly #lead: string | undefined;
 	readonly source = $derived(this.job?.sources.find((s) => s.id === this.sourceId));
