@@ -20,7 +20,7 @@
 	import { describeError, isAppError } from '#lib/errors.js';
 	import { formatDay, messages } from '#lib/i18n/index.js';
 	import { osNames } from '#lib/platform.js';
-	import { onMount, tick } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import {
 		aboutWords,
 		apartWords,
@@ -146,8 +146,19 @@
 		}
 	}
 
+	let unmounted = false;
+	let activeTrial: string | null = null;
+
 	onMount(() => {
 		if (filled) void connect();
+	});
+
+	onDestroy(() => {
+		unmounted = true;
+		if (activeTrial) {
+			void api.cancelServerTrial(activeTrial).catch(() => undefined);
+			activeTrial = null;
+		}
 	});
 
 	/** A model Ollama on this computer has just downloaded (#374): the server is asked again for
@@ -198,16 +209,22 @@
 	}
 
 	async function tryOne(server: TrialServer, x: FoundServerModel): Promise<void> {
+		if (unmounted) return;
 		const trial = crypto.randomUUID();
+		activeTrial = trial;
 		trials[x.id] = { stage: 'trying', trial };
 		try {
 			const result = await api.tryServerModel(trial, server, trialModel(x), typedKey());
-			trials[x.id] = { stage: 'done', result };
+			if (!unmounted) trials[x.id] = { stage: 'done', result };
 		} catch (e) {
-			trials[x.id] =
-				isAppError(e) && e.id === 'server.trial_stopped'
-					? { stage: 'stopped' }
-					: { stage: 'failed', error: describeError(e, m) };
+			if (!unmounted) {
+				trials[x.id] =
+					isAppError(e) && e.id === 'server.trial_stopped'
+						? { stage: 'stopped' }
+						: { stage: 'failed', error: describeError(e, m) };
+			}
+		} finally {
+			if (activeTrial === trial) activeTrial = null;
 		}
 	}
 
@@ -263,7 +280,15 @@
 			})
 		);
 		for (const x of models) {
+			if (unmounted) {
+				running = false;
+				return;
+			}
 			if (trials[x.id]?.stage === 'waiting') await tryOne(server, x);
+		}
+		if (unmounted) {
+			running = false;
+			return;
 		}
 		const keep = models.filter((x) => {
 			const t = trials[x.id];

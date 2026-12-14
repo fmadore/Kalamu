@@ -24,6 +24,23 @@ pub struct ProposalPlan {
     pub rows: u32,
 }
 
+fn prepared_with(
+    dictionary: &kalamu_dictionary::Dictionary,
+    engine: &kalamu_engine::Engine,
+    project: ProjectId,
+    collection: Option<CollectionId>,
+    namespace: &str,
+) -> CmdResult<(kalamu_dictionary::Prepared, Vec<SourceFile>)> {
+    let prepared = dictionary.prepare_proposals(project, collection, namespace)?;
+    let texts: Vec<(String, String)> = prepared
+        .groups
+        .iter()
+        .map(|g| (g.file_name.clone(), g.text.clone()))
+        .collect();
+    let sources = engine.text_sources(&texts)?;
+    Ok((prepared, sources))
+}
+
 /// The groups of a field's rows written as texts the engine reads, the same texts each time
 /// for the same rows.
 fn prepared(
@@ -32,30 +49,33 @@ fn prepared(
     collection: Option<CollectionId>,
     namespace: &str,
 ) -> CmdResult<(kalamu_dictionary::Prepared, Vec<SourceFile>)> {
-    let prepared = state
-        .dictionary
-        .prepare_proposals(project, collection, namespace)?;
-    let texts: Vec<(String, String)> = prepared
-        .groups
-        .iter()
-        .map(|g| (g.file_name.clone(), g.text.clone()))
-        .collect();
-    let sources = state.engine.text_sources(&texts)?;
-    Ok((prepared, sources))
+    prepared_with(
+        &state.dictionary,
+        &state.engine,
+        project,
+        collection,
+        namespace,
+    )
 }
 
 #[tauri::command]
-pub fn dictionary_plan(
+pub async fn dictionary_plan(
     state: State<'_, AppState>,
     project: ProjectId,
     collection: Option<CollectionId>,
     namespace: String,
 ) -> CmdResult<ProposalPlan> {
-    let (prepared, sources) = prepared(&state, project, collection, &namespace)?;
-    Ok(ProposalPlan {
-        sources,
-        rows: prepared.rows,
+    let dictionary = state.dictionary.clone();
+    let engine = state.engine.clone();
+    super::off_thread(move || {
+        let (prepared, sources) =
+            prepared_with(&dictionary, &engine, project, collection, &namespace)?;
+        Ok(ProposalPlan {
+            sources,
+            rows: prepared.rows,
+        })
     })
+    .await
 }
 
 /// Asks a model to propose merges among a field's rows: a job of its own, named in the

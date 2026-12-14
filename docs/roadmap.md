@@ -4,18 +4,18 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (11 December 2026)
+## Status (13 December 2026)
 
-**Version 1.13.0** ([notes](release-1.13.0.md)) is the latest published release, out on
-9 December. **1.14.0 is ready to publish** ([notes](release-1.14.0.md)): `v1.14.0-rc2` and
-`v1.14.0-rc4` passed on Windows 11 ARM64 on 11 December ([results](windows-test-pass.md#results)),
-including live runs of Gemini Transcribe 1, GPT-6.3 Astra and local Ollama in an installed copy,
-alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
+**Version 1.14.0** ([notes](release-1.14.0.md)) is the latest tagged release, out on
+11 December after `v1.14.0-rc2` and `v1.14.0-rc4` passed on Windows 11 ARM64
+([results](windows-test-pass.md#results)), including live runs of Gemini Transcribe 1,
+GPT-6.3 Astra and local Ollama in an installed copy, alongside Linux x86-64 builds with Vulkan
+support. **1.15.0** is next on `main`. Where each copy stands:
 
 | Where | Version | Since |
 | --- | --- | --- |
-| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS) | [1.13.0](https://github.com/fmadore/Kalamu/releases/tag/v1.13.0) (`1.14.0` candidate next) | 9 December 2026 |
-| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.13.0 / 1.14.0 to follow | 8 December 2026 |
+| GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS; `.deb` and AppImage for Linux x86-64) | [1.14.0](https://github.com/fmadore/Kalamu/releases/tag/v1.14.0) (`1.15.0` next) | 11 December 2026 |
+| [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.14.0 to follow | 8 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review, the first version there | 24 November 2026 |
 
 - **1.13.0** ([notes](release-1.13.0.md)) was published on 9 December after the second
@@ -126,7 +126,7 @@ alongside Linux x86-64 builds with Vulkan support. Where each copy stands:
       export is refused when the dictionary changed since the copy was shown
       ([#214](https://github.com/fmadore/Kalamu/issues/214),
       [decision](decisions/2026-12-12-pseudonymised-copy-safeguards.md)). The job database gains a table
-      (migration 48), so the release that carries it adds its database to the fixtures.
+      (migration 38), so the release that carries it adds its database to the fixtures.
     - Every failure of a page carries a reason the interface translates: the ones from
       preparing a file and from the job itself had none and stayed in English.
     - A page of photographs takes a label of its own (f. 12v) in New job, counted on from one

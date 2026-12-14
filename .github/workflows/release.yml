@@ -642,8 +642,8 @@ jobs:
   # repository's settings, the job does not wait.
   publish:
     name: Publish the release
-    needs: [prepare, windows, bundle, notarise, upload, attest]
-    if: ${{ !contains(inputs.tag || github.ref_name, '-') && needs.prepare.outputs.release_state != 'published' }}
+    needs: [prepare, windows, bundle, notarise, linux, upload, attest]
+    if: ${{ !contains(inputs.tag || github.ref_name, '-') && needs.prepare.outputs.release_state != 'published' && (needs.linux.result == 'success' || needs.linux.result == 'skipped') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment:

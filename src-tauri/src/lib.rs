@@ -518,6 +518,11 @@ mod tests {
         for other in [
             include_str!("../tauri.macos.conf.json"),
             include_str!("../tauri.appstore.conf.json"),
+            include_str!("../tauri.linux.conf.json"),
+            include_str!("../tauri.ffmpeg.conf.json"),
+            include_str!("../tauri.ffmpeg.linux.conf.json"),
+            include_str!("../tauri.ffmpeg.windows-arm64.conf.json"),
+            include_str!("../tauri.ffmpeg.windows-x64.conf.json"),
         ] {
             let other: serde_json::Value = serde_json::from_str(other).unwrap();
             assert!(other["app"]["windows"].is_null(), "{other}");
