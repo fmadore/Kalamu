@@ -238,11 +238,13 @@ it cannot be added.* cannot be ticked: Ollama would pass your pages on to a comp
 unseen behind an address on your own computer.
 
 Models that the server says write no answer are listed apart, under **Not offered for work**,
-with what each is, such as *A speech model: it hears recordings and writes no answer.* or, on an
-OpenAI-style server, *An embedding model: it turns texts into numbers for searching.* They
-can neither read a page nor fill a form, so they have no box to tick and are never tried.
+with what each is, such as, on Ollama, *A speech model: it hears recordings and writes no answer.*
+or, on an OpenAI-style server, *An embedding model: it turns texts into numbers for searching.*
+They can neither read a page nor fill a form, so they have no box to tick and are never tried.
 
-On Ollama, an embedding model (`embeddinggemma` or `nomic-embed-text`, for instance) is not set
+On an OpenAI-style server (`speaches`, `faster-whisper-server`, `whisper.cpp`'s server, vLLM, or a
+university gateway that serves `/v1/audio/transcriptions`), speech models are not set apart: they
+can be ticked and tried for audio transcription (below). On Ollama, an embedding model (`embeddinggemma` or `nomic-embed-text`, for instance) is not set
 apart: it can be ticked, for the [search by meaning](#for-the-search-by-meaning) alone. Beside
 its name, Kalamu says what the server says of it: *An embedding model: it turns texts into 768
 numbers, the server says. Tried for the search by meaning only.*
@@ -340,6 +342,11 @@ just as confident doing it.
 - Under the two lines, the trial says why a model was not found to do something, in sentences
   such as *Its server says this model reads no pictures.* or *It did not fill the form right; it
   answered:* followed by its answer.
+- **A speech model on an OpenAI-style server** is tried with a half-second generated audio clip
+  sent to `/audio/transcriptions` (directly when the server declares it as an audio model, or
+  after the text question is refused by a dedicated speech server). If the server returns JSON
+  with a `text` field, its one line reads **Transcribes recordings** **Yes**, *offered for audio
+  transcription*.
 - **An embedding model** is tried with one short sentence instead, which it must turn into as
   many numbers as the server said, none of them missing and not all zero. Its one line reads
   **For the search by meaning** **Yes**, *turned the trial's text into 768 numbers: offered for
@@ -353,8 +360,11 @@ just as confident doing it.
 
 In **New job**, the server's models sit under their own heading, **Other servers**, each named
 with the name you gave the server, and only for the tasks its trial showed. They read one page
-at a time. The cheaper mode does not apply to them. They are not offered for transcribing
-recordings (Whisper, under [Offline models](offline.md), does that on your computer).
+at a time. The cheaper mode does not apply to them. Speech models on an OpenAI-style server that
+passed their audio trial are offered under **Audio transcription** (supporting language hints,
+*Names and words to spell*, and segment timestamps where the server returns `verbose_json`);
+Ollama has no transcription endpoint, so for local transcription without a server use Whisper or
+Cohere Transcribe 2 under [Offline models](offline.md).
 
 ### For the search by meaning
 

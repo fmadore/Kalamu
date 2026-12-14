@@ -12,7 +12,7 @@ use kalamu_core::{
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
 
-use super::{ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT};
+use super::{Dialect, ModelConfig, OwnServer, ServerConfig, TRIAL_CONTEXT};
 use crate::http::shortened;
 
 /// A small picture: "4729" in large black digits on white, and the word KALAMU.
@@ -40,6 +40,9 @@ pub struct TrialResult {
     pub reads_pages: bool,
     /// It filled the form: offered for analyses, contents, corrections and translations.
     pub fills_forms: bool,
+    /// It answered `/audio/transcriptions` with a `text` field: offered for audio transcription.
+    #[serde(default)]
+    pub transcribes_audio: bool,
     /// What went wrong in the second or third request, for the log.
     pub note: Option<String>,
     /// The same, for the screen: each reason by a code the interface words, with the model's
@@ -90,6 +93,7 @@ pub async fn try_model(
     server: &ServerConfig,
     model: &str,
     vision: Option<bool>,
+    audio: Option<bool>,
     think: Option<bool>,
     key: Option<&ApiKey>,
 ) -> TrialResult {
@@ -110,7 +114,7 @@ pub async fn try_model(
         key: key.cloned().unwrap_or_else(|| ApiKey::new("")),
         think,
     };
-    let mut result = tried(&trial, &server.name, vision).await;
+    let mut result = tried(&trial, &server.name, vision, audio).await;
     // How the model runs, now that the trial loaded it (#375): asked once it answered.
     if result.answers.is_ok() {
         result.load = trial.server.load_of(&trial.key, model).await;
@@ -119,7 +123,39 @@ pub async fn try_model(
 }
 
 /// What the trial's requests showed.
-async fn tried(trial: &Trial<'_>, name: &str, vision: Option<bool>) -> TrialResult {
+async fn tried(
+    trial: &Trial<'_>,
+    name: &str,
+    vision: Option<bool>,
+    audio: Option<bool>,
+) -> TrialResult {
+    // An OpenAI-style model whose server declares it as audio-only goes straight to
+    // `/audio/transcriptions` rather than hitting `/chat/completions` first.
+    if trial.server.config.dialect == Dialect::OpenAi && audio == Some(true) {
+        return match trial.transcribes_audio().await {
+            Ok(()) => TrialResult {
+                answers: Ok(()),
+                reads_pages: false,
+                fills_forms: false,
+                transcribes_audio: true,
+                note: None,
+                reasons: Vec::new(),
+                load: None,
+            },
+            Err(e) => TrialResult {
+                answers: Err(TrialFailure {
+                    code: e.code().to_string(),
+                    words: shortened(&e.to_string()),
+                }),
+                reads_pages: false,
+                fills_forms: false,
+                transcribes_audio: false,
+                note: None,
+                reasons: Vec::new(),
+                load: None,
+            },
+        };
+    }
     if let Err(e) = trial.answers().await {
         let failure = TrialFailure {
             code: e.code().to_string(),
@@ -138,6 +174,7 @@ async fn tried(trial: &Trial<'_>, name: &str, vision: Option<bool>) -> TrialResu
                 answers: Ok(()),
                 reads_pages: true,
                 fills_forms: false,
+                transcribes_audio: false,
                 note: Some(format!(
                     "It did not answer the text question ({}), but read the picture.",
                     failure.words
@@ -146,10 +183,29 @@ async fn tried(trial: &Trial<'_>, name: &str, vision: Option<bool>) -> TrialResu
                 load: None,
             };
         }
+        // Dedicated speech servers (`speaches`, `whisper.cpp` server, `vLLM` with Whisper) often
+        // list models on `/v1/models` with no metadata and reject `/v1/chat/completions` (404,
+        // 400, 405, 422). Probe `/audio/transcriptions` before giving up.
+        if trial.server.config.dialect == Dialect::OpenAi
+            && audio != Some(false)
+            && worth_trying_audio(&e)
+            && trial.transcribes_audio().await.is_ok()
+        {
+            return TrialResult {
+                answers: Ok(()),
+                reads_pages: false,
+                fills_forms: false,
+                transcribes_audio: true,
+                note: None,
+                reasons: Vec::new(),
+                load: None,
+            };
+        }
         return TrialResult {
             answers: Err(failure),
             reads_pages: false,
             fills_forms: false,
+            transcribes_audio: false,
             note: None,
             reasons: Vec::new(),
             load: None,
@@ -201,6 +257,7 @@ async fn tried(trial: &Trial<'_>, name: &str, vision: Option<bool>) -> TrialResu
         answers: Ok(()),
         reads_pages,
         fills_forms,
+        transcribes_audio: false,
         note: (!notes.is_empty()).then(|| notes.join(" ")),
         reasons,
         load: None,
@@ -285,6 +342,10 @@ impl Trial<'_> {
         )
         .await
     }
+
+    async fn transcribes_audio(&self) -> Result<(), ProviderError> {
+        self.server.try_audio(&self.key, self.model).await
+    }
 }
 
 /// Whether a failed text question still warrants trying the bundled picture for a vision model.
@@ -297,6 +358,21 @@ fn worth_trying_picture(error: &ProviderError) -> bool {
         ProviderError::InvalidRequest(m) => {
             !m.contains("has not the memory to run") && !m.contains("is no longer on")
         }
+        ProviderError::Transient(m) => !m.contains("in time") && !m.contains("sent nothing for"),
+        _ => true,
+    }
+}
+
+/// Whether a failed `/chat/completions` call on an OpenAI-style server still warrants probing
+/// `/audio/transcriptions`: skips auth, unreachable, timeouts and OOM, but still probes on 404
+/// (gateways like OpenAI and vLLM return 404 with "not a chat model" for Whisper).
+fn worth_trying_audio(error: &ProviderError) -> bool {
+    match error {
+        ProviderError::Auth(_)
+        | ProviderError::Unreachable(_)
+        | ProviderError::Interrupted
+        | ProviderError::RateLimited { .. } => false,
+        ProviderError::InvalidRequest(m) => !m.contains("has not the memory to run"),
         ProviderError::Transient(m) => !m.contains("in time") && !m.contains("sent nothing for"),
         _ => true,
     }

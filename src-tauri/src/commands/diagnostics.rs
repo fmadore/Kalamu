@@ -154,6 +154,8 @@ impl Gathered {
                     let this_computer = kalamu_core::address::on_this_computer(&server.address);
                     let reading_pages = server.models.iter().filter(|m| m.reads_pages).count();
                     let filling_forms = server.models.iter().filter(|m| m.fills_forms).count();
+                    let transcribing_audio =
+                        server.models.iter().filter(|m| m.transcribes_audio).count();
                     serde_json::json!({
                         "dialect": server.dialect,
                         "this_computer": this_computer,
@@ -162,6 +164,7 @@ impl Gathered {
                         "models": server.models.len(),
                         "models_reading_pages": reading_pages,
                         "models_filling_forms": filling_forms,
+                        "models_transcribing_audio": transcribing_audio,
                     })
                 })
                 .collect::<Vec<_>>()

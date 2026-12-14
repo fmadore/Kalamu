@@ -195,7 +195,7 @@ async fn a_model_that_reads_only_pages_passes_its_trial_on_the_picture() {
         .mount(&mock)
         .await;
     let server = config(&mock.uri());
-    let result = try_model(&client(), &server, MODEL, Some(true), None, None).await;
+    let result = try_model(&client(), &server, MODEL, Some(true), None, None, None).await;
     assert_eq!(result.answers, Ok(()));
     assert!(result.reads_pages, "{result:?}");
     assert!(!result.fills_forms, "the form, a text, is not tried");
@@ -208,7 +208,7 @@ async fn a_model_that_reads_only_pages_passes_its_trial_on_the_picture() {
     assert_eq!(bodies(&mock).await.len(), 2, "the question and the picture");
 
     // A server that does not say the model reads pictures: the trial ends at the question.
-    let quiet = try_model(&client(), &server, MODEL, None, None, None).await;
+    let quiet = try_model(&client(), &server, MODEL, None, None, None, None).await;
     assert!(quiet.answers.is_err());
     assert!(!quiet.reads_pages);
     assert_eq!(bodies(&mock).await.len(), 3);
@@ -223,7 +223,16 @@ async fn the_trial_sends_think_as_the_model_s_requests_will() {
         .mount(&mock)
         .await;
     let server = config(&mock.uri());
-    try_model(&client(), &server, MODEL, Some(false), Some(false), None).await;
+    try_model(
+        &client(),
+        &server,
+        MODEL,
+        Some(false),
+        None,
+        Some(false),
+        None,
+    )
+    .await;
     let sent = bodies(&mock).await;
     assert!(!sent.is_empty());
     assert!(sent.iter().all(|b| b["think"] == json!(false)), "{sent:?}");
@@ -247,7 +256,7 @@ async fn the_trial_leaves_a_model_that_may_think_room_to_reason() {
         .mount(&mock)
         .await;
     let server = config(&mock.uri());
-    try_model(&client(), &server, MODEL, Some(false), None, None).await;
+    try_model(&client(), &server, MODEL, Some(false), None, None, None).await;
     let sent = bodies(&mock).await;
     assert!(!sent.is_empty());
     for body in &sent {

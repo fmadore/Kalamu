@@ -93,9 +93,12 @@ only when you request it. Analyses sent to Mistral also carry a cache key, a has
 and the field definitions from which none of their words can be read, so that requests sharing
 the same instructions can reuse Mistral's prompt cache.
 
-**With a server of your own**, the same pages, text passages, and instructions are sent directly
-from your computer to the address you gave, pages one per request, with the key you gave if the
-server asks for one; recordings are not sent to such servers. Kalamu knows only that address. What
+**With a server of your own**, the same pages, text passages, recordings (for speech models on an
+OpenAI-style server that passed their audio trial, sent to `/audio/transcriptions` with your
+optional language hint and *Names and words to spell* up to 600 characters), and instructions are
+sent directly from your computer to the address you gave, pages one per request, with the key you
+gave if the server asks for one; Ollama servers do not receive recordings. Kalamu knows only that
+address. What
 the program or machine there does with your files, whether it keeps them, and who else can read
 them depend on whoever runs it, under their rules: neither the developer nor a provider's terms
 under your account govern it. At an address of this computer, nothing leaves the computer;
@@ -110,7 +113,11 @@ LM Studio and `/props` on `llama-server`, to learn model context windows, vision
 loaded-model identity), and then tries each model
 you choose with three small requests: a one-line question about the word "Kalamu", a small
 picture bundled with Kalamu that holds a number, and a two-field form about one sentence bundled
-with Kalamu. These carry none of your material. An embedding model on an Ollama server is
+with Kalamu. These carry none of your material. A speech model on an OpenAI-style server is tried
+instead with a half-second synthetic WAV clip generated in memory and sent to
+`/audio/transcriptions` (directly when the server declares it as a speech model, or after a
+dedicated speech server refuses `/chat/completions`), carrying none of your material. An embedding
+model on an Ollama server is
 tried instead with one short sentence bundled with Kalamu, which it turns into numbers. Before a
 job on such a server starts, is resumed or its failed pages retried, and on the page of a job
 whose pages failed, Kalamu asks it again which models it has; and as the job starts or resumes,
@@ -797,6 +804,12 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **14 December 2026 (own-server audio transcription)**: adds OpenAI-style `/audio/transcriptions`
+  support for servers of the user's own (`speaches`, `faster-whisper-server`, `whisper.cpp` server,
+  `vLLM`, university gateways): speech models are tried with a half-second synthetic WAV clip
+  generated in memory, and transcription jobs send audio segments (with optional language hint and
+  up to 600 characters of *Names and words to spell*) directly to the server's address, subject to
+  the same network confirmation and *Keep on this computer* refusal rules as other server tasks.
 - **14 December 2026 (Cohere Transcribe 2)**: adds Cohere Transcribe 2 (Nano and 2B, downloaded
   from pinned `handy-computer` repositories on Hugging Face into `cohere-models` alongside
   Silero VAD, verified by size and SHA-256) as a second offline transcription engine running

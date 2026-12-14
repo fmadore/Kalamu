@@ -1899,8 +1899,12 @@ job, workflows and every dialog, under its name, usable at once without a restar
   makes the download, from ollama.com, not Kalamu, and the form says so. Once downloaded, the
   model is ticked and tried by the usual trial: what it is offered for is still earned there.
   Removing a model is left to Ollama.
-- **Not in this version:** transcription (no model of such a server is offered for recordings;
-  Whisper covers the need), economy mode's batches, embeddings through an OpenAI-style
+- **Audio transcription on OpenAI-style servers:** speech models served through
+  `/audio/transcriptions` (`speaches`, `faster-whisper-server`, `whisper.cpp` server, vLLM,
+  university gateways) earn `AudioTranscription` in their trial via a short synthetic WAV clip and
+  support `verbose_json` (with one-shot fallback to `json`), two-letter language hints, and
+  vocabulary prompts. Ollama has no transcription endpoint.
+- **Not in this version:** economy mode's batches, embeddings through an OpenAI-style
   server's `/v1/embeddings`, reasoning levels on an OpenAI-style server, and the models Ollama
   runs at ollama.com. Services that need a sign-in of their own (Azure OpenAI, Vertex AI,
   Bedrock) are not reached this way.

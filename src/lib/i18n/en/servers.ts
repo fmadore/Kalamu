@@ -105,6 +105,11 @@ export const servers = {
 	fillsFormsNo: 'not offered for analyses, corrections and translations',
 	both: 'With both, it is offered for tables of contents too.',
 	neither: 'Not offered: it did neither.',
+	/** The result of an audio transcription trial on an OpenAI-style server (#283 / #466). */
+	transcribesAudio: 'Transcribes recordings',
+	transcribesAudioYes: 'offered for audio transcription',
+	/** Beside a speech model's name on an OpenAI-style server, before its trial. */
+	audioAbout: 'A speech model: tried for audio transcription.',
 	/** The result of an embedding model's trial (#373). */
 	embeds: 'For the search by meaning',
 	embedsYes: (n: number) =>
@@ -121,7 +126,7 @@ export const servers = {
 	said: 'The server said:',
 	kept: (day: string) => `Tried on ${day} at this address: kept as it was.`,
 	notSaved:
-		'The server is not saved: none of its models read the trial’s picture, filled its form or turned its text into numbers. Tick other models, or check them on the server, then try again.',
+		'The server is not saved: none of its models read the trial’s picture, filled its form, transcribed its recording or turned its text into numbers. Tick other models, or check them on the server, then try again.',
 	saved: (name: string) =>
 		`“${name}” is saved. Its models are offered in New job for what they did in their trial.`,
 	done: 'Done',
@@ -134,6 +139,7 @@ export const servers = {
 		pages: 'text extraction',
 		forms: 'analyses, corrections and translations',
 		both: 'text extraction, analyses, tables of contents, corrections and translations',
+		audio: 'audio transcription',
 		meaning: 'the search by meaning'
 	},
 	offeredFor: (what: string) => `Offered for ${what}`,

@@ -1674,6 +1674,7 @@ async fn a_model_that_reads_the_picture_and_fills_the_form_does_both() {
         Some(true),
         None,
         None,
+        None,
     )
     .await;
     assert_eq!(result.answers, Ok(()));
@@ -1711,6 +1712,7 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
         Some(false),
         None,
         None,
+        None,
     )
     .await;
     assert_eq!(result.answers, Ok(()));
@@ -1732,6 +1734,7 @@ async fn a_model_that_fails_both_is_said_to_and_a_blind_one_is_not_shown_the_pic
         &client(),
         &config(&mock.uri(), Dialect::Ollama),
         MODEL,
+        None,
         None,
         None,
         None,
@@ -1765,6 +1768,7 @@ async fn a_model_that_does_not_answer_stops_the_trial_with_the_server_s_words() 
         Some(true),
         None,
         None,
+        None,
     )
     .await;
     let Err(why) = &result.answers else {
@@ -1783,6 +1787,191 @@ fn a_discovery_and_a_trial_can_run_on_a_task_of_their_own() {
     let client = client();
     let server = config("http://localhost:11434", Dialect::Ollama);
     let key = no_key();
-    sendable(&try_model(&client, &server, MODEL, None, None, Some(&key)));
+    sendable(&try_model(
+        &client,
+        &server,
+        MODEL,
+        None,
+        None,
+        None,
+        Some(&key),
+    ));
     sendable(&discover(&client, "http://localhost:11434", Some(&key)));
+}
+
+#[tokio::test]
+async fn an_openai_style_speech_model_earns_audio_transcription_in_its_trial() {
+    let mock = MockServer::start().await;
+    // Dedicated speech server (speaches / whisper.cpp): `/chat/completions` returns 404,
+    // `/audio/transcriptions` returns JSON with `text`.
+    Mock::given(method("POST"))
+        .and(path("/chat/completions"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(json!({
+            "error": { "message": "This is not a chat model" }
+        })))
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "text": "" })))
+        .mount(&mock)
+        .await;
+
+    let server = config(&mock.uri(), Dialect::OpenAi);
+    // Fallback when `/v1/models` gave no audio metadata (`audio: None`).
+    let result = try_model(
+        &client(),
+        &server,
+        "whisper-large-v3",
+        None,
+        None,
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(result.answers, Ok(()));
+    assert!(result.transcribes_audio, "{result:?}");
+    assert!(!result.reads_pages && !result.fills_forms);
+
+    // Direct when the server declared `audio: Some(true)` (never hits `/chat/completions`).
+    let direct_mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "text": "" })))
+        .expect(1)
+        .mount(&direct_mock)
+        .await;
+    let direct_server = config(&direct_mock.uri(), Dialect::OpenAi);
+    let direct = try_model(
+        &client(),
+        &direct_server,
+        "whisper-large-v3",
+        None,
+        Some(true),
+        None,
+        None,
+    )
+    .await;
+    assert_eq!(direct.answers, Ok(()));
+    assert!(direct.transcribes_audio);
+}
+
+#[tokio::test]
+async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fallback() {
+    let mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "text": "Bonjour de Bamako.",
+            "language": "fr",
+            "duration": 3.5,
+            "segments": [
+                { "start": 0.0, "end": 3.5, "text": "Bonjour de Bamako." }
+            ]
+        })))
+        .mount(&mock)
+        .await;
+
+    let server = OwnServer::new(client(), config(&mock.uri(), Dialect::OpenAi));
+    assert!(
+        server
+            .accepted_inputs(Task::AudioTranscription)
+            .contains(&"audio/wav")
+    );
+    let input = PreparedInput {
+        piece: PieceRef::Whole,
+        mime: "audio/wav".into(),
+        bytes: b"RIFF....WAVE".to_vec(),
+        file_name: "interview.wav".into(),
+    };
+    let languages = LanguageChoice::Explicit(vec![kalamu_core::LanguageCode::new("fr")]);
+    let options = SetupOptions {
+        vocabulary: Some("Bamako".into()),
+        ..SetupOptions::default()
+    };
+    let tuning = Tuning::default();
+    let stop = StopSignal::default();
+    let request = ProcessRequest {
+        task: Task::AudioTranscription,
+        model: "whisper-large-v3",
+        prompt: "",
+        user_prompt: "",
+        input: &input,
+        languages: &languages,
+        options: &options,
+        tuning: &tuning,
+        analysis: None,
+        stop: &stop,
+    };
+    let out = server
+        .process(&no_key(), request)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, "Bonjour de Bamako.");
+    assert_eq!(
+        out.detected_language,
+        Some(kalamu_core::LanguageCode::new("fr"))
+    );
+    assert_eq!(out.segments.len(), 1);
+    assert!((out.usage.audio_seconds - 3.5).abs() < 1e-6);
+
+    // Server that rejects `verbose_json` with 400 falls back once to `json`.
+    let fallback_mock = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .and(|r: &Request| String::from_utf8_lossy(&r.body).contains("verbose_json"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(json!({
+            "error": { "message": "unsupported response_format" }
+        })))
+        .expect(1)
+        .mount(&fallback_mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/audio/transcriptions"))
+        .and(|r: &Request| !String::from_utf8_lossy(&r.body).contains("verbose_json"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "text": "Fallback ok."
+        })))
+        .expect(1)
+        .mount(&fallback_mock)
+        .await;
+
+    let fallback_server = OwnServer::new(client(), config(&fallback_mock.uri(), Dialect::OpenAi));
+    let request = ProcessRequest {
+        task: Task::AudioTranscription,
+        model: "whisper-large-v3",
+        prompt: "",
+        user_prompt: "",
+        input: &input,
+        languages: &LanguageChoice::Auto,
+        options: &SetupOptions::default(),
+        tuning: &tuning,
+        analysis: None,
+        stop: &stop,
+    };
+    let out = fallback_server
+        .process(&no_key(), request)
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(out.text, "Fallback ok.");
+
+    // Ollama still refuses audio transcription clearly.
+    let ollama = OwnServer::new(client(), config(&mock.uri(), Dialect::Ollama));
+    assert!(ollama.accepted_inputs(Task::AudioTranscription).is_empty());
+    let request = ProcessRequest {
+        task: Task::AudioTranscription,
+        model: MODEL,
+        prompt: "",
+        user_prompt: "",
+        input: &input,
+        languages: &LanguageChoice::Auto,
+        options: &SetupOptions::default(),
+        tuning: &tuning,
+        analysis: None,
+        stop: &stop,
+    };
+    assert!(matches!(
+        ollama.process(&no_key(), request).await,
+        Err(ProviderError::Unsupported(_))
+    ));
 }

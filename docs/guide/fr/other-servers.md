@@ -256,11 +256,15 @@ donc pas être ajouté.* ne peut pas être coché : Ollama transmettrait vos pa
 d’une entreprise, sans que rien ne le montre derrière une adresse de votre propre ordinateur.
 
 Les modèles dont le serveur dit qu’ils n’écrivent pas de réponse sont listés à part, sous
-**Non proposés pour le travail**, avec ce qu’est chacun, par exemple *Un modèle de parole : il
-écoute des enregistrements et n’écrit pas de réponse.* ou, sur un serveur de type OpenAI,
-*Un modèle de plongements : il change les textes en nombres pour la recherche.* Ils ne peuvent ni lire une page ni
-remplir un formulaire : ils n’ont pas de case à cocher et ne sont jamais essayés.
+**Non proposés pour le travail**, avec ce qu’est chacun, par exemple, sur Ollama, *Un modèle de
+parole : il écoute des enregistrements et n’écrit pas de réponse.* ou, sur un serveur de type
+OpenAI, *Un modèle de plongements : il change les textes en nombres pour la recherche.* Ils ne
+peuvent ni lire une page ni remplir un formulaire : ils n’ont pas de case à cocher et ne sont
+jamais essayés.
 
+Sur un serveur de type OpenAI (`speaches`, `faster-whisper-server`, le serveur de `whisper.cpp`,
+vLLM ou une passerelle universitaire offrant `/v1/audio/transcriptions`), les modèles de parole ne
+sont pas mis à part : ils peuvent être cochés et essayés pour la transcription audio (plus bas).
 Avec Ollama, un modèle de plongements (`embeddinggemma` ou `nomic-embed-text`, par exemple) n’est
 pas mis à part : il peut être coché, pour la seule
 [recherche par le sens](#pour-la-recherche-par-le-sens). À côté de son nom, Kalamu dit ce
@@ -373,6 +377,11 @@ inventée ou vide, avec la même assurance.
 - Sous les deux lignes, l’essai dit pourquoi un modèle n’a pas été jugé capable de quelque
   chose, par des phrases comme *Son serveur indique que ce modèle ne lit pas d’images.* ou *Il
   n’a pas rempli le formulaire correctement ; il a répondu :* suivi de sa réponse.
+- **Un modèle de parole sur un serveur de type OpenAI** est essayé avec un extrait audio généré
+  d’une demi-seconde envoyé à `/audio/transcriptions` (directement si le serveur l’annonce comme
+  modèle audio, ou après le refus de la question de texte par un serveur de parole dédié). Si le
+  serveur renvoie un JSON contenant un champ `text`, sa seule ligne indique **Transcrit les
+  enregistrements** **Oui**, *proposé pour la transcription audio*.
 - **Un modèle de plongements** est essayé avec une seule phrase courte, qu’il doit transformer
   en autant de nombres que le serveur l’a dit, sans nombre manquant et pas tous nuls. Sa seule
   ligne indique **Pour la recherche par le sens** **Oui**, *a transformé le texte de l’essai en
@@ -388,8 +397,11 @@ inventée ou vide, avec la même assurance.
 Dans **Nouveau traitement**, les modèles du serveur sont réunis sous leur propre titre,
 **Autres serveurs**, chacun accompagné du nom que vous avez donné au serveur, et seulement pour
 les tâches validées par son essai. Ils lisent une page à la fois. Le mode moins cher ne
-s’applique pas à eux. Ils ne sont pas proposés pour transcrire des enregistrements (Whisper,
-dans [Modèles hors ligne](offline.md), le fait sur votre ordinateur).
+s’applique pas à eux. Les modèles de parole d’un serveur de type OpenAI qui ont réussi leur essai
+audio sont proposés sous **Transcription audio** (avec indication de langue, *Noms et mots à
+épeler*, et horodatages par segment si le serveur renvoie `verbose_json`) ; Ollama n’a pas de
+point de terminaison de transcription, et pour transcrire en local sans serveur vous disposez de
+Whisper et Cohere Transcribe 2 dans [Modèles hors ligne](offline.md).
 
 ### Pour la recherche par le sens {#pour-la-recherche-par-le-sens}
 
