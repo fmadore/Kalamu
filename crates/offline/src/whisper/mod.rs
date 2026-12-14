@@ -23,14 +23,13 @@
 //! the graphics processor is transcribed again on the processor, which the rest of the session
 //! keeps to.
 
-mod audio;
+pub(crate) mod audio;
 // Shared word for word with the Vulkan helper (`helpers/whisper-vulkan`); some of it (the
 // helper's half of the messages) is only used there.
 #[allow(dead_code, reason = "the helper's half of the shared file")]
 mod engine;
-mod helper;
-mod speech;
-mod text;
+pub(crate) mod speech;
+pub(crate) mod text;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -47,6 +46,7 @@ use whisper_rs::{FullParams, WhisperContext, WhisperContextParameters, WhisperSt
 use crate::cpu::{self, DEVICE, threads};
 use crate::host::{self, IDLE_UNLOAD, lock};
 use crate::models::{self, ModelFile, ModelLease, ModelManager, Release};
+use crate::speech_helper as helper;
 use audio::{WINDOW, loudest_stretch, to_float, windows};
 use engine::{BEAM_SIZE, MAX_LINE_CHARS, RawSegment};
 use speech::{Speech, Vad};
@@ -54,7 +54,7 @@ use text::{Prompt, initial_prompt, is_silence, sentences, strip_replacement, wit
 
 pub const PROVIDER_ID: &str = "whisper";
 
-const SAMPLE_RATE: usize = 16_000;
+pub(crate) const SAMPLE_RATE: usize = 16_000;
 /// How much of a window its language is detected on: what Whisper's encoder reads at once.
 const DETECT: usize = 30 * SAMPLE_RATE;
 /// The helper's file name, beside the app's executable (Tauri's sidecar layout).
@@ -137,7 +137,7 @@ impl Graphics {
 /// A loaded model, where it was loaded.
 enum Runtime {
     InProcess(Arc<WhisperContext>),
-    Helper(helper::Worker),
+    Helper(Box<helper::Worker>),
     /// Stands for a loaded model in tests, which have none.
     #[cfg(test)]
     Stand,
@@ -292,7 +292,7 @@ impl Inner {
                     match helper::Worker::start(program, lease) {
                         Ok(worker) => {
                             tracing::info!(device = %worker.device, "Whisper loaded on the graphics processor");
-                            Runtime::Helper(worker)
+                            Runtime::Helper(Box::new(worker))
                         }
                         Err(failure) => return Err(self.helper_failed(&failure)),
                     }
@@ -350,7 +350,7 @@ fn in_process(lease: &ModelLease) -> Result<Arc<WhisperContext>, ProviderError> 
         .map_err(|e| ProviderError::Other(format!("Could not load the model: {e}")))
 }
 
-fn ensure_cpu() -> Result<(), ProviderError> {
+pub(crate) fn ensure_cpu() -> Result<(), ProviderError> {
     let missing = cpu::missing_features();
     if missing.is_empty() {
         Ok(())
@@ -377,7 +377,7 @@ fn whisper_error(e: impl std::fmt::Display) -> ProviderError {
 
 /// What provenance records of the voice-activity model: whether only the speech was decoded,
 /// and with which model.
-fn voice_detection(on: bool) -> Vec<RequestSetting> {
+pub(crate) fn voice_detection(on: bool) -> Vec<RequestSetting> {
     let mut settings = vec![RequestSetting::new("vad", on)];
     if on {
         settings.push(RequestSetting::new(

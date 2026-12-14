@@ -1,11 +1,12 @@
-//! Offline engines: Whisper for transcription, Tesseract and small OCR vision models for text
-//! extraction, small language models for analyses, tables of contents and corrections, and an
-//! embedding model for the search by meaning ([`LocalEmbedder`], behind core's `Embedder`). They
-//! implement the same [`kalamu_core::Provider`] trait as the cloud providers, so the engine
-//! treats them alike; they need no key, and their models and language data are downloaded from
-//! the app. The OCR and language models run in llama.cpp's programs, which they share
-//! ([`LlamaHost`]).
+//! Offline engines: Whisper and Cohere Transcribe 2 for transcription, Tesseract and small OCR
+//! vision models for text extraction, small language models for analyses, tables of contents and
+//! corrections, and an embedding model for the search by meaning ([`LocalEmbedder`], behind
+//! core's `Embedder`). They implement the same [`kalamu_core::Provider`] trait as the cloud
+//! providers, so the engine treats them alike; they need no key, and their models and language
+//! data are downloaded from the app. The OCR and language models run in llama.cpp's programs,
+//! which they share ([`LlamaHost`]).
 
+mod cohere;
 mod cpu;
 mod device;
 mod diagnostics;
@@ -15,6 +16,10 @@ mod host;
 mod llama;
 mod llm;
 mod models;
+mod speech_helper;
+// Shared word for word with `helpers/whisper-vulkan` and `helpers/transcribe-helper`.
+#[allow(dead_code, reason = "the helpers' half of the shared file")]
+mod speech_protocol;
 mod tessdata;
 mod tesseract;
 mod vision;
@@ -23,6 +28,7 @@ mod whisper;
 use kalamu_core::ProviderError;
 use thiserror::Error;
 
+pub use cohere::{COHERE, COHERE_ID, COHERE_LANGUAGES, COHERE_MODELS, CohereTranscribe};
 pub use cpu::missing_features;
 pub use device::{Backend, Placement};
 pub use embed::{

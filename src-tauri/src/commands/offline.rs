@@ -17,6 +17,10 @@ use crate::errors::CmdResult;
 pub struct OfflineStatus {
     /// Whisper's speech models.
     pub models: Vec<ModelStatus>,
+    /// Cohere Transcribe 2's speech models.
+    pub cohere_models: Vec<ModelStatus>,
+    /// Whether this copy of the app carries `transcribe-helper`.
+    pub cohere_engine: bool,
     /// Tesseract's language data, each file with the languages it reads.
     pub language_data: Vec<ModelStatus>,
     /// The version of the Tesseract built into the app.
@@ -69,6 +73,7 @@ struct Engines {
     embedder: Arc<kalamu_offline::LocalEmbedder>,
     llama: Arc<kalamu_offline::LlamaHost>,
     whisper: Arc<kalamu_offline::Whisper>,
+    cohere: Arc<kalamu_offline::CohereTranscribe>,
 }
 
 impl Engines {
@@ -81,12 +86,15 @@ impl Engines {
             embedder: state.embedder.clone(),
             llama: state.llama.clone(),
             whisper: state.whisper.clone(),
+            cohere: state.cohere.clone(),
         }
     }
 
     fn status(&self) -> OfflineStatus {
         OfflineStatus {
             models: self.models.list(),
+            cohere_models: self.cohere.models().list(),
+            cohere_engine: self.cohere.available(),
             language_data: self.tessdata.list(),
             tesseract_version: kalamu_offline::Tesseract::version(),
             ocr_models: self.vision.models().list(),
@@ -124,6 +132,8 @@ impl Engines {
 fn manager<'a>(state: &'a AppState, id: &str) -> &'a ModelManager {
     if state.tessdata.find(id).is_some() {
         &state.tessdata
+    } else if state.cohere.models().find(id).is_some() {
+        state.cohere.models()
     } else if state.vision.models().find(id).is_some() {
         state.vision.models()
     } else if state.llm.models().find(id).is_some() {
@@ -146,6 +156,7 @@ pub async fn download_model(state: State<'_, AppState>, id: String) -> CmdResult
 #[tauri::command]
 pub fn cancel_model_download(state: State<'_, AppState>) {
     state.models.cancel_download();
+    state.cohere.models().cancel_download();
     state.tessdata.cancel_download();
     state.vision.models().cancel_download();
     state.llm.models().cancel_download();

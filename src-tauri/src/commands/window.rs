@@ -150,4 +150,7 @@ pub fn release_before_exit(app: &AppHandle) {
     if !state.whisper.release(RELEASE_WAIT) {
         tracing::warn!("Whisper was still transcribing as the app exited");
     }
+    if !state.cohere.release(RELEASE_WAIT) {
+        tracing::warn!("Cohere Transcribe was still transcribing as the app exited");
+    }
 }

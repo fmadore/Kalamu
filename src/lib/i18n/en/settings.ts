@@ -51,6 +51,11 @@ export const settings = {
 		'For an account whose tier allows few requests a minute. Left empty, Kalamu sends as fast as the provider answers, and slows down for every job by itself when the provider asks.',
 	offlineTitle: 'Working offline',
 	whisperTitle: 'Transcription with Whisper',
+	cohereTitle: 'Transcription with Cohere Transcribe 2',
+	cohereHint:
+		'Cohere Transcribe 2 runs on this computer’s processor: recordings never leave it, no key or account is needed, and it works without an internet connection once a model is downloaded. On its fourteen languages it is often faster and more accurate than Whisper, though it cannot label speakers, take a vocabulary list or translate into English. Nano suits most computers.',
+	cohereNoEngine:
+		'This copy of Kalamu was built without the engine that runs Cohere Transcribe 2: the installers and the Store’s version carry it.',
 	tesseractTitle: 'Text extraction with Tesseract',
 	tesseractHint: (version: string) =>
 		`Tesseract ${version} reads printed pages on this computer: nothing is sent, no key or account is needed, and it works without an internet connection once a language is downloaded. It is meant for clean print; handwriting, faded or damaged pages and complex layouts read better with a cloud model. Its speed depends on this computer’s processor: from about a second to several seconds a page. It does not detect the language: download each language you read, then choose it in New job.`,
@@ -142,13 +147,15 @@ export const settings = {
 	dataFolder: 'Data folder',
 	/** `{name}` marks a link; the names it shows are in `creditNames`. */
 	credits:
-		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT) and {gemma} (Apache 2.0). The full licences are in the licences folder installed with the app.',
+		'Kalamu uses {ffmpeg} under the LGPL v2.1 (its {source} is published with each release), {opus} (BSD), {whisper} (MIT), the {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} and its language data (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT) and {gemma} (Apache 2.0). The full licences are in the licences folder installed with the app.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'source',
 		opus: 'Opus',
 		whisper: 'whisper.cpp',
 		models: 'Whisper models',
+		transcribe: 'transcribe.cpp',
+		cohere: 'Cohere Transcribe 2',
 		tesseract: 'Tesseract',
 		leptonica: 'Leptonica',
 		hayro: 'hayro',

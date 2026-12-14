@@ -50,6 +50,11 @@ export const settings: Messages['settings'] = {
 		'Pour un compte dont l’offre permet peu de requêtes par minute. Laissé vide, Kalamu envoie aussi vite que le fournisseur répond, et ralentit de lui-même pour tous les traitements quand le fournisseur le demande.',
 	offlineTitle: 'Travailler hors ligne',
 	whisperTitle: 'Transcription avec Whisper',
+	cohereTitle: 'Transcription avec Cohere Transcribe 2',
+	cohereHint:
+		'Cohere Transcribe 2 tourne sur le processeur de cet ordinateur : les enregistrements ne le quittent jamais, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois un modèle téléchargé. Dans ses quatorze langues, il est souvent plus rapide et plus précis que Whisper, mais il ne sait pas identifier les locuteurs, prendre une liste de vocabulaire ni traduire en anglais. Nano convient à la plupart des ordinateurs.',
+	cohereNoEngine:
+		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner Cohere Transcribe 2 : les installateurs et la version du Store le contiennent.',
 	tesseractTitle: 'Extraction de texte avec Tesseract',
 	tesseractHint: (version: string) =>
 		`Tesseract ${version} lit les pages imprimées sur cet ordinateur : rien n’est envoyé, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois une langue téléchargée. Il est fait pour l’imprimé net ; l’écriture manuscrite, les pages pâlies ou abîmées et les mises en page complexes se lisent mieux avec un modèle en ligne. Sa vitesse dépend du processeur de cet ordinateur : d’environ une seconde à plusieurs secondes par page. Il ne détecte pas la langue : téléchargez chaque langue que vous lisez, puis choisissez-la dans Nouveau traitement.`,
@@ -140,13 +145,15 @@ export const settings: Messages['settings'] = {
 	version: (v: string) => `Version ${v}`,
 	dataFolder: 'Dossier des données',
 	credits:
-		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT) et {gemma} (Apache 2.0). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
+		'Kalamu utilise {ffmpeg} sous licence LGPL v2.1 (son {source} est publié avec chaque version), {opus} (BSD), {whisper} (MIT), les {models} (MIT), {transcribe} (MIT), {cohere} (Apache 2.0), {tesseract} et ses données de langue (Apache 2.0), {leptonica} (BSD), {hayro} (MIT), {llama} (MIT), {lighton} (Apache 2.0), {glm} (MIT) et {gemma} (Apache 2.0). Les licences complètes se trouvent dans le dossier des licences installé avec l’application.',
 	creditNames: {
 		ffmpeg: 'FFmpeg',
 		source: 'code source',
 		opus: 'Opus',
 		whisper: 'whisper.cpp',
 		models: 'modèles Whisper',
+		transcribe: 'transcribe.cpp',
+		cohere: 'Cohere Transcribe 2',
 		tesseract: 'Tesseract',
 		leptonica: 'Leptonica',
 		hayro: 'hayro',

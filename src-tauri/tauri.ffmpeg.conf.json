@@ -6,7 +6,8 @@
       "binaries/ffprobe",
       "binaries/llama-mtmd-cli",
       "binaries/llama-completion",
-      "binaries/llama-embedding"
+      "binaries/llama-embedding",
+      "binaries/transcribe-helper"
     ],
     "resources": {
       "binaries/licenses/*": "licenses/"

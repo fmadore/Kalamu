@@ -1,8 +1,7 @@
-//! The Vulkan helper (`helpers/whisper-vulkan`), seen from Whisper: asked once a session which
-//! graphics processor it would use, started when a piece is transcribed there, kept with the
-//! model while it is loaded. Every way it can fail — it cannot start (no Vulkan loader on the
-//! PC), finds no usable graphics processor, stops answering, dies — comes back as an error; the
-//! caller then transcribes on the processor. Ported from Live Translation's `whisper/gpu.rs`.
+//! Persistent speech helper programs (`helpers/whisper-vulkan`, `helpers/transcribe-helper`),
+//! seen from `whisper` and `cohere`: started when a piece needs one, kept with its loaded model
+//! while it is in use, and stopped on timeout, error or job cancellation. Ported from Live
+//! Translation's `whisper/gpu.rs`.
 
 use std::collections::VecDeque;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -15,21 +14,37 @@ use std::time::{Duration, Instant};
 use kalamu_core::StopSignal;
 use kalamu_media::{bundled, program};
 
-use super::engine::{self, Decode, Devices, RawSegment, Request, Response};
 use crate::diagnostics;
 use crate::host::lock;
 use crate::models::ModelLease;
+use crate::speech_protocol::{self, Decode, Devices, RawSegment, Request, Response};
 
-/// How long the helper may take to list the graphics processors: a hanging driver must not hold
-/// anything up.
+/// How long `whisper-vulkan` may take to list the graphics processors: a hanging driver must not
+/// hold anything up.
 const LIST_TIMEOUT: Duration = Duration::from_secs(30);
-/// Loading includes building the device's compute pipelines, which a first run on a slow driver
-/// can take a while over.
-const LOAD_TIMEOUT: Duration = Duration::from_secs(180);
-/// A two-minute window takes seconds on a graphics processor; one that takes ten minutes has
-/// hung.
-const DECODE_TIMEOUT: Duration = Duration::from_secs(600);
-const SHORT_TIMEOUT: Duration = Duration::from_secs(30);
+/// Timeouts for one helper's requests.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct HelperTimeouts {
+    /// Loading the model (and building compute pipelines on a first Vulkan run).
+    pub load: Duration,
+    /// Decoding one two-minute window.
+    pub decode: Duration,
+    /// Short control requests (`Tokenize`, `Detect`).
+    pub short: Duration,
+}
+
+pub(crate) const WHISPER_TIMEOUTS: HelperTimeouts = HelperTimeouts {
+    load: Duration::from_secs(180),
+    decode: Duration::from_secs(600),
+    short: Duration::from_secs(30),
+};
+
+pub(crate) const COHERE_TIMEOUTS: HelperTimeouts = HelperTimeouts {
+    load: Duration::from_secs(180),
+    decode: Duration::from_secs(600),
+    short: Duration::from_secs(30),
+};
+
 /// How often a wait for an answer looks at the job's stop signal.
 const POLL: Duration = Duration::from_millis(100);
 /// The most lines of the helper's standard error kept, from the end, for the log when it fails;
@@ -38,10 +53,10 @@ const STDERR_LINES: usize = 200;
 
 /// Why the helper did not answer.
 #[derive(Debug)]
-pub(super) enum Failure {
+pub(crate) enum Failure {
     /// The job was paused or cancelled: the helper was stopped for it.
     Stopped,
-    /// The helper failed; the piece goes to the processor.
+    /// The helper failed.
     Failed(String),
 }
 
@@ -63,7 +78,7 @@ fn command(program: &Path) -> Command {
 }
 
 /// The last [`STDERR_LINES`] lines of a pipe, read to its end on a thread of its own, so a
-/// talkative driver or Vulkan layer never fills it and stalls the helper.
+/// talkative driver or runtime never fills it and stalls the helper.
 fn keep_last_lines<R: Read + Send + 'static>(pipe: R) -> Arc<Mutex<VecDeque<String>>> {
     let kept = Arc::new(Mutex::new(VecDeque::with_capacity(STDERR_LINES)));
     let lines = kept.clone();
@@ -89,10 +104,10 @@ fn log_stderr(program: &Path, during: &str, kept: &Mutex<VecDeque<String>>) {
     diagnostics::warn(program, during, text.as_bytes());
 }
 
-/// The graphics processor the helper would use, asked with `--list-devices`; `None` when it
-/// cannot start, finds none it can use, or does not answer within [`LIST_TIMEOUT`]. Its first
+/// The graphics processor the Vulkan helper would use, asked with `--list-devices`; `None` when
+/// it cannot start, finds none it can use, or does not answer within [`LIST_TIMEOUT`]. Its first
 /// line is the answer: it is ended once that is read, whether or not it would have exited.
-pub(super) fn find_device(program: &Path) -> Option<String> {
+pub(crate) fn find_device(program: &Path) -> Option<String> {
     // No input, and its standard error read as it comes: a full pipe would stall it before
     // its answer, and Whisper would stay on the processor all session.
     let mut child =
@@ -135,14 +150,15 @@ struct Outgoing {
     samples: Option<Vec<u8>>,
 }
 
-pub(super) struct Worker {
+pub(crate) struct Worker {
     /// The helper's process; `None` for the tests' helper, which talks over in-memory streams.
     child: Option<Child>,
     program: PathBuf,
+    timeouts: HelperTimeouts,
     /// Requests for the thread that owns the helper's input. Writing there rather than in `ask`
     /// keeps every request's timeout and stop signal over the write too: a helper that is alive
     /// but not reading would otherwise block a two-minute window's ~7.7 MB in a pipe write,
-    /// holding the transcription turn past `DECODE_TIMEOUT` and past *Stop now*. `None` once
+    /// holding the transcription turn past `decode` timeout and past *Stop now*. `None` once
     /// stopped or dropped, which closes the helper's input.
     outgoing: Option<mpsc::Sender<Outgoing>>,
     /// What became of each write, by serial.
@@ -152,15 +168,24 @@ pub(super) struct Worker {
     stderr: Arc<Mutex<VecDeque<String>>>,
     /// What the helper answers, read on a thread of its own so every wait can time out.
     answers: Receiver<io::Result<Response>>,
-    /// The graphics processor, as its driver names it.
+    /// The device the helper loaded the model on (`"cpu"` or a graphics processor's name).
     pub device: String,
-    /// The model's text context, for the prompt's budget.
+    /// The model's text context, for the prompt's budget (0 when the engine takes no prompt).
     pub text_context: i32,
 }
 
 impl Worker {
-    /// Start `program` and load the leased model on the graphics processor it chooses.
+    /// Start `program` and load the leased model, with Whisper's default timeouts.
     pub fn start(program: &Path, lease: &ModelLease) -> Result<Self, Failure> {
+        Self::start_with_timeouts(program, lease, WHISPER_TIMEOUTS)
+    }
+
+    /// Start `program` and load the leased model, using `timeouts` for loading and later calls.
+    pub fn start_with_timeouts(
+        program: &Path,
+        lease: &ModelLease,
+        timeouts: HelperTimeouts,
+    ) -> Result<Self, Failure> {
         let mut child = program::spawn(&mut command(program))
             .map_err(|e| Failure::failed(format!("Could not start {}: {e}", program.display())))?;
         let pipes = (child.stdin.take(), child.stdout.take(), child.stderr.take());
@@ -170,13 +195,20 @@ impl Worker {
             program::reaped(&child);
             return Err(Failure::failed("The helper started without its pipes"));
         };
-        let mut worker = Self::attach(Some(child), program.to_path_buf(), stdin, stdout, stderr);
+        let mut worker = Self::attach(
+            Some(child),
+            program.to_path_buf(),
+            timeouts,
+            stdin,
+            stdout,
+            stderr,
+        );
         let load = Request::Load {
             path: lease.path().to_path_buf(),
             bytes: lease.model.bytes,
             sha256: lease.model.sha256.to_owned(),
         };
-        let loaded = match worker.ask(&load, None, LOAD_TIMEOUT, None)? {
+        let loaded = match worker.ask(&load, None, timeouts.load, None)? {
             Response::Loaded {
                 device,
                 text_context,
@@ -195,6 +227,7 @@ impl Worker {
     fn attach(
         child: Option<Child>,
         program: PathBuf,
+        timeouts: HelperTimeouts,
         mut stdin: impl Write + Send + 'static,
         stdout: impl Read + Send + 'static,
         stderr: impl Read + Send + 'static,
@@ -203,7 +236,7 @@ impl Worker {
         std::thread::spawn(move || {
             let mut stdout = BufReader::new(stdout);
             loop {
-                match engine::receive::<Response>(&mut stdout) {
+                match speech_protocol::receive::<Response>(&mut stdout) {
                     Ok(Some(answer)) => {
                         if sender.send(Ok(answer)).is_err() {
                             return;
@@ -228,7 +261,7 @@ impl Worker {
             } in requests
             {
                 let result = stdin.write_all(&request).and_then(|()| match &samples {
-                    Some(samples) => engine::write_frame(&mut stdin, samples),
+                    Some(samples) => speech_protocol::write_frame(&mut stdin, samples),
                     None => stdin.flush(),
                 });
                 let failed = result.is_err();
@@ -237,12 +270,11 @@ impl Worker {
                 }
             }
         });
-        // whisper.cpp and ggml write what they are doing to standard error: the last lines are
-        // logged when the helper fails (`diagnostics`).
         let stderr = keep_last_lines(stderr);
         Self {
             child,
             program,
+            timeouts,
             outgoing: Some(outgoing),
             written,
             serial: 0,
@@ -274,7 +306,7 @@ impl Worker {
     ) -> Result<Response, Failure> {
         let deadline = Instant::now() + timeout;
         let mut framed = Vec::new();
-        if let Err(error) = engine::send(&mut framed, request) {
+        if let Err(error) = speech_protocol::send(&mut framed, request) {
             return Err(self.logged(Failure::failed(error)));
         }
         self.serial += 1;
@@ -284,7 +316,7 @@ impl Worker {
                 .send(Outgoing {
                     serial,
                     request: framed,
-                    samples: samples.map(engine::samples_to_bytes),
+                    samples: samples.map(speech_protocol::samples_to_bytes),
                 })
                 .is_ok()
         });
@@ -348,7 +380,7 @@ impl Worker {
     /// `text` as the model's tokens; `None` when the tokenizer refuses it or the helper fails.
     pub fn tokenize(&mut self, text: &str) -> Option<Vec<i32>> {
         let request = Request::Tokenize { text: text.into() };
-        match self.ask(&request, None, SHORT_TIMEOUT, None) {
+        match self.ask(&request, None, self.timeouts.short, None) {
             Ok(Response::Tokens { tokens }) => tokens,
             _ => None,
         }
@@ -362,7 +394,7 @@ impl Worker {
         stop: &StopSignal,
     ) -> Result<Option<i32>, Failure> {
         let request = Request::Detect { threads };
-        match self.ask(&request, Some(samples), SHORT_TIMEOUT, Some(stop))? {
+        match self.ask(&request, Some(samples), self.timeouts.short, Some(stop))? {
             Response::Detected { language } => Ok(language),
             Response::Failed { message } => Err(self.logged(Failure::Failed(message))),
             other => Err(Failure::failed(format!("Unexpected answer: {other:?}"))),
@@ -377,7 +409,7 @@ impl Worker {
         stop: &StopSignal,
     ) -> Result<Vec<RawSegment>, Failure> {
         let request = Request::Decode(decode.clone());
-        match self.ask(&request, Some(samples), DECODE_TIMEOUT, Some(stop))? {
+        match self.ask(&request, Some(samples), self.timeouts.decode, Some(stop))? {
             Response::Decoded { segments } => Ok(segments),
             Response::Failed { message } => Err(self.logged(Failure::Failed(message))),
             other => Err(Failure::failed(format!("Unexpected answer: {other:?}"))),
@@ -461,6 +493,7 @@ mod tests {
         let mut worker = Worker::attach(
             None,
             PathBuf::from("whisper-vulkan"),
+            WHISPER_TIMEOUTS,
             BlockedWrite {
                 release: release_in,
             },
@@ -489,6 +522,7 @@ mod tests {
         let mut worker = Worker::attach(
             None,
             PathBuf::from("whisper-vulkan"),
+            WHISPER_TIMEOUTS,
             BlockedWrite {
                 release: release_in,
             },
@@ -522,6 +556,7 @@ mod tests {
         let mut worker = Worker::attach(
             None,
             PathBuf::from("whisper-vulkan"),
+            WHISPER_TIMEOUTS,
             BrokenWrite,
             SilentRead {
                 release: release_out,

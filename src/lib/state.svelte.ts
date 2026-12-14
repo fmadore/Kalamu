@@ -476,6 +476,7 @@ export function canWorkOffline(): boolean {
 	const any = (list: { installed: boolean }[]) => list.some((s) => s.installed);
 	return (
 		(o.missing_cpu.length === 0 && any(o.models)) ||
+		(o.missing_cpu.length === 0 && o.cohere_engine && any(o.cohere_models)) ||
 		any(o.language_data) ||
 		(o.ocr_engine && any(o.ocr_models)) ||
 		(o.llm_engine && any(o.llm_models))
@@ -504,6 +505,7 @@ export function isInstalled(provider: string, model: string): boolean {
 	if (!app.catalog?.providers.find((p) => p.id === provider)?.local) return true;
 	const status = [
 		...(app.offline?.models ?? []),
+		...(app.offline?.cohere_models ?? []),
 		...(app.offline?.ocr_models ?? []),
 		...(app.offline?.llm_models ?? []),
 		...(app.offline?.embedding_models ?? [])

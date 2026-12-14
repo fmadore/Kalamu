@@ -58,18 +58,19 @@
 		)
 	);
 	const status = (id: string) => app.offline?.models.find((s) => s.id === id);
+	const cohereStatus = (id: string) => app.offline?.cohere_models.find((s) => s.id === id);
 	const ocrStatus = (id: string) => app.offline?.ocr_models.find((s) => s.id === id);
 	const llmStatus = (id: string) => app.offline?.llm_models.find((s) => s.id === id);
 	/** Models downloaded on their own (Whisper). */
 	const downloadable = $derived(local.filter((mod) => status(mod.id)));
+	/** Cohere Transcribe 2 models, run through `transcribe-helper`. */
+	const cohere = $derived(local.filter((mod) => cohereStatus(mod.id)));
 	/** OCR vision models, each with its image encoder. */
 	const ocr = $derived(local.filter((mod) => ocrStatus(mod.id)));
 	/** Language models for analyses, each with its encoder. */
 	const llm = $derived(local.filter((mod) => llmStatus(mod.id)));
 	/** Engines built into the app, which need language data only (Tesseract). */
-	const builtIn = $derived(
-		local.filter((mod) => !status(mod.id) && !ocrStatus(mod.id) && !llmStatus(mod.id))
-	);
+	const builtIn = $derived(local.filter((mod) => mod.provider === 'tesseract'));
 	/** The model whose Download was just clicked, until the shell says it is downloading or the
 	 *  download ends: its row says so at once and no second download can be started meanwhile. */
 	let starting = $state<string | null>(null);
@@ -77,12 +78,14 @@
 		starting !== null ||
 			[
 				...(app.offline?.models ?? []),
+				...(app.offline?.cohere_models ?? []),
 				...(app.offline?.language_data ?? []),
 				...(app.offline?.ocr_models ?? []),
 				...(app.offline?.llm_models ?? []),
 				...(app.offline?.embedding_models ?? [])
 			].some((s) => s.downloading)
 	);
+	const noCohereEngine = $derived(app.offline !== null && !app.offline.cohere_engine);
 	const noOcrEngine = $derived(app.offline !== null && !app.offline.ocr_engine);
 	const noLlmEngine = $derived(app.offline !== null && !app.offline.llm_engine);
 	/** The search by meaning's model, listed by the app rather than the model list. */
@@ -262,6 +265,26 @@
 		{/if}
 		{#each downloadable as mod (mod.id)}
 			{@render row(status(mod.id), mod.id, mod.name, modelDescription(mod), missingCpu)}
+		{/each}
+	{/if}
+	{#if cohere.length > 0}
+		<h3>{m.settings.cohereTitle}</h3>
+		<p class="muted small">{m.settings.cohereHint}</p>
+		{#if noCohereEngine}
+			<p class="warning small">{m.settings.cohereNoEngine}</p>
+		{:else if missingCpu}
+			<p class="warning small">
+				{m.settings.offlineCpu(app.offline?.missing_cpu.join(', ') ?? '')}
+			</p>
+		{/if}
+		{#each cohere as mod (mod.id)}
+			{@render row(
+				cohereStatus(mod.id),
+				mod.id,
+				mod.name,
+				modelDescription(mod),
+				missingCpu || noCohereEngine
+			)}
 		{/each}
 	{/if}
 	{#if builtIn.length > 0 && languageData.length > 0}

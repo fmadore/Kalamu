@@ -16,7 +16,7 @@ import { hostTarget } from './host.mjs';
 const target = process.argv[2] ?? hostTarget();
 const LICENCE_FILE = /^(licen[cs]e|copying|notice|unlicense)([-._].*)?$/i;
 /** C and C++ libraries a crate compiles in from a folder of its own, with their own licence. */
-const VENDORED = { 'whisper-rs-sys': ['whisper.cpp'] };
+const VENDORED = { 'whisper-rs-sys': ['whisper.cpp'], 'transcribe-cpp-sys': ['ggml'] };
 /** Libraries a crate's build script downloads and compiles in, whose licences are therefore
  * kept in this repository. */
 const DOWNLOADED = {
@@ -47,18 +47,20 @@ function rustCrates() {
 				'--filter-platform',
 				target,
 				'--manifest-path',
-				'src-tauri/Cargo.toml'
+				'Cargo.toml'
 			],
 			{ maxBuffer: 256 * 1024 * 1024, encoding: 'utf8' }
 		)
 	);
-	// Every crate reachable from the app through normal dependencies: build scripts and tests
-	// are not shipped.
+	// Every crate reachable from the app or its shipped helpers (`transcribe-helper`) through
+	// normal dependencies: build scripts and tests are not shipped.
 	const nodes = new Map(metadata.resolve.nodes.map((n) => [n.id, n]));
 	const packages = new Map(metadata.packages.map((p) => [p.id, p]));
-	const app = metadata.packages.find((p) => p.name === 'kalamu');
+	const roots = ['kalamu', 'transcribe-helper']
+		.map((name) => metadata.packages.find((p) => p.name === name)?.id)
+		.filter(Boolean);
 	const seen = new Set();
-	const queue = [app.id];
+	const queue = [...roots];
 	while (queue.length > 0) {
 		const id = queue.pop();
 		if (seen.has(id)) continue;
@@ -153,10 +155,10 @@ writeFileSync(
 		'licence. FFmpeg, Opus and llama.cpp, which Kalamu runs as separate programs, have their',
 		'licences in the files beside this one, as do the Vulkan headers (Khronos, MIT) built into',
 		'llama.cpp’s graphics-processor program on Windows and Linux and the OpenCL headers (Khronos,',
-		'Apache 2.0) built into its Snapdragon program. Whisper models, the OCR models (LightOnOCR-3,',
-		'Apache 2.0; GLM-OCR, MIT), the language models (Gemma 4, Apache 2.0) and the embedding model',
-		'(EmbeddingGemma 2) are downloaded at the user’s request under their own licences and are not',
-		'part of the app.',
+		'Apache 2.0) built into its Snapdragon program. Whisper models, Cohere Transcribe 2 models',
+		'(Apache 2.0), the OCR models (LightOnOCR-3, Apache 2.0; GLM-OCR, MIT), the language models',
+		'(Gemma 4, Apache 2.0) and the embedding model (EmbeddingGemma 2) are downloaded at the user’s',
+		'request under their own licences and are not part of the app.',
 		'',
 		section('Rust crates', rust),
 		section('Front-end packages', npm)

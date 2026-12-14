@@ -9,7 +9,8 @@
       "binaries/llama-completion",
       "binaries/llama-completion-vulkan",
       "binaries/llama-embedding",
-      "binaries/whisper-vulkan"
+      "binaries/whisper-vulkan",
+      "binaries/transcribe-helper"
     ],
     "resources": {
       "binaries/licenses/*": "licenses/"

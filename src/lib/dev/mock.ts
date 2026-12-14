@@ -281,6 +281,18 @@ export function installMock(): void {
 							in_use: false,
 							languages: []
 						})),
+					cohere_models: catalog.models
+						.filter((mod) => mod.provider === 'cohere-transcribe')
+						.map((mod, i) => ({
+							id: mod.id,
+							bytes: [527_797_280, 1_404_711_296][i] ?? 0,
+							installed: installedOffline(i === 0),
+							downloading: false,
+							downloaded_bytes: 0,
+							in_use: false,
+							languages: []
+						})),
+					cohere_engine: true,
 					// French and English downloaded, the Latin script model not yet.
 					language_data: [
 						['tesseract-fra', ['fr'], 3_972_885, true],

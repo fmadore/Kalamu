@@ -93,12 +93,19 @@ depends on one it may not; a new crate goes into both.
 | `app` | Tauri shell: commands, events, settings, the system keychain, the researcher's servers (`servers.json`, `commands/servers.rs`), what differs between Windows and macOS (`platform/`), packaging; the test build's overrides (`test_overrides.rs`, debug builds only, never released); the logs, `panic.log` and gathering the diagnostics file (`commands/diagnostics.rs`, `commands/servers_running.rs`); the data folder settled at launch and Settings' *Storage* (`storage.rs`, `commands/storage.rs`). What a shell without Tauri does at launch too, shared with `cli` and using no Tauri (`headless/`: the data folder's place on each system, settings, the keychain's entries, the servers, the providers built, the engine's configuration). Ollama found on this computer and a suggested model's download (`commands/ollama_here.rs`, `commands/ollama_pull.rs`), outside the engine as the offline engines' downloads are. | `engine`, `projects`, `dictionary`, `search`, `diagnostics`, `storage`, and others only to wire them up |
 | `cli` | `kalamu-cli`, a second shell beside the app with no window: a saved pipeline run on files, jobs listed, followed, resumed and exported, the catalogue's models listed, in English lines or JSON lines with stable exit codes (`exit.rs`); keys from `KALAMU_<PROVIDER>_API_KEY` then the keychain (`keys.rs`); the data folder held against the app (`shell.rs`). What both shells do at launch it compiles by path from the app's `src-tauri/src/headless/`, never a copy. Nothing depends on it. | `engine`, `storage`, and others only to wire them up |
 
-Beside the crates, `helpers/whisper-vulkan` is a program, not a library: whisper.cpp built with
-Vulkan, shipped next to the app on Windows and Linux like llama.cpp's programs and started by `offline`
-(`whisper/helper.rs`). It depends on no internal crate; it includes `offline`'s
-`whisper/engine.rs` by path, so both decode the same way. It needs LunarG's Vulkan SDK, so
-`--workspace` commands exclude it where there is none
-([decision](docs/decisions/2026-11-08-whisper-graphics-processor.md)).
+Beside the crates, two helper programs live under `helpers/` (neither is a library nor depends
+on any internal crate):
+
+- `helpers/whisper-vulkan`: whisper.cpp built with Vulkan, shipped next to the app on Windows
+  and Linux like llama.cpp's programs and started by `offline` (`speech_helper.rs`). It includes
+  `offline`'s `speech_protocol.rs` and `whisper/engine.rs` by path, so both decode the same way.
+  It needs LunarG's Vulkan SDK, so `--workspace` commands exclude it where there is none
+  ([decision](docs/decisions/2026-11-08-whisper-graphics-processor.md)).
+- `helpers/transcribe-helper`: `transcribe-cpp` (Cohere Transcribe 2, CPU-only), shipped next
+  to the app on every system and started by `offline` (`cohere/mod.rs`, `speech_helper.rs`). It
+  includes `offline`'s `speech_protocol.rs` by path so both helpers speak one protocol without
+  linking two ggml libraries into one process
+  ([decision](docs/decisions/2026-12-14-cohere-transcribe-2.md)).
 
 `src-tauri/src/headless/` is compiled into the app and, by `#[path]`, into `kalamu-cli`, so the
 two shells launch the same way: a change to how the app finds its folder, its settings, its keys,

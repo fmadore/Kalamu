@@ -111,6 +111,8 @@ mod tests {
         ("whisper", "whisper-large-v3"),
         ("whisper", "whisper-small"),
         ("whisper", "whisper-base"),
+        ("cohere-transcribe", "cohere-transcribe-2-nano"),
+        ("cohere-transcribe", "cohere-transcribe-2"),
         ("tesseract", "tesseract-5"),
         ("local-ocr", "lightonocr-3-1b"),
         ("local-ocr", "glm-ocr"),

@@ -39,3 +39,32 @@ test('a model not downloaded is marked, and Start waits for it', async ({ page }
 		'true'
 	);
 });
+
+test('Cohere Transcribe 2 appears in Settings and New job for audio transcription', async ({
+	page
+}) => {
+	await page.goto('/?mock&view=new');
+	await page.waitForLoadState('networkidle');
+	const main = page.getByRole('main');
+	await main.getByRole('button', { name: /^Transcribe audio/ }).click();
+	const setups = main.getByRole('region', { name: /^Which model should do the work\?/ });
+	await setups.getByRole('button', { name: 'Provider', exact: true }).click();
+	const provider = setups.getByRole('combobox', { name: 'Provider' });
+	const model = setups.getByRole('combobox', { name: 'Model' }).first();
+
+	await provider.selectOption({ label: 'Cohere Transcribe (on this computer)' });
+	await expect(model).toHaveText(/Cohere Transcribe 2 Nano/);
+	await expect(model).not.toHaveText(/not downloaded/);
+
+	await model.click();
+	const full = page.getByRole('option', { name: /^Cohere Transcribe 2 \(not downloaded\)/ });
+	await expect(full).toBeVisible();
+	await full.click();
+	const summary = main.getByRole('complementary');
+	await expect(summary.getByRole('button', { name: /^Start/ })).toBeDisabled();
+	await summary.getByRole('button', { name: 'Download in Settings', exact: true }).click();
+	await expect(
+		main.getByRole('heading', { level: 3, name: 'Transcription with Cohere Transcribe 2' })
+	).toBeVisible();
+	await expect(main).toContainText('Cohere Transcribe 2 Nano');
+});
