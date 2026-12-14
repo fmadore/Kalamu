@@ -212,3 +212,36 @@ fn retry_after_reads_seconds_and_dates() {
     assert_eq!(retry_after("Sun, 06 Nov 1994 08:49:37 GMT"), Some(0));
     assert_eq!(retry_after("soon"), None);
 }
+
+fn fetched(bytes: &[u8], content_type: Option<&str>) -> Fetched {
+    Fetched {
+        bytes: bytes.to_vec(),
+        content_type: content_type.map(str::to_string),
+    }
+}
+
+#[test]
+fn a_thumbnail_is_known_by_its_first_bytes() {
+    let kind = |bytes: &[u8]| fetched(bytes, Some("text/html")).image_mime();
+    assert_eq!(kind(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("image/jpeg"));
+    assert_eq!(kind(b"\x89PNG\r\n"), Some("image/png"));
+    assert_eq!(kind(b"RIFF\0\0\0\0WEBP"), Some("image/webp"));
+    assert_eq!(kind(b"GIF89a"), Some("image/gif"));
+    // A TIFF is kept as a page, but a window cannot show it.
+    assert_eq!(kind(b"II*\0"), None);
+    assert_eq!(kind(b"RIFF\0\0\0\0WAVE"), None);
+    assert_eq!(kind(b""), None);
+}
+
+#[test]
+fn a_thumbnail_that_is_no_picture_is_refused_with_what_the_server_said() {
+    let (mime, bytes) = fetched(b"GIF89a", None).into_image().unwrap();
+    assert_eq!(
+        (mime, bytes.as_slice()),
+        ("image/gif", b"GIF89a".as_slice())
+    );
+    let refused = fetched(b"<html>", Some("text/html")).into_image();
+    assert!(matches!(refused, Err(IiifError::NotAnImage(kind)) if kind == "text/html"));
+    let unsaid = fetched(b"<html>", None).into_image();
+    assert!(matches!(unsaid, Err(IiifError::NotAnImage(kind)) if kind.is_empty()));
+}
