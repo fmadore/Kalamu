@@ -8,8 +8,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DESKTOP_ONLY, NO_RESULT } from './dev/noResult.js';
 
-/** The files that call the shell's commands: the bridge, and the part kept beside it. */
-const BRIDGE = ['src/lib/tauri.ts', 'src/lib/tauriCited.ts'];
+/** The files that call the shell's commands: the bridge, and the parts kept beside it. */
+const BRIDGE = [
+	'src/lib/tauri.ts',
+	'src/lib/tauriCited.ts',
+	'src/lib/tauriProjects.ts',
+	'src/lib/tauriServers.ts',
+	'src/lib/tauriStorage.ts'
+];
 
 /** `COMMANDS` in `command_names.rs`, in its order. */
 function shellCommands(): string[] {
