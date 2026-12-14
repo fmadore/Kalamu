@@ -13,7 +13,7 @@ use kalamu_storage::{
     MoveCheck, MoveError, MoveProgress, Places, Plan, Refusal, StorageReport, Switch,
 };
 use serde::Deserialize;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use ts_rs::TS;
 
 use super::AppState;
@@ -87,28 +87,35 @@ pub enum ShownFolder {
 pub async fn show_folder(
     app: AppHandle,
     state: State<'_, AppState>,
-    database: State<'_, crate::database::Database>,
     which: ShownFolder,
 ) -> CmdResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    let folder = match which {
-        ShownFolder::Data => state.paths.data.clone(),
-        ShownFolder::Backups => database.protection.folder().to_path_buf(),
-        ShownFolder::SecondPlace => {
-            let place = database
-                .protection
-                .second_place()
-                .ok_or_else(|| AppError::new(id::FILE_MISSING, "no second place"))?;
-            if place.folder.is_dir() {
-                place.folder
-            } else {
-                place.chosen
+    let data = state.paths.data.clone();
+    let handle = app.clone();
+    // Looking for the folder waits on the disk, or on a share that is not connected.
+    let folder = super::off_thread(move || {
+        let database = handle.state::<crate::database::Database>();
+        let folder = match which {
+            ShownFolder::Data => data,
+            ShownFolder::Backups => database.protection.folder().to_path_buf(),
+            ShownFolder::SecondPlace => {
+                let place = database
+                    .protection
+                    .second_place()
+                    .ok_or_else(|| AppError::new(id::FILE_MISSING, "no second place"))?;
+                if place.folder.is_dir() {
+                    place.folder
+                } else {
+                    place.chosen
+                }
             }
+        };
+        if !folder.is_dir() {
+            return Err(AppError::new(id::FILE_MISSING, folder.display()));
         }
-    };
-    if !folder.is_dir() {
-        return Err(AppError::new(id::FILE_MISSING, folder.display()));
-    }
+        Ok(folder)
+    })
+    .await?;
     app.opener()
         .open_path(shown(&folder), None::<&str>)
         .map_err(|e| AppError::new(id::OPEN, e))

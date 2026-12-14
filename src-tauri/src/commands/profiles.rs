@@ -42,11 +42,12 @@ pub fn check_export_profile(profile: ExportProfile) -> Option<ProfileError> {
 
 /// The fields a project's analyses answered, for a column to take an answer from.
 #[tauri::command]
-pub fn project_answer_fields(
+pub async fn project_answer_fields(
     state: State<'_, AppState>,
     project: kalamu_core::ProjectId,
 ) -> CmdResult<Vec<kalamu_projects::AnswerField>> {
-    Ok(state.projects.answer_fields(project)?)
+    let projects = state.projects.clone();
+    super::off_thread(move || Ok(projects.answer_fields(project)?)).await
 }
 
 /// The columns a new profile starts with.
@@ -57,18 +58,29 @@ pub fn profile_starter(starter: ProfileStarter) -> Vec<ProfileColumn> {
 
 /// Writes the profile as a template another Kalamu imports, its fixed texts only if asked.
 #[tauri::command]
-pub fn share_export_profile(
+pub async fn share_export_profile(
     state: State<'_, AppState>,
     id: String,
     fixed_texts: bool,
     path: String,
 ) -> CmdResult<()> {
-    let json = crate::lock(&state.profiles).file(&id, fixed_texts, env!("CARGO_PKG_VERSION"))?;
-    super::write_text(std::path::Path::new(&path).with_extension("json"), json)
+    let profiles = state.profiles.clone();
+    super::off_thread(move || {
+        let json = crate::lock(&profiles).file(&id, fixed_texts, env!("CARGO_PKG_VERSION"))?;
+        super::write_text(std::path::Path::new(&path).with_extension("json"), json)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn import_export_profile(state: State<'_, AppState>, path: String) -> CmdResult<ExportProfile> {
-    let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
-    Ok(crate::lock(&state.profiles).import(&json)?)
+pub async fn import_export_profile(
+    state: State<'_, AppState>,
+    path: String,
+) -> CmdResult<ExportProfile> {
+    let profiles = state.profiles.clone();
+    super::off_thread(move || {
+        let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
+        Ok(crate::lock(&profiles).import(&json)?)
+    })
+    .await
 }

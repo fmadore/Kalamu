@@ -41,8 +41,13 @@ pub fn folders_to_ask(state: State<'_, AppState>, paths: Vec<String>) -> Vec<Str
 
 /// Folders the researcher has just granted, kept for later launches.
 #[tauri::command]
-pub fn keep_access(state: State<'_, AppState>, paths: Vec<String>) {
-    state.grants.keep(&paths);
+pub async fn keep_access(state: State<'_, AppState>, paths: Vec<String>) -> CmdResult<()> {
+    let grants = state.grants.clone();
+    off_thread(move || {
+        grants.keep(&paths);
+        Ok(())
+    })
+    .await
 }
 
 /// Freezes the corrected text of a job's sources under one set-up, as sources a new analysis
@@ -122,17 +127,22 @@ pub async fn open_original(
     path: String,
 ) -> CmdResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    let job = state.engine.job(id)?;
-    if !job
-        .sources
-        .iter()
-        .any(|s| s.files().contains(&path.as_str()))
-    {
-        return Err(AppError::new(id::OPEN, &path));
-    }
-    if !std::path::Path::new(&path).is_file() {
-        return Err(AppError::new(id::FILE_MISSING, &path));
-    }
+    let engine = state.engine.clone();
+    let path = off_thread(move || {
+        let job = engine.job(id)?;
+        if !job
+            .sources
+            .iter()
+            .any(|s| s.files().contains(&path.as_str()))
+        {
+            return Err(AppError::new(id::OPEN, &path));
+        }
+        if !std::path::Path::new(&path).is_file() {
+            return Err(AppError::new(id::FILE_MISSING, &path));
+        }
+        Ok(path)
+    })
+    .await?;
     app.opener()
         .open_path(&path, None::<&str>)
         .map_err(|e| AppError::new(id::OPEN, e))
@@ -349,17 +359,25 @@ pub fn estimate_cost(state: State<'_, AppState>, request: EstimateRequest) -> Es
 /// consent is looked at, when a set-up would send the files of a project kept on this computer
 /// elsewhere, whether the project is named or its documents are among the files.
 #[tauri::command]
-pub fn create_job(
+pub async fn create_job(
     state: State<'_, AppState>,
     job: NewJob,
     project: Option<ProjectId>,
 ) -> CmdResult<Job> {
-    state.engine.check_kept_new(&job, project)?;
+    let engine = state.engine.clone();
+    let job = off_thread(move || {
+        engine.check_kept_new(&job, project)?;
+        Ok(job)
+    })
+    .await?;
     super::require_consent(&state, &job.setups)?;
-    state
-        .grants
-        .keep(super::settings::destination_folder(&job.output.destination));
-    Ok(state.engine.create_job_for(job, project)?)
+    let engine = state.engine.clone();
+    let grants = state.grants.clone();
+    off_thread(move || {
+        grants.keep(super::settings::destination_folder(&job.output.destination));
+        Ok(engine.create_job_for(job, project)?)
+    })
+    .await
 }
 
 /// The fingerprint of the prompt each set-up of a job would freeze, nothing created or sent: a
@@ -449,19 +467,22 @@ pub async fn delete_jobs(state: State<'_, AppState>, ids: Vec<JobId>) -> CmdResu
 }
 
 #[tauri::command]
-pub fn list_jobs(state: State<'_, AppState>) -> CmdResult<Vec<JobSummary>> {
-    Ok(state.engine.jobs()?)
+pub async fn list_jobs(state: State<'_, AppState>) -> CmdResult<Vec<JobSummary>> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.jobs()?)).await
 }
 
 /// The names of every job's sources, for the Jobs page's search.
 #[tauri::command]
-pub fn job_sources(state: State<'_, AppState>) -> CmdResult<Vec<JobSources>> {
-    Ok(state.engine.job_sources()?)
+pub async fn job_sources(state: State<'_, AppState>) -> CmdResult<Vec<JobSources>> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.job_sources()?)).await
 }
 
 #[tauri::command]
-pub fn get_job(state: State<'_, AppState>, id: JobId) -> CmdResult<Job> {
-    Ok(state.engine.job(id)?)
+pub async fn get_job(state: State<'_, AppState>, id: JobId) -> CmdResult<Job> {
+    let engine = state.engine.clone();
+    off_thread(move || Ok(engine.job(id)?)).await
 }
 
 /// A job's progress for its page: the pieces held in batches, and each of `sources` counted

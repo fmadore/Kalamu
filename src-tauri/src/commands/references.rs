@@ -172,33 +172,39 @@ pub async fn read_references(
 /// Fills the descriptions of the matches the researcher ticked, keeping every part a document
 /// already has; returns what was written, for `unfill_references`.
 #[tauri::command]
-pub fn fill_references(
+pub async fn fill_references(
     state: State<'_, AppState>,
     project: ProjectId,
     fills: Vec<Fill>,
 ) -> CmdResult<Vec<Filled>> {
-    let filled = state.projects.fill_descriptions(project, &fills)?;
-    let changed: Vec<DocumentId> = filled.iter().map(|f| f.document).collect();
-    super::projects::refresh_provenance(
-        &state,
-        state.projects.sources_of(project, Some(&changed))?,
-    );
+    let projects = state.projects.clone();
+    let (filled, sources) = super::off_thread(move || {
+        let filled = projects.fill_descriptions(project, &fills)?;
+        let changed: Vec<DocumentId> = filled.iter().map(|f| f.document).collect();
+        let sources = projects.sources_of(project, Some(&changed))?;
+        Ok((filled, sources))
+    })
+    .await?;
+    super::projects::refresh_provenance(&state, sources);
     Ok(filled)
 }
 
 /// Takes back what `fill_references` wrote, where it is still as written; returns how many
 /// documents changed.
 #[tauri::command]
-pub fn unfill_references(
+pub async fn unfill_references(
     state: State<'_, AppState>,
     project: ProjectId,
     filled: Vec<Filled>,
 ) -> CmdResult<u32> {
-    let changed = state.projects.unfill_descriptions(project, &filled)?;
-    let documents: Vec<DocumentId> = filled.iter().map(|f| f.document).collect();
-    super::projects::refresh_provenance(
-        &state,
-        state.projects.sources_of(project, Some(&documents))?,
-    );
+    let projects = state.projects.clone();
+    let (changed, sources) = super::off_thread(move || {
+        let changed = projects.unfill_descriptions(project, &filled)?;
+        let documents: Vec<DocumentId> = filled.iter().map(|f| f.document).collect();
+        let sources = projects.sources_of(project, Some(&documents))?;
+        Ok((changed, sources))
+    })
+    .await?;
+    super::projects::refresh_provenance(&state, sources);
     Ok(changed)
 }
