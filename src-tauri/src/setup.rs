@@ -324,6 +324,7 @@ fn assemble(
         embedder,
         whisper,
         cohere,
+        diarizer,
     } = offline;
     let providers = commands::servers::providers(&fixed_providers, &http, &servers);
     let engine = Engine::new(
@@ -384,6 +385,7 @@ fn assemble(
         models,
         whisper,
         cohere,
+        diarizer,
         tessdata,
         llama,
         vision,

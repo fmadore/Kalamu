@@ -11,9 +11,10 @@ interview.wav         A 20-second spoken passage in English, read by Windows' ow
 interview-two-speakers.wav
                       A 90-second interview in French between two people, invented and read
                       by two of Windows' French voices (Julie asks, Paul answers): a retired
-                      typesetter remembers a weekly paper in Ouagadougou. Offline, Whisper
-                      transcribes it without speakers; with Gemini or another cloud model
-                      that labels speakers, give them names in the review. Choose French.
+                      typesetter remembers a weekly paper in Ouagadougou. Offline, download
+                      Speaker labelling (33 MB) alongside Whisper or Cohere Transcribe 2 to
+                      label speakers without sending audio anywhere; or use Gemini or another
+                      cloud model, then give the speakers names in the review. Choose French.
 bulletin-page.jpg     Also offline: in Settings > Offline, under Text extraction with Tesseract,
                       download French (4 MB, once), then New job > Extract text > Tesseract
                       (on this computer) > French > Start. Formats include ALTO XML.

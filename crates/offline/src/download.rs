@@ -672,7 +672,14 @@ mod tests {
 
     #[test]
     fn production_downloads_are_pinned_https() {
-        for model in MODELS.iter().chain([&VAD]).chain(TESSDATA.files) {
+        for model in MODELS
+            .iter()
+            .chain([&VAD])
+            .chain(&crate::cohere::COHERE_MODELS)
+            .chain(&crate::diarize::DIARISATION_MODELS)
+            .chain([&crate::diarize::SEGMENTATION_MODEL])
+            .chain(TESSDATA.files)
+        {
             let transfer = Transfer::pinned(model);
             assert!(
                 transfer.url.starts_with("https://huggingface.co/")

@@ -130,6 +130,7 @@ impl Gathered {
                 "whisper_models": installed(&offline.models),
                 "cohere_engine": offline.cohere_engine,
                 "cohere_models": installed(&offline.cohere_models),
+                "diarisation_models": installed(&offline.diarisation_models),
                 "language_data": installed(&offline.language_data),
                 "ocr_engine": offline.ocr_engine,
                 "ocr_models": installed(&offline.ocr_models),

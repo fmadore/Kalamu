@@ -398,7 +398,9 @@ Dans **Nouveau traitement**, les modèles du serveur sont réunis sous leur prop
 les tâches validées par son essai. Ils lisent une page à la fois. Le mode moins cher ne
 s’applique pas à eux. Les modèles de parole d’un serveur de type OpenAI qui ont réussi leur essai
 audio sont proposés sous **Transcription audio** (avec indication de langue, *Noms et mots à
-épeler*, et horodatages par segment si le serveur renvoie `verbose_json`) ; Ollama n’a pas de
+épeler*, horodatages par segment et étiquettes de locuteurs dès que le serveur inclut `speaker` ou
+`speaker_id` dans ses segments `verbose_json`, par exemple une passerelle universitaire WhisperX ou
+`speaches`) ; Ollama n’a pas de
 point de terminaison de transcription, et pour transcrire en local sans serveur vous disposez de
 Whisper et Cohere Transcribe 2 dans [Modèles hors ligne](offline.md).
 

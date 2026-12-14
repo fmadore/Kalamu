@@ -15,6 +15,10 @@ cohere_models: Array<OfflineModel>,
  */
 cohere_engine: boolean, 
 /**
+ * Offline speaker diarisation shared by Whisper and Cohere Transcribe 2.
+ */
+diarisation_models: Array<OfflineModel>, 
+/**
  * Tesseract's language data, each file with the languages it reads.
  */
 language_data: Array<OfflineModel>, 

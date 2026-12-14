@@ -9,8 +9,8 @@ use std::sync::Arc;
 
 use kalamu_core::Provider;
 use kalamu_offline::{
-    Backend, COHERE, CohereTranscribe, LLM, Llama, LlamaHost, LocalEmbedder, LocalLlm,
-    ModelManager, TESSDATA, Tesseract, VISION, Vision, WHISPER, Whisper,
+    Backend, COHERE, CohereTranscribe, DIARISATION, Diarizer, LLM, Llama, LlamaHost, LocalEmbedder,
+    LocalLlm, ModelManager, TESSDATA, Tesseract, VISION, Vision, WHISPER, Whisper,
 };
 
 /// The engines inside Kalamu, and the model folders the app's Settings manage.
@@ -27,6 +27,8 @@ pub struct Offline {
     pub whisper: Arc<Whisper>,
     /// Cohere Transcribe 2, run through `transcribe-helper`.
     pub cohere: Arc<CohereTranscribe>,
+    /// Offline speaker diarisation shared by Whisper and Cohere Transcribe 2.
+    pub diarizer: Arc<Diarizer>,
 }
 
 /// The engines inside Kalamu, their models in `data` and their programs in `programs`;
@@ -78,12 +80,17 @@ pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> O
         ModelManager::new(data.join("embedding-models"), &kalamu_offline::EMBEDDING),
         llama.clone(),
     ));
+    let diarizer = Arc::new(Diarizer::new(ModelManager::new(
+        data.join("diarisation-models"),
+        &DIARISATION,
+    )));
     // Whisper on Windows and Linux also has a helper for the graphics processor (Vulkan), which
     // follows the same Settings choice as the OCR and language models.
-    let whisper = Arc::new(Whisper::with_helper(
+    let whisper = Arc::new(Whisper::with_helper_and_diarizer(
         models.clone(),
         Whisper::locate_helper(programs),
         graphics_processor,
+        Some(diarizer.clone()),
     ));
     let cohere_helper = CohereTranscribe::locate_helper(programs);
     if cohere_helper.is_none() {
@@ -91,9 +98,10 @@ pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> O
             "transcribe-helper not found: offline Cohere Transcribe models are unavailable"
         );
     }
-    let cohere = Arc::new(CohereTranscribe::new(
+    let cohere = Arc::new(CohereTranscribe::with_diarizer(
         ModelManager::new(data.join("cohere-models"), &COHERE),
         cohere_helper,
+        Some(diarizer.clone()),
     ));
     Offline {
         models,
@@ -104,6 +112,7 @@ pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> O
         embedder,
         whisper,
         cohere,
+        diarizer,
     }
 }
 

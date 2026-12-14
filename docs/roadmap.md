@@ -157,7 +157,7 @@ already shipped.
 | Corrected OCR with ALTO | Tesseract followed by vision-assisted line-for-line correction laid back onto ALTO / PAGE XML / searchable PDF ([decision](decisions/2026-11-24-correction-keeps-alto.md)) | [#262](https://github.com/fmadore/Kalamu/issues/262) |
 | Own servers | Audio transcription endpoint (`/v1/audio/transcriptions`), OpenRouter live check, OpenAI-style embeddings & reasoning, institutional auth (Azure / Vertex / Bedrock) | [#283](https://github.com/fmadore/Kalamu/issues/283) |
 | Qualitative analysis export | Verifying `.qdpx` in NVivo / MAXQDA / ATLAS.ti before listing it; audio sources in `.qdpx` | [#285](https://github.com/fmadore/Kalamu/issues/285) |
-| Offline / institutional diarisation | Local speaker diarisation beside Whisper vs. institutional diarisation server | [#310](https://github.com/fmadore/Kalamu/issues/310) |
+| Offline / institutional diarisation | Implemented (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM` in pure Rust via `tract-onnx`, shared by Whisper & Cohere Transcribe 2, plus own-server `verbose_json` speaker labels); field-interview evaluation on macOS and Linux remains ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)) | [#310](https://github.com/fmadore/Kalamu/issues/310) |
 | Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
 

@@ -361,7 +361,9 @@ In **New job**, the server's models sit under their own heading, **Other servers
 with the name you gave the server, and only for the tasks its trial showed. They read one page
 at a time. The cheaper mode does not apply to them. Speech models on an OpenAI-style server that
 passed their audio trial are offered under **Audio transcription** (supporting language hints,
-*Names and words to spell*, and segment timestamps where the server returns `verbose_json`);
+*Names and words to spell*, segment timestamps, and speaker labels whenever the server includes
+`speaker` or `speaker_id` in its `verbose_json` segments, such as a university WhisperX or
+`speaches` gateway);
 Ollama has no transcription endpoint, so for local transcription without a server use Whisper or
 Cohere Transcribe 2 under [Offline models](offline.md).
 

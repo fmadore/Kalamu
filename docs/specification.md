@@ -1650,8 +1650,22 @@ workbook by default. The same table gives the same workbook, byte for byte
   passages (preventing silence hallucinations), splits pieces into two-minute windows cut at
   pauses, rebuilds sentence-level timed segments from its 10 ms word alignments, and supports
   fourteen languages (`en`, `fr`, `de`, `it`, `es`, `pt`, `el`, `nl`, `pl`, `zh`, `ja`, `ko`,
-  `vi`, `ar`) with no vocabulary prompt, speaker labelling or translation. Provenance records
+  `vi`, `ar`) with no vocabulary prompt or translation. Provenance records
   its device (`cpu`), VAD, helper and runtime version.
+- **Offline speaker diarisation** (`pyannote-segmentation-3.0` + `wespeaker-voxceleb-resnet34-LM`,
+  33 MB together, downloaded once from Hugging Face in Settings › Offline models and verified
+  against their pinned SHA-256 digests), shared by both Whisper and Cohere Transcribe 2
+  ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)). Runs in pure Rust through
+  `tract-onnx` and `rustfft` on the processor (no Python, no native ONNX Runtime libraries to
+  bundle, identical across Windows x64/ARM64, macOS Apple Silicon standalone and Store builds, and
+  Linux x86-64). When *Label speakers* is ticked in New job, segmentation runs on overlapping
+  10-second windows, WeSpeaker 256-dim embeddings are extracted in parallel across processor cores
+  and clustered across the entire recording piece with average-linkage AHC, and segments are
+  aligned, numbered `Speaker 1`, `Speaker 2`, … in order of first appearance, and joined into
+  turns. If the diarisation model is not downloaded yet, New job disables Start with a **Download
+  in Settings** button (or the researcher can turn off *Label speakers*), and a job whose
+  diarisation model was removed pauses with *Paused by Kalamu*. Provenance records `diarize`,
+  `diarisation_model`, `diarisation_device` (`cpu`), and `speakers` when explicitly specified.
 - **Text extraction with Tesseract** (Tesseract 5, built into the app), for clean print: PDFs
   and images read page by page on the computer, each word with its place on the page, so ALTO
   and a searchable PDF come from it too. Its language data is downloaded once per language from

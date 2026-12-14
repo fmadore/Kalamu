@@ -21,6 +21,8 @@ pub struct OfflineStatus {
     pub cohere_models: Vec<ModelStatus>,
     /// Whether this copy of the app carries `transcribe-helper`.
     pub cohere_engine: bool,
+    /// Offline speaker diarisation shared by Whisper and Cohere Transcribe 2.
+    pub diarisation_models: Vec<ModelStatus>,
     /// Tesseract's language data, each file with the languages it reads.
     pub language_data: Vec<ModelStatus>,
     /// The version of the Tesseract built into the app.
@@ -74,6 +76,7 @@ struct Engines {
     llama: Arc<kalamu_offline::LlamaHost>,
     whisper: Arc<kalamu_offline::Whisper>,
     cohere: Arc<kalamu_offline::CohereTranscribe>,
+    diarizer: Arc<kalamu_offline::Diarizer>,
 }
 
 impl Engines {
@@ -87,6 +90,7 @@ impl Engines {
             llama: state.llama.clone(),
             whisper: state.whisper.clone(),
             cohere: state.cohere.clone(),
+            diarizer: state.diarizer.clone(),
         }
     }
 
@@ -95,6 +99,7 @@ impl Engines {
             models: self.models.list(),
             cohere_models: self.cohere.models().list(),
             cohere_engine: self.cohere.available(),
+            diarisation_models: self.diarizer.models().list(),
             language_data: self.tessdata.list(),
             tesseract_version: kalamu_offline::Tesseract::version(),
             ocr_models: self.vision.models().list(),
@@ -134,6 +139,8 @@ fn manager<'a>(state: &'a AppState, id: &str) -> &'a ModelManager {
         &state.tessdata
     } else if state.cohere.models().find(id).is_some() {
         state.cohere.models()
+    } else if state.diarizer.models().find(id).is_some() {
+        state.diarizer.models()
     } else if state.vision.models().find(id).is_some() {
         state.vision.models()
     } else if state.llm.models().find(id).is_some() {
@@ -157,6 +164,7 @@ pub async fn download_model(state: State<'_, AppState>, id: String) -> CmdResult
 pub fn cancel_model_download(state: State<'_, AppState>) {
     state.models.cancel_download();
     state.cohere.models().cancel_download();
+    state.diarizer.models().cancel_download();
     state.tessdata.cancel_download();
     state.vision.models().cancel_download();
     state.llm.models().cancel_download();

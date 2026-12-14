@@ -21,7 +21,9 @@ for each job:
 - **A server of your own** that you add in Settings by its address: Ollama, or a server that
   speaks like OpenAI's (a university's or computing centre's service, `llama-server`, LM Studio,
   Unsloth Studio, vLLM, OpenRouter), on your computer or elsewhere on a network; or
-- **Offline on your computer**: Whisper and Cohere Transcribe 2 for transcription, Tesseract and small OCR vision models
+- **Offline on your computer**: Whisper and Cohere Transcribe 2 for transcription (with optional
+  local speaker labelling via `pyannote-segmentation-3.0` and `WeSpeaker ResNet34-LM`), Tesseract
+  and small OCR vision models
   (LightOnOCR-3, GLM-OCR) for reading page images, small language models (Gemma 4 E4B and E2B) for
   analyses, tables of contents, corrections and translations, and EmbeddingGemma 2 for search by
   meaning.
@@ -446,6 +448,9 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   removes it too. This holds for every model and language file below.
 - **Cohere Transcribe 2 models**, downloaded only when the user asks (`cohere-models`), paired
   with the Silero voice-activity model so silent passages are skipped locally.
+- **Speaker labelling models** (`pyannote-segmentation-3.0` and `wespeaker-voxceleb-resnet34-LM`,
+  33 MB together), downloaded only when the user asks (`diarisation-models`) and shared by Whisper
+  and Cohere Transcribe 2 to label speakers locally on the processor.
 - **Tesseract language data**, one file per language, downloaded only when the user asks
   (`tesseract-data`).
 - **Offline OCR models**, each with its image encoder, downloaded only when the user asks, and
@@ -688,7 +693,9 @@ Besides the provider the user chooses, the app connects to:
   Store apps, which their stores keep up to date, never say it.
 - **Hugging Face** (`huggingface.co`), only when the user downloads a Whisper model, a Cohere
   Transcribe 2 model (`handy-computer/cohere-transcribe-2.0-nano-gguf` and
-  `handy-computer/cohere-transcribe-2.0-gguf`), an offline OCR model, an offline language model
+  `handy-computer/cohere-transcribe-2.0-gguf`), the offline speaker-labelling models
+  (`csukuangfj/sherpa-onnx-pyannote-segmentation-3-0` and
+  `Wespeaker/wespeaker-voxceleb-resnet34-LM`), an offline OCR model, an offline language model
   or the offline embedding model, from a fixed version of the model's repository there (for the
   OCR models, `prithivMLmods/LightOnOCR-3-1B-GGUF` and `ggml-org/GLM-OCR-GGUF`; for the language
   models, Google's `google/gemma-4-E4B-it-qat-q4_0-gguf` and `google/gemma-4-E2B-it-qat-q4_0-gguf`;
@@ -803,6 +810,11 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **14 December 2026 (offline speaker diarisation)**: adds optional pure-Rust local speaker
+  labelling (`pyannote-segmentation-3.0` + `wespeaker-voxceleb-resnet34-LM`, 33 MB total,
+  downloaded on demand from pinned Hugging Face repositories into `diarisation-models` and
+  verified by size and SHA-256) shared by Whisper and Cohere Transcribe 2. Nothing is sent off the
+  computer during transcription or speaker labelling.
 - **14 December 2026 (own-server audio transcription)**: adds OpenAI-style `/audio/transcriptions`
   support for servers of the user's own (`speaches`, `faster-whisper-server`, `whisper.cpp` server,
   `vLLM`, university gateways): speech models are tried with a half-second synthetic WAV clip

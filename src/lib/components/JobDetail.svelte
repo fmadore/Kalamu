@@ -428,7 +428,10 @@
 						listNames(languages.map((code) => languageLabel(app.catalog!, code)))
 					)
 				: m.jobs.notDownloadedNotice(
-						(app.catalog && findModel(app.catalog, hold.provider, hold.model)?.name) ?? hold.model
+						hold.model === 'speaker-diarisation'
+							? m.settings.diarisationName
+							: ((app.catalog && findModel(app.catalog, hold.provider, hold.model)?.name) ??
+									hold.model)
 					)}
 			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
 				{m.newJob.openSettings}

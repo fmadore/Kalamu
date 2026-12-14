@@ -16,7 +16,8 @@ description: Offline transcription, OCR and analysis in Kalamu with Whisper, Coh
 | For | Model | What to expect |
 | --- | --- | --- |
 | Recordings | **Whisper**, in several sizes | Good transcription in many languages. The larger sizes are more accurate and slower. |
-| Recordings (14 languages) | **Cohere Transcribe 2** (Nano and 2B) | Runs on the processor; often faster and more accurate than Whisper on its 14 languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese). No vocabulary list, speaker labels or translation. |
+| Recordings (14 languages) | **Cohere Transcribe 2** (Nano and 2B) | Runs on the processor; often faster and more accurate than Whisper on its 14 languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese). No vocabulary list or translation. |
+| Speaker labels (offline) | **Speaker labelling** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 MB) | Labels speakers on this computer alongside Whisper or Cohere Transcribe 2, with **Label speakers** ticked in **New job**. Runs on the processor. |
 | Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language. Not for handwriting. |
 | Degraded print, columns, tables | **LightOnOCR-3**, **GLM-OCR** | Small vision models. Much better than Tesseract on hard pages, much slower on a processor. Like any language model, they can write text that is not on the page. |
 | Search by meaning | **EmbeddingGemma 2** | A small model (310 MB) that prepares a project's text for the [search by meaning and the map](projects.md#search-by-meaning-and-the-map). |
@@ -54,7 +55,7 @@ It depends on your computer, and above all on its graphics processor.
   is slower, sometimes much slower for the vision and language models. On Linux, the card's
   Vulkan driver must be installed: Mesa's for Intel and AMD, which most distributions install,
   or NVIDIA's own for its cards.
-- Tesseract and Cohere Transcribe 2 always run on the processor; Tesseract is fast everywhere, and Cohere Transcribe 2 Nano is typically faster than Whisper Large v3 Turbo on a processor.
+- Tesseract, Cohere Transcribe 2 and Speaker labelling always run on the processor; Tesseract is fast everywhere, Cohere Transcribe 2 Nano is typically faster than Whisper Large v3 Turbo on a processor, and Speaker labelling adds a few seconds per minute of recording (speaker numbers stay consistent within each 20-minute piece of a split recording, but may swap at a 20-minute boundary, as with cloud models).
 
 Try one recording or a few pages first to see what your computer manages, then leave a long job
 running: it can be paused, and it resumes where it stopped. **Pause** lets the page or the part

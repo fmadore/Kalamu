@@ -53,9 +53,15 @@ export const settings = {
 	whisperTitle: 'Transcription with Whisper',
 	cohereTitle: 'Transcription with Cohere Transcribe 2',
 	cohereHint:
-		'Cohere Transcribe 2 runs on this computer’s processor: recordings never leave it, no key or account is needed, and it works without an internet connection once a model is downloaded. On its fourteen languages it is often faster and more accurate than Whisper, though it cannot label speakers, take a vocabulary list or translate into English. Nano suits most computers.',
+		'Cohere Transcribe 2 runs on this computer’s processor: recordings never leave it, no key or account is needed, and it works without an internet connection once a model is downloaded. On its fourteen languages it is often faster and more accurate than Whisper, though it cannot take a vocabulary list or translate into English. Nano suits most computers.',
 	cohereNoEngine:
 		'This copy of Kalamu was built without the engine that runs Cohere Transcribe 2: the installers and the Store’s version carry it.',
+	diarisationTitle: 'Speaker labelling',
+	diarisationHint:
+		'A pair of small models (pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, 33 MB together) that label speakers on this computer alongside Whisper or Cohere Transcribe 2: recordings never leave your computer, no key or account is needed, and it works without an internet connection once downloaded. Runs on the processor.',
+	diarisationName: 'Speaker labelling',
+	diarisationDescription:
+		'Labels who speaks when alongside Whisper or Cohere Transcribe 2, on this computer.',
 	tesseractTitle: 'Text extraction with Tesseract',
 	tesseractHint: (version: string) =>
 		`Tesseract ${version} reads printed pages on this computer: nothing is sent, no key or account is needed, and it works without an internet connection once a language is downloaded. It is meant for clean print; handwriting, faded or damaged pages and complex layouts read better with a cloud model. Its speed depends on this computer’s processor: from about a second to several seconds a page. It does not detect the language: download each language you read, then choose it in New job.`,
@@ -99,7 +105,7 @@ export const settings = {
 	findLanguageData: 'Find a language by its name',
 	oneDownload: 'One download at a time: the next can start once this one is done.',
 	offlineHint:
-		'Whisper runs on this computer: recordings never leave it, no key or account is needed, and it works without an internet connection once a model is downloaded. It is slower than the cloud models and cannot label speakers. Large v3 Turbo suits most computers.',
+		'Whisper runs on this computer: recordings never leave it, no key or account is needed, and it works without an internet connection once a model is downloaded. It is slower than the cloud models; download Speaker labelling below to label speakers offline. Large v3 Turbo suits most computers.',
 	offlineCpu: (missing: string) =>
 		`This processor lacks ${missing}, which offline transcription needs. Use a cloud model instead.`,
 	modelInstalled: 'Downloaded',

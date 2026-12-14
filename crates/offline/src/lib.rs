@@ -10,6 +10,7 @@ mod cohere;
 mod cpu;
 mod device;
 mod diagnostics;
+mod diarize;
 mod download;
 mod embed;
 mod host;
@@ -31,6 +32,7 @@ use thiserror::Error;
 pub use cohere::{COHERE, COHERE_ID, COHERE_LANGUAGES, COHERE_MODELS, CohereTranscribe};
 pub use cpu::missing_features;
 pub use device::{Backend, Placement};
+pub use diarize::{DIARISATION, DIARISATION_MODELS, DIARISER_ID, Diarizer};
 pub use embed::{
     DIMENSIONS as EMBEDDING_DIMENSIONS, EMBEDDING, EMBEDDING_ID, EMBEDDING_MODELS, LocalEmbedder,
     MAX_CHARS as EMBEDDING_MAX_CHARS,

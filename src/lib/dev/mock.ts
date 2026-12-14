@@ -144,6 +144,23 @@ export function installMock(): void {
 			}, 1500)
 		);
 	};
+	// Offline speaker labelling: installed by default when offline models are installed, unless
+	// `?diarisation=none` asks to test the not-yet-downloaded state.
+	const diarisation = {
+		installed: params.get('diarisation') === 'none' ? false : installedOffline(true),
+		downloading: false,
+		received: 0
+	};
+	const downloadDiarisation = (): Promise<null> => {
+		Object.assign(diarisation, { downloading: true, received: 14_000_000 });
+		return new Promise((resolve) =>
+			setTimeout(() => {
+				Object.assign(diarisation, { installed: diarisation.downloading, downloading: false });
+				diarisation.received = 0;
+				resolve(null);
+			}, 400)
+		);
+	};
 	const answer = (cmd: string, args?: unknown): unknown => {
 		const a = (args ?? {}) as Record<string, unknown>;
 		// Every job New job asks for, for the end-to-end tests to compare what is sent.
@@ -293,6 +310,17 @@ export function installMock(): void {
 							languages: []
 						})),
 					cohere_engine: true,
+					diarisation_models: [
+						{
+							id: 'speaker-diarisation',
+							bytes: 32_523_222,
+							installed: diarisation.installed,
+							downloading: diarisation.downloading,
+							downloaded_bytes: diarisation.received,
+							in_use: false,
+							languages: []
+						}
+					],
 					// French and English downloaded, the Latin script model not yet.
 					language_data: [
 						['tesseract-fra', ['fr'], 3_972_885, true],
@@ -362,14 +390,18 @@ export function installMock(): void {
 				// row's pending state must cover (#388).
 				return a.id === 'embeddinggemma-2'
 					? downloadEmbedding()
-					: new Promise((_, reject) =>
-							setTimeout(() => reject({ id: 'offline.download', detail: 'HTTP 503' }), 1500)
-						);
+					: a.id === 'speaker-diarisation'
+						? downloadDiarisation()
+						: new Promise((_, reject) =>
+								setTimeout(() => reject({ id: 'offline.download', detail: 'HTTP 503' }), 1500)
+							);
 			case 'cancel_model_download':
 				Object.assign(embedding, { downloading: false, received: 0 });
+				Object.assign(diarisation, { downloading: false, received: 0 });
 				return null;
 			case 'remove_model':
 				if (a.id === 'embeddinggemma-2') embedding.installed = false;
+				if (a.id === 'speaker-diarisation') diarisation.installed = false;
 				return null;
 			case 'key_status':
 				return withServers(catalog).providers.map((p) => ({

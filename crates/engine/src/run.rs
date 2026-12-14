@@ -32,26 +32,37 @@ impl Engine {
         let stop = lock(&control).stop.clone();
         // Check keys and offline models before touching anything, so a missing key or an
         // undownloaded model is reported at once.
-        for step in job.steps() {
-            let provider = self.provider(step.provider)?;
-            if provider.needs_key() && self.keys.key(step.provider).is_none() {
-                return Err(EngineError::MissingKey(step.provider.to_string()));
-            }
-            match provider.check_ready(step.model, &job.settings.languages) {
-                Ok(()) => {}
-                // A model not downloaded: paused saying which, rather than stopped with no
-                // word of why (#379); Start goes on once it is downloaded.
-                Err(ProviderError::NotInstalled(model)) => {
-                    let hold = JobHold::NotDownloaded {
-                        provider: step.provider.clone(),
-                        model: model.clone(),
-                    };
-                    if self.hold_job(job_id, hold, &stop) {
-                        return Ok(JobStatus::Paused);
-                    }
-                    return Err(EngineError::NotReady(ProviderError::NotInstalled(model)));
+        for setup in &job.setups {
+            let checks =
+                std::iter::once((&setup.provider, setup.model.as_str(), Some(&setup.options)))
+                    .chain(setup.merge_step().map(|m| (m.provider, m.model, None)));
+            for (provider_id, model, options) in checks {
+                let provider = self.provider(provider_id)?;
+                if provider.needs_key() && self.keys.key(provider_id).is_none() {
+                    return Err(EngineError::MissingKey(provider_id.to_string()));
                 }
-                Err(e) => return Err(EngineError::NotReady(e)),
+                let ready = match options {
+                    Some(opts) => {
+                        provider.check_ready_with_options(model, &job.settings.languages, opts)
+                    }
+                    None => provider.check_ready(model, &job.settings.languages),
+                };
+                match ready {
+                    Ok(()) => {}
+                    // A model not downloaded: paused saying which, rather than stopped with no
+                    // word of why (#379); Start goes on once it is downloaded.
+                    Err(ProviderError::NotInstalled(model)) => {
+                        let hold = JobHold::NotDownloaded {
+                            provider: provider_id.clone(),
+                            model: model.clone(),
+                        };
+                        if self.hold_job(job_id, hold, &stop) {
+                            return Ok(JobStatus::Paused);
+                        }
+                        return Err(EngineError::NotReady(ProviderError::NotInstalled(model)));
+                    }
+                    Err(e) => return Err(EngineError::NotReady(e)),
+                }
             }
         }
         // A disk too full to work on: paused before anything is sent, saying how much is free.

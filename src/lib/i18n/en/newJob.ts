@@ -281,6 +281,8 @@ export const newJob = {
 		`Its provider no longer serves ${model}: choose another model to start the job.`,
 	useModel: (model: string) => `Use ${model}`,
 	notDownloaded: 'This offline model has not been downloaded yet.',
+	diarisationNotDownloaded:
+		'Speaker labelling has not been downloaded yet. Download it in Settings, or turn off Label speakers to transcribe without speakers.',
 	openSettings: 'Download in Settings',
 	/** Why Start is off: a chosen offline model is not on this computer (#379). */
 	notDownloadedStart: (model: string) =>

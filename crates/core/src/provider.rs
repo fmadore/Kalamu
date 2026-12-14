@@ -479,6 +479,17 @@ pub trait Provider: Send + Sync {
         Ok(())
     }
 
+    /// Like [`Self::check_ready`], also checking optional per-set-up requirements (for example,
+    /// that the offline speaker-labelling models are downloaded when `options.diarize` is set).
+    fn check_ready_with_options(
+        &self,
+        model: &str,
+        languages: &LanguageChoice,
+        _options: &SetupOptions,
+    ) -> Result<(), ProviderError> {
+        self.check_ready(model, languages)
+    }
+
     /// MIME types this provider accepts for a task, in order of preference. Media preparation
     /// converts each piece into the first one it can produce.
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str];
