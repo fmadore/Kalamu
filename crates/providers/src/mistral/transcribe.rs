@@ -20,7 +20,7 @@ use kalamu_core::{
 use reqwest::multipart::{Form, Part};
 use serde_json::{Value, json};
 
-use crate::http::{join_turns, secs_to_ms, speaker_label};
+use crate::turns::{join_turns, secs_to_ms, speaker_label};
 
 /// The most characters of names and words sent as `context_bias`: about 2,000 tokens at three
 /// characters a token, which accented names rarely beat. With a piece of at most 20 minutes
