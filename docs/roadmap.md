@@ -4,7 +4,7 @@ What is built, what is next, and what is still open. The [specification](specifi
 what the app must do; [decisions](decisions/) record why it is built as it is. Each stage ends
 with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
-## Status (13 December 2026)
+## Status (14 December 2026)
 
 **Version 1.14.0** ([notes](release-1.14.0.md)) is the latest tagged release, out on
 11 December after `v1.14.0-rc2` and `v1.14.0-rc4` passed on Windows 11 ARM64
@@ -17,6 +17,49 @@ support. **1.15.0** is next on `main`. Where each copy stands:
 | GitHub releases (installers for Windows x64 and ARM64, unsigned; a signed, notarised disk image for macOS; `.deb` and AppImage for Linux x86-64) | [1.14.0](https://github.com/fmadore/Kalamu/releases/tag/v1.14.0) (`1.15.0` next) | 11 December 2026 |
 | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.14.0 to follow | 8 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review, the first version there | 24 November 2026 |
+
+### To try on the 1.15.0 release candidate
+
+The checkpoint before 1.15 ([decision](decisions/2026-12-14-checkpoint-before-1-15.md),
+[#465](https://github.com/fmadore/Kalamu/pull/465)) changed no feature, but it moved much code,
+written and tested on Linux and in Chromium only. Beside the usual
+[test pass](windows-test-pass.md), the candidate's pass looks at these, on Windows and on a Mac:
+
+- [ ] **A theme synthesis read again** (Themes, the same synthesis asked a second time): it comes
+      back at no cost with its quotations. Before, a cached one came without them; one cached by
+      an earlier version stays without until asked again with something changed.
+- [ ] **A synthesis or a next-interview brief asked twice at once** (two quick clicks): one call,
+      one line in Settings › Spending.
+- [ ] **An answer written from a search's passages** still works, is cached, is costed, and can
+      be left waiting: it now shares its path with the two above.
+- [ ] **Settings saved quickly one after the other** (several fields changed in a row, New job's
+      output step, a consent given meanwhile): every change is kept after a restart. Saves are now
+      ordered by a lock, which was not tried in a real window.
+- [ ] **A coded (QDA) export of a project**: each document's analysis and source are the ones the
+      theme matrix shows, also where a document links several sources of one job.
+- [ ] **Storage's warning about a synced folder**: OneDrive is still noticed on Windows. Its
+      environment variables are no longer read on macOS or Linux, where they are normally unset;
+      the other services are found as before.
+- [ ] **Screens that must keep updating** now that their data is replaced whole, never changed in
+      place: the jobs list and a job's progress while it runs, Review (pages, differences, the
+      report), regions, Themes' matrix, the dictionary and its proposals, both searches, the
+      review queue, a pseudonymised copy, the projects in the sidebar after one is made, renamed,
+      deleted or its documents merged. A screen that stays as it was is the fault to look for.
+- [ ] **A long session**: page thumbnails still show after many pages (600 are kept), and closing
+      the app while a job runs still counts the pages under way.
+- [ ] **The app stays responsive** while a large project opens, the jobs list loads and the
+      dictionary is read: those commands left the window's thread.
+- [ ] **A server's "More choices"** in French: the hint for a picture's sides reads "7 680", and
+      a wrong value still puts the cursor in its field.
+- [ ] **Files and folders dropped on New job**, a YouTube link's title, a server found and added,
+      a volume fetched from a IIIF manifest, a pseudonymised copy's titles: each moved from the
+      shell to a crate and should behave as before.
+- [ ] **A lock recovered after a fault** cannot be tried by hand; nothing to do unless
+      `panic.log` shows one.
+
+Before the pull request is merged, not in the candidate: `LLVM_MINGW_SHA256` in `ffmpeg.yml`
+compared with the release page of llvm-mingw `20261020`, and the first run of `llama.yml`'s step
+that fetches the Khronos sources by commit.
 
 - **1.13.0** ([notes](release-1.13.0.md)) was published on 9 December after the second
   [day on a Mac](mac-test-day/2026-12-06/results.md) (6 December, on a rented M1 Mac mini,
