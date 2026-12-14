@@ -13,7 +13,7 @@
 	import { messages } from '#lib/i18n/index.js';
 	import { JobDrag } from '#lib/jobDrag.svelte.js';
 	import { shortcut } from '#lib/platform.js';
-	import { app, canWorkOffline, go, refreshProjects } from '#lib/state.svelte.js';
+	import { app, canWorkOffline, go, refreshProjects, screenOf } from '#lib/state.svelte.js';
 	import { keep, recall } from '#lib/stored.js';
 
 	let {
@@ -29,12 +29,15 @@
 	const offlineReady = $derived(canWorkOffline());
 
 	// The projects under Projects, unfolded unless the researcher folded them on this computer;
-	// read again whenever the screen changes, so one created, renamed or deleted shows.
+	// read again whenever the researcher goes to another screen, so one created, renamed or
+	// deleted shows; not as a screen changes inside (a project's pane, a review's page). What
+	// changes a project inside its screen reads them again itself (`ProjectWorkspace`).
 	const PROJECTS_KEY = 'kalamu.sidebar.projects';
 	let showProjects = $state(recall(PROJECTS_KEY, (v) => v === 1, true));
 	$effect(() => keep(PROJECTS_KEY, showProjects ? 1 : 0));
+	const screen = $derived(screenOf(app.view));
 	$effect(() => {
-		void app.view;
+		void screen;
 		void refreshProjects();
 	});
 	const listed = $derived(app.projects.filter((p) => !p.project.archived));

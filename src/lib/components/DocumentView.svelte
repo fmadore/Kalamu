@@ -18,7 +18,7 @@
 	import { Action } from '#lib/action.svelte.js';
 	import { formatDateTime, formatUsd, messages } from '#lib/i18n/index.js';
 	import { rulesFor } from '#lib/newJob.js';
-	import { app, go, returnTo, toast } from '#lib/state.svelte.js';
+	import { app, go, refreshProjects, returnTo, toast } from '#lib/state.svelte.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api, revealInFolder } from '#lib/tauri.js';
 
@@ -27,7 +27,13 @@
 
 	let detail = $state<DocumentDetail | null>(null);
 	let project = $state<ProjectView | null>(null);
-	const action = new Action({ after: () => load() });
+	const action = new Action({
+		after: async () => {
+			await load();
+			// The sidebar counts each project's documents: one merged into another goes there too.
+			void refreshProjects();
+		}
+	});
 	let draftTitle = $state<string | null>(null);
 	/** The description as the researcher edits it, from what is kept. */
 	let draftDescription = $state<Draft>({});
