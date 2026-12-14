@@ -8,10 +8,10 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
 
 **Version 1.14.0** ([notes](release-1.14.0.md)) is the latest tagged release, out on 11 December
 after `v1.14.0-rc2` and `v1.14.0-rc4` passed on Windows 11 ARM64
-([results](windows-test-pass.md#results)). **1.15.0** is in final release candidate on `main`:
+([results](windows-test-pass.md#results)). **1.15.0** is ready for final release on `main`:
 `v1.15.0-rc1` passed its Windows 11 ARM64 test pass on 14 December, `v1.15.0-rc2` verified all
-three UI fixes, and `v1.15.0-rc3` adds the five local audio transcription fixes from
-[#466](https://github.com/fmadore/Kalamu/issues/466).
+three UI fixes, and `v1.15.0-rc3` passed CI, `App driven`, and installed ARM64 verification with
+the five local audio transcription fixes from [#466](https://github.com/fmadore/Kalamu/issues/466).
 
 | Where | Version | Since |
 | --- | --- | --- |
@@ -77,9 +77,9 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 1. Immediate (1.15.0 release and near-term reliability)
 
-- **Finish `1.15.0`**: verify `v1.15.0-rc3`, write `docs/release-1.15.0.md`, tag `v1.15.0`
-  (gated on `v1.15.0-rc3`), approve the `release` environment deployment on GitHub, and submit
-  `1.15.0` to the Microsoft Store and Mac App Store.
+- **Finish `1.15.0`**: write `docs/release-1.15.0.md`, tag `v1.15.0` (gated on `v1.15.0-rc3`),
+  approve the `release` environment deployment on GitHub, and submit `1.15.0` to the Microsoft
+  Store and Mac App Store.
 - **Audio transcription follow-ups and Live Translation parity**
   ([#466](https://github.com/fmadore/Kalamu/issues/466)): the five local transcription faults
   landed in `1.15.0-rc3`; cloud transcription validation and remaining Whisper robustness items

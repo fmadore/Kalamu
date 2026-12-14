@@ -898,14 +898,16 @@ candidate") had no pass to sign off; its release notes say so at their top.
 One line per failure, and an issue for each real problem. The first pass's steps are named as
 that pass numbered them, in order within each part; its checklist is in the file's history.
 
-### 14 December 2026, 1.15.0-rc1 and rc2 on the Snapdragon (Windows 11 ARM64)
+### 14 December 2026, 1.15.0-rc1 to rc3 on the Snapdragon (Windows 11 ARM64)
 
 The `v1.15.0-rc1` ARM64 installer (`SHA256SUMS` `d05d8c64…8ce0a`, build attestation verified) was
 installed silently over the maintainer's 1.14.0 copy and driven over WebView2 CDP with local
 Ollama `0.40.21` (`gemma4:e2b`, `embeddinggemma:latest`) and saved API keys, followed by a
-targeted verification on `v1.15.0-rc2` (`SHA256SUMS` `d2e02f53…72da`, build attestation verified,
-installed silently over `rc1`). About $0.023 of live Gemini 4 Hydrogen calls in all (theme
-synthesis, next-interview brief, search-by-meaning answer and unanswerable check).
+targeted verification of the three UI fixes on `v1.15.0-rc2` (`SHA256SUMS` `d2e02f53…72da`,
+build attestation verified) and of the five `#466` local audio transcription fixes on
+`v1.15.0-rc3` (`SHA256SUMS` `367cb5db…d163`, build attestation verified, installed silently over
+`rc2`). About $0.023 of live Gemini 4 Hydrogen calls in all (theme synthesis, next-interview
+brief, search-by-meaning answer and unanswerable check).
 
 **Passed**:
 
@@ -941,6 +943,14 @@ synthesis, next-interview brief, search-by-meaning answer and unanswerable check
   failed-piece reasons, no-key server connect refusal (#388), skip link on first Tab, 640 × 560
   New job with zero overflow, and catalogue revisions 14–15 (Gemini 4 Carbon replacing Argon;
   GPT-6 >272k note).
+
+- **Local audio transcription fixes on `rc3` (#466)**: `whisper-large-v3-turbo` with
+  `translate: true` stripped on job creation (and refused in `Whisper::process`), and a live
+  offline `whisper-base` transcription of `interview.wav` with comma-containing vocabulary
+  (`Ki-Zerbo, Joseph`, `Madore, Frédérick`, `Ouagadougou`) completed in 2.0 s writing clean
+  `.txt` and `.srt` with no `U+FFFD` characters, no prompt echoes and zero console/page errors;
+  all five fixes also covered by unit tests and green across CI (`macos-latest`, `windows-11-arm`,
+  `windows-latest`, `ubuntu-24.04`, `webkit`, `frontend`) and `App driven` (all 3 platforms).
 
 | Area | What happened on `rc1` | Fix (verified on `rc2`) |
 | --- | --- | --- |
