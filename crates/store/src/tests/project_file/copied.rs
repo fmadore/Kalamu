@@ -159,20 +159,8 @@ fn launch_sweeps_what_a_crash_or_an_earlier_version_left() -> Result<(), Project
 fn an_older_file_is_brought_up_to_date_in_the_working_folder() -> Result<(), ProjectFileError> {
     let f = fixture()?;
     let path = f.saved(true)?;
-    // Made as a Kalamu from before the spending ledger would have made it: wound back to that
-    // migration by name, so one added later does not move it.
-    let file = rusqlite::Connection::open(&path).map_err(db)?;
-    file.execute_batch(&format!(
-        "DROP TABLE spending; DROP TABLE spending_began; DROP TABLE job_limits;
-         DROP TABLE dictionary_replacements; ALTER TABLE pieces DROP COLUMN alone;
-             DROP TABLE unwritten_files; ALTER TABLE meaning_runs DROP COLUMN detail;
-             DROP TABLE frozen_references; ALTER TABLE results DROP COLUMN read_on;
-             ALTER TABLE pieces DROP COLUMN error_reason; DROP TABLE dictionary_left_as_written;
-             ALTER TABLE speaker_names DROP COLUMN role; DROP TABLE memos; PRAGMA user_version = {};",
-        crate::migrations::before(crate::spending::MIGRATION)
-    ))
-    .map_err(db)?;
-    drop(file);
+    // Made as a Kalamu from before the spending ledger would have made it.
+    saved_by_an_older_kalamu(&path, crate::migrations::before(crate::spending::MIGRATION))?;
 
     let places = f.places("there");
     let seen = std::cell::Cell::new(false);
