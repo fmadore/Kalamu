@@ -50,8 +50,11 @@ as the app's own bridge does. A finished job's live pieces are dropped, page thu
 up to 600 with the least recently shown going first, and late answers are dropped where a screen
 has moved on.
 
-**Bounds are written once.** The most requests at once, the most per minute and a picture's
-sides are read by the interface from what Rust checks, with a test that fails when the two differ.
+**Bounds are written once.** The most requests a server is sent at once and a picture's sides
+(`catalog`), the most pages at once and the most per minute (the shell's settings) are read by
+the interface from `src/lib/serverLimits.json` and `settingsLimits.json`, each written by a test
+of the crate that holds the constant, as `coreLists.json` is by `core`; CI fails when a file
+differs from what the test writes. The two "at once" are two bounds, both 8 today.
 
 **What a build downloads is checked.** `ffmpeg.yml` verifies FFmpeg, Opus and llvm-mingw against
 pinned SHA-256 digests; `llama.yml` fetches the Khronos sources by commit. Older databases in
