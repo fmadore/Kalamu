@@ -38,7 +38,12 @@
 	const s = m.servers;
 </script>
 
-{#snippet results(does: { reads_pages: boolean; fills_forms: boolean; embeds?: number | null })}
+{#snippet results(does: {
+	reads_pages: boolean;
+	fills_forms: boolean;
+	transcribes_audio?: boolean;
+	embeds?: number | null;
+})}
 	{#if (does.embeds ?? null) !== null && !does.reads_pages && !does.fills_forms}
 		<!-- An embedding model's one result: the vector it gave (#373). -->
 		<dl class="results">
@@ -47,6 +52,17 @@
 				<dd>
 					<span class="chip ok">{s.yes}</span>
 					<span class="muted">{s.embedsYes(does.embeds ?? 0)}</span>
+				</dd>
+			</div>
+		</dl>
+	{:else if does.transcribes_audio && !does.reads_pages && !does.fills_forms}
+		<!-- A speech model's one result on an OpenAI-style server (#283 / #466). -->
+		<dl class="results">
+			<div>
+				<dt>{s.transcribesAudio}</dt>
+				<dd>
+					<span class="chip ok">{s.yes}</span>
+					<span class="muted">{s.transcribesAudioYes}</span>
 				</dd>
 			</div>
 		</dl>

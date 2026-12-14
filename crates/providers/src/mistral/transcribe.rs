@@ -23,10 +23,10 @@ use serde_json::{Value, json};
 use crate::turns::{join_turns, secs_to_ms, speaker_label};
 
 /// The most characters of names and words sent as `context_bias`: about 2,000 tokens at three
-/// characters a token, which accented names rarely beat. With a piece of at most 20 minutes
-/// (the catalogue's `max_audio_minutes`) at 25 audio tokens a second, 30,000 tokens, the request
-/// stays inside the 32K context the model pages state, and far inside the 65,536 tokens of the
-/// limits page.
+/// characters a token, which accented names rarely beat. With a piece of at most 16 minutes
+/// (four fifths of the catalogue's 20-minute `max_audio_minutes`) at 25 audio tokens a second,
+/// 24,000 tokens, the request stays inside the 32K context the model pages state, and far inside
+/// the 65,536 tokens of the limits page.
 pub(super) const CONTEXT_BIAS_CHARS: usize = 6_000;
 
 /// The one language Voxtral is told, when one with a two-letter code was chosen: it takes no

@@ -87,6 +87,7 @@ const saved: OwnServer = {
 			id: 'gemma3:12b',
 			reads_pages: true,
 			fills_forms: true,
+			transcribes_audio: false,
 			context: 32768,
 			max_output: 8192,
 			input_per_mtok: 0.1,
@@ -98,6 +99,7 @@ const saved: OwnServer = {
 			id: 'llama3.1:8b',
 			reads_pages: false,
 			fills_forms: true,
+			transcribes_audio: false,
 			context: 16384,
 			max_output: 4096,
 			think: false,
@@ -314,6 +316,13 @@ describe('a server saved', () => {
 		expect(offeredFor(fr, { reads_pages: false, fills_forms: false, embeds: 768 })).toBe(
 			'la recherche par le sens'
 		);
+		// A speech model on an OpenAI-style server, offered for audio transcription (#283 / #466).
+		expect(
+			offeredFor(en, { reads_pages: false, fills_forms: false, transcribes_audio: true })
+		).toBe('audio transcription');
+		expect(
+			offeredFor(fr, { reads_pages: false, fills_forms: false, transcribes_audio: true })
+		).toBe('la transcription audio');
 	});
 
 	it('tries an embedding model for the search by meaning and saves it from its vector', () => {
@@ -343,6 +352,7 @@ describe('a server saved', () => {
 		expect(trialModel(gemma)).toEqual({
 			id: 'embeddinggemma:latest',
 			vision: null,
+			audio: undefined,
 			digest: 'sha256:85462619ee72',
 			think: null,
 			think_values: [],
@@ -356,6 +366,7 @@ describe('a server saved', () => {
 		const trial = {
 			reads_pages: false,
 			fills_forms: false,
+			transcribes_audio: false,
 			embeds: 768,
 			failure: null,
 			words: null,
@@ -363,6 +374,7 @@ describe('a server saved', () => {
 		};
 		expect(didSomething(trial)).toBe(true);
 		expect(didSomething({ ...trial, embeds: null })).toBe(false);
+		expect(didSomething({ ...trial, embeds: null, transcribes_audio: true })).toBe(true);
 	});
 
 	it('says what the server gives about a model, leaving out what it does not say', () => {

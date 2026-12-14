@@ -39,6 +39,7 @@ mod ollama;
 mod pull;
 mod sampling;
 mod stream;
+mod transcribe;
 mod trial;
 
 use std::sync::Arc;
@@ -177,7 +178,10 @@ impl OwnServer {
 
     fn settings(&self, task: Task, limits: &Limits, tuning: &Tuning) -> Vec<RequestSetting> {
         if task == Task::AudioTranscription {
-            return Vec::new();
+            return match self.config.dialect {
+                Dialect::OpenAi => transcribe::settings(),
+                Dialect::Ollama => Vec::new(),
+            };
         }
         match self.config.dialect {
             Dialect::Ollama => ollama::settings(limits, tuning, self.keep_alive()),
@@ -237,10 +241,16 @@ impl OwnServer {
     ) -> Result<ProcessOutput, ProviderError> {
         let fields = match request.task {
             Task::AudioTranscription => {
-                return Err(ProviderError::Unsupported(format!(
-                    "{} is not used for recordings in this version of Kalamu",
-                    self.config.name
-                )));
+                return match self.config.dialect {
+                    Dialect::OpenAi => {
+                        let _turn = self.turn(request.stop).await?;
+                        self.transcribe(key, request).await
+                    }
+                    Dialect::Ollama => Err(ProviderError::Unsupported(format!(
+                        "{} does not transcribe recordings (Ollama has no transcription endpoint)",
+                        self.config.name
+                    ))),
+                };
             }
             Task::TextExtraction => None,
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
@@ -358,7 +368,10 @@ impl Provider for OwnServer {
     /// narrows it.
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
         match task {
-            Task::AudioTranscription => &[],
+            Task::AudioTranscription => match self.config.dialect {
+                Dialect::OpenAi => &transcribe::AUDIO_INPUTS,
+                Dialect::Ollama => &[],
+            },
             Task::TextExtraction
             | Task::Analysis
             | Task::Contents

@@ -107,6 +107,7 @@ fn own_model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         id: id.into(),
         reads_pages,
         fills_forms,
+        transcribes_audio: false,
         context: 16_384,
         max_output: 4_096,
         input_per_mtok: None,

@@ -120,11 +120,12 @@ impl Apart {
             // OpenAI-style servers have no embedder yet, so theirs are shown apart.
             return (dialect != Dialect::Ollama).then_some(Self::Embeddings);
         }
-        Some(if audio == Some(true) {
-            Self::Speech
-        } else {
-            Self::Other
-        })
+        if audio == Some(true) {
+            // Speech models are tried on `/audio/transcriptions` on OpenAI-style servers
+            // (#283 / #466); Ollama has no transcription endpoint, so its speech models stay apart.
+            return (dialect != Dialect::OpenAi).then_some(Self::Speech);
+        }
+        Some(Self::Other)
     }
 }
 
@@ -172,6 +173,11 @@ pub struct TrialModel {
     /// it says yes, a model that does not answer the text question is still shown the picture.
     #[serde(default)]
     pub vision: Option<bool>,
+    /// [`FoundServerModel::audio`]: where an OpenAI-style server declares a speech model, it is
+    /// tried directly on `/audio/transcriptions`.
+    #[serde(default)]
+    #[ts(optional)]
+    pub audio: Option<bool>,
     /// [`FoundServerModel::digest`], kept with the trial.
     #[serde(default)]
     pub digest: Option<String>,
@@ -201,6 +207,9 @@ pub struct TrialModel {
 pub struct ModelTrial {
     pub reads_pages: bool,
     pub fills_forms: bool,
+    /// Answered `/audio/transcriptions`: offered for audio transcription (#283 / #466).
+    #[serde(default)]
+    pub transcribes_audio: bool,
     /// The length of the vector it gave, an embedding model's: offered for the search by
     /// meaning (#373).
     #[serde(default)]
@@ -239,6 +248,8 @@ pub struct TrialReason {
 pub struct OwnTrial {
     pub reads_pages: bool,
     pub fills_forms: bool,
+    /// [`ModelTrial::transcribes_audio`].
+    pub transcribes_audio: bool,
     /// [`ModelTrial::embeds`].
     pub embeds: Option<u32>,
     pub digest: Option<String>,
@@ -350,8 +361,8 @@ impl std::fmt::Display for DraftError {
             Self::NotTried { model } => write!(f, "“{model}” has not been tried at this address"),
             Self::DidNothing { model } => write!(
                 f,
-                "“{model}” neither read the picture, filled the form nor embedded a text in its \
-                 trial"
+                "“{model}” neither read the picture, filled the form, transcribed audio nor \
+                 embedded a text in its trial"
             ),
             Self::Problem(problem) => problem.fmt(f),
         }
@@ -408,6 +419,7 @@ impl OwnModel {
             id: id.trim().to_string(),
             reads_pages,
             fills_forms,
+            transcribes_audio: false,
             context,
             max_output,
             input_per_mtok: None,
@@ -425,6 +437,7 @@ impl OwnModel {
         Some(OwnTrial {
             reads_pages: self.reads_pages,
             fills_forms: self.fills_forms,
+            transcribes_audio: self.transcribes_audio,
             embeds: self.embeds,
             digest: self.digest.clone(),
             think: self.think,
@@ -500,13 +513,18 @@ impl OwnServers {
                     model: id.to_string(),
                 });
             };
-            if !trial.reads_pages && !trial.fills_forms && trial.embeds.is_none() {
+            if !trial.reads_pages
+                && !trial.fills_forms
+                && !trial.transcribes_audio
+                && trial.embeds.is_none()
+            {
                 return Err(DraftError::DidNothing {
                     model: id.to_string(),
                 });
             }
             // A model ticked twice is left to the list's checks, which name it.
             models.push(OwnModel {
+                transcribes_audio: trial.transcribes_audio,
                 input_per_mtok: model.input_per_mtok,
                 output_per_mtok: model.output_per_mtok,
                 think: trial.think,

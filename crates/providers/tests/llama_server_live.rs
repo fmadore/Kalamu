@@ -77,7 +77,16 @@ async fn live_llama_server_single_model_and_router() {
     assert!(!identity.listed.is_empty());
 
     // 3. Full model trial (text question, bundled picture, strict JSON-schema form).
-    let trial = try_model(&http, &cfg, &model.id, model.vision, None, Some(&key)).await;
+    let trial = try_model(
+        &http,
+        &cfg,
+        &model.id,
+        model.vision,
+        model.audio,
+        None,
+        Some(&key),
+    )
+    .await;
     assert_eq!(trial.answers, Ok(()), "{trial:?}");
     assert!(
         trial.reads_pages,

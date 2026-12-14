@@ -486,16 +486,39 @@ impl Engine {
             let mut sent = provider.sent_settings(&request, false);
             sent.extend(check.map(|c| c.settings()).unwrap_or_default());
             let mut empty = false;
-            let answer = provider.process(api_key, request).await.and_then(|output| {
-                // Before the caller's check too: a cited analysis's check passes an answer
-                // with no quotations at all, which is exactly the empty answer refused here.
-                let kept = crate::check::refuse_empty(job.task, analysis, Some(input), output);
-                empty = kept.is_err();
-                match check {
-                    Some(check) => kept.and_then(|output| crate::check::checked(check, output)),
-                    None => kept,
-                }
-            });
+            let on_preview = {
+                let events = self.events.clone();
+                let job_id = state.job_id;
+                let setup_id = state.setup_id;
+                let source_id = state.source_id;
+                let index = state.index;
+                let piece = state.piece.clone();
+                Arc::new(move |preview: String| {
+                    let _ = events.send(ProgressEvent::PieceUpdated {
+                        job_id,
+                        setup_id,
+                        source_id,
+                        index,
+                        piece: piece.clone(),
+                        status: PieceStatus::Running,
+                        error: None,
+                        preview: Some(preview),
+                    });
+                })
+            };
+            let answer = provider
+                .process_with_progress(api_key, request, Some(on_preview))
+                .await
+                .and_then(|output| {
+                    // Before the caller's check too: a cited analysis's check passes an answer
+                    // with no quotations at all, which is exactly the empty answer refused here.
+                    let kept = crate::check::refuse_empty(job.task, analysis, Some(input), output);
+                    empty = kept.is_err();
+                    match check {
+                        Some(check) => kept.and_then(|output| crate::check::checked(check, output)),
+                        None => kept,
+                    }
+                });
             last_empty = empty;
             if let Err(err) = &answer {
                 self.charge(state, step.provider, step.model, err, spent)?;

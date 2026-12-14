@@ -85,9 +85,13 @@ In priority order: keeping shipped workflows reliable comes before new features.
   Silero VAD and word-timed sentences); real-recording validation on macOS and Linux remains for
   the next test pass.
 - **Audio transcription follow-ups and Live Translation parity**
-  ([#466](https://github.com/fmadore/Kalamu/issues/466)): the five local transcription faults
-  landed in `1.15.0-rc3`; cloud transcription validation and remaining Whisper robustness items
-  stay open alongside Cohere Transcribe 2 ([#397](https://github.com/fmadore/Kalamu/issues/397)).
+  ([#466](https://github.com/fmadore/Kalamu/issues/466),
+  [#283](https://github.com/fmadore/Kalamu/issues/283)): the five local transcription faults
+  landed in `1.15.0`; the remaining local hardening (short-window language reuse, Silero VAD
+  single-thread guard, session integrity `(size, mtime)` cache, single Vulkan `Response::Failed`
+  retry with structured helper-death diagnostics, intra-piece live progress, real Cohere CI smoke
+  test) and OpenAI-style own-server `/audio/transcriptions` support are implemented on
+  `feat/local-audio-complete`. Cloud transcription live validation stays open.
 - **Gemini 4 Hydrogen batch `cacheControl: { "mode": "OFF" }`** (before 12 January 2027,
   [decision](decisions/2026-12-11-gemini-4-cache-writes.md)): the live normal endpoint passed on
   `v1.15.0-rc1`; confirm the batch endpoint accepts `cacheControl: { "mode": "OFF" }` live too.

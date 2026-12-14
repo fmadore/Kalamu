@@ -239,10 +239,13 @@ fn transcribe(
     language: Option<&str>,
     mut vad: Option<&mut Vad>,
     stop: &StopSignal,
+    on_preview: Option<&(dyn Fn(String) + Send + Sync)>,
 ) -> Result<Vec<Segment>, Failure> {
     let threads = threads(std::thread::available_parallelism().map_or(2, usize::from));
     let mut segments = Vec::new();
-    for (start, end) in windows(samples) {
+    let spans = windows(samples);
+    let total = spans.len();
+    for (window_index, (start, end)) in spans.into_iter().enumerate() {
         if stop.is_stopped() {
             return Err(Failure::Stopped);
         }
@@ -277,6 +280,17 @@ fn transcribe(
                 speaker: None,
                 text: text.to_owned(),
             });
+        }
+        if let Some(report) = on_preview
+            && total > 1
+        {
+            let tail = segments.last().map(|s| s.text.as_str()).unwrap_or_default();
+            let note = if tail.is_empty() {
+                format!("[{}/{total}]", window_index + 1)
+            } else {
+                format!("[{}/{total}] {tail}", window_index + 1)
+            };
+            report(note);
         }
     }
     Ok(without_loops(segments))
@@ -339,8 +353,17 @@ impl Provider for CohereTranscribe {
 
     async fn process(
         &self,
+        key: &ApiKey,
+        request: ProcessRequest<'_>,
+    ) -> Result<ProcessOutput, ProviderError> {
+        self.process_with_progress(key, request, None).await
+    }
+
+    async fn process_with_progress(
+        &self,
         _key: &ApiKey,
         request: ProcessRequest<'_>,
+        on_preview: Option<Arc<dyn Fn(String) + Send + Sync>>,
     ) -> Result<ProcessOutput, ProviderError> {
         if request.input.mime != PCM_16K_MONO {
             return Err(ProviderError::Unsupported(format!(
@@ -379,11 +402,18 @@ impl Provider for CohereTranscribe {
             let current = inner.load(&mut loaded, &lease)?;
             let mut vad_guard = inner.vad();
             let vad = vad_guard.as_mut().and_then(|g| g.as_mut());
-            let result = transcribe(&mut current.worker, &samples, lang.as_deref(), vad, &stop)
-                .map_err(|failure| match failure {
-                    Failure::Stopped => ProviderError::Interrupted,
-                    Failure::Failed(reason) => cohere_error(reason),
-                });
+            let result = transcribe(
+                &mut current.worker,
+                &samples,
+                lang.as_deref(),
+                vad,
+                &stop,
+                on_preview.as_deref(),
+            )
+            .map_err(|failure| match failure {
+                Failure::Stopped => ProviderError::Interrupted,
+                Failure::Failed(reason) => cohere_error(reason),
+            });
             current.last_used = Instant::now();
             // A helper that failed or was stopped mid-window is of no further use.
             if result.is_err() {
@@ -589,5 +619,92 @@ mod tests {
         assert!(p.release(Duration::ZERO));
         let _turn = lock(&p.inner.turn);
         assert!(!p.release(Duration::from_millis(20)));
+    }
+
+    /// Real transcription of the English sample interview through the compiled `transcribe-helper`
+    /// binary, Silero VAD, and the pinned Cohere Transcribe 2 Nano model. Run with:
+    /// `COHERE_SMOKE_MODEL=<path> COHERE_SMOKE_VAD=<path> COHERE_SMOKE_HELPER=<path> cargo test -p kalamu-offline cohere::tests::smoke -- --ignored --nocapture --exact`
+    #[tokio::test]
+    #[ignore = "needs COHERE_SMOKE_MODEL, COHERE_SMOKE_VAD, and COHERE_SMOKE_HELPER"]
+    async fn smoke() {
+        let model_src = PathBuf::from(std::env::var_os("COHERE_SMOKE_MODEL").unwrap());
+        let vad_src = PathBuf::from(std::env::var_os("COHERE_SMOKE_VAD").unwrap());
+        let helper_raw = PathBuf::from(std::env::var_os("COHERE_SMOKE_HELPER").unwrap());
+        let helper = if helper_raw.is_file() {
+            helper_raw
+        } else {
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../..")
+                .join(&helper_raw)
+        };
+        assert!(helper.is_file(), "helper missing at {}", helper.display());
+
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::hard_link(&model_src, dir.path().join(COHERE_MODELS[0].file))
+            .or_else(|_| {
+                std::fs::copy(&model_src, dir.path().join(COHERE_MODELS[0].file)).map(|_| ())
+            })
+            .unwrap();
+        std::fs::hard_link(&vad_src, dir.path().join(VAD.file))
+            .or_else(|_| std::fs::copy(&vad_src, dir.path().join(VAD.file)).map(|_| ()))
+            .unwrap();
+
+        let wav = std::fs::read(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../samples/interview.wav"),
+        )
+        .unwrap();
+        let pcm = wav
+            .windows(4)
+            .position(|w| w == b"data")
+            .map_or(&wav[..], |at| &wav[at + 8..]);
+        let length_ms = (pcm.len() / 2 * 1000 / SAMPLE_RATE) as u64;
+
+        let p = provider(dir.path(), Some(helper));
+        let input = PreparedInput {
+            piece: PieceRef::Whole,
+            mime: PCM_16K_MONO.into(),
+            bytes: pcm.to_vec(),
+            file_name: "interview.wav".into(),
+        };
+        let languages = LanguageChoice::Explicit(vec![LanguageCode::new("en")]);
+        let options = SetupOptions::default();
+        let tuning = Tuning::default();
+        let stop = StopSignal::default();
+        let started = Instant::now();
+        let out = p
+            .process(
+                &ApiKey::new(""),
+                ProcessRequest {
+                    task: Task::AudioTranscription,
+                    model: "cohere-transcribe-2-nano",
+                    prompt: "",
+                    user_prompt: "",
+                    input: &input,
+                    languages: &languages,
+                    tuning: &tuning,
+                    options: &options,
+                    analysis: None,
+                    stop: &stop,
+                },
+            )
+            .await
+            .unwrap();
+        println!(
+            "Cohere Nano + VAD in {:.2?}: {} ({} segments)",
+            started.elapsed(),
+            out.text,
+            out.segments.len()
+        );
+        assert!(!out.text.trim().is_empty());
+        assert!(!out.segments.is_empty());
+        for pair in out.segments.windows(2) {
+            assert!(pair[0].start_ms <= pair[1].start_ms, "{pair:?}");
+        }
+        for line in &out.segments {
+            assert!(
+                line.start_ms <= line.end_ms && line.end_ms <= length_ms + 1_000,
+                "{line:?}"
+            );
+        }
     }
 }

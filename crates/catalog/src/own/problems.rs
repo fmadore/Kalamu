@@ -249,15 +249,20 @@ impl OwnServers {
                 }
                 // A model that only embeds writes no answer: its context alone must be positive.
                 // Embeddings are supported on Ollama only, and a zero vector length is never valid.
+                // A model that only transcribes audio on an OpenAI-style server has neither text
+                // context nor answer token limits.
                 let embeds_ok =
                     server.dialect == Dialect::Ollama && model.embeds.is_some_and(|d| d > 0);
-                let answers = !(model.embeds_only() && embeds_ok);
+                let audio_ok = server.dialect == Dialect::OpenAi && model.transcribes_audio;
+                let embeds_only = model.embeds_only() && embeds_ok;
+                let audio_only = model.audio_only() && audio_ok;
+                let answers = !embeds_only && !audio_only;
                 if answers && model.max_output == 0 {
                     let (server, model) = of();
                     problems.push(ServerProblem::NoAnswer { server, model });
                 }
                 if (answers && model.context <= model.max_output)
-                    || (!answers && model.context == 0)
+                    || (embeds_only && model.context == 0)
                 {
                     let (server, model) = of();
                     problems.push(ServerProblem::ContextTooSmall { server, model });

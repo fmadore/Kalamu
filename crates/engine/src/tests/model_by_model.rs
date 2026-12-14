@@ -110,6 +110,7 @@ fn model(id: &str) -> OwnModel {
         id: id.into(),
         reads_pages: true,
         fills_forms: true,
+        transcribes_audio: false,
         context: 16_384,
         max_output: 4_096,
         input_per_mtok: None,

@@ -18,6 +18,11 @@ reads_pages: boolean,
  */
 fills_forms: boolean, 
 /**
+ * Its trial's audio clip was transcribed (`/audio/transcriptions` on OpenAI-style servers):
+ * offered for audio transcription (#283 / #466).
+ */
+transcribes_audio: boolean, 
+/**
  * *Reads up to*: the context it is run with, in tokens, the answer included.
  */
 context: number, 

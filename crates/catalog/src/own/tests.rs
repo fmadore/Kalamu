@@ -6,6 +6,7 @@ fn model(id: &str, reads_pages: bool, fills_forms: bool) -> OwnModel {
         id: id.into(),
         reads_pages,
         fills_forms,
+        transcribes_audio: false,
         context: 32_768,
         max_output: 8_192,
         input_per_mtok: None,

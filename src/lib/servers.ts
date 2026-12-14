@@ -118,7 +118,7 @@ export function visionWords(m: Messages, vision: boolean | null): string {
 export function aboutWords(
 	m: Messages,
 	x: Pick<FoundServerModel, 'size_bytes' | 'parameter_size' | 'quantisation' | 'vision'> &
-		Partial<Pick<FoundServerModel, 'embeds' | 'vector_length' | 'loaded'>>
+		Partial<Pick<FoundServerModel, 'embeds' | 'vector_length' | 'loaded' | 'audio'>>
 ): string {
 	const loaded =
 		x.loaded === true ? m.servers.loaded : x.loaded === false ? m.servers.notLoaded : null;
@@ -142,6 +142,7 @@ export function trialModel(x: FoundServerModel): TrialModel {
 	return {
 		id: x.id,
 		vision: x.vision,
+		audio: x.audio ?? undefined,
 		digest: x.digest,
 		think: x.think,
 		// A plain copy: the model as found may be kept in a form's state.
@@ -180,10 +181,16 @@ export function forWork(x: Pick<FoundServerModel, 'elsewhere' | 'apart'>): boole
 /** What a model is offered for, from what its trial showed; empty when it did neither. */
 export function offeredFor(
 	m: Messages,
-	does: { reads_pages: boolean; fills_forms: boolean; embeds?: number | null }
+	does: {
+		reads_pages: boolean;
+		fills_forms: boolean;
+		transcribes_audio?: boolean;
+		embeds?: number | null;
+	}
 ): string {
 	const o = m.servers.offered;
 	if (!does.reads_pages && !does.fills_forms && (does.embeds ?? null) !== null) return o.meaning;
+	if (!does.reads_pages && !does.fills_forms && does.transcribes_audio) return o.audio;
 	return does.reads_pages && does.fills_forms
 		? o.both
 		: does.reads_pages
@@ -205,11 +212,12 @@ export function trialReasons(m: Messages, trial: Pick<ModelTrial, 'reasons'>): s
 	return (trial.reasons ?? []).flatMap((r) => trialReason(m, r) ?? []);
 }
 
-/** A trial answered, and the model read the picture, filled the form or gave a vector: it can be
- *  saved. */
+/** A trial answered, and the model read the picture, filled the form, transcribed audio or gave a
+ *  vector: it can be saved. */
 export function didSomething(trial: ModelTrial): boolean {
 	return (
-		trial.failure === null && (trial.reads_pages || trial.fills_forms || trial.embeds !== null)
+		trial.failure === null &&
+		(trial.reads_pages || trial.fills_forms || trial.transcribes_audio || trial.embeds !== null)
 	);
 }
 

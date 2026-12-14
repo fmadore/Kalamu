@@ -197,6 +197,33 @@ jobs:
           WHISPER_SMOKE_MODEL: ${{ runner.temp }}/whisper-smoke/ggml-base-q5_1.bin
           WHISPER_SMOKE_VAD: ${{ runner.temp }}/whisper-smoke/ggml-silero-v5.1.2.bin
         run: cargo test -p kalamu-offline --locked whisper::tests::smoke -- --ignored --nocapture --exact
+      # Cohere Transcribe 2 Nano on the same sample interview through the compiled
+      # `transcribe-helper` binary and Silero VAD, cached on the pinned SHA-256 hash.
+      - name: Cache the smoke-test Cohere model
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/cohere-smoke
+          key: cohere-smoke-2afb16bce03e75f2
+      - name: Cohere smoke-test model
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/cohere-smoke"
+          mkdir -p "$dir"
+          cd "$dir"
+          [ -f cohere-transcribe-2.0-nano-Q8_0.gguf ] || curl -fsSL --retry 5 -o cohere-transcribe-2.0-nano-Q8_0.gguf \
+            https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/e964315c3683c5c767418452ccce0819f455ac11/cohere-transcribe-2.0-nano-Q8_0.gguf
+          printf '%s  %s\n' \
+            2afb16bce03e75f2c25aefc3dbc0eaba8734a98a6ddb3bba50147d6b6fcbcd89 cohere-transcribe-2.0-nano-Q8_0.gguf \
+            | if command -v sha256sum > /dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi
+      - name: Build transcribe-helper for the smoke test
+        run: cargo build -p transcribe-helper --locked
+      - name: Cohere smoke test
+        timeout-minutes: 15
+        env:
+          COHERE_SMOKE_MODEL: ${{ runner.temp }}/cohere-smoke/cohere-transcribe-2.0-nano-Q8_0.gguf
+          COHERE_SMOKE_VAD: ${{ runner.temp }}/whisper-smoke/ggml-silero-v5.1.2.bin
+          COHERE_SMOKE_HELPER: ${{ github.workspace }}/target/debug/transcribe-helper${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: cargo test -p kalamu-offline --locked cohere::tests::smoke -- --ignored --nocapture --exact
       # The app's own binary, linked on every system. The tests above link only test binaries,
       # which leave out what only `main` reaches, so a native library the app needs can be
       # missing without a test noticing: #120's Metal code linked nowhere but in the store and

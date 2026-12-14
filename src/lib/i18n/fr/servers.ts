@@ -97,6 +97,8 @@ export const servers: Messages['servers'] = {
 	fillsFormsNo: 'non proposé pour les analyses, les corrections et les traductions',
 	both: 'Avec les deux, il est aussi proposé pour les tables des matières.',
 	neither: 'Non proposé : il n’a fait ni l’un ni l’autre.',
+	transcribesAudio: 'Transcrit les enregistrements',
+	transcribesAudioYes: 'proposé pour la transcription audio',
 	embeds: 'Pour la recherche par le sens',
 	embedsYes: (n: number) =>
 		`a transformé le texte de l’essai en ${n} nombres : proposé pour la recherche par le sens, les voisins des documents et leur carte, et pour rien d’autre`,
@@ -110,7 +112,7 @@ export const servers: Messages['servers'] = {
 	said: 'Le serveur a répondu :',
 	kept: (day: string) => `Essayé le ${day} à cette adresse : gardé tel quel.`,
 	notSaved:
-		'Le serveur n’est pas enregistré : aucun de ses modèles n’a lu l’image de l’essai, rempli son formulaire ni transformé son texte en nombres. Cochez d’autres modèles, ou vérifiez-les sur le serveur, puis essayez de nouveau.',
+		'Le serveur n’est pas enregistré : aucun de ses modèles n’a lu l’image de l’essai, rempli son formulaire, transcrit son enregistrement ni transformé son texte en nombres. Cochez d’autres modèles, ou vérifiez-les sur le serveur, puis essayez de nouveau.',
 	saved: (name: string) =>
 		`« ${name} » est enregistré. Ses modèles sont proposés dans Nouveau traitement pour ce qu’ils ont fait lors de leur essai.`,
 	done: 'Terminé',
@@ -122,6 +124,7 @@ export const servers: Messages['servers'] = {
 		pages: 'l’extraction de texte',
 		forms: 'les analyses, les corrections et les traductions',
 		both: 'l’extraction de texte, les analyses, les tables des matières, les corrections et les traductions',
+		audio: 'la transcription audio',
 		meaning: 'la recherche par le sens'
 	},
 	offeredFor: (what: string) => `Proposé pour ${what}`,

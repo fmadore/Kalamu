@@ -25,7 +25,8 @@ use thiserror::Error;
 use ts_rs::TS;
 
 use crate::{
-    Catalog, LanguageSupport, Limits, ModelInfo, ModelStatus, Pricing, ProviderInfo, Tier,
+    Catalog, LanguageHints, LanguageSupport, Limits, ModelInfo, ModelStatus, Pricing, ProviderInfo,
+    Tier,
 };
 
 pub use draft::{
@@ -66,6 +67,16 @@ pub const IMAGE_SIDES: std::ops::RangeInclusive<u32> = 512..=7_680;
 /// The mime types a model that reads pages is sent: a page drawn as a picture, as the engine
 /// and media make them for every model that reads images.
 const PICTURES: [&str; 2] = ["image/png", "image/jpeg"];
+
+/// Audio mime types sent to an OpenAI-style server's `/audio/transcriptions` endpoint.
+const AUDIO: [&str; 6] = [
+    "audio/ogg",
+    "audio/mpeg",
+    "audio/wav",
+    "audio/mp4",
+    "audio/flac",
+    "audio/webm",
+];
 
 /// How a server is spoken to, one type with the provider's (`"ollama"`, `"open_ai"`).
 pub use kalamu_core::Dialect;
@@ -122,6 +133,10 @@ pub struct OwnModel {
     /// translations.
     #[serde(default)]
     pub fills_forms: bool,
+    /// Its trial's audio clip was transcribed (`/audio/transcriptions` on OpenAI-style servers):
+    /// offered for audio transcription (#283 / #466).
+    #[serde(default)]
+    pub transcribes_audio: bool,
     /// *Reads up to*: the context it is run with, in tokens, the answer included.
     pub context: u32,
     /// *Longest answer*, in tokens.
@@ -308,9 +323,16 @@ impl OwnServer {
 }
 
 impl OwnModel {
+    /// It only transcribes recordings: it neither reads pages, fills forms nor embeds, and writes
+    /// no text-generation answer.
+    pub fn audio_only(&self) -> bool {
+        self.transcribes_audio && !self.reads_pages && !self.fills_forms && self.embeds.is_none()
+    }
+
     /// The model as a catalogue's model of `server`, offered for what it did in its trial:
-    /// reading pages (a picture, one a call) and filling an analysis's form (text). `None`
-    /// for a model that did neither, or whose limits leave it nothing to read.
+    /// reading pages (a picture, one a call), filling an analysis's form (text), or transcribing
+    /// recordings (`/audio/transcriptions`). `None` for a model that did none, or whose limits
+    /// leave it nothing to read.
     pub fn model_info(&self, server: &ProviderId) -> Option<ModelInfo> {
         let mut tasks = Vec::new();
         let mut inputs = Vec::new();
@@ -326,11 +348,20 @@ impl OwnModel {
         if self.reads_pages {
             inputs.extend(PICTURES.iter().map(|m| m.to_string()));
         }
+        if self.transcribes_audio {
+            tasks.push(Task::AudioTranscription);
+            inputs.extend(AUDIO.iter().map(|m| m.to_string()));
+        }
+        let audio_only = self.audio_only();
         let reads = self.context.checked_sub(self.max_output).filter(|t| *t > 0);
-        if tasks.is_empty() || self.max_output == 0 || reads.is_none() {
+        if tasks.is_empty() || (!audio_only && (self.max_output == 0 || reads.is_none())) {
             return None;
         }
-        let thinks = thinking::reasoning(self.think_values.as_deref(), self.think);
+        let thinks = if audio_only {
+            None
+        } else {
+            thinking::reasoning(self.think_values.as_deref(), self.think)
+        };
         Some(ModelInfo {
             provider: server.clone(),
             id: self.id.clone(),
@@ -345,16 +376,20 @@ impl OwnModel {
             tier: Tier::Balanced,
             recommended_for: Vec::new(),
             provider_default_for: Vec::new(),
-            accepts_prompt: true,
+            accepts_prompt: !audio_only,
             speakers: false,
-            timestamps: false,
+            timestamps: self.transcribes_audio,
             takes_language: true,
             detects_language: true,
-            language_hints: Default::default(),
-            two_letter_codes: false,
+            language_hints: if self.transcribes_audio {
+                LanguageHints::One
+            } else {
+                Default::default()
+            },
+            two_letter_codes: self.transcribes_audio,
             language_codes: Vec::new(),
             layout: false,
-            vocabulary: false,
+            vocabulary: self.transcribes_audio,
             translates: false,
             costly: false,
             refusal_fallback: false,
@@ -368,14 +403,18 @@ impl OwnModel {
             },
             limits: Limits {
                 max_request_mb: None,
-                max_pages: Some(1),
-                max_audio_minutes: None,
+                max_pages: (!audio_only).then_some(1),
+                max_audio_minutes: self.transcribes_audio.then_some(20),
                 max_audio_minutes_without_speakers: None,
-                max_output_tokens: Some(self.max_output),
-                max_input_tokens: reads,
+                max_output_tokens: (!audio_only).then_some(self.max_output),
+                max_input_tokens: if audio_only { None } else { reads },
             },
             // A model with levels is sent the one chosen, never the fixed `think`.
-            think: if thinks.is_some() { None } else { self.think },
+            think: if audio_only || thinks.is_some() {
+                None
+            } else {
+                self.think
+            },
             think_levels: thinks.as_ref().is_some_and(|(_, by_name)| *by_name),
             reasoning: thinks.map(|(levels, _)| levels),
             page_thinking: None,

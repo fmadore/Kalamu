@@ -10,6 +10,11 @@ export type TrialModel = { id: string,
  */
 vision: boolean | null, 
 /**
+ * [`FoundServerModel::audio`]: where an OpenAI-style server declares a speech model, it is
+ * tried directly on `/audio/transcriptions`.
+ */
+audio?: boolean, 
+/**
  * [`FoundServerModel::digest`], kept with the trial.
  */
 digest: string | null, 

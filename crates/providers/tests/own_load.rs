@@ -174,7 +174,7 @@ async fn what_the_server_holds_in_memory_is_asked_after_a_trial_which_keeps_noth
         .mount(&mock)
         .await;
     let server = config(&mock.uri(), Dialect::Ollama);
-    let result = try_model(&client(), &server, MODEL, Some(true), None, None).await;
+    let result = try_model(&client(), &server, MODEL, Some(true), None, None, None).await;
     assert_eq!(result.answers, Ok(()));
     let load = result.load.unwrap_or_else(|| panic!("no load said"));
     assert_eq!(load.model, MODEL);

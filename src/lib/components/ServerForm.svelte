@@ -220,15 +220,24 @@
 		}
 	}
 
+	/** Whether `x` is already saved as a speech-only model: no text token limits or picture side
+	 *  apply. Multimodal models that also report `audio: true` (such as Gemma 4 on `llama-server`)
+	 *  still keep their text and image limits. */
+	function isAudioOnly(x: FoundServerModel): boolean {
+		const own = start?.models.find((o) => o.id === x.id);
+		return own !== undefined && own.transcribes_audio && !own.reads_pages && !own.fills_forms;
+	}
+
 	/** The first model ticked whose limits, as typed, saving would refuse: its *More choices*
 	 *  opened and the field at fault focused, its sentence already under the two fields. The shell
 	 *  checks again on saving. */
 	async function limitsRefused(): Promise<boolean> {
-		const faulty = chosen.find((x) =>
-			embedsOnly(x)
+		const faulty = chosen.find((x) => {
+			if (isAudioOnly(x)) return false;
+			return embedsOnly(x)
 				? embedContextProblem(choices[x.id])
-				: limitsProblem(choices[x.id]) !== null || sideProblem(choices[x.id])
-		);
+				: limitsProblem(choices[x.id]) !== null || sideProblem(choices[x.id]);
+		});
 		if (!faulty) return false;
 		moreOpen[faulty.id] = true;
 		await tick();
@@ -446,7 +455,7 @@
 									{s.changedSince(changed.tried_at ? formatDay(changed.tried_at) : null)}
 								</p>
 							{/if}
-							{#if ticked[x.id] && x.elsewhere === null && !saved}
+							{#if ticked[x.id] && x.elsewhere === null && !saved && !isAudioOnly(x)}
 								<ModelLimits
 									prefix="{id}-{x.id}"
 									model={x}

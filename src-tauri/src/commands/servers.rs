@@ -185,7 +185,7 @@ pub async fn try_server_model(
     // Tried at the trial's own context, whatever *Reads up to* will be.
     let tried = model.id.trim().to_string();
     let http = state.http.clone();
-    let (vision, think) = (model.vision, model.think);
+    let (vision, audio, think) = (model.vision, model.audio, model.think);
     let (embeds, said, context) = (model.embeds, model.vector_length, model.context);
     let running = tokio::spawn(async move {
         if embeds {
@@ -194,7 +194,9 @@ pub async fn try_server_model(
                 own::try_embedding(&http, &config, &tried, said, context, key.as_ref()).await;
             return Tried::Embeds(trial.embeds);
         }
-        Tried::Answers(own::try_model(&http, &config, &tried, vision, think, key.as_ref()).await)
+        Tried::Answers(
+            own::try_model(&http, &config, &tried, vision, audio, think, key.as_ref()).await,
+        )
     });
     lock(&state.trials_running).insert(trial.clone(), running.abort_handle());
     let outcome = running.await;
@@ -231,6 +233,7 @@ pub async fn try_server_model(
                 OwnTrial {
                     reads_pages: result.reads_pages,
                     fills_forms: result.fills_forms,
+                    transcribes_audio: result.transcribes_audio,
                     embeds: None,
                     digest: model.digest.clone(),
                     think: model.think,
@@ -246,6 +249,7 @@ pub async fn try_server_model(
         load: result.load,
         reads_pages: result.reads_pages,
         fills_forms: result.fills_forms,
+        transcribes_audio: result.transcribes_audio,
         embeds: None,
         failure,
         words,
@@ -284,6 +288,7 @@ fn embedding_trial(
                 OwnTrial {
                     reads_pages: false,
                     fills_forms: false,
+                    transcribes_audio: false,
                     embeds: Some(length),
                     digest: model.digest.clone(),
                     // An embedding model has no reasoning to choose: none sent, none kept.
@@ -300,6 +305,7 @@ fn embedding_trial(
         load: None,
         reads_pages: false,
         fills_forms: false,
+        transcribes_audio: false,
         embeds,
         failure,
         words,

@@ -7,6 +7,10 @@ import type { TrialReason } from "./TrialReason";
  */
 export type ModelTrial = { reads_pages: boolean, fills_forms: boolean, 
 /**
+ * Answered `/audio/transcriptions`: offered for audio transcription (#283 / #466).
+ */
+transcribes_audio: boolean, 
+/**
  * The length of the vector it gave, an embedding model's: offered for the search by
  * meaning (#373).
  */

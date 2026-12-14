@@ -8,6 +8,7 @@ fn trial(reads_pages: bool, fills_forms: bool) -> OwnTrial {
     OwnTrial {
         reads_pages,
         fills_forms,
+        transcribes_audio: false,
         embeds: None,
         digest: Some("sha256:abc".into()),
         think: None,
@@ -566,10 +567,74 @@ fn a_model_that_writes_no_answer_is_shown_apart_with_what_it_is() {
         Apart::of(Dialect::Ollama, Some(false), None, Some(true)),
         Some(Apart::Speech)
     );
+    // Speech models on OpenAI-style servers are tried on `/audio/transcriptions` (#283 / #466).
+    assert_eq!(
+        Apart::of(Dialect::OpenAi, Some(false), None, Some(true)),
+        None
+    );
     assert_eq!(
         Apart::of(Dialect::Ollama, Some(false), None, None),
         Some(Apart::Other)
     );
+}
+
+#[test]
+fn an_audio_model_on_an_openai_server_is_saved_and_offered_for_audio_transcription() {
+    let mut list = OwnServers::default();
+    let mut trials = Trials::default();
+    let address = "http://localhost:8000/v1";
+    let draft = |models: Vec<ModelDraft>| ServerDraft {
+        id: None,
+        name: "Speaches".into(),
+        address: address.into(),
+        dialect: Dialect::OpenAi,
+        asks_key: false,
+        at_once: 1,
+        models,
+    };
+    let whisper = ModelDraft {
+        context: 0,
+        max_output: 0,
+        ..model("Systran/faster-whisper-large-v3")
+    };
+    trials.record(
+        address,
+        "Systran/faster-whisper-large-v3",
+        OwnTrial {
+            transcribes_audio: true,
+            ..trial(false, false)
+        },
+    );
+    let saved = list
+        .apply(draft(vec![whisper]), &trials)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let own = &saved.server.models[0];
+    assert!(own.transcribes_audio);
+    assert!(own.audio_only());
+    let info = own
+        .model_info(&saved.server.id)
+        .unwrap_or_else(|| panic!("offered"));
+    assert_eq!(info.tasks, [kalamu_core::Task::AudioTranscription]);
+    assert!(info.inputs.iter().any(|m| m == "audio/wav"));
+    assert!(!info.accepts_prompt);
+    assert!(info.timestamps && info.vocabulary && info.two_letter_codes);
+    assert_eq!(info.limits.max_audio_minutes, Some(20));
+    assert_eq!(info.limits.max_pages, None);
+    // Saved again without a new trial: keeps its stored audio trial.
+    let again = list
+        .apply(
+            ServerDraft {
+                id: Some(saved.server.id.clone()),
+                ..draft(vec![ModelDraft {
+                    context: 0,
+                    max_output: 0,
+                    ..model_draft_of(own)
+                }])
+            },
+            &Trials::default(),
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(again.server.models[0].transcribes_audio);
 }
 
 #[test]

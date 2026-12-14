@@ -506,6 +506,18 @@ pub trait Provider: Send + Sync {
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError>;
 
+    /// Like [`Self::process`], reporting intermediate preview text while a long local piece runs
+    /// (for example, after each two-minute window of an offline audio transcription). Providers
+    /// that answer in one call keep this default.
+    async fn process_with_progress(
+        &self,
+        key: &ApiKey,
+        request: ProcessRequest<'_>,
+        _on_preview: Option<std::sync::Arc<dyn Fn(String) + Send + Sync>>,
+    ) -> Result<ProcessOutput, ProviderError> {
+        self.process(key, request).await
+    }
+
     /// Model ids the key can use, for discovering models not yet in the catalogue. Also used to
     /// check that a key works.
     async fn list_models(&self, key: &ApiKey) -> Result<Vec<String>, ProviderError>;

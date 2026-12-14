@@ -57,6 +57,7 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
 				id: 'embeddinggemma:latest',
 				reads_pages: false,
 				fills_forms: false,
+				transcribes_audio: false,
 				context: 2_048,
 				max_output: 0,
 				image_max_side: 2_048,
@@ -71,6 +72,7 @@ const trials = new Map<
 	{
 		reads_pages: boolean;
 		fills_forms: boolean;
+		transcribes_audio: boolean;
 		tried_at: string;
 		digest?: string;
 		think: boolean | null;
@@ -213,9 +215,12 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				// The text-only model fills the form; the one that reads pictures does both; an
 				// embedding model gives a vector of the length its server said, and does nothing else.
 				const embeds = model.embeds ? (model.vector_length ?? 768) : undefined;
+				const transcribes_audio =
+					!model.embeds && !neither && server.dialect === 'open_ai' && model.audio === true;
 				const result = {
-					reads_pages: !model.embeds && !neither && model.vision !== false,
-					fills_forms: !model.embeds && !neither,
+					reads_pages: !model.embeds && !transcribes_audio && !neither && model.vision !== false,
+					fills_forms: !model.embeds && !transcribes_audio && !neither,
+					transcribes_audio,
 					tried_at,
 					think: model.think,
 					think_values: [...(model.think_values ?? [])],
@@ -228,6 +233,7 @@ function tryModel(trial: string, server: TrialServer, model: TrialModel): Promis
 				resolve({
 					reads_pages: result.reads_pages,
 					fills_forms: result.fills_forms,
+					transcribes_audio: result.transcribes_audio,
 					embeds: embeds ?? null,
 					tried_at,
 					// What the server said of a model that read the page, once loaded (#375).
@@ -278,14 +284,23 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			earlier?.address === address ? earlier.models.find((o) => o.id === m.id) : undefined;
 		const trial = trials.get(trialKey(address, m.id)) ?? stored;
 		if (!trial) return refuse('server.not_tried', { model: m.id });
-		const embedsOnly = trial.embeds !== undefined && !trial.reads_pages && !trial.fills_forms;
-		if (!trial.reads_pages && !trial.fills_forms && !embedsOnly)
+		const embedsOnly =
+			trial.embeds !== undefined &&
+			!trial.reads_pages &&
+			!trial.fills_forms &&
+			!trial.transcribes_audio;
+		const audioOnly =
+			trial.transcribes_audio &&
+			!trial.reads_pages &&
+			!trial.fills_forms &&
+			trial.embeds === undefined;
+		if (!trial.reads_pages && !trial.fills_forms && !trial.transcribes_audio && !embedsOnly)
 			refuse('server.did_nothing', { model: m.id });
-		// The list's own checks, as the shell makes them on saving; a model that only embeds
-		// writes no answer.
-		if (!embedsOnly && m.max_output <= 0)
+		// The list's own checks, as the shell makes them on saving; a model that only embeds or
+		// transcribes audio writes no text-generation answer.
+		if (!embedsOnly && !audioOnly && m.max_output <= 0)
 			refuse('server.no_answer_room', { server: name, model: m.id });
-		if (!embedsOnly && m.context <= m.max_output)
+		if (!embedsOnly && !audioOnly && m.context <= m.max_output)
 			refuse('server.context_too_small', { server: name, model: m.id });
 		const side = m.image_max_side ?? IMAGE_SIDES.suggested;
 		if (side < IMAGE_SIDES.least || side > IMAGE_SIDES.most)
@@ -299,6 +314,7 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 			id: m.id,
 			reads_pages: trial.reads_pages,
 			fills_forms: trial.fills_forms,
+			transcribes_audio: trial.transcribes_audio,
 			context: m.context,
 			max_output: m.max_output,
 			image_max_side: side,
@@ -406,8 +422,9 @@ export function withServers(catalog: Catalog): Catalog {
 	});
 	const models: ModelInfo[] = servers.flatMap((s) =>
 		s.models
-			.filter((m) => m.reads_pages || m.fills_forms)
+			.filter((m) => m.reads_pages || m.fills_forms || m.transcribes_audio)
 			.map((m) => {
+				const audioOnly = m.transcribes_audio && !m.reads_pages && !m.fills_forms;
 				const model: ModelInfo = {
 					...template,
 					provider: s.id,
@@ -416,13 +433,21 @@ export function withServers(catalog: Catalog): Catalog {
 					description: '',
 					tasks: [
 						...(m.reads_pages ? (['text_extraction'] as const) : []),
-						...(m.fills_forms ? (['analysis'] as const) : [])
+						...(m.fills_forms ? (['analysis'] as const) : []),
+						...(m.transcribes_audio ? (['audio_transcription'] as const) : [])
 					],
 					tier: 'balanced',
 					inputs: [
 						...(m.fills_forms ? ['text/plain'] : []),
-						...(m.reads_pages ? ['image/png', 'image/jpeg'] : [])
+						...(m.reads_pages ? ['image/png', 'image/jpeg'] : []),
+						...(m.transcribes_audio
+							? ['audio/ogg', 'audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/flac', 'audio/webm']
+							: [])
 					],
+					accepts_prompt: !audioOnly,
+					timestamps: m.transcribes_audio,
+					vocabulary: m.transcribes_audio,
+					two_letter_codes: m.transcribes_audio,
 					recommended_for: [],
 					provider_default_for: [],
 					costly: false,
@@ -435,10 +460,10 @@ export function withServers(catalog: Catalog): Catalog {
 					},
 					limits: {
 						max_request_mb: null,
-						max_pages: 1,
-						max_audio_minutes: null,
-						max_output_tokens: m.max_output,
-						max_input_tokens: m.context - m.max_output
+						max_pages: audioOnly ? null : 1,
+						max_audio_minutes: m.transcribes_audio ? 20 : null,
+						max_output_tokens: audioOnly ? undefined : m.max_output,
+						max_input_tokens: audioOnly ? undefined : m.context - m.max_output
 					}
 				};
 				delete model.summary;
@@ -486,7 +511,8 @@ function tasksOf(m: OwnModel): Task[] {
 	return [
 		...(m.reads_pages ? (['text_extraction'] as const) : []),
 		...(m.fills_forms ? (['analysis', 'text_correction', 'translation'] as const) : []),
-		...(m.reads_pages && m.fills_forms ? (['contents'] as const) : [])
+		...(m.reads_pages && m.fills_forms ? (['contents'] as const) : []),
+		...(m.transcribes_audio ? (['audio_transcription'] as const) : [])
 	];
 }
 
