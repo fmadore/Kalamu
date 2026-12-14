@@ -47,7 +47,7 @@ pub async fn export_theme_matrix_csv(
             Path::new(&path),
             super::Asked::Workbook,
             &table,
-            |m| kalamu_core::ProjectError::Elsewhere(m).into(),
+            |m| kalamu_core::ProjectError::Export(m).into(),
             &ledger,
         )
     })
@@ -73,7 +73,7 @@ pub async fn export_theme_quotations_csv(
             Path::new(&path),
             super::Asked::Workbook,
             &table,
-            |m| kalamu_core::ProjectError::Elsewhere(m).into(),
+            |m| kalamu_core::ProjectError::Export(m).into(),
             &ledger,
         )
     })
@@ -191,6 +191,9 @@ pub async fn synthesise_theme(
     state: State<'_, AppState>,
     request: ThemeSynthesisRequest,
 ) -> CmdResult<ThemeSynthesisResult> {
+    state
+        .engine
+        .check_kept_project_provider(request.project_id, &request.provider)?;
     super::consented(&state, &request.provider)?;
     Ok(state.engine.synthesise_theme(request).await?)
 }
@@ -210,6 +213,9 @@ pub async fn next_interview_brief(
     state: State<'_, AppState>,
     request: NextInterviewRequest,
 ) -> CmdResult<NextInterviewBrief> {
+    state
+        .engine
+        .check_kept_project_provider(request.project_id, &request.provider)?;
     super::consented(&state, &request.provider)?;
     Ok(state.engine.next_interview_brief(request).await?)
 }

@@ -11,6 +11,7 @@
 import type { Catalog } from './bindings/Catalog.js';
 import type { Estimate } from './bindings/Estimate.js';
 import type { ExportFormat } from './bindings/ExportFormat.js';
+import type { KeptProject } from './bindings/KeptProject.js';
 import type { NewJob } from './bindings/NewJob.js';
 import type { Preset } from './bindings/Preset.js';
 import type { SetupRequest } from './bindings/SetupRequest.js';
@@ -19,10 +20,11 @@ import { modelNameOf, providerNameOf } from './catalogText.js';
 import { mayStart } from './dialogs.js';
 import { describeError } from './errors.js';
 import { messages, type Messages } from './i18n/index.js';
+import { catalogFor, isKept } from './keptHere.js';
 import { raiseContext, withRaise } from './servers.js';
 import { takesLanguage } from './languages.js';
 import { jobSettings, offeredFormats, pagesPerCallOf, rulesFor } from './newJob.js';
-import { modelInfo, newDraft, toRequest, type Draft } from './newJobModels.js';
+import { modelInfo, modelsFor, newDraft, toRequest, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
 import {
 	firstChoice,
@@ -125,6 +127,11 @@ export function tooLongOf(
 
 export class InterviewAnalysis {
 	presetId = $state<string>(INTERVIEW_PRESET);
+	/** Explicit non-default preset requested by the caller (e.g. quasi-identifier check), which
+	 * kept research descriptions must not override. */
+	fixedPreset = $state<string | null>(null);
+	/** The kept-on-this-computer project this transcript belongs to, when any. */
+	keptProject = $state<KeptProject | null>(null);
 	/** Optional second pass looking for tensions, counter-examples and silences against each theme. */
 	counterReading = $state(false);
 	question = $state('');
@@ -156,7 +163,7 @@ export class InterviewAnalysis {
 	error = $state<string | null>(null);
 	busy = $state(false);
 
-	readonly catalog = $derived(app.catalog!);
+	readonly catalog = $derived(catalogFor(app.catalog!, this.keptProject !== null));
 	readonly rule = $derived(rulesFor(app.rules, 'analysis'));
 	readonly model = $derived(modelInfo(this.catalog, this.draft));
 	readonly providerName = $derived(providerNameOf(this.catalog, this.draft.provider));
@@ -184,15 +191,53 @@ export class InterviewAnalysis {
 		this.draft = { ...this.draft, presetId: id };
 	}
 
+	/** Restricts choices to providers on this computer when the transcript belongs to a kept
+	 * project, re-picking the default draft when the current provider leaves this computer. */
+	setKeptProject(found: KeptProject | null): void {
+		this.keptProject = found;
+		if (!found) return;
+		const restricted = catalogFor(app.catalog!, true);
+		const offered = restricted.providers
+			.map((p) => p.id)
+			.filter((id) => modelsFor(restricted, this.rule, id).length > 0);
+		if (offered.length === 0) {
+			this.draft = { ...this.draft, provider: '', model: '' };
+		} else if (!offered.includes(this.draft.provider)) {
+			this.draft = newDraft(restricted, this.rule, this.presetId, canRun);
+		}
+	}
+
+	#applyKnownKept(project?: FromProject): boolean {
+		if (!isKept(app.projects, project?.id)) return false;
+		const found = app.projects.find(
+			(p) => p.project.id === project?.id && p.project.kept_here != null
+		);
+		if (!found) return false;
+		this.setKeptProject({ id: found.project.id, name: found.project.name });
+		return true;
+	}
+
 	/** Freezes the transcript's text, every source's or one source's, as the other choices of
 	 * "Use this text" do. */
 	async prepare(
 		jobId: string,
 		setupId: string,
 		sourceId: string | null,
-		initialPreset?: string
+		initialPreset?: string,
+		project?: FromProject
 	): Promise<void> {
-		if (initialPreset) this.choosePreset(initialPreset);
+		if (initialPreset) {
+			if (initialPreset !== INTERVIEW_PRESET) this.fixedPreset = initialPreset;
+			this.choosePreset(initialPreset);
+		}
+		if (!this.#applyKnownKept(project)) {
+			void api
+				.jobKeptHere(jobId, sourceId)
+				.then((found) => {
+					if (found) this.setKeptProject(found);
+				})
+				.catch(() => undefined);
+		}
 		void this.readPrompts();
 		try {
 			this.sources = await api.snapshotJob(jobId, setupId, sourceId);
@@ -202,9 +247,20 @@ export class InterviewAnalysis {
 	}
 
 	/** Starts directly from already-frozen sources (such as a pseudonymised copy snapshot). */
-	prepareSources(sources: SourceFile[], initialPreset?: string): void {
-		if (initialPreset) this.choosePreset(initialPreset);
+	prepareSources(sources: SourceFile[], initialPreset?: string, project?: FromProject): void {
+		if (initialPreset) {
+			if (initialPreset !== INTERVIEW_PRESET) this.fixedPreset = initialPreset;
+			this.choosePreset(initialPreset);
+		}
 		this.sources = sources;
+		if (!this.#applyKnownKept(project)) {
+			void api
+				.sourcesKeptHere(sources)
+				.then((found) => {
+					if (found) this.setKeptProject(found);
+				})
+				.catch(() => undefined);
+		}
 		void this.readPrompts();
 	}
 
@@ -215,6 +271,11 @@ export class InterviewAnalysis {
 			this.presets = await api.listPresets('analysis');
 		} catch {
 			this.presets = [];
+		}
+		if (this.fixedPreset) {
+			this.choice = NEW_RESEARCH;
+			this.themes = '';
+			return;
 		}
 		this.choice = firstChoice(this.kept, lastChoice());
 		this.themes = this.chosen?.themes ?? '';

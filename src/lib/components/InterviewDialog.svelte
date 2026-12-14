@@ -10,12 +10,18 @@
 	// one is kept, a choice above the box offers it, and the box only for a new description.
 	import { onDestroy } from 'svelte';
 	import Dialog from './Dialog.svelte';
+	import Icon from './Icon.svelte';
 	import LanguageStep from './LanguageStep.svelte';
 	import ModelPicker from './ModelPicker.svelte';
 	import { INTERVIEW_DRAFT, draftOf, keepDraft, type InterviewDraft } from '#lib/drafts.js';
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import { formatUsd, messages } from '#lib/i18n/index.js';
-	import { INTERVIEW_PRESETS, InterviewAnalysis, tooLongOf } from '#lib/interviewStart.svelte.js';
+	import {
+		INTERVIEW_PRESET,
+		INTERVIEW_PRESETS,
+		InterviewAnalysis,
+		tooLongOf
+	} from '#lib/interviewStart.svelte.js';
 	import { takesLanguage } from '#lib/languages.js';
 	import { followEstimate } from '#lib/newJobEstimate.svelte.js';
 	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
@@ -46,10 +52,12 @@
 
 	const a = new InterviewAnalysis();
 	// svelte-ignore state_referenced_locally
+	const hasFixedPreset = Boolean(initialPreset && initialPreset !== INTERVIEW_PRESET);
+	// svelte-ignore state_referenced_locally
 	if (sources) {
-		a.prepareSources(sources, initialPreset);
+		a.prepareSources(sources, initialPreset, project);
 	} else if (jobId && setupId) {
-		void a.prepare(jobId, setupId, sourceId, initialPreset);
+		void a.prepare(jobId, setupId, sourceId, initialPreset, project);
 	}
 
 	const providers = $derived(
@@ -58,7 +66,12 @@
 	const ignored = $derived(takesLanguage(a.model) ? [] : [a.model?.name ?? '']);
 
 	followEstimate(
-		() => ({ task: 'analysis', sources: a.sources ?? [], setups: [a.request], sample_pages: null }),
+		() => ({
+			task: 'analysis',
+			sources: a.draft.model ? (a.sources ?? []) : [],
+			setups: [a.request],
+			sample_pages: null
+		}),
 		(estimate) => {
 			a.cost = estimate?.total_usd ?? null;
 			a.tooLong = tooLongOf(estimate, a.catalog, m);
@@ -69,7 +82,7 @@
 	// What was typed when the dialog last closed without starting comes back as it opens: the
 	// box and the guide at once, the description chosen once the prompts are read.
 	// svelte-ignore state_referenced_locally
-	const draft = sources ? null : draftOf<InterviewDraft>(INTERVIEW_DRAFT);
+	const draft = sources || hasFixedPreset ? null : draftOf<InterviewDraft>(INTERVIEW_DRAFT);
 	if (draft) {
 		a.question = draft.question;
 		a.themes = draft.themes;
@@ -99,7 +112,7 @@
 	// what was typed for its next opening; once the job is made, nothing. Left as it opened, it
 	// keeps nothing.
 	onDestroy(() => {
-		if (sources) return;
+		if (sources || hasFixedPreset) return;
 		const typed: InterviewDraft = {
 			question: a.question,
 			themes: a.themes,
@@ -134,8 +147,13 @@
 				: t.title}
 	</h2>
 	<p class="lede">{pseudonymised ? t.pseudonymisedLede : t.lede}</p>
+	{#if a.keptProject}
+		<p class="notice" role="note">
+			<Icon name="lock" size={14} />{m.projects.keptChoicesOf(a.keptProject.name)}
+		</p>
+	{/if}
 
-	{#if a.kept.length > 0}
+	{#if !a.fixedPreset && a.kept.length > 0}
 		<label class="field">
 			<span>{t.research}</span>
 			<select
@@ -191,26 +209,30 @@
 		{/if}
 	{/if}
 
-	<p class="model">
-		<span>{t.model(a.model?.name ?? a.draft.model, a.providerName)}</span>
-		{#if a.cost !== null && !a.tooLong}<span class="cost">{t.cost(formatUsd(a.cost))}</span>{/if}
-	</p>
-	{#if a.parts && !a.tooLong}<p class="small parts">{t.inParts(a.parts)}</p>{/if}
-	{#if a.tooLong}<p class="chip danger" role="alert">{a.tooLong}</p>{/if}
-	{#if !a.keyed}
-		<p class="notice" role="status">
-			{m.newJob.noKey(a.providerName)}
-			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
-				{m.newJob.openSettings}
-			</button>
+	{#if a.keptProject && providers.length === 0}
+		<p class="notice" role="status">{m.projects.keptNone}</p>
+	{:else}
+		<p class="model">
+			<span>{t.model(a.model?.name ?? a.draft.model, a.providerName)}</span>
+			{#if a.cost !== null && !a.tooLong}<span class="cost">{t.cost(formatUsd(a.cost))}</span>{/if}
 		</p>
-	{:else if a.draft.model && !a.installed}
-		<p class="notice" role="status">
-			{m.newJob.notDownloaded}
-			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
-				{m.newJob.openSettings}
-			</button>
-		</p>
+		{#if a.parts && !a.tooLong}<p class="small parts">{t.inParts(a.parts)}</p>{/if}
+		{#if a.tooLong}<p class="chip danger" role="alert">{a.tooLong}</p>{/if}
+		{#if !a.keyed}
+			<p class="notice" role="status">
+				{m.newJob.noKey(a.providerName)}
+				<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'keys' })}>
+					{m.newJob.openSettings}
+				</button>
+			</p>
+		{:else if a.draft.model && !a.installed}
+			<p class="notice" role="status">
+				{m.newJob.notDownloaded}
+				<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+					{m.newJob.openSettings}
+				</button>
+			</p>
+		{/if}
 	{/if}
 
 	<details class="more">
@@ -233,15 +255,17 @@
 					{/if}
 				</label>
 			{/if}
-			<ModelPicker
-				catalog={a.catalog}
-				by="tier"
-				{providers}
-				models={(provider) => modelsFor(a.catalog, a.rule, provider)}
-				defaultFor={(provider) => providerDefault(a.catalog, a.rule, provider, undefined, canRun)}
-				bind:provider={a.draft.provider}
-				bind:model={a.draft.model}
-			/>
+			{#if providers.length > 0}
+				<ModelPicker
+					catalog={a.catalog}
+					by="tier"
+					{providers}
+					models={(provider) => modelsFor(a.catalog, a.rule, provider)}
+					defaultFor={(provider) => providerDefault(a.catalog, a.rule, provider, undefined, canRun)}
+					bind:provider={a.draft.provider}
+					bind:model={a.draft.model}
+				/>
+			{/if}
 			<label class="field">
 				<span>{t.themes}</span>
 				<textarea

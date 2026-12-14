@@ -109,6 +109,12 @@ pub struct DerivedFrom {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub made_with: Option<String>,
+    /// SHA-256 of the upstream unpseudonymised text at the time this pseudonymised snapshot was
+    /// frozen, so freshness checks compare against the upstream text rather than the pseudonymised
+    /// bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub upstream_sha256: Option<String>,
 }
 
 /// A piece's text as it goes into a snapshot.

@@ -152,6 +152,7 @@ impl SourceFile {
             derived_from: None,
             pages,
             prepared: Vec::new(),
+            origin_sha256: None,
         };
         source.settle_pages();
         source

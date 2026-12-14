@@ -96,9 +96,11 @@ pub(crate) fn as_text(source: &SourceFile) -> SourceFile {
             timed: false,
             pseudonymised: false,
             made_with: None,
+            upstream_sha256: None,
         }),
         pages: Vec::new(),
         prepared: Vec::new(),
+        origin_sha256: None,
     }
 }
 

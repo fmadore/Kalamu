@@ -277,6 +277,7 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
             timed: false,
             pseudonymised: false,
             made_with: None,
+            upstream_sha256: None,
         }),
         ..derived.sources[0].clone()
     };

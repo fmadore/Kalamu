@@ -1673,12 +1673,14 @@ export const fr: Messages = {
 		preparingBrief: 'Préparation du guide…',
 		keptNotice:
 			'Ce projet est gardé sur cet ordinateur : choisissez un modèle local ou un serveur local pour lancer les synthèses IA entre entretiens.',
-		estimateLine: (items: number, chars: string, usd: string | null, offline: boolean) =>
-			offline
-				? `${items} passages (${chars} car.) · Exécution locale sans coût`
+		estimateLine: (items: number, chars: string, usd: string | null, offline: boolean) => {
+			const count = items <= 1 ? `${items} passage` : `${items} passages`;
+			return offline
+				? `${count} (${chars} car.) · Exécution locale sans coût`
 				: usd
-					? `${items} passages (${chars} car.) · Coût estimé : ${usd}`
-					: `${items} passages (${chars} car.)`,
+					? `${count} (${chars} car.) · Coût estimé : ${usd}`
+					: `${count} (${chars} car.)`;
+		},
 		sendSynthesis: 'Générer la synthèse vérifiée',
 		sendBrief: 'Générer la note de préparation',
 		uncheckedWarning: (n: number) =>
@@ -1689,14 +1691,14 @@ export const fr: Messages = {
 			n <= 1
 				? `${n} citation non vérifiée laissée de côté.`
 				: `${n} citations non vérifiées laissées de côté.`,
+		passage: (n: number) => `Passage ${n}`,
 		wellCovered: 'Bien couverts dans les entretiens',
 		underExplored: 'Thèmes du guide peu ou pas explorés',
 		followUpProbes: 'Pistes de relance suggérées',
 		emergentLeads: 'Pistes émergentes',
 		researchQuestion: 'Question de recherche (facultatif)',
 		guideLabel: 'Guide d’entretien (un thème par ligne)',
-		briefLeads: 'Pistes ou notes de terrain (une par ligne)',
-		modelLabel: 'Modèle'
+		briefLeads: 'Pistes ou notes de terrain (une par ligne)'
 	},
 	memos: {
 		title: 'Mémos analytiques et notes de terrain',
@@ -3314,10 +3316,7 @@ export const fr: Messages = {
 			free: (n: number) =>
 				n === 1 ? 'La page déjà lue ne coûte rien.' : `Les ${n} pages déjà lues ne coûtent rien.`,
 			restName: (name: string) => `${name} (toutes les pages)`,
-			compareLede: (model: string) =>
-				`Un autre modèle lit les mêmes pages, à côté de ${model}. Seul le nouveau modèle est payé : les pages déjà lues ne sont pas envoyées de nouveau.`,
 			compareStart: 'Lancer',
-			compareCost: (cost: string) => `Environ ${cost} pour le nouveau modèle.`,
 			compareName: (name: string) => `${name} (comparaison)`
 		},
 		compare: {
@@ -4489,8 +4488,6 @@ export const fr: Messages = {
 			nameSteps:
 				'Sur un nom d’une analyse : le précédent ou le suivant (Début et Fin : le premier ou le dernier)',
 			nameMenu: 'Sur un nom d’une analyse : le menu pour le renommer ou le retirer',
-			passageMenu:
-				'Sur un texte sélectionné : le menu pour le copier ou le faire corriger par un modèle',
 			nextDifference: 'Passage suivant où les modèles divergent, ses versions ouvertes',
 			previousDifference: 'Passage précédent où les modèles divergent',
 			closeReadings: 'Fermer les versions, depuis leur propre champ aussi',

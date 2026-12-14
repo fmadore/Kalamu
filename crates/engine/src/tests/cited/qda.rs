@@ -136,3 +136,37 @@ async fn an_interview_analysis_is_a_project_of_coded_passages() {
         Some("Tenure")
     );
 }
+
+#[tokio::test]
+async fn project_qda_exports_unanalysed_non_text_transcript_via_corrected_text() {
+    let f = fixture();
+    let pdf = f.pdf("entretien-non-analyse.pdf", 1);
+    let ocr_job = f.new_job(vec![pdf], &["fake-model"]);
+    assert_eq!(f.run(ocr_job.id).await, JobStatus::Completed);
+    let fallback_qda = f
+        .engine
+        .project_qda(
+            crate::ProjectQdaInput {
+                name: "Fallback project".into(),
+                documents: vec![crate::ProjectQdaDoc {
+                    title: "Unanalysed interview".into(),
+                    metadata: std::collections::BTreeMap::new(),
+                    collections: Vec::new(),
+                    tags: Vec::new(),
+                    analysis: None,
+                    fallback_text_source: Some((
+                        ocr_job.id,
+                        ocr_job.setups[0].id,
+                        ocr_job.sources[0].id,
+                    )),
+                }],
+                memos: Vec::new(),
+                labels: std::collections::BTreeMap::new(),
+            },
+            "Kalamu test",
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(fallback_qda.documents.len(), 1);
+    assert_eq!(fallback_qda.documents[0].name, "Unanalysed interview");
+    assert!(!fallback_qda.documents[0].text.trim().is_empty());
+}

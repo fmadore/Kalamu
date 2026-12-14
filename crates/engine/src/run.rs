@@ -257,11 +257,23 @@ impl Engine {
                 .await
                 .map_err(|e| EngineError::Output(e.to_string()))?
             };
-            let Ok(opened) = opened else {
-                failed = true;
-                continue;
+            let opened = match opened {
+                Ok(o) => Arc::new(o),
+                Err(e) => {
+                    let failure = crate::failure::Failure::media(&e, source);
+                    for mut state in mine {
+                        failure.mark(&mut state);
+                        self.save(&mut state, None)?;
+                    }
+                    self.emit(ProgressEvent::SourceFailed {
+                        job_id: job.id,
+                        source_id: source.id,
+                        error: failure.sentence,
+                    });
+                    failed = true;
+                    continue;
+                }
             };
-            let opened = Arc::new(opened);
             for state in mine {
                 if stop_requested(control).is_some()
                     || self.hold_if_over(job.id, limits, spent, stop)

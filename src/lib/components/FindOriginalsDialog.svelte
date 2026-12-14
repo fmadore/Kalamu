@@ -136,7 +136,7 @@
 		margin-top: var(--space-3);
 	}
 	.report h3 {
-		font-size: var(--type-base);
+		font-size: var(--type-md);
 		margin-top: var(--space-2);
 	}
 	.report ul {

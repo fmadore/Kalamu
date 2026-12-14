@@ -223,7 +223,12 @@ async fn follow(shell: &Shell, job: &Job, out: Out) -> Result<Code, CliError> {
         };
         let event = match event {
             Ok(event) => event,
-            Err(RecvError::Lagged(_)) => continue,
+            Err(RecvError::Lagged(_)) => {
+                if !engine.is_running(job.id) {
+                    break shell.engine.job(job.id)?.status;
+                }
+                continue;
+            }
             Err(RecvError::Closed) => break shell.engine.job(job.id)?.status,
         };
         if !belongs(&event, job.id) {
@@ -429,16 +434,41 @@ pub fn export(
     }
     std::fs::create_dir_all(to)
         .map_err(|e| CliError::Other(format!("{} cannot be made: {e}", to.display())))?;
+    let catalog = shell.engine.catalog();
+    let mut folder_names = kalamu_core::file_names::FolderNames::new();
+    let stems: Vec<String> = job
+        .sources
+        .iter()
+        .map(|source| {
+            let raw = source_stem_raw(&source.file_name, source.names_itself());
+            folder_names.give(&sanitize_part(&raw), "")
+        })
+        .collect();
     let mut written = 0;
     for setup in &job.setups {
-        for source in &job.sources {
+        let layout = catalog
+            .model(&setup.provider, &setup.model)
+            .is_none_or(|m| m.layout);
+        if format.needs_layout() && !layout {
+            continue;
+        }
+        let label = (job.setups.len() > 1).then_some(setup.label.as_str());
+        for (source, stem) in job.sources.iter().zip(&stems) {
             let document = shell.engine.export_document(&job, setup.id, source.id)?;
-            let files = exporter
-                .export_files(&document)
-                .map_err(|e| CliError::Other(format!("{}: {e}", source.file_name)))?;
-            let label = (job.setups.len() > 1).then_some(setup.label.as_str());
+            let files = match exporter.export_files(&document) {
+                Ok(files) => files,
+                Err(kalamu_core::ExportError::Unsupported(_)) => continue,
+                Err(e) => return Err(CliError::Other(format!("{}: {e}", source.file_name))),
+            };
             for file in files {
-                let path = to.join(file_name(&source.file_name, label, &file.suffix));
+                let mut path = to.join(file_name_for_stem(stem, label, &file.suffix));
+                if path == Path::new(&document.source.path) {
+                    path = to.join(file_name_for_stem(
+                        stem,
+                        label,
+                        &format!("kalamu.{}", file.suffix),
+                    ));
+                }
                 std::fs::write(&path, &file.bytes)
                     .map_err(|e| CliError::Other(format!("{}: {e}", path.display())))?;
                 written += 1;
@@ -593,18 +623,18 @@ fn status_words(status: JobStatus, hold: Option<&JobHold>) -> String {
     format!("{words}{why}")
 }
 
-/// A file's name for an export: the source's name without its extension, the set-up's label
-/// when the job compares several, and the format's suffix; with what Windows or macOS refuse in a
-/// name (`<>:"/\|?*`, control characters, a trailing dot or space) replaced.
-fn file_name(source: &str, label: Option<&str>, suffix: &str) -> String {
-    let stem = Path::new(source)
-        .file_stem()
-        .map_or_else(|| "document".into(), |s| s.to_string_lossy().into_owned());
-    let name = match label {
-        Some(label) => format!("{stem}.{label}.{suffix}"),
-        None => format!("{stem}.{suffix}"),
-    };
-    let clean: String = name
+fn source_stem_raw(source: &str, names_itself: bool) -> String {
+    if names_itself {
+        source.to_string()
+    } else {
+        Path::new(source)
+            .file_stem()
+            .map_or_else(|| "document".into(), |s| s.to_string_lossy().into_owned())
+    }
+}
+
+fn sanitize_part(part: &str) -> String {
+    let clean: String = part
         .chars()
         .map(|c| {
             if c.is_control() || "<>:\"/\\|?*".contains(c) {
@@ -617,9 +647,26 @@ fn file_name(source: &str, label: Option<&str>, suffix: &str) -> String {
     clean.trim_end_matches(['.', ' ']).to_string()
 }
 
+fn file_name_for_stem(stem: &str, label: Option<&str>, suffix: &str) -> String {
+    let name = match label {
+        Some(label) => format!("{stem}.{label}.{suffix}"),
+        None => format!("{stem}.{suffix}"),
+    };
+    sanitize_part(&name)
+}
+
+/// A file's name for an export: the source's name without its extension, the set-up's label
+/// when the job compares several, and the format's suffix; with what Windows or macOS refuse in a
+/// name (`<>:"/\|?*`, control characters, a trailing dot or space) replaced.
+#[cfg(test)]
+fn file_name(source: &str, label: Option<&str>, suffix: &str) -> String {
+    let stem = sanitize_part(&source_stem_raw(source, false));
+    file_name_for_stem(&stem, label, suffix)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::file_name;
+    use super::{file_name, file_name_for_stem, sanitize_part, source_stem_raw};
 
     #[test]
     fn export_names_avoid_what_either_system_refuses() {
@@ -631,6 +678,22 @@ mod tests {
         assert_eq!(
             file_name("a/b?.pdf", None, "p0001.page.xml"),
             "b-.p0001.page.xml"
+        );
+    }
+
+    #[test]
+    fn colliding_source_stems_are_disambiguated() {
+        let mut names = kalamu_core::file_names::FolderNames::new();
+        let stems: Vec<String> = ["a/scan.pdf", "b/Scan.pdf", "c/scan.png"]
+            .into_iter()
+            .map(|p| names.give(&sanitize_part(&source_stem_raw(p, false)), ""))
+            .collect();
+        assert_eq!(
+            stems
+                .iter()
+                .map(|s| file_name_for_stem(s, None, "txt"))
+                .collect::<Vec<_>>(),
+            vec!["scan.txt", "Scan (2).txt", "scan (3).txt"]
         );
     }
 }

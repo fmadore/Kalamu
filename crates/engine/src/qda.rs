@@ -201,9 +201,9 @@ impl Engine {
                     }
                 };
                 if let Some(source) = job.sources.iter().find(|s| s.id == source_id)
-                    && let Ok(text) = self.own_text(source)
+                    && let Ok(text) = self.corrected_text(job_id, setup_id, source_id)
+                    && !text.trim().is_empty()
                 {
-                    let _ = setup_id;
                     qda_doc = Some(QdaDocument {
                         name: doc.title.clone(),
                         about: format!(

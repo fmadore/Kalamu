@@ -750,12 +750,14 @@ export const en = {
 		preparingBrief: 'Preparing brief…',
 		keptNotice:
 			'This project is kept on this computer: select a local offline model or local server to run cross-interview AI syntheses.',
-		estimateLine: (items: number, chars: string, usd: string | null, offline: boolean) =>
-			offline
-				? `${items} passages (${chars} chars) · Runs locally without a charge`
+		estimateLine: (items: number, chars: string, usd: string | null, offline: boolean) => {
+			const count = items === 1 ? '1 passage' : `${items} passages`;
+			return offline
+				? `${count} (${chars} chars) · Runs locally without a charge`
 				: usd
-					? `${items} passages (${chars} chars) · Estimated cost: ${usd}`
-					: `${items} passages (${chars} chars)`,
+					? `${count} (${chars} chars) · Estimated cost: ${usd}`
+					: `${count} (${chars} chars)`;
+		},
 		sendSynthesis: 'Generate verified synthesis',
 		sendBrief: 'Generate preparation brief',
 		uncheckedWarning: (n: number) =>
@@ -764,14 +766,14 @@ export const en = {
 				: `${n} sentences did not carry a verified quotation.`,
 		leftOut: (n: number) =>
 			n === 1 ? '1 unverified citation left out.' : `${n} unverified citations left out.`,
+		passage: (n: number) => `Passage ${n}`,
 		wellCovered: 'Well covered across interviews',
 		underExplored: 'Guide themes still under-explored',
 		followUpProbes: 'Suggested follow-up probes',
 		emergentLeads: 'Emergent leads',
 		researchQuestion: 'Research question (optional)',
 		guideLabel: 'Interview guide (one theme per line)',
-		briefLeads: 'Unexplored leads or field notes (one per line)',
-		modelLabel: 'Model'
+		briefLeads: 'Unexplored leads or field notes (one per line)'
 	},
 	memos: {
 		title: 'Analytic memos & fieldnotes',
@@ -2422,10 +2424,7 @@ export const en = {
 					: `The ${n} pages already read cost nothing.`,
 			/** The name of the job that reads every page, after the sample's. */
 			restName: (name: string) => `${name} (every page)`,
-			compareLede: (model: string) =>
-				`Another model reads the same pages beside ${model}. Only the new model is paid for: the pages already read are not sent again.`,
 			compareStart: 'Start',
-			compareCost: (cost: string) => `About ${cost} for the new model.`,
 			/** The name of the comparison, after the sample's. */
 			compareName: (name: string) => `${name} (compared)`
 		},
@@ -3621,7 +3620,6 @@ export const en = {
 			nameSteps:
 				'On a name in an analysis: the previous or next one (Home and End: the first or last)',
 			nameMenu: 'On a name in an analysis: the menu to rename or remove it',
-			passageMenu: 'On text selected in the text: the menu to copy it or have a model correct it',
 			nextDifference: 'Next place where the models differ, its readings open',
 			previousDifference: 'Previous place where the models differ',
 			closeReadings: 'Close the readings, from their own field too',

@@ -146,7 +146,7 @@ export class CitedAnswers {
 		review.error = null;
 		try {
 			for (const change of changes) {
-				await citedApi.editCited(review.jobId, setup.id, review.sourceId, 0, key, change);
+				await citedApi.editCited(review.jobId, setup.id, review.sourceId, view.index, key, change);
 			}
 		} catch (e) {
 			review.error = describeError(e, messages());
