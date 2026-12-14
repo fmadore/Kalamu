@@ -43,6 +43,7 @@ mod plain_text;
 mod plan;
 mod prepared;
 mod progress;
+mod project_call;
 mod qda;
 mod realign;
 mod record;
@@ -237,6 +238,11 @@ pub struct Engine {
     /// Every job's calls in flight, counted against a ceiling before another is sent
     /// ([`in_flight`]).
     pub(crate) in_flight: Arc<in_flight::Book>,
+    /// The call under way for each project call's cache key ([`project_call`]).
+    pub(crate) project_calls: project_call::InFlightCalls,
+    /// Cross-interview calls still waited for, by id, to stop waiting for
+    /// ([`cross_interview`]).
+    pub(crate) cross_interviews: Mutex<HashMap<String, kalamu_core::StopSignal>>,
 }
 
 impl Engine {
@@ -276,6 +282,8 @@ impl Engine {
             awake: tokio::sync::watch::channel(0).0,
             spending: spending::Rules::default(),
             in_flight: Arc::default(),
+            project_calls: Mutex::default(),
+            cross_interviews: Mutex::default(),
         })
     }
 
