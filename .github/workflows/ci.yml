@@ -212,6 +212,8 @@ jobs:
           git diff --exit-code --
           src/lib/bindings
           src/lib/coreLists.json
+          src/lib/serverLimits.json
+          src/lib/settingsLimits.json
           src/lib/searchRules.json
           src/lib/matchCases.json
           src/lib/i18n/defaultFields.json
