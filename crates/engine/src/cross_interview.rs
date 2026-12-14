@@ -6,24 +6,25 @@
 //!   the corpus against the interview guide, absent guide themes and unexplored leads to prepare
 //!   the next interview.
 //!
-//! Both go through `Engine` so kept-project locks, API keys, rate pacing, retries, caching,
-//! spending ceilings and ledger entries apply identically to every other model call.
+//! Both go through the engine's one path for a project's calls ([`crate::project_call`]), so
+//! kept-project locks, API keys, rate pacing, retries, caching, one call per cache key at a
+//! time, spending ceilings and ledger entries apply as they do to an answer from a search's
+//! passages. The `_stoppable` forms take an id that [`Engine::cancel_cross_interview`] stops
+//! waiting for: the call goes on and its answer is kept, so asking again costs nothing.
 
 use std::sync::Arc;
-use std::time::Instant;
 
 use kalamu_core::project_answer::{self as asked, AnswerOutcome, CheckedSentence, Passages};
 use kalamu_core::{
-    AnalysisSchema, ApiKey, CacheKey, Field, FieldAnswer, FieldKind, FieldValue, LanguageChoice,
-    LanguageCode, PieceRef, PreparedInput, ProcessOutput, ProcessRequest, ProjectId,
-    PromptSnapshot, Provider, ProviderError, ProviderId, Reach, Setup, SetupId, SetupOptions,
-    SpendingKind, StopSignal, StoredResult, Task, Timestamp, Usage,
+    AnalysisSchema, CacheKey, Field, FieldAnswer, FieldKind, FieldValue, LanguageChoice,
+    LanguageCode, PieceRef, PreparedInput, ProcessOutput, ProjectId, PromptSnapshot, ProviderId,
+    Reach, Setup, SetupId, SetupOptions, SpendingKind, StopSignal, Task,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::gate::Told;
-use crate::retry::{Retry, wait_unless_stopped};
+use crate::asked::Waiting;
+use crate::project_call::ProjectCall;
 use crate::{Engine, EngineError};
 
 const SYNTHESIS_OUTPUT_TOKENS: f64 = 900.0;
@@ -129,22 +130,10 @@ pub struct NextInterviewBrief {
 }
 
 struct PlannedCall {
-    provider: Arc<dyn Provider>,
-    setup: Setup,
-    schema: AnalysisSchema,
-    input: PreparedInput,
-    languages: LanguageChoice,
-    key: CacheKey,
+    call: ProjectCall,
     passages: Option<Passages>,
     items: u32,
     chars: u32,
-}
-
-enum CallOutcome {
-    Answer(ProcessOutput),
-    Stopped,
-    Failed(ProviderError),
-    Ceiling,
 }
 
 impl Engine {
@@ -163,12 +152,33 @@ impl Engine {
         &self,
         req: ThemeSynthesisRequest,
     ) -> Result<ThemeSynthesisResult, EngineError> {
+        self.synthesise_theme_until(req, &StopSignal::default())
+            .await
+    }
+
+    /// [`Engine::synthesise_theme`], waited for under `id` until
+    /// [`Engine::cancel_cross_interview`] stops waiting: the call goes on and its answer is kept.
+    pub async fn synthesise_theme_stoppable(
+        &self,
+        id: &str,
+        req: ThemeSynthesisRequest,
+    ) -> Result<ThemeSynthesisResult, EngineError> {
+        let waiting = Waiting::new(&self.cross_interviews, id);
+        self.synthesise_theme_until(req, &waiting.stop).await
+    }
+
+    async fn synthesise_theme_until(
+        &self,
+        req: ThemeSynthesisRequest,
+        stop: &StopSignal,
+    ) -> Result<ThemeSynthesisResult, EngineError> {
         let plan = self.plan_theme_synthesis(&req)?;
-        let (stored, cost_usd, cached) = self.execute_cross_plan(req.project_id, &plan).await?;
-        let mut fields = stored.output.fields;
-        let passages = plan.passages.as_ref().ok_or(EngineError::NothingRead)?;
-        asked::place_all(&mut fields, passages);
-        let checked = asked::read(&fields, passages);
+        let passages = plan.passages.ok_or(EngineError::NothingRead)?;
+        let done = self.run_project_call(plan.call, stop).await?;
+        let (cost_usd, cached) = (done.cost_usd, done.cached);
+        // Placed before it was kept, as an answer from a search's passages is: the claims are
+        // not stored, so a cached synthesis keeps its quotations only where they were placed.
+        let checked = asked::read(&done.stored.output.fields, &passages);
         Ok(ThemeSynthesisResult {
             theme: req.theme,
             passages: req.passages,
@@ -197,9 +207,30 @@ impl Engine {
         &self,
         req: NextInterviewRequest,
     ) -> Result<NextInterviewBrief, EngineError> {
+        self.next_interview_brief_until(req, &StopSignal::default())
+            .await
+    }
+
+    /// [`Engine::next_interview_brief`], waited for under `id` until
+    /// [`Engine::cancel_cross_interview`] stops waiting: the call goes on and its answer is kept.
+    pub async fn next_interview_brief_stoppable(
+        &self,
+        id: &str,
+        req: NextInterviewRequest,
+    ) -> Result<NextInterviewBrief, EngineError> {
+        let waiting = Waiting::new(&self.cross_interviews, id);
+        self.next_interview_brief_until(req, &waiting.stop).await
+    }
+
+    async fn next_interview_brief_until(
+        &self,
+        req: NextInterviewRequest,
+        stop: &StopSignal,
+    ) -> Result<NextInterviewBrief, EngineError> {
         let plan = self.plan_next_interview(&req)?;
-        let (stored, cost_usd, cached) = self.execute_cross_plan(req.project_id, &plan).await?;
-        let fields = &stored.output.fields;
+        let done = self.run_project_call(plan.call, stop).await?;
+        let (cost_usd, cached) = (done.cost_usd, done.cached);
+        let fields = &done.stored.output.fields;
         Ok(NextInterviewBrief {
             summary: field_text(fields, "summary"),
             well_covered: field_list(fields, "well_covered"),
@@ -209,6 +240,13 @@ impl Engine {
             cost_usd,
             cached,
         })
+    }
+
+    /// Stops waiting for a cross-interview call asked with this id; nothing when it is not
+    /// waiting. The call goes on, and an answer that comes is kept, so asking again costs
+    /// nothing: asked again before it comes, the same waits for that call.
+    pub fn cancel_cross_interview(&self, id: &str) {
+        Waiting::cancel(&self.cross_interviews, id);
     }
 
     fn analysis_model(
@@ -261,6 +299,7 @@ impl Engine {
             })
             .collect();
         let passages = Passages::new(&formatted);
+        let placed = passages.clone();
         let numbered = passages.numbered();
         let schema = asked::schema();
         let language_choice = language_choice(req.language.as_deref());
@@ -309,17 +348,26 @@ impl Engine {
         let chars = numbered.chars().count() as u32;
         let items = req.passages.len() as u32;
         Ok(PlannedCall {
-            provider,
-            setup,
-            schema,
-            input: PreparedInput {
-                piece: PieceRef::Whole,
-                mime: "text/plain".into(),
-                bytes: numbered.into_bytes(),
-                file_name: "theme-passages.txt".into(),
+            call: ProjectCall {
+                project: req.project_id,
+                provider,
+                setup,
+                schema,
+                input: PreparedInput {
+                    piece: PieceRef::Whole,
+                    mime: "text/plain".into(),
+                    bytes: numbered.into_bytes(),
+                    file_name: "theme-passages.txt".into(),
+                },
+                languages: language_choice,
+                key,
+                kind: SpendingKind::Answer,
+                finish: Some(Box::new(move |output: &mut ProcessOutput| {
+                    asked::place_all(&mut output.fields, &placed);
+                    output.text = asked::schema().render(&output.fields);
+                })),
+                label: "theme synthesis",
             },
-            languages: language_choice,
-            key,
             passages: Some(passages),
             items,
             chars,
@@ -411,17 +459,23 @@ impl Engine {
             + req.absent_guide_themes.len()
             + req.unexplored_leads.len()) as u32;
         Ok(PlannedCall {
-            provider,
-            setup,
-            schema,
-            input: PreparedInput {
-                piece: PieceRef::Whole,
-                mime: "text/plain".into(),
-                bytes: corpus.into_bytes(),
-                file_name: "fieldwork-coverage.txt".into(),
+            call: ProjectCall {
+                project: req.project_id,
+                provider,
+                setup,
+                schema,
+                input: PreparedInput {
+                    piece: PieceRef::Whole,
+                    mime: "text/plain".into(),
+                    bytes: corpus.into_bytes(),
+                    file_name: "fieldwork-coverage.txt".into(),
+                },
+                languages: language_choice,
+                key,
+                kind: SpendingKind::Answer,
+                finish: None,
+                label: "next-interview brief",
             },
-            languages: language_choice,
-            key,
             passages: None,
             items,
             chars,
@@ -432,16 +486,16 @@ impl Engine {
         &self,
         plan: &PlannedCall,
     ) -> Result<CrossInterviewEstimate, EngineError> {
-        let offline = plan.provider.reach() == Reach::ThisComputer;
-        let cached = self.store.cached_result(&plan.key)?.is_some();
+        let offline = plan.call.provider.reach() == Reach::ThisComputer;
+        let cached = self.store.cached_result(&plan.call.key)?.is_some();
         let usd = (!cached)
             .then(|| {
                 let catalog = self.current_catalog();
-                let m = catalog.model(&plan.setup.provider, &plan.setup.model)?;
+                let m = catalog.model(&plan.call.setup.provider, &plan.call.setup.model)?;
                 let (input, output) = (m.pricing.input_per_mtok?, m.pricing.output_per_mtok?);
-                let read = (plan.setup.prompt.text.len()
-                    + plan.setup.prompt.user_prompt.len()
-                    + plan.input.bytes.len()) as f64
+                let read = (plan.call.setup.prompt.text.len()
+                    + plan.call.setup.prompt.user_prompt.len()
+                    + plan.call.input.bytes.len()) as f64
                     / 4.0;
                 Some((read * input + SYNTHESIS_OUTPUT_TOKENS * output) / 1_000_000.0)
             })
@@ -454,167 +508,6 @@ impl Engine {
             offline,
             cached,
         })
-    }
-
-    async fn execute_cross_plan(
-        &self,
-        project: ProjectId,
-        plan: &PlannedCall,
-    ) -> Result<(StoredResult, Option<f64>, bool), EngineError> {
-        self.check_kept_project_provider(project, &plan.setup.provider)?;
-        if let Some(stored) = self.store.cached_result(&plan.key)? {
-            return Ok((stored, None, true));
-        }
-        if self.month_ceiling_blocks(&plan.setup.provider, &plan.setup.model) {
-            return Err(EngineError::MonthCeiling);
-        }
-        let api_key = if plan.provider.needs_key() {
-            self.keys
-                .key(&plan.setup.provider)
-                .ok_or_else(|| EngineError::MissingKey(plan.setup.provider.to_string()))?
-        } else {
-            ApiKey::new("")
-        };
-        plan.provider
-            .check_ready(&plan.setup.model, &plan.languages)
-            .map_err(EngineError::NotReady)?;
-
-        let started = Instant::now();
-        let output = match self.send_cross_call(project, plan, &api_key).await {
-            CallOutcome::Answer(out) => out,
-            CallOutcome::Ceiling => return Err(EngineError::MonthCeiling),
-            CallOutcome::Stopped => {
-                return Err(EngineError::NotReady(ProviderError::Interrupted));
-            }
-            CallOutcome::Failed(e) => return Err(EngineError::NotReady(e)),
-        };
-
-        let catalog = self.current_catalog();
-        let raw_cost = catalog
-            .model(&plan.setup.provider, &plan.setup.model)
-            .and_then(|m| catalog.actual_cost(m, &output.usage));
-        let usage = output.usage.clone();
-        let request = ProcessRequest {
-            task: Task::Analysis,
-            model: &plan.setup.model,
-            prompt: &plan.setup.prompt.text,
-            user_prompt: &plan.setup.prompt.user_prompt,
-            input: &plan.input,
-            languages: &plan.languages,
-            options: &plan.setup.options,
-            tuning: &self.tuning(
-                Task::Analysis,
-                &plan.setup.provider,
-                &plan.setup.model,
-                plan.setup.options.reasoning.as_deref(),
-            ),
-            analysis: Some(&plan.schema),
-            stop: &StopSignal::default(),
-        };
-        let sent = plan.provider.sent_settings(&request, false);
-        let stored = StoredResult {
-            cache_key: plan.key.as_str().to_string(),
-            provider: plan.setup.provider.clone(),
-            model: plan.setup.model.clone(),
-            output,
-            request: sent,
-            cost_usd: raw_cost,
-            duration_ms: started.elapsed().as_millis() as u64,
-            created_at: Timestamp::now(),
-            read_on: None,
-        };
-        self.store.put_result(&stored)?;
-        self.record_project_spending(
-            SpendingKind::Answer,
-            project,
-            &plan.setup.provider,
-            &plan.setup.model,
-            &usage,
-            raw_cost,
-        )?;
-        let here = plan.provider.reach() == Reach::ThisComputer;
-        let cost = raw_cost
-            .filter(|_| !self.inside_kalamu(&plan.setup.provider))
-            .filter(|usd| !(here && *usd == 0.0));
-        Ok((stored, cost, false))
-    }
-
-    async fn send_cross_call(
-        &self,
-        project: ProjectId,
-        plan: &PlannedCall,
-        api_key: &ApiKey,
-    ) -> CallOutcome {
-        let tuning = self.tuning(
-            Task::Analysis,
-            &plan.setup.provider,
-            &plan.setup.model,
-            plan.setup.options.reasoning.as_deref(),
-        );
-        let stop = StopSignal::default();
-        let gate = self.gate(&plan.setup.provider);
-        let mut retry = Retry::new(&self.config);
-        let mut last = ProviderError::Other("no attempt".into());
-        let mut first = true;
-        while retry.may_send() {
-            if gate.ready(&stop).await {
-                return CallOutcome::Stopped;
-            }
-            if !std::mem::take(&mut first)
-                && self.month_ceiling_blocks(&plan.setup.provider, &plan.setup.model)
-            {
-                return CallOutcome::Ceiling;
-            }
-            let request = ProcessRequest {
-                task: Task::Analysis,
-                model: &plan.setup.model,
-                prompt: &plan.setup.prompt.text,
-                user_prompt: &plan.setup.prompt.user_prompt,
-                input: &plan.input,
-                languages: &plan.languages,
-                options: &plan.setup.options,
-                tuning: &tuning,
-                analysis: Some(&plan.schema),
-                stop: &stop,
-            };
-            let answer = plan.provider.process(api_key, request).await;
-            gate.tell(match &answer {
-                Ok(_) => Told::Passed,
-                Err(e) => Told::Failed(e),
-            });
-            match answer {
-                Ok(output) => return CallOutcome::Answer(output),
-                Err(ProviderError::Interrupted) => return CallOutcome::Stopped,
-                Err(e) => {
-                    if let Some(usage) = e.billed() {
-                        self.record_cross_refusal(project, plan, usage);
-                    }
-                    let Some(delay) = retry.after(&e) else {
-                        return CallOutcome::Failed(e);
-                    };
-                    last = e;
-                    if wait_unless_stopped(delay, &stop).await {
-                        return CallOutcome::Stopped;
-                    }
-                }
-            }
-        }
-        CallOutcome::Failed(last)
-    }
-
-    fn record_cross_refusal(&self, project: ProjectId, plan: &PlannedCall, usage: &Usage) {
-        let catalog = self.current_catalog();
-        let cost = catalog
-            .model(&plan.setup.provider, &plan.setup.model)
-            .and_then(|m| catalog.actual_cost(m, usage));
-        let _ = self.record_project_spending(
-            SpendingKind::Refused,
-            project,
-            &plan.setup.provider,
-            &plan.setup.model,
-            usage,
-            cost,
-        );
     }
 }
 
@@ -697,336 +590,4 @@ fn field_list(fields: &[FieldAnswer], key: &str) -> Vec<String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    use async_trait::async_trait;
-    use kalamu_catalog::Catalog;
-    use kalamu_core::analysis::cited::{CitedValue, Claim};
-    use kalamu_core::{FieldAnswer, JobStore, ProviderId, Usage};
-    use kalamu_prompts::PromptLibrary;
-    use kalamu_store::SqliteStore;
-
-    use super::*;
-    use crate::{EngineConfig, KeySource};
-
-    struct NoKeys;
-    impl KeySource for NoKeys {
-        fn key(&self, _provider: &ProviderId) -> Option<ApiKey> {
-            None
-        }
-    }
-
-    struct CrossMock {
-        id: ProviderId,
-        calls: AtomicUsize,
-    }
-
-    impl CrossMock {
-        fn new() -> Arc<Self> {
-            Arc::new(Self {
-                id: ProviderId::new("cross-mock"),
-                calls: AtomicUsize::new(0),
-            })
-        }
-    }
-
-    #[async_trait]
-    impl Provider for CrossMock {
-        fn id(&self) -> ProviderId {
-            self.id.clone()
-        }
-
-        fn reach(&self) -> Reach {
-            Reach::Cloud
-        }
-
-        fn needs_key(&self) -> bool {
-            false
-        }
-
-        fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
-            &["text/plain"]
-        }
-
-        async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
-            Ok(vec!["m1".into()])
-        }
-
-        async fn process(
-            &self,
-            _api_key: &ApiKey,
-            request: ProcessRequest<'_>,
-        ) -> Result<ProcessOutput, ProviderError> {
-            self.calls.fetch_add(1, Ordering::SeqCst);
-            let input_text = std::str::from_utf8(&request.input.bytes).unwrap_or("");
-            let fields = if input_text.contains("Covered themes") {
-                vec![
-                    FieldAnswer {
-                        key: "summary".into(),
-                        value: FieldValue::Text("Land tenure covered in 2 interviews.".into()),
-                        reason: None,
-                        inferred: None,
-                        context: None,
-                    },
-                    FieldAnswer {
-                        key: "well_covered".into(),
-                        value: FieldValue::List(vec!["Land tenure".into()]),
-                        reason: None,
-                        inferred: None,
-                        context: None,
-                    },
-                    FieldAnswer {
-                        key: "under_explored".into(),
-                        value: FieldValue::List(vec!["Inheritance".into()]),
-                        reason: None,
-                        inferred: None,
-                        context: None,
-                    },
-                    FieldAnswer {
-                        key: "follow_up_probes".into(),
-                        value: FieldValue::List(vec![
-                            "Ask who arbitrates boundary disputes.".into(),
-                        ]),
-                        reason: None,
-                        inferred: None,
-                        context: None,
-                    },
-                    FieldAnswer {
-                        key: "emergent_leads".into(),
-                        value: FieldValue::List(vec!["Maternal uncles mentioned briefly.".into()]),
-                        reason: None,
-                        inferred: None,
-                        context: None,
-                    },
-                ]
-            } else {
-                vec![
-                    FieldAnswer {
-                        key: asked::ANSWERED.into(),
-                        value: FieldValue::Text(asked::YES.into()),
-                        reason: None,
-                        inferred: None,
-                        context: None,
-                    },
-                    FieldAnswer {
-                        key: asked::SENTENCES.into(),
-                        value: FieldValue::Cited(CitedValue {
-                            entries: vec![kalamu_core::analysis::cited::CitedEntry {
-                                answers: vec![FieldAnswer {
-                                    key: asked::SENTENCE.into(),
-                                    value: FieldValue::Text(
-                                        "Interlocutors stress lineage mediation.".into(),
-                                    ),
-                                    reason: None,
-                                    inferred: None,
-                                    context: None,
-                                }],
-                                evidence: Vec::new(),
-                                claims: vec![Claim {
-                                    turn: Some(1),
-                                    end_turn: None,
-                                    words: "We divided the plots together.".into(),
-                                }],
-                                added: false,
-                            }],
-                            left_out: 0,
-                            dropped: 0,
-                        }),
-                        reason: None,
-                        inferred: None,
-                        context: None,
-                    },
-                ]
-            };
-            Ok(ProcessOutput {
-                text: String::new(),
-                fields,
-                usage: Usage {
-                    input_tokens: 100,
-                    output_tokens: 50,
-                    ..Usage::default()
-                },
-                ..ProcessOutput::default()
-            })
-        }
-    }
-
-    #[tokio::test]
-    async fn theme_synthesis_checks_quotes_caches_and_records_spending() {
-        let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|e| panic!("{e}")));
-        let mock = CrossMock::new();
-        let mut catalog = Catalog::bundled();
-        let mut provider_info = catalog.providers[0].clone();
-        provider_info.id = mock.id();
-        provider_info.name = "CrossMock".into();
-        let mut model_info = catalog
-            .models
-            .iter()
-            .find(|m| m.tasks.contains(&Task::Analysis))
-            .unwrap_or_else(|| panic!("no analysis model"))
-            .clone();
-        model_info.provider = mock.id();
-        model_info.id = "m1".into();
-        model_info.name = "Mock 1".into();
-        catalog.providers = vec![provider_info];
-        catalog.models = vec![model_info];
-
-        let engine = Engine::new(
-            store.clone(),
-            vec![mock.clone()],
-            catalog,
-            PromptLibrary::in_memory(),
-            Arc::new(NoKeys),
-            EngineConfig::default(),
-        );
-
-        let project_id = ProjectId::new();
-        let req = ThemeSynthesisRequest {
-            project_id,
-            theme: "Land tenure".into(),
-            passages: vec![CrossPassage {
-                document_name: "Awa".into(),
-                speaker: Some("Awa".into()),
-                turn: Some(2),
-                quote: "We divided the plots together.".into(),
-                description: None,
-            }],
-            language: Some("en".into()),
-            provider: mock.id(),
-            model: "m1".into(),
-            counter_reading: true,
-        };
-        let est = engine
-            .estimate_theme_synthesis(&req)
-            .unwrap_or_else(|e| panic!("{e}"));
-        assert!(!est.cached);
-        let first = engine
-            .synthesise_theme(req.clone())
-            .await
-            .unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(first.outcome, AnswerOutcome::Answered);
-        assert_eq!(first.sentences.len(), 1);
-        assert_eq!(
-            first.sentences[0].quotes[0].quote,
-            "We divided the plots together."
-        );
-        assert!(!first.cached);
-        let second = engine
-            .synthesise_theme(req)
-            .await
-            .unwrap_or_else(|e| panic!("{e}"));
-        assert!(second.cached);
-        assert_eq!(mock.calls.load(Ordering::SeqCst), 1);
-
-        let spent = store
-            .spent_this_month(&[])
-            .unwrap_or_else(|e| panic!("{e}"));
-        assert!(spent > 0.0, "spent={spent}");
-
-        let brief = engine
-            .next_interview_brief(NextInterviewRequest {
-                project_id,
-                research_question: Some("How is land inherited?".into()),
-                guide: Some("Inheritance\nDisputes".into()),
-                covered_themes: vec![("Land tenure".into(), 2)],
-                absent_guide_themes: vec!["Inheritance".into()],
-                unexplored_leads: vec!["Maternal uncles".into()],
-                language: Some("en".into()),
-                provider: mock.id(),
-                model: "m1".into(),
-            })
-            .await
-            .unwrap_or_else(|e| panic!("{e}"));
-        assert_eq!(
-            brief.follow_up_probes,
-            vec!["Ask who arbitrates boundary disputes."]
-        );
-        assert_eq!(mock.calls.load(Ordering::SeqCst), 2);
-    }
-
-    #[tokio::test]
-    async fn theme_synthesis_respects_language_and_rejects_retired_or_non_analysis_models() {
-        let store = Arc::new(SqliteStore::in_memory().unwrap_or_else(|e| panic!("{e}")));
-        let mock = CrossMock::new();
-        let mut catalog = Catalog::bundled();
-        let mut provider_info = catalog.providers[0].clone();
-        provider_info.id = mock.id();
-        provider_info.name = "CrossMock".into();
-        let base_model = catalog
-            .models
-            .iter()
-            .find(|m| m.tasks.contains(&Task::Analysis))
-            .unwrap_or_else(|| panic!("no analysis model"))
-            .clone();
-        let mut active = base_model.clone();
-        active.provider = mock.id();
-        active.id = "m-active".into();
-        active.name = "Active".into();
-
-        let mut retired = active.clone();
-        retired.id = "m-retired".into();
-        retired.retired = true;
-
-        let mut non_analysis = active.clone();
-        non_analysis.id = "m-ocr-only".into();
-        non_analysis.tasks = vec![Task::TextExtraction];
-
-        catalog.providers = vec![provider_info];
-        catalog.models = vec![active, retired, non_analysis];
-
-        let engine = Engine::new(
-            store,
-            vec![mock.clone()],
-            catalog,
-            PromptLibrary::in_memory(),
-            Arc::new(NoKeys),
-            EngineConfig::default(),
-        );
-
-        let project_id = ProjectId::new();
-        let base_req = ThemeSynthesisRequest {
-            project_id,
-            theme: "Land tenure".into(),
-            passages: vec![CrossPassage {
-                document_name: "Awa".into(),
-                speaker: Some("Awa".into()),
-                turn: Some(1),
-                quote: "We divided the plots together.".into(),
-                description: None,
-            }],
-            language: Some("en".into()),
-            provider: mock.id(),
-            model: "m-active".into(),
-            counter_reading: false,
-        };
-
-        let en = engine
-            .synthesise_theme(base_req.clone())
-            .await
-            .unwrap_or_else(|e| panic!("{e}"));
-        assert!(!en.cached);
-        let mut fr_req = base_req.clone();
-        fr_req.language = Some("fr".into());
-        let fr = engine
-            .synthesise_theme(fr_req)
-            .await
-            .unwrap_or_else(|e| panic!("{e}"));
-        assert!(!fr.cached, "different language must not hit English cache");
-        assert_eq!(mock.calls.load(Ordering::SeqCst), 2);
-
-        let mut retired_req = base_req.clone();
-        retired_req.model = "m-retired".into();
-        assert!(matches!(
-            engine.estimate_theme_synthesis(&retired_req),
-            Err(EngineError::UnsupportedModel(_))
-        ));
-
-        let mut ocr_req = base_req;
-        ocr_req.model = "m-ocr-only".into();
-        assert!(matches!(
-            engine.estimate_theme_synthesis(&ocr_req),
-            Err(EngineError::UnsupportedModel(_))
-        ));
-    }
-}
+mod tests;
