@@ -1946,9 +1946,18 @@ same engine, never a second way of doing the work:
 - **The same data folder and job database as the app,** found as the app finds it, a folder moved
   in Settings › Storage included; `--data-dir` points elsewhere. The jobs it makes appear in the
   app's list, and the app's in its own.
-- **Commands:** `run --pipeline <name> <files…>` (a pipeline saved in the app, by name or id),
-  `resume <job>`, `jobs`, `status <job>`, `export <job> <format>`, `models`, `pipelines`. A job
-  is named by the first characters of its id. Progress is printed as lines; `--json` prints one
+- **Commands:** `run --pipeline <name> <files…>` (a saved pipeline, by name or id, with
+  `--name` and `--out` for this run), `resume <job>`, `jobs`, `status <job>`,
+  `export <job> <format>`, `models` (with the reasoning levels each takes), `pipelines`, and
+  `pipelines show|new|delete`, `prompts`, `prompts show|new`. A pipeline is made from what is
+  typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format`,
+  `--out`; `--pace economy` only where the provider batches the task with the model) and a
+  prompt of the researcher's own from a text or Markdown file, each written where the app writes
+  it, so the app offers them too
+  ([decision](decisions/2026-12-15-pipelines-and-prompts-from-the-command-line.md)). Each choice
+  is checked against the catalogue and the prompts and refused with what would be accepted,
+  never replaced by the nearest; a name already saved is replaced only with `--replace`, and a
+  ready-made prompt never. A job is named by the first characters of its id. Progress is printed as lines; `--json` prints one
   JSON object a line instead. Output is in English in this version.
 - **Everything through the engine:** the cache, resuming, the spending ledger and ceilings
   (`--ceiling`, and Settings' month ceiling and pause past the estimate), the refusal of work that
@@ -1968,7 +1977,8 @@ same engine, never a second way of doing the work:
   failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
   not found, 130 interrupted.
 - **Not in this version:** projects, workflows, comparisons and reviews; directories expanded as
-  New job expands them; a pipeline from a file; a daemon or a socket. The app's own launch duties
+  New job expands them; a pipeline of several set-ups (a comparison) or with a page sample made
+  on the command line; a pipeline from a file; a daemon or a socket. The app's own launch duties
   (the day's copy of the database, batches collected, the catalogue refreshed) stay the app's.
 
 ## Privacy

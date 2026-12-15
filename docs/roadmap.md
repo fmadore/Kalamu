@@ -37,7 +37,9 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
   custom page labels ([#52](https://github.com/fmadore/Kalamu/issues/52)),
   input checks on prepared pages ([#53](https://github.com/fmadore/Kalamu/issues/53)),
   project-file image preparations and *Find the files…* relinking ([#213](https://github.com/fmadore/Kalamu/issues/213)),
-  `kalamu-cli` first increment ([#345](https://github.com/fmadore/Kalamu/issues/345)),
+  `kalamu-cli` first increment ([#345](https://github.com/fmadore/Kalamu/issues/345)), then
+  pipelines (model, prompt, reasoning, languages, formats, folder) and prompts made from it
+  ([decision](decisions/2026-12-15-pipelines-and-prompts-from-the-command-line.md)),
   catalogue revisions 14–15 (Gemini 4 Carbon replacing Argon; GPT-6 >272k pricing note),
   live-tested `llama-server`, LM Studio and Unsloth Studio
   ([decision](decisions/2026-12-13-openai-style-servers-tested.md)),

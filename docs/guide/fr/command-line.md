@@ -2,8 +2,8 @@
 layout: guide
 title: La ligne de commande
 order: 11
-lede: "Pour les utilisateurs avancés qui automatisent leur travail : lancer une configuration enregistrée sur des fichiers depuis un terminal, suivre son avancement et exporter ses résultats, sans ouvrir la fenêtre."
-description: "kalamu-cli, la ligne de commande de Kalamu, pour lancer des configurations enregistrées, suivre des traitements et exporter des résultats depuis un terminal."
+lede: "Pour les utilisateurs avancés qui automatisent leur travail : créer des configurations et des prompts, lancer une configuration sur des fichiers depuis un terminal, suivre son avancement et exporter ses résultats, sans ouvrir la fenêtre."
+description: "kalamu-cli, la ligne de commande de Kalamu, pour créer et lancer des configurations et des prompts, suivre des traitements et exporter des résultats depuis un terminal."
 ---
 
 [English](../command-line.md)
@@ -19,10 +19,13 @@ description: "kalamu-cli, la ligne de commande de Kalamu, pour lancer des config
 
 Un corpus de numérisations à lire pendant la nuit, un script qui envoie chaque nouveau lot
 d’enregistrements avec les mêmes réglages, ou des résultats exportés sur une machine sans écran.
-`kalamu-cli` lance une **configuration** enregistrée dans **Nouveau traitement** (**Enregistrer
-comme configuration**) sur les fichiers que vous lui passez, suit le traitement jusqu’à sa fin, et
-permet de reprendre ou d’exporter des traitements depuis un terminal. En anglais, la ligne de
-commande l’appelle *pipeline*.
+`kalamu-cli` lance une **configuration** sur les fichiers que vous lui passez, suit le traitement
+jusqu’à sa fin, et permet de reprendre ou d’exporter des traitements depuis un terminal. En anglais,
+la ligne de commande l’appelle *pipeline*. Une configuration s’enregistre dans **Nouveau
+traitement** (**Enregistrer comme configuration**) ou se crée dans la ligne de commande elle-même,
+avec le modèle, le prompt et le niveau de **Réflexion** que vous choisissez
+([Créer une configuration](#creer-une-configuration-pipelines-new)) ; vos propres prompts peuvent
+s’y écrire aussi ([Vos propres prompts](#vos-propres-prompts-prompts)).
 
 Elle utilise le même moteur et le même dossier des données que l’application de bureau : les
 traitements créés en ligne de commande apparaissent dans **Traitements** quand vous ouvrez Kalamu,
@@ -43,9 +46,11 @@ l’application enverrait pour le même traitement, au même fournisseur, et rie
    auxiliaires à côté du binaire release (une compilation de développement cherche aussi dans
    `KALAMU_FFMPEG_DIR`, `KALAMU_LLAMA_DIR` et le `PATH` ; Tesseract et Whisper sur processeur sont
    intégrés).
-2. **Enregistrer une configuration dans l’application.** Ouvrez Kalamu, allez dans **Nouveau
-   traitement**, choisissez la tâche, le modèle, le prompt et les formats d’export voulus, puis
-   cliquez sur **Enregistrer comme configuration** (par exemple, `Lettres`).
+2. **Enregistrer une configuration dans l’application**, ou en créer une avec
+   `kalamu-cli pipelines new` ([plus bas](#creer-une-configuration-pipelines-new)). Dans
+   l’application, allez dans **Nouveau traitement**, choisissez la tâche, le modèle, le prompt et
+   les formats d’export voulus, puis cliquez sur **Enregistrer comme configuration** (par exemple,
+   `Lettres`).
 3. **Fermer Kalamu.** L’application et la ligne de commande n’utilisent jamais le même dossier des
    données en même temps.
 4. **Vérifier que `kalamu-cli` voit votre configuration :**
@@ -58,12 +63,18 @@ l’application enverrait pour le même traitement, au même fournisseur, et rie
 
 ```bash
 kalamu-cli pipelines                                 # lister les configurations enregistrées
+kalamu-cli pipelines show Lettres                    # ce qu’elle envoie, à quel modèle, avec quel prompt
+kalamu-cli pipelines new --name Lettres --model …    # en créer une (voir plus bas)
+kalamu-cli pipelines delete Lettres                  # en supprimer une
+kalamu-cli prompts --task text_extraction            # lister les prompts, prêts à l’emploi et les vôtres
+kalamu-cli prompts show handwritten                  # afficher un prompt en entier
+kalamu-cli prompts new --name … --from ma-main.md    # enregistrer votre propre prompt (voir plus bas)
 kalamu-cli run --pipeline Lettres scans/*.pdf        # en lancer une sur des fichiers et suivre le traitement
 kalamu-cli jobs                                      # lister les traitements, les plus récents d’abord
 kalamu-cli status 3f2a91c0                           # consulter l’état d’un traitement
 kalamu-cli resume 3f2a91c0                           # reprendre un traitement en pause ou interrompu
 kalamu-cli export 3f2a91c0 docx --to resultats       # exporter les résultats enregistrés dans un format
-kalamu-cli models --task text_extraction             # lister les modèles que Kalamu propose
+kalamu-cli models --task text_extraction             # lister les modèles et leurs niveaux de réflexion
 ```
 
 Exécutez `kalamu-cli --help`, ou `kalamu-cli <commande> --help`, pour afficher toutes les options.
@@ -113,6 +124,13 @@ kalamu-cli run -p Lettres --out resultats (Get-Item scans\*.pdf).FullName
 kalamu-cli run -p Lettres --out resultats scans/*.pdf
 ```
 
+**Une configuration en mode économique.** `run` affiche l’estimation au prix du traitement par lots,
+envoie les pages au service de traitement par lots du fournisseur, dit combien de morceaux il a
+envoyés, et attend les réponses. Inutile de garder le terminal ouvert jusqu’à une journée :
+<kbd>Ctrl</kbd>+<kbd>C</kbd> met en pause, et le lot reste chez le fournisseur.
+`kalamu-cli resume <TRAITEMENT>` récupère ensuite ses réponses sans renvoyer ces pages (ou ouvrez
+Kalamu, qui les récupère à son ouverture).
+
 ### Suivre et reprendre des traitements (`jobs`, `status`, `resume`)
 
 Un traitement se désigne par son identifiant complet ou par un début d’identifiant unique (les huit
@@ -153,11 +171,92 @@ sous-titres pour une extraction de texte).
 
 ### Lister les modèles (`models`)
 
-`kalamu-cli models` liste tous les modèles du catalogue ainsi que ceux des serveurs ajoutés dans
-**Paramètres › Autres serveurs**, avec l’identifiant du fournisseur, l’identifiant du modèle et les
-tâches prises en charge. Filtrez par tâche avec `--task` : `text_extraction`,
+`kalamu-cli models` liste les modèles que Kalamu propose pour un nouveau travail, ceux du
+catalogue et ceux des serveurs ajoutés dans **Paramètres › Autres serveurs**, avec l’identifiant du
+fournisseur, l’identifiant du modèle, les tâches prises en charge et les niveaux de **Réflexion**
+qu’il accepte (`reasoning: low medium high`). Filtrez par tâche avec `--task` : `text_extraction`,
 `audio_transcription`, `analysis`, `contents`, `text_correction` ou `translation` (les traits
-d’union comme `text-extraction` sont aussi acceptés).
+d’union comme `text-extraction` sont aussi acceptés) ; une étoile marque alors le niveau dont part
+un traitement de cette tâche.
+
+### Créer une configuration (`pipelines new`)
+
+`pipelines new` enregistre une configuration à partir des choix que vous tapez, le fichier
+qu’écrit **Enregistrer comme configuration** : l’application la propose aussi dans **Nouveau
+traitement**, et `run --pipeline` la lance par son nom. L’OCR et la reconnaissance de l’écriture
+manuscrite sont une seule tâche, `text_extraction` ; le prompt distingue l’imprimé du manuscrit.
+Les prompts prêts à l’emploi sont `text_extraction.printed`, `text_extraction.newspaper` et
+`text_extraction.handwritten`, et une configuration peut les désigner par leur dernier mot :
+
+```bash
+kalamu-cli models --task text_extraction
+kalamu-cli pipelines new --name "Lettres (manuscrit)" --model gemini-4-hydrogen --prompt handwritten --reasoning low --language fr,ar --format txt,docx,page-xml --out resultats
+kalamu-cli pipelines show "Lettres (manuscrit)"
+kalamu-cli run -p "Lettres (manuscrit)" --name "Carton 12" scans/*.pdf
+```
+
+- `--name <NOM>` : le nom de la configuration, tel que `run --pipeline` le prend (sans tenir compte
+  des majuscules).
+- `--model <MODÈLE>` : un modèle tel que `models` le liste, par son identifiant seul, ou sous la
+  forme `fournisseur/identifiant` quand deux fournisseurs ont le même. Un modèle que Kalamu ne
+  propose plus est refusé, avec celui qui l’a remplacé.
+- `--task <TÂCHE>` : nécessaire seulement quand le modèle fait plusieurs tâches et qu’aucun prompt
+  ne dit laquelle.
+- `--prompt <PROMPT>` : un prompt tel que `prompts` le liste, par son identifiant, son nom ou le
+  dernier mot d’un prompt prêt à l’emploi (`handwritten` désigne celui de l’extraction de texte,
+  avant celui de la correction) ; sinon celui de la tâche par défaut.
+- `--reasoning <NIVEAU>` : la **Réflexion** de **Nouveau traitement**, parmi les niveaux que
+  `models` liste pour ce modèle. Sans lui, le traitement part du niveau suggéré, comme dans
+  l’application. Plus de réflexion coûte plus cher et prend plus de temps.
+- `--language <CODE>` : les langues des documents (`fr`, `ar`), répétées ou séparées par des
+  virgules ; détectées sinon.
+- `--pace <RYTHME>` : `fast`, ou `economy` (aussi `batch`) pour **Rapidité et prix › Moins cher**
+  dans **Nouveau traitement** : toutes les pages partent ensemble vers le service de traitement par
+  lots du fournisseur, à environ moitié prix, et les résultats peuvent prendre jusqu’à une journée.
+  Refusé pour un modèle dont le fournisseur n’a pas de service de traitement par lots pour la tâche
+  (un moteur hors ligne, par exemple). Rapide sinon.
+- `--format <FORMAT>` : les formats à écrire (`txt`, `docx`, `page-xml`…), répétés ou séparés par
+  des virgules ; sinon ceux que **Nouveau traitement** coche pour la tâche.
+- `--out <DOSSIER>` : le dossier des résultats ; à côté des fichiers lus sinon. `run --out` le
+  remplace toujours pour un lancement.
+- `--replace` : remplacer la configuration déjà enregistrée sous ce nom ; sans lui, un nom déjà pris
+  est refusé.
+
+Un choix que le modèle ou la tâche n’accepte pas (un niveau de **Réflexion** que le modèle n’a pas,
+un format que la tâche n’écrit pas) est refusé avec ce qui serait accepté, et rien n’est enregistré
+(code `2`). `kalamu-cli pipelines delete <NOM>` supprime une configuration enregistrée ; les
+traitements faits avec elle gardent ce qu’ils ont lancé.
+
+### Vos propres prompts (`prompts`)
+
+`kalamu-cli prompts` liste les prompts de toutes les tâches, ou d’une seule avec `--task`, chacun
+marqué `default`, `edited` ou `yours`, comme **Prompts** les marque dans l’application (**Par
+défaut**, **Modifié**, **Le vôtre**). `kalamu-cli prompts show <PROMPT>` en affiche un en entier :
+les instructions (le prompt système) et le message envoyé avec chaque page ; `--instructions`
+n’affiche que les instructions, prêtes à modifier.
+
+Pour écrire le vôtre, mettez ses instructions dans un fichier texte ou Markdown et enregistrez-le
+sous un nom :
+
+```bash
+kalamu-cli prompts show handwritten --instructions > ma-main.md
+# modifiez ma-main.md, puis :
+kalamu-cli prompts new --name "Main de Dupuis" --task text_extraction --from ma-main.md --like handwritten
+kalamu-cli pipelines new --name Journaux --model gemini-4-hydrogen --prompt "Main de Dupuis"
+```
+
+- `--name <NOM>` et `--task <TÂCHE>` : le nom du prompt, tel que `pipelines new --prompt` le
+  prend, et la tâche à laquelle il sert.
+- `--from <FICHIER>` : les instructions, envoyées comme prompt système ; elles peuvent utiliser
+  `{languages}`. Passez `-` pour les lire sur l’entrée standard.
+- `--like <PROMPT>` : le prompt dont partir, pour ce que le fichier ne remplace pas (le message
+  envoyé avec chaque page, les champs d’une analyse) ; sinon celui de la tâche par défaut.
+- `--request <FICHIER>` : un fichier avec le message envoyé avec chaque page, à la place de celui
+  du prompt de départ.
+- `--description <TEXTE>` : une ligne qui dit à quoi il sert, affichée dans **Prompts**.
+- `--replace` : remplacer votre prompt de ce nom, pour l’améliorer et relancer la configuration. Un
+  prompt prêt à l’emploi n’est jamais remplacé ici : modifiez-le dans **Prompts**, dans
+  l’application.
 
 ## Envoyer vos fichiers : consentement et clés
 
@@ -225,8 +324,8 @@ Chaque fichier écrit par `kalamu-cli` indique qu’il provient de la ligne de c
 ## Pour les scripts
 
 Avec `--json`, `kalamu-cli` écrit un objet JSON par ligne sur la sortie standard (`stdout`) :
-`job_created`, `warning`, `progress`, `job_finished`, `job`, `written`, `model`, `pipeline` ou
-`error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
+`job_created`, `warning`, `progress`, `job_finished`, `job`, `written`, `model`, `pipeline`,
+`pipeline_saved`, `pipeline_deleted`, `prompt`, `prompt_saved` ou `error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
 sorte que les tubes et les analyseurs JSON reçoivent des lignes propres. Définissez `RUST_LOG=warn`
 (ou `RUST_LOG=info`) pour afficher davantage de diagnostics sur la sortie d’erreur.
 
@@ -254,11 +353,12 @@ Le code de sortie indique comment la commande s’est terminée :
 | `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |
 | `6` | Le traitement s’est terminé inachevé : des segments ont échoué, ou il a été annulé. |
 | `7` | Le traitement est en pause : un plafond de dépenses, son estimation, ou Kalamu l’a mis en pause. |
-| `8` | Introuvable : la configuration, le traitement, la tâche ou le format d’export n’existe pas. |
+| `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche ou le format d’export n’existe pas. |
 | `130` | Arrêté avec <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut être repris. |
 
 ## Pas dans cette version
 
-Les projets, les chaînes de traitement, les comparaisons de modèles, la vérification interactive,
+Les projets, les chaînes de traitement, les comparaisons de modèles (une configuration de
+plusieurs modèles), la vérification interactive,
 le parcours automatique des dossiers et la bascule d’un dossier des données déplacé restent dans
 l’application de bureau.
