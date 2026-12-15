@@ -599,6 +599,7 @@ mod tests {
                 Some(engine),
                 Vec::new(),
                 true,
+                None,
                 dir.path().to_owned(),
                 dir.path().join("scratch"),
             )),
@@ -636,6 +637,7 @@ mod tests {
             Some(llama),
             graphics,
             true,
+            None,
             std::env::temp_dir().join("kalamu-opencl-kernels"),
             std::env::temp_dir().join("kalamu-offline-scratch"),
         ));

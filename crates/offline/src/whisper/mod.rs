@@ -50,6 +50,7 @@ use crate::diarize::{self, Diarizer};
 use crate::host::{self, IDLE_UNLOAD, lock};
 use crate::models::{self, ModelFile, ModelLease, ModelManager, Release};
 use crate::speech_helper as helper;
+use crate::speech_protocol::Devices;
 use audio::{WINDOW, loudest_stretch, to_float, windows};
 use engine::{BEAM_SIZE, MAX_LINE_CHARS, RawSegment};
 use speech::{Speech, Vad};
@@ -105,19 +106,87 @@ struct Graphics {
     program: Option<PathBuf>,
     /// Settings › Offline: use the graphics processor when there is one.
     wanted: AtomicBool,
-    /// The device the helper would use, asked once.
-    found: OnceLock<Option<String>>,
+    /// The devices the helper may use and the one it would choose, asked once.
+    found: OnceLock<Option<Devices>>,
+    /// Settings › Offline: the graphics processor the researcher chose, by name; `None` for
+    /// Kalamu's own choice. Used when the helper may use it.
+    preferred: Mutex<Option<String>>,
     /// A piece failed there: the rest of the session runs on the processor.
     failed: AtomicBool,
 }
 
+/// The device to run on, of those the helper listed: the one preferred when the helper may use
+/// it (names compared without regard to case), else the helper's own choice.
+fn in_use<'a>(found: &'a Devices, preferred: Option<&str>) -> Option<&'a str> {
+    preferred
+        .and_then(|name| {
+            found
+                .usable
+                .iter()
+                .find(|usable| usable.eq_ignore_ascii_case(name.trim()))
+        })
+        .or(found.chosen.as_ref())
+        .map(String::as_str)
+}
+
 impl Graphics {
-    /// The device the helper chooses, asked the first time (at most half a minute).
-    fn device(&self) -> Option<&str> {
+    fn new(program: Option<PathBuf>, wanted: bool) -> Self {
+        Self {
+            program,
+            wanted: AtomicBool::new(wanted),
+            found: OnceLock::new(),
+            preferred: Mutex::new(None),
+            failed: AtomicBool::new(false),
+        }
+    }
+
+    /// What the helper listed, asked the first time (at most half a minute).
+    fn listed(&self) -> Option<&Devices> {
         let program = self.program.as_ref()?;
         self.found
             .get_or_init(|| helper::find_device(program))
-            .as_deref()
+            .as_ref()
+    }
+
+    /// The device to run on, asking the helper the first time.
+    fn device(&self) -> Option<&str> {
+        let found = self.listed()?;
+        in_use(found, lock(&self.preferred).as_deref())
+    }
+
+    /// The device to run on, without waiting: `None` while the helper is still being asked, or
+    /// when it found none.
+    fn device_if_known(&self) -> Option<&str> {
+        let found = self.found.get()?.as_ref()?;
+        in_use(found, lock(&self.preferred).as_deref())
+    }
+
+    /// The devices the helper may use, best first; empty while it is being asked.
+    fn usable(&self) -> Vec<String> {
+        match self.found.get() {
+            Some(Some(found)) if !found.usable.is_empty() => found.usable.clone(),
+            Some(Some(found)) => found.chosen.iter().cloned().collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Settings › Offline: the graphics processor to run on. When that changes the device, a
+    /// failure on the other one no longer holds.
+    fn prefer(&self, preferred: Option<String>) {
+        let mut current = lock(&self.preferred);
+        let found = self.found.get().and_then(Option::as_ref);
+        let before = found.and_then(|f| in_use(f, current.as_deref()));
+        let after = found.and_then(|f| in_use(f, preferred.as_deref()));
+        *current = preferred;
+        drop(current);
+        if before != after {
+            let given_up = self.failed.swap(false, Ordering::Relaxed);
+            tracing::info!(
+                device = ?after,
+                given_up,
+                "the graphics processor chosen in Settings is used for Whisper from the next piece"
+            );
+        }
     }
 
     fn placement(&self) -> Placement {
@@ -183,12 +252,7 @@ impl Whisper {
                 vad: Mutex::new(None),
                 turn: Mutex::new(()),
                 janitor: Mutex::new(false),
-                graphics: Graphics {
-                    program: helper,
-                    wanted: AtomicBool::new(use_graphics),
-                    found: OnceLock::new(),
-                    failed: AtomicBool::new(false),
-                },
+                graphics: Graphics::new(helper, use_graphics),
                 diarizer,
             }),
         };
@@ -218,10 +282,24 @@ impl Whisper {
         self.inner.graphics.wanted.store(wanted, Ordering::Relaxed);
     }
 
-    /// The graphics processor the helper found, whether or not it is used; `None` when there
-    /// is none, no helper, or it is still being asked.
+    /// Settings › Offline: the graphics processor to run on, by name, `None` for Kalamu's own
+    /// choice; one the helper cannot use leaves its own choice. A model loaded on another
+    /// device is loaded again on this one with the next piece.
+    pub fn prefer_graphics_processor(&self, preferred: Option<String>) {
+        self.inner.graphics.prefer(preferred);
+    }
+
+    /// The graphics processor the helper would run on (the one chosen in Settings when it can,
+    /// else its own choice), whether or not it is used; `None` when there is none, no helper,
+    /// or it is still being asked.
     pub fn graphics_processor(&self) -> Option<String> {
-        self.inner.graphics.found.get().cloned().flatten()
+        self.inner.graphics.device_if_known().map(str::to_owned)
+    }
+
+    /// The graphics processors the helper may run on, by name, best first, for Settings to
+    /// offer; empty when there is none, no helper, or it is still being asked.
+    pub fn graphics_processors(&self) -> Vec<String> {
+        self.inner.graphics.usable()
     }
 
     /// Where the next piece goes: `cpu`, `metal` or `vulkan`.
@@ -303,13 +381,13 @@ impl Inner {
             // Release the previous model before loading the next: two large ones may not fit.
             *loaded = None;
             let runtime = match (placement, &self.graphics.program) {
-                (Placement::Vulkan(_), Some(program)) => {
-                    match helper::Worker::start(program, lease) {
+                (Placement::Vulkan(device), Some(program)) => {
+                    match helper::Worker::start(program, lease, Some(device)) {
                         Ok(worker) => {
                             tracing::info!(device = %worker.device, "Whisper loaded on the graphics processor");
                             Runtime::Helper(Box::new(worker))
                         }
-                        Err(failure) => return Err(self.helper_failed(&failure)),
+                        Err(failure) => return Err(self.helper_failed(&failure, placement)),
                     }
                 }
                 _ => Runtime::InProcess(in_process(lease)?),
@@ -326,13 +404,22 @@ impl Inner {
             .ok_or_else(|| ProviderError::Other("Whisper has no model loaded".into()))
     }
 
-    /// The helper failed: the rest of the session runs on the processor, and the piece is sent
-    /// again, there.
-    fn helper_failed(&self, failure: &helper::Failure) -> ProviderError {
+    /// The helper failed on `placement`: the rest of the session runs on the processor, and the
+    /// piece is sent again, there. A failure on a device Settings has since left tells nothing
+    /// of the one chosen: the piece is sent again, to it.
+    fn helper_failed(&self, failure: &helper::Failure, placement: &Placement) -> ProviderError {
         match failure {
             helper::Failure::Stopped => ProviderError::Interrupted,
             helper::Failure::Failed(reason) => {
-                self.graphics.give_up(reason);
+                let still_there = match placement {
+                    Placement::Vulkan(name) => {
+                        self.graphics.device_if_known() == Some(name.as_str())
+                    }
+                    Placement::BuiltIn => true,
+                };
+                if still_there {
+                    self.graphics.give_up(reason);
+                }
                 ProviderError::Transient(format!(
                     "Whisper failed on the graphics processor ({reason}); the piece is transcribed again on the processor"
                 ))
@@ -796,7 +883,7 @@ impl Provider for Whisper {
                             &stop,
                             on_preview.as_deref(),
                         )
-                        .map_err(|failure| inner.helper_failed(&failure))
+                        .map_err(|failure| inner.helper_failed(&failure, &placement))
                     }
                     #[cfg(test)]
                     Runtime::Stand => Err(ProviderError::Other("no model in tests".into())),
@@ -1043,7 +1130,11 @@ mod tests {
             .inner
             .graphics
             .found
-            .set(Some(card.clone()))
+            .set(Some(Devices {
+                devices: vec![card.clone()],
+                chosen: Some(card.clone()),
+                usable: vec![card.clone()],
+            }))
             .unwrap();
         assert_eq!(
             whisper.inner.graphics.placement(),
@@ -1057,6 +1148,71 @@ mod tests {
         whisper.inner.graphics.give_up("out of memory");
         assert_eq!(whisper.inner.graphics.placement(), Placement::BuiltIn);
         assert_eq!(whisper.device(), DEVICE);
+    }
+
+    /// The device chosen in Settings, when the helper may use it; a failure on another device
+    /// no longer holds once it is chosen.
+    #[test]
+    fn the_device_chosen_in_settings_is_where_the_piece_goes() {
+        let dir = tempfile::tempdir().unwrap();
+        let models = ModelManager::new(dir.path().to_path_buf(), &models::WHISPER);
+        let whisper = Whisper::with_helper(models, Some(dir.path().join("helper")), true);
+        assert!(whisper.graphics_processors().is_empty());
+        let radeon = "AMD Radeon RX 6600".to_owned();
+        let nvidia = "NVIDIA GeForce RTX 4070".to_owned();
+        whisper.prefer_graphics_processor(Some(radeon.clone()));
+        whisper
+            .inner
+            .graphics
+            .found
+            .set(Some(Devices {
+                devices: vec![radeon.clone(), nvidia.clone(), "llvmpipe".into()],
+                chosen: Some(nvidia.clone()),
+                usable: vec![nvidia.clone(), radeon.clone()],
+            }))
+            .unwrap();
+        let placement = || whisper.inner.graphics.placement();
+        assert_eq!(placement(), Placement::Vulkan(radeon.clone()));
+        assert_eq!(
+            whisper.graphics_processor().as_deref(),
+            Some(radeon.as_str())
+        );
+        assert_eq!(
+            whisper.graphics_processors(),
+            [nvidia.clone(), radeon.clone()]
+        );
+        // One the helper cannot use: its own choice.
+        whisper.prefer_graphics_processor(Some("llvmpipe".into()));
+        assert_eq!(placement(), Placement::Vulkan(nvidia.clone()));
+        whisper.prefer_graphics_processor(Some("amd radeon rx 6600".into()));
+        assert_eq!(placement(), Placement::Vulkan(radeon.clone()));
+        // A failure there, then the same device again: still on the processor.
+        whisper.inner.graphics.give_up("out of device memory");
+        assert_eq!(placement(), Placement::BuiltIn);
+        whisper.prefer_graphics_processor(Some(radeon.clone()));
+        assert_eq!(placement(), Placement::BuiltIn);
+        // Another device: the failure was the Radeon's.
+        whisper.prefer_graphics_processor(None);
+        assert_eq!(placement(), Placement::Vulkan(nvidia.clone()));
+        // A helper that does not list the usable ones offers its own choice.
+        let older = Whisper::with_helper(
+            ModelManager::new(dir.path().to_path_buf(), &models::WHISPER),
+            Some(dir.path().join("helper")),
+            true,
+        );
+        older
+            .inner
+            .graphics
+            .found
+            .set(Some(Devices {
+                devices: vec![radeon.clone(), nvidia.clone()],
+                chosen: Some(nvidia.clone()),
+                usable: Vec::new(),
+            }))
+            .unwrap();
+        older.prefer_graphics_processor(Some(radeon.clone()));
+        assert_eq!(older.graphics_processors(), std::slice::from_ref(&nvidia));
+        assert_eq!(older.inner.graphics.placement(), Placement::Vulkan(nvidia));
     }
 
     /// The recording `WHISPER_SMOKE_AUDIO` names (16 kHz mono 16-bit, raw or WAV), or the
@@ -1181,7 +1337,7 @@ mod tests {
         .unwrap();
         let manager = ModelManager::new(dir.path().to_path_buf(), &models::WHISPER);
         let lease = manager.lease(model).unwrap();
-        let mut worker = helper::Worker::start(&helper, &lease)
+        let mut worker = helper::Worker::start(&helper, &lease, None)
             .map_err(|f| format!("{f:?}"))
             .unwrap();
         println!("device: {}", worker.device);

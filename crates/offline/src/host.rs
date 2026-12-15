@@ -103,7 +103,8 @@ pub(crate) fn fingerprint(parts: &[&[u8]]) -> u64 {
 
 impl LlamaHost {
     /// `llama` is the processor build; `graphics` its builds for the graphics processor, used
-    /// when `use_graphics` (Settings) and they find one. The OpenCL build keeps the kernels it
+    /// when `use_graphics` (Settings) and they find one: the one named `preferred` (Settings)
+    /// when they may use it, else the best they find. The OpenCL build keeps the kernels it
     /// compiles for this device in `kernels`, so later runs skip compiling them. Runs write
     /// their files in `scratch`, a folder of the app's own, emptied here of what runs left when
     /// the app last ended without deleting them: made once, at start-up.
@@ -111,6 +112,7 @@ impl LlamaHost {
         llama: Option<Llama>,
         graphics: Vec<(Backend, Llama)>,
         use_graphics: bool,
+        preferred: Option<String>,
         kernels: PathBuf,
         scratch: PathBuf,
     ) -> Self {
@@ -124,7 +126,7 @@ impl LlamaHost {
                     }
                     Backend::Vulkan => program,
                 };
-                Graphics::new(backend, program, use_graphics)
+                Graphics::new(backend, program, use_graphics, preferred.clone())
             })
             .collect();
         Self {
@@ -138,7 +140,14 @@ impl LlamaHost {
 
     /// A host with no programs, for a copy of the app built without them and for tests.
     pub fn none() -> Self {
-        Self::new(None, Vec::new(), false, PathBuf::new(), PathBuf::new())
+        Self::new(
+            None,
+            Vec::new(),
+            false,
+            None,
+            PathBuf::new(),
+            PathBuf::new(),
+        )
     }
 
     /// Where a run writes its files.
@@ -161,13 +170,31 @@ impl LlamaHost {
         self.llama.as_ref().is_some_and(Llama::embeds)
     }
 
-    /// The graphics processor a graphics build found, whether or not it is used; `None` when
-    /// there is none, no graphics build, or it is still being asked.
+    /// The graphics processor a graphics build would read on (the one chosen in Settings when
+    /// it can, else the best it found), whether or not it is used; `None` when there is none,
+    /// no graphics build, or it is still being asked.
     pub fn graphics_processor(&self) -> Option<String> {
         self.graphics
             .iter()
             .find_map(|graphics| graphics.device_if_known().flatten())
             .map(|device| device.name.clone())
+    }
+
+    /// The graphics processors the graphics builds may read on, by name, best first and each
+    /// once, for Settings to offer; empty when there is none or they are still being asked.
+    pub fn graphics_processors(&self) -> Vec<String> {
+        let mut names: Vec<String> = Vec::new();
+        for device in self
+            .graphics
+            .iter()
+            .filter_map(Graphics::devices_if_known)
+            .flatten()
+        {
+            if !names.iter().any(|n| n.eq_ignore_ascii_case(&device.name)) {
+                names.push(device.name.clone());
+            }
+        }
+        names
     }
 
     /// Asks the graphics builds for their devices now, so the first run need not wait for
@@ -183,6 +210,15 @@ impl LlamaHost {
     pub fn use_graphics_processor(&self, wanted: bool) {
         for graphics in &self.graphics {
             graphics.set_wanted(wanted);
+        }
+    }
+
+    /// Settings › Offline: the graphics processor to run on, by name, `None` for Kalamu's own
+    /// choice. A build that cannot use it keeps its own; a run already under way finishes where
+    /// it started, and one waiting for its turn is sent again, to the new device.
+    pub fn prefer_graphics_processor(&self, preferred: Option<String>) {
+        for graphics in &self.graphics {
+            graphics.prefer(preferred.clone());
         }
     }
 
@@ -275,7 +311,11 @@ impl LlamaHost {
         match self.graphics(placement) {
             Some(graphics) => {
                 let verdict = device::verdict(true, false, outcome);
-                graphics.apply(verdict, request, &reason);
+                // A run on a device Settings has since left: sent again, to the one chosen,
+                // which it says nothing of.
+                if graphics.reads_on(placement) {
+                    graphics.apply(verdict, request, &reason);
+                }
                 if matches!(verdict, Verdict::Suspect | Verdict::GiveUp) {
                     return Err(ProviderError::Transient(work.again_on_processor(&reason)));
                 }
@@ -344,6 +384,7 @@ mod tests {
             Some(Llama::at(PathBuf::from("nowhere"))),
             vec![(Backend::Vulkan, Llama::at(PathBuf::from("nowhere")))],
             true,
+            None,
             PathBuf::new(),
             PathBuf::new(),
         )
@@ -364,6 +405,7 @@ mod tests {
         let gpu = Placement::Vulkan(device.clone());
         let cpu = Placement::built_in();
         let graphics = host.graphics(&gpu).unwrap();
+        graphics.listed(std::slice::from_ref(&device));
         let on_gpu = || graphics.placement(Some(&device)).is_some();
 
         // A failure there sends the request back, to run on the processor.
@@ -395,6 +437,7 @@ mod tests {
         let device = device("AMD Radeon RX 7800 XT");
         let gpu = Placement::Vulkan(device.clone());
         let graphics = host.graphics(&gpu).unwrap();
+        graphics.listed(std::slice::from_ref(&device));
         let stopped = host.settle(&gpu, 1, Err(RunError::Stopped), Work::Page);
         assert_eq!(stopped.unwrap_err(), ProviderError::Interrupted);
         assert!(graphics.placement(Some(&device)).is_some());
@@ -407,6 +450,54 @@ mod tests {
         assert!(matches!(hung, Err(ProviderError::Transient(_))), "{hung:?}");
         assert!(graphics.placement(Some(&device)).is_none());
         assert_eq!(graphics.suspected(), None);
+    }
+
+    #[test]
+    fn a_failure_on_a_device_settings_has_left_tells_nothing_of_the_one_chosen() {
+        let host = host();
+        let radeon = Device {
+            id: "Vulkan0".into(),
+            name: "AMD Radeon RX 6600".into(),
+            memory_mib: 8176,
+        };
+        let nvidia = Device {
+            id: "Vulkan1".into(),
+            name: "NVIDIA GeForce RTX 4070".into(),
+            memory_mib: 12282,
+        };
+        let graphics = host.graphics(&Placement::Vulkan(nvidia.clone())).unwrap();
+        graphics.listed(&[radeon.clone(), nvidia.clone()]);
+        assert_eq!(
+            host.graphics_processor().as_deref(),
+            Some("NVIDIA GeForce RTX 4070")
+        );
+        assert_eq!(
+            host.graphics_processors(),
+            ["NVIDIA GeForce RTX 4070", "AMD Radeon RX 6600"]
+        );
+        // A page under way on the NVIDIA card while the Radeon is chosen.
+        let planned = host.placement(&[Backend::Vulkan], false);
+        assert_eq!(planned, Placement::Vulkan(nvidia.clone()));
+        host.prefer_graphics_processor(Some("AMD Radeon RX 6600".into()));
+        let now = host.placement(&[Backend::Vulkan], false);
+        assert_eq!(now, Placement::Vulkan(radeon));
+        assert_ne!(now, planned, "a page waiting for its turn is sent again");
+        let hung = host.settle(
+            &planned,
+            1,
+            Err(RunError::Hung(Duration::from_secs(600))),
+            Work::Page,
+        );
+        assert!(matches!(hung, Err(ProviderError::Transient(_))), "{hung:?}");
+        assert_eq!(host.placement(&[Backend::Vulkan], false), now);
+        // Turned off and on, the choice stays.
+        host.use_graphics_processor(false);
+        assert_eq!(
+            host.placement(&[Backend::Vulkan], false),
+            Placement::built_in()
+        );
+        host.use_graphics_processor(true);
+        assert_eq!(host.placement(&[Backend::Vulkan], false), now);
     }
 
     #[test]

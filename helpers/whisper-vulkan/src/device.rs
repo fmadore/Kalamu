@@ -1,9 +1,10 @@
 //! Which graphics processor Whisper runs on, of those ggml's Vulkan backend lists. The rules are
 //! those of the OCR models' graphics build (`crates/offline/src/device.rs`, measured in
 //! `docs/decisions/2026-11-06-ocr-graphics-processor.md`): a graphics card before integrated
-//! graphics, Microsoft's Direct3D 12 layer last; never a software renderer, a device too small,
-//! or Snapdragon's Adreno, where Vulkan computed wrong answers that end normally, so no
-//! fallback would catch them.
+//! graphics, Microsoft's Direct3D 12 layer last, and among those of one rank the one with more
+//! memory; never a software renderer, a device too small, or Snapdragon's Adreno, where Vulkan
+//! computed wrong answers that end normally, so no fallback would catch them. The device the
+//! researcher chose in Settings is used when it is one of those.
 
 /// What the Vulkan backend says of one device.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,16 +23,31 @@ const READS_WRONGLY: [&str; 1] = ["adreno"];
 
 const SOFTWARE: [&str; 4] = ["basic render", "llvmpipe", "lavapipe", "swiftshader"];
 
-/// The index of the device to run on, `None` when none fits. Among equals, the first listed.
-/// `allow_software` admits software renderers, for tests on machines without a graphics
-/// processor.
-pub fn choose(devices: &[Device], allow_software: bool) -> Option<usize> {
-    devices
-        .iter()
-        .enumerate()
-        .filter(|(_, d)| usable(d, allow_software))
-        .min_by_key(|(_, d)| rank(&d.name))
-        .map(|(index, _)| index)
+/// The indices of the devices it may run on, best first: by rank, then the one with more memory
+/// (a driver that does not say counts as having least), then the first listed. `allow_software`
+/// admits software renderers, for tests on machines without a graphics processor.
+pub fn ranked(devices: &[Device], allow_software: bool) -> Vec<usize> {
+    let mut usable: Vec<usize> = (0..devices.len())
+        .filter(|&i| usable(&devices[i], allow_software))
+        .collect();
+    // A stable sort: among true equals, the order listed.
+    usable.sort_by_key(|&i| (rank(&devices[i].name), std::cmp::Reverse(devices[i].memory)));
+    usable
+}
+
+/// The index of the device to run on, `None` when none fits: the one named `preferred` when it
+/// may be used (names compared without regard to case; of two with the same name, the first),
+/// else the best ([`ranked`]).
+pub fn choose(devices: &[Device], allow_software: bool, preferred: Option<&str>) -> Option<usize> {
+    let usable = ranked(devices, allow_software);
+    preferred
+        .and_then(|name| {
+            usable
+                .iter()
+                .find(|&&i| devices[i].name.eq_ignore_ascii_case(name.trim()))
+        })
+        .or_else(|| usable.first())
+        .copied()
 }
 
 fn usable(device: &Device, allow_software: bool) -> bool {
@@ -93,12 +109,12 @@ mod tests {
             device("Intel(R) Arc(TM) Graphics", 16 * GIB),
             device("NVIDIA GeForce RTX 4060 Laptop GPU", 8 * GIB),
         ];
-        assert_eq!(choose(&laptop, false), Some(1));
+        assert_eq!(choose(&laptop, false, None), Some(1));
         let amd = [
             device("AMD Radeon(TM) Graphics", 4 * GIB),
             device("AMD Radeon RX 7800 XT", 16 * GIB),
         ];
-        assert_eq!(choose(&amd, false), Some(1));
+        assert_eq!(choose(&amd, false, None), Some(1));
         // Lunar Lake's integrated graphics are an Arc with a number, not a letter.
         assert_eq!(rank("Intel(R) Arc(TM) 140V GPU (16GB)"), 1);
         assert_eq!(rank("Intel(R) Arc(TM) B580 Graphics"), 0);
@@ -107,14 +123,18 @@ mod tests {
     #[test]
     fn integrated_graphics_are_used_when_alone_and_dozen_comes_last() {
         assert_eq!(
-            choose(&[device("Intel(R) Arc(TM) Graphics", 16 * GIB)], false),
+            choose(
+                &[device("Intel(R) Arc(TM) Graphics", 16 * GIB)],
+                false,
+                None
+            ),
             Some(0)
         );
         let layered = [
             device("Microsoft Direct3D12 (AMD Radeon(TM) Graphics)", 4 * GIB),
             device("AMD Radeon(TM) Graphics", 4 * GIB),
         ];
-        assert_eq!(choose(&layered, false), Some(1));
+        assert_eq!(choose(&layered, false, None), Some(1));
     }
 
     #[test]
@@ -125,12 +145,82 @@ mod tests {
             device("NVIDIA GeForce GT 710", GIB),
             device("Qualcomm(R) Adreno(TM) X1-85 GPU", 12 * GIB),
         ];
-        assert_eq!(choose(&none, false), None);
-        assert_eq!(choose(&[], false), None);
+        assert_eq!(choose(&none, false, None), None);
+        assert_eq!(choose(&[], false, None), None);
         // A driver that does not say how much memory it has is given the benefit of the doubt.
-        assert_eq!(choose(&[device("AMD Radeon RX 6600", 0)], false), Some(0));
+        assert_eq!(
+            choose(&[device("AMD Radeon RX 6600", 0)], false, None),
+            Some(0)
+        );
         // The tests' software renderer, when asked for.
-        assert_eq!(choose(&none[1..2], true), Some(0));
-        assert_eq!(choose(&none[3..], true), None);
+        assert_eq!(choose(&none[1..2], true, None), Some(0));
+        assert_eq!(choose(&none[3..], true, None), None);
+    }
+
+    #[test]
+    fn of_two_graphics_cards_the_one_with_more_memory_comes_first() {
+        // A tester's computer: the Radeon drives the screens, the NVIDIA card is the larger.
+        let two = [
+            device("AMD Radeon RX 6600", 8 * GIB),
+            device("NVIDIA GeForce RTX 4070", 12 * GIB),
+        ];
+        assert_eq!(choose(&two, false, None), Some(1));
+        let listed_the_other_way = [
+            device("NVIDIA GeForce RTX 4070", 12 * GIB),
+            device("AMD Radeon RX 6600", 8 * GIB),
+        ];
+        assert_eq!(choose(&listed_the_other_way, false, None), Some(0));
+        // The same memory: the first listed.
+        let twins = [
+            device("NVIDIA GeForce RTX 3060", 12 * GIB),
+            device("NVIDIA GeForce RTX 3060", 12 * GIB),
+        ];
+        assert_eq!(choose(&twins, false, None), Some(0));
+        // A driver that does not say how much it has loses to one that does.
+        let unknown = [
+            device("AMD Radeon RX 7800 XT", 0),
+            device("NVIDIA GeForce RTX 3050", 6 * GIB),
+        ];
+        assert_eq!(choose(&unknown, false, None), Some(1));
+    }
+
+    #[test]
+    fn a_graphics_card_comes_before_larger_integrated_graphics() {
+        let devices = [
+            device("AMD Radeon(TM) 890M Graphics", 18 * GIB),
+            device("Microsoft Direct3D12 (NVIDIA GeForce RTX 3050)", 32 * GIB),
+            device("NVIDIA GeForce RTX 3050", 4 * GIB),
+            device("Microsoft Basic Render Driver", 64 * GIB),
+            device("Intel(R) UHD Graphics 770", GIB),
+        ];
+        assert_eq!(ranked(&devices, false), [2, 0, 1]);
+    }
+
+    #[test]
+    fn the_device_chosen_in_settings_is_used_when_it_can_be() {
+        let devices = [
+            device("AMD Radeon RX 6600", 8 * GIB),
+            device("NVIDIA GeForce RTX 4070", 12 * GIB),
+            device("AMD Radeon(TM) Graphics", GIB / 2),
+            device("llvmpipe (LLVM 17.0.6, 256 bits)", 8 * GIB),
+        ];
+        let used = |preferred| choose(&devices, false, preferred);
+        assert_eq!(used(None), Some(1));
+        assert_eq!(used(Some("AMD Radeon RX 6600")), Some(0));
+        assert_eq!(used(Some("amd radeon rx 6600")), Some(0));
+        // Gone, too small or never run on: the helper's own choice.
+        assert_eq!(used(Some("NVIDIA GeForce RTX 2080")), Some(1));
+        assert_eq!(used(Some("AMD Radeon(TM) Graphics")), Some(1));
+        assert_eq!(used(Some("llvmpipe (LLVM 17.0.6, 256 bits)")), Some(1));
+        assert_eq!(choose(&[], false, Some("AMD Radeon RX 6600")), None);
+        // Two cards of one name: the first.
+        let twins = [
+            device("NVIDIA GeForce RTX 3060", 12 * GIB),
+            device("NVIDIA GeForce RTX 3060", 12 * GIB),
+        ];
+        assert_eq!(
+            choose(&twins, false, Some("NVIDIA GeForce RTX 3060")),
+            Some(0)
+        );
     }
 }

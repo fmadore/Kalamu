@@ -36,6 +36,12 @@ pub struct Settings {
     /// Offline OCR models read on the graphics processor when Kalamu finds one it can use
     /// (Windows and Linux, through Vulkan); off, they read on the processor.
     pub ocr_graphics_processor: bool,
+    /// The graphics processor the offline engines run on, by the name its driver gives, chosen
+    /// in Settings among those Kalamu may use; `None` for Kalamu's own choice (a graphics card
+    /// before integrated graphics, then the one with more memory). One no longer there, or that
+    /// an engine cannot use, leaves that engine to its own choice. Applies at once, from the next
+    /// page or piece.
+    pub graphics_processor: Option<String>,
     /// The most requests a minute each cloud provider is sent, set under *More choices* for
     /// an account whose tier allows few; a provider left out is sent as fast as it answers.
     /// Applies at once, to jobs already running too.
@@ -70,6 +76,7 @@ impl Default for Settings {
             last_folder: None,
             ai_consent: Vec::new(),
             ocr_graphics_processor: true,
+            graphics_processor: None,
             requests_per_minute: BTreeMap::new(),
             default_ceiling_usd: None,
             pause_past_estimate: true,
@@ -252,6 +259,23 @@ mod tests {
         assert_eq!(rules.default_ceiling_usd, Some(2.5));
         assert!(!rules.pause_past_estimate);
         assert_eq!(rules.month_ceiling_usd, Some(40.0));
+    }
+
+    /// Settings saved before the graphics processor could be chosen leave it to Kalamu; a
+    /// choice is kept.
+    #[test]
+    fn the_graphics_processor_chosen_is_kept() {
+        let old: Settings = serde_json::from_str(r#"{ "ocr_graphics_processor": false }"#).unwrap();
+        assert!(!old.ocr_graphics_processor);
+        assert_eq!(old.graphics_processor, None);
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.json");
+        let chosen = Settings {
+            graphics_processor: Some("NVIDIA GeForce RTX 4070".into()),
+            ..Settings::default()
+        };
+        chosen.save(&path).unwrap();
+        assert_eq!(Settings::load(&path), (chosen, None));
     }
 
     /// An unreadable file is moved aside rather than overwritten at the next save, and an

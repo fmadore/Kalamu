@@ -125,6 +125,14 @@ impl Gathered {
             state.whisper.graphics_processor().into(),
         );
         put(
+            "graphics_processors",
+            offline.graphics_processors.clone().into(),
+        );
+        put(
+            "graphics_processor_chosen",
+            settings.graphics_processor.clone().into(),
+        );
+        put(
             "engines",
             serde_json::json!({
                 "whisper_models": installed(&offline.models),

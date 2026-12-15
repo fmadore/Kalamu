@@ -54,10 +54,12 @@ fn serve(input: &mut impl Read, output: &mut impl Write) -> io::Result<()> {
     let mut loaded: Option<Loaded> = None;
     while let Some(request) = speech_protocol::receive::<Request>(input)? {
         let response = match request {
+            // A device named is for a graphics helper: this one runs on the processor.
             Request::Load {
                 path,
                 bytes,
                 sha256,
+                ..
             } => {
                 // Release the previous model first: two large weights may not fit in memory.
                 loaded = None;

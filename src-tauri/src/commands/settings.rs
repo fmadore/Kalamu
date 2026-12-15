@@ -122,6 +122,10 @@ pub async fn save_settings(state: State<'_, AppState>, settings: Settings) -> Cm
         engine.set_spending_rules(settings.spending_rules());
         llama.use_graphics_processor(settings.ocr_graphics_processor);
         whisper.use_graphics_processor(settings.ocr_graphics_processor);
+        // A device of its own to each engine that can use the one chosen; a change of device
+        // leaves a failure on the other behind.
+        llama.prefer_graphics_processor(settings.graphics_processor.clone());
+        whisper.prefer_graphics_processor(settings.graphics_processor.clone());
         *current = settings;
         Ok(())
     })

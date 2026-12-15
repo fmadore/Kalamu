@@ -32,8 +32,14 @@ pub struct Offline {
 }
 
 /// The engines inside Kalamu, their models in `data` and their programs in `programs`;
-/// `graphics_processor` is Settings' choice to read on the graphics processor when one is found.
-pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> Offline {
+/// `graphics_processor` is Settings' choice to read on the graphics processor when one is found,
+/// and `preferred` the one chosen there by name (`None` for Kalamu's own choice).
+pub fn offline(
+    data: &Path,
+    programs: &[PathBuf],
+    graphics_processor: bool,
+    preferred: Option<String>,
+) -> Offline {
     let models = ModelManager::new(data.join("whisper-models"), &WHISPER);
     let tessdata = ModelManager::new(data.join("tesseract-data"), &TESSDATA);
     let llama = Llama::locate(programs);
@@ -64,6 +70,7 @@ pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> O
         llama,
         graphics,
         graphics_processor,
+        preferred.clone(),
         data.join("ocr-models").join("opencl-kernels"),
         // Each run's page image or text, emptied at start-up of what a crash left.
         data.join("offline-scratch"),
@@ -92,6 +99,7 @@ pub fn offline(data: &Path, programs: &[PathBuf], graphics_processor: bool) -> O
         graphics_processor,
         Some(diarizer.clone()),
     ));
+    whisper.prefer_graphics_processor(preferred);
     let cohere_helper = CohereTranscribe::locate_helper(programs);
     if cohere_helper.is_none() {
         tracing::warn!(

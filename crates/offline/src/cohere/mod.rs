@@ -203,12 +203,11 @@ impl Inner {
         let current = loaded.as_ref().is_some_and(|l| l.model.id == model.id);
         if !current {
             *loaded = None;
-            let worker = Worker::start_with_timeouts(program, lease, COHERE_TIMEOUTS).map_err(
-                |failure| match failure {
+            let worker = Worker::start_with_timeouts(program, lease, COHERE_TIMEOUTS, None)
+                .map_err(|failure| match failure {
                     Failure::Stopped => ProviderError::Interrupted,
                     Failure::Failed(reason) => cohere_error(reason),
-                },
-            )?;
+                })?;
             tracing::info!(model = model.id, "Cohere Transcribe loaded");
             *loaded = Some(Loaded {
                 worker,
