@@ -1,8 +1,8 @@
 <!doctype html>
 {% comment %}
-  A page for visitors other than the guide (the privacy policy), in the home page's look
-  (assets/site.css): its header on the cream band, the page's title under it, the page's
-  sections beside the text, its footer. English only, at the site's root: a page in a folder
+  A page for visitors other than the guide (the privacy policy, the release notes), in the home
+  page's look (assets/site.css): its header on the cream band, the page's title under it, the
+  page's sections beside the text, its footer. English only, at the site's root: a page in a folder
   says how to reach the root in `root` (e.g. '../'). At the root it is './', never empty: an
   empty link (the header's Home) would only reload the page itself.
 {% endcomment %}
@@ -25,7 +25,7 @@
   <body>
     <a class="skip" href="#content">Skip to the text</a>
     <div class="band">
-      {% include site-header.html root=root home='' guide='guide/' current=page.current t_home='Kalamu, home' t_home_short='Home' t_site='Site' t_guide='Guide' t_privacy='Privacy' t_download='Download' %}
+      {% include site-header.html root=root home='' guide='guide/' current=page.current t_home='Kalamu, home' t_home_short='Home' t_site='Site' t_guide='Guide' t_releases='Releases' t_privacy='Privacy' t_download='Download' %}
       <div class="wrap page-head">
         {% if page.kicker %}<p class="kicker">{{ page.kicker }}</p>{% endif %}
         <h1>{{ page.title }}</h1>

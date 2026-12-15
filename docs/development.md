@@ -683,7 +683,9 @@ git tag v1.0.0-rc1 && git push origin v1.0.0-rc1
    [mac-test-day.md](mac-test-day.md). A fix it calls for is merged and tried on a new
    candidate (`rc2`, and so on).
 4. Write the release notes in `docs/release-<x.y.z>.md`: they become the release's body,
-   followed by [checking-downloads.md](checking-downloads.md) with the version filled in. They
+   followed by [checking-downloads.md](checking-downloads.md) with the version filled in. Add
+   the new version to [docs/releases.md](releases.md) and update `softwareVersion` in
+   `docs/index.html` and `docs/fr/index.html`. They
    may be merged after the candidate: what changes only documentation does not need a new one.
    If the day has moved, set `date-released` in `CITATION.cff` to the day the release goes out
    in the same way: the gate counts that file as documentation, and `prepare` refuses a final

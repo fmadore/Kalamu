@@ -23,6 +23,7 @@
   {% assign t_home_short = 'Accueil' %}
   {% assign t_site = 'Site' %}
   {% assign t_guide = 'Guide' %}
+  {% assign t_releases = 'Versions' %}
   {% assign t_privacy = 'Confidentialité' %}
   {% assign t_download = 'Télécharger' %}
   {% assign t_chapters = 'Chapitres' %}
@@ -46,6 +47,7 @@
   {% assign t_home_short = 'Home' %}
   {% assign t_site = 'Site' %}
   {% assign t_guide = 'Guide' %}
+  {% assign t_releases = 'Releases' %}
   {% assign t_privacy = 'Privacy' %}
   {% assign t_download = 'Download' %}
   {% assign t_chapters = 'Chapters' %}
@@ -80,7 +82,7 @@
   <body>
     <a class="skip" href="#content">{{ t_skip }}</a>
     <div class="band">
-      {% include site-header.html root=root home=home guide=guide current='guide' other=other other_lang=other_lang t_other=t_other t_home=t_home t_home_short=t_home_short t_site=t_site t_guide=t_guide t_privacy=t_privacy t_download=t_download %}
+      {% include site-header.html root=root home=home guide=guide current='guide' other=other other_lang=other_lang t_other=t_other t_home=t_home t_home_short=t_home_short t_site=t_site t_guide=t_guide t_releases=t_releases t_privacy=t_privacy t_download=t_download %}
       <div class="wrap page-head">
         <p class="kicker">{{ t_guide }} · {% if number < 10 %}0{% endif %}{{ number }} / {% if chapters.size < 10 %}0{% endif %}{{ chapters.size }}</p>
         <h1>{{ page.title }}</h1>

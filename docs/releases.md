@@ -1,0 +1,411 @@
+---
+layout: page
+current: releases
+title: Release notes
+lede: What changed in each version of Kalamu, newest first. Installers, disk images, Linux packages and SHA-256 checksums live on GitHub Releases.
+description: Release notes for Kalamu, listing what changed in each version with links to downloads and full notes on GitHub.
+---
+
+Installing a new version over an earlier one keeps your jobs, settings, presets and keys, and makes
+a safety copy of the job database before changing its layout. Download installers and check
+`SHA256SUMS` on [GitHub Releases](https://github.com/fmadore/Kalamu/releases), or install on
+Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). What each
+feature sends and keeps is documented in the [privacy policy](privacy.html).
+
+## 1.15.0
+
+14 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.15.0)
+
+Brings an anthropological interview analysis workflow, French translations for the default prompts,
+graceful **Pause** with **Stop now**, Markdown emphasis in reviews and Word exports, live-tested
+OpenAI-style local servers, custom page labels, RIS references, project-file relinking, the first
+increment of `kalamu-cli` from source, and five local Whisper transcription fixes.
+
+### What is new
+
+- **Anthropological interview analysis workflow:** five additional interview presets in English and
+  French (emic terms and code-switching, interactional and reflexive notes, life history and social
+  ties, focus groups, indirect-identifier checks); speaker roles (*Interviewer*, *Interlocutor*,
+  *Interpreter*, *Other*) and fieldwork context metadata; structured `Theme — definition` interview
+  guides with an optional counter-reading pass, multi-turn quotations and researcher-created
+  entries; local analytic memos, a project-wide **Themes** matrix reconciled through the dictionary,
+  and whole-project REFI-QDA (`.qdpx`) export; cross-interview syntheses, next-interview briefs and
+  analyses on pseudonymised copies.
+- **Default prompts readable in French:** when the interface is in French, **Prompts** displays
+  unmodified default prompts in French (with the English prompt sent to models one click away) and
+  offers **Dupliquer en français** to create an editable French copy.
+- **Pause finishes the piece in flight, and Stop now:** **Pause** lets pages already in progress
+  finish and keeps them across every provider; pressing Pause again (**Stop now**), Cancel or
+  quitting stops local and own-server work immediately.
+- **Markdown emphasis in reviews and Word exports:** italics and bold written by OCR models render
+  in the text review and in `.docx` exports, while `.txt` keeps the raw marks and `#` headings stay
+  literal.
+- **OpenAI-style local servers live-tested:** `llama-server`, LM Studio and Unsloth Studio passed
+  live discovery, trial, extraction, analysis and context-overflow testing on Windows 11 ARM64,
+  with setup guides in English and French.
+- **Photographs, references, dictionary and project files:** custom page labels in New job (such as
+  `f. 12v` incremented automatically); spread and resolution checks run on prepared pages; `.ris`
+  support in *Fill descriptions from Zotero*; saved `.kalamu` files carry photograph preparations
+  and **Find the files…** relinks missing originals by SHA-256 fingerprint; pseudonymised-copy
+  safeguards persist exclusions and warn after dictionary changes; vowel-tolerant dictionary
+  look-alike matching.
+- **Models and billing accuracy:** Gemini 4 Carbon replaces Gemini 4 Argon; Gemini 4 single-turn
+  requests opt out of implicit prompt-cache writes (`cacheControl: { "mode": "OFF" }`) so unique
+  pages stay at base input pricing; GPT-6 long-request pricing note above 272,000 input tokens.
+- **Translated failure reasons, offline memory recovery and accessibility:** failed pieces explain
+  why in the interface language; offline engines short of memory retry once automatically; YouTube
+  transcripts outside Windows explain the embedded-player limit and offer **Open on YouTube**;
+  keyboard skip link past the sidebar and restored focus/scroll when returning from review.
+- **`kalamu-cli` (first increment, from source):** command-line companion sharing the desktop app's
+  engine, settings, keychain and data folder (not yet bundled in installers; see
+  [The command line](guide/command-line.html)).
+
+### Fixed
+
+- Five local Whisper transcription faults: `whisper-vulkan` pipe deadlock on timeouts and **Stop
+  now**, duplicate words at non-pause audio cuts (including unspaced scripts), comma-containing
+  dictionary prompt echoes, unspaced-script repetition loops and `U+FFFD` stripping, and a
+  translation guard on `whisper-large-v3-turbo`.
+- Kept-on-this-computer enforcement extended to cross-interview synthesis, next-interview briefs,
+  the interview dialog and pseudonymised snapshots; cached theme syntheses retain verbatim
+  quotations; concurrent synthesis/brief calls deduplicate; concurrent settings saves serialise.
+- Interface fixes across the French prompt banner, audio review **Speakers** panel, local-model
+  cost wording, exact keyboard shortcut modifiers, and searchable PDF availability.
+
+## 1.14.0
+
+11 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.14.0)
+
+First release for Linux, model comparisons started from any finished job, one-click Ollama setup on
+this computer without a terminal, **Copy text** in the review screen, Gemini Transcribe 1 and
+GPT-6.3 Astra.
+
+### What is new
+
+- **Kalamu for Linux:** `.deb` package for Ubuntu 24.04+ and Debian 13+, and AppImage for other
+  distributions with glibc 2.39+ (x86-64). Includes Vulkan GPU support for Whisper and offline
+  models, and Secret Service keyring storage (GNOME Keyring, KWallet).
+- **Compare with another model, from finished work:** run a second model, prompt or thinking level
+  beside any finished job's set-ups; earlier results come from cache at no cost and earlier
+  reviewed pages are frozen as the comparison reference.
+- **Ollama on this computer without a terminal:** **Settings › Other servers** detects Ollama at
+  `http://localhost:11434`, offers one-click **Add it**, and provides **Download a model** with
+  suggestions matched to system memory (Gemma 4, Qwen 4, EmbeddingGemma).
+- **Ollama streaming, provenance and embeddings:** live streaming with repetition guards and clean
+  cancellation; capability, context and thinking discovery; exact model digest, quantisation and
+  version recorded in `provenance.json` (`read_on`); model-by-model passes to avoid reloading
+  weights; Ollama embedding models supported for **Search by meaning**.
+- **Copy text in the review:** copy the current page's corrected text or the whole document's plain
+  text directly from the review screen.
+- **Models:** Gemini Transcribe 1 replaces Gemini 3.5 Transcribe (custom vocabulary up to 1,000
+  terms, roughly a third cheaper); GPT-6.3 Astra replaces GPT-6.2 Astra at the same price.
+- **One preparation for several photographs:** **Turn or crop…** applies the same turn, crop or
+  spread split across all photographs in a job or a page range of a multi-page image file.
+- **Screening, New job and Glossary:** research question input under the screening prompt,
+  re-offering newly re-read documents, sample page numbers in the diagram, and six new Glossary
+  entries.
+
+### Fixed
+
+- In-flight cost reservations for spending ceilings; audio comparisons preserving cached segment
+  cuts; cache-key invalidation when changing **Largest side of a picture**; chained comparisons and
+  kept-project screening fallbacks; Ollama loop detection on thinking streams and layout fixes at
+  150% text size.
+
+## 1.13.0
+
+9 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.13.0)
+
+Adds photograph preparation before reading, page-to-page context for registers, Zotero bibliography
+import, assisted pseudonymisation, cited answers from search by meaning, safety copies in a second
+folder and a monthly spending ceiling.
+
+### What is new
+
+- **Turn or crop a photograph:** quarter-turns, cropping and two-page spread splitting stored
+  beside each photograph without altering originals, and recorded in `provenance.json`.
+- **A register's page read with the page before:** sends each records page with the previous page's
+  last entry so entries continuing across page breaks are marked and inferred values stay separate.
+- **Fill descriptions from Zotero:** reads BibTeX and CSL JSON exports locally, matches documents
+  by attachment file name or title, previews changes without overwriting existing fields, and
+  supports **Undo**.
+- **Pseudonyms:** define replacements in the project dictionary, inspect and override individual
+  occurrences in **Show the pseudonymised copy**, and export a pseudonymised copy locally.
+- **An answer from the passages found:** under Search by meaning, generate a short answer from the
+  twelve closest passages with every quotation verified word for word.
+- **Safety copies in a second place:** copy the newest daily job-database backup to a synced folder
+  (OneDrive, Google Drive, iCloud Drive, Dropbox, Proton Drive) or external drive, and restore on a
+  new computer.
+- **Monthly spending ceiling** in **Settings › Spending** (**Stop all work in a month at (USD)**),
+  a dedicated prompt step in New job, Z.ai GLM 5.4 and DeepSeek V4.1 Flash image support, and
+  Kalamu's Zenodo DOI (`10.5281/zenodo.24730622`) in **Settings › About**.
+
+### Fixed
+
+- Oversized WAV/FLAC conversion before upload; retrying empty cited-analysis answers; provider
+  rate-limit waiting for embeddings and batches; 15-minute timeouts removed on long Gemini/OpenAI
+  answers; own-server keys bound to their address; IIIF redirect checks; macOS popover sizing,
+  un-downloaded offline model handling and clearer out-of-memory errors.
+
+## 1.12.0
+
+1 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.12.0)
+
+Adds local-only project locks, per-job spending ceilings and monthly spending ledgers, job-wide
+rate-limit and offline recovery, storage management and folder moves, adjustable text size, IIIF
+digital-library imports and a redacted diagnostics archive.
+
+### What is new
+
+- **Keep a project on this computer:** locks a project to local engines and local-network servers
+  across jobs, workflows, review requests, dictionary proposals and search by meaning, recorded in
+  `provenance.json` and `.kalamu` project files.
+- **Spending ceilings and ledger:** per-job **Stop at (USD)** ceiling, automatic pause when a job
+  runs well past its estimate, and **Settings › Spending** reporting monthly spend by provider and
+  project with spreadsheet export.
+- **Provider limits and lost connections:** shared per-provider pacing across calls, automatic
+  pause and resume on dropped connections, optional per-minute request caps and sleep prevention
+  during active jobs.
+- **Storage:** **Settings › General › Storage** shows disk use by category, moves the data folder
+  with integrity verification, pauses jobs on a full disk and overwrites deleted text in SQLite.
+- **Text size and contrast:** zoom the interface from 80% to 150% and set review text size
+  independently; Windows high-contrast theme support.
+- **Digital library volumes (IIIF):** read Presentation 2 and 3 manifests, inspect rights and fetch
+  pages or ranges as a single ordered document with resumable downloads.
+- **Diagnostics file:** **Settings › About › Save a diagnostics file…** packages recent logs,
+  versions and settings with document text, keys, usernames and server addresses stripped.
+
+## 1.11.0
+
+26 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.11.0)
+
+Adds support for servers of your own (Ollama and OpenAI-compatible services), automatic daily
+safety copies of the job database, searchable model pickers and six fixes from the 25 November
+repository review.
+
+### What is new
+
+- **A server of your own:** add Ollama or an OpenAI-style server in **Settings › Other servers**;
+  Kalamu runs three small trials per model and offers each model only for tasks it passed.
+- **Safety copies of your jobs:** daily and pre-migration copies of `jobs.sqlite` (keeping the last
+  three), integrity checks at launch and guided recovery from **Settings › General › Safety
+  copies**.
+- **Find a model by typing:** searchable model menu matching names, ids and providers regardless of
+  case or accents.
+
+### Fixed
+
+- Job-wide concurrency across folders of photographs; waiting out per-minute rate limits up to five
+  minutes; unsaved-changes confirmation when closing or quitting; right-to-left rendering for
+  Arabic and other RTL scripts; preserving vector indexes on transient open errors; cleaning up
+  copied-in originals when deleting a project.
+
+## 1.10.1
+
+24 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.10.1)
+
+Repairs findings from the 23 November repository review, adds project-file verification, right-click
+menus in text review and replaces Gemini 4 Argon with Gemini 4 Neon in New job.
+
+### What is new and fixed
+
+- **Check a project file…** validates a `.kalamu` file without opening it, and **Save to a file…**
+  checks its own output before replacing an existing file.
+- **Right-click menus in review** for scan regions and compared words, plus a draggable region card.
+- **Gemini 4 Neon** replaces Gemini 4 Argon in New job.
+- Fixed silent omission of missing frozen texts in `.kalamu` saves, accidental overwriting of
+  researcher-edited spreadsheets, colliding export file names, economy-mode estimate discounts on
+  unbatched tasks, cross-language screening decisions, prompt-version grouping in project tables
+  and incomplete `provenance.json` records on database read errors.
+
+## 1.10.0
+
+22 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.10.0)
+
+Adds research-question screening, single-file `.kalamu` project archives, three-page sample runs,
+windowed long-interview analysis with custom guides, duplicate/blur photograph detection, Excel
+workbook exports, French guide chapters and a first-launch welcome screen.
+
+### What is new
+
+- **Research-question screening:** ask a model which project documents address your research
+  question, with verbatim quoted passages, page numbers, **Keep** / **Set aside** tags and
+  incremental runs for newly added documents.
+- **Single-file project archives (`.kalamu`):** save and reopen a project across Windows and macOS,
+  optionally bundling originals, without keys or settings.
+- **Try on a few pages first:** sample three pages across long documents (15+ pages) with one or
+  two models before running the rest at no repeat cost for the sampled pages.
+- **Long interviews and interview guides:** window long transcripts on whole turns, supply guide
+  themes upfront and add researcher-selected quotations.
+- **Duplicate and blurred photograph checks** on this computer, Excel (`.xlsx`) exports for every
+  table, first-launch welcome without forcing an API key, translated default field labels, and the
+  nine-chapter guide in French.
+
+## 1.9.0
+
+20 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.9.0)
+
+Adds interview analysis with verbatim quotations, semantic search and a 2D document map,
+user-drawn scan regions with targeted re-reading, passage correction, PAGE XML export, random
+sampling in *What to check*, inter-model agreement statistics, translated subtitles, GPT-6.2 and
+Gemini 4 Neon, and the first English user guide.
+
+### What is new
+
+- **Analyse this interview:** one-step interview analysis with themes, keywords and verbatim
+  quotations linked to speaker labels, timestamps and audio playback.
+- **Search by meaning and 2D document map:** semantic search across a project using Gemini
+  Embedding 2, OpenAI embeddings, Mistral Embed or offline EmbeddingGemma 2 (310 MB).
+- **Custom scan regions and targeted re-reading:** draw, move and resize regions on a scan, re-read
+  a single region, correct a selected passage with a model, and add missed entries to list answers.
+- **PAGE XML export** alongside ALTO XML; seeded random sampling and export in *What to check*;
+  `OR` queries and two-letter words in project search; Cohen's kappa and list overlap on multi-model
+  analyses; SRT/WebVTT subtitles for translated transcripts; batch file cleanup on Claude and Gemini;
+  GPT-6.2 Sol/Astra and Gemini 4 Neon; and a nine-chapter English user guide.
+
+## 1.8.0
+
+17 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.8.0)
+
+Adds structured records extraction (one row per entry for registers and directories), text region
+overlays on scans, automatic cleanup of OpenAI and Mistral batch files, and Gemini 4 Hydrogen as
+Gemini's default model.
+
+### What is new
+
+- **Records (one row per entry):** read registers, directories and lists page by page into an
+  editable table beside the scan, exporting CSV and JSON with file, page, position and review
+  flags.
+- **Text regions over the scan:** overlay detected blocks, lines and words from Tesseract, Mistral
+  OCR and LightOnOCR-3 directly on the scan in review.
+- **Economy-mode file cleanup** at OpenAI and Mistral once batch answers are stored; **Gemini 4
+  Hydrogen** and **Gemini 4 Argon** replacing older Gemini 3 models; explicit content-filter stop
+  reasons; and fixes for WebView2 startup diagnostics, accented data paths for Whisper VAD and
+  locale-aware list sorting.
+
+## 1.7.0
+
+13 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.7.0)
+
+Adds page-by-page translation, multi-image documents in reading order, an image-description
+analysis preset, models organised by tier, automatic model-line successors and performance
+improvements for large jobs.
+
+### What is new
+
+- **Translate a text:** translate texts, PDF text layers and corrected results side by side with
+  their source, preserving proper names and working inside workflows.
+- **Images as pages of one document:** combine photographed pages of a letter or register in
+  natural name order (re-orderable by drag or buttons) with per-page caching.
+- **Image description and keywords** preset; **models by tier** (*Most capable*, *Balanced*,
+  *Lightweight*); retired models replaced by successors with one-click upgrade on saved pipelines;
+  Claude Fable 5.2, Gemini 4 Carbon/Hydrogen and Mistral Large 4; 24/32-bit AIFF support; and
+  faster progress tracking on multi-thousand-file jobs.
+
+## 1.6.0
+
+10 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.6.0)
+
+Adds offline text analysis with Gemma 4, GPU-accelerated Whisper on Windows via Vulkan, working
+voice-activity detection so Whisper skips silence and music, faster pausing and macOS menu-bar
+improvements.
+
+### What is new
+
+- **Offline analyses with Gemma 4 (E4B and E2B):** run analyses, tables of contents and corrections
+  locally via llama.cpp on GPU (Metal or Vulkan) or CPU.
+- **Whisper on Windows GPUs (Vulkan):** bundled `whisper-vulkan.exe` with automatic CPU fallback
+  and device provenance.
+- **Working voice-activity detection (VAD)** skipping silence and music, sub-30-second pausing,
+  hallucination/prompt-echo filtering, macOS application/Help menus and a macOS quit crash fix.
+
+## 1.5.0
+
+7 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.5.0)
+
+Adds offline OCR vision models (LightOnOCR-3 and GLM-OCR) for degraded print, columns and tables,
+Whisper custom vocabulary, English translation and Metal GPU support on macOS.
+
+### What is new
+
+- **Offline OCR models:** **LightOnOCR-3 1B** (with block positions for ALTO XML and searchable
+  PDF) and **GLM-OCR** (strong on tables and CJK) running locally via llama.cpp on Metal, Vulkan or
+  OpenCL, with measured per-page speed shown after the first pages.
+- **Whisper improvements:** custom vocabulary lists (fillable from a project's dictionary),
+  translation into English, dynamic language tracking across recordings, word-timed subtitle splits
+  and Metal GPU acceleration on macOS.
+- Custom prompts in workflow steps, right-click renaming in analysis lists, and a searchable
+  Tesseract language list in Settings.
+
+## 1.4.1
+
+5 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.4.1)
+
+First version built for the Mac App Store (App Sandbox), adds one-time per-provider consent before
+sending files to cloud providers, and fixes ALTO/searchable-PDF placement for hand-typed pages and
+EXIF image orientation.
+
+## 1.4.0
+
+4 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.4.0)
+
+Adds offline printed-text OCR with Tesseract, ALTO XML word-level export, the **All jobs** table,
+full-width layouts with larger type, smoother scan zooming in review, and signed and notarised
+macOS disk images.
+
+## 1.3.0
+
+3 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.3.0)
+
+Adds the French interface, full-text project search (ignoring accents and Arabic vowel marks), the
+**What to check** queue, archival source descriptions and customisable export profiles (including
+Dublin Core / Omeka S columns).
+
+## 1.2.0
+
+3 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.2.0)
+
+Turns table-of-contents entries into separate extractable and analysable items, simplifies the
+default prompt library to one prompt per material type, and renames the data folder to `Kalamu
+Data` (Windows) / `Kalamu` (macOS).
+
+## 1.1.2
+
+2 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.1.2)
+
+First release for Macs with Apple Silicon (macOS 13+), adds Gemini 3.5 Transcribe with speaker
+labels and timestamps, and filters transcription languages to each model's documented list.
+
+## 1.1.1
+
+2 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.1.1)
+
+Adds per-job context menus in the sidebar, inline glossary popovers, scroll-preserving correction
+editing and a 16-page 1915 newspaper issue in `kalamu-samples.zip`.
+
+## 1.1.0
+
+2 November 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.1.0)
+
+Adds **Projects** (collections, tags, preferred results), the **Project dictionary** for name
+reconciliation, multi-step **Workflows** with review pauses, *Use this text in a new job*,
+multi-page text extraction calls and configurable reasoning levels.
+
+## 1.0.0
+
+30 October 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.0.0)
+
+First stable release for the Microsoft Store: adds in-review search, the built-in **Glossary**,
+**Report a problem**, a unified review frame across text, analysis and tables of contents,
+truncation and modified-file checks, error-rate scoring after review, per-request provenance and
+third-party licence notices.
+
+## Earlier pre-releases
+
+- **0.4.0** (29 October 2026 · [GitHub release](https://github.com/fmadore/Kalamu/releases/tag/v0.4.0)):
+  added **Detailed table of contents**, **Correct existing text**, New job's task diagram, DeepSeek
+  V4.1 Flash via Mistral and direct audio playback in review.
+- **0.3.0** (28 October 2026 · [GitHub release](https://github.com/fmadore/Kalamu/releases/tag/v0.3.0)):
+  first test build under the name **Kalamu** (formerly Scriptorium) for Windows x64 and ARM64;
+  added Economy mode (batch APIs), YouTube transcription via Gemini, pipeline import/export,
+  direct image analysis, page thumbnails and JPEG 2000 / JBIG2 preview fixes.
