@@ -104,23 +104,34 @@ impl ModelManager {
         };
         {
             let mut state = lock(&self.state);
-            if state.wanted.is_some() || state.download.is_some() {
+            if state.wanted.is_some() || state.download.is_some() || !state.removing.is_empty() {
                 return Err(OfflineError::Busy);
             }
             state.wanted = Some(wanted.id);
         }
         let _claim = WantedGuard(self.clone());
-        fs::create_dir_all(&self.dir).map_err(io)?;
-        let to_come: u64 = files
+        // On a blocking thread: the folder may be on a slow or network drive.
+        let dir = self.dir.clone();
+        let parts: Vec<(PathBuf, u64)> = files
             .iter()
-            .map(|(model, transfer)| {
-                let kept = fs::metadata(self.dir.join(model.partial())).map_or(0, |m| m.len());
-                let kept = if kept > transfer.bytes { 0 } else { kept };
-                transfer.bytes - kept
-            })
-            .sum();
-        let needed = to_come + RESERVE;
-        match free_space(&self.dir) {
+            .map(|(model, transfer)| (self.dir.join(model.partial()), transfer.bytes))
+            .collect();
+        let (to_come, free) = tokio::task::spawn_blocking(move || {
+            fs::create_dir_all(&dir).map_err(io)?;
+            let to_come: u64 = parts
+                .iter()
+                .map(|(part, bytes)| {
+                    let kept = fs::metadata(part).map_or(0, |m| m.len());
+                    let kept = if kept > *bytes { 0 } else { kept };
+                    bytes - kept
+                })
+                .fold(0, u64::saturating_add);
+            Ok::<_, OfflineError>((to_come, free_space(&dir)))
+        })
+        .await
+        .map_err(io)??;
+        let needed = to_come.saturating_add(RESERVE);
+        match free {
             Ok(available) if available < needed => {
                 return Err(OfflineError::NoSpace { needed, available });
             }
@@ -153,7 +164,6 @@ impl ModelManager {
         }
         // Clears the download on every way out, including an error or an unwind.
         let _operation = DownloadGuard(self.clone());
-        fs::create_dir_all(&self.dir).map_err(io)?;
         let client = reqwest::Client::builder()
             // Plain HTTP exists only for the local test server.
             .https_only(cfg!(not(test)))
@@ -166,6 +176,7 @@ impl ModelManager {
         let dir = self.dir.clone();
         let set = self.set;
         let partial = tokio::task::spawn_blocking(move || {
+            fs::create_dir_all(&dir).map_err(io)?;
             remove_stale_partials(&dir, set);
             Partial::open(&dir, model)
         })
@@ -254,7 +265,8 @@ impl ModelManager {
         }
         if response
             .content_length()
-            .is_some_and(|length| kept + length > transfer.bytes)
+            // An untrusted header: a length near the largest number must not wrap around.
+            .is_some_and(|length| kept.saturating_add(length) > transfer.bytes)
         {
             partial.discard().await;
             return if kept > 0 {
@@ -589,6 +601,8 @@ mod tests {
         Ranges,
         /// The whole file, whatever was asked.
         NoRanges,
+        /// Ranges honoured, but the first answer claims a length near the largest number.
+        HugeLengthFirst,
     }
 
     /// A server of `PAYLOAD` for any number of requests, recording the `Range` each asked for
@@ -635,9 +649,16 @@ mod tests {
                         PAYLOAD[start..].to_vec(),
                     ),
                 };
-                let body = match server {
-                    Server::CutFirstAfter(cut) if n == 0 => body[..cut].to_vec(),
-                    _ => body,
+                let (head, body) = match server {
+                    Server::CutFirstAfter(cut) if n == 0 => (head, body[..cut].to_vec()),
+                    Server::HugeLengthFirst if n == 0 => (
+                        head.replace(
+                            &format!("Content-Length: {}", body.len()),
+                            &format!("Content-Length: {}", u64::MAX - 2),
+                        ),
+                        Vec::new(),
+                    ),
+                    _ => (head, body),
                 };
                 let _ = stream.write_all(head.as_bytes());
                 let _ = stream.write_all(&body);
@@ -903,6 +924,21 @@ mod tests {
             .unwrap();
         assert_eq!(fs::read(dir.path().join(BASE.file)).unwrap(), PAYLOAD);
         assert_eq!(*asked.lock().unwrap(), ["bytes=10-"]);
+    }
+
+    /// A length the server claims is added to what was kept without wrapping around: refused,
+    /// and the file downloaded once more from the start.
+    #[tokio::test]
+    async fn a_length_near_the_largest_number_does_not_wrap_around() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join(BASE.partial()), &PAYLOAD[..10]).unwrap();
+        let (url, asked) = file_server(Server::HugeLengthFirst);
+        ModelManager::new(dir.path().to_owned(), &WHISPER)
+            .download_from(BASE, &transfer(url))
+            .await
+            .unwrap();
+        assert_eq!(fs::read(dir.path().join(BASE.file)).unwrap(), PAYLOAD);
+        assert_eq!(*asked.lock().unwrap(), ["bytes=10-", ""]);
     }
 
     #[tokio::test]

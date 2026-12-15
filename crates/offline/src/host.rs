@@ -28,11 +28,22 @@ pub(crate) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 pub(crate) const IDLE_UNLOAD: Duration = Duration::from_secs(180);
 
 /// Starts, once (`started` remembers it), the task that runs `sweep` on `inner` every thirty
-/// seconds to release what was left unused, until `inner` is dropped.
+/// seconds to release what was left unused, until `inner` is dropped. Each sweep runs on a
+/// blocking thread: releasing a model stops a helper and waits for it, or frees a graphics
+/// context, which must not hold up the runtime's workers serving other jobs and the interface.
 pub(crate) fn sweep_idle<I: Send + Sync + 'static>(
     inner: &Arc<I>,
     started: &Mutex<bool>,
-    sweep: impl Fn(&I) + Send + 'static,
+    sweep: impl Fn(&I) + Send + Sync + 'static,
+) {
+    sweep_every(inner, started, Duration::from_secs(30), sweep);
+}
+
+fn sweep_every<I: Send + Sync + 'static>(
+    inner: &Arc<I>,
+    started: &Mutex<bool>,
+    period: Duration,
+    sweep: impl Fn(&I) + Send + Sync + 'static,
 ) {
     let mut started = lock(started);
     if *started {
@@ -40,13 +51,18 @@ pub(crate) fn sweep_idle<I: Send + Sync + 'static>(
     }
     *started = true;
     let inner = Arc::downgrade(inner);
+    let sweep = Arc::new(sweep);
     tokio::spawn(async move {
         loop {
-            tokio::time::sleep(Duration::from_secs(30)).await;
+            tokio::time::sleep(period).await;
             let Some(inner) = inner.upgrade() else {
                 return;
             };
-            sweep(&inner);
+            let sweep = Arc::clone(&sweep);
+            // Waited for, so two sweeps never overlap; a panic in one ends only that sweep.
+            if let Err(error) = tokio::task::spawn_blocking(move || sweep(&inner)).await {
+                tracing::warn!(%error, "releasing unused offline models failed");
+            }
         }
     });
 }
@@ -520,6 +536,31 @@ mod tests {
         );
         assert!(host.graphics_processors().is_empty());
         assert_eq!(host.graphics_processor(), None);
+    }
+
+    /// The sweep runs on a blocking thread, never on the runtime's worker, where stopping a
+    /// helper would hold up every other task.
+    #[tokio::test]
+    async fn idle_sweeps_run_off_the_runtime_workers() {
+        let worker = std::thread::current().id();
+        let inner = Arc::new(Mutex::new(Vec::new()));
+        let started = Mutex::new(false);
+        sweep_every(
+            &inner,
+            &started,
+            Duration::from_millis(10),
+            |seen: &Mutex<Vec<std::thread::ThreadId>>| {
+                lock(seen).push(std::thread::current().id());
+            },
+        );
+        for _ in 0..500 {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+            if !lock(&inner).is_empty() {
+                break;
+            }
+        }
+        let first = lock(&inner).first().copied();
+        assert!(first.is_some_and(|thread| thread != worker), "{first:?}");
     }
 
     #[test]

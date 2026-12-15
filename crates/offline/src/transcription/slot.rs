@@ -62,13 +62,19 @@ impl<E: Send + 'static> Slot<E> {
         let Ok(_turn) = self.turn.try_lock() else {
             return;
         };
-        let mut loaded = lock(&self.loaded);
-        if loaded
-            .as_ref()
-            .is_some_and(|l| l.last_used.elapsed() > IDLE_UNLOAD)
-        {
+        let expired = {
+            let mut loaded = lock(&self.loaded);
+            loaded
+                .as_ref()
+                .is_some_and(|l| l.last_used.elapsed() > IDLE_UNLOAD)
+                .then(|| loaded.take())
+                .flatten()
+        };
+        // Stopped (a helper waited for, a graphics context freed) outside the lock, on the
+        // blocking thread the sweep runs on (`host::sweep_idle`).
+        if let Some(expired) = expired {
             tracing::info!("{}", self.idle);
-            *loaded = None;
+            drop(expired);
         }
     }
 
@@ -131,10 +137,18 @@ impl<E: Send + 'static> Slot<E> {
 impl<E: Send> Release for Slot<E> {
     /// A model deleted in Settings while it sat loaded after a job: what was loaded from it goes.
     fn release(&self, id: &'static str) {
-        let mut loaded = lock(&self.loaded);
-        if loaded.as_ref().is_some_and(|l| l.model.id == id) {
+        let released = {
+            let mut loaded = lock(&self.loaded);
+            loaded
+                .as_ref()
+                .is_some_and(|l| l.model.id == id)
+                .then(|| loaded.take())
+                .flatten()
+        };
+        // Stopped outside the lock, before `ModelManager::remove` deletes the file.
+        if let Some(released) = released {
             tracing::info!("{}", self.deleted);
-            *loaded = None;
+            drop(released);
         }
     }
 }

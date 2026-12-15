@@ -177,6 +177,9 @@ pub(crate) struct State {
     /// downloading while a file it needs first (a companion, an encoder) comes.
     pub(crate) wanted: Option<&'static str>,
     pub(crate) leases: Vec<&'static str>,
+    /// The files being removed, from before the engines are told to let go of them until they
+    /// are deleted: none is leased, nor any download started, in between.
+    pub(crate) removing: Vec<&'static str>,
     /// Files already verified against their pinned SHA-256 in this session, by model id: a
     /// reload after `IDLE_UNLOAD` skips re-hashing ~1 GB when length and write time match.
     pub(crate) verified: HashMap<&'static str, Stamp>,
@@ -297,17 +300,35 @@ impl ModelManager {
         let model = self
             .find(id)
             .ok_or_else(|| OfflineError::UnknownModel(id.to_owned()))?;
-        let mut state = lock(&self.state);
-        if state.leases.contains(&model.id)
-            || model.pair.is_some_and(|p| state.leases.contains(&p.id))
+        let files: Vec<&'static ModelFile> = std::iter::once(model).chain(model.pair).collect();
         {
-            return Err(OfflineError::InUse);
+            let mut state = lock(&self.state);
+            if files.iter().any(|f| state.leases.contains(&f.id)) {
+                return Err(OfflineError::InUse);
+            }
+            if state.download.is_some() || state.wanted.is_some() || !state.removing.is_empty() {
+                return Err(OfflineError::Busy);
+            }
+            state.removing = files.iter().map(|f| f.id).collect();
         }
-        if state.download.is_some() || state.wanted.is_some() {
-            return Err(OfflineError::Busy);
+        // Claimed until the files are deleted, on every way out: a piece that asks for them
+        // meanwhile is refused, rather than loading them again while they go.
+        let _claim = RemovalGuard(self);
+        // Engines that loaded the files without holding them let go of them first, outside the
+        // locks (what they drop may lock them again): a helper still running from a file keeps
+        // it open, and Windows refuses to delete a file open elsewhere.
+        let releasers: Vec<Arc<dyn Release>> = lock(&self.releasers)
+            .iter()
+            .filter_map(Weak::upgrade)
+            .collect();
+        for file in &files {
+            for releaser in &releasers {
+                releaser.release(file.id);
+            }
         }
         // What an unfinished download kept goes with it, to give the space back.
-        for file in std::iter::once(model).chain(model.pair) {
+        let mut state = lock(&self.state);
+        for file in files {
             state.verified.remove(file.id);
             for name in [file.file.to_owned(), file.partial()] {
                 match fs::remove_file(self.dir.join(name)) {
@@ -317,25 +338,16 @@ impl ModelManager {
                 }
             }
         }
-        drop(state);
-        // Engines that loaded the files without holding them let go of them, outside the
-        // locks: what they drop may lock them again.
-        let releasers: Vec<Arc<dyn Release>> = lock(&self.releasers)
-            .iter()
-            .filter_map(Weak::upgrade)
-            .collect();
-        for file in std::iter::once(model).chain(model.pair) {
-            for releaser in &releasers {
-                releaser.release(file.id);
-            }
-        }
         Ok(())
     }
 
     /// Pins the file against removal or replacement while a job uses it.
     pub fn lease(&self, model: &'static ModelFile) -> Result<ModelLease, OfflineError> {
         let mut state = lock(&self.state);
-        if state.download.as_ref().is_some_and(|d| d.0 == model.id) || !self.is_installed(model) {
+        if state.download.as_ref().is_some_and(|d| d.0 == model.id)
+            || state.removing.contains(&model.id)
+            || !self.is_installed(model)
+        {
             return Err(OfflineError::NotInstalled(model.id.to_owned()));
         }
         state.leases.push(model.id);
@@ -364,6 +376,15 @@ impl ModelManager {
 /// tried. A limit of the C++ library's conversion, not a choice of Kalamu's.
 fn whisper_opens(path: &str) -> bool {
     !cfg!(windows) || path.chars().all(|c| u32::from(c) <= 0xFFFF)
+}
+
+/// Ends a removal's claim on its files, however it ends.
+struct RemovalGuard<'a>(&'a ModelManager);
+
+impl Drop for RemovalGuard<'_> {
+    fn drop(&mut self) {
+        lock(&self.0.state).removing.clear();
+    }
 }
 
 /// A model file lent to a job.
@@ -533,6 +554,46 @@ mod tests {
         fn release(&self, id: &'static str) {
             lock(&self.0).push(id);
         }
+    }
+
+    /// Told while the file is still there, so a helper holding it open is stopped before the
+    /// file is deleted (Windows refuses otherwise), and with every lease of it refused meanwhile.
+    struct Watcher {
+        manager: ModelManager,
+        seen: Mutex<Vec<(bool, bool)>>,
+    }
+
+    impl Release for Watcher {
+        fn release(&self, id: &'static str) {
+            let file = self.manager.find(id).unwrap();
+            let there = self.manager.dir.join(file.file).exists();
+            let refused = matches!(self.manager.lease(file), Err(OfflineError::NotInstalled(_)));
+            lock(&self.seen).push((there, refused));
+        }
+    }
+
+    #[test]
+    fn engines_let_go_before_the_file_is_deleted_and_nothing_leases_it_meanwhile() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = ModelManager::new(dir.path().to_owned(), &WHISPER);
+        // A sparse file of the model's length reads as installed.
+        let path = dir.path().join(BASE.file);
+        fs::File::create(&path)
+            .unwrap()
+            .set_len(BASE.bytes)
+            .unwrap();
+        drop(manager.lease(BASE).unwrap());
+        let watcher = Arc::new(Watcher {
+            manager: manager.clone(),
+            seen: Mutex::new(Vec::new()),
+        });
+        let weak: Weak<Watcher> = Arc::downgrade(&watcher);
+        manager.on_remove(weak);
+        manager.remove(BASE.id).unwrap();
+        assert_eq!(*lock(&watcher.seen), [(true, true)]);
+        assert!(!path.exists());
+        // The claim ends with the removal.
+        assert!(lock(&manager.state).removing.is_empty());
     }
 
     #[test]
