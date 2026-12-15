@@ -501,11 +501,13 @@ async fn a_pipeline_made_here_runs_its_model_prompt_and_reasoning_under_the_name
         setup.prompt.user_prompt.contains("French"),
         "with the pipeline's language"
     );
-    let written: Vec<String> = std::fs::read_dir(f.results())
+    // The folder's listing in no order of its own: Linux gives it as the disk keeps it.
+    let mut written: Vec<String> = std::fs::read_dir(f.results())
         .unwrap()
         .flatten()
         .map(|e| e.file_name().to_string_lossy().into_owned())
         .collect();
+    written.sort();
     assert_eq!(
         written,
         ["letter.provenance.json", "letter.txt"],
