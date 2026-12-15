@@ -84,9 +84,11 @@ pub fn try_reap(child: &mut Child) -> std::io::Result<Option<ExitStatus>> {
 
 /// Ends the program and waits for it, so it leaves no zombie behind. Its id is released from the
 /// [`Keeper`] before it is reaped: killed, it ends without the shell's help, and once reaped
-/// its id may name another process.
+/// its id may name another process. It is reaped as [`try_reap`] reaps, never while the shell
+/// ends the programs left ([`holding_reaps`]), which may already have taken its id.
 pub fn kill_and_reap(child: &mut Child) -> std::io::Result<ExitStatus> {
     let _ = child.kill();
+    let _reaps = REAPS.lock().unwrap_or_else(PoisonError::into_inner);
     reaped(child);
     child.wait()
 }
