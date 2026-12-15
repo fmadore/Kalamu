@@ -8,12 +8,12 @@ name: Release
 # docs/decisions/2026-11-02-macos.md for macOS): both Windows architectures get an installer as
 # well as a Store package.
 #
-# Release assets: Kalamu_<version>_<arch>-setup.exe  the Windows installers, unsigned
+# Release assets: Kalamu_<version>_<arch>-setup.exe  the Windows installers, unsigned, with kalamu-cli
 #                 Kalamu_<version>_<arch>.msix       to sign and install locally for verification
 #                 Kalamu_<version>.msixbundle        the Store submission (docs/microsoft-store.md)
 #                 Kalamu_<version>_<arch>-symbols.zip  the Windows program's PDB, for panic.log
-#                 Kalamu_<version>_aarch64.dmg       the macOS disk image, signed and notarised
-#                 Kalamu_<version>_amd64.deb         Linux x86-64, while LINUX_PACKAGES is true
+#                 Kalamu_<version>_aarch64.dmg       the macOS disk image, signed and notarised, with kalamu-cli
+#                 Kalamu_<version>_amd64.deb         Linux x86-64, while LINUX_PACKAGES is true, with kalamu-cli
 #                 Kalamu_<version>_amd64.AppImage    Linux x86-64, while LINUX_PACKAGES is true
 #                 kalamu-samples.zip                 samples/, the files the certification notes use
 #                 SHA256SUMS                         the SHA-256 of each asset above, attested
@@ -381,6 +381,12 @@ jobs:
           npx tauri build --target "$TARGET" --no-bundle
           --config src-tauri/tauri.ffmpeg.conf.json
 
+      # kalamu-cli, a sidecar of the disk image's app (tauri.cli.macos.conf.json), which
+      # `notarise` signs and notarises with the app; the Mac App Store's build has none
+      # (docs/decisions/2026-12-15-the-command-line-in-the-app.md).
+      - name: Build the command line
+        run: node scripts/build-kalamu-cli.mjs "$TARGET"
+
       - name: Pack the build for signing
         run: tar -cf "$RUNNER_TEMP/macos-build.tar" "target/$TARGET/release/kalamu" src-tauri/binaries build
 
@@ -504,6 +510,7 @@ jobs:
         run: >-
           npx tauri bundle --target "$TARGET" --bundles dmg
           --config src-tauri/tauri.ffmpeg.conf.json
+          --config src-tauri/tauri.cli.macos.conf.json
 
       # What the image holds, as a user gets it: the app signed with the Developer ID, its
       # notarisation ticket stapled and accepted by Gatekeeper, FFmpeg and ffprobe signed with
@@ -519,7 +526,7 @@ jobs:
           app="$mnt/Kalamu.app"
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -dv "$app" 2>&1 | grep -E 'Authority|TeamIdentifier|Identifier|flags'
-          for exe in "$app" "$app/Contents/MacOS/ffmpeg" "$app/Contents/MacOS/ffprobe" "$app/Contents/MacOS/llama-mtmd-cli" "$app/Contents/MacOS/llama-completion" "$app/Contents/MacOS/llama-embedding"; do
+          for exe in "$app" "$app/Contents/MacOS/ffmpeg" "$app/Contents/MacOS/ffprobe" "$app/Contents/MacOS/llama-mtmd-cli" "$app/Contents/MacOS/llama-completion" "$app/Contents/MacOS/llama-embedding" "$app/Contents/MacOS/kalamu-cli"; do
             details=$(codesign -dv --verbose=4 "$exe" 2>&1)
             grep -q '^Authority=Developer ID Application:' <<< "$details"               || { echo "::error::$exe is not signed with the Developer ID."; exit 1; }
             grep -q 'flags=.*runtime' <<< "$details"               || { echo "::error::$exe lacks the hardened runtime notarisation needs."; exit 1; }
@@ -531,6 +538,7 @@ jobs:
           "$app/Contents/MacOS/llama-mtmd-cli" --version
           "$app/Contents/MacOS/llama-completion" --version
           "$app/Contents/MacOS/llama-embedding" --version
+          "$app/Contents/MacOS/kalamu-cli" --version
           for licence in THIRD-PARTY-NOTICES.txt FFmpeg-LGPL-2.1.txt Opus-BSD-3-Clause.txt FFmpeg-BUILD.txt llama.cpp-MIT.txt llama.cpp-BUILD.txt; do
             test -s "$app/Contents/Resources/licenses/$licence"
           done

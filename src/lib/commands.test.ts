@@ -12,6 +12,7 @@ import { DESKTOP_ONLY, NO_RESULT } from './dev/noResult.js';
 const BRIDGE = [
 	'src/lib/tauri.ts',
 	'src/lib/tauriCited.ts',
+	'src/lib/tauriCommandLine.ts',
 	'src/lib/tauriProjects.ts',
 	'src/lib/tauriServers.ts',
 	'src/lib/tauriStorage.ts'

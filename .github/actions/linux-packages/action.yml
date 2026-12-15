@@ -2,7 +2,7 @@ name: Linux packages
 description: >-
   Builds the app once for Linux x86-64 and makes both of its packages from that build: the .deb
   and the AppImage, each with FFmpeg, llama.cpp (on the processor and through Vulkan), Whisper's
-  Vulkan helper and the licences, the AppImage also with the
+  Vulkan helper and the licences, the .deb also with kalamu-cli in /usr/bin, the AppImage also with the
   GStreamer plugins the player needs and the notices of every library it carries. Nothing is
   signed or uploaded: release.yml attaches what this makes, and packaging.yml runs it on pull
   requests that touch the packaging. Run it after actions/checkout on ubuntu-24.04, the oldest
@@ -147,6 +147,17 @@ runs:
         cp "src-tauri/binaries/ffmpeg-$KALAMU_TARGET"
         "src-tauri/binaries/transcribe-helper-$KALAMU_TARGET"
 
+    # kalamu-cli, which the .deb installs as /usr/bin/kalamu-cli, on the PATH, removed with the
+    # package; the AppImage carries none (docs/decisions/2026-12-15-the-command-line-in-the-app.md).
+    - name: Build the command line
+      shell: bash
+      env:
+        PROFILE: ${{ inputs.profile }}
+      run: |
+        debug=()
+        [ "$PROFILE" = debug ] && debug=(--debug)
+        node scripts/build-kalamu-cli.mjs "$KALAMU_TARGET" "${debug[@]}"
+
     - name: Write the third-party notices
       shell: bash
       run: node scripts/third-party-notices.mjs "$KALAMU_TARGET"
@@ -194,6 +205,14 @@ runs:
           done
         done
         test -s "$RUNNER_TEMP/squashfs-root/usr/lib/Kalamu/licenses/APPIMAGE-LIBRARIES.txt"
+        # The command line: in the .deb beside the app, on the PATH, finding the bundled programs
+        # through /usr/lib/Kalamu/bin as the app does; never in the AppImage.
+        test -x "$RUNNER_TEMP/deb-root/usr/bin/kalamu-cli" \
+          || { echo "::error::kalamu-cli is not executable in the .deb's /usr/bin"; exit 1; }
+        "$RUNNER_TEMP/deb-root/usr/bin/kalamu-cli" --version
+        if find "$RUNNER_TEMP/squashfs-root" -name 'kalamu-cli' | grep .; then
+          echo "::error::the AppImage carries kalamu-cli"; exit 1
+        fi
         # The Vulkan loader comes with the graphics driver, never with the AppImage.
         if find "$RUNNER_TEMP/squashfs-root" -name 'libvulkan.so*' | grep .; then
           echo "::error::the AppImage carries a Vulkan loader"; exit 1

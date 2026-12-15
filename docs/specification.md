@@ -1996,6 +1996,18 @@ same engine, never a second way of doing the work:
   New job expands them; a pipeline of several set-ups (a comparison) or with a page sample made
   on the command line; a pipeline from a file; a daemon or a socket. The app's own launch duties
   (the day's copy of the database, batches collected, the catalogue refreshed) stay the app's.
+- **Settings › General › Command line** says where the program is and copies its path, and makes
+  it reachable from a terminal, then undoes it: on Windows its folder added to or removed from the
+  user's `Path` (never the machine's, no administrator), on macOS one symbolic link,
+  `/usr/local/bin/kalamu-cli` (macOS asks for an administrator's password when that folder is not
+  writable), on Linux nothing to do, the `.deb` having put it on the PATH. Nothing else outside
+  Kalamu's folders is changed, never a shell's profile, and the Windows uninstaller removes the
+  `Path` entry. Where the program is not carried (a Store build, the AppImage, a development
+  build) the section says so and offers nothing
+  ([decision](decisions/2026-12-15-the-command-line-in-the-app.md)).
+- **What the app does, the command line does,** or the list in
+  [command-line-parity.md](command-line-parity.md) says why not; what is missing today is listed
+  there too.
 
 ## Privacy
 
@@ -2222,7 +2234,10 @@ withdrawn; 1.10.1 is the first in App Review (see the [roadmap](roadmap.md));
 the setup at Apple, the answers in App Store Connect and the steps are in
 [mac-app-store.md](mac-app-store.md).
 
-The command line is built and tested by CI on every system but not yet carried by the
-installers, the Store packages or the Linux packages: shipping it waits for the maintainer's
-decision on a second signed program in each, and on the stores' sandboxes
-([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)).
+The command line is carried by the direct installers: the Windows installer (x64 and ARM64) puts
+`kalamu-cli.exe` in a `cli` folder of the app's own, the macOS disk image signs and notarises it
+inside the app (`Kalamu.app/Contents/MacOS/kalamu-cli`), and the Linux `.deb` installs
+`/usr/bin/kalamu-cli`. The Microsoft Store package, the Mac App Store build and the AppImage do
+not carry it: the first would need an app execution alias, the second a sandboxed program sharing
+the app's container, the third has no place on the PATH
+([decision](decisions/2026-12-15-the-command-line-in-the-app.md)).

@@ -63,7 +63,9 @@ npm run tauri dev
 
 `kalamu-cli` ([decision](decisions/2026-12-12-a-command-line-beside-the-app.md), the
 [guide's page](guide/command-line.md)) is a workspace member, so the checks below build and test
-it with the rest. It is not in any installer yet. To build and run it:
+it with the rest. The Windows installers, the macOS disk image and the Linux `.deb` carry it
+([decision](decisions/2026-12-15-the-command-line-in-the-app.md)); the Store packages and the
+AppImage do not. To build and run it:
 
 ```bash
 cargo build -p kalamu-cli --release      # target/release/kalamu-cli(.exe)
@@ -85,6 +87,17 @@ cargo run -p kalamu-cli -- --data-dir /tmp/kalamu-try pipelines
   `KALAMU_FFMPEG_DIR` and on `PATH`, a release build nowhere else. Tesseract and Whisper on the
   processor are built in.
 - Exit codes are listed in `crates/cli/src/exit.rs` and the guide's page.
+- Packaged: `node scripts/build-kalamu-cli.mjs <target>` builds it and puts it where each package
+  looks: `src-tauri/binaries/cli/kalamu-cli.exe` on Windows, for the installer's `cli` folder
+  (`tauri.cli.windows.conf.json`, with the installer's hooks in `src-tauri/nsis/`); a sidecar on
+  a Mac (`tauri.cli.macos.conf.json`, which lists every sidecar again, since a list merged later
+  replaces the earlier one); `/usr/bin/kalamu-cli` in the `.deb` (`tauri.ffmpeg.linux.conf.json`).
+  On Windows it finds the bundled programs in the folder above its own, on a Mac through the
+  link Settings may make, on Linux in `/usr/lib/Kalamu/bin`.
+- Settings › General › *Command line* (`src-tauri/src/platform/command_line/`) shows where it is
+  and, on Windows and macOS, puts it on the `PATH` and takes it off again. A development build has
+  no program where the installer puts it, so the section says so; `?cli=…` in the browser preview
+  shows each state (`src/lib/dev/mockCommandLine.ts`).
 
 ## Checks
 
@@ -933,14 +946,18 @@ node scripts/third-party-notices.mjs
 ```
 
 ```bash
-npm run tauri build -- --bundles nsis --config src-tauri/tauri.ffmpeg.windows-x64.conf.json
+node scripts/build-kalamu-cli.mjs x86_64-pc-windows-msvc
 ```
 
-On a Mac the same two scripts fetch and describe the macOS build, and Tauri adds
-`src-tauri/tauri.macos.conf.json` by itself:
+```bash
+npm run tauri build -- --bundles nsis --config src-tauri/tauri.ffmpeg.windows-x64.conf.json --config src-tauri/tauri.cli.windows.conf.json
+```
+
+On a Mac the same scripts fetch and describe the macOS build (`build-kalamu-cli.mjs
+aarch64-apple-darwin`), and Tauri adds `src-tauri/tauri.macos.conf.json` by itself:
 
 ```bash
-npm run tauri build -- --bundles dmg --config src-tauri/tauri.ffmpeg.conf.json
+npm run tauri build -- --bundles dmg --config src-tauri/tauri.ffmpeg.conf.json --config src-tauri/tauri.cli.macos.conf.json
 ```
 
 `third-party-notices.mjs` writes `licenses/THIRD-PARTY-NOTICES.txt` beside FFmpeg's licences:

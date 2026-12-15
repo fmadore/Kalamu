@@ -1,6 +1,7 @@
 //! The commands the interface calls, one module per area. Each is a thin wrapper: the work
 //! happens in the engine and the library crates, so the interface holds no business logic.
 
+pub mod command_line;
 pub mod database;
 pub mod diagnostics;
 pub mod dictionary;

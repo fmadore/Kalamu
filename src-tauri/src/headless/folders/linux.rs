@@ -37,3 +37,8 @@ pub fn usual() -> Option<Usual> {
 /// may already be. The same place in the AppImage (`$APPDIR/usr/lib/Kalamu/bin`). Beside the
 /// app last, for a development build, as on the other systems.
 pub const PROGRAM_FOLDERS: &[&str] = &["../lib/Kalamu/bin", "."];
+
+/// The running program, as Linux names it (`/proc/self/exe`, any link already followed).
+pub fn running_program() -> Option<PathBuf> {
+    std::env::current_exe().ok()
+}

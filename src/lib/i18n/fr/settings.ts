@@ -490,3 +490,65 @@ export const storage: Messages['storage'] = {
 	missing: (folder: string) =>
 		`Le dossier des données déplacé, ${folder}, était introuvable à l’ouverture de Kalamu, qui s’est donc ouvert avec le dossier de cet ordinateur. Branchez son disque et redémarrez Kalamu pour l’utiliser de nouveau.`
 };
+
+/** Paramètres › Général › Ligne de commande : où est `kalamu-cli` et comment un terminal le trouve
+ * (docs/decisions/2026-12-15-the-command-line-in-the-app.md). */
+export const commandLine = {
+	title: 'Ligne de commande',
+	intro:
+		'kalamu-cli lance des chaînes enregistrées sur des fichiers, suit les tâches et exporte les résultats depuis un terminal, sans la fenêtre. Il utilise ce dossier des données, mais jamais pendant que Kalamu est ouvert.',
+	guide: 'La ligne de commande, dans le guide',
+	program: 'Programme',
+	copyPath: 'Copier son chemin',
+	copied: 'Le chemin de kalamu-cli est copié.',
+	absent: {
+		store: {
+			windows:
+				'Le Kalamu du Microsoft Store ne comprend pas encore la ligne de commande. Elle vient avec le programme d’installation du site de Kalamu.',
+			macos:
+				'Le Kalamu du Mac App Store ne comprend pas encore la ligne de commande. Elle vient avec l’image disque du site de Kalamu.',
+			linux: 'Cette copie de Kalamu ne comprend pas la ligne de commande.'
+		},
+		app_image:
+			'L’AppImage ne comprend pas la ligne de commande : un programme qu’elle contient ne peut pas être appelé depuis un terminal. Installez plutôt le paquet .deb, ou compilez kalamu-cli depuis le code source.',
+		development:
+			'Cette copie de Kalamu n’a pas de ligne de commande à côté d’elle, comme lorsqu’elle est compilée depuis le code source. Compilez-la avec cargo build -p kalamu-cli.'
+	},
+	onPath: 'Le paquet l’a mis dans le PATH : tapez kalamu-cli dans un terminal.',
+	added: {
+		windows: (at: string) =>
+			`Son dossier, ${at}, est dans votre PATH : les terminaux ouverts désormais trouvent kalamu-cli par son nom. Un terminal déjà ouvert, non.`,
+		macos: (at: string) =>
+			`Un lien, ${at}, permet à tout terminal de trouver kalamu-cli par son nom.`,
+		linux: (at: string) => `Un terminal le trouve par ${at}.`
+	},
+	addable: {
+		windows: (at: string) =>
+			`Ajoutez son dossier, ${at}, à votre PATH pour qu’un terminal trouve kalamu-cli par son nom. Seul le PATH de votre compte change, et vous pouvez l’en retirer ici.`,
+		macos: (at: string) =>
+			`Créez un lien, ${at}, pour que tout terminal trouve kalamu-cli par son nom. Vous pouvez le retirer ici.`,
+		linux: (at: string) => `Il peut être trouvé par ${at}.`
+	},
+	elsewhere: (at: string) =>
+		`Le lien ${at} mène à une autre copie de Kalamu, ou à une copie déplacée ou supprimée.`,
+	taken: (at: string) =>
+		`${at} appartient à un autre programme : Kalamu n’y touche pas. Appelez kalamu-cli par le chemin ci-dessus.`,
+	manual:
+		'Il n’est pas dans le PATH : appelez-le par le chemin ci-dessus, ou ajoutez vous-même son dossier à votre PATH.',
+	password: 'macOS demande d’abord le nom et le mot de passe d’un administrateur.',
+	put: { windows: 'Ajouter au PATH', macos: 'Créer le lien', linux: 'Ajouter au PATH' },
+	putAgain: 'Le faire mener ici',
+	take: { windows: 'Retirer du PATH', macos: 'Retirer le lien', linux: 'Retirer du PATH' },
+	promptPut: 'Kalamu veut lier kalamu-cli dans /usr/local/bin, pour qu’un terminal le trouve.',
+	promptTake: 'Kalamu veut retirer son lien kalamu-cli de /usr/local/bin.',
+	putDone: {
+		windows: 'Ajouté. Ouvrez un nouveau terminal et tapez kalamu-cli --help.',
+		macos: 'Lien créé. Tapez kalamu-cli --help dans un terminal.',
+		linux: 'Ajouté.'
+	},
+	takeDone: {
+		windows: 'Retiré de votre PATH.',
+		macos: 'Le lien est retiré.',
+		linux: 'Retiré.'
+	}
+};

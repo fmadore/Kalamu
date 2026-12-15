@@ -12,6 +12,13 @@
       "binaries/whisper-vulkan-x86_64-unknown-linux-gnu": "bin/whisper-vulkan",
       "binaries/transcribe-helper-x86_64-unknown-linux-gnu": "bin/transcribe-helper",
       "binaries/licenses/*": "licenses/"
+    },
+    "linux": {
+      "deb": {
+        "files": {
+          "/usr/bin/kalamu-cli": "binaries/kalamu-cli-x86_64-unknown-linux-gnu"
+        }
+      }
     }
   }
 }
