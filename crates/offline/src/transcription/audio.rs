@@ -1,5 +1,5 @@
-//! The recording as whisper.cpp reads it: samples as floats, cut into windows at pauses, and
-//! the loudest stretch of a window, where its language is detected.
+//! The recording as both speech engines read it: samples as floats, cut into windows at pauses,
+//! and the loudest stretch of a window, where Whisper detects its language.
 
 use super::SAMPLE_RATE;
 
@@ -43,7 +43,7 @@ pub(crate) fn windows(samples: &[f32]) -> Vec<(usize, usize)> {
 
 /// Where the stretch of `len` samples holding the most sound begins and ends, in whole frames;
 /// all of `samples` when shorter.
-pub(super) fn loudest_stretch(samples: &[f32], len: usize) -> (usize, usize) {
+pub(crate) fn loudest_stretch(samples: &[f32], len: usize) -> (usize, usize) {
     if samples.len() <= len {
         return (0, samples.len());
     }
@@ -67,8 +67,10 @@ pub(super) fn loudest_stretch(samples: &[f32], len: usize) -> (usize, usize) {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::super::DETECT;
     use super::*;
+
+    /// What Whisper detects a window's language on (`whisper/mod.rs`): thirty seconds.
+    const DETECT: usize = 30 * SAMPLE_RATE;
 
     #[test]
     fn windows_cover_the_audio_and_cut_in_the_quietest_moment() {

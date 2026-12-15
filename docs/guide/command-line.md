@@ -150,8 +150,16 @@ folder (`.`).
 
 Supported `<FORMAT>` values: `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`,
 `searchable-pdf`, `alto` and `page-xml`. Formats that need word or block positions (`searchable-pdf`,
-`alto`, `page-xml`) are written only when the job's model recorded positions, and `export` refuses
-formats that do not apply to the job's task (such as subtitles for a text extraction).
+`alto`, `page-xml`) are written only when the job's model recorded positions, or when the job
+corrects an extraction that did, and `export` refuses formats that do not apply to the job's task
+(such as subtitles for a text extraction).
+
+The files take the names the app gives the job's own files: the source's name, the model's label
+when the job compares several, and the task's ending, such as `letter.corrected.txt`,
+`letter.analysis.csv` or `letter.translated.fr.docx`. Two sources whose names meet in the
+`--to` folder are numbered there, `scan` then `scan (2)`, and a file is never written over its
+source. `export` writes only the format you name: no `provenance.json` beside it, and the job's
+own files are left as they are.
 
 ### Listing models (`models`)
 

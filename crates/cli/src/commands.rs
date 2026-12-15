@@ -1,21 +1,21 @@
-//! The commands, each at the engine's level and through it alone: what the app's New job, job
-//! list and Export do, with the same refusals, which live in the engine (a project kept on this
+//! The commands that make and run work, each at the engine's level and through it alone: what
+//! the app's New job and Start do, with the same refusals, which live in the engine (a project kept on this
 //! computer, a spending ceiling, a missing key) or are asked of it (consent to send).
 
 use std::collections::HashMap;
 use std::io::{BufRead, IsTerminal, Write};
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::path::PathBuf;
 
 use kalamu_core::{
-    Job, JobHold, JobId, JobStatus, JobSummary, OutputDestination, Pace, PieceStatus,
-    ProgressEvent, ProviderId, SourceFile, Task,
+    Job, JobId, JobStatus, OutputDestination, Pace, PieceStatus, ProgressEvent, ProviderId,
+    SourceFile, Task,
 };
 use kalamu_engine::{Engine, EstimateRequest, NewJob};
 use serde_json::json;
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::exit::{CliError, Code};
+use crate::jobs::{find_job, status_words, summary};
 use crate::output::{Out, short, usd};
 use crate::shell::Shell;
 
@@ -342,147 +342,6 @@ fn belongs(event: &ProgressEvent, id: JobId) -> bool {
     }
 }
 
-/// The jobs, newest first, as the app's list shows them.
-pub fn jobs(shell: &Shell, out: Out) -> Result<Code, CliError> {
-    let jobs = shell.engine.jobs()?;
-    if jobs.is_empty() {
-        out.note("No jobs yet.");
-    }
-    for job in jobs {
-        out.say(
-            format!(
-                "{}  {:<22}  {:>5}/{:<5}  {:>9}  {}",
-                short(job.id),
-                status_words(job.status, job.hold.as_ref()),
-                job.pieces_finished,
-                job.pieces_total,
-                usd(job.cost_usd),
-                job.name
-            ),
-            json!({ "event": "job", "job": job }),
-        );
-    }
-    Ok(Code::Done)
-}
-
-/// One job: where it stands, what it read with, what it cost.
-pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
-    let id = find_job(&shell.engine, job)?;
-    let summary = summary(&shell.engine, id)?;
-    let job = shell.engine.job(id)?;
-    let ceiling = shell.engine.job_ceiling(id)?;
-    if out.json {
-        out.say(
-            "",
-            json!({ "event": "job", "job": summary, "setups": job.setups.iter().map(|s| json!({
-                "label": s.label, "provider": s.provider, "model": s.model,
-            })).collect::<Vec<_>>(), "files": job.sources.iter().map(|s| &s.file_name).collect::<Vec<_>>() }),
-        );
-        return Ok(Code::Done);
-    }
-    out.note(format!("Job {} “{}”", job.id, job.name));
-    out.note(format!("  task      {}", job.task.as_str()));
-    out.note(format!(
-        "  status    {}",
-        status_words(summary.status, summary.hold.as_ref())
-    ));
-    out.note(format!(
-        "  pieces    {} of {} done, {} failed",
-        summary.pieces_finished, summary.pieces_total, summary.pieces_failed
-    ));
-    out.note(format!(
-        "  cost      {} (ceiling {})",
-        usd(summary.cost_usd),
-        usd(ceiling)
-    ));
-    for setup in &job.setups {
-        out.note(format!(
-            "  model     {} ({}, {})",
-            setup.label,
-            setup.provider.as_str(),
-            setup.model
-        ));
-    }
-    for source in &job.sources {
-        out.note(format!("  file      {}", source.file_name));
-    }
-    Ok(Code::Done)
-}
-
-/// A finished job's results written again in one format, into `to`, from what is stored: the
-/// researcher's corrections applied, nothing sent.
-pub fn export(
-    shell: &Shell,
-    job: &str,
-    format: &str,
-    to: &Path,
-    out: Out,
-) -> Result<Code, CliError> {
-    let id = find_job(&shell.engine, job)?;
-    let format = crate::choose::format(format)?;
-    let exporter = kalamu_export::exporter(format)
-        .ok_or_else(|| CliError::NotFound(format!("no exporter for {format:?}")))?;
-    let job = shell.engine.job(id)?;
-    if !exporter.supports(job.task) {
-        return Err(CliError::Usage(format!(
-            "a {} job has no {} files",
-            job.task.as_str(),
-            format.extension()
-        )));
-    }
-    std::fs::create_dir_all(to)
-        .map_err(|e| CliError::Other(format!("{} cannot be made: {e}", to.display())))?;
-    let catalog = shell.engine.catalog();
-    let mut folder_names = kalamu_core::file_names::FolderNames::new();
-    let stems: Vec<String> = job
-        .sources
-        .iter()
-        .map(|source| {
-            let raw = source_stem_raw(&source.file_name, source.names_itself());
-            folder_names.give(&sanitize_part(&raw), "")
-        })
-        .collect();
-    let mut written = 0;
-    for setup in &job.setups {
-        let layout = catalog
-            .model(&setup.provider, &setup.model)
-            .is_none_or(|m| m.layout);
-        if format.needs_layout() && !layout {
-            continue;
-        }
-        let label = (job.setups.len() > 1).then_some(setup.label.as_str());
-        for (source, stem) in job.sources.iter().zip(&stems) {
-            let document = shell.engine.export_document(&job, setup.id, source.id)?;
-            let files = match exporter.export_files(&document) {
-                Ok(files) => files,
-                Err(kalamu_core::ExportError::Unsupported(_)) => continue,
-                Err(e) => return Err(CliError::Other(format!("{}: {e}", source.file_name))),
-            };
-            for file in files {
-                let mut path = to.join(file_name_for_stem(stem, label, &file.suffix));
-                if path == Path::new(&document.source.path) {
-                    path = to.join(file_name_for_stem(
-                        stem,
-                        label,
-                        &format!("kalamu.{}", file.suffix),
-                    ));
-                }
-                std::fs::write(&path, &file.bytes)
-                    .map_err(|e| CliError::Other(format!("{}: {e}", path.display())))?;
-                written += 1;
-                out.say(
-                    format!("wrote {}", path.display()),
-                    json!({ "event": "written", "file": path }),
-                );
-            }
-        }
-    }
-    if written == 0 {
-        out.note("Nothing to write: the job has no results yet.");
-    }
-    Ok(Code::Done)
-}
-
 /// The models the catalogue offers for new work, the researcher's servers' among them, for one
 /// task or all, with the reasoning levels each takes.
 pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliError> {
@@ -531,145 +390,4 @@ pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliEr
         );
     }
     Ok(Code::Done)
-}
-
-/// The job whose id starts with `asked` (as `jobs` shows it, or whole); refused when none or
-/// several do.
-pub fn find_job(engine: &Arc<Engine>, asked: &str) -> Result<JobId, CliError> {
-    let asked = asked.trim().to_lowercase();
-    if asked.is_empty() {
-        return Err(CliError::Usage(
-            "name a job: `kalamu-cli jobs` lists them".into(),
-        ));
-    }
-    let found: Vec<JobId> = engine
-        .jobs()?
-        .into_iter()
-        .map(|j| j.id)
-        .filter(|id| id.to_string().starts_with(&asked))
-        .collect();
-    match found.as_slice() {
-        [id] => Ok(*id),
-        [] => Err(CliError::NotFound(format!(
-            "no job “{asked}”: `kalamu-cli jobs` lists them"
-        ))),
-        _ => Err(CliError::Usage(format!(
-            "several jobs start with “{asked}”: give more of the id"
-        ))),
-    }
-}
-
-/// The job as the list shows it, with Kalamu's reason when it paused the job itself.
-fn summary(engine: &Engine, id: JobId) -> Result<JobSummary, CliError> {
-    engine
-        .jobs()?
-        .into_iter()
-        .find(|j| j.id == id)
-        .ok_or_else(|| CliError::NotFound(format!("no job {id}")))
-}
-
-/// A job's state in a few words, with why Kalamu paused it.
-fn status_words(status: JobStatus, hold: Option<&JobHold>) -> String {
-    let why = match hold {
-        Some(JobHold::Ceiling { limit_usd, .. }) => {
-            format!(" (its ceiling of ${limit_usd:.2} reached)")
-        }
-        Some(JobHold::PastEstimate { estimate_usd, .. }) => {
-            format!(" (past its estimate of ${estimate_usd:.2})")
-        }
-        Some(JobHold::Month { limit_usd, .. }) => {
-            format!(" (the month's ceiling of ${limit_usd:.2} reached)")
-        }
-        Some(JobHold::Unreachable { provider }) => {
-            format!(" ({} cannot be reached)", provider.as_str())
-        }
-        Some(JobHold::DiskFull { .. }) => " (the disk is full)".into(),
-        Some(JobHold::NotDownloaded { model, .. }) => format!(" ({model} not downloaded)"),
-        None => String::new(),
-    };
-    let words = match status {
-        JobStatus::Pending => "not started",
-        JobStatus::Running => "running",
-        JobStatus::Paused => "paused",
-        JobStatus::Interrupted => "interrupted",
-        JobStatus::Completed => "completed",
-        JobStatus::CompletedWithErrors => "completed with errors",
-        JobStatus::Cancelled => "cancelled",
-    };
-    format!("{words}{why}")
-}
-
-fn source_stem_raw(source: &str, names_itself: bool) -> String {
-    if names_itself {
-        source.to_string()
-    } else {
-        Path::new(source)
-            .file_stem()
-            .map_or_else(|| "document".into(), |s| s.to_string_lossy().into_owned())
-    }
-}
-
-fn sanitize_part(part: &str) -> String {
-    let clean: String = part
-        .chars()
-        .map(|c| {
-            if c.is_control() || "<>:\"/\\|?*".contains(c) {
-                '-'
-            } else {
-                c
-            }
-        })
-        .collect();
-    clean.trim_end_matches(['.', ' ']).to_string()
-}
-
-fn file_name_for_stem(stem: &str, label: Option<&str>, suffix: &str) -> String {
-    let name = match label {
-        Some(label) => format!("{stem}.{label}.{suffix}"),
-        None => format!("{stem}.{suffix}"),
-    };
-    sanitize_part(&name)
-}
-
-/// A file's name for an export: the source's name without its extension, the set-up's label
-/// when the job compares several, and the format's suffix; with what Windows or macOS refuse in a
-/// name (`<>:"/\|?*`, control characters, a trailing dot or space) replaced.
-#[cfg(test)]
-fn file_name(source: &str, label: Option<&str>, suffix: &str) -> String {
-    let stem = sanitize_part(&source_stem_raw(source, false));
-    file_name_for_stem(&stem, label, suffix)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{file_name, file_name_for_stem, sanitize_part, source_stem_raw};
-
-    #[test]
-    fn export_names_avoid_what_either_system_refuses() {
-        assert_eq!(file_name("letter.pdf", None, "txt"), "letter.txt");
-        assert_eq!(
-            file_name("letter.pdf", Some("gemma3:12b"), "txt"),
-            "letter.gemma3-12b.txt"
-        );
-        assert_eq!(
-            file_name("a/b?.pdf", None, "p0001.page.xml"),
-            "b-.p0001.page.xml"
-        );
-    }
-
-    #[test]
-    fn colliding_source_stems_are_disambiguated() {
-        let mut names = kalamu_core::file_names::FolderNames::new();
-        let stems: Vec<String> = ["a/scan.pdf", "b/Scan.pdf", "c/scan.png"]
-            .into_iter()
-            .map(|p| names.give(&sanitize_part(&source_stem_raw(p, false)), ""))
-            .collect();
-        assert_eq!(
-            stems
-                .iter()
-                .map(|s| file_name_for_stem(s, None, "txt"))
-                .collect::<Vec<_>>(),
-            vec!["scan.txt", "Scan (2).txt", "scan (3).txt"]
-        );
-    }
 }

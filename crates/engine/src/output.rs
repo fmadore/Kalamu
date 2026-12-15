@@ -1,5 +1,6 @@
 //! Writing results to disk: every chosen format plus `provenance.json`, next to the source or
-//! into the chosen folder, from stored results with corrections applied.
+//! into the chosen folder, from stored results with corrections applied; and one format copied
+//! into another folder ([`Engine::export_to`]), through the same names and the same writes.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -132,60 +133,80 @@ impl Engine {
         let document = self.export_document(job, setup_id, source_id)?;
         // The folder is made by the first file written into it (`write_atomic`).
         let (dir, base) = names.base(job, &document.source, &document.setup.label);
+        let layout = self.has_layout(job, setup_id, &document.source);
 
         let mut written = Vec::new();
         let mut problems = Vec::new();
-        // A searchable PDF, ALTO and PAGE XML need a model that reports where text sits: in a
-        // comparison they are chosen for the set-ups whose model does, and skipped for the
-        // others. A correction derived from a placed extraction keeps its frozen positions (#262).
-        let layout = {
-            let catalog = self.current_catalog();
-            (job.task == Task::TextCorrection
-                && document
-                    .source
-                    .derived_from
-                    .as_ref()
-                    .is_some_and(|d| d.placed))
-                || job
-                    .setups
-                    .iter()
-                    .find(|s| s.id == setup_id)
-                    .and_then(|s| catalog.model(&s.provider, &s.model))
-                    .is_none_or(|m| m.layout)
-        };
         for format in &job.output.formats {
-            if format.needs_layout() && !layout {
-                continue;
-            }
-            let Some(exporter) = kalamu_export::exporter(*format) else {
-                continue;
-            };
-            if !exporter.supports(job.task) {
-                continue;
-            }
-            // One file for most formats; one per page for PAGE XML.
-            let files = match exporter.export_files(&document) {
-                Ok(files) => files,
-                Err(ExportError::Unsupported(_)) => continue,
-                Err(e) => {
-                    tracing::warn!(?format, error = %e, "export failed");
-                    problems.push(e.to_string());
-                    continue;
-                }
-            };
-            for file in files {
-                let mut path = dir.join(format!("{base}.{}", file.suffix));
-                // Never overwrite the source itself (a .txt or .csv input exported to the same
-                // name).
-                if path == Path::new(&document.source.path) {
-                    path = dir.join(format!("{base}.kalamu.{}", file.suffix));
-                }
-                write_atomic(&path, &file.bytes)?;
-                written.push(path.display().to_string());
+            match write_format(*format, job.task, layout, &document, &dir, &base)? {
+                Ok(files) => written.extend(files.iter().map(|p| p.display().to_string())),
+                Err(problem) => problems.push(problem),
             }
         }
         written.push(write_provenance(&dir, &base, &document)?);
         Ok((written, problems))
+    }
+
+    /// Whether a set-up's results say where their text sits, as a searchable PDF, ALTO and PAGE
+    /// XML need: in a comparison they are chosen for the set-ups whose model does, and skipped
+    /// for the others. A correction derived from a placed extraction keeps its frozen positions
+    /// (#262).
+    fn has_layout(&self, job: &Job, setup_id: SetupId, source: &SourceFile) -> bool {
+        let catalog = self.current_catalog();
+        (job.task == Task::TextCorrection && source.derived_from.as_ref().is_some_and(|d| d.placed))
+            || job
+                .setups
+                .iter()
+                .find(|s| s.id == setup_id)
+                .and_then(|s| catalog.model(&s.provider, &s.model))
+                .is_none_or(|m| m.layout)
+    }
+
+    /// A finished job's results written again in one format into `folder`, from what is stored,
+    /// the researcher's corrections applied, nothing sent: what `kalamu-cli export` does. Each
+    /// file is named as the job's own writes name it ([`OutputNames::base`]), worked out as if
+    /// the job wrote into `folder`, so sources whose names meet only there are numbered there;
+    /// never the source itself, and written whole or not at all ([`write_atomic`]).
+    ///
+    /// A copy, not the job's output: no `provenance.json` is written beside it, and the job's
+    /// marks (files out of date, formats left unwritten) are left as they are. A source and
+    /// set-up with nothing done yet write nothing; a format the task does not have, or that
+    /// needs positions the set-up's model does not give, writes nothing either. A file that
+    /// cannot be made from its results is reported in [`Exported::problems`], the others written
+    /// all the same; a file that cannot be written to the disk fails the call.
+    pub fn export_to(
+        &self,
+        job_id: JobId,
+        format: ExportFormat,
+        folder: &Path,
+    ) -> Result<Exported, EngineError> {
+        let mut job = self.store.job(job_id)?;
+        job.output.destination = OutputDestination::Folder(folder.display().to_string());
+        let names = OutputNames::of(&job);
+        let mut exported = Exported::default();
+        let mut seen = std::collections::HashSet::new();
+        for source in &job.sources {
+            // A source listed twice is written once.
+            if !seen.insert(source.id) {
+                continue;
+            }
+            for setup in &job.setups {
+                let pieces = self.store.source_pieces(job.id, setup.id, source.id)?;
+                if !pieces.iter().any(|p| p.status.is_finished()) {
+                    continue;
+                }
+                let document = self.export_document(&job, setup.id, source.id)?;
+                let (dir, base) = names.base(&job, &document.source, &setup.label);
+                let layout = self.has_layout(&job, setup.id, &document.source);
+                match write_format(format, job.task, layout, &document, &dir, &base)? {
+                    Ok(files) => exported.files.extend(files),
+                    Err(problem) => exported
+                        .problems
+                        .push(format!("{}: {problem}", source.file_name)),
+                }
+            }
+        }
+        Ok(exported)
     }
 
     /// Writes again a source's `provenance.json`, and the `.json` result that holds it, under
@@ -402,6 +423,59 @@ impl Engine {
             tracing::warn!(job = %job_id, error = %e, "files out of date not written");
         }
     }
+}
+
+/// What [`Engine::export_to`] wrote, and why any file could not be made.
+#[derive(Debug, Default)]
+pub struct Exported {
+    /// Every file written, in the job's order of sources and set-ups.
+    pub files: Vec<PathBuf>,
+    /// A file that could not be made from its results, with its source's name.
+    pub problems: Vec<String>,
+}
+
+/// Writes one format of one source's results under one set-up into `dir`, each file named
+/// `{base}.{suffix}` (one for most formats, one per page for PAGE XML), and returns the files
+/// written. A format the task does not have, or that needs positions the results lack
+/// (`layout`), writes nothing. The inner error is a file that could not be made from the
+/// results, which leaves the other formats to be written; the outer one, a file that could not
+/// be written.
+pub(crate) fn write_format(
+    format: ExportFormat,
+    task: Task,
+    layout: bool,
+    document: &kalamu_core::ExportDocument,
+    dir: &Path,
+    base: &str,
+) -> Result<Result<Vec<PathBuf>, String>, EngineError> {
+    if format.needs_layout() && !layout {
+        return Ok(Ok(Vec::new()));
+    }
+    let Some(exporter) = kalamu_export::exporter(format) else {
+        return Ok(Ok(Vec::new()));
+    };
+    if !exporter.supports(task) {
+        return Ok(Ok(Vec::new()));
+    }
+    let files = match exporter.export_files(document) {
+        Ok(files) => files,
+        Err(ExportError::Unsupported(_)) => return Ok(Ok(Vec::new())),
+        Err(e) => {
+            tracing::warn!(?format, error = %e, "export failed");
+            return Ok(Err(e.to_string()));
+        }
+    };
+    let mut written = Vec::with_capacity(files.len());
+    for file in files {
+        let mut path = dir.join(format!("{base}.{}", file.suffix));
+        // Never overwrite the source itself (a .txt or .csv input exported to the same name).
+        if path == Path::new(&document.source.path) {
+            path = dir.join(format!("{base}.kalamu.{}", file.suffix));
+        }
+        write_atomic(&path, &file.bytes)?;
+        written.push(path);
+    }
+    Ok(Ok(written))
 }
 
 /// Writes `{base}.provenance.json`; returns its path.

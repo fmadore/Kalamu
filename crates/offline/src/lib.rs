@@ -23,6 +23,8 @@ mod speech_helper;
 mod speech_protocol;
 mod tessdata;
 mod tesseract;
+// What Whisper and Cohere Transcribe share.
+mod transcription;
 mod vision;
 mod whisper;
 

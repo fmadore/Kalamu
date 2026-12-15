@@ -1,153 +1,24 @@
-//! Persistent speech helper programs (`helpers/whisper-vulkan`, `helpers/transcribe-helper`),
-//! seen from `whisper` and `cohere`: started when a piece needs one, kept with its loaded model
-//! while it is in use, and stopped on timeout, error or job cancellation. Ported from Live
-//! Translation's `whisper/gpu.rs`.
+//! One running helper: its process, the threads that write its requests and read its answers,
+//! and each request's timeout and stop signal.
 
 use std::collections::VecDeque;
-use std::io::{self, BufRead, BufReader, Read, Write};
+use std::io::{self, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::Child;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use kalamu_core::StopSignal;
-use kalamu_media::{bundled, program};
+use kalamu_media::program;
 
-use crate::diagnostics;
+use super::cause::{cause, windows_status};
+use super::{
+    Failure, HelperTimeouts, POLL, WHISPER_TIMEOUTS, command, keep_last_lines, log_stderr,
+};
 use crate::host::lock;
 use crate::models::ModelLease;
-use crate::speech_protocol::{self, Decode, Devices, RawSegment, Request, Response};
-
-/// How long `whisper-vulkan` may take to list the graphics processors: a hanging driver must not
-/// hold anything up.
-const LIST_TIMEOUT: Duration = Duration::from_secs(30);
-/// Timeouts and retry policy for one helper's requests.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct HelperTimeouts {
-    /// Loading the model (and building compute pipelines on a first Vulkan run).
-    pub load: Duration,
-    /// Decoding one two-minute window.
-    pub decode: Duration,
-    /// Short control requests (`Tokenize`, `Detect`).
-    pub short: Duration,
-    /// Whether `Worker::decode` retries a `Response::Failed` once on the live helper before
-    /// failing: true for Vulkan (a transient driver/VRAM hiccup should not condemn the rest of
-    /// the session to the processor), false for CPU helpers.
-    pub retry_failed_window: bool,
-}
-
-pub(crate) const WHISPER_TIMEOUTS: HelperTimeouts = HelperTimeouts {
-    load: Duration::from_secs(180),
-    decode: Duration::from_secs(600),
-    short: Duration::from_secs(30),
-    retry_failed_window: true,
-};
-
-pub(crate) const COHERE_TIMEOUTS: HelperTimeouts = HelperTimeouts {
-    load: Duration::from_secs(180),
-    decode: Duration::from_secs(600),
-    short: Duration::from_secs(30),
-    retry_failed_window: false,
-};
-
-/// How often a wait for an answer looks at the job's stop signal.
-const POLL: Duration = Duration::from_millis(100);
-/// The most lines of the helper's standard error kept, from the end, for the log when it fails;
-/// `diagnostics` keeps the last of those that read as diagnostics.
-const STDERR_LINES: usize = 200;
-
-/// Why the helper did not answer.
-#[derive(Debug)]
-pub(crate) enum Failure {
-    /// The job was paused or cancelled: the helper was stopped for it.
-    Stopped,
-    /// The helper failed.
-    Failed(String),
-}
-
-impl Failure {
-    fn failed(message: impl std::fmt::Display) -> Self {
-        Self::Failed(message.to_string())
-    }
-}
-
-fn command(program: &Path) -> Command {
-    let mut command = Command::new(program);
-    command
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    // The helper is a console program; no console may flash up.
-    bundled::quiet(&mut command);
-    command
-}
-
-/// The last [`STDERR_LINES`] lines of a pipe, read to its end on a thread of its own, so a
-/// talkative driver or runtime never fills it and stalls the helper.
-fn keep_last_lines<R: Read + Send + 'static>(pipe: R) -> Arc<Mutex<VecDeque<String>>> {
-    let kept = Arc::new(Mutex::new(VecDeque::with_capacity(STDERR_LINES)));
-    let lines = kept.clone();
-    std::thread::spawn(move || {
-        for line in BufReader::new(pipe).lines().map_while(Result::ok) {
-            let mut lines = lock(&lines);
-            if lines.len() == STDERR_LINES {
-                lines.pop_front();
-            }
-            lines.push_back(line);
-        }
-    });
-    kept
-}
-
-/// Logs the end of the helper's standard error after it failed.
-fn log_stderr(program: &Path, during: &str, kept: &Mutex<VecDeque<String>>) {
-    let text = lock(kept).iter().fold(String::new(), |mut text, line| {
-        text.push_str(line);
-        text.push('\n');
-        text
-    });
-    diagnostics::warn(program, during, text.as_bytes());
-}
-
-/// The graphics processors the Vulkan helper may use, best first, and the one it would use
-/// unless asked for another, asked with `--list-devices`; `None` when it cannot start, finds
-/// none it can use, or does not answer within [`LIST_TIMEOUT`]. Its first line is the answer:
-/// it is ended once that is read, whether or not it would have exited.
-pub(crate) fn find_device(program: &Path) -> Option<Devices> {
-    // No input, and its standard error read as it comes: a full pipe would stall it before
-    // its answer, and Whisper would stay on the processor all session.
-    let mut child =
-        program::spawn(command(program).arg("--list-devices").stdin(Stdio::null())).ok()?;
-    let stderr = child.stderr.take().map(keep_last_lines);
-    let stdout = child.stdout.take()?;
-    let (sender, answer) = mpsc::channel();
-    std::thread::spawn(move || {
-        let mut line = String::new();
-        let _ = BufReader::new(stdout).read_line(&mut line);
-        let _ = sender.send(line);
-    });
-    let line = answer.recv_timeout(LIST_TIMEOUT).ok();
-    let _ = child.kill();
-    let _ = child.wait();
-    program::reaped(&child);
-    let found = line
-        .as_deref()
-        .and_then(|line| serde_json::from_str::<Devices>(line.trim()).ok());
-    let Some(found) = found else {
-        if let Some(stderr) = &stderr {
-            log_stderr(program, "listing its devices", stderr);
-        }
-        return None;
-    };
-    tracing::info!(
-        devices = ?found.devices,
-        usable = ?found.usable,
-        chosen = ?found.chosen,
-        "graphics processors for Whisper"
-    );
-    found.chosen.is_some().then_some(found)
-}
+use crate::speech_protocol::{self, Decode, RawSegment, Request, Response};
 
 /// How long to wait for a dying helper whose pipes closed to report its exit status.
 const SETTLE_TIMEOUT: Duration = Duration::from_millis(300);
@@ -498,136 +369,6 @@ impl Worker {
     }
 }
 
-/// Longest stderr reason appended to a helper failure.
-const MAX_REASON: usize = 240;
-
-/// The most specific cause found in the helper's standard error, ported from Live Translation's
-/// `whisper/gpu.rs`: Vulkan device/memory exceptions, ggml assertions, or the helper's own error
-/// line, skipping warnings that the backend recovered from.
-fn cause(lines: &[String]) -> Option<&str> {
-    let found = specific(lines)
-        .or_else(|| {
-            lines
-                .iter()
-                .rev()
-                .map(String::as_str)
-                .find(|line| !is_recovered(line) && !is_load_echo(line) && is_abort(line))
-        })
-        .or_else(|| {
-            lines
-                .iter()
-                .rev()
-                .map(String::as_str)
-                .find(|line| !is_recovered(line) && !is_load_echo(line) && has_error_word(line))
-        })
-        .or_else(|| {
-            lines
-                .iter()
-                .rev()
-                .map(String::as_str)
-                .find(|line| is_load_echo(line))
-        })?;
-    let found = found.trim();
-    Some(match found.char_indices().nth(MAX_REASON) {
-        Some((at, _)) => &found[..at],
-        None => found,
-    })
-}
-
-fn specific(lines: &[String]) -> Option<&str> {
-    const LOAD_EXCEPTION: &str = "exception during model load: ";
-    const HELPERS: [&str; 2] = ["whisper-vulkan: ", "transcribe-helper: "];
-    let find = |test: &dyn Fn(&str) -> Option<usize>| {
-        lines
-            .iter()
-            .find_map(|line| test(line).map(|at| &line[at..]))
-    };
-    find(&|line| {
-        line.find(LOAD_EXCEPTION)
-            .map(|at| at + LOAD_EXCEPTION.len())
-    })
-    .or_else(|| {
-        find(&|line| {
-            line.find("ggml_vulkan: ")
-                .filter(|_| line.contains("error Error"))
-        })
-    })
-    .or_else(|| find(&|line| line.find("vk::").filter(|_| line.contains(": Error"))))
-    .or_else(|| {
-        find(&|line| {
-            HELPERS.iter().find_map(|prefix| {
-                line.starts_with(prefix)
-                    .then_some(prefix.len())
-                    .filter(|&at| !line[at..].trim().is_empty())
-            })
-        })
-    })
-}
-
-fn has_error_word(line: &str) -> bool {
-    line.split(|c: char| !c.is_ascii_alphabetic()).any(|word| {
-        [
-            "error",
-            "failed",
-            "failure",
-            "exception",
-            "abort",
-            "aborted",
-        ]
-        .iter()
-        .any(|w| word.eq_ignore_ascii_case(w))
-    })
-}
-
-fn is_recovered(line: &str) -> bool {
-    (line.contains("pinned memory") && !line.contains("non-pinned"))
-        || line.starts_with("WARNING:")
-        || line.contains("[Loader Message]")
-        || line.contains("Failed getMemoryHostPointerPropertiesEXT")
-        || line.contains("Failed ggml_vk_create_buffer")
-}
-
-fn is_load_echo(line: &str) -> bool {
-    line.contains("failed to load model") || line.contains("failed to initialize whisper context")
-}
-
-fn is_abort(line: &str) -> bool {
-    let line = line.strip_prefix("WHISPER_ASSERT: ").unwrap_or(line);
-    let Some(first) = line.split_whitespace().next() else {
-        return false;
-    };
-    let Some(rest) = first.strip_suffix(':') else {
-        return false;
-    };
-    let Some((file, number)) = rest.rsplit_once(':') else {
-        return false;
-    };
-    !number.is_empty()
-        && number.bytes().all(|b| b.is_ascii_digit())
-        && [".c", ".cpp", ".cu", ".cuh", ".h"]
-            .iter()
-            .any(|ext| file.ends_with(ext))
-}
-
-/// Plain-language cause for common Windows NTSTATUS exit codes a helper fails with.
-fn windows_status(code: i32) -> Option<String> {
-    #[allow(
-        clippy::cast_sign_loss,
-        reason = "an NTSTATUS is an unsigned 32-bit value that Windows hands back as an i32"
-    )]
-    let status = code as u32;
-    let name = match status {
-        0xC000_0135 => "a library it needs is missing (STATUS_DLL_NOT_FOUND)",
-        0xC000_0139 => "a library it needs is too old (STATUS_ENTRYPOINT_NOT_FOUND)",
-        0xC000_007B => "a library it needs is for another processor (STATUS_INVALID_IMAGE_FORMAT)",
-        0xC000_0005 => "it crashed (STATUS_ACCESS_VIOLATION)",
-        0xC000_001D => "the processor lacks an instruction it uses (STATUS_ILLEGAL_INSTRUCTION)",
-        0xC000_0409 => "it stopped itself (STATUS_STACK_BUFFER_OVERRUN)",
-        _ => return None,
-    };
-    Some(format!("{name}, exit code {status:#010x}"))
-}
-
 impl Drop for Worker {
     fn drop(&mut self) {
         self.stop();
@@ -807,40 +548,5 @@ mod tests {
             .unwrap();
         assert_eq!(decoded.len(), 1);
         assert_eq!(decoded[0].text, "Bonjour.");
-    }
-
-    #[test]
-    fn cause_picks_specific_vulkan_and_helper_errors_over_warnings() {
-        let lines = |s: &str| s.lines().map(str::to_owned).collect::<Vec<_>>();
-        assert_eq!(
-            cause(&lines(concat!(
-                "WARNING: failed to allocate pinned memory, falling back\n",
-                "ggml_vulkan: error ErrorDeviceLost at ggml-vulkan.cpp:2209\n",
-                "whisper_init_with_params_no_state: failed to load model\n",
-            ))),
-            Some("ggml_vulkan: error ErrorDeviceLost at ggml-vulkan.cpp:2209")
-        );
-        assert_eq!(
-            cause(&lines(
-                "whisper_init_with_params_no_state: exception during model load: vk::Device::createBuffer: ErrorOutOfDeviceMemory"
-            )),
-            Some("vk::Device::createBuffer: ErrorOutOfDeviceMemory")
-        );
-        assert_eq!(
-            cause(&lines("transcribe-helper: a request without samples")),
-            Some("a request without samples")
-        );
-        assert_eq!(cause(&lines("all is well\nloaded")), None);
-        assert!(
-            windows_status(0xC000_0135_u32 as i32)
-                .unwrap()
-                .contains("STATUS_DLL_NOT_FOUND")
-        );
-        assert!(
-            windows_status(0xC000_001D_u32 as i32)
-                .unwrap()
-                .contains("STATUS_ILLEGAL_INSTRUCTION")
-        );
-        assert_eq!(windows_status(1), None);
     }
 }

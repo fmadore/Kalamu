@@ -82,10 +82,15 @@ In priority order: keeping shipped workflows reliable comes before new features.
   Microsoft Store and Mac App Store.
 - **Offline transcription with Cohere Transcribe 2**
   ([#397](https://github.com/fmadore/Kalamu/issues/397),
-  [decision](decisions/2026-12-14-cohere-transcribe-2.md)): implemented on `feat/cohere-transcribe-2`
+  [decision](decisions/2026-12-14-cohere-transcribe-2.md)): implemented
   with `helpers/transcribe-helper` (`transcribe-cpp` 0.6.0, processor-only, Nano and 2B GGUF with
   Silero VAD and word-timed sentences); real-recording validation on macOS and Linux remains for
   the next test pass.
+- **Checkpoint before 1.16** ([decision](decisions/2026-12-15-checkpoint-before-1-16.md)): what
+  Whisper and Cohere Transcribe 2 share written once (`offline/src/transcription/`), five long
+  files of `offline` split, `kalamu-cli export` writing through the engine (the app's file names,
+  positions kept on a correction), and a translation or a language a speech engine cannot do
+  refused before the job starts.
 - **Choosing the graphics processor**
   ([decision](decisions/2026-12-15-which-graphics-processor.md)): among graphics cards, Kalamu
   now takes the one with the most memory, and on a computer with more than one usable graphics
@@ -107,8 +112,7 @@ In priority order: keeping shipped workflows reliable comes before new features.
   landed in `1.15.0`; the remaining local hardening (short-window language reuse, Silero VAD
   single-thread guard, session integrity `(size, mtime)` cache, single Vulkan `Response::Failed`
   retry with structured helper-death diagnostics, intra-piece live progress, real Cohere CI smoke
-  test) and OpenAI-style own-server `/audio/transcriptions` support are implemented on
-  `feat/local-audio-complete`. Cloud transcription live validation stays open.
+  test) and OpenAI-style own-server `/audio/transcriptions` support are implemented. Cloud transcription live validation stays open.
 - **Gemini 4 Hydrogen batch `cacheControl: { "mode": "OFF" }`** (before 12 January 2027,
   [decision](decisions/2026-12-11-gemini-4-cache-writes.md)): the live normal endpoint passed on
   `v1.15.0-rc1`; confirm the batch endpoint accepts `cacheControl: { "mode": "OFF" }` live too.

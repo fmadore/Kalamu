@@ -483,3 +483,121 @@ async fn a_comparison_of_the_same_models_as_an_earlier_one_never_writes_over_its
     assert!(after.output.labelled);
     assert_eq!(after.output.numbered, Some(4));
 }
+
+#[tokio::test]
+async fn a_job_exported_into_a_chosen_folder_is_named_there_as_its_own_files_are() {
+    // `kalamu-cli export`: one format copied into another folder, named by the job's rule.
+    let f = fixture();
+    let sources = clashing(&f);
+    let setup = |model: &str, label: &str| SetupRequest {
+        provider: ProviderId::new("fake"),
+        model: model.into(),
+        preset_id: None,
+        label: Some(label.into()),
+        options: Default::default(),
+        merge: None,
+    };
+    // Beside its sources, so `a/scan.pdf` and `b/scan.pdf` meet only in the chosen folder; a
+    // comparison whose labels hold what neither system takes in a name.
+    let job = f
+        .engine
+        .create_job(NewJob {
+            name: "Scans".into(),
+            task: Task::TextExtraction,
+            sources: sources.clone(),
+            setups: vec![
+                setup("fake-model", "gemma3:12b"),
+                setup("priced-model", "pro?"),
+            ],
+            settings: Default::default(),
+            output: OutputSettings {
+                formats: vec![ExportFormat::Txt],
+                destination: OutputDestination::BesideSources,
+                ..Default::default()
+            },
+        })
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(f.run(job.id).await, JobStatus::Completed);
+    let (a, b) = (f.dir.path().join("a"), f.dir.path().join("b"));
+    let before = (
+        listed(&a),
+        listed(&b),
+        f.engine.outputs(job.id).unwrap_or_default(),
+    );
+
+    let chosen = f.dir.path().join("chosen");
+    let exported = f
+        .engine
+        .export_to(job.id, ExportFormat::Markdown, &chosen)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(exported.problems.is_empty(), "{:?}", exported.problems);
+    let expected: Vec<String> = CLASHING
+        .iter()
+        .flat_map(|base| ["gemma3-12b", "pro"].map(|label| format!("{base}.{label}.md")))
+        .collect();
+    let given: Vec<String> = exported
+        .files
+        .iter()
+        .map(|p| {
+            assert_eq!(p.parent(), Some(chosen.as_path()));
+            p.file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default()
+        })
+        .collect();
+    assert_eq!(given, expected);
+    // Only the copies: no `provenance.json`, nothing left half-written.
+    let mut sorted = expected.clone();
+    sorted.sort();
+    assert_eq!(listed(&chosen), sorted);
+    // Each copy holds its own source's text.
+    for (base, source) in CLASHING.iter().zip(&sources) {
+        let pages = source.page_count.unwrap_or_default();
+        let text = std::fs::read_to_string(chosen.join(format!("{base}.gemma3-12b.md")))
+            .unwrap_or_else(|e| panic!("{e}"));
+        assert!(text.contains(&format!("fake-model page {pages}")), "{text}");
+        assert!(
+            !text.contains(&format!("fake-model page {}", pages + 1)),
+            "{text}"
+        );
+    }
+    // The job's own files and marks are left as they were.
+    assert_eq!(
+        (
+            listed(&a),
+            listed(&b),
+            f.engine.outputs(job.id).unwrap_or_default()
+        ),
+        before
+    );
+    assert!(
+        f.store
+            .outdated_files(Some(job.id))
+            .unwrap_or_default()
+            .is_empty()
+    );
+
+    // Never over the source itself: a name that is the source's takes `.kalamu`.
+    let mut document = f
+        .engine
+        .export_document(&job, job.setups[0].id, job.sources[0].id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let source = chosen.join("letter.txt");
+    std::fs::write(&source, "the researcher's own text").unwrap_or_else(|e| panic!("{e}"));
+    document.source.path = source.display().to_string();
+    let written = crate::output::write_format(
+        ExportFormat::Txt,
+        Task::TextExtraction,
+        false,
+        &document,
+        &chosen,
+        "letter",
+    )
+    .unwrap_or_else(|e| panic!("{e}"))
+    .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(written, [chosen.join("letter.kalamu.txt")]);
+    assert_eq!(
+        std::fs::read_to_string(&source).unwrap_or_default(),
+        "the researcher's own text"
+    );
+}

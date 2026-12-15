@@ -14,6 +14,7 @@ mod headless;
 mod choose;
 mod commands;
 mod exit;
+mod jobs;
 mod keys;
 mod output;
 mod pipelines;
@@ -322,9 +323,9 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
             )
             .await
         }
-        Command::Jobs => commands::jobs(&shell, out),
-        Command::Status { job } => commands::status(&shell, &job, out),
-        Command::Export { job, format, to } => commands::export(&shell, &job, &format, &to, out),
+        Command::Jobs => jobs::jobs(&shell, out),
+        Command::Status { job } => jobs::status(&shell, &job, out),
+        Command::Export { job, format, to } => jobs::export(&shell, &job, &format, &to, out),
         Command::Models { task } => commands::models(&shell, task.as_deref(), out),
         Command::Pipelines { action } => match action {
             None => pipelines::list(&shell, out),

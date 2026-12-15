@@ -1,4 +1,5 @@
-//! Speech detection before Whisper, with Silero's voice-activity model, when it is downloaded.
+//! Speech detection before Whisper or Cohere Transcribe, with Silero's voice-activity model, when
+//! it is downloaded.
 //!
 //! Each window is looked through for speech, and only the speech is decoded: the stretches
 //! found, a little widened, joined with a tenth of a second of silence between them, as
@@ -14,7 +15,8 @@ use std::ops::Range;
 
 use whisper_rs::{WhisperVadContext, WhisperVadContextParams, WhisperVadParams};
 
-const SAMPLE_RATE: usize = 16_000;
+use super::SAMPLE_RATE;
+
 const SAMPLES_PER_CENTISECOND: f32 = 160.0;
 /// Kept on each side of a stretch of speech, so a soft first or last syllable is not cut.
 const MARGIN: usize = SAMPLE_RATE / 5;
