@@ -57,6 +57,23 @@ It depends on your computer, and above all on its graphics processor.
   or NVIDIA's own for its cards.
 - Tesseract, Cohere Transcribe 2 and Speaker labelling always run on the processor; Tesseract is fast everywhere, Cohere Transcribe 2 Nano is typically faster than Whisper Large v3 Turbo on a processor, and Speaker labelling adds a few seconds per minute of recording (speaker numbers stay consistent within each 20-minute piece of a split recording, but may swap at a 20-minute boundary, as with cloud models).
 
+On Windows and Linux, **Settings** › **Offline models** has, under **Text extraction with OCR
+models**, a checkbox that names the graphics processor in use: **Run Whisper, the OCR and the
+language models on the graphics processor** followed by its name. Untick it to keep these models
+on the processor and leave the graphics processor free for other work.
+
+When the computer has more than one graphics processor Kalamu can use, for instance a card that
+drives the screens and a second one for heavy work, a choice appears under the checkbox:
+**Graphics processor to use**. Its first option, **Chosen by Kalamu**, names the one Kalamu
+takes on its own: a graphics card before integrated graphics and, among cards, the one with the
+most memory. Choose another to keep that one free, or when the other is faster for you. The
+choice applies from the next page, recording or request, without restarting Kalamu. If the card
+chosen is no longer there (a removed external card, a changed driver), Kalamu goes back to its
+own choice. If a page or a recording fails on a card, Kalamu does it again on the processor and
+keeps to the processor until it restarts; choosing another card tries the graphics processor
+again. Graphics processors Kalamu never uses, such as those with less than 2 GB of memory, are
+not offered. A Mac has a single graphics processor, so there is nothing to choose there.
+
 Try one recording or a few pages first to see what your computer manages, then leave a long job
 running: it can be paused, and it resumes where it stopped. **Pause** lets the page or the part
 of a recording being read finish, and keeps it, which on a slow computer can take a minute or

@@ -43,6 +43,14 @@ ai_consent: Array<ProviderId>,
  */
 ocr_graphics_processor: boolean, 
 /**
+ * The graphics processor the offline engines run on, by the name its driver gives, chosen
+ * in Settings among those Kalamu may use; `None` for Kalamu's own choice (a graphics card
+ * before integrated graphics, then the one with more memory). One no longer there, or that
+ * an engine cannot use, leaves that engine to its own choice. Applies at once, from the next
+ * page or piece.
+ */
+graphics_processor: string | null, 
+/**
  * The most requests a minute each cloud provider is sent, set under *More choices* for
  * an account whose tier allows few; a provider left out is sent as fast as it answers.
  * Applies at once, to jobs already running too.

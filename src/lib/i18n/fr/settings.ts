@@ -76,6 +76,10 @@ export const settings: Messages['settings'] = {
 		`Faire tourner Whisper, les modèles OCR et les modèles de langue sur le processeur graphique (${name})`,
 	ocrGraphicsHint:
 		'En général plus rapide que le processeur, souvent plusieurs fois. Seuls les modèles dont on sait qu’ils lisent correctement sur ce processeur graphique l’utilisent ; les autres lisent avec le processeur. Si une page y échoue, Kalamu la relit avec le processeur et s’en tient au processeur jusqu’à son prochain démarrage. Les modèles de langue hors ligne ci-dessous suivent aussi ce choix, en y plaçant autant du modèle que sa mémoire en contient, de même que Whisper sous Windows et Linux : un enregistrement qui y échoue est retranscrit avec le processeur. Désactivez cette option pour laisser le processeur graphique libre pour d’autres tâches.',
+	graphicsDevice: 'Processeur graphique à utiliser',
+	graphicsDeviceAuto: (name: string) => `Choisi par Kalamu (${name})`,
+	graphicsDeviceHint:
+		'Kalamu prend une carte graphique avant une puce graphique intégrée et, parmi les cartes, celle qui a le plus de mémoire. Choisissez-en une autre pour laisser celle-ci libre pour d’autres tâches, ou quand l’autre est plus rapide. Le changement s’applique dès la page, l’enregistrement ou la requête suivants. Si la carte choisie n’est plus trouvée, Kalamu revient à son propre choix ; après un échec sur une carte, en choisir une autre fait de nouveau essayer le processeur graphique.',
 	ocrNotTimed: 'Pas encore mesuré sur cet ordinateur : les premières pages lues le diront.',
 	ocrNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles OCR : les installateurs et la version du Store le contiennent.',

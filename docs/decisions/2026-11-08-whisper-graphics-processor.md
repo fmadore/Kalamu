@@ -88,6 +88,8 @@ is decoded the same way wherever it runs.
   under 2 GiB, or Snapdragon's Adreno, where Vulkan computed wrong answers that end normally.
   `whisper-vulkan --list-devices` answers once a session, at start-up, off the interface's
   thread, as the OCR models' builds do (`find_graphics_processor`).
+  Since [15 December](2026-12-15-which-graphics-processor.md), memory breaks ties among cards,
+  and a device chosen in Settings is named in the load request.
 - **Settings.** The existing choice, now *Run Whisper, the OCR and the language models on the
   graphics processor*, covers Whisper too; the setting keeps its name (`ocr_graphics_processor`).
 - **Provenance and failures**, as for the OCR models: `device` is `vulkan` and `device_name`

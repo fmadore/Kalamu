@@ -34,10 +34,13 @@ language models are refused the same way.
 
 The Vulkan build is looked for in the same places. At start-up the app asks it, off the
 interface's thread, which devices it finds (`--list-devices`, given half a minute), and keeps
-one with at least 2 GB of memory, a discrete card before integrated graphics, software renderers
-and Snapdragon's Adreno, which reads wrongly through Vulkan, never
-(`crates/offline/src/device.rs`). It then reads every page there, passing that device with
-`--device`, unless Settings › Offline models turns it off. When the program does not start (no Vulkan
+one with at least 2 GB of memory, a discrete card before integrated graphics and, among cards,
+the one with the most memory, software renderers and Snapdragon's Adreno, which reads wrongly
+through Vulkan, never (`crates/offline/src/device.rs`). When more than one device qualifies,
+Settings › Offline models lets the researcher choose one by its name (`graphics_processor` in
+the settings); a name no longer found falls back to the app's own choice
+([decision](decisions/2026-12-15-which-graphics-processor.md)). It then reads every page there,
+passing that device with `--device`, unless Settings › Offline models turns it off. When the program does not start (no Vulkan
 loader on this PC) or finds nothing usable, the processor build reads instead. When a page or a
 request fails there, it is sent again to the processor: if the processor answers, the device was
 the cause and the rest of the session runs on the processor; if it fails there too, the request

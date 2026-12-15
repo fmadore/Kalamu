@@ -62,6 +62,26 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
   que la plupart des distributions installent, ou celui de NVIDIA pour ses cartes.
 - Tesseract, Cohere Transcribe 2 et Identification des locuteurs tournent toujours sur le processeur ; Tesseract est rapide partout, Cohere Transcribe 2 Nano est généralement plus rapide que Whisper Large v3 Turbo sur le processeur, et Identification des locuteurs ajoute quelques secondes par minute d’enregistrement (les numéros de locuteurs restent cohérents dans chaque partie de 20 minutes d’un enregistrement découpé, mais peuvent s’échanger à une coupure de 20 minutes, comme avec les modèles en ligne).
 
+Sous Windows et Linux, **Paramètres** › **Modèles hors ligne** a, sous **Extraction de texte
+avec des modèles OCR**, une case qui nomme le processeur graphique utilisé : **Faire tourner
+Whisper, les modèles OCR et les modèles de langue sur le processeur graphique** suivi de son
+nom. Décochez-la pour garder ces modèles sur le processeur et laisser le processeur graphique
+libre pour d’autres tâches.
+
+Quand l’ordinateur a plusieurs processeurs graphiques que Kalamu peut utiliser, par exemple une
+carte qui affiche les écrans et une seconde pour les gros calculs, un choix apparaît sous la
+case : **Processeur graphique à utiliser**. Sa première option, **Choisi par Kalamu**, nomme celui
+que Kalamu prend de lui-même : une carte graphique avant une puce graphique intégrée et, parmi
+les cartes, celle qui a le plus de mémoire. Choisissez-en une autre pour garder celle-ci libre,
+ou quand l’autre est plus rapide pour vous. Le choix s’applique dès la page, l’enregistrement ou
+la requête suivants, sans redémarrer Kalamu. Si la carte choisie n’est plus là (une carte
+externe débranchée, un pilote changé), Kalamu revient à son propre choix. Si une page ou un
+enregistrement échoue sur une carte, Kalamu le refait sur le processeur et s’en tient au
+processeur jusqu’à son prochain démarrage ; choisir une autre carte fait de nouveau essayer le
+processeur graphique. Les processeurs graphiques que Kalamu n’utilise jamais, comme ceux qui ont
+moins de 2 Go de mémoire, ne sont pas proposés. Un Mac n’a qu’un processeur graphique : il n’y
+a rien à choisir.
+
 Essayez d’abord un enregistrement ou quelques pages pour voir ce que votre ordinateur peut faire,
 puis laissez tourner un long traitement : vous pouvez le mettre en pause, et il reprend là où il
 s’était arrêté. **Mettre en pause** laisse se terminer la page ou la partie d’enregistrement en
