@@ -152,6 +152,36 @@ fn language(choice: &LanguageChoice) -> Option<String> {
     }
 }
 
+/// Refuses languages none of which Cohere Transcribe 2 reads, before a job starts: left to
+/// itself it would write one of its fourteen for a recording in another. No choice, or several
+/// with one it reads among them, is left to the model.
+fn readable(choice: &LanguageChoice) -> Result<(), ProviderError> {
+    let codes = choice.codes();
+    if codes.is_empty()
+        || codes
+            .iter()
+            .any(|code| COHERE_LANGUAGES.contains(&code.as_str()))
+    {
+        return Ok(());
+    }
+    let asked: Vec<&str> = codes.iter().map(|code| code.as_str()).collect();
+    Err(ProviderError::Unsupported(format!(
+        "Cohere Transcribe 2 does not read {}; choose Whisper or a cloud model",
+        asked.join(", ")
+    )))
+}
+
+/// Cohere Transcribe 2 writes the language spoken, never English from another.
+fn no_translation(model: &str, translate: bool) -> Result<(), ProviderError> {
+    if translate {
+        Err(ProviderError::Unsupported(format!(
+            "{model} does not translate into English"
+        )))
+    } else {
+        Ok(())
+    }
+}
+
 fn cohere_error(e: impl std::fmt::Display) -> ProviderError {
     ProviderError::Other(format!("Cohere Transcribe failed: {e}"))
 }
@@ -201,7 +231,7 @@ impl Provider for CohereTranscribe {
         false
     }
 
-    fn check_ready(&self, model: &str, _languages: &LanguageChoice) -> Result<(), ProviderError> {
+    fn check_ready(&self, model: &str, languages: &LanguageChoice) -> Result<(), ProviderError> {
         ensure_cpu()?;
         if !self.available() {
             return Err(ProviderError::Unsupported(
@@ -211,6 +241,7 @@ impl Provider for CohereTranscribe {
         let file = COHERE.find(model).ok_or_else(|| {
             ProviderError::Unsupported(format!("Unknown Cohere Transcribe model {model}"))
         })?;
+        readable(languages)?;
         if self.inner.models.is_installed(file) {
             Ok(())
         } else {
@@ -225,6 +256,7 @@ impl Provider for CohereTranscribe {
         options: &SetupOptions,
     ) -> Result<(), ProviderError> {
         self.check_ready(model, languages)?;
+        no_translation(model, options.translate)?;
         diarizer_ready(self.inner.diarizer.as_ref(), options.diarize)
     }
 
@@ -280,12 +312,8 @@ impl Provider for CohereTranscribe {
         let model = COHERE.find(request.model).ok_or_else(|| {
             ProviderError::Unsupported(format!("Unknown Cohere Transcribe model {}", request.model))
         })?;
-        if request.options.translate {
-            return Err(ProviderError::Unsupported(format!(
-                "{} does not translate into English",
-                model.id
-            )));
-        }
+        readable(request.languages)?;
+        no_translation(model.id, request.options.translate)?;
         diarizer_ready(self.inner.diarizer.as_ref(), request.options.diarize)?;
         self.start_janitor();
         let inner = self.inner.clone();

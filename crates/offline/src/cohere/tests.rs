@@ -292,3 +292,43 @@ async fn smoke() {
         );
     }
 }
+
+/// What Cohere Transcribe 2 cannot do is refused before a job starts, not at its first piece.
+#[test]
+fn readiness_refuses_translation_and_languages_it_does_not_read() {
+    use kalamu_core::LanguageCode;
+
+    let dir = tempfile::tempdir().unwrap();
+    let p = provider(dir.path(), Some(PathBuf::from("transcribe-helper")));
+    let nano = &COHERE_MODELS[0];
+    std::fs::File::create(dir.path().join(nano.file))
+        .unwrap()
+        .set_len(nano.bytes)
+        .unwrap();
+    let chosen = |codes: &[&str]| {
+        LanguageChoice::Explicit(codes.iter().map(|code| LanguageCode::new(*code)).collect())
+    };
+
+    // One of its fourteen, none chosen, or several with one it reads among them.
+    assert!(p.check_ready(nano.id, &chosen(&["fr"])).is_ok());
+    assert!(p.check_ready(nano.id, &LanguageChoice::Auto).is_ok());
+    assert!(p.check_ready(nano.id, &chosen(&["ha", "fr"])).is_ok());
+    // None it reads: refused, naming them.
+    assert!(matches!(
+        p.check_ready(nano.id, &chosen(&["ha"])),
+        Err(ProviderError::Unsupported(msg)) if msg.contains("does not read ha")
+    ));
+    assert!(matches!(
+        p.check_ready(nano.id, &chosen(&["ha", "yo"])),
+        Err(ProviderError::Unsupported(msg)) if msg.contains("ha, yo")
+    ));
+
+    let translate = SetupOptions {
+        translate: true,
+        ..SetupOptions::default()
+    };
+    assert!(matches!(
+        p.check_ready_with_options(nano.id, &LanguageChoice::Auto, &translate),
+        Err(ProviderError::Unsupported(msg)) if msg.contains("translate")
+    ));
+}

@@ -25,6 +25,18 @@ use super::prompt::initial_prompt;
 use super::transcribe::{Job, Runner, Transcript, transcribe};
 use super::{PROVIDER_ID, Runtime, Whisper, language, whisper_error};
 
+/// Refuses a translation into English asked of a model that cannot write one (the turbo
+/// model), before a job starts as when a piece is read.
+fn can_translate(model: &str, translate: bool) -> Result<(), ProviderError> {
+    if translate && !models::translates(model) {
+        Err(ProviderError::Unsupported(format!(
+            "{model} does not translate into English"
+        )))
+    } else {
+        Ok(())
+    }
+}
+
 #[async_trait]
 impl Provider for Whisper {
     fn id(&self) -> ProviderId {
@@ -53,6 +65,7 @@ impl Provider for Whisper {
         options: &SetupOptions,
     ) -> Result<(), ProviderError> {
         self.check_ready(model, languages)?;
+        can_translate(model, options.translate)?;
         diarizer_ready(self.inner.diarizer.as_ref(), options.diarize)
     }
 
@@ -119,12 +132,7 @@ impl Provider for Whisper {
         let model = models::find(request.model).ok_or_else(|| {
             ProviderError::Unsupported(format!("Unknown Whisper model {}", request.model))
         })?;
-        if request.options.translate && !models::translates(model.id) {
-            return Err(ProviderError::Unsupported(format!(
-                "{} does not translate into English",
-                model.id
-            )));
-        }
+        can_translate(model.id, request.options.translate)?;
         diarizer_ready(self.inner.diarizer.as_ref(), request.options.diarize)?;
         self.start_janitor();
         // Where `sent_settings` said, just before: the record must name the device that ran.

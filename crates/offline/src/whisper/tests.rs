@@ -486,3 +486,41 @@ async fn turbo_refuses_translation_in_the_provider() {
         "expected Unsupported for turbo translation, got {refused:?}"
     );
 }
+
+/// A translation asked of the turbo model, which cannot write one, is refused before the job
+/// starts, not at its first piece.
+#[test]
+fn readiness_refuses_a_translation_the_model_cannot_write() {
+    let dir = tempfile::tempdir().unwrap();
+    for id in ["whisper-base", "whisper-large-v3-turbo"] {
+        let model = models::find(id).unwrap();
+        std::fs::File::create(dir.path().join(model.file))
+            .unwrap()
+            .set_len(model.bytes)
+            .unwrap();
+    }
+    let whisper = Whisper::new(ModelManager::new(dir.path().to_owned(), &models::WHISPER));
+    let translate = kalamu_core::SetupOptions {
+        translate: true,
+        ..kalamu_core::SetupOptions::default()
+    };
+    let auto = kalamu_core::LanguageChoice::Auto;
+    assert!(
+        whisper
+            .check_ready_with_options("whisper-base", &auto, &translate)
+            .is_ok()
+    );
+    assert!(matches!(
+        whisper.check_ready_with_options("whisper-large-v3-turbo", &auto, &translate),
+        Err(kalamu_core::ProviderError::Unsupported(msg)) if msg.contains("translate")
+    ));
+    assert!(
+        whisper
+            .check_ready_with_options(
+                "whisper-large-v3-turbo",
+                &auto,
+                &kalamu_core::SetupOptions::default()
+            )
+            .is_ok()
+    );
+}
