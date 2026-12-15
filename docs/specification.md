@@ -911,7 +911,7 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   forms warn not to paste confidential material. Beside the button, **Save a diagnostics
   file…** writes one zip where the researcher chooses, to attach to a report: the last seven
   daily logs, `panic.log`, the versions (app, system, webview, FFmpeg, llama.cpp, Tesseract),
-  where the copy came from, the offline models installed and the graphics processor found, and
+  where the copy came from, the offline models installed, the graphics processors found and the one chosen, and
   the settings without the folders chosen, and for each server of the researcher's own that
   answers, Ollama's version and the models it holds in memory (sizes, the part in the graphics
   memory, context), matched to the servers by their place in the list. Every line is cut down first (paths to their last two
@@ -1629,7 +1629,8 @@ workbook by default. The same table gives the same workbook, byte for byte
 - **Audio transcription with Whisper** (whisper.cpp), with models downloaded once from Hugging
   Face from Settings and verified before use. It runs on the graphics processor: through Metal
   on a Mac, and on Windows and Linux through Vulkan in a helper program shipped beside the app, when it
-  finds a usable graphics processor and Settings allows it; otherwise on the processor, and a
+  finds a usable graphics processor and Settings allows it (the same device as the OCR models
+  below, which Settings may choose); otherwise on the processor, and a
   recording that fails on the graphics processor is transcribed again on the processor
   ([decision](decisions/2026-11-08-whisper-graphics-processor.md)). Where the voice-activity
   model is downloaded, only each window's speech is decoded, its times mapped back to the
@@ -1690,11 +1691,17 @@ workbook by default. The same table gives the same workbook, byte for byte
   processor, from tens of seconds to over a minute a page, or on the graphics processor,
   several times faster: through Metal on a Mac, and on Windows and Linux through Vulkan with a second
   build of the program, used when it finds a graphics processor with memory enough (a discrete
-  card before integrated graphics), and on Snapdragon's Adreno, where Vulkan reads wrongly,
+  card before integrated graphics and, among cards, the one with the most memory), and on
+  Snapdragon's Adreno, where Vulkan reads wrongly,
   through OpenCL for GLM-OCR's image encoder alone, the only model and part measured correct
   there. Settings names that graphics processor and can keep the
-  models on the processor; a page that fails on the graphics processor is read again on the
-  processor, which the rest of the session keeps to. Provenance records the device that read
+  models on the processor; when more than one usable graphics processor is found, Settings also
+  lets the researcher choose among them, by the device's name, for Whisper, the OCR and the
+  language models alike, a choice that applies from the next page and falls back to Kalamu's own
+  when the device named is no longer there
+  ([decision](decisions/2026-12-15-which-graphics-processor.md)). A page that fails on the
+  graphics processor is read again on the processor, which the rest of the session keeps to
+  unless another device is chosen. Provenance records the device that read
   each page (`cpu`, `metal`, or `vulkan` or `opencl` with the device's name, and for OpenCL
   that it ran the image encoder only). Settings and New job show the
   seconds a page took on this computer, on the device the next page goes to, once it has read

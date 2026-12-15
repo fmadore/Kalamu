@@ -7,8 +7,9 @@
 //! starts (it needs the loader the graphics driver installs) and finds a device it is known to
 //! read correctly on, for a model measured correct there, when the researcher has not turned it
 //! off in Settings, and until it is shown to fail where the processor does not ([`verdict`]):
-//! the session then reads on the processor. The device chosen is passed to the program, so the
-//! one recorded in provenance is the one that read the page.
+//! the session then reads on the processor. Of the devices it may read on, the one the
+//! researcher chose in Settings is used, else the best ([`ranked`]). The device used is passed
+//! to the program, so the one recorded in provenance is the one that read the page.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -35,11 +36,11 @@ pub enum Backend {
 }
 
 impl Backend {
-    /// The device to read on, of those this build lists.
-    fn choose(self, devices: &[Device]) -> Option<&Device> {
+    /// The devices this build may read on, of those it lists, best first.
+    fn usable(self, devices: &[Device]) -> Vec<&Device> {
         match self {
-            Self::Vulkan => choose(devices),
-            Self::OpenCl => choose_adreno(devices),
+            Self::Vulkan => ranked(devices),
+            Self::OpenCl => adreno(devices),
         }
     }
 }
@@ -126,15 +127,36 @@ impl Placement {
     }
 }
 
-/// The graphics processor to read on, of those the Vulkan build lists: a discrete one before an
-/// integrated one (llama.cpp's own preference), a translation layer last; software renderers,
-/// devices too small for the models and those known to read wrongly never; among equals, the
-/// first listed. `None` when none fits.
-pub(crate) fn choose(devices: &[Device]) -> Option<&Device> {
-    devices
-        .iter()
-        .filter(|d| usable(d))
-        .min_by_key(|d| rank(&d.name))
+/// The graphics processors the Vulkan build may read on, best first: a discrete one before an
+/// integrated one (llama.cpp's own preference), a translation layer last, and among those of
+/// one rank the one with more memory (a driver that does not say counts as having least), then
+/// the first listed. Software renderers, devices too small for the models and those known to
+/// read wrongly never: Settings does not offer them either.
+pub(crate) fn ranked(devices: &[Device]) -> Vec<&Device> {
+    let mut usable: Vec<&Device> = devices.iter().filter(|d| usable(d)).collect();
+    // A stable sort: among true equals, the order listed.
+    usable.sort_by_key(|d| (rank(&d.name), std::cmp::Reverse(d.memory_mib)));
+    usable
+}
+
+/// The best of the graphics processors the Vulkan build lists ([`ranked`]), `None` when none
+/// fits.
+#[cfg(test)]
+fn choose(devices: &[Device]) -> Option<&Device> {
+    ranked(devices).into_iter().next()
+}
+
+/// The device to read on, of those a build may use (`usable`, best first): the one the
+/// researcher prefers when it is among them, else the best. Names are compared without regard
+/// to case; of two cards with the same name, the first.
+fn in_use<'a>(usable: &'a [Device], preferred: Option<&str>) -> Option<&'a Device> {
+    preferred
+        .and_then(|name| {
+            usable
+                .iter()
+                .find(|d| d.name.eq_ignore_ascii_case(name.trim()))
+        })
+        .or_else(|| usable.first())
 }
 
 /// Devices measured to read wrongly through Vulkan, by a part of their name. A wrong reading ends
@@ -159,10 +181,11 @@ fn enough_memory(device: &Device) -> bool {
 
 /// Through OpenCL, Snapdragon's Adreno only: the one device it was measured correct on, with
 /// Qualcomm's own kernels. Elsewhere the Vulkan build covers the graphics processor.
-fn choose_adreno(devices: &[Device]) -> Option<&Device> {
+fn adreno(devices: &[Device]) -> Vec<&Device> {
     devices
         .iter()
-        .find(|d| d.name.to_ascii_lowercase().contains("adreno") && enough_memory(d))
+        .filter(|d| d.name.to_ascii_lowercase().contains("adreno") && enough_memory(d))
+        .collect()
 }
 
 /// 0 for a name that reads as a discrete graphics card, 2 for Microsoft's Direct3D 12 layer
@@ -253,8 +276,12 @@ pub(crate) struct Graphics {
     program: Llama,
     /// Settings › Offline: use the graphics processor when there is one.
     wanted: AtomicBool,
-    /// The device chosen, asked once.
-    found: OnceLock<Option<Device>>,
+    /// The devices it may read on, best first, asked once; empty when it finds none or does not
+    /// start.
+    found: OnceLock<Vec<Device>>,
+    /// Settings › Offline: the graphics processor the researcher chose, by name; `None` for
+    /// Kalamu's own choice. Used when it is among `found`.
+    preferred: Mutex<Option<String>>,
     /// A page failed on it: the rest of the session reads on the processor.
     failed: AtomicBool,
     /// A request that failed on it, by its fingerprint, with why, while it runs again on the
@@ -263,12 +290,18 @@ pub(crate) struct Graphics {
 }
 
 impl Graphics {
-    pub(crate) fn new(backend: Backend, program: Llama, wanted: bool) -> Self {
+    pub(crate) fn new(
+        backend: Backend,
+        program: Llama,
+        wanted: bool,
+        preferred: Option<String>,
+    ) -> Self {
         Self {
             backend,
             program,
             wanted: AtomicBool::new(wanted),
             found: OnceLock::new(),
+            preferred: Mutex::new(preferred),
             failed: AtomicBool::new(false),
             suspect: Mutex::new(None),
         }
@@ -284,6 +317,34 @@ impl Graphics {
 
     pub(crate) fn set_wanted(&self, wanted: bool) {
         self.wanted.store(wanted, Ordering::Relaxed);
+    }
+
+    /// Settings › Offline: the graphics processor to read on, by name, `None` for Kalamu's own
+    /// choice. When that changes the device used, what was known of the other one goes with
+    /// it: a failure there, or a suspicion, says nothing of this one.
+    pub(crate) fn prefer(&self, preferred: Option<String>) {
+        let mut current = lock(&self.preferred);
+        let before = self
+            .found
+            .get()
+            .and_then(|found| in_use(found, current.as_deref()).cloned());
+        *current = preferred;
+        let after = self
+            .found
+            .get()
+            .and_then(|found| in_use(found, current.as_deref()).cloned());
+        drop(current);
+        if before != after {
+            let given_up = self.failed.swap(false, Ordering::Relaxed);
+            let suspected = lock(&self.suspect).take().is_some();
+            tracing::info!(
+                backend = ?self.backend,
+                device = ?after.as_ref().map(|d| &d.name),
+                given_up,
+                suspected,
+                "the graphics processor chosen in Settings is used from the next run"
+            );
+        }
     }
 
     /// Applies what a run told of this build: `request` is the run's fingerprint, `reason` why
@@ -332,32 +393,76 @@ impl Graphics {
         }
     }
 
-    /// The graphics processor found, asked the first time and then remembered; callers wait
-    /// while it is asked (at most `LIST_DEVICES_LIMIT`).
-    pub(crate) fn device(&self) -> Option<&Device> {
-        self.found
-            .get_or_init(|| match self.program.devices() {
-                Ok(devices) => {
-                    let chosen = self.backend.choose(&devices).cloned();
-                    tracing::info!(
-                        backend = ?self.backend,
-                        ?devices,
-                        ?chosen,
-                        "graphics processors for the OCR models"
-                    );
-                    chosen
-                }
-                Err(error) => {
-                    tracing::info!(backend = ?self.backend, %error, "no graphics processor for the OCR models");
-                    None
-                }
-            })
-            .as_ref()
+    /// The devices this build may read on, best first, asked the first time and then
+    /// remembered; callers wait while they are asked (at most `LIST_DEVICES_LIMIT`).
+    pub(crate) fn devices(&self) -> &[Device] {
+        self.found.get_or_init(|| match self.program.devices() {
+            Ok(devices) => {
+                let usable: Vec<Device> = self
+                    .backend
+                    .usable(&devices)
+                    .into_iter()
+                    .cloned()
+                    .collect();
+                let preferred = lock(&self.preferred).clone();
+                let chosen = in_use(&usable, preferred.as_deref())
+                    .map(|d| d.name.clone());
+                tracing::info!(
+                    backend = ?self.backend,
+                    ?devices,
+                    usable = ?usable.iter().map(|d| &d.name).collect::<Vec<_>>(),
+                    ?preferred,
+                    ?chosen,
+                    "graphics processors for the OCR models"
+                );
+                usable
+            }
+            Err(error) => {
+                tracing::info!(backend = ?self.backend, %error, "no graphics processor for the OCR models");
+                Vec::new()
+            }
+        })
     }
 
-    /// The device found, without waiting: `None` while it is still being asked.
+    /// As if the build had listed `devices`, for tests.
+    #[cfg(test)]
+    pub(crate) fn listed(&self, devices: &[Device]) {
+        let usable = self.backend.usable(devices).into_iter().cloned().collect();
+        assert!(
+            self.found.set(usable).is_ok(),
+            "the devices were already listed"
+        );
+    }
+
+    /// The devices it may read on, without waiting: `None` while they are still being asked.
+    pub(crate) fn devices_if_known(&self) -> Option<&[Device]> {
+        self.found.get().map(Vec::as_slice)
+    }
+
+    /// The device to read on, of `usable`: the one preferred when it is there, else the best.
+    fn used_of<'a>(&self, usable: &'a [Device]) -> Option<&'a Device> {
+        in_use(usable, lock(&self.preferred).as_deref())
+    }
+
+    /// The graphics processor to read on, asking for the devices the first time ([`Self::devices`]).
+    pub(crate) fn device(&self) -> Option<&Device> {
+        self.used_of(self.devices())
+    }
+
+    /// The device to read on, without waiting: `None` while the devices are still being asked.
     pub(crate) fn device_if_known(&self) -> Option<Option<&Device>> {
-        self.found.get().map(Option::as_ref)
+        self.devices_if_known().map(|usable| self.used_of(usable))
+    }
+
+    /// Whether `placement` is on the device this build reads on now: a run that began there
+    /// before Settings chose another tells nothing of the one chosen.
+    pub(crate) fn reads_on(&self, placement: &Placement) -> bool {
+        match placement {
+            Placement::Vulkan(device) | Placement::OpenCl(device) => {
+                self.device_if_known().flatten() == Some(device)
+            }
+            _ => false,
+        }
     }
 
     /// Where the next page goes: the graphics processor when it is wanted, found, has not
@@ -466,21 +571,26 @@ mod tests {
     fn snapdragon_uses_opencl_not_vulkan() {
         // As each build's `--list-devices` prints it on a Snapdragon X Elite.
         let vulkan = [device("Vulkan0", "Qualcomm(R) Adreno(TM) X1-85 GPU", 12086)];
-        assert_eq!(Backend::Vulkan.choose(&vulkan), None);
+        assert!(Backend::Vulkan.usable(&vulkan).is_empty());
         let opencl = [device(
             "GPUOpenCL",
             "Qualcomm(R) Adreno(TM) X1-85 GPU",
             7990,
         )];
-        assert_eq!(Backend::OpenCl.choose(&opencl).unwrap().id, "GPUOpenCL");
+        assert_eq!(Backend::OpenCl.usable(&opencl)[0].id, "GPUOpenCL");
         // OpenCL elsewhere is not measured: Vulkan covers it.
         let nvidia = [device("GPUOpenCL", "NVIDIA GeForce RTX 3060", 12288)];
-        assert_eq!(Backend::OpenCl.choose(&nvidia), None);
+        assert!(Backend::OpenCl.usable(&nvidia).is_empty());
     }
 
     #[test]
     fn opencl_keeps_the_language_model_on_the_processor() {
-        let gpu = Graphics::new(Backend::OpenCl, Llama::at(PathBuf::from("nowhere")), true);
+        let gpu = Graphics::new(
+            Backend::OpenCl,
+            Llama::at(PathBuf::from("nowhere")),
+            true,
+            None,
+        );
         let adreno = device("GPUOpenCL", "Qualcomm(R) Adreno(TM) X1-85 GPU", 7990);
         let placement = gpu.placement(Some(&adreno)).unwrap();
         assert_eq!(placement.kind(), "opencl");
@@ -521,7 +631,12 @@ mod tests {
 
     #[test]
     fn the_graphics_processor_is_used_only_when_wanted_and_working() {
-        let gpu = Graphics::new(Backend::Vulkan, Llama::at(PathBuf::from("nowhere")), true);
+        let gpu = Graphics::new(
+            Backend::Vulkan,
+            Llama::at(PathBuf::from("nowhere")),
+            true,
+            None,
+        );
         let found = device("Vulkan0", "NVIDIA GeForce RTX 3060", 12288);
         let on_gpu = gpu.placement(Some(&found)).unwrap();
         assert_eq!(on_gpu.kind(), "vulkan");
@@ -556,7 +671,12 @@ mod tests {
 
     #[test]
     fn a_suspect_device_waits_for_the_processor_s_answer() {
-        let gpu = Graphics::new(Backend::Vulkan, Llama::at(PathBuf::from("nowhere")), true);
+        let gpu = Graphics::new(
+            Backend::Vulkan,
+            Llama::at(PathBuf::from("nowhere")),
+            true,
+            None,
+        );
         let found = device("Vulkan0", "NVIDIA GeForce RTX 3060", 12288);
         // A request the processor fails too: the device comes back.
         gpu.apply(Verdict::Suspect, 7, "failed to parse grammar");
@@ -578,10 +698,187 @@ mod tests {
             Backend::Vulkan,
             Llama::at(PathBuf::from("no-such-program")),
             true,
+            None,
         );
         assert_eq!(gpu.device_if_known(), None);
         assert_eq!(gpu.device(), None);
         assert_eq!(gpu.device_if_known(), Some(None));
+        assert_eq!(gpu.devices_if_known(), Some(&[][..]));
+    }
+
+    #[test]
+    fn of_two_graphics_cards_the_one_with_more_memory_comes_first() {
+        // A tester's computer: the Radeon drives the screens, the NVIDIA card is the larger.
+        let radeon = device("Vulkan0", "AMD Radeon RX 6600", 8176);
+        let nvidia = device("Vulkan1", "NVIDIA GeForce RTX 4070", 12282);
+        assert_eq!(
+            choose(&[radeon.clone(), nvidia.clone()]).unwrap().id,
+            "Vulkan1"
+        );
+        let listed_the_other_way = [
+            device("Vulkan0", "NVIDIA GeForce RTX 4070", 12282),
+            device("Vulkan1", "AMD Radeon RX 6600", 8176),
+        ];
+        assert_eq!(choose(&listed_the_other_way).unwrap().id, "Vulkan0");
+        // The same memory: the first listed.
+        let twins = [
+            device("Vulkan0", "NVIDIA GeForce RTX 3060", 12288),
+            device("Vulkan1", "NVIDIA GeForce RTX 3060", 12288),
+        ];
+        assert_eq!(choose(&twins).unwrap().id, "Vulkan0");
+        // A driver that does not say how much it has loses to one that does.
+        let unknown = [
+            device("Vulkan0", "AMD Radeon RX 7800 XT", 0),
+            device("Vulkan1", "NVIDIA GeForce RTX 3050", 6144),
+        ];
+        assert_eq!(choose(&unknown).unwrap().id, "Vulkan1");
+    }
+
+    #[test]
+    fn a_graphics_card_comes_before_larger_integrated_graphics() {
+        let devices = [
+            device("Vulkan0", "AMD Radeon(TM) 890M Graphics", 18432),
+            device(
+                "Vulkan1",
+                "Microsoft Direct3D12 (NVIDIA GeForce RTX 3050)",
+                32768,
+            ),
+            device("Vulkan2", "NVIDIA GeForce RTX 3050", 4096),
+            device("Vulkan3", "Microsoft Basic Render Driver", 65536),
+            device("Vulkan4", "Intel(R) UHD Graphics 770", 1024),
+        ];
+        let order: Vec<&str> = ranked(&devices).iter().map(|d| d.id.as_str()).collect();
+        assert_eq!(order, ["Vulkan2", "Vulkan0", "Vulkan1"]);
+    }
+
+    #[test]
+    fn the_device_chosen_in_settings_is_used_when_it_can_be() {
+        let devices = [
+            device("Vulkan0", "AMD Radeon RX 6600", 8176),
+            device("Vulkan1", "NVIDIA GeForce RTX 4070", 12282),
+            device("Vulkan2", "AMD Radeon(TM) Graphics", 512),
+            device("Vulkan3", "llvmpipe (LLVM 17.0.6, 256 bits)", 8192),
+        ];
+        let usable: Vec<Device> = ranked(&devices).into_iter().cloned().collect();
+        let used = |preferred: Option<&str>| in_use(&usable, preferred).map(|d| d.id.as_str());
+        assert_eq!(used(None), Some("Vulkan1"));
+        assert_eq!(used(Some("AMD Radeon RX 6600")), Some("Vulkan0"));
+        assert_eq!(used(Some("amd radeon rx 6600")), Some("Vulkan0"));
+        // Gone, too small or never read on: Kalamu's own choice.
+        assert_eq!(used(Some("NVIDIA GeForce RTX 2080")), Some("Vulkan1"));
+        assert_eq!(used(Some("AMD Radeon(TM) Graphics")), Some("Vulkan1"));
+        assert_eq!(
+            used(Some("llvmpipe (LLVM 17.0.6, 256 bits)")),
+            Some("Vulkan1")
+        );
+        assert_eq!(in_use(&[], Some("AMD Radeon RX 6600")), None);
+        // Two cards of one name: the first.
+        let twins = [
+            device("Vulkan0", "NVIDIA GeForce RTX 3060", 12288),
+            device("Vulkan1", "NVIDIA GeForce RTX 3060", 12288),
+        ];
+        assert_eq!(
+            in_use(&twins, Some("NVIDIA GeForce RTX 3060")).unwrap().id,
+            "Vulkan0"
+        );
+    }
+
+    /// On Linux the names are Mesa's or the proprietary drivers', with the driver's own words
+    /// after the card's: the same rules hold.
+    #[test]
+    fn linux_names_are_ranked_alike() {
+        let desktop = [
+            device("Vulkan0", "AMD Radeon Graphics (RADV RENOIR)", 16384),
+            device("Vulkan1", "AMD Radeon RX 6600 (RADV NAVI23)", 8176),
+            device("Vulkan2", "NVIDIA GeForce RTX 3060", 12288),
+            device("Vulkan3", "llvmpipe (LLVM 17.0.6, 256 bits)", 32768),
+        ];
+        let order: Vec<&str> = ranked(&desktop).iter().map(|d| d.id.as_str()).collect();
+        assert_eq!(order, ["Vulkan2", "Vulkan1", "Vulkan0"]);
+        // The RADV card first when it is the larger.
+        let larger_radeon = [
+            device("Vulkan0", "NVIDIA GeForce RTX 3050", 6144),
+            device("Vulkan1", "AMD Radeon RX 7800 XT (RADV NAVI32)", 16368),
+        ];
+        assert_eq!(choose(&larger_radeon).unwrap().id, "Vulkan1");
+        let intel = [
+            device("Vulkan0", "Intel(R) Graphics (ADL GT2)", 16384),
+            device("Vulkan1", "Intel(R) Arc(tm) A770 Graphics (DG2)", 16288),
+        ];
+        assert_eq!(choose(&intel).unwrap().id, "Vulkan1");
+        assert_eq!(rank("Intel(R) Graphics (ADL GT2)"), 1);
+        assert_eq!(choose(&desktop[3..]), None);
+        // A choice saved under the Linux name finds the card, in any case.
+        let usable: Vec<Device> = ranked(&desktop).into_iter().cloned().collect();
+        let used = |name| in_use(&usable, Some(name)).map(|d| d.id.as_str());
+        assert_eq!(used("AMD Radeon RX 6600 (RADV NAVI23)"), Some("Vulkan1"));
+        assert_eq!(used("amd radeon rx 6600 (radv navi23)"), Some("Vulkan1"));
+        // The same card saved under its Windows name is not found here: Kalamu's own choice.
+        assert_eq!(used("AMD Radeon RX 6600"), Some("Vulkan2"));
+        assert_eq!(used("llvmpipe (LLVM 17.0.6, 256 bits)"), Some("Vulkan2"));
+    }
+
+    /// A build whose devices are already known, as if it had listed `devices`.
+    fn listed(devices: &[Device], preferred: Option<&str>) -> Graphics {
+        let gpu = Graphics::new(
+            Backend::Vulkan,
+            Llama::at(PathBuf::from("nowhere")),
+            true,
+            preferred.map(str::to_owned),
+        );
+        gpu.listed(devices);
+        gpu
+    }
+
+    #[test]
+    fn a_change_of_device_forgets_the_other_one_s_failure() {
+        let devices = [
+            device("Vulkan0", "AMD Radeon RX 6600", 8176),
+            device("Vulkan1", "NVIDIA GeForce RTX 4070", 12282),
+        ];
+        let gpu = listed(&devices, Some("AMD Radeon RX 6600"));
+        let on = |gpu: &Graphics| {
+            gpu.placement(gpu.device())
+                .and_then(|p| p.device_name().map(str::to_owned))
+        };
+        assert_eq!(on(&gpu).as_deref(), Some("AMD Radeon RX 6600"));
+        gpu.give_up("out of device memory");
+        assert_eq!(on(&gpu), None);
+        // The same device again, under another spelling: still given up.
+        gpu.prefer(Some("amd radeon rx 6600".into()));
+        assert_eq!(on(&gpu), None);
+        // One unknown falls back to the NVIDIA card, a device of its own.
+        gpu.prefer(Some("NVIDIA GeForce RTX 2080".into()));
+        assert_eq!(on(&gpu).as_deref(), Some("NVIDIA GeForce RTX 4070"));
+        // A suspicion goes too.
+        gpu.apply(Verdict::Suspect, 7, "failed to allocate buffer");
+        assert_eq!(on(&gpu), None);
+        gpu.prefer(Some("AMD Radeon RX 6600".into()));
+        assert_eq!(gpu.suspected(), None);
+        assert_eq!(on(&gpu).as_deref(), Some("AMD Radeon RX 6600"));
+        gpu.prefer(None);
+        assert_eq!(on(&gpu).as_deref(), Some("NVIDIA GeForce RTX 4070"));
+        let names: Vec<&str> = gpu.devices().iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, ["NVIDIA GeForce RTX 4070", "AMD Radeon RX 6600"]);
+    }
+
+    #[test]
+    fn a_preference_for_another_device_leaves_the_opencl_build_as_it_is() {
+        let gpu = Graphics::new(
+            Backend::OpenCl,
+            Llama::at(PathBuf::from("nowhere")),
+            true,
+            None,
+        );
+        gpu.listed(&[device(
+            "GPUOpenCL",
+            "Qualcomm(R) Adreno(TM) X1-85 GPU",
+            7990,
+        )]);
+        gpu.give_up("out of device memory");
+        gpu.prefer(Some("NVIDIA GeForce RTX 4070".into()));
+        assert_eq!(gpu.placement(gpu.device()), None);
+        assert_eq!(gpu.device().unwrap().id, "GPUOpenCL");
     }
 
     #[test]

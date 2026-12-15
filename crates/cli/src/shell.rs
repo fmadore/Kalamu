@@ -102,8 +102,12 @@ impl Shell {
             Some(providers) => providers,
             None => {
                 let http = kalamu_providers::client();
-                let offline =
-                    headless::providers::offline(&data, &programs, settings.ocr_graphics_processor);
+                let offline = headless::providers::offline(
+                    &data,
+                    &programs,
+                    settings.ocr_graphics_processor,
+                    settings.graphics_processor.clone(),
+                );
                 let fixed = headless::providers::fixed(
                     &http,
                     &kalamu_providers::Addresses::default(),

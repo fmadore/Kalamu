@@ -50,11 +50,15 @@ pub struct RawSegment {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Request {
-    /// Load the model at `path`, provided it is `bytes` long with this SHA-256.
+    /// Load the model at `path`, provided it is `bytes` long with this SHA-256; on the graphics
+    /// processor named `device` when the helper may use it, else on its own choice. A helper
+    /// that runs on the processor ignores `device`, and the app leaves it out when it has none.
     Load {
         path: PathBuf,
         bytes: u64,
         sha256: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        device: Option<String>,
     },
     /// The text as the model's tokens, for the names-and-words prompt.
     Tokenize { text: String },
@@ -91,11 +95,14 @@ pub enum Response {
 }
 
 /// What `whisper-vulkan --list-devices` prints, as one line of JSON: the graphics processors
-/// it finds and the one it would use.
+/// it finds, the one it would use, and those it may use, best first (absent from a helper
+/// older than the choice in Settings).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Devices {
     pub devices: Vec<String>,
     pub chosen: Option<String>,
+    #[serde(default)]
+    pub usable: Vec<String>,
 }
 
 fn invalid(message: impl std::fmt::Display) -> io::Error {
@@ -198,5 +205,53 @@ mod tests {
                 text_context: 448
             }
         );
+    }
+
+    #[test]
+    fn a_load_names_a_device_only_when_there_is_one() {
+        let load = |device: Option<&str>| Request::Load {
+            path: PathBuf::from("model.bin"),
+            bytes: 3,
+            sha256: "abc".into(),
+            device: device.map(str::to_owned),
+        };
+        let plain = serde_json::to_string(&load(None)).unwrap();
+        assert_eq!(
+            plain,
+            r#"{"type":"load","path":"model.bin","bytes":3,"sha256":"abc"}"#
+        );
+        assert_eq!(serde_json::from_str::<Request>(&plain).unwrap(), load(None));
+        let named = serde_json::to_string(&load(Some("NVIDIA GeForce RTX 4070"))).unwrap();
+        assert!(
+            named.ends_with(r#""device":"NVIDIA GeForce RTX 4070"}"#),
+            "{named}"
+        );
+        assert_eq!(
+            serde_json::from_str::<Request>(&named).unwrap(),
+            load(Some("NVIDIA GeForce RTX 4070"))
+        );
+    }
+
+    #[test]
+    fn a_device_list_without_the_usable_ones_still_reads() {
+        let old: Devices = serde_json::from_str(
+            r#"{"devices":["AMD Radeon RX 6600"],"chosen":"AMD Radeon RX 6600"}"#,
+        )
+        .unwrap();
+        assert_eq!(old.chosen.as_deref(), Some("AMD Radeon RX 6600"));
+        assert!(old.usable.is_empty());
+        let new = Devices {
+            devices: vec![
+                "AMD Radeon RX 6600".into(),
+                "NVIDIA GeForce RTX 4070".into(),
+            ],
+            chosen: Some("NVIDIA GeForce RTX 4070".into()),
+            usable: vec![
+                "NVIDIA GeForce RTX 4070".into(),
+                "AMD Radeon RX 6600".into(),
+            ],
+        };
+        let line = serde_json::to_string(&new).unwrap();
+        assert_eq!(serde_json::from_str::<Devices>(&line).unwrap(), new);
     }
 }

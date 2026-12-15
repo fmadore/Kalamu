@@ -10,6 +10,7 @@ import type { NewJob } from '../bindings/NewJob.js';
 import type { Preset } from '../bindings/Preset.js';
 import type { OwnServer } from '../bindings/OwnServer.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
+import type { Settings } from '../bindings/Settings.js';
 import type { TaskRules } from '../bindings/TaskRules.js';
 import { layout } from '../review.svelte.js';
 import catalogJson from '../../../crates/catalog/catalog.json';
@@ -161,8 +162,17 @@ export function installMock(): void {
 			}, 400)
 		);
 	};
+	// `?graphics=two`: two graphics cards, as on a computer whose Radeon drives the screens beside
+	// an NVIDIA card with more memory, offered as a choice in Settings › Offline models. The one
+	// in use follows the choice saved, else Kalamu's own (the first).
+	const cards =
+		params.get('graphics') === 'two' ? ['NVIDIA GeForce RTX 4070', 'AMD Radeon RX 6600'] : [];
+	let cardChosen: string | null = null;
 	const answer = (cmd: string, args?: unknown): unknown => {
 		const a = (args ?? {}) as Record<string, unknown>;
+		if (cmd === 'save_settings') {
+			cardChosen = (a.settings as Settings).graphics_processor;
+		}
 		// Every job New job asks for, for the end-to-end tests to compare what is sent.
 		if (cmd === 'create_job') window.__kalamuJobAsked = structuredClone(a.job) as NewJob;
 		if (cmd === 'save_preset') {
@@ -354,7 +364,9 @@ export function installMock(): void {
 					ocr_engine: true,
 					ocr_seconds_per_page: { 'lightonocr-3-1b': 38.4 },
 					ocr_devices: { 'lightonocr-3-1b': 'cpu', 'glm-ocr': 'cpu' },
-					ocr_graphics_processor: null,
+					ocr_graphics_processor:
+						cardChosen !== null && cards.includes(cardChosen) ? cardChosen : (cards[0] ?? null),
+					graphics_processors: cards,
 					// Gemma 4 E4B downloaded, E2B not.
 					llm_models: [
 						['gemma-4-e4b', 6_146_493_536, true],

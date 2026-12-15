@@ -309,7 +309,12 @@ fn assemble(
     // The engines inside Kalamu, as `kalamu-cli` makes them too (`headless::providers`); the
     // graphics processor llama.cpp finds is asked once the app is set up
     // (`find_graphics_processor`).
-    let offline = headless::providers::offline(&data, &app_dir, settings.ocr_graphics_processor);
+    let offline = headless::providers::offline(
+        &data,
+        &app_dir,
+        settings.ocr_graphics_processor,
+        settings.graphics_processor.clone(),
+    );
     // Read before the engine takes the catalogue.
     let embedding_models = catalog.embedding_models().to_vec();
     // The providers that never change while the app runs; the servers' are added to them here

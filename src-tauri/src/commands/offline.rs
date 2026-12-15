@@ -37,9 +37,14 @@ pub struct OfflineStatus {
     /// Where each model's next page goes: `cpu`, `metal`, `vulkan` or `opencl` (the image
     /// encoder on the graphics processor, the rest on the processor).
     pub ocr_devices: std::collections::BTreeMap<String, String>,
-    /// The graphics processor Kalamu found for the OCR and language models on Windows and Linux, whether
-    /// or not Settings lets them use it; `None` when there is none it can use.
+    /// The graphics processor the OCR and language models run on, on Windows and Linux: the
+    /// one chosen in Settings when they can use it, else the one Kalamu chose; whether or not
+    /// Settings lets them use it. `None` when there is none it can use.
     pub ocr_graphics_processor: Option<String>,
+    /// The graphics processors the researcher may choose among in Settings, by name, best
+    /// first (Kalamu's own order), each once: those the OCR and language models can use, then
+    /// any only Whisper can. Empty when there is none, or while they are still being asked.
+    pub graphics_processors: Vec<String>,
     /// The offline language models, each counted with its encoder.
     pub llm_models: Vec<ModelStatus>,
     /// Whether this copy of the app carries the programs that run them.
@@ -117,6 +122,10 @@ impl Engines {
                 .llama
                 .graphics_processor()
                 .or_else(|| self.whisper.graphics_processor()),
+            graphics_processors: choices(
+                self.llama.graphics_processors(),
+                self.whisper.graphics_processors(),
+            ),
             llm_models: self.llm.models().list(),
             llm_engine: self.llm.available(),
             llm_devices: self
@@ -130,6 +139,18 @@ impl Engines {
             missing_cpu: kalamu_offline::missing_features().to_vec(),
         }
     }
+}
+
+/// The graphics processors Settings offers: the llama.cpp builds' in their order, then those
+/// only Whisper's helper lists, each name once.
+fn choices(llama: Vec<String>, whisper: Vec<String>) -> Vec<String> {
+    let mut names = llama;
+    for name in whisper {
+        if !names.iter().any(|n| n.eq_ignore_ascii_case(&name)) {
+            names.push(name);
+        }
+    }
+    names
 }
 
 /// The engine whose file `id` is: Tesseract's language data, an OCR or language model or,
@@ -175,4 +196,34 @@ pub fn cancel_model_download(state: State<'_, AppState>) {
 pub async fn remove_model(state: State<'_, AppState>, id: String) -> CmdResult<()> {
     let models = manager(&state, &id).clone();
     super::off_thread(move || Ok(models.remove(&id)?)).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_graphics_processor_is_offered_once_in_kalamu_s_order() {
+        let names = |list: &[&str]| list.iter().map(|&n| n.to_owned()).collect::<Vec<_>>();
+        assert_eq!(
+            choices(
+                names(&["NVIDIA GeForce RTX 4070", "AMD Radeon RX 6600"]),
+                names(&[
+                    "NVIDIA GeForce RTX 4070",
+                    "AMD Radeon RX 6600",
+                    "Intel(R) Arc(TM) A380 Graphics"
+                ]),
+            ),
+            names(&[
+                "NVIDIA GeForce RTX 4070",
+                "AMD Radeon RX 6600",
+                "Intel(R) Arc(TM) A380 Graphics"
+            ])
+        );
+        assert_eq!(
+            choices(Vec::new(), names(&["AMD Radeon RX 6600"])),
+            names(&["AMD Radeon RX 6600"])
+        );
+        assert!(choices(Vec::new(), Vec::new()).is_empty());
+    }
 }

@@ -589,6 +589,7 @@ mod tests {
                 Some(Llama::at(dir.path().join("llama-mtmd-cli"))),
                 Vec::new(),
                 true,
+                None,
                 dir.path().to_owned(),
                 dir.path().join("scratch"),
             )),
@@ -697,6 +698,7 @@ mod tests {
             Some(llama),
             Vec::new(),
             true,
+            None,
             std::env::temp_dir(),
             std::env::temp_dir().join("kalamu-offline-scratch"),
         ));

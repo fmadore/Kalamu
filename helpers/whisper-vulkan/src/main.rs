@@ -3,9 +3,10 @@
 //! The app starts this program beside itself (`crates/offline/src/whisper/helper.rs`):
 //!
 //! - `whisper-vulkan --list-devices` prints, on one line of JSON, the graphics processors it
-//!   finds and the one it would use, then exits;
+//!   finds, the one it would use and those it may use, best first, then exits;
 //! - `whisper-vulkan` answers requests on standard input and output (`engine.rs` has the
-//!   messages): load a model, then tokenize, detect languages and decode windows, until the app
+//!   messages): load a model (on the graphics processor the app names, when it may use it),
+//!   then tokenize, detect languages and decode windows, until the app
 //!   closes its input.
 //!
 //! Anything that goes wrong here — no Vulkan loader on the PC, so this program cannot even
@@ -35,9 +36,11 @@ use engine::{Devices, Request, Response};
 
 fn main() -> ExitCode {
     if std::env::args().nth(1).as_deref() == Some("--list-devices") {
-        let (devices, chosen) = devices();
+        let devices = devices();
+        let usable = device::ranked(&devices, allow_software());
         let found = Devices {
-            chosen: chosen.map(|i| devices[i].name.clone()),
+            chosen: usable.first().map(|&i| devices[i].name.clone()),
+            usable: usable.iter().map(|&i| devices[i].name.clone()).collect(),
             devices: devices.into_iter().map(|d| d.name).collect(),
         };
         return match serde_json::to_string(&found) {
@@ -59,18 +62,20 @@ fn main() -> ExitCode {
     }
 }
 
-/// The graphics processors ggml's Vulkan backend lists, and the index of the one to use.
-fn devices() -> (Vec<device::Device>, Option<usize>) {
-    let devices: Vec<device::Device> = whisper_rs::vulkan::list_devices()
+/// Whether a software renderer may be used, for tests on machines without a graphics processor.
+fn allow_software() -> bool {
+    std::env::var("WHISPER_VULKAN_ALLOW_SOFTWARE").as_deref() == Ok("1")
+}
+
+/// The graphics processors ggml's Vulkan backend lists, in its order.
+fn devices() -> Vec<device::Device> {
+    whisper_rs::vulkan::list_devices()
         .into_iter()
         .map(|d| device::Device {
             name: d.name,
             memory: d.vram.total,
         })
-        .collect();
-    let software = std::env::var("WHISPER_VULKAN_ALLOW_SOFTWARE").as_deref() == Ok("1");
-    let chosen = device::choose(&devices, software);
-    (devices, chosen)
+        .collect()
 }
 
 struct Loaded {
@@ -88,10 +93,11 @@ fn serve(input: &mut impl Read, output: &mut impl Write) -> io::Result<()> {
                 path,
                 bytes,
                 sha256,
+                device,
             } => {
                 // Release the previous model first: two may not fit on the device.
                 loaded = None;
-                match load(&path, bytes, &sha256) {
+                match load(&path, bytes, &sha256, device.as_deref()) {
                     Ok((model, device)) => {
                         let text_context = model.context.n_text_ctx();
                         loaded = Some(model);
@@ -158,8 +164,14 @@ fn not_loaded() -> Response {
     }
 }
 
-/// The model at `path` on the chosen graphics processor, and that device's name.
-fn load(path: &Path, bytes: u64, sha256: &str) -> Result<(Loaded, String), String> {
+/// The model at `path` on the graphics processor named `preferred` when it may be used, else on
+/// the best one, and that device's name.
+fn load(
+    path: &Path,
+    bytes: u64,
+    sha256: &str,
+    preferred: Option<&str>,
+) -> Result<(Loaded, String), String> {
     // Check size first so an oversized or corrupt file is rejected before allocating memory,
     // then read through Rust's filesystem API (which takes any Windows path) and verify SHA-256.
     let len = std::fs::metadata(path)
@@ -172,8 +184,8 @@ fn load(path: &Path, bytes: u64, sha256: &str) -> Result<(Loaded, String), Strin
     if data.len() as u64 != bytes || hex::encode(Sha256::digest(&data)) != sha256 {
         return Err("The model file is damaged".into());
     }
-    let (devices, chosen) = devices();
-    let index = chosen.ok_or_else(|| {
+    let devices = devices();
+    let index = device::choose(&devices, allow_software(), preferred).ok_or_else(|| {
         let names: Vec<&str> = devices.iter().map(|d| d.name.as_str()).collect();
         format!("No usable graphics processor (found: {names:?})")
     })?;
@@ -228,7 +240,7 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("model.bin");
         std::fs::write(&path, b"not a model").unwrap();
-        let refused = load(&path, 11, "0000").err().unwrap();
+        let refused = load(&path, 11, "0000", None).err().unwrap();
         assert!(refused.contains("damaged"), "{refused}");
         std::fs::remove_dir_all(&dir).unwrap();
     }

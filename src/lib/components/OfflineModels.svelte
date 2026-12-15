@@ -99,8 +99,25 @@
 		const seconds = secondsPerPage(id);
 		return seconds ? m.settings.ocrSpeed(seconds, onGraphics(id)) : m.settings.ocrNotTimed;
 	}
-	/** The graphics processor found for the OCR models on Windows, offered as a choice. */
+	/** The graphics processor in use for the offline engines on Windows and Linux (the one chosen
+	 *  when it is there, else Kalamu's own), offered as a choice. */
 	const graphics = $derived(app.offline?.ocr_graphics_processor ?? null);
+	/** The usable graphics processors, best first: a choice among them only when there are two.
+	 *  Two identical cards share a name, which chooses the first: listed once. */
+	const devices = $derived([...new Set(app.offline?.graphics_processors ?? [])]);
+	/** The device chosen, or `''` for Kalamu's own choice, as it is when the name stored is no
+	 *  longer among those found. */
+	const chosenDevice = $derived.by(() => {
+		const name = app.settings?.graphics_processor ?? null;
+		return name !== null && devices.includes(name) ? name : '';
+	});
+
+	/** Another device chosen: saved as the checkbox is, the checkbox's name following it. */
+	function chooseDevice(name: string) {
+		if (!app.settings) return;
+		app.settings.graphics_processor = name === '' ? null : name;
+		void useGraphics();
+	}
 
 	/** Saved, then the status read again: the speeds shown follow the device. */
 	async function useGraphics() {
@@ -338,6 +355,23 @@
 					{m.settings.ocrGraphics(graphics)}
 				</label>
 				<p class="muted small">{m.settings.ocrGraphicsHint}</p>
+				{#if devices.length > 1}
+					<label class="field device">
+						<span>{m.settings.graphicsDevice}</span>
+						<select
+							value={chosenDevice}
+							disabled={!app.settings.ocr_graphics_processor}
+							onchange={(e) => chooseDevice(e.currentTarget.value)}
+							aria-describedby="graphics-device-hint"
+						>
+							<option value="">{m.settings.graphicsDeviceAuto(devices[0])}</option>
+							{#each devices as name (name)}
+								<option value={name}>{name}</option>
+							{/each}
+						</select>
+					</label>
+					<p class="muted small" id="graphics-device-hint">{m.settings.graphicsDeviceHint}</p>
+				{/if}
 			</div>
 		{/if}
 		{#each ocr as mod (mod.id)}
@@ -418,6 +452,11 @@
 	.graphics {
 		display: grid;
 		gap: var(--space-1);
+	}
+	/* Wide enough for a card's full name, as narrow as Settings' other choices otherwise. */
+	.device {
+		max-width: 24rem;
+		margin-top: var(--space-2);
 	}
 	.inline {
 		display: inline-flex;

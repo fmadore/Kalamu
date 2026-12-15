@@ -46,6 +46,9 @@ are integrated, so names decide: every NVIDIA card is discrete, AMD's are the Ra
 Intel's the Arc A and B series. A wrong guess picks the integrated graphics of a laptop that
 also has a card, which still reads faster than its processor.
 
+Since [15 December](2026-12-15-which-graphics-processor.md), among cards the one with the most
+memory is kept, and Settings lets the researcher choose the device when there are several.
+
 The device kept is passed to the program (`--device Vulkan<n>`), which also sends the image
 encoder there, so the device in provenance is the one that read the page. llama.cpp's own
 choice, without it, would spread the model over every discrete card.

@@ -24,6 +24,7 @@ const settings: Settings = {
 	last_folder: null,
 	ai_consent: [],
 	ocr_graphics_processor: true,
+	graphics_processor: null,
 	requests_per_minute: {},
 	// `?ceiling`: a default ceiling, offered at Start.
 	default_ceiling_usd: new URLSearchParams(location.search).has('ceiling') ? 5 : null,

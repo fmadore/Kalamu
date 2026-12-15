@@ -110,10 +110,11 @@ fn log_stderr(program: &Path, during: &str, kept: &Mutex<VecDeque<String>>) {
     diagnostics::warn(program, during, text.as_bytes());
 }
 
-/// The graphics processor the Vulkan helper would use, asked with `--list-devices`; `None` when
-/// it cannot start, finds none it can use, or does not answer within [`LIST_TIMEOUT`]. Its first
-/// line is the answer: it is ended once that is read, whether or not it would have exited.
-pub(crate) fn find_device(program: &Path) -> Option<String> {
+/// The graphics processors the Vulkan helper may use, best first, and the one it would use
+/// unless asked for another, asked with `--list-devices`; `None` when it cannot start, finds
+/// none it can use, or does not answer within [`LIST_TIMEOUT`]. Its first line is the answer:
+/// it is ended once that is read, whether or not it would have exited.
+pub(crate) fn find_device(program: &Path) -> Option<Devices> {
     // No input, and its standard error read as it comes: a full pipe would stall it before
     // its answer, and Whisper would stay on the processor all session.
     let mut child =
@@ -139,8 +140,13 @@ pub(crate) fn find_device(program: &Path) -> Option<String> {
         }
         return None;
     };
-    tracing::info!(devices = ?found.devices, chosen = ?found.chosen, "graphics processors for Whisper");
-    found.chosen
+    tracing::info!(
+        devices = ?found.devices,
+        usable = ?found.usable,
+        chosen = ?found.chosen,
+        "graphics processors for Whisper"
+    );
+    found.chosen.is_some().then_some(found)
 }
 
 /// How long to wait for a dying helper whose pipes closed to report its exit status.
@@ -181,16 +187,23 @@ pub(crate) struct Worker {
 }
 
 impl Worker {
-    /// Start `program` and load the leased model, with Whisper's default timeouts.
-    pub fn start(program: &Path, lease: &ModelLease) -> Result<Self, Failure> {
-        Self::start_with_timeouts(program, lease, WHISPER_TIMEOUTS)
+    /// Start `program` and load the leased model on `device` (a graphics processor's name, when
+    /// the helper may use it), with Whisper's default timeouts.
+    pub fn start(
+        program: &Path,
+        lease: &ModelLease,
+        device: Option<&str>,
+    ) -> Result<Self, Failure> {
+        Self::start_with_timeouts(program, lease, WHISPER_TIMEOUTS, device)
     }
 
-    /// Start `program` and load the leased model, using `timeouts` for loading and later calls.
+    /// Start `program` and load the leased model on `device`, using `timeouts` for loading and
+    /// later calls. `device` is `None` for a helper that runs on the processor.
     pub fn start_with_timeouts(
         program: &Path,
         lease: &ModelLease,
         timeouts: HelperTimeouts,
+        device: Option<&str>,
     ) -> Result<Self, Failure> {
         let mut child = program::spawn(&mut command(program))
             .map_err(|e| Failure::failed(format!("Could not start {}: {e}", program.display())))?;
@@ -213,6 +226,7 @@ impl Worker {
             path: lease.path().to_path_buf(),
             bytes: lease.model.bytes,
             sha256: lease.model.sha256.to_owned(),
+            device: device.map(str::to_owned),
         };
         let loaded = match worker.ask(&load, None, timeouts.load, None)? {
             Response::Loaded {

@@ -212,7 +212,7 @@ export const diagnostics = {
 	parts: {
 		readme: 'What each file is, in English',
 		about:
-			'The versions of Kalamu, the system, the webview, FFmpeg, llama.cpp and Tesseract, the offline models installed and the graphics processor found',
+			'The versions of Kalamu, the system, the webview, FFmpeg, llama.cpp and Tesseract, the offline models installed, the graphics processors found and the one chosen',
 		settings: 'Your settings, without the folders you chose',
 		log: (day: string) => `The log of ${day}`,
 		panic: 'What Kalamu wrote when it crashed'

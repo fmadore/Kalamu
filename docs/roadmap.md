@@ -84,6 +84,13 @@ In priority order: keeping shipped workflows reliable comes before new features.
   with `helpers/transcribe-helper` (`transcribe-cpp` 0.6.0, processor-only, Nano and 2B GGUF with
   Silero VAD and word-timed sentences); real-recording validation on macOS and Linux remains for
   the next test pass.
+- **Choosing the graphics processor**
+  ([decision](decisions/2026-12-15-which-graphics-processor.md)): among graphics cards, Kalamu
+  now takes the one with the most memory, and on a computer with more than one usable graphics
+  processor (Windows and Linux) Settings › Offline models lets the researcher choose which one
+  Whisper, the OCR models and the language models use, stored by the device's name. Not yet
+  tried on a computer with two cards; the tester's computer (a Radeon driving the screens beside
+  an NVIDIA card) is the first check.
 - **Audio transcription follow-ups and Live Translation parity**
   ([#466](https://github.com/fmadore/Kalamu/issues/466),
   [#283](https://github.com/fmadore/Kalamu/issues/283)): the five local transcription faults

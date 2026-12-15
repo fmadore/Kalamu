@@ -527,6 +527,14 @@ Available devices:\n\
         );
         assert!(parse_devices("Available devices:\n  (none)\n").is_empty());
         assert!(parse_devices("").is_empty());
+        // Mesa's names on Linux end in brackets of their own, which stay in the name Settings
+        // saves.
+        let linux = "Available devices:\n  Vulkan0: AMD Radeon RX 6600 (RADV NAVI23) (8176 MiB, 7990 MiB free)\n";
+        assert_eq!(
+            parse_devices(linux)[0].name,
+            "AMD Radeon RX 6600 (RADV NAVI23)"
+        );
+        assert_eq!(parse_devices(linux)[0].memory_mib, 8176);
     }
 
     #[test]

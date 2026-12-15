@@ -45,10 +45,17 @@ ocr_seconds_per_page: { [key in string]: number },
  */
 ocr_devices: { [key in string]: string }, 
 /**
- * The graphics processor Kalamu found for the OCR and language models on Windows and Linux, whether
- * or not Settings lets them use it; `None` when there is none it can use.
+ * The graphics processor the OCR and language models run on, on Windows and Linux: the
+ * one chosen in Settings when they can use it, else the one Kalamu chose; whether or not
+ * Settings lets them use it. `None` when there is none it can use.
  */
 ocr_graphics_processor: string | null, 
+/**
+ * The graphics processors the researcher may choose among in Settings, by name, best
+ * first (Kalamu's own order), each once: those the OCR and language models can use, then
+ * any only Whisper can. Empty when there is none, or while they are still being asked.
+ */
+graphics_processors: Array<string>, 
 /**
  * The offline language models, each counted with its encoder.
  */
