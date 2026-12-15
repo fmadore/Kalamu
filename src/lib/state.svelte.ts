@@ -513,6 +513,21 @@ export function isInstalled(provider: string, model: string): boolean {
 	return status ? status.installed : app.offline !== null;
 }
 
+/** Whether the offline speaker-labelling models shared by Whisper and Cohere Transcribe 2 are
+ * downloaded on this computer. */
+export function isDiarisationInstalled(): boolean {
+	const list = app.offline?.diarisation_models ?? [];
+	return list.length > 0 && list.some((m) => m.installed);
+}
+
+/** Whether a transcription set-up asks for offline speaker labelling whose models are not yet
+ * downloaded on this computer. */
+export function needsLocalDiarisation(provider: string, diarize: boolean): boolean {
+	if (!diarize) return false;
+	if (!app.catalog?.providers.find((p) => p.id === provider)?.local) return false;
+	return !isDiarisationInstalled();
+}
+
 /**
  * Whether a model can be chosen to run now: its provider's key is saved (or it needs none), and,
  * for an offline model, it is downloaded. What New job and the other forms start from (#379).

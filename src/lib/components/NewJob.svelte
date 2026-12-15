@@ -51,6 +51,7 @@
 		canRun,
 		go,
 		isInstalled,
+		needsLocalDiarisation,
 		refreshOffline,
 		sayFailure,
 		shortcutsHeld,
@@ -124,16 +125,22 @@
 	const tooLong = $derived(tooLongOf(estimate, catalog, m));
 
 	/** The name of the first offline model chosen that is not downloaded, which Start waits for
-	 * (#379); none when every one is on this computer. */
+	 * (#379); none when every one is on this computer. Also covers offline speaker labelling when
+	 * Label speakers is on for Whisper or Cohere Transcribe 2 (#310). */
+	const diarisationMissing = $derived(
+		task === 'audio_transcription' &&
+			choices.drafts.some((d) => d.model && needsLocalDiarisation(d.provider, d.diarize))
+	);
 	const notDownloaded = $derived.by(() => {
 		const chosen = choices.drafts.flatMap((d) => [
 			{ provider: d.provider, model: d.model },
 			...(task === 'contents' ? [{ provider: d.mergeProvider, model: d.mergeModel }] : [])
 		]);
 		const missing = chosen.find((c) => c.model && !isInstalled(c.provider, c.model));
-		return missing
-			? (findModel(catalog, missing.provider, missing.model)?.name ?? missing.model)
-			: null;
+		if (missing) {
+			return findModel(catalog, missing.provider, missing.model)?.name ?? missing.model;
+		}
+		return diarisationMissing ? m.settings.diarisationName : null;
 	});
 
 	/** *Does it speak of my question?* chosen with no question written under it (#51). */
@@ -152,6 +159,7 @@
 			choices.models.every((model) => readsInput(model, choices.input)) &&
 			(!needsFolder || choices.destination.kind === 'folder') &&
 			choices.formats.length > 0 &&
+			!diarisationMissing &&
 			tooLong === null &&
 			!questionMissing
 	);

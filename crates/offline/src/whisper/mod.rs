@@ -40,11 +40,13 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, LanguageChoice, LanguageCode, PCM_16K_MONO, ProcessOutput, ProcessRequest, Provider,
-    ProviderError, ProviderId, RequestSetting, Segment, StopSignal, Task, Tuning, Usage,
+    ProviderError, ProviderId, RequestSetting, Segment, SetupOptions, StopSignal, Task, Tuning,
+    Usage,
 };
 use whisper_rs::{FullParams, WhisperContext, WhisperContextParameters, WhisperState};
 
 use crate::cpu::{self, DEVICE, threads};
+use crate::diarize::{self, Diarizer};
 use crate::host::{self, IDLE_UNLOAD, lock};
 use crate::models::{self, ModelFile, ModelLease, ModelManager, Release};
 use crate::speech_helper as helper;
@@ -75,6 +77,7 @@ struct Inner {
     turn: Mutex<()>,
     janitor: Mutex<bool>,
     graphics: Graphics,
+    diarizer: Option<Arc<Diarizer>>,
 }
 
 /// Where a piece is transcribed.
@@ -163,6 +166,16 @@ impl Whisper {
     /// With the Vulkan `helper` program (Windows, Linux), used when `use_graphics` (Settings) and it
     /// finds a graphics processor.
     pub fn with_helper(models: ModelManager, helper: Option<PathBuf>, use_graphics: bool) -> Self {
+        Self::with_helper_and_diarizer(models, helper, use_graphics, None)
+    }
+
+    /// With the Vulkan `helper` program and an optional shared offline [`Diarizer`].
+    pub fn with_helper_and_diarizer(
+        models: ModelManager,
+        helper: Option<PathBuf>,
+        use_graphics: bool,
+        diarizer: Option<Arc<Diarizer>>,
+    ) -> Self {
         let whisper = Self {
             inner: Arc::new(Inner {
                 models,
@@ -176,6 +189,7 @@ impl Whisper {
                     found: OnceLock::new(),
                     failed: AtomicBool::new(false),
                 },
+                diarizer,
             }),
         };
         let releaser: Weak<dyn Release> = Arc::downgrade(&whisper.inner) as _;
@@ -610,6 +624,26 @@ impl Provider for Whisper {
         }
     }
 
+    fn check_ready_with_options(
+        &self,
+        model: &str,
+        languages: &LanguageChoice,
+        options: &SetupOptions,
+    ) -> Result<(), ProviderError> {
+        self.check_ready(model, languages)?;
+        if options.diarize {
+            match &self.inner.diarizer {
+                Some(diarizer) => diarizer.check_ready()?,
+                None => {
+                    return Err(ProviderError::Unsupported(
+                        "Offline speaker labelling is not configured".into(),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
         match task {
             Task::AudioTranscription => &[PCM_16K_MONO],
@@ -650,6 +684,9 @@ impl Provider for Whisper {
             if let Some(prompt) = initial_prompt(&request.options.vocabulary_terms()) {
                 settings.push(RequestSetting::new("initial_prompt", prompt));
             }
+            if request.options.diarize {
+                settings.extend(diarize::provenance_settings(request.options.speakers));
+            }
         }
         settings
     }
@@ -684,11 +721,23 @@ impl Provider for Whisper {
                 model.id
             )));
         }
+        if request.options.diarize {
+            match &self.inner.diarizer {
+                Some(diarizer) => diarizer.check_ready()?,
+                None => {
+                    return Err(ProviderError::Unsupported(
+                        "Offline speaker labelling is not configured".into(),
+                    ));
+                }
+            }
+        }
         self.start_janitor();
         // Where `sent_settings` said, just before: the record must name the device that ran.
         let planned = self.inner.graphics.placement();
         let inner = self.inner.clone();
         let samples = to_float(&request.input.bytes);
+        let diarize = request.options.diarize;
+        let expected_speakers = request.options.speakers;
         let job = Job {
             language: language(request.languages),
             terms: request.options.vocabulary_terms(),
@@ -696,66 +745,85 @@ impl Provider for Whisper {
         };
         let stop = request.stop.clone();
         let transcript = tokio::task::spawn_blocking(move || {
-            let _turn = lock(&inner.turn);
-            // A pause that came while waiting for the turn.
-            if stop.is_stopped() {
-                return Err(ProviderError::Interrupted);
-            }
-            // Transcribed from here: a pause lets the piece finish, only a stop at once ends
-            // it between windows.
-            let stop = stop.in_flight();
-            let placement = inner.graphics.placement();
-            if placement != planned {
-                return Err(ProviderError::Transient(
-                    "Whisper moved to another device; the piece is transcribed again there".into(),
-                ));
-            }
-            // Leased for this piece only, before the loaded model is locked (the order
-            // `ModelManager::remove` relies on).
-            let lease = inner.models.lease(model)?;
-            let mut loaded = lock(&inner.loaded);
-            let current = inner.load(&mut loaded, &lease, &placement)?;
-            let mut vad = inner.vad();
-            let result = match &mut current.runtime {
-                Runtime::InProcess(context) => {
-                    let mut runner = Runner::InProcess {
-                        context: context.as_ref(),
-                        state: context.create_state().map_err(whisper_error)?,
-                    };
-                    transcribe(
-                        &mut runner,
-                        &samples,
-                        &job,
-                        vad.as_mut(),
-                        &stop,
-                        on_preview.as_deref(),
-                    )
-                    .map_err(|failure| match failure {
-                        helper::Failure::Stopped => ProviderError::Interrupted,
-                        helper::Failure::Failed(reason) => whisper_error(reason),
-                    })
+            let transcript = {
+                let _turn = lock(&inner.turn);
+                // A pause that came while waiting for the turn.
+                if stop.is_stopped() {
+                    return Err(ProviderError::Interrupted);
                 }
-                Runtime::Helper(worker) => {
-                    let mut runner = Runner::Helper(worker);
-                    transcribe(
-                        &mut runner,
-                        &samples,
-                        &job,
-                        vad.as_mut(),
-                        &stop,
-                        on_preview.as_deref(),
-                    )
-                    .map_err(|failure| inner.helper_failed(&failure))
+                // Transcribed from here: a pause lets the piece finish, only a stop at once ends
+                // it between windows.
+                let stop = stop.in_flight();
+                let placement = inner.graphics.placement();
+                if placement != planned {
+                    return Err(ProviderError::Transient(
+                        "Whisper moved to another device; the piece is transcribed again there"
+                            .into(),
+                    ));
                 }
-                #[cfg(test)]
-                Runtime::Stand => Err(ProviderError::Other("no model in tests".into())),
+                // Leased for this piece only, before the loaded model is locked (the order
+                // `ModelManager::remove` relies on).
+                let lease = inner.models.lease(model)?;
+                let mut loaded = lock(&inner.loaded);
+                let current = inner.load(&mut loaded, &lease, &placement)?;
+                let mut vad = inner.vad();
+                let result = match &mut current.runtime {
+                    Runtime::InProcess(context) => {
+                        let mut runner = Runner::InProcess {
+                            context: context.as_ref(),
+                            state: context.create_state().map_err(whisper_error)?,
+                        };
+                        transcribe(
+                            &mut runner,
+                            &samples,
+                            &job,
+                            vad.as_mut(),
+                            &stop,
+                            on_preview.as_deref(),
+                        )
+                        .map_err(|failure| match failure {
+                            helper::Failure::Stopped => ProviderError::Interrupted,
+                            helper::Failure::Failed(reason) => whisper_error(reason),
+                        })
+                    }
+                    Runtime::Helper(worker) => {
+                        let mut runner = Runner::Helper(worker);
+                        transcribe(
+                            &mut runner,
+                            &samples,
+                            &job,
+                            vad.as_mut(),
+                            &stop,
+                            on_preview.as_deref(),
+                        )
+                        .map_err(|failure| inner.helper_failed(&failure))
+                    }
+                    #[cfg(test)]
+                    Runtime::Stand => Err(ProviderError::Other("no model in tests".into())),
+                };
+                current.last_used = Instant::now();
+                // A helper that failed or was stopped mid-window is of no further use.
+                if result.is_err() && matches!(current.runtime, Runtime::Helper(_)) {
+                    *loaded = None;
+                }
+                result?
             };
-            current.last_used = Instant::now();
-            // A helper that failed or was stopped mid-window is of no further use.
-            if result.is_err() && matches!(current.runtime, Runtime::Helper(_)) {
-                *loaded = None;
-            }
-            result.map(|t| (t, samples.len()))
+            let transcript = if diarize && let Some(diarizer) = &inner.diarizer {
+                let stop = stop.in_flight();
+                let segments = diarizer.label_segments(
+                    &samples,
+                    transcript.segments,
+                    expected_speakers,
+                    &stop,
+                )?;
+                Transcript {
+                    segments,
+                    detected: transcript.detected,
+                }
+            } else {
+                transcript
+            };
+            Ok((transcript, samples.len()))
         })
         .await
         .map_err(|e| ProviderError::Other(format!("Whisper stopped unexpectedly: {e}")))?;

@@ -12,6 +12,7 @@ fs4.workspace = true
 hex.workspace = true
 image.workspace = true
 reqwest.workspace = true
+rustfft.workspace = true
 kalamu-core.workspace = true
 # FFmpeg's runner, which llama.cpp's programs share: stopped by a pause, ended when silent.
 kalamu-media.workspace = true
@@ -23,6 +24,7 @@ thiserror.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 tracing.workspace = true
+tract-onnx.workspace = true
 ts-rs.workspace = true
 # No default features (no CUDA or Vulkan): the processor, as in Live Translation, except on a
 # Mac, where the app turns on `metal` below. The second pin fixes the vendored whisper.cpp

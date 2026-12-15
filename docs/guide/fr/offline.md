@@ -17,7 +17,8 @@ description: "Transcription, OCR et analyse hors ligne dans Kalamu, avec Whisper
 | Pour | Modèle | À quoi s’attendre |
 | --- | --- | --- |
 | Les enregistrements | **Whisper**, en plusieurs tailles | Une bonne transcription dans de nombreuses langues. Les grandes tailles sont plus justes et plus lentes. |
-| Les enregistrements (14 langues) | **Cohere Transcribe 2** (Nano et 2B) | Tourne sur le processeur ; souvent plus rapide et plus précis que Whisper dans ses 14 langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien). Sans liste de vocabulaire, ni locuteurs, ni traduction. |
+| Les enregistrements (14 langues) | **Cohere Transcribe 2** (Nano et 2B) | Tourne sur le processeur ; souvent plus rapide et plus précis que Whisper dans ses 14 langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien). Sans liste de vocabulaire ni traduction. |
+| Identification des locuteurs (hors ligne) | **Identification des locuteurs** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 Mo) | Identifie les locuteurs sur cet ordinateur avec Whisper ou Cohere Transcribe 2, quand **Identifier les locuteurs** est coché dans **Nouveau traitement**. Tourne sur le processeur. |
 | L’imprimé net | **Tesseract** | Rapide, gratuit, chaque mot avec sa place sur la page. Les données se téléchargent langue par langue. Ne lit pas l’écriture manuscrite. |
 | L’imprimé abîmé, les colonnes, les tableaux | **LightOnOCR-3**, **GLM-OCR** | De petits modèles de vision. Bien meilleurs que Tesseract sur les pages difficiles, mais bien plus lents sur le processeur. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page. |
 | La recherche par le sens | **EmbeddingGemma 2** | Un petit modèle (310 Mo) qui prépare le texte d’un projet pour [la recherche par le sens et la carte](projects.md#la-recherche-par-le-sens-et-la-carte). |
@@ -59,7 +60,7 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
   processeur, ce qui est plus lent, parfois beaucoup plus pour les modèles de vision et de langue.
   Sous Linux, le pilote Vulkan de la carte doit être installé : celui de Mesa pour Intel et AMD,
   que la plupart des distributions installent, ou celui de NVIDIA pour ses cartes.
-- Tesseract et Cohere Transcribe 2 tournent toujours sur le processeur ; Tesseract est rapide partout, et Cohere Transcribe 2 Nano est généralement plus rapide que Whisper Large v3 Turbo sur le processeur.
+- Tesseract, Cohere Transcribe 2 et Identification des locuteurs tournent toujours sur le processeur ; Tesseract est rapide partout, Cohere Transcribe 2 Nano est généralement plus rapide que Whisper Large v3 Turbo sur le processeur, et Identification des locuteurs ajoute quelques secondes par minute d’enregistrement (les numéros de locuteurs restent cohérents dans chaque partie de 20 minutes d’un enregistrement découpé, mais peuvent s’échanger à une coupure de 20 minutes, comme avec les modèles en ligne).
 
 Essayez d’abord un enregistrement ou quelques pages pour voir ce que votre ordinateur peut faire,
 puis laissez tourner un long traitement : vous pouvez le mettre en pause, et il reprend là où il

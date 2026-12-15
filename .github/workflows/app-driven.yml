@@ -82,8 +82,10 @@ jobs:
       - name: Configure native Whisper and Tesseract compiler
         shell: pwsh
         run: |
-          "CC=clang-cl" >> $env:GITHUB_ENV
-          "CXX=clang-cl" >> $env:GITHUB_ENV
+          if ($env:RUNNER_ARCH -eq 'ARM64') {
+            "CC=clang-cl" >> $env:GITHUB_ENV
+            "CXX=clang-cl" >> $env:GITHUB_ENV
+          }
           "CXXFLAGS=/EHsc" >> $env:GITHUB_ENV
           "CMAKE_GENERATOR=Ninja" >> $env:GITHUB_ENV
           "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV

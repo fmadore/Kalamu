@@ -16,10 +16,11 @@ use std::time::{Duration, Instant};
 use async_trait::async_trait;
 use kalamu_core::{
     ApiKey, LanguageChoice, PCM_16K_MONO, ProcessOutput, ProcessRequest, Provider, ProviderError,
-    ProviderId, RequestSetting, Segment, StopSignal, Task, Tuning, Usage,
+    ProviderId, RequestSetting, Segment, SetupOptions, StopSignal, Task, Tuning, Usage,
 };
 
 use crate::cpu::threads;
+use crate::diarize::{self, Diarizer};
 use crate::host::{self, IDLE_UNLOAD, lock};
 use crate::models::{ModelFile, ModelLease, ModelManager, ModelSet, Release, VAD};
 use crate::speech_helper::{COHERE_TIMEOUTS, Failure, Worker};
@@ -90,6 +91,7 @@ struct Inner {
     /// side contend rather than finish sooner.
     turn: Mutex<()>,
     janitor: Mutex<bool>,
+    diarizer: Option<Arc<Diarizer>>,
 }
 
 struct Loaded {
@@ -100,6 +102,14 @@ struct Loaded {
 
 impl CohereTranscribe {
     pub fn new(models: ModelManager, helper: Option<PathBuf>) -> Self {
+        Self::with_diarizer(models, helper, None)
+    }
+
+    pub fn with_diarizer(
+        models: ModelManager,
+        helper: Option<PathBuf>,
+        diarizer: Option<Arc<Diarizer>>,
+    ) -> Self {
         let provider = Self {
             inner: Arc::new(Inner {
                 models,
@@ -108,6 +118,7 @@ impl CohereTranscribe {
                 vad: Mutex::new(None),
                 turn: Mutex::new(()),
                 janitor: Mutex::new(false),
+                diarizer,
             }),
         };
         let releaser: Weak<dyn Release> = Arc::downgrade(&provider.inner) as _;
@@ -323,6 +334,26 @@ impl Provider for CohereTranscribe {
         }
     }
 
+    fn check_ready_with_options(
+        &self,
+        model: &str,
+        languages: &LanguageChoice,
+        options: &SetupOptions,
+    ) -> Result<(), ProviderError> {
+        self.check_ready(model, languages)?;
+        if options.diarize {
+            match &self.inner.diarizer {
+                Some(diarizer) => diarizer.check_ready()?,
+                None => {
+                    return Err(ProviderError::Unsupported(
+                        "Offline speaker labelling is not configured".into(),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
         match task {
             Task::AudioTranscription => &[PCM_16K_MONO],
@@ -347,6 +378,9 @@ impl Provider for CohereTranscribe {
         if request.task == Task::AudioTranscription {
             settings.extend(voice_detection(self.inner.models.vad_path().is_some()));
             settings.push(RequestSetting::new("device", "cpu"));
+            if request.options.diarize {
+                settings.extend(diarize::provenance_settings(request.options.speakers));
+            }
         }
         settings
     }
@@ -386,40 +420,61 @@ impl Provider for CohereTranscribe {
                 model.id
             )));
         }
+        if request.options.diarize {
+            match &self.inner.diarizer {
+                Some(diarizer) => diarizer.check_ready()?,
+                None => {
+                    return Err(ProviderError::Unsupported(
+                        "Offline speaker labelling is not configured".into(),
+                    ));
+                }
+            }
+        }
         self.start_janitor();
         let inner = self.inner.clone();
         let samples = to_float(&request.input.bytes);
+        let diarize = request.options.diarize;
+        let expected_speakers = request.options.speakers;
         let lang = language(request.languages);
         let stop = request.stop.clone();
         let (segments, sample_count) = tokio::task::spawn_blocking(move || {
-            let _turn = lock(&inner.turn);
-            if stop.is_stopped() {
-                return Err(ProviderError::Interrupted);
-            }
-            let stop = stop.in_flight();
-            let lease = inner.models.lease(model)?;
-            let mut loaded = lock(&inner.loaded);
-            let current = inner.load(&mut loaded, &lease)?;
-            let mut vad_guard = inner.vad();
-            let vad = vad_guard.as_mut().and_then(|g| g.as_mut());
-            let result = transcribe(
-                &mut current.worker,
-                &samples,
-                lang.as_deref(),
-                vad,
-                &stop,
-                on_preview.as_deref(),
-            )
-            .map_err(|failure| match failure {
-                Failure::Stopped => ProviderError::Interrupted,
-                Failure::Failed(reason) => cohere_error(reason),
-            });
-            current.last_used = Instant::now();
-            // A helper that failed or was stopped mid-window is of no further use.
-            if result.is_err() {
-                *loaded = None;
-            }
-            result.map(|s| (s, samples.len()))
+            let segments = {
+                let _turn = lock(&inner.turn);
+                if stop.is_stopped() {
+                    return Err(ProviderError::Interrupted);
+                }
+                let stop = stop.in_flight();
+                let lease = inner.models.lease(model)?;
+                let mut loaded = lock(&inner.loaded);
+                let current = inner.load(&mut loaded, &lease)?;
+                let mut vad_guard = inner.vad();
+                let vad = vad_guard.as_mut().and_then(|g| g.as_mut());
+                let result = transcribe(
+                    &mut current.worker,
+                    &samples,
+                    lang.as_deref(),
+                    vad,
+                    &stop,
+                    on_preview.as_deref(),
+                )
+                .map_err(|failure| match failure {
+                    Failure::Stopped => ProviderError::Interrupted,
+                    Failure::Failed(reason) => cohere_error(reason),
+                });
+                current.last_used = Instant::now();
+                // A helper that failed or was stopped mid-window is of no further use.
+                if result.is_err() {
+                    *loaded = None;
+                }
+                result?
+            };
+            let segments = if diarize && let Some(diarizer) = &inner.diarizer {
+                let stop = stop.in_flight();
+                diarizer.label_segments(&samples, segments, expected_speakers, &stop)?
+            } else {
+                segments
+            };
+            Ok((segments, samples.len()))
         })
         .await
         .map_err(|e| {
@@ -497,7 +552,7 @@ mod tests {
             assert_eq!(model.inputs, [PCM_16K_MONO]);
             assert!(!model.vocabulary, "{} takes no vocabulary", model.id);
             assert!(!model.translates, "{} does not translate", model.id);
-            assert!(!model.speakers, "{} does not label speakers", model.id);
+            assert!(model.speakers, "{} labels speakers offline", model.id);
             let kalamu_catalog::LanguageSupport::List(codes) = &model.languages else {
                 panic!("{} must list its languages", model.id);
             };
@@ -551,6 +606,36 @@ mod tests {
             with_helper.check_ready("cohere-transcribe-2-nano", &LanguageChoice::Auto),
             Err(ProviderError::NotInstalled(_))
         ));
+
+        // Diarisation readiness is checked only when `options.diarize` is set.
+        let diarizer_dir = tempfile::tempdir().unwrap();
+        let diarizer = Arc::new(Diarizer::new(ModelManager::new(
+            diarizer_dir.path().to_owned(),
+            &crate::DIARISATION,
+        )));
+        let with_diarizer = CohereTranscribe::with_diarizer(
+            ModelManager::new(dir.path().to_owned(), &COHERE),
+            Some(PathBuf::from("transcribe-helper")),
+            Some(diarizer),
+        );
+        // Install a dummy Nano weight of the pinned size so model readiness passes and only
+        // speaker diarisation is missing.
+        let nano = &COHERE_MODELS[0];
+        let nano_file = std::fs::File::create(dir.path().join(nano.file)).unwrap();
+        nano_file.set_len(nano.bytes).unwrap();
+        assert!(
+            with_diarizer
+                .check_ready_with_options(nano.id, &LanguageChoice::Auto, &SetupOptions::default(),)
+                .is_ok()
+        );
+        let diarize_opts = SetupOptions {
+            diarize: true,
+            ..SetupOptions::default()
+        };
+        assert_eq!(
+            with_diarizer.check_ready_with_options(nano.id, &LanguageChoice::Auto, &diarize_opts,),
+            Err(ProviderError::NotInstalled(crate::DIARISER_ID.to_owned()))
+        );
     }
 
     #[tokio::test]

@@ -16,12 +16,14 @@ coding rules are in [AGENTS.md](../AGENTS.md).
   how a release does it). To play recordings, GStreamer's base and good plugins; AAC is
   converted by Kalamu's FFmpeg. To save keys, an open keyring that speaks the Secret Service
   (GNOME Keyring, KWallet).
-- On Windows, for offline transcription and text extraction, which compile whisper.cpp and
-  Tesseract with Leptonica (through `kreuzberg-tesseract`; on ARM64 with
-  `crates/offline/cmake/windows-arm64.cmake`, named in `.cargo/config.toml`): LLVM (`clang-cl`), CMake and Ninja
-  (the Visual Studio Build Tools include the last two), with these variables set, as in CI:
-  `CC=clang-cl`, `CXX=clang-cl`, `CXXFLAGS=-EHsc`, `CMAKE_GENERATOR=Ninja` and
-  `LIBCLANG_PATH=C:\Program Files\LLVM\bin`.
+- On Windows, for offline transcription and text extraction, which compile whisper.cpp,
+  transcribe.cpp and Tesseract with Leptonica (through `kreuzberg-tesseract`; using
+  `crates/offline/cmake/windows-arm64.cmake` on ARM64 and `crates/offline/cmake/windows-x64.cmake`
+  on x64, both named in `.cargo/config.toml`): LLVM (`clang-cl`), CMake and Ninja (the Visual
+  Studio Build Tools include the last two), with `CXXFLAGS=/EHsc`, `CMAKE_GENERATOR=Ninja` and
+  `LIBCLANG_PATH=C:\Program Files\LLVM\bin`, plus `CC=clang-cl` and `CXX=clang-cl` on ARM64 (on
+  x64 `windows-x64.cmake` picks `clang-cl` for CMake alone so `tract-linalg` builds its x86_64
+  assembly kernels with MSVC's `cl.exe` and `ml64.exe`).
 - Only to build Whisper's Vulkan helper (`helpers/whisper-vulkan`, Windows and Linux releases):
   LunarG's [Vulkan SDK](https://vulkan.lunarg.com/sdk/home), which sets `VULKAN_SDK` (on Linux,
   unpack its tarball, set `VULKAN_SDK` to its `x86_64` folder and put its `bin` on `PATH`, and

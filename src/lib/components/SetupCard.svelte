@@ -38,6 +38,7 @@
 		go,
 		hasKey,
 		isInstalled,
+		needsLocalDiarisation,
 		onGraphics,
 		secondsPerPage,
 		toast
@@ -285,6 +286,14 @@
 	{#if d.model && !isInstalled(d.provider, d.model)}
 		<p class="warning small">
 			{m.newJob.notDownloaded}
+			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
+				{m.newJob.openSettings}
+			</button>
+		</p>
+	{/if}
+	{#if task === 'audio_transcription' && d.model && labelsSpeakers(info) && needsLocalDiarisation(d.provider, d.diarize)}
+		<p class="warning small">
+			{m.newJob.diarisationNotDownloaded}
 			<button class="btn sm" onclick={() => go({ name: 'settings', tab: 'offline' })}>
 				{m.newJob.openSettings}
 			</button>

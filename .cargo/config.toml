@@ -23,6 +23,8 @@ TRANSCRIBE_CMAKE_ARGS = "-DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_F
 
 # Tesseract (crates/offline) is built from source by kreuzberg-tesseract, which keeps its build
 # here rather than in its default `C:\tess`. On Windows ARM64, CMake is given the processor name
-# Tesseract's CMakeLists recognises; see the file for why.
+# Tesseract's CMakeLists recognises; on Windows x64, CMake picks clang-cl while `cc`-based crates
+# (tract-linalg) stay on MSVC's cl.exe + ml64.exe. See each file for why.
 TESSERACT_RS_CACHE_DIR = { value = "target/tesseract", relative = true }
 CMAKE_TOOLCHAIN_FILE_aarch64_pc_windows_msvc = { value = "crates/offline/cmake/windows-arm64.cmake", relative = true }
+CMAKE_TOOLCHAIN_FILE_x86_64_pc_windows_msvc = { value = "crates/offline/cmake/windows-x64.cmake", relative = true }

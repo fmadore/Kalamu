@@ -239,14 +239,26 @@ describe('new job form', () => {
 		// A photographed page is read as one document, as the engine allows.
 		expect(readsKind(rules, 'analysis', 'image')).toBe(true);
 		expect(readsKind(rules, 'analysis', 'audio')).toBe(false);
-		// Whisper never offers speaker labels, whatever the box says.
+		// Whisper and Cohere Transcribe 2 now offer offline speaker labels (#310); GPT Transcribe does not.
 		const whisper = {
 			...newDraft(catalog, rule('audio_transcription'), null, () => true),
 			provider: 'whisper',
 			model: 'whisper-large-v3-turbo',
 			diarize: true
 		};
-		expect(toRequest(catalog, 'audio_transcription', whisper).options.diarize).toBe(false);
+		expect(toRequest(catalog, 'audio_transcription', whisper).options.diarize).toBe(true);
+		const cohere = {
+			...whisper,
+			provider: 'cohere-transcribe',
+			model: 'cohere-transcribe-2-nano'
+		};
+		expect(toRequest(catalog, 'audio_transcription', cohere).options.diarize).toBe(true);
+		const gptPlain = {
+			...whisper,
+			provider: 'openai',
+			model: 'gpt-transcribe'
+		};
+		expect(toRequest(catalog, 'audio_transcription', gptPlain).options.diarize).toBe(false);
 	});
 
 	it('sends names to spell and translation only to a model that uses them', () => {

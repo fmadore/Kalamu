@@ -52,9 +52,15 @@ export const settings: Messages['settings'] = {
 	whisperTitle: 'Transcription avec Whisper',
 	cohereTitle: 'Transcription avec Cohere Transcribe 2',
 	cohereHint:
-		'Cohere Transcribe 2 tourne sur le processeur de cet ordinateur : les enregistrements ne le quittent jamais, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois un modèle téléchargé. Dans ses quatorze langues, il est souvent plus rapide et plus précis que Whisper, mais il ne sait pas identifier les locuteurs, prendre une liste de vocabulaire ni traduire en anglais. Nano convient à la plupart des ordinateurs.',
+		'Cohere Transcribe 2 tourne sur le processeur de cet ordinateur : les enregistrements ne le quittent jamais, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois un modèle téléchargé. Dans ses quatorze langues, il est souvent plus rapide et plus précis que Whisper, mais il ne sait pas prendre une liste de vocabulaire ni traduire en anglais. Nano convient à la plupart des ordinateurs.',
 	cohereNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner Cohere Transcribe 2 : les installateurs et la version du Store le contiennent.',
+	diarisationTitle: 'Identification des locuteurs',
+	diarisationHint:
+		'Deux petits modèles (pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, 33 Mo ensemble) qui identifient les locuteurs sur cet ordinateur avec Whisper ou Cohere Transcribe 2 : les enregistrements ne quittent jamais votre ordinateur, aucune clé ni aucun compte n’est nécessaire, et ils fonctionnent sans connexion internet une fois téléchargés. Tournent sur le processeur.',
+	diarisationName: 'Identification des locuteurs',
+	diarisationDescription:
+		'Indique qui parle quand avec Whisper ou Cohere Transcribe 2, sur cet ordinateur.',
 	tesseractTitle: 'Extraction de texte avec Tesseract',
 	tesseractHint: (version: string) =>
 		`Tesseract ${version} lit les pages imprimées sur cet ordinateur : rien n’est envoyé, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois une langue téléchargée. Il est fait pour l’imprimé net ; l’écriture manuscrite, les pages pâlies ou abîmées et les mises en page complexes se lisent mieux avec un modèle en ligne. Sa vitesse dépend du processeur de cet ordinateur : d’environ une seconde à plusieurs secondes par page. Il ne détecte pas la langue : téléchargez chaque langue que vous lisez, puis choisissez-la dans Nouveau traitement.`,
@@ -98,7 +104,7 @@ export const settings: Messages['settings'] = {
 	oneDownload:
 		'Un téléchargement à la fois : le suivant pourra commencer une fois celui-ci terminé.',
 	offlineHint:
-		'Whisper s’exécute sur cet ordinateur : les enregistrements ne le quittent jamais, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois un modèle téléchargé. Il est plus lent que les modèles en ligne et ne sait pas identifier les locuteurs. Large v3 Turbo convient à la plupart des ordinateurs.',
+		'Whisper s’exécute sur cet ordinateur : les enregistrements ne le quittent jamais, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois un modèle téléchargé. Il est plus lent que les modèles en ligne ; téléchargez Identification des locuteurs ci-dessous pour identifier les locuteurs hors ligne. Large v3 Turbo convient à la plupart des ordinateurs.',
 	offlineCpu: (missing: string) =>
 		`Il manque à ce processeur ${missing}, dont la transcription hors ligne a besoin. Utilisez plutôt un modèle en ligne.`,
 	modelInstalled: 'Téléchargé',

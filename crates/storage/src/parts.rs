@@ -82,8 +82,8 @@ pub fn part_of(rel: &Path) -> Part {
         return Part::Vectors;
     }
     match top.as_str() {
-        "whisper-models" | "cohere-models" | "tesseract-data" | "ocr-models"
-        | "language-models" | "embedding-models" => Part::Models,
+        "whisper-models" | "cohere-models" | "diarisation-models" | "tesseract-data"
+        | "ocr-models" | "language-models" | "embedding-models" => Part::Models,
         "originals" => Part::Originals,
         "snapshots" => Part::Frozen,
         "backups" => Part::SafetyCopies,

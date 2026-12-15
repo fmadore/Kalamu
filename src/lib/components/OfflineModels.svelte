@@ -79,6 +79,7 @@
 			[
 				...(app.offline?.models ?? []),
 				...(app.offline?.cohere_models ?? []),
+				...(app.offline?.diarisation_models ?? []),
 				...(app.offline?.language_data ?? []),
 				...(app.offline?.ocr_models ?? []),
 				...(app.offline?.llm_models ?? []),
@@ -88,6 +89,8 @@
 	const noCohereEngine = $derived(app.offline !== null && !app.offline.cohere_engine);
 	const noOcrEngine = $derived(app.offline !== null && !app.offline.ocr_engine);
 	const noLlmEngine = $derived(app.offline !== null && !app.offline.llm_engine);
+	/** Offline speaker labelling shared by Whisper and Cohere Transcribe 2. */
+	const diarisation = $derived(app.offline?.diarisation_models ?? []);
 	/** The search by meaning's model, listed by the app rather than the model list. */
 	const embedding = $derived(app.offline?.embedding_models ?? []);
 	const noEmbeddingEngine = $derived(app.offline !== null && !app.offline.embedding_engine);
@@ -285,6 +288,13 @@
 				modelDescription(mod),
 				missingCpu || noCohereEngine
 			)}
+		{/each}
+	{/if}
+	{#if diarisation.length > 0}
+		<h3>{m.settings.diarisationTitle}</h3>
+		<p class="muted small">{m.settings.diarisationHint}</p>
+		{#each diarisation as s (s.id)}
+			{@render row(s, s.id, m.settings.diarisationName, m.settings.diarisationDescription, false)}
 		{/each}
 	{/if}
 	{#if builtIn.length > 0 && languageData.length > 0}
