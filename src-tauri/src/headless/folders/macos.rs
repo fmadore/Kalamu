@@ -26,3 +26,11 @@ pub fn usual() -> Option<Usual> {
 /// The bundled programs (FFmpeg, llama.cpp) are beside the executable, in the app bundle's
 /// `Contents/MacOS`.
 pub const PROGRAM_FOLDERS: &[&str] = &["."];
+
+/// The running program, through the link a terminal may have started it by
+/// (`/usr/local/bin/kalamu-cli`): macOS names the link, whose folder holds none of the bundled
+/// programs.
+pub fn running_program() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    Some(std::fs::canonicalize(&exe).unwrap_or(exe))
+}

@@ -22,5 +22,12 @@ pub fn usual() -> Option<Usual> {
 }
 
 /// The bundled programs (FFmpeg, llama.cpp, the Whisper helper) are beside the executable, as
-/// Tauri places its sidecars.
-pub const PROGRAM_FOLDERS: &[&str] = &["."];
+/// Tauri places its sidecars; for the command line, which the installer puts in a folder of its
+/// own (`cli`) so that only it goes on the `PATH`, in the folder above
+/// (docs/decisions/2026-12-15-the-command-line-in-the-app.md).
+pub const PROGRAM_FOLDERS: &[&str] = &[".", ".."];
+
+/// The running program, as Windows names it.
+pub fn running_program() -> Option<PathBuf> {
+    std::env::current_exe().ok()
+}

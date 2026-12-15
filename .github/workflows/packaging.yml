@@ -34,6 +34,9 @@ on:
       - scripts/llama.json
       - scripts/build-whisper-vulkan.mjs
       - scripts/build-transcribe-helper.mjs
+      - scripts/build-kalamu-cli.mjs
+      - src-tauri/tauri.cli.*.conf.json
+      - src-tauri/nsis/**
       - helpers/transcribe-helper/**
       - scripts/third-party-notices.mjs
       - scripts/release-asset.mjs
@@ -69,6 +72,9 @@ on:
       - scripts/llama.json
       - scripts/build-whisper-vulkan.mjs
       - scripts/build-transcribe-helper.mjs
+      - scripts/build-kalamu-cli.mjs
+      - src-tauri/tauri.cli.*.conf.json
+      - src-tauri/nsis/**
       - helpers/transcribe-helper/**
       - scripts/third-party-notices.mjs
       - scripts/release-asset.mjs

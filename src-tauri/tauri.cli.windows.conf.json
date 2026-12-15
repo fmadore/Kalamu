@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "resources": {
+      "binaries/cli/kalamu-cli.exe": "cli/kalamu-cli.exe"
+    },
+    "windows": {
+      "nsis": {
+        "installerHooks": "nsis/command-line.nsh"
+      }
+    }
+  }
+}
