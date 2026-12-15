@@ -19,6 +19,8 @@ use crate::commands::{self, ResumeAsked, RunAsked};
 use crate::exit::{CliError, Code};
 use crate::keys::CliKeys;
 use crate::output::Out;
+use crate::pipelines::{self, NewPipeline};
+use crate::prompts::{self, NewPrompt};
 use crate::shell::{Shell, Wiring};
 
 /// The model the stand-in answers as: a priced one, so that a ceiling can be reached.
@@ -386,4 +388,211 @@ fn an_unknown_pipeline_or_job_is_not_found() {
         matches!(refused, Err(ref e) if e.code() == Code::NotFound),
         "{refused:?}"
     );
+}
+
+/// A pipeline made on the command line, with a prompt of the researcher's own written from a
+/// file, as `pipelines new` and `prompts new` make them.
+fn diaries(f: &Folder, shell: &mut Shell, reasoning: Option<String>) -> Result<Code, CliError> {
+    let instructions = f.dir.path().join("my-hand.md");
+    std::fs::write(
+        &instructions,
+        "Read Father Dupuis's hand, his abbreviations kept.",
+    )
+    .unwrap();
+    prompts::new(
+        shell,
+        NewPrompt {
+            name: "Dupuis's hand".into(),
+            task: "text_extraction".into(),
+            from: instructions,
+            like: Some("handwritten".into()),
+            ..NewPrompt::default()
+        },
+        OUT,
+    )?;
+    pipelines::new(
+        shell,
+        NewPipeline {
+            name: "Diaries".into(),
+            model: MODEL.into(),
+            task: None,
+            prompt: Some("dupuis's HAND".into()),
+            reasoning,
+            languages: vec!["fr".into()],
+            formats: vec!["txt".into()],
+            out: Some(f.results()),
+            replace: false,
+        },
+        OUT,
+    )
+}
+
+/// The highest reasoning level the stand-in's model takes in the catalogue.
+fn highest_level(shell: &Shell) -> String {
+    let catalog = shell.engine.catalog();
+    let model = catalog
+        .model(&ProviderId::new("gemini"), MODEL)
+        .expect("the stand-in's model is in the catalogue");
+    model
+        .reasoning
+        .as_ref()
+        .unwrap()
+        .levels
+        .last()
+        .unwrap()
+        .clone()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pipeline_made_here_runs_its_model_prompt_and_reasoning_under_the_name_asked() {
+    let f = Folder::new();
+    f.agree_in_settings();
+    let mut shell = f.shell();
+    let level = highest_level(&shell);
+    assert_eq!(
+        diaries(&f, &mut shell, Some(level.to_uppercase())).unwrap(),
+        Code::Done
+    );
+    let saved = pipelines::find(&shell, "diaries").unwrap();
+    assert_eq!(saved.task, Task::TextExtraction);
+    assert_eq!(saved.formats, [ExportFormat::Txt]);
+    let code = commands::run(
+        &shell,
+        RunAsked {
+            pipeline: "Diaries".into(),
+            files: vec![f.letter()],
+            name: Some("Diary of 1907".into()),
+            out: None,
+            ceiling: None,
+            allow_send: false,
+        },
+        OUT,
+    )
+    .await
+    .unwrap();
+    assert_eq!(code, Code::Done);
+    let summary = &shell.engine.jobs().unwrap()[0];
+    assert_eq!(summary.name, "Diary of 1907");
+    let job = shell.engine.job(summary.id).unwrap();
+    let setup = &job.setups[0];
+    assert_eq!(setup.options.reasoning.as_deref(), Some(level.as_str()));
+    assert_eq!(setup.prompt.preset_name, "Dupuis's hand");
+    assert!(setup.prompt.template.contains("Father Dupuis"));
+    let handwritten = shell
+        .engine
+        .with_prompts(|p| p.get("text_extraction.handwritten"))
+        .unwrap();
+    assert!(
+        setup
+            .prompt
+            .user_prompt
+            .starts_with(&handwritten.user_prompt),
+        "the message sent with each page is the prompt it started from"
+    );
+    assert!(
+        setup.prompt.user_prompt.contains("French"),
+        "with the pipeline's language"
+    );
+    let written: Vec<String> = std::fs::read_dir(f.results())
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        written,
+        ["letter.provenance.json", "letter.txt"],
+        "into the pipeline's folder, in its one format"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pipeline_is_refused_what_its_model_or_task_does_not_take() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let refused = diaries(&f, &mut shell, Some("enormous".into()));
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("reasoning")),
+        "{refused:?}"
+    );
+    assert!(pipelines::find(&shell, "Diaries").is_err(), "nothing saved");
+    let mut asked = NewPipeline {
+        name: "Diaries".into(),
+        model: MODEL.into(),
+        task: Some("text_extraction".into()),
+        formats: vec!["srt".into()],
+        ..NewPipeline::default()
+    };
+    let refused = pipelines::new(&mut shell, asked, OUT);
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    asked = NewPipeline {
+        name: "Diaries".into(),
+        model: MODEL.into(),
+        ..NewPipeline::default()
+    };
+    let refused = pipelines::new(&mut shell, asked, OUT);
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("--task")),
+        "a model of several tasks needs one named: {refused:?}"
+    );
+    let first = NewPipeline {
+        name: "Diaries".into(),
+        model: MODEL.into(),
+        prompt: Some("text_extraction.printed".into()),
+        ..NewPipeline::default()
+    };
+    pipelines::new(&mut shell, first, OUT).unwrap();
+    let id = pipelines::find(&shell, "Diaries").unwrap().id;
+    let again = || NewPipeline {
+        name: "diaries".into(),
+        model: MODEL.into(),
+        prompt: Some("text_extraction.newspaper".into()),
+        ..NewPipeline::default()
+    };
+    let refused = pipelines::new(&mut shell, again(), OUT);
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("--replace")),
+        "{refused:?}"
+    );
+    pipelines::new(
+        &mut shell,
+        NewPipeline {
+            replace: true,
+            ..again()
+        },
+        OUT,
+    )
+    .unwrap();
+    let replaced = pipelines::find(&shell, "Diaries").unwrap();
+    assert_eq!(replaced.id, id);
+    assert_eq!(
+        replaced.setups[0].preset_id.as_deref(),
+        Some("text_extraction.newspaper")
+    );
+    pipelines::delete(&mut shell, "DIARIES", OUT).unwrap();
+    assert!(shell.pipelines.list().iter().all(|p| p.name != "Diaries"));
+}
+
+#[test]
+fn a_ready_made_prompt_is_never_replaced_from_the_command_line() {
+    let f = Folder::new();
+    let shell = f.shell();
+    let file = f.dir.path().join("mine.md");
+    std::fs::write(&file, "Mine.").unwrap();
+    let refused = prompts::new(
+        &shell,
+        NewPrompt {
+            name: "Handwritten document or manuscript".into(),
+            task: "text_extraction".into(),
+            from: file,
+            replace: true,
+            ..NewPrompt::default()
+        },
+        OUT,
+    );
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    let builtin = shell
+        .engine
+        .with_prompts(|p| p.get("text_extraction.handwritten"))
+        .unwrap();
+    assert!(builtin.builtin && !builtin.modified);
 }

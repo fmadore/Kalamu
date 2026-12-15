@@ -11,10 +11,13 @@
 #[path = "../../../src-tauri/src/headless/mod.rs"]
 mod headless;
 
+mod choose;
 mod commands;
 mod exit;
 mod keys;
 mod output;
+mod pipelines;
+mod prompts;
 mod shell;
 #[cfg(test)]
 mod tests;
@@ -27,9 +30,12 @@ use clap::{Parser, Subcommand};
 use crate::commands::{ResumeAsked, RunAsked};
 use crate::exit::{CliError, Code};
 use crate::output::Out;
+use crate::pipelines::NewPipeline;
+use crate::prompts::NewPrompt;
 use crate::shell::{Choices, Shell};
 
-/// Kalamu's command line: run a saved pipeline on files, list jobs, export results.
+/// Kalamu's command line: make pipelines and prompts, run a pipeline on files, list jobs, export
+/// results.
 ///
 /// It uses the app's data folder and job database, and refuses to start while Kalamu (or another
 /// kalamu-cli) is using them. Keys come from KALAMU_<PROVIDER>_API_KEY, then the system keychain
@@ -101,14 +107,116 @@ enum Command {
         #[arg(long, value_name = "FOLDER", default_value = ".")]
         to: PathBuf,
     },
-    /// List the models Kalamu offers, your servers' among them.
+    /// List the models Kalamu offers, your servers' among them, with their reasoning levels.
     Models {
-        /// Only those for this task (text_extraction, audio_transcription, analysis…).
+        /// Only those for this task (text_extraction, audio_transcription, analysis…); the
+        /// level a job of it starts at is starred.
         #[arg(long)]
         task: Option<String>,
     },
-    /// List the saved pipelines.
-    Pipelines,
+    /// List the saved pipelines, or show, make or delete one.
+    Pipelines {
+        #[command(subcommand)]
+        action: Option<PipelinesAction>,
+    },
+    /// List the prompts, or show one, or make your own from a file.
+    Prompts {
+        #[command(subcommand)]
+        action: Option<PromptsAction>,
+        /// Only those for this task.
+        #[arg(long)]
+        task: Option<String>,
+    },
+}
+
+#[derive(Subcommand)]
+enum PipelinesAction {
+    /// Show one pipeline: its model, prompt, reasoning, languages, formats and folder.
+    Show {
+        /// The pipeline, by name (any case) or id.
+        pipeline: String,
+    },
+    /// Save a pipeline made of a model, a prompt and their settings, for `run`.
+    New {
+        /// The pipeline's name, as `run --pipeline` takes it.
+        #[arg(long)]
+        name: String,
+        /// The model, as `models` lists it: its id, or provider/id.
+        #[arg(long)]
+        model: String,
+        /// The task (text_extraction for OCR and HTR); the prompt's, or the model's only one,
+        /// by default.
+        #[arg(long)]
+        task: Option<String>,
+        /// The prompt, as `prompts` lists it: its id or name, or the end of a ready-made one's
+        /// id (handwritten, printed, newspaper); the task's default otherwise.
+        #[arg(long)]
+        prompt: Option<String>,
+        /// How much the model thinks, among the levels `models` lists for it; the task's
+        /// suggestion otherwise.
+        #[arg(long, value_name = "LEVEL")]
+        reasoning: Option<String>,
+        /// The document's languages (fr, ar…), repeated or separated by commas; detected
+        /// otherwise.
+        #[arg(long = "language", value_name = "CODE", value_delimiter = ',')]
+        languages: Vec<String>,
+        /// The formats to write (txt, docx, alto, page-xml…), repeated or separated by commas;
+        /// those New job ticks for the task otherwise.
+        #[arg(long = "format", value_name = "FORMAT", value_delimiter = ',')]
+        formats: Vec<String>,
+        /// Write the results into this folder; beside the files read otherwise.
+        #[arg(long, value_name = "FOLDER")]
+        out: Option<PathBuf>,
+        /// Replace the pipeline already saved under this name.
+        #[arg(long)]
+        replace: bool,
+    },
+    /// Delete a saved pipeline; the jobs made with it keep what they ran.
+    Delete {
+        /// The pipeline, by name (any case) or id.
+        pipeline: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum PromptsAction {
+    /// Show a prompt's instructions and the message sent with each page.
+    Show {
+        /// The prompt: its id or name, or the end of a ready-made one's id.
+        prompt: String,
+        /// The task, when a name answers for several.
+        #[arg(long)]
+        task: Option<String>,
+        /// Only the instructions, as `prompts new --from` reads them back.
+        #[arg(long)]
+        instructions: bool,
+    },
+    /// Save a prompt of your own, its instructions read from a text or Markdown file.
+    New {
+        /// The prompt's name, as `pipelines new --prompt` takes it.
+        #[arg(long)]
+        name: String,
+        /// The task it is for (text_extraction for OCR and HTR).
+        #[arg(long)]
+        task: String,
+        /// The file of instructions, sent as the system prompt; - for the standard input.
+        #[arg(long, value_name = "FILE")]
+        from: PathBuf,
+        /// The prompt to start from, for the message sent with each page and an analysis's
+        /// fields (handwritten for HTR); the task's default otherwise.
+        #[arg(long, value_name = "PROMPT")]
+        like: Option<String>,
+        /// A file with the message sent with each page or segment; the starting prompt's
+        /// otherwise.
+        #[arg(long, value_name = "FILE")]
+        request: Option<PathBuf>,
+        /// A line saying what it is for, shown in the app's list.
+        #[arg(long)]
+        description: Option<String>,
+        /// Replace your prompt already saved under this name.
+        #[arg(long)]
+        replace: bool,
+    },
 }
 
 #[tokio::main]
@@ -146,7 +254,7 @@ async fn main() -> ExitCode {
 }
 
 async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
-    let shell = Shell::open(&Choices {
+    let mut shell = Shell::open(&Choices {
         data_dir: cli.data_dir,
         keychain: !cli.no_keychain,
     })?;
@@ -193,7 +301,73 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Status { job } => commands::status(&shell, &job, out),
         Command::Export { job, format, to } => commands::export(&shell, &job, &format, &to, out),
         Command::Models { task } => commands::models(&shell, task.as_deref(), out),
-        Command::Pipelines => commands::pipelines(&shell, out),
+        Command::Pipelines { action } => match action {
+            None => pipelines::list(&shell, out),
+            Some(PipelinesAction::Show { pipeline }) => pipelines::show(&shell, &pipeline, out),
+            Some(PipelinesAction::New {
+                name,
+                model,
+                task,
+                prompt,
+                reasoning,
+                languages,
+                formats,
+                out: folder,
+                replace,
+            }) => pipelines::new(
+                &mut shell,
+                NewPipeline {
+                    name,
+                    model,
+                    task,
+                    prompt,
+                    reasoning,
+                    languages,
+                    formats,
+                    out: folder,
+                    replace,
+                },
+                out,
+            ),
+            Some(PipelinesAction::Delete { pipeline }) => {
+                pipelines::delete(&mut shell, &pipeline, out)
+            }
+        },
+        Command::Prompts { action, task } => match action {
+            None => prompts::list(&shell, task.as_deref(), out),
+            Some(PromptsAction::Show {
+                prompt,
+                task: t,
+                instructions,
+            }) => prompts::show(
+                &shell,
+                &prompt,
+                t.as_deref().or(task.as_deref()),
+                instructions,
+                out,
+            ),
+            Some(PromptsAction::New {
+                name,
+                task,
+                from,
+                like,
+                request,
+                description,
+                replace,
+            }) => prompts::new(
+                &shell,
+                NewPrompt {
+                    name,
+                    task,
+                    from,
+                    like,
+                    request,
+                    description,
+                    replace,
+                },
+                out,
+            ),
+        },
     }
 }
 

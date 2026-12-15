@@ -2,8 +2,8 @@
 layout: guide
 title: The command line
 order: 11
-lede: For power users who script their work. Run a saved pipeline on files from a terminal, follow its progress and export its results, without opening the window.
-description: kalamu-cli, Kalamu's command line, to run saved pipelines, follow jobs and export results from a terminal.
+lede: For power users who script their work. Make pipelines and prompts, run a pipeline on files from a terminal, follow its progress and export its results, without opening the window.
+description: kalamu-cli, Kalamu's command line, to make and run pipelines and prompts, follow jobs and export results from a terminal.
 ---
 
 [Français](fr/command-line.md)
@@ -18,8 +18,11 @@ description: kalamu-cli, Kalamu's command line, to run saved pipelines, follow j
 
 A corpus of scans to read overnight, a script that sends each new batch of recordings through the
 same settings, or results exported on a machine without a screen. `kalamu-cli` runs a **pipeline**
-you saved in **New job** (**Save as a pipeline**) on the files you pass it, follows the job until
-it finishes, and lets you resume or export jobs from a terminal.
+on the files you pass it, follows the job until it finishes, and lets you resume or export jobs
+from a terminal. A pipeline is saved in **New job** (**Save as a pipeline**) or made on the command
+line itself, with the model, prompt and **Thinking** level you choose
+([Making a pipeline](#making-a-pipeline-pipelines-new)); your own prompts can be written there too
+([Your own prompts](#your-own-prompts-prompts)).
 
 It uses the same engine and the same data folder as the desktop app: jobs created on the command
 line appear in **Jobs** when you open Kalamu, and jobs created in the app appear in `kalamu-cli`'s
@@ -39,8 +42,10 @@ anyone else.
    FFmpeg or llama.cpp, place those helper programs beside the release binary (a debug build also
    checks `KALAMU_FFMPEG_DIR`, `KALAMU_LLAMA_DIR` and `PATH`; Tesseract and CPU Whisper are built
    in).
-2. **Save a pipeline in the app.** Open Kalamu, go to **New job**, choose the task, model, prompt
-   and export formats you want, and press **Save as a pipeline** (for example, `Letters`).
+2. **Save a pipeline in the app**, or make one with `kalamu-cli pipelines new`
+   ([below](#making-a-pipeline-pipelines-new)). In the app, go to **New job**, choose the task,
+   model, prompt and export formats you want, and press **Save as a pipeline** (for example,
+   `Letters`).
 3. **Close Kalamu.** The app and the command line never use the same data folder at the same time.
 4. **Check that `kalamu-cli` sees your pipeline:**
 
@@ -52,12 +57,18 @@ anyone else.
 
 ```bash
 kalamu-cli pipelines                                 # list saved pipelines
+kalamu-cli pipelines show Letters                    # what one sends, to which model, with which prompt
+kalamu-cli pipelines new --name Letters --model …    # make one (see below)
+kalamu-cli pipelines delete Letters                  # delete one
+kalamu-cli prompts --task text_extraction            # list prompts, ready-made and yours
+kalamu-cli prompts show handwritten                  # print one prompt in full
+kalamu-cli prompts new --name … --from my-hand.md    # save your own prompt (see below)
 kalamu-cli run --pipeline Letters scans/*.pdf        # run one on files and follow the job
 kalamu-cli jobs                                      # list jobs, newest first
 kalamu-cli status 3f2a91c0                           # inspect one job
 kalamu-cli resume 3f2a91c0                           # resume a paused or interrupted job
 kalamu-cli export 3f2a91c0 docx --to results         # export stored results in one format
-kalamu-cli models --task text_extraction             # list models Kalamu offers
+kalamu-cli models --task text_extraction             # list models and their Thinking levels
 ```
 
 Run `kalamu-cli --help`, or `kalamu-cli <command> --help`, to see every option. All messages from
@@ -138,10 +149,79 @@ formats that do not apply to the job's task (such as subtitles for a text extrac
 
 ### Listing models (`models`)
 
-`kalamu-cli models` lists every model in the catalogue alongside models from servers you added in
-**Settings › Other servers**, with each model's provider id, model id and supported tasks. Filter
-by task with `--task`: `text_extraction`, `audio_transcription`, `analysis`, `contents`,
-`text_correction` or `translation` (hyphens such as `text-extraction` are accepted too).
+`kalamu-cli models` lists the models Kalamu offers for new work, from the catalogue and from
+servers you added in **Settings › Other servers**, with each model's provider id, model id,
+supported tasks and the **Thinking** levels it takes (`reasoning: low medium high`). Filter by task
+with `--task`: `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction`
+or `translation` (hyphens such as `text-extraction` are accepted too); a star then marks the level
+a job of that task starts at.
+
+### Making a pipeline (`pipelines new`)
+
+`pipelines new` saves a pipeline from the choices you type, the file **Save as a pipeline** writes:
+the app offers it in **New job** too, and `run --pipeline` runs it by name. OCR and HTR are one
+task, `text_extraction`; the prompt tells printed text from handwriting. The ready-made prompts are
+`text_extraction.printed`, `text_extraction.newspaper` and `text_extraction.handwritten`, and a
+pipeline can name them by their last word:
+
+```bash
+kalamu-cli models --task text_extraction
+kalamu-cli pipelines new --name "Letters (HTR)" --model gemini-4-hydrogen --prompt handwritten --reasoning low --language fr,ar --format txt,docx,page-xml --out results
+kalamu-cli pipelines show "Letters (HTR)"
+kalamu-cli run -p "Letters (HTR)" --name "Box 12" scans/*.pdf
+```
+
+- `--name <NAME>`: the pipeline's name, as `run --pipeline` takes it (any case).
+- `--model <MODEL>`: a model as `models` lists it, by its id alone, or as `provider/id` when two
+  providers share an id. A model Kalamu no longer offers is refused, with the one that replaced it.
+- `--task <TASK>`: needed only when the model does several tasks and no prompt says which.
+- `--prompt <PROMPT>`: a prompt as `prompts` lists it, by its id, its name or a ready-made one's
+  last word (`handwritten` is the text extraction's, before the correction's); the task's default
+  otherwise.
+- `--reasoning <LEVEL>`: **Thinking** in **New job**, among the levels `models` lists for that
+  model. Left out, the job starts at the suggested level, as in the app. More thinking costs more
+  and takes longer.
+- `--language <CODE>`: the documents' languages (`fr`, `ar`), repeated or separated by commas;
+  detected otherwise.
+- `--format <FORMAT>`: the formats to write (`txt`, `docx`, `page-xml`…), repeated or separated by
+  commas; the formats **New job** ticks for the task otherwise.
+- `--out <FOLDER>`: the folder for the results; beside the files read otherwise. `run --out` still
+  overrides it for one run.
+- `--replace`: replace the pipeline already saved under that name; without it, a name in use is
+  refused.
+
+A choice the model or the task does not take (a **Thinking** level the model lacks, a format the
+task does not write) is refused with what would be accepted, and nothing is saved (exit `2`).
+`kalamu-cli pipelines delete <NAME>` deletes a saved pipeline; the jobs made with it keep what they
+ran.
+
+### Your own prompts (`prompts`)
+
+`kalamu-cli prompts` lists the prompts for every task, or for one with `--task`, each marked
+`default`, `edited` or `yours` as **Prompts** marks them in the app. `kalamu-cli prompts show
+<PROMPT>` prints one in full: the instructions (the system prompt) and the message sent with each
+page; `--instructions` prints the instructions alone, ready to edit.
+
+To write your own, put its instructions in a text or Markdown file and save it under a name:
+
+```bash
+kalamu-cli prompts show handwritten --instructions > my-hand.md
+# edit my-hand.md, then:
+kalamu-cli prompts new --name "Dupuis's hand" --task text_extraction --from my-hand.md --like handwritten
+kalamu-cli pipelines new --name Diaries --model gemini-4-hydrogen --prompt "Dupuis's hand"
+```
+
+- `--name <NAME>` and `--task <TASK>`: the prompt's name, as `pipelines new --prompt` takes it,
+  and the task it is for.
+- `--from <FILE>`: the instructions, sent as the system prompt; they may use `{languages}`. Pass
+  `-` to read them from standard input.
+- `--like <PROMPT>`: the prompt to start from, for what the file does not replace (the message sent
+  with each page, an analysis's fields); the task's default otherwise.
+- `--request <FILE>`: a file with the message sent with each page, instead of the starting
+  prompt's.
+- `--description <TEXT>`: a line saying what it is for, shown in **Prompts**.
+- `--replace`: replace your prompt of that name, to improve it and run the pipeline again. A
+  ready-made prompt is never replaced here: edit it in **Prompts**, in the app.
 
 ## Sending your files: consent and keys
 
@@ -204,8 +284,8 @@ JSON exports carry `"interface": "command line"`.
 ## For scripts
 
 With `--json`, `kalamu-cli` writes one JSON object per line to standard output (`stdout`):
-`job_created`, `warning`, `progress`, `job_finished`, `job`, `written`, `model`, `pipeline` or
-`error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
+`job_created`, `warning`, `progress`, `job_finished`, `job`, `written`, `model`, `pipeline`,
+`pipeline_saved`, `pipeline_deleted`, `prompt`, `prompt_saved` or `error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
 receive clean lines. Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on
 standard error.
 
@@ -233,10 +313,10 @@ The exit code tells a script how the command ended:
 | `5` | Refused: a project marked **Keep on this computer**. |
 | `6` | The job ended unfinished: some pieces failed, or it was cancelled. |
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it. |
-| `8` | Not found: the pipeline, job, task or export format does not exist. |
+| `8` | Not found: the pipeline, job, model, prompt, task or export format does not exist. |
 | `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed. |
 
 ## Not in this version
 
-Projects, multi-step workflows, model comparisons, interactive reviews, automatic folder expansion
-and switching a moved data folder stay in the desktop app.
+Projects, multi-step workflows, model comparisons (a pipeline of several models), interactive
+reviews, automatic folder expansion and switching a moved data folder stay in the desktop app.

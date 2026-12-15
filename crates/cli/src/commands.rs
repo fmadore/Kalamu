@@ -8,11 +8,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kalamu_core::{
-    ExportFormat, Job, JobHold, JobId, JobStatus, JobSummary, OutputDestination, PieceStatus,
-    ProgressEvent, ProviderId, SourceFile, Task,
+    Job, JobHold, JobId, JobStatus, JobSummary, OutputDestination, PieceStatus, ProgressEvent,
+    ProviderId, SourceFile, Task,
 };
 use kalamu_engine::{Engine, EstimateRequest, NewJob};
-use kalamu_prompts::Pipeline;
 use serde_json::json;
 use tokio::sync::broadcast::error::RecvError;
 
@@ -44,7 +43,7 @@ pub struct ResumeAsked {
 /// A saved pipeline run on `files`: a job made as New job makes one from a pipeline, refused as
 /// the app refuses it, started, and followed until it ends.
 pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliError> {
-    let pipeline = find_pipeline(shell, &asked.pipeline)?;
+    let pipeline = crate::pipelines::find(shell, &asked.pipeline)?;
     let sources = inspect(&shell.engine, &asked.files, out)?;
     let mut new = NewJob::from_pipeline(&pipeline, sources);
     // The export choices New job takes from Settings › Export.
@@ -415,13 +414,7 @@ pub fn export(
     out: Out,
 ) -> Result<Code, CliError> {
     let id = find_job(&shell.engine, job)?;
-    let format: ExportFormat =
-        serde_json::from_value(json!(format.replace('-', "_"))).map_err(|_| {
-            CliError::NotFound(format!(
-                "no format “{format}”: txt, markdown, docx, json, srt, vtt, csv, xlsx, \
-                 searchable-pdf, alto or page-xml"
-            ))
-        })?;
+    let format = crate::choose::format(format)?;
     let exporter = kalamu_export::exporter(format)
         .ok_or_else(|| CliError::NotFound(format!("no exporter for {format:?}")))?;
     let job = shell.engine.job(id)?;
@@ -485,30 +478,40 @@ pub fn export(
     Ok(Code::Done)
 }
 
-/// The models the catalogue offers, the researcher's servers' among them, for one task or all.
+/// The models the catalogue offers for new work, the researcher's servers' among them, for one
+/// task or all, with the reasoning levels each takes.
 pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliError> {
-    let task: Option<Task> = task
-        .map(|t| {
-            serde_json::from_value(json!(t.replace('-', "_"))).map_err(|_| {
-                CliError::NotFound(format!(
-                    "no task “{t}”: text_extraction, audio_transcription, analysis, translation…"
-                ))
-            })
-        })
-        .transpose()?;
+    let task: Option<Task> = task.map(crate::choose::task).transpose()?;
     let catalog = shell.engine.catalog();
     for model in catalog
         .models
         .iter()
-        .filter(|m| task.is_none_or(|t| m.tasks.contains(&t)))
+        .filter(|m| m.is_offered() && task.is_none_or(|t| m.does(t)))
     {
         let tasks: Vec<&str> = model.tasks.iter().map(|t| t.as_str()).collect();
+        // The levels `pipelines new --reasoning` takes, the one a job of the task starts at
+        // marked with a star when a task is named.
+        let suggested = task.and_then(|t| model.reasoning.as_ref()?.suggested(t));
+        let levels = model.reasoning.as_ref().map(|r| {
+            r.levels
+                .iter()
+                .map(|l| {
+                    if Some(l.as_str()) == suggested {
+                        format!("{l}*")
+                    } else {
+                        l.clone()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+        });
         out.say(
             format!(
-                "{:<12} {:<36} {}",
+                "{:<12} {:<36} {:<46} {}",
                 model.provider.as_str(),
                 model.id,
-                tasks.join(", ")
+                tasks.join(", "),
+                levels.map_or_else(String::new, |l| format!("reasoning: {l}"))
             ),
             json!({
                 "event": "model",
@@ -517,44 +520,12 @@ pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliEr
                 "name": model.name,
                 "tasks": model.tasks,
                 "status": model.status,
+                "reasoning": model.reasoning.as_ref().map(|r| &r.levels),
+                "suggested_reasoning": suggested,
             }),
         );
     }
     Ok(Code::Done)
-}
-
-/// The saved pipelines, by name.
-pub fn pipelines(shell: &Shell, out: Out) -> Result<Code, CliError> {
-    let pipelines = shell.pipelines.list();
-    if pipelines.is_empty() {
-        out.note("No saved pipelines: save one from New job in Kalamu.");
-    }
-    for p in pipelines {
-        let models: Vec<String> = p.setups.iter().map(|s| s.model.clone()).collect();
-        out.say(
-            format!("{:<30} {:<20} {}", p.name, p.task.as_str(), models.join(", ")),
-            json!({ "event": "pipeline", "id": p.id, "name": p.name, "task": p.task, "models": models }),
-        );
-    }
-    Ok(Code::Done)
-}
-
-/// The saved pipeline named `asked`, ignoring case, or with that id.
-fn find_pipeline(shell: &Shell, asked: &str) -> Result<Pipeline, CliError> {
-    let all = shell.pipelines.list();
-    let wanted = asked.trim();
-    all.iter()
-        .find(|p| p.id == wanted)
-        .or_else(|| {
-            all.iter()
-                .find(|p| p.name.to_lowercase() == wanted.to_lowercase())
-        })
-        .cloned()
-        .ok_or_else(|| {
-            CliError::NotFound(format!(
-                "no saved pipeline “{asked}”: `kalamu-cli pipelines` lists them"
-            ))
-        })
 }
 
 /// The job whose id starts with `asked` (as `jobs` shows it, or whole); refused when none or

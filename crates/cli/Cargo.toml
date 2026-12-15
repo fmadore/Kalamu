@@ -1,6 +1,6 @@
 [package]
 name = "kalamu-cli"
-description = "Kalamu's command line: run a saved pipeline, list jobs, export results, without the window"
+description = "Kalamu's command line: make pipelines and prompts, run a pipeline, list jobs, export results, without the window"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
