@@ -44,9 +44,13 @@ pub(crate) fn push_lines(
         if text.is_empty() || !keep(&line, text) {
             continue;
         }
+        // A line wholly inside a pause starts after the stretch before it ends: it is kept as an
+        // instant rather than given an end before its start.
+        let start_ms = offset_ms + speech.original_start_ms(line.start_cs);
+        let end_ms = (offset_ms + speech.original_end_ms(line.end_cs)).max(start_ms);
         segments.push(Segment {
-            start_ms: offset_ms + speech.original_ms(line.start_cs),
-            end_ms: offset_ms + speech.original_ms(line.end_cs),
+            start_ms,
+            end_ms,
             speaker: None,
             text: text.to_owned(),
         });
@@ -127,6 +131,29 @@ mod tests {
                 text: "Bonjour.".into(),
             }]
         );
+    }
+
+    #[test]
+    fn a_line_ending_in_a_pause_does_not_span_the_silence_taken_out() {
+        // Speech from 1 to 2 s and from 100 to 101 s of a two-minute window: joined, the first
+        // stretch (widened by 0.2 s each side) runs from 0 to 1.4 s, then 0.1 s of pause.
+        let window = vec![0.0; 120 * SAMPLE_RATE];
+        let speech = Speech::join(
+            &window,
+            &[
+                SAMPLE_RATE..2 * SAMPLE_RATE,
+                100 * SAMPLE_RATE..101 * SAMPLE_RATE,
+            ],
+        )
+        .unwrap();
+        let mut segments = Vec::new();
+        // Ends at 1.45 s, in the pause; the second line lies wholly inside it.
+        let lines = vec![raw("Oui.", 0, 145), raw("Non.", 142, 148)];
+        push_lines(&mut segments, lines, 0, &speech, |_, _| true);
+        assert_eq!(segments[0].start_ms, 800);
+        assert_eq!(segments[0].end_ms, 2_200);
+        assert_eq!(segments[1].start_ms, 99_800);
+        assert_eq!(segments[1].end_ms, 99_800);
     }
 
     #[test]

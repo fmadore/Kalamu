@@ -98,8 +98,12 @@ impl Speech {
         let mut sorted = ranges.to_vec();
         sorted.sort_by_key(|r| r.start);
         for range in sorted {
+            // An empty or inverted range is no speech: widening it would make one.
+            if range.start >= range.end {
+                continue;
+            }
             let start = range.start.saturating_sub(MARGIN).min(samples.len());
-            let end = (range.end + MARGIN).min(samples.len());
+            let end = range.end.saturating_add(MARGIN).min(samples.len());
             if start >= end {
                 continue;
             }
@@ -127,28 +131,65 @@ impl Speech {
         Some(speech)
     }
 
-    /// Where the sample at `joined` in the joined speech was in the window. A time in a gap
-    /// between stretches counts as the start of the next one; one past the end, as the end of
-    /// the last.
-    pub fn original(&self, joined: usize) -> usize {
+    /// Where a line starting at sample `joined` of the joined speech started in the window. A
+    /// start in a gap between stretches counts as the start of the next one; one past the end,
+    /// as the end of the last.
+    pub fn original_start(&self, joined: usize) -> usize {
+        self.original(joined, Gap::Next)
+    }
+
+    /// Where a line ending at sample `joined` of the joined speech ended in the window. An end
+    /// in a gap between stretches counts as the end of the one before, never as the start of the
+    /// next, which would stretch the line across the silence taken out between them.
+    pub fn original_end(&self, joined: usize) -> usize {
+        self.original(joined, Gap::Previous)
+    }
+
+    fn original(&self, joined: usize, gap: Gap) -> usize {
+        let mut before = None;
         for &(at, from, len) in &self.stretches {
             if joined < at {
-                return from;
+                return match (gap, before) {
+                    (Gap::Previous, Some(end)) => end,
+                    _ => from,
+                };
             }
             if joined <= at + len {
                 return from + (joined - at);
             }
+            before = Some(from + len);
         }
         self.stretches
             .last()
             .map_or(joined, |&(_, from, len)| from + len)
     }
 
-    /// [`Self::original`] for whisper.cpp's centiseconds, in milliseconds.
-    pub fn original_ms(&self, centiseconds: i64) -> u64 {
-        let joined = usize::try_from(centiseconds).unwrap_or(0) * (SAMPLE_RATE / 100);
-        (self.original(joined) * 1000 / SAMPLE_RATE) as u64
+    /// [`Self::original_start`] for whisper.cpp's centiseconds, in milliseconds.
+    pub fn original_start_ms(&self, centiseconds: i64) -> u64 {
+        to_ms(self.original_start(from_centiseconds(centiseconds)))
     }
+
+    /// [`Self::original_end`] for whisper.cpp's centiseconds, in milliseconds.
+    pub fn original_end_ms(&self, centiseconds: i64) -> u64 {
+        to_ms(self.original_end(from_centiseconds(centiseconds)))
+    }
+}
+
+/// Which side a time in the gap between two stretches belongs to.
+#[derive(Clone, Copy)]
+enum Gap {
+    Next,
+    Previous,
+}
+
+fn from_centiseconds(centiseconds: i64) -> usize {
+    usize::try_from(centiseconds)
+        .unwrap_or(0)
+        .saturating_mul(SAMPLE_RATE / 100)
+}
+
+fn to_ms(sample: usize) -> u64 {
+    (sample as u64).saturating_mul(1000) / SAMPLE_RATE as u64
 }
 
 #[cfg(test)]
@@ -174,13 +215,48 @@ mod tests {
         // The first sample of the second stretch, after the pause, is 6 s less the margin.
         let at = first.len() + GAP;
         assert_eq!(speech.samples[at], second.start as f32);
-        assert_eq!(speech.original(0), first.start);
-        assert_eq!(speech.original(at + 10), second.start + 10);
-        // In the pause: the start of what follows. Past the end: the end of the last.
-        assert_eq!(speech.original(first.len() + 1), second.start);
-        assert_eq!(speech.original(usize::MAX / 2), second.end);
+        assert_eq!(speech.original_start(0), first.start);
+        assert_eq!(speech.original_start(at + 10), second.start + 10);
+        assert_eq!(speech.original_end(at + 10), second.start + 10);
+        // A start in the pause: the start of what follows. Past the end: the end of the last.
+        assert_eq!(speech.original_start(first.len() + 1), second.start);
+        assert_eq!(speech.original_start(usize::MAX / 2), second.end);
+        assert_eq!(speech.original_end(usize::MAX / 2), second.end);
         // whisper.cpp's centiseconds: one second into the joined speech.
-        assert_eq!(speech.original_ms(100), 1_800);
+        assert_eq!(speech.original_start_ms(100), 1_800);
+        assert_eq!(speech.original_end_ms(100), 1_800);
+    }
+
+    #[test]
+    fn an_end_in_a_pause_is_the_end_of_the_stretch_before() {
+        // Two minutes; speech from 1 to 2 s and from 110 to 111 s.
+        let samples = vec![0.0; 120 * SECOND];
+        let speech =
+            Speech::join(&samples, &[SECOND..2 * SECOND, 110 * SECOND..111 * SECOND]).unwrap();
+        let first = SECOND - MARGIN..2 * SECOND + MARGIN;
+        let second = 110 * SECOND - MARGIN..111 * SECOND + MARGIN;
+        // A line overhanging the first stretch by 10 ms ends where that stretch ends, not 108 s
+        // later where the next begins.
+        let overhang = first.len() + SECOND / 100;
+        assert_eq!(speech.original_end(overhang), first.end);
+        assert_eq!(speech.original_start(overhang), second.start);
+        // At the stretch's very end, and at the next one's very start, both agree.
+        assert_eq!(speech.original_end(first.len()), first.end);
+        assert_eq!(speech.original_end(first.len() + GAP), second.start);
+        // In centiseconds: the first stretch is 1.4 s long; 1.45 s ends at 2.2 s, not 109.8 s.
+        assert_eq!(speech.original_end_ms(145), 2_200);
+        assert_eq!(speech.original_start_ms(145), 109_800);
+    }
+
+    #[test]
+    fn empty_or_inverted_ranges_are_not_speech() {
+        let samples = vec![0.0; 10 * SECOND];
+        // Not written as literals: Clippy refuses a range it can see is empty.
+        let (one, two, three) = (SECOND, 2 * SECOND, 3 * SECOND);
+        assert_eq!(Speech::join(&samples, &[one..one, three..two]), None);
+        // A range ending near usize::MAX does not overflow when widened.
+        let edge = Speech::join(&samples, &[9 * SECOND..usize::MAX]).unwrap();
+        assert_eq!(edge.samples.len(), SECOND + MARGIN);
     }
 
     #[test]
@@ -223,7 +299,9 @@ mod tests {
     #[test]
     fn a_window_decoded_whole_maps_to_itself() {
         let speech = Speech::whole(&[0.0; 32_000]);
-        assert_eq!(speech.original(16_000), 16_000);
-        assert_eq!(speech.original_ms(150), 1_500);
+        assert_eq!(speech.original_start(16_000), 16_000);
+        assert_eq!(speech.original_end(16_000), 16_000);
+        assert_eq!(speech.original_start_ms(150), 1_500);
+        assert_eq!(speech.original_end_ms(150), 1_500);
     }
 }
