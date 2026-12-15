@@ -119,7 +119,7 @@ pub(crate) fn by_page(doc: &ExportDocument) -> BTreeMap<u32, PageGeometry> {
         }
         // A page prepared before it was read (#53) is put back on the photograph through its
         // preparation, as the job kept it.
-        let prepared = doc.source.preparation(number);
+        let prepared = doc.layout_source().preparation(number);
         let page = pages.entry(number).or_default();
         let base = page.regions.len();
         page.regions.extend(

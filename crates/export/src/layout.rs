@@ -75,11 +75,12 @@ impl Layout {
                 "this model reported no text positions; choose Tesseract or Mistral OCR for {format}"
             )));
         }
+        let layout_source = doc.layout_source();
         let dpi = page_resolutions(doc);
         let read = read_pages(doc);
-        let sizes: Vec<(u32, (f32, f32), Option<f32>)> = match doc.source.kind {
+        let sizes: Vec<(u32, (f32, f32), Option<f32>)> = match layout_source.kind {
             InputKind::Pdf => {
-                let bytes = std::fs::read(&doc.source.path).map_err(|e| fail(&e))?;
+                let bytes = std::fs::read(&layout_source.path).map_err(|e| fail(&e))?;
                 pdf_page_sizes(&bytes)?
                     .into_iter()
                     .filter(|(n, _)| read.contains(n))
@@ -96,10 +97,9 @@ impl Layout {
                 let mut measured: HashMap<&str, (f32, f32)> = HashMap::new();
                 let mut sizes = Vec::new();
                 for &n in by_page.keys() {
-                    let path = doc
-                        .source
+                    let path = layout_source
                         .page_file(n)
-                        .map_or(doc.source.path.as_str(), |(p, _)| p.path.as_str());
+                        .map_or(layout_source.path.as_str(), |(p, _)| p.path.as_str());
                     let size = match measured.get(path) {
                         Some(size) => *size,
                         None => {
@@ -125,9 +125,7 @@ impl Layout {
                 } = by_page.remove(&number).unwrap_or_default();
                 LaidPage {
                     number,
-                    label: doc
-                        .source
-                        .page_label(&PieceRef::Page { number, half: None }),
+                    label: layout_source.page_label(&PieceRef::Page { number, half: None }),
                     width: width.round(),
                     height: height.round(),
                     regions,

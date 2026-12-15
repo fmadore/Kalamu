@@ -116,6 +116,8 @@ impl Engine {
         // A translation of a transcript's timed lines shows each passage's lines, with their
         // times and speakers, rather than the frozen text cut otherwise.
         let lines = source.and_then(|s| self.timed_lines(&job, s).ok().flatten());
+        // A correction of a frozen extraction shows each page's frozen text beside its correction.
+        let placed = source.and_then(|s| self.placed_pages(&job, s).ok().flatten());
         let mut out = Vec::new();
         for state in self.store.pieces(job_id)? {
             if state.source_id != source_id {
@@ -174,9 +176,10 @@ impl Engine {
                 speakers,
                 speaker_names,
                 speaker_roles,
-                source_text: match &lines {
-                    Some(lines) => lines.source_text(&state.piece),
-                    None => opened.as_ref().and_then(|o| o.text_of(&state.piece).ok()),
+                source_text: match (&lines, &placed) {
+                    (Some(lines), _) => lines.source_text(&state.piece),
+                    (None, Some(placed)) => placed.source_text(&state.piece),
+                    (None, None) => opened.as_ref().and_then(|o| o.text_of(&state.piece).ok()),
                 },
                 truncated,
                 cut_reason,

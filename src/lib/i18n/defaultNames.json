@@ -23,6 +23,7 @@
 	"contents.book": "Book, report or thesis",
 	"text_correction.general": "Printed document or newspaper",
 	"text_correction.handwritten": "Handwritten document or manuscript",
+	"text_correction.keep_layout": "OCR correction keeping the layout",
 	"translation.research": "Translation for research",
 	"dictionary.merges": "Dictionary: proposed merges"
 }

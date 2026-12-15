@@ -38,6 +38,7 @@ pub mod originals;
 pub mod page_sample;
 pub mod pages;
 pub mod passage_correction;
+pub mod placed;
 pub mod prepared;
 pub mod profile;
 pub mod progress;

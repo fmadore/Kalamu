@@ -483,6 +483,8 @@
 			bind:pageBefore={choices.pageBefore}
 			records={choices.records}
 			pageBeforeCost={pageBeforeCost(estimates)}
+			bind:withPage={choices.withPage}
+			withPageOffered={choices.withPageOffered}
 			linesApply={choices.linesApply}
 			pagesTogether={rule.pages_per_call}
 			models={choices.models}
@@ -541,6 +543,7 @@
 		bind:naming
 		bind:ceiling
 		analysisAfter={following.chosen() !== undefined}
+		withPageNotice={choices.withPage}
 		onstart={start}
 		onsave={() => void savePipeline()}
 	/>

@@ -253,6 +253,19 @@ pub struct ExportDocument {
     pub parts: Vec<ExportPart>,
     pub provenance: Provenance,
     pub options: ExportOptions,
+    /// For a correction derived from a placed extraction (#262), the original scan or PDF whose
+    /// pages `parts`' regions lie on: ALTO, PAGE XML and searchable PDF measure and overlay
+    /// those pages while `source` remains the frozen text the correction read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout_source: Option<SourceFile>,
+}
+
+impl ExportDocument {
+    /// The scan or PDF whose pages `parts`' regions lie on: the original source for a
+    /// corrected extraction, otherwise `self.source`.
+    pub fn layout_source(&self) -> &SourceFile {
+        self.layout_source.as_ref().unwrap_or(&self.source)
+    }
 }
 
 /// A table for a spreadsheet: its headings, then rows of as many cells. A job's results,

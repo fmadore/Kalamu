@@ -133,9 +133,20 @@ export function tone(status: RunStatus | StepState): string {
  * one leaves the language to translate into for the researcher to choose: it cannot be saved,
  * so cannot run, until they have (`check_languages`).
  */
-export type Example = 'letters' | 'interviews' | 'library' | 'translated';
+export type Example = 'letters' | 'interviews' | 'library' | 'translated' | 'ocr_keep_layout';
 
-export const EXAMPLES: Record<Example, { task: Task; preset: string }[]> = {
+export interface ExampleStep {
+	task: Task;
+	preset: string;
+	/** Preferred provider for the step when available in the catalogue (e.g. Tesseract for word boxes). */
+	provider?: string;
+	/** Whether to send each page's image alongside the OCR text (#262). */
+	withPage?: boolean;
+	/** Extra formats to add on top of the researcher's usual ones for this task. */
+	extraFormats?: ExportFormat[];
+}
+
+export const EXAMPLES: Record<Example, ExampleStep[]> = {
 	letters: [
 		{ task: 'text_extraction', preset: 'text_extraction.printed' },
 		{ task: 'analysis', preset: 'analysis.entities' }
@@ -152,6 +163,15 @@ export const EXAMPLES: Record<Example, { task: Task; preset: string }[]> = {
 		{ task: 'text_extraction', preset: 'text_extraction.printed' },
 		{ task: 'translation', preset: 'translation.research' },
 		{ task: 'analysis', preset: 'analysis.summary_research' }
+	],
+	ocr_keep_layout: [
+		{ task: 'text_extraction', preset: 'text_extraction.printed', provider: 'tesseract' },
+		{
+			task: 'text_correction',
+			preset: 'text_correction.keep_layout',
+			withPage: true,
+			extraFormats: ['alto', 'page_xml', 'searchable_pdf']
+		}
 	]
 };
 
@@ -225,18 +245,47 @@ export function exampleWorkflow(
 	canUse: Usable,
 	formatsFor: (task: Task) => ExportFormat[]
 ): Workflow {
-	const steps = EXAMPLES[kind].map(({ task, preset }, i): WorkflowStep => ({
-		pipeline: presetPipeline(
-			task,
-			preset,
-			words.steps[i] ?? preset,
-			catalog,
-			rules,
-			canUse,
-			formatsFor
-		),
-		input: i === 0 ? SOURCES : { kind: 'step', step: i - 1 },
-		review: i === 0
-	}));
+	const steps = EXAMPLES[kind].map(
+		({ task, preset, provider, withPage, extraFormats }, i): WorkflowStep => {
+			const p = presetPipeline(
+				task,
+				preset,
+				words.steps[i] ?? preset,
+				catalog,
+				rules,
+				canUse,
+				formatsFor
+			);
+			if (provider) {
+				const chosen = catalog.models.find(
+					(m) =>
+						m.provider === provider &&
+						rulesFor(rules, task).models.some((r) => r.provider === provider && r.model === m.id)
+				);
+				if (chosen) {
+					p.setups = p.setups.map((s) => ({
+						...s,
+						provider: chosen.provider,
+						model: chosen.id,
+						preset_id: chosen.accepts_prompt === false ? null : s.preset_id
+					}));
+				}
+			}
+			if (withPage) {
+				p.setups = p.setups.map((s) => ({
+					...s,
+					options: { ...s.options, with_page: true }
+				}));
+			}
+			if (extraFormats?.length) {
+				p.formats = [...new Set([...p.formats, ...extraFormats])];
+			}
+			return {
+				pipeline: p,
+				input: i === 0 ? SOURCES : { kind: 'step', step: i - 1 },
+				review: i === 0
+			};
+		}
+	);
 	return { ...blankWorkflow(), name: words.name, steps };
 }

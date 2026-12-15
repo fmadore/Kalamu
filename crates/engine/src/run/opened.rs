@@ -19,6 +19,7 @@ use crate::group::Unit;
 use crate::in_flight::{Costs, Reservation};
 use crate::output::OutputNames;
 use crate::piece::{Input, Outcome};
+use crate::placed::{NumberedPage, PlacedPages, WithPageCheck};
 use crate::plan::Existing;
 use crate::{Control, Engine, EngineError};
 
@@ -61,6 +62,8 @@ pub(super) struct Opened<'j> {
     opened: Arc<OpenSource>,
     lines: Option<Arc<Lines>>,
     quotable: Option<Arc<Quotable>>,
+    placed: Option<Arc<PlacedPages>>,
+    page_images: Option<Arc<OpenSource>>,
     queue: std::vec::IntoIter<Unit>,
     /// Its units sent and not yet back.
     pub(super) running: usize,
@@ -148,8 +151,45 @@ impl Engine {
             Ok(quotable) => quotable,
             Err(error) => return unread(tally, &error),
         };
+        // A correction of a frozen extraction reads its pages one by one (#262).
+        let placed = match self.placed_pages(job, source) {
+            Ok(placed) => placed,
+            Err(error) => return unread(tally, &error),
+        };
+        // If any correction set-up sends each page's image (*with the page*), open the
+        // original scan or PDF once for this source.
+        let wants_page_images =
+            job.task == Task::TextCorrection && job.setups.iter().any(|s| s.options.with_page);
+        let page_images = if wants_page_images {
+            if let Some(orig) = placed.as_ref().and_then(|p| p.original_source.as_ref()) {
+                let (orig_clone, stop) = (orig.clone(), run.stop.clone());
+                let ffmpeg = self.config.ffmpeg.clone();
+                let opened_orig = tokio::task::spawn_blocking(move || {
+                    OpenSource::open_with_stop(&orig_clone, ffmpeg.as_ref(), &stop)
+                })
+                .await
+                .map_err(|e| EngineError::Output(e.to_string()))?;
+                match opened_orig {
+                    Ok(o) => Some(Arc::new(o)),
+                    Err(e) => return unread(tally, &Failure::media(&e, orig)),
+                }
+            } else if source.kind == kalamu_core::InputKind::Pdf {
+                Some(opened.clone())
+            } else {
+                None
+            }
+        } else {
+            None
+        };
         let plan = match self
-            .plan(job, source, &opened, existing, lines.as_deref())
+            .plan(
+                job,
+                source,
+                &opened,
+                existing,
+                lines.as_deref(),
+                placed.as_deref(),
+            )
             .await?
         {
             Ok(plan) => plan,
@@ -171,6 +211,7 @@ impl Engine {
             existing,
             lines.as_deref(),
             quotable.as_deref(),
+            placed.as_deref(),
         )?;
         // Every set-up's pieces are recorded; only this pass's are sent ([`super::passes`]).
         work.retain(|(setup, _, _)| run.sending.contains(&setup.id));
@@ -187,6 +228,8 @@ impl Engine {
                     crate::batched::Reads {
                         cites: crate::cited::cites(setup),
                         page_before: setup.options.page_before,
+                        keep_layout: crate::placed::is_keep_layout(setup),
+                        with_page: setup.options.with_page,
                     },
                 )
         });
@@ -220,6 +263,8 @@ impl Engine {
             opened,
             lines,
             quotable,
+            placed,
+            page_images,
             queue,
             running: 0,
             costs,
@@ -237,7 +282,7 @@ impl Engine {
         let unit = from.queue.next()?;
         from.running += 1;
         let engine = self.clone();
-        let (job, source, opened, spent, stop, lines, quotable) = (
+        let (job, source, opened, spent, stop, lines, quotable, placed, page_images) = (
             run.job.clone(),
             from.source.clone(),
             from.opened.clone(),
@@ -245,6 +290,8 @@ impl Engine {
             run.stop.clone(),
             from.lines.clone(),
             from.quotable.clone(),
+            from.placed.clone(),
+            from.page_images.clone(),
         );
         let limits = run.limits.clone();
         Some(async move {
@@ -257,10 +304,75 @@ impl Engine {
                     let cite = quotable
                         .as_ref()
                         .and_then(|q| q.call(&setup, &state.piece, &stem));
-                    let input = match (passage, cite) {
-                        (Some(passage), _) => Input::Lines(passage),
-                        (None, Some(cite)) => Input::Cited(cite),
-                        (None, None) => Input::Open(opened),
+                    let input = if let Some(passage) = passage {
+                        Input::Lines(passage)
+                    } else if let Some(cite) = cite {
+                        Input::Cited(cite)
+                    } else if job.task == Task::TextCorrection {
+                        let keep_layout = crate::placed::is_keep_layout(&setup);
+                        let want_image = setup.options.with_page && page_images.is_some();
+                        let frozen = placed.as_ref().and_then(|p| p.page(&state.piece));
+                        let page_text = if let Some(page) = frozen {
+                            Some(page.text.clone())
+                        } else if want_image || keep_layout {
+                            let (o, p) = (opened.clone(), state.piece.clone());
+                            tokio::task::spawn_blocking(move || o.text_of(&p).ok())
+                                .await
+                                .ok()
+                                .flatten()
+                        } else {
+                            None
+                        };
+                        let regions = frozen.map_or(&[][..], |p| p.regions.as_slice());
+                        match (want_image, keep_layout, page_images, page_text) {
+                            (true, true, Some(img_src), Some(text)) => {
+                                match NumberedPage::with_page(regions, &text) {
+                                    Some(check) => Input::WithPage {
+                                        opened: img_src,
+                                        check: Box::new(check),
+                                    },
+                                    None => Input::WithPage {
+                                        opened: img_src,
+                                        check: Box::new(WithPageCheck::new(&text)),
+                                    },
+                                }
+                            }
+                            (true, false, Some(img_src), Some(text)) => Input::WithPage {
+                                opened: img_src,
+                                check: Box::new(WithPageCheck::new(&text)),
+                            },
+                            (false, true, _, Some(text)) => {
+                                match NumberedPage::text_only(&state.piece, &stem, regions, &text) {
+                                    Some((input, check)) => Input::Checked {
+                                        input,
+                                        check: Box::new(check),
+                                    },
+                                    None => Input::Ready(kalamu_core::PreparedInput {
+                                        piece: state.piece.clone(),
+                                        mime: "text/plain".into(),
+                                        bytes: text.into_bytes(),
+                                        file_name: format!(
+                                            "{stem}-{}.txt",
+                                            state.piece.descriptor().replace(':', "-")
+                                        ),
+                                    }),
+                                }
+                            }
+                            (_, _, _, Some(text)) if frozen.is_some() => {
+                                Input::Ready(kalamu_core::PreparedInput {
+                                    piece: state.piece.clone(),
+                                    mime: "text/plain".into(),
+                                    bytes: text.into_bytes(),
+                                    file_name: format!(
+                                        "{stem}-{}.txt",
+                                        state.piece.descriptor().replace(':', "-")
+                                    ),
+                                })
+                            }
+                            _ => Input::Open(opened),
+                        }
+                    } else {
+                        Input::Open(opened)
                     };
                     engine
                         .process_piece(&job, &source, setup.step(), state, key, input, spent, &stop)

@@ -163,6 +163,8 @@ fn cited_interview() -> ExportDocument {
         pseudonymised: false,
         made_with: None,
         upstream_sha256: None,
+        placed: false,
+        has_pages: false,
     });
     let mut doc = document(
         Task::Analysis,

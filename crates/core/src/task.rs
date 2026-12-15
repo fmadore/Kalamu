@@ -120,15 +120,30 @@ impl Task {
             Self::AudioTranscription | Self::Translation => {
                 &[Txt, Markdown, Docx, Srt, Vtt, Json, Xlsx, Csv]
             }
-            Self::Analysis | Self::TextCorrection => &[Txt, Markdown, Docx, Json, Xlsx, Csv],
+            Self::Analysis => &[Txt, Markdown, Docx, Json, Xlsx, Csv],
+            // A correction writes ALTO, PAGE XML and a searchable PDF when a source is an
+            // extraction frozen with text positions (`DerivedFrom::placed`, #262).
+            Self::TextCorrection => &[
+                Txt,
+                Markdown,
+                Docx,
+                Json,
+                Xlsx,
+                Csv,
+                SearchablePdf,
+                Alto,
+                PageXml,
+            ],
             Self::Contents => &[Markdown, Docx, Xlsx, Csv, Txt, Json],
         }
     }
 
     /// Whether a job of this task over these sources writes `format`: one of the task's formats,
-    /// and, for a translation, subtitles only when a source is a transcript frozen with its
-    /// times (`DerivedFrom::timed`), whose lines the translation keeps. A translation of any
-    /// other text, or made before lines were kept, has no times to give a cue.
+    /// and:
+    /// - for a translation, subtitles only when a source is a transcript frozen with its
+    ///   times (`DerivedFrom::timed`), whose lines the translation keeps;
+    /// - for a correction, ALTO, PAGE XML and a searchable PDF only when a source is an
+    ///   extraction frozen with text positions (`DerivedFrom::placed`, #262).
     pub fn writes(self, format: ExportFormat, sources: &[crate::SourceFile]) -> bool {
         self.formats().contains(&format)
             && (self != Self::Translation
@@ -136,6 +151,11 @@ impl Task {
                 || sources
                     .iter()
                     .any(|s| s.derived_from.as_ref().is_some_and(|d| d.timed)))
+            && (self != Self::TextCorrection
+                || !format.needs_layout()
+                || sources
+                    .iter()
+                    .any(|s| s.derived_from.as_ref().is_some_and(|d| d.placed)))
     }
 
     /// Whether the job's language is the one the model answers in, one only, rather than the
@@ -240,8 +260,13 @@ mod tests {
         assert_eq!(t.as_str(), "translation");
         assert_eq!(t.request_task(), Task::Analysis);
         assert_eq!(t.source_kinds(), c.source_kinds());
-        // A correction's formats, and subtitles of a transcript that kept its times.
-        assert!(c.formats().iter().all(|f| t.formats().contains(f)));
+        // A correction's text formats (plus layout formats for placed extractions), and subtitles
+        // of a transcript that kept its times.
+        assert!(
+            c.formats()
+                .iter()
+                .all(|f| t.formats().contains(f) || f.needs_layout())
+        );
         assert!(
             t.formats()
                 .iter()
@@ -292,7 +317,16 @@ mod tests {
             pseudonymised: false,
             made_with: None,
             upstream_sha256: None,
+            placed: false,
+            has_pages: false,
         });
-        assert!(Task::Translation.writes(ExportFormat::Vtt, &[text]));
+        assert!(Task::Translation.writes(ExportFormat::Vtt, std::slice::from_ref(&text)));
+        assert!(!Task::TextCorrection.writes(ExportFormat::Alto, std::slice::from_ref(&text)));
+        if let Some(d) = text.derived_from.as_mut() {
+            d.placed = true;
+        }
+        assert!(Task::TextCorrection.writes(ExportFormat::Alto, std::slice::from_ref(&text)));
+        assert!(Task::TextCorrection.writes(ExportFormat::PageXml, std::slice::from_ref(&text)));
+        assert!(Task::TextCorrection.writes(ExportFormat::SearchablePdf, &[text]));
     }
 }

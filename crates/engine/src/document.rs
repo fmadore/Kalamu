@@ -49,6 +49,20 @@ impl Engine {
         let states = self.store.source_pieces(job.id, setup_id, source_id)?;
         // The researcher's regions this set-up's files carry, handed to each page's part.
         let mut drawn = self.export_regions(job, source_id, &states)?;
+        // A snapshot from an earlier placed extraction carries frozen page regions and its
+        // original scan/PDF so a correction can still write ALTO, PAGE XML and searchable PDF (#262).
+        let source_snapshot = self.snapshot_of(&source);
+        let placed_correction = job.task == Task::TextCorrection
+            && source_snapshot
+                .as_ref()
+                .is_some_and(|s| !s.page_regions.is_empty());
+        let layout_source = placed_correction
+            .then(|| {
+                source_snapshot
+                    .as_ref()
+                    .and_then(|s| s.original_source.clone())
+            })
+            .flatten();
 
         let mut parts = Vec::new();
         let mut usage = Usage::default();
@@ -243,18 +257,6 @@ impl Engine {
                 let renamed = rename_segments(&result.output.segments, speaker_names);
                 absolute(&state.piece, &renamed, previous_end, previous_text)
             };
-            // A corrected page keeps its words' places where the engine placed each word;
-            // otherwise its text stays searchable as one block over the page, also when the
-            // engine read nothing there and the researcher typed the page. The researcher's
-            // boxes are laid on the model's regions first, and their own regions beside them.
-            let (regions, researcher) = self.export_geometry(
-                &source,
-                &state.piece,
-                &result.output.regions,
-                Some(key),
-                corrected_text.as_deref(),
-                &drawn.on(&state.piece),
-            );
             let mut text = text_as_left(
                 corrected_text.as_deref(),
                 &result.output.text,
@@ -267,6 +269,33 @@ impl Engine {
                 let trimmed = kalamu_core::timed::trim_overlap(previous_text, text.trim(), true);
                 text = trimmed.to_owned();
             }
+            // A corrected page keeps its words' places where the engine placed each word;
+            // otherwise its text stays searchable as one block over the page, also when the
+            // engine read nothing there and the researcher typed the page. For a TextCorrection
+            // derived from a placed extraction (#262), lay the final corrected text back onto
+            // the frozen extraction's page regions.
+            let (regions, researcher, drawn_dpi) = if placed_correction
+                && let Some(frozen) = source_snapshot
+                    .as_ref()
+                    .and_then(|s| crate::placed::frozen_page_regions(&s.page_regions, &state.piece))
+            {
+                let (regions, researcher) = realign_frozen_page(frozen, &text);
+                (regions, researcher, frozen.drawn_dpi)
+            } else {
+                let (regions, researcher) = self.export_geometry(
+                    &source,
+                    &state.piece,
+                    &result.output.regions,
+                    Some(key),
+                    corrected_text.as_deref(),
+                    &drawn.on(&state.piece),
+                );
+                (
+                    regions,
+                    researcher,
+                    kalamu_core::provenance::page_resolution(&result.request),
+                )
+            };
             parts.push(ExportPart {
                 piece: state.piece.clone(),
                 text,
@@ -277,7 +306,7 @@ impl Engine {
                 fields,
                 regions,
                 failed: None,
-                drawn_dpi: kalamu_core::provenance::page_resolution(&result.request),
+                drawn_dpi,
                 read_at: Some(result.created_at),
                 corrected_at: correction
                     .filter(|_| corrected_text.is_some())
@@ -332,7 +361,7 @@ impl Engine {
                     .or_else(|| source.library_manifest().map(str::to_string)),
                 title: source.title.clone(),
                 read_at: first_read.filter(|_| online),
-                derived_from: self.snapshot_of(&source).map(|s| ProvenanceDerived {
+                derived_from: source_snapshot.map(|s| ProvenanceDerived {
                     pieces: s.parts.len() as u32,
                     reviewed: s.parts.iter().filter(|p| p.reviewed).count() as u32,
                     corrected: s.parts.iter().filter(|p| p.corrected).count() as u32,
@@ -404,8 +433,71 @@ impl Engine {
             parts,
             provenance,
             options: job.output.options.clone(),
+            layout_source,
         })
     }
+}
+
+/// Lays a `TextCorrection` page's final text back onto the frozen regions of the extraction it
+/// derived from (#262):
+/// - Word-placed regions (Tesseract): aligned line by line when line counts match, else word by
+///   word across the page; falls back to one whole-page estimated block if rewritten past
+///   `MOST_PER_BOX`.
+/// - Block-placed regions (Mistral OCR, LightOnOCR-3): block boxes kept when the paragraph count
+///   matches; otherwise falls back to one whole-page estimated block.
+fn realign_frozen_page(
+    frozen: &kalamu_core::snapshot::SnapshotPageRegions,
+    corrected_text: &str,
+) -> (
+    Vec<kalamu_core::TextRegion>,
+    kalamu_core::export::ResearcherGeometry,
+) {
+    let whole_page = |text: &str| {
+        if text.trim().is_empty() {
+            Vec::new()
+        } else {
+            vec![kalamu_core::TextRegion::block(0.05, 0.05, 0.9, 0.9, text)]
+        }
+    };
+    if frozen.regions.is_empty() {
+        return (whole_page(corrected_text), frozen.researcher.clone());
+    }
+    let word_placed = frozen.regions.iter().all(|r| !r.lines.is_empty());
+    if word_placed {
+        if let Some(realigned) =
+            crate::realign::realign_lines_traced(&frozen.regions, corrected_text)
+        {
+            let mut researcher = kalamu_core::export::ResearcherGeometry {
+                adjusted: Vec::new(),
+                estimated: Vec::new(),
+                drawn: frozen.researcher.drawn.clone(),
+            };
+            for adj in &frozen.researcher.adjusted {
+                for place in realigned.places(adj.at) {
+                    researcher.adjusted.push(kalamu_core::export::AdjustedBox {
+                        at: place,
+                        id: adj.id.clone(),
+                        kind: adj.kind,
+                        updated_at: adj.updated_at,
+                    });
+                }
+            }
+            return (realigned.regions, researcher);
+        }
+    } else if let Some(blocks) = crate::realign::realign_blocks(&frozen.regions, corrected_text) {
+        let researcher = kalamu_core::export::ResearcherGeometry {
+            adjusted: Vec::new(),
+            estimated: Vec::new(),
+            drawn: frozen.researcher.drawn.clone(),
+        };
+        return (blocks, researcher);
+    }
+    let researcher = kalamu_core::export::ResearcherGeometry {
+        adjusted: Vec::new(),
+        estimated: Vec::new(),
+        drawn: frozen.researcher.drawn.clone(),
+    };
+    (whole_page(corrected_text), researcher)
 }
 
 impl Engine {

@@ -20,10 +20,12 @@
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap};
 
-use kalamu_core::snapshot::{Built, PartText, TimedPart, build_with_turns, plain, turns_of};
+use kalamu_core::snapshot::{
+    Built, PartText, SnapshotPageRegions, TimedPart, build_with_turns, plain, turns_of,
+};
 use kalamu_core::{
-    DerivedFrom, InputKind, Job, JobId, PieceStatus, SetupId, Snapshot, SourceFile, SourceId,
-    SpeakerIndex, SpeakerRole, Task, Timestamp,
+    DerivedFrom, InputKind, Job, JobId, PieceRef, PieceStatus, SetupId, Snapshot, SourceFile,
+    SourceId, SpeakerIndex, SpeakerRole, Task, Timestamp,
 };
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -63,6 +65,10 @@ struct Frozen {
     /// Where each turn sits in the text ([`kalamu_core::Turn`]).
     turns: Vec<kalamu_core::Turn>,
     speaker_roles: BTreeMap<String, SpeakerRole>,
+    /// Frozen text positions per page from a placed extraction (#262).
+    page_regions: Vec<SnapshotPageRegions>,
+    /// The original scan or PDF whose pages this snapshot came from (#262).
+    original_source: Option<SourceFile>,
 }
 
 impl Engine {
@@ -111,6 +117,28 @@ impl Engine {
             .filter(|p| !p.status.is_finished() || p.status == PieceStatus::Failed)
             .map(|p| p.index + 1)
             .collect();
+        let page_regions: Vec<SnapshotPageRegions> = doc
+            .parts
+            .iter()
+            .filter(|p| {
+                p.failed.is_none()
+                    && matches!(p.piece, PieceRef::Page { .. })
+                    && (!p.regions.is_empty() || !p.researcher.is_empty())
+            })
+            .map(|p| SnapshotPageRegions {
+                piece: p.piece.clone(),
+                regions: p.regions.clone(),
+                researcher: p.researcher.clone(),
+                drawn_dpi: p.drawn_dpi,
+            })
+            .collect();
+        let layout_src = doc.layout_source();
+        let original_source = (matches!(layout_src.kind, InputKind::Pdf | InputKind::Image)
+            && doc
+                .parts
+                .iter()
+                .any(|p| p.failed.is_none() && matches!(p.piece, PieceRef::Page { .. })))
+        .then(|| layout_src.clone());
         Ok(Frozen {
             text,
             parts,
@@ -119,6 +147,8 @@ impl Engine {
             lines: kalamu_core::aligned::lines_of(job.task, &doc.parts).unwrap_or_default(),
             turns,
             speaker_roles,
+            page_regions,
+            original_source,
         })
     }
 
@@ -160,8 +190,12 @@ impl Engine {
                 lines,
                 turns,
                 speaker_roles,
+                page_regions,
+                original_source,
             } = self.frozen_text(&job, setup_id, source.id)?;
             let timed = !lines.is_empty();
+            let placed = !page_regions.is_empty();
+            let has_pages = original_source.is_some();
             if parts.is_empty() || text.trim().is_empty() {
                 continue;
             }
@@ -186,6 +220,8 @@ impl Engine {
                 lines,
                 turns,
                 speaker_roles,
+                page_regions,
+                original_source,
             };
             self.store.put_snapshot(&snapshot)?;
             let stem = crate::source_stem(&source.file_name, &source.file_name);
@@ -214,6 +250,8 @@ impl Engine {
                     pseudonymised: false,
                     made_with: None,
                     upstream_sha256: None,
+                    placed,
+                    has_pages,
                 }),
                 pages: Vec::new(),
                 prepared: Vec::new(),
@@ -274,6 +312,8 @@ impl Engine {
             lines: Vec::new(),
             turns,
             speaker_roles,
+            page_regions: Vec::new(),
+            original_source: None,
         };
         self.store.put_snapshot(&snapshot)?;
         let stem = crate::source_stem(&source.file_name, &source.file_name);
@@ -306,6 +346,8 @@ impl Engine {
                 pseudonymised: true,
                 made_with: Some(made_with),
                 upstream_sha256: Some(upstream_sha256),
+                placed: false,
+                has_pages: false,
             }),
             pages: Vec::new(),
             prepared: Vec::new(),

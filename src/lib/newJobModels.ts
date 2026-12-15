@@ -48,6 +48,8 @@ export interface Draft {
 	/** For *Does it speak of my question?* (#51), the researcher's question, the same for every
 	 * set-up that follows that prompt; sent only with it. */
 	question?: string;
+	/** For text correction, send each page's image alongside its OCR text (#262). */
+	withPage?: boolean;
 }
 
 /** The engine's entry for a model in a task's rules. */
@@ -217,6 +219,11 @@ export function givesTimestamps(model: ModelInfo | undefined): boolean {
 /** Dedicated OCR and speech models take no prompt; a missing flag means they do. */
 export function acceptsPrompt(model: ModelInfo | undefined): boolean {
 	return model?.accepts_prompt !== false;
+}
+
+/** Whether a model accepts page images (for *with the page* text correction, #262). */
+export function readsImages(model: ModelInfo | undefined): boolean {
+	return model?.inputs.some((i) => i.startsWith('image/')) ?? false;
 }
 
 /** Whether a model can be chosen to run now: its key saved and, offline, it is downloaded. */
@@ -401,6 +408,9 @@ export function toRequest(catalog: Catalog, task: Task, d: Draft): SetupRequest 
 			...(vocabulary ? { vocabulary } : {}),
 			...(translates(model, task) && d.translate ? { translate: true } : {}),
 			...(task === 'analysis' && d.pageBefore ? { page_before: true } : {}),
+			...(task === 'text_correction' && d.withPage && readsImages(model)
+				? { with_page: true }
+				: {}),
 			...(asksQuestion(catalog, task, d) && d.question?.trim()
 				? { question: d.question.trim() }
 				: {})

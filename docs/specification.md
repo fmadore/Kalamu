@@ -317,13 +317,18 @@ answers join the others in the filter, the rows and the table exported
 [#51](https://github.com/fmadore/Kalamu/issues/51)).
 
 **Existing text is corrected, not read again.** Many researchers already have machine-read
-text, often noisy: the text layer of a PDF from a digital library, or a text file downloaded
-beside it. *Correct existing text* sends that text, page by page (or in passages of a few
-pages for a text file without page markers), with a prompt that fixes reading errors only and
-keeps the document's spelling, wording and style; its preset keeps iwac-ai-pipelines'
-OCR-correction rules, those for newspapers included. The review highlights every change against
-the original. A scan with
-no text layer needs *Extract text* instead.
+text, often noisy: the text layer of a PDF from a digital library, a text file downloaded
+beside it, or a frozen extraction from an earlier job. *Correct existing text* sends that text,
+page by page (or in passages of a few pages for a text file without page markers), with a prompt
+that fixes reading errors only and keeps the document's spelling, wording and style; its preset
+keeps iwac-ai-pipelines' OCR-correction rules, those for newspapers included. For a placed
+extraction (Tesseract, LightOnOCR-3 or Mistral OCR), frozen snapshots keep each page's boxes so
+the correction can still export ALTO XML, PAGE XML and a searchable PDF ([#262](https://github.com/fmadore/Kalamu/issues/262),
+[decision](decisions/2026-11-24-correction-keeps-alto.md)): the **OCR correction keeping the
+layout** preset sends numbered lines and keeps every line in its place, and ticking **Send each
+page’s image alongside its text** (`with_page`) attaches each page's image so a vision model can
+check misread words against the scan. The review highlights every change against the original. A
+scan with no text layer needs *Extract text* instead.
 
 **A text is translated as a task of its own** ([#167](https://github.com/fmadore/Kalamu/issues/167),
 [decision](decisions/2026-11-11-translation.md)). *Translate a text* reads what a correction reads
@@ -1516,7 +1521,7 @@ is remembered per task. Details are in [formats.md](formats.md).
 | **Transcription** | `.txt`, `.md`, `.docx`, `.json` (segments with speakers and timestamps), `.srt`, `.vtt`, `.xlsx`, `.csv` |
 | **Analysis** | `.txt`, `.md`, `.docx`, `.json` (answers by field, with reasons), `.xlsx` and `.csv` (one row per document, one column per field; for records one row per entry); later a column added to an existing `.xlsx` |
 | **Detailed table of contents** | `.md` and `.docx` (a heading per entry), `.xlsx` and `.csv` (one row per entry, a column per field), `.txt`, `.json`; its items' pages as one PDF each, with a list of them as `.xlsx`, `.csv` and `.json` |
-| **Correction** | As text extraction, without the searchable PDF or ALTO XML |
+| **Correction** | As text extraction; ALTO XML, PAGE XML and searchable PDF are offered when correcting a placed extraction (frozen with text positions from Tesseract, LightOnOCR-3 or Mistral OCR), laying the corrected text back onto the frozen boxes ([#262](https://github.com/fmadore/Kalamu/issues/262)) |
 | **Translation** | As a correction, and SRT and WebVTT for a transcript translated with its times |
 
 **Tables: a workbook for Excel, CSV for other tools.** Every table Kalamu writes (a job's

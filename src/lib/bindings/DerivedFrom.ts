@@ -37,4 +37,14 @@ made_with?: string,
  * frozen, so freshness checks compare against the upstream text rather than the pseudonymised
  * bytes.
  */
-upstream_sha256?: string, };
+upstream_sha256?: string, 
+/**
+ * The snapshot kept page text positions (`Snapshot::page_regions`), so a correction of it
+ * can write ALTO, PAGE XML and a searchable PDF (#262).
+ */
+placed?: boolean, 
+/**
+ * The snapshot came from a scan or PDF whose pages can be sent alongside the text
+ * (*with the page* in text correction, #262).
+ */
+has_pages?: boolean, };

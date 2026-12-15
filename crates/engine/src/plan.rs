@@ -14,6 +14,7 @@ use kalamu_media::OpenSource;
 
 use crate::aligned::Lines;
 use crate::failure::Failure;
+use crate::placed::PlacedPages;
 use crate::{Engine, EngineError};
 
 /// The pieces a job has recorded, by set-up, source and index.
@@ -82,11 +83,16 @@ impl Engine {
         opened: &Arc<OpenSource>,
         existing: &Existing,
         lines: Option<&Lines>,
+        placed: Option<&PlacedPages>,
     ) -> Result<Result<SourcePlan, Failure>, EngineError> {
         let plan = if let Some(lines) = lines {
             // Timed lines are tried on their first passages: New job spreads a sample only
             // through a document's pages.
             SourcePlan::Shared(lines.pieces(job.settings.sample_pages))
+        } else if let Some(placed) = placed {
+            // A correction of a frozen extraction reads its pages one by one (#262), so each
+            // corrected page maps back to its frozen regions and original scan page.
+            SourcePlan::Shared(placed.pieces(job.settings.page_sample()))
         } else if job.task == Task::Analysis
             && (!reads_by_page(job) || source.kind == kalamu_core::InputKind::Text)
         {
@@ -199,11 +205,12 @@ impl Engine {
         lines: Option<&Lines>,
     ) -> Result<Vec<Work>, EngineError> {
         let plan = SourcePlan::Shared(pieces.to_vec());
-        self.record_pieces_quoting(job, source, &plan, existing, lines, None)
+        self.record_pieces_quoting(job, source, &plan, existing, lines, None, None)
     }
 
-    /// [`Engine::record_pieces`], with the text a cited analysis quotes: its numbered turns
-    /// enter the keys of the set-ups whose fields cite it.
+    /// [`Engine::record_pieces`], with the text a cited analysis quotes and any frozen
+    /// extraction pages a correction reads.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn record_pieces_quoting(
         &self,
         job: &Job,
@@ -212,6 +219,7 @@ impl Engine {
         existing: &Existing,
         lines: Option<&Lines>,
         quotable: Option<&crate::cited::Quotable>,
+        placed: Option<&PlacedPages>,
     ) -> Result<Vec<Work>, EngineError> {
         let mut work = Vec::new();
         // Written together, so a close part-way never leaves a recording's plan recorded in
@@ -233,6 +241,23 @@ impl Engine {
             // and other lines behind the same text would be answered otherwise again.
             if let Some(lines) = lines {
                 fixes.push(lines.fix().to_string());
+            }
+            // Frozen extraction pages read page by page, line-by-line layout correction, and
+            // vision-assisted *with the page* correction each get distinct cache keys (#262).
+            if let Some(placed) = placed {
+                fixes.push(placed.fix().to_string());
+            }
+            if job.task == Task::TextCorrection && crate::placed::is_keep_layout(setup) {
+                fixes.push("keep_layout".to_string());
+            }
+            if job.task == Task::TextCorrection
+                && setup.options.with_page
+                && crate::placed::source_has_pages(source)
+            {
+                let image_id = placed
+                    .and_then(|p| p.original_source.as_ref())
+                    .map_or(source.sha256.as_str(), |o| o.sha256.as_str());
+                fixes.push(format!("with_page:{image_id}"));
             }
             // A set-up whose fields cite the text is sent its turns numbered: other turns
             // behind the same text would be answered otherwise. Other set-ups keep their keys.

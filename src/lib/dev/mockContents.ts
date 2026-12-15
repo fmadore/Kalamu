@@ -70,6 +70,17 @@ export const contentsPresets: Preset[] = [
 		modified: false
 	},
 	{
+		id: 'text_correction.keep_layout',
+		task: 'text_correction',
+		name: 'OCR correction keeping the layout',
+		description:
+			'Fixes misread characters and words line by line without moving words between lines, so ALTO, PAGE XML and a searchable PDF keep their positions.',
+		instructions: '# Correcting OCR while keeping the layout…',
+		user_prompt: 'Correct the machine-read text above, following the instructions given.',
+		builtin: true,
+		modified: false
+	},
+	{
 		id: 'translation.research',
 		task: 'translation',
 		name: 'Translation for research',

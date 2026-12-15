@@ -264,6 +264,8 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
         lines: Vec::new(),
         turns: Vec::new(),
         speaker_roles: Default::default(),
+        page_regions: Vec::new(),
+        original_source: None,
     };
     store.put_snapshot(&snapshot)?;
     let mut derived = self::job();
@@ -287,6 +289,8 @@ pub(super) fn fixture() -> Result<Fixture, StoreError> {
             pseudonymised: false,
             made_with: None,
             upstream_sha256: None,
+            placed: false,
+            has_pages: false,
         }),
         ..derived.sources[0].clone()
     };
@@ -657,5 +661,78 @@ fn the_same_file_opened_twice_comes_in_beside_itself() -> Result<(), ProjectFile
     let doc = &f.store.documents(first.project_id)?[0];
     assert_eq!(doc.source.path, f.letter.display().to_string());
     assert_eq!(first.originals, 0);
+    Ok(())
+}
+
+#[test]
+fn a_placed_snapshot_keeps_its_page_regions_through_a_project_file() -> Result<(), ProjectFileError>
+{
+    let f = fixture()?;
+    let existing_id = f.derived.sources[0]
+        .derived_from
+        .as_ref()
+        .ok_or_else(|| corrupt("missing derived_from"))?
+        .snapshot_id
+        .clone();
+    let mut snap = f.store.snapshot(&existing_id)?;
+    // Snapshots are immutable once inserted (`INSERT OR IGNORE`), so create a fresh placed
+    // snapshot and point a linked correction job at it.
+    snap.id = Snapshot::new_id();
+    snap.page_regions = vec![kalamu_core::snapshot::SnapshotPageRegions {
+        piece: PieceRef::page(1),
+        regions: vec![kalamu_core::TextRegion::block(
+            0.1,
+            0.2,
+            0.7,
+            0.1,
+            "Dakar, le 3 mai",
+        )],
+        researcher: Default::default(),
+        drawn_dpi: Some(300.0),
+    }];
+    snap.original_source = Some(f.job.sources[0].clone());
+    f.store.put_snapshot(&snap)?;
+
+    let mut correction = f.derived.clone();
+    correction.id = JobId::new();
+    correction.task = Task::TextCorrection;
+    if let Some(d) = correction.sources[0].derived_from.as_mut() {
+        d.snapshot_id = snap.id.clone();
+        d.placed = true;
+        d.has_pages = true;
+    }
+    f.store.create_job(&correction)?;
+    let doc_id = f.store.documents(f.project)?[0].id;
+    f.store.put_link(&DocumentLink {
+        document_id: doc_id,
+        job_id: correction.id,
+        source_id: correction.sources[0].id,
+        linked_at: Timestamp(11),
+    })?;
+
+    let path = f.saved(false)?;
+    let there = SqliteStore::in_memory()?;
+    let opened = opened(&f, &there, &path, "there")?;
+    let linked = there.links(opened.project_id)?;
+    let placed_snap_id = linked
+        .iter()
+        .find_map(|l| {
+            let j = there.job(l.job_id).ok()?;
+            (j.task == Task::TextCorrection).then(|| {
+                j.sources
+                    .iter()
+                    .find_map(|s| s.derived_from.as_ref().map(|d| d.snapshot_id.clone()))
+            })?
+        })
+        .ok_or_else(|| corrupt("no placed correction snapshot"))?;
+    let loaded = there.snapshot(&placed_snap_id)?;
+    assert_eq!(loaded.page_regions, snap.page_regions);
+    assert_eq!(
+        loaded
+            .original_source
+            .as_ref()
+            .map(|s| s.file_name.as_str()),
+        Some(f.job.sources[0].file_name.as_str())
+    );
     Ok(())
 }

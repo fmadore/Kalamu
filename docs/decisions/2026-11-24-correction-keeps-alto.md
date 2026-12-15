@@ -1,6 +1,9 @@
 # 2026-11-24 · A model's correction of an extraction keeps its words' places
 
-Proposed, not built: tracked in [#262](https://github.com/fmadore/Kalamu/issues/262).
+Implemented in [#262](https://github.com/fmadore/Kalamu/issues/262):
+- Frozen extraction snapshots store per-page `page_regions` and `original_source` (carried in `.kalamu` project files) and mark `DerivedFrom::{placed, has_pages}`.
+- `TextCorrection` over a placed extraction plans page by page, supports the line-for-line **OCR correction keeping the layout** (`text_correction.keep_layout`) preset and optional **Send each page’s image alongside its text** (`SetupOptions::with_page`) input, and lays the corrected text back onto the frozen boxes (line by line, word by word, block by block, or whole-page estimated fallback) for ALTO XML, PAGE XML and searchable PDF export.
+- Workflows ships the **Read and correct, keeping positions** example workflow (Tesseract → vision-assisted line-for-line correction).
 
 ## Context
 

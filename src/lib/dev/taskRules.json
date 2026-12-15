@@ -205,7 +205,10 @@
       "docx",
       "json",
       "xlsx",
-      "csv"
+      "csv",
+      "searchable_pdf",
+      "alto",
+      "page_xml"
     ],
     "answers_in_language": false,
     "needs_language": false,

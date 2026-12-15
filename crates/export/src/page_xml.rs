@@ -63,7 +63,7 @@ impl Exporter for PageXmlExporter {
     }
 
     fn supports(&self, task: Task) -> bool {
-        task == Task::TextExtraction
+        matches!(task, Task::TextExtraction | Task::TextCorrection)
     }
 
     /// The one page of a document of one page; a longer document is written as one file per
@@ -120,6 +120,9 @@ fn page(doc: &ExportDocument, laid: &LaidPage) -> String {
         doc.provenance.provider.as_str(),
         doc.provenance.model
     );
+    if doc.task == Task::TextCorrection && doc.provenance.source.derived_from.is_some() {
+        comments.push_str("; corrected text laid onto frozen extraction positions");
+    }
     if let Some(dpi) = laid.dpi {
         let _ = write!(comments, "; PDF page measured at {} dpi", written(dpi));
     }
@@ -367,10 +370,11 @@ fn text_equiv(x: &mut String, indent: &str, text: &str) {
 /// images the page is in; for a PDF, the PDF and the page drawn from it (`letter.pdf#page=3`, as
 /// a link to a PDF's page is written).
 fn image_name(doc: &ExportDocument, number: u32) -> String {
-    match doc.source.kind {
-        InputKind::Pdf => format!("{}#page={number}", doc.source.file_name),
-        _ => doc.source.page_file(number).map_or_else(
-            || doc.source.file_name.clone(),
+    let layout_source = doc.layout_source();
+    match layout_source.kind {
+        InputKind::Pdf => format!("{}#page={number}", layout_source.file_name),
+        _ => layout_source.page_file(number).map_or_else(
+            || layout_source.file_name.clone(),
             |(p, _)| p.file_name.clone(),
         ),
     }

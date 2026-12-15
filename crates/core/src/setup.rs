@@ -84,6 +84,11 @@ pub struct SetupOptions {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub counter_reading: bool,
+    /// Send each page's image alongside its OCR text when correcting text from a PDF or a
+    /// frozen extraction (#262). Left out when off, so earlier cache keys stay valid.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub with_page: bool,
 }
 
 /// Introduces the researcher's question in the request.

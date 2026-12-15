@@ -84,26 +84,15 @@ impl Realigned {
     }
 }
 
-/// [`realign`], with where each block, line and word came from.
-pub(crate) fn realign_traced(regions: &[TextRegion], corrected: &str) -> Option<Realigned> {
-    if regions.iter().any(|r| r.lines.is_empty()) {
-        return None;
-    }
-    let old: Vec<&str> = regions
-        .iter()
-        .flat_map(|r| &r.lines)
-        .flat_map(|l| &l.words)
-        .map(|w| w.text.as_str())
-        .collect();
+/// Diffs `old` words against `new` words, returning the corrected words assigned to each
+/// original word, or `None` if any box would have to hold more than [`MOST_PER_BOX`] words.
+fn diff_words<'a>(old: &[&str], new: &[&'a str]) -> Option<Vec<Vec<&'a str>>> {
     if old.is_empty() {
         return None;
     }
-    let new: Vec<&str> = corrected.split_whitespace().collect();
-
-    // The corrected words each original word now holds.
-    let mut held: Vec<Vec<&str>> = vec![Vec::new(); old.len()];
-    let mut before_first: Vec<&str> = Vec::new();
-    for op in capture_diff_slices(Algorithm::Myers, &old, &new) {
+    let mut held: Vec<Vec<&'a str>> = vec![Vec::new(); old.len()];
+    let mut before_first: Vec<&'a str> = Vec::new();
+    for op in capture_diff_slices(Algorithm::Myers, old, new) {
         match op {
             DiffOp::Equal {
                 old_index,
@@ -149,6 +138,22 @@ pub(crate) fn realign_traced(regions: &[TextRegion], corrected: &str) -> Option<
     if held.iter().any(|h| h.len() > MOST_PER_BOX) {
         return None;
     }
+    Some(held)
+}
+
+/// [`realign`], with where each block, line and word came from.
+pub(crate) fn realign_traced(regions: &[TextRegion], corrected: &str) -> Option<Realigned> {
+    if regions.iter().any(|r| r.lines.is_empty()) {
+        return None;
+    }
+    let old: Vec<&str> = regions
+        .iter()
+        .flat_map(|r| &r.lines)
+        .flat_map(|l| &l.words)
+        .map(|w| w.text.as_str())
+        .collect();
+    let new: Vec<&str> = corrected.split_whitespace().collect();
+    let held = diff_words(&old, &new)?;
 
     let mut held = held.into_iter();
     let mut out = Vec::new();
@@ -186,6 +191,110 @@ pub(crate) fn realign_traced(regions: &[TextRegion], corrected: &str) -> Option<
         });
     }
     Some(Realigned { regions: out, from })
+}
+
+/// Lays `corrected` onto word-placed `regions` line by line when the line count matches, so a
+/// change on one line never shifts words onto the next; falls back to whole-page
+/// [`realign_traced`] when the line count changed or a single line exceeds [`MOST_PER_BOX`].
+pub(crate) fn realign_lines_traced(regions: &[TextRegion], corrected: &str) -> Option<Realigned> {
+    if regions.is_empty() || regions.iter().any(|r| r.lines.is_empty()) {
+        return None;
+    }
+    let total_lines: usize = regions.iter().map(|r| r.lines.len()).sum();
+    let normalized = corrected.replace("\r\n", "\n");
+    let corrected_lines: Vec<&str> = normalized
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty())
+        .collect();
+    if corrected_lines.len() == total_lines
+        && let Some(by_line) = realign_exact_lines(regions, &corrected_lines)
+    {
+        return Some(by_line);
+    }
+    realign_traced(regions, corrected)
+}
+
+fn realign_exact_lines(regions: &[TextRegion], corrected_lines: &[&str]) -> Option<Realigned> {
+    let mut line_iter = corrected_lines.iter();
+    let mut out = Vec::new();
+    let mut from = Vec::new();
+    for (b, region) in regions.iter().enumerate() {
+        let mut lines = Vec::new();
+        let mut lines_from = Vec::new();
+        for (l, line) in region.lines.iter().enumerate() {
+            let new_line = *line_iter.next()?;
+            let old: Vec<&str> = line.words.iter().map(|w| w.text.as_str()).collect();
+            let new: Vec<&str> = new_line.split_whitespace().collect();
+            let held = diff_words(&old, &new)?;
+            let mut words = Vec::new();
+            let mut words_from = Vec::new();
+            for (w, (word, tokens)) in line.words.iter().zip(held).enumerate() {
+                let placed = place(word, &tokens);
+                words_from.extend(std::iter::repeat_n(w, placed.len()));
+                words.extend(placed);
+            }
+            if let Some(fitted) = fit_line(words) {
+                lines.push(fitted);
+                lines_from.push((l, words_from));
+            }
+        }
+        if lines.is_empty() {
+            continue;
+        }
+        from.push((b, lines_from));
+        let text = lines
+            .iter()
+            .map(TextLine::text)
+            .collect::<Vec<_>>()
+            .join("\n");
+        out.push(TextRegion {
+            text,
+            lines,
+            ..region.clone()
+        });
+    }
+    Some(Realigned { regions: out, from })
+}
+
+/// Lays `corrected` onto block-placed `regions` (Mistral OCR, LightOnOCR-3) when the paragraph
+/// structure still matches the frozen blocks, keeping each block's exact box; returns `None`
+/// when rewritten beyond block matching so the caller falls back to one whole-page block.
+pub(crate) fn realign_blocks(regions: &[TextRegion], corrected: &str) -> Option<Vec<TextRegion>> {
+    if regions.is_empty() {
+        return None;
+    }
+    let trimmed = corrected.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    if regions.len() == 1 {
+        return Some(vec![TextRegion {
+            text: trimmed.to_string(),
+            lines: Vec::new(),
+            ..regions[0].clone()
+        }]);
+    }
+    let normalized = trimmed.replace("\r\n", "\n");
+    let paragraphs: Vec<&str> = normalized
+        .split("\n\n")
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .collect();
+    if paragraphs.len() != regions.len() {
+        return None;
+    }
+    Some(
+        regions
+            .iter()
+            .zip(paragraphs)
+            .map(|(region, text)| TextRegion {
+                text: text.to_string(),
+                lines: Vec::new(),
+                ..region.clone()
+            })
+            .collect(),
+    )
 }
 
 /// The words `tokens` set in `word`'s box: the word itself, unchanged; one corrected word in

@@ -59,6 +59,8 @@ export const workflows = {
 	sends: 'What each step sends',
 	sendsFiles: (provider: string) => `the files, to ${provider}`,
 	sendsText: (n: number, provider: string) => `the text of step ${n}, to ${provider}`,
+	sendsTextWithPage: (n: number, provider: string) =>
+		`the text of step ${n} and each page’s image, to ${provider}`,
 	offline: 'stays on this computer',
 	costKnown: (usd: string) => `about ${usd}`,
 	costLater: (n: number) => `known once step ${n} has read the files`,
@@ -104,6 +106,12 @@ export const workflows = {
 			about:
 				'Scanned documents read and checked, translated into the language you choose, then summarised from the translation.',
 			steps: ['Read the text', 'Translate the text', 'Summary and keywords']
+		},
+		ocr_keep_layout: {
+			name: 'Read and correct, keeping positions',
+			about:
+				'Tesseract places every word on this computer, then a vision model corrects the text line by line against each page image so ALTO, PAGE XML and a searchable PDF keep their boxes. For degraded scans or handwriting that Tesseract reads poorly, use LightOnOCR-3 or Mistral OCR directly instead.',
+			steps: ['Read with Tesseract', 'Correct keeping the layout']
 		}
 	},
 	stepState: {

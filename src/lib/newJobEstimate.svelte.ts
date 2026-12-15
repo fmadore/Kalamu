@@ -78,6 +78,8 @@ export function notBatchedOf(
 		[undiscounted, m.newJob.paceNoDiscount],
 		[named('quotes'), m.newJob.paceQuotes],
 		[named('timed_lines'), m.newJob.paceTimedLines],
+		[named('keep_layout'), m.newJob.paceKeepLayout],
+		[named('with_page'), m.newJob.paceWithPage],
 		[named('page_before'), m.pageBefore.pace]
 	];
 	return sentences.filter(([names]) => names.length > 0).map(([names, say]) => say(list(names)));

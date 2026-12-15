@@ -178,11 +178,28 @@ an item of its own, whose pages are extracted, analysed or exported apart from t
 
 ## Correct existing text
 
-For text that a machine already read badly: the text layer of a PDF, or a text file from a
-digital library. A model corrects it page by page, keeping the spelling and wording of the
-time, and every change is shown against the original so you can inspect each one before accepting it.
-Choose **Printed document or newspaper** for printed text, **Handwritten document or
-manuscript** for a transcription of handwriting.
+For text that a machine already read badly: the text layer of a PDF, a text file from a digital
+library, or a text frozen from an earlier extraction. A model corrects it page by page, keeping
+the spelling and wording of the time, and every change is shown against the original so you can
+inspect each one before accepting it. Choose **Printed document or newspaper** for printed text,
+**Handwritten document or manuscript** for a transcription of handwriting, or **OCR correction
+keeping the layout** to fix misread words line by line without moving words across lines so ALTO
+XML, PAGE XML and a searchable PDF keep their positions.
+
+When your source is a PDF or a frozen extraction and your chosen model reads images, **Page
+images** offers **Send each page’s image alongside its text**. Ticking it sends each page’s
+rendered image alongside its OCR text so the model can verify unclear words against the scan; it
+costs more than correcting text alone (the estimate includes the image tokens), and **New job**
+states above **Start** that each page’s image will be sent.
+
+**Keeping word positions (ALTO, PAGE XML, searchable PDF).** If the text comes from a placed
+extraction (Tesseract, LightOnOCR-3 or Mistral OCR), **Results** offers **ALTO XML**, **PAGE
+XML** and **Searchable PDF** (for PDFs) on the correction job too, laying the corrected text
+back onto the frozen boxes (and falling back to a whole-page estimated block if a page was
+heavily rewritten). In **Workflows**, the **Read and correct, keeping positions** example runs
+Tesseract offline followed by vision-assisted line-for-line correction. Use it only on pages
+Tesseract already reads legibly: on degraded scans, complex columns, tables or handwriting that
+Tesseract misreads heavily, extract directly with LightOnOCR-3 (offline) or Mistral OCR instead.
 
 ## Translate a text
 

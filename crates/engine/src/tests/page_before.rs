@@ -606,6 +606,7 @@ fn the_estimate_prices_the_page_before_and_economy_sends_it_at_once() {
     let reads = Reads {
         cites: false,
         page_before: true,
+        ..Reads::default()
     };
     assert_eq!(
         at_once(Task::Analysis, &source, reads),

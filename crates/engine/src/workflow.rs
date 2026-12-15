@@ -97,6 +97,8 @@ pub(crate) fn as_text(source: &SourceFile) -> SourceFile {
             pseudonymised: false,
             made_with: None,
             upstream_sha256: None,
+            placed: false,
+            has_pages: false,
         }),
         pages: Vec::new(),
         prepared: Vec::new(),
@@ -129,16 +131,34 @@ impl Engine {
         check_steps(&workflow.shape()).map_err(EngineError::Workflow)?;
         let catalog = self.current_catalog();
         let texts: Vec<SourceFile> = sources.iter().map(as_text).collect();
+        let scans = sources
+            .iter()
+            .any(|s| matches!(s.kind, InputKind::Pdf | InputKind::Image));
+        let mut step_placed: Vec<bool> = Vec::with_capacity(workflow.steps.len());
+        let mut step_has_pages: Vec<bool> = Vec::with_capacity(workflow.steps.len());
         let mut steps = Vec::new();
         for (i, step) in workflow.steps.iter().enumerate() {
             let p = &step.pipeline;
-            let new = NewJob::from_pipeline(
-                p,
-                match step.input {
-                    StepInput::Sources => sources.clone(),
-                    StepInput::Step { .. } => texts.clone(),
-                },
-            );
+            let step_sources = match step.input {
+                StepInput::Sources => sources.clone(),
+                StepInput::Step { step: earlier } => {
+                    let earlier = earlier as usize;
+                    let placed = step_placed.get(earlier).copied().unwrap_or(false);
+                    let has_pages = step_has_pages.get(earlier).copied().unwrap_or(false);
+                    texts
+                        .iter()
+                        .cloned()
+                        .map(|mut t| {
+                            if let Some(d) = t.derived_from.as_mut() {
+                                d.placed = placed;
+                                d.has_pages = has_pages;
+                            }
+                            t
+                        })
+                        .collect()
+                }
+            };
+            let new = NewJob::from_pipeline(p, step_sources);
             self.check_new(&catalog, &new).map_err(|e| in_step(i, e))?;
             // Only the files given have a text to measure yet; an earlier step's is written
             // when it runs.
@@ -150,9 +170,31 @@ impl Engine {
             crate::rules::writable_formats(
                 &catalog,
                 new.task,
+                &new.sources,
                 &new.setups,
                 &mut new.output.formats,
             );
+            let produces_placed = match p.task {
+                kalamu_core::Task::TextExtraction => p.setups.iter().any(|s| {
+                    catalog
+                        .model(&s.provider, &s.model)
+                        .is_some_and(|m| m.layout)
+                }),
+                kalamu_core::Task::TextCorrection => new
+                    .sources
+                    .iter()
+                    .any(|s| s.derived_from.as_ref().is_some_and(|d| d.placed)),
+                _ => false,
+            };
+            let produces_pages = match p.task {
+                kalamu_core::Task::TextExtraction => scans,
+                kalamu_core::Task::TextCorrection => {
+                    new.sources.iter().any(crate::placed::source_has_pages)
+                }
+                _ => false,
+            };
+            step_placed.push(produces_placed);
+            step_has_pages.push(produces_pages);
             let setups = self
                 .freeze_setups(&catalog, new.task, &new.settings, &new.setups)
                 .map_err(|e| in_step(i, e))?;

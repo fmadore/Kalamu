@@ -213,5 +213,15 @@ describe('starting a workflow on text already read', () => {
 		expect(startsOn(make('letters'), ['text'], rules)).toBe(false);
 		expect(startsOn(make('letters'), ['pdf', 'image'], rules)).toBe(true);
 		expect(startsOn(make('interviews'), ['text'], rules)).toBe(false);
+		const ocrKeep = make('ocr_keep_layout');
+		expect(startsOn(ocrKeep, ['pdf', 'image'], rules)).toBe(true);
+		expect(ocrKeep.steps).toHaveLength(2);
+		expect(ocrKeep.steps[0].pipeline.setups[0].provider).toBe('tesseract');
+		expect(ocrKeep.steps[1].pipeline.task).toBe('text_correction');
+		expect(ocrKeep.steps[1].pipeline.setups[0].preset_id).toBe('text_correction.keep_layout');
+		expect(ocrKeep.steps[1].pipeline.setups[0].options.with_page).toBe(true);
+		expect(ocrKeep.steps[1].pipeline.formats).toEqual(
+			expect.arrayContaining(['alto', 'page_xml', 'searchable_pdf'])
+		);
 	});
 });

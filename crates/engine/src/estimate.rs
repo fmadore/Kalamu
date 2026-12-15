@@ -308,7 +308,15 @@ impl Engine {
                     .is_some_and(kalamu_core::records::is_records);
             // Each page with the page before, which the engine keeps for records alone.
             let page_before = records && setup.options.page_before;
-            let reads = Reads { cites, page_before };
+            let keep_layout = request.task == Task::TextCorrection
+                && setup.preset_id.as_deref() == Some(kalamu_core::placed::KEEP_LAYOUT_PRESET);
+            let with_page = request.task == Task::TextCorrection && setup.options.with_page;
+            let reads = Reads {
+                cites,
+                page_before,
+                keep_layout,
+                with_page,
+            };
             let unreadable =
                 self.unreadable_texts(&catalog, request.task, setup, cites, &request.sources);
             let sources: Vec<SourceFile> = request
@@ -328,8 +336,25 @@ impl Engine {
             let reasoning = setup.options.reasoning.as_deref();
             // What the set-up reads, the pages already read taken from the cache left out.
             let cited_entries = cited_entries(preset.as_ref());
+            let with_page_images = if with_page {
+                let page_sources: Vec<SourceFile> = sources
+                    .iter()
+                    .filter(|s| crate::placed::source_has_pages(s))
+                    .cloned()
+                    .collect();
+                read_of(request.task, &page_sources, request.sample_pages)
+                    .pages
+                    .saturating_sub(cached)
+            } else {
+                0
+            };
             let work = |read: Read, cached: u32| {
                 let pages = read.picture_pages.saturating_sub(cached);
+                let image_pages = if with_page {
+                    with_page_images.min(pages)
+                } else {
+                    read.image_pages.min(pages)
+                };
                 kalamu_catalog::Workload {
                     pages,
                     text_chars: read.text_chars,
@@ -340,7 +365,7 @@ impl Engine {
                     // as the prompt says or their text layer shows.
                     dense: preset.as_ref().is_some_and(|p| p.is_dense()),
                     dense_pages: read.dense_pages.min(pages),
-                    image_pages: read.image_pages.min(pages),
+                    image_pages,
                     region: None,
                     cited_entries,
                     reasoning,
