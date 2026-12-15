@@ -1,6 +1,6 @@
 <script lang="ts">
-	// Settings in five tabs: provider keys, offline engines, the researcher's own servers, how jobs
-	// run and look, and about.
+	// Settings in seven tabs: provider keys, offline engines, Ollama and the researcher's other
+	// servers, how jobs run and look, the data folder and what it keeps, spending, and about.
 	// The tab is part of the view, so a link from elsewhere ("Download in Settings") opens the
 	// section it is about. Above the tabs, at the first launch only, a welcome offers the two ways
 	// to start: a model on this computer, or a provider's key.
@@ -14,7 +14,6 @@
 	import { osNames } from '#lib/platform.js';
 	import { ask } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
-	import type { UnusedResults } from '#lib/bindings/UnusedResults.js';
 	import {
 		app,
 		applyLanguage,
@@ -37,12 +36,21 @@
 	import ReportLink from './ReportLink.svelte';
 	import SpendingSettings from './SpendingSettings.svelte';
 	import StorageSection from './StorageSection.svelte';
+	import StoredAnswers from './StoredAnswers.svelte';
 	import SupportLink from './SupportLink.svelte';
 	import TextSizeSettings from './TextSizeSettings.svelte';
 
 	const m = messages();
 
-	const TABS: SettingsTab[] = ['keys', 'offline', 'servers', 'general', 'spending', 'about'];
+	const TABS: SettingsTab[] = [
+		'keys',
+		'offline',
+		'servers',
+		'general',
+		'storage',
+		'spending',
+		'about'
+	];
 	/** Kalamu's DOI as a link, for About; `null` until it has one. */
 	const citeUrl = doiUrl();
 	const tab = $derived<SettingsTab>((app.view.name === 'settings' && app.view.tab) || 'keys');
@@ -166,43 +174,6 @@
 		catalogRefused = await api.catalogRefused().catch(() => false);
 	}
 	void readCatalogRefused();
-
-	// The engine holds the database while it compacts it, so clearing waits until no job runs.
-	const jobsRunning = $derived(app.jobs.some((j) => j.status === 'running'));
-	/** Clearing unused results, busy meanwhile, what went wrong said in an error toast. */
-	const clear = new Action({ report: (message) => toast(message, { kind: 'error' }) });
-	/** What the last clearing removed, kept beside the button: compacting the database can take
-	 * long enough for a toast to come and go unseen. */
-	let cleared = $state<string | null>(null);
-
-	/** Counts what would be removed first: nothing is said without asking, anything is named
-	 *  with its size in the question. */
-	async function clearUnused() {
-		const format = (n: number) => new Intl.NumberFormat(m.locale.tag).format(n);
-		const counted: { found?: UnusedResults } = {};
-		const read = await clear.run(
-			() => api.unusedResults(),
-			(found) => (counted.found = found)
-		);
-		const found = counted.found;
-		if (!read || !found) return;
-		if (found.results === 0) {
-			toast(m.settings.clearUnusedNothing);
-			return;
-		}
-		const agreed = await ask(
-			m.settings.clearUnusedAsk(found.results, format(found.results), found.bytes),
-			{ ok: m.settings.clearUnusedOk, cancel: m.common.cancel }
-		);
-		if (!agreed) return;
-		await clear.run(
-			() => api.clearUnusedResults(),
-			({ results, bytes }) => {
-				cleared = m.settings.clearUnusedDone(results, format(results), m.settings.size(bytes));
-				toast(cleared);
-			}
-		);
-	}
 </script>
 
 <header class="masthead">
@@ -262,7 +233,7 @@
 			<section class="card block" aria-labelledby="keys-title">
 				<h2 id="keys-title">{m.settings.keysTitle}</h2>
 				<p class="muted small">{m.settings.keysHint(osNames().keychain)}</p>
-				<!-- A server's key is set with the server, under Other servers. -->
+				<!-- A server's key is set with the server, under Ollama and other servers. -->
 				{#each (app.catalog?.providers ?? []).filter((p) => !p.local && !p.own) as p (p.id)}
 					<div class="key">
 						<div class="key-name">
@@ -388,22 +359,6 @@
 				<p class="muted small">{m.settings.catalogNote}</p>
 			</section>
 
-			<StorageSection />
-
-			<section class="card block" aria-labelledby="storage-settings">
-				<h2 id="storage-settings">{m.settings.storageTitle}</h2>
-				<p class="muted small">{m.settings.storageHint}</p>
-				<div class="row">
-					<button class="btn sm" disabled={jobsRunning || clear.busy} onclick={clearUnused}>
-						{m.settings.clearUnused}
-					</button>
-					{#if jobsRunning}<span class="muted small">{m.settings.clearUnusedBusy}</span>
-					{:else if cleared}<span class="muted small" role="status">{cleared}</span>{/if}
-				</div>
-			</section>
-
-			<DatabaseCopies />
-
 			<section class="card block" aria-labelledby="look-settings">
 				<h2 id="look-settings">{m.settings.appearanceTitle}</h2>
 				<label class="field narrow">
@@ -424,9 +379,12 @@
 					</select>
 				</label>
 				<p class="muted small">{m.settings.languageHint}</p>
+				<TextSizeSettings />
 			</section>
-
-			<TextSizeSettings />
+		{:else if tab === 'storage'}
+			<StorageSection />
+			<StoredAnswers />
+			<DatabaseCopies />
 		{:else if tab === 'spending'}
 			<SpendingSettings onsave={saveSettings} />
 		{:else if tab === 'about'}
