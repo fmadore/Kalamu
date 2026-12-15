@@ -28,8 +28,9 @@ de vision faits pour l’OCR fonctionnent aussi hors ligne. Voir
 
 **Transcrire un enregistrement** prend les enregistrements et les fichiers vidéo de votre
 ordinateur (MP3, M4A, WAV, MP4) et rend le texte avec les locuteurs et l’horodatage. La
-transcription se fait en ligne, ou hors ligne avec Whisper, qui saute les silences et la
-musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter.
+transcription se fait en ligne, ou hors ligne avec **Whisper** ou **Cohere Transcribe 2** (tous
+deux compatibles avec l’**Identification des locuteurs** hors ligne), en sautant les silences et la
+musique. Pendant la relecture, le lecteur suit le texte : choisissez une ligne pour l’écouter.
 Vous pouvez donner leur vrai nom aux locuteurs, une seule fois pour tout l’enregistrement, sous
 **Locuteurs**, sous la transcription dans sa relecture.
 
@@ -221,7 +222,9 @@ aussi **ALTO XML**, **PAGE XML** et **PDF interrogeable** (pour les PDF) sur le 
 correction, en replaçant le texte corrigé dans les boîtes figées (ou dans un bloc estimé sur la
 page entière si la page a été profondément réécrite). Dans **Chaînes de traitement**, l’exemple
 **Lire et corriger, en gardant les positions** enchaîne Tesseract en local puis une correction
-ligne par ligne avec l’image de chaque page. N’utilisez cette chaîne que sur des pages que
+ligne par ligne avec l’image de chaque page ; dans l’éditeur de chaîne, vous pouvez choisir la
+langue du document pour Tesseract et activer ou non l’envoi de l’image de chaque page à l’étape 2.
+N’utilisez cette chaîne que sur des pages que
 Tesseract lit déjà lisiblement : pour des numérisations dégradées, des colonnes complexes, des
 tableaux ou des manuscrits que Tesseract lit mal, extrayez plutôt directement avec LightOnOCR-3
 (hors ligne) ou Mistral OCR.

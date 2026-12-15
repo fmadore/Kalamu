@@ -1,7 +1,7 @@
 # Store listing text
 
 Paste-ready text for Kalamu's two store listings. The Microsoft Store (Partner Center) comes
-first, where 1.12.0 is live and 1.15.0's *What's new* and certification notes are ready below
+first, where 1.12.0 is live and 1.16.0's *What's new* and certification notes are ready below
 (the first version, 1.0.0, was certified on 2 November 2026), in
 [English](#english-united-states) and [French](#french-france). The
 [Mac App Store](#mac-app-store-app-store-connect) (App Store Connect) follows, where 1.10.1, the
@@ -37,9 +37,9 @@ Kalamu is a free desktop app for researchers who work with scanned archives, han
 
 Extract text from printed or handwritten PDFs and images: newspapers, archival reports, letters, registers, and manuscripts. Keep original line breaks to check line by line against the scan, or join them into running text for reading and searching. Read a folder of photographed pages from the same letter or file as a single document, in natural filename order or your own order, or paste a digital library's IIIF manifest address to read a digitised volume page by page, with the library's page labels. Before a job runs, Kalamu inspects your files and flags double-page spreads, low-resolution scans, duplicate or blurred photographs, and quiet recordings, with suggested fixes. For long documents, test three pages first, with one model or two, before paying for the rest.
 
-Transcribe audio and video with speaker labels and timestamps, then replace generic labels with real names. Long recordings are split automatically at pauses. Offline, Whisper transcribes directly on your PC with no account, API key, or internet connection, accelerating on a compatible GPU and skipping silence and music. Give Whisper a list of proper names and terms to spell accurately, or have it translate speech into English. Speaker identification requires a cloud model. With Gemini, you can also transcribe public YouTube videos straight from their link without downloading them.
+Transcribe audio and video with speaker labels and timestamps, then replace generic labels with real names. Long recordings are split automatically at pauses. Offline, Whisper (GPU-accelerated where supported) and Cohere Transcribe 2 (fourteen languages on the processor) transcribe directly on your PC with no account, API key, or internet connection, skipping silence and music, with optional offline speaker labelling for both. Give Whisper a list of proper names and terms to spell accurately, or have it translate speech into English. With Gemini, you can also transcribe public YouTube videos straight from their link without downloading them.
 
-Build detailed tables of contents for long documents such as newspaper issues, multi-item archival files, books, or reports: one model reads each page, and a second, cheaper model merges them into one entry per article or item with page numbers and your chosen fields. Clean up noisy OCR from digital libraries page by page with every edit tracked against the original, or translate a text side by side with its source.
+Build detailed tables of contents for long documents such as newspaper issues, multi-item archival files, books, or reports: one model reads each page, and a second, cheaper model merges them into one entry per article or item with page numbers and your chosen fields. Clean up noisy OCR from digital libraries or earlier extractions page by page (optionally sending each page's image and keeping word and block positions for searchable PDF, ALTO XML, and PAGE XML) with every edit tracked against the original, or translate a text side by side with its source.
 
 Analyse texts using structured fields you define, much like briefing a research assistant: summaries, named people, places, and organisations, tone with justifications, or themes from your own codebook. Built-in presets cover common scholarly tasks, including extracting a publication's research question, argument, methods, and findings for a literature review, or describing photographs, posters, and maps with keywords. On interview transcripts, Kalamu identifies themes and quotable passages backed by verbatim quotes with speaker labels and timestamps; long interviews are processed in sections and can follow your own interview guide. Export answers directly to a spreadsheet with one column per field. Offline, Google's small language models (Gemma 4 E4B and E2B) run analyses, tables of contents, and text corrections locally; they are much weaker than cloud models, so check their output carefully.
 
@@ -58,7 +58,19 @@ Requires Windows 11 with the Microsoft Edge WebView2 Runtime (native x64 and ARM
 Google Gemini and YouTube are trademarks of Google LLC; OpenAI is a trademark of OpenAI OpCo, LLC; Claude is a trademark of Anthropic, PBC; Mistral AI is a trademark of Mistral AI; Microsoft Word is a trademark of the Microsoft group of companies. Kalamu is an independent project, not affiliated with or endorsed by any of them.
 ```
 
-### What's new in this version — 1.15.0
+### What's new in this version — 1.16.0
+
+```text
+Cohere Transcribe 2 offline speech engine, offline speaker diarisation, OCR correction keeping ALTO XML / PAGE XML / searchable PDF positions, graphics-processor selection, and a dedicated Storage tab in Settings.
+
+Offline audio and speakers: Cohere Transcribe 2 (Nano and 2B, fourteen languages, word-aligned sentences) joins Whisper as a second offline speech engine. Both Whisper and Cohere Transcribe 2 now support Label speakers completely offline via a compact local diarisation model (32.5 MB), so sensitive interviews locked to this computer can be transcribed, diarised, analysed, and exported to REFI-QDA offline. Self-hosted OpenAI-compatible servers exposing /audio/transcriptions are also supported.
+
+OCR correction keeping positions: correcting an extraction from Tesseract, Mistral OCR, or LightOnOCR-3 carries word and block boxes forward into corrected ALTO XML, PAGE XML, and searchable PDF exports, with line-for-line layout preservation, optional page-image verification, and the Read and correct, keeping positions workflow.
+
+Settings and fixes: choose which graphics processor offline models use on multi-GPU systems, manage disk space and safety copies in the new Storage tab, and benefit from 33 stability and layout fixes across offline speech, OCR realignment, workflows, and Settings.
+```
+
+The 1.15.0 text:
 
 ```text
 An anthropological interview workflow, default prompts readable in French, graceful Pause with Stop now, Markdown emphasis in reviews and Word exports, and five local Whisper fixes.
@@ -388,9 +400,9 @@ Kalamu est une application de bureau gratuite conçue pour les chercheurs qui tr
 
 Extrayez le texte de PDF et d’images, imprimés ou manuscrits : journaux, rapports d’archives, lettres, registres et manuscrits. Conservez les retours à la ligne tels quels pour vérifier sur le scan, ou fusionnez-les en texte continu pour la lecture et la recherche. Un dossier de photographies d’une même lettre, d’un registre ou d’une chemise peut être lu comme un seul document, dans l’ordre naturel des noms de fichiers ou dans le vôtre ; collez l’adresse du manifeste IIIF d’une bibliothèque numérique pour lire un volume numérisé page par page, avec les numéros de page de la bibliothèque. Avant le lancement, Kalamu inspecte vos fichiers et signale les doubles pages à séparer, les scans de trop faible résolution, les photographies floues ou en double et les enregistrements trop faibles, avec des corrections proposées. Pour un long document, testez d’abord trois pages, avec un modèle ou deux, avant de payer pour le reste.
 
-Transcrivez des enregistrements audio et vidéo avec l’identification des locuteurs et l’horodatage, puis remplacez les étiquettes génériques par les vrais noms. Les longs enregistrements sont découpés automatiquement aux silences. Hors ligne, Whisper transcrit directement sur votre PC sans compte, clé ni connexion internet, en utilisant le processeur graphique lorsqu’il convient et en ignorant les silences et la musique. Indiquez-lui les noms propres et termes à orthographier correctement, ou demandez-lui de traduire les propos en anglais. L’identification des locuteurs demande un modèle en ligne. Avec Gemini, vous pouvez aussi transcrire des vidéos YouTube publiques directement à partir de leur lien, sans les télécharger.
+Transcrivez des enregistrements audio et vidéo avec l’identification des locuteurs et l’horodatage, puis remplacez les étiquettes génériques par les vrais noms. Les longs enregistrements sont découpés automatiquement aux silences. Hors ligne, Whisper (accéléré sur le processeur graphique lorsqu’il convient) et Cohere Transcribe 2 (quatorze langues sur le processeur) transcrivent directement sur votre PC sans compte, clé ni connexion internet, en ignorant les silences et la musique, avec une identification des locuteurs hors ligne pour les deux moteurs. Indiquez à Whisper les noms propres et termes à orthographier correctement, ou demandez-lui de traduire les propos en anglais. Avec Gemini, vous pouvez aussi transcrire des vidéos YouTube publiques directement à partir de leur lien, sans les télécharger.
 
-Dressez la table des matières détaillée d’un long document : numéro de journal ou de revue, dossier d’archives numérisé d’un seul tenant, livre ou rapport. Un modèle lit chaque page, puis un second modèle, moins coûteux, les assemble en une entrée par article ou par pièce avec ses pages et vos propres champs. Nettoyez page par page l’OCR bruité fourni par les bibliothèques numériques en visualisant chaque modification face à l’original, ou traduisez un texte en regard de sa source.
+Dressez la table des matières détaillée d’un long document : numéro de journal ou de revue, dossier d’archives numérisé d’un seul tenant, livre ou rapport. Un modèle lit chaque page, puis un second modèle, moins coûteux, les assemble en une entrée par article ou par pièce avec ses pages et vos propres champs. Nettoyez page par page l’OCR bruité fourni par les bibliothèques numériques ou une extraction précédente (avec envoi facultatif de l’image de chaque page et conservation des positions pour le PDF interrogeable, ALTO XML et PAGE XML) en visualisant chaque modification face à l’original, ou traduisez un texte en regard de sa source.
 
 Analysez des textes à l’aide des champs que vous définissez, comme vous le feriez pour un assistant de recherche : résumé, personnes, lieux et organisations nommés dans le document, tonalité justifiée, ou thèmes issus de votre propre grille. Des analyses prêtes à l’emploi couvrent les besoins courants, notamment l’extraction de la question de recherche, de l’argument, des méthodes et des résultats d’une publication scientifique pour une revue de littérature, ou la description avec mots-clés d’une photographie, d’une affiche ou d’une carte. À partir d’une transcription d’entretien, Kalamu dégage les thèmes et les passages à citer, chacun appuyé sur des citations exactes avec le locuteur et l’horodatage ; les longs entretiens sont traités par sections et peuvent suivre votre propre grille d’entretien. Les réponses s’exportent en tableur, une colonne par champ. Hors ligne, deux petits modèles de langue de Google (Gemma 4 E4B et E2B) remplissent vos champs, dressent des tables des matières et corrigent des textes sur votre PC sans rien envoyer ; ils sont nettement plus limités que les modèles en ligne, vérifiez donc leurs réponses.
 
@@ -409,7 +421,19 @@ Nécessite Windows 11 avec Microsoft Edge WebView2 Runtime (versions natives x64
 Google Gemini et YouTube sont des marques de Google LLC ; OpenAI est une marque d’OpenAI OpCo, LLC ; Claude est une marque d’Anthropic, PBC ; Mistral AI est une marque de Mistral AI ; Microsoft Word est une marque du groupe Microsoft. Kalamu est un projet indépendant, sans affiliation ni approbation de ces sociétés.
 ```
 
-### Nouveautés de cette version — 1.15.0
+### Nouveautés de cette version — 1.16.0
+
+```text
+Moteur vocal hors ligne Cohere Transcribe 2, identification des locuteurs hors ligne, correction OCR conservant les positions ALTO XML / PAGE XML / PDF interrogeable, choix du processeur graphique et nouvel onglet Stockage dans les Paramètres.
+
+Audio et locuteurs hors ligne : Cohere Transcribe 2 (Nano et 2B, quatorze langues, phrases horodatées) rejoint Whisper hors ligne. Les deux moteurs prennent désormais en charge l’identification des locuteurs entièrement hors ligne (32,5 Mo), pour transcrire, analyser et exporter en REFI-QDA des entretiens sensibles sans quitter l’ordinateur. Les serveurs OpenAI personnels exposant /audio/transcriptions sont aussi pris en charge.
+
+Correction OCR avec positions : corriger une extraction Tesseract, Mistral OCR ou LightOnOCR-3 reporte les boîtes de mots et de blocs dans les exports ALTO XML, PAGE XML et PDF interrogeable, avec conservation ligne par ligne, vérification facultative sur l’image de chaque page et chaîne Lire et corriger, en gardant les positions.
+
+Paramètres et correctifs : choix du processeur graphique pour les modèles hors ligne sur les PC multi-GPU, onglet Stockage dédié à l’espace disque et aux copies de sûreté, et 33 correctifs sur la transcription hors ligne, le réalignement OCR, les chaînes et l’interface.
+```
+
+Le texte de 1.15.0 :
 
 ```text
 Analyse d’entretiens anthropologiques, prompts par défaut lisibles en français, Pause qui termine la page en cours avec Arrêter maintenant, italique et gras en relecture et dans Word, et cinq correctifs Whisper local.
@@ -934,7 +958,7 @@ EXTRACT AND CORRECT TEXT
 Read printed or handwritten PDFs and images: newspapers, archival reports, letters, registers, and manuscripts. Combine photographs of the same file into one document, or read a digitised volume from a library's IIIF manifest address. Pre-flight checks flag double-page spreads, low-resolution scans, duplicate or blurred photos, and quiet audio. Test a long document on three pages first. Clean up noisy digital-library OCR or translate texts side by side with the original.
 
 TRANSCRIBE
-Transcribe audio and video with speaker labels and timestamps, then rename speakers with real names. Offline, Whisper runs on your Mac's GPU with no account or key, keeping all audio local. With Gemini, transcribe public YouTube videos straight from their link.
+Transcribe audio and video with speaker labels and timestamps, then rename speakers with real names. Offline, Whisper (on your Mac's GPU) and Cohere Transcribe 2 (fourteen languages on the CPU) transcribe with no account or key, with optional offline speaker labelling for both, keeping all audio local. With Gemini, transcribe public YouTube videos straight from their link.
 
 CONTENTS AND ANALYSES
 Turn a newspaper issue, archival file, or book into a table of contents with one entry per article and page numbers. Analyse texts with custom fields: summaries, named people and places, tone, or themes from your own codebook. Extract themes and verbatim quotes (with speaker and timestamp) from interview transcripts. Offline, Google's Gemma 4 E4B and E2B run analyses on your Mac; they are weaker than cloud models, so check their output carefully.
@@ -969,7 +993,7 @@ OCR,HTR,handwriting,transcription,speech to text,interview,archive,historian,dig
 
 Not asked for the first version on the store, and App Store Connect did not ask for it when
 1.10.1, the first, was submitted. For the next version sent there, the Microsoft Store's
-[1.15.0 text](#whats-new-in-this-version--1150) works as is: it never mentions "File Explorer",
+[1.16.0 text](#whats-new-in-this-version--1160) works as is: it never mentions "File Explorer",
 uses "this computer" throughout, and names nothing specific to Windows; the versions between are
 summed up by their own texts above it. Kept for the record:
 what was added since 1.6.0, the version withdrawn before 1.10.1 (Apple allows 4,000

@@ -12,6 +12,53 @@ a safety copy of the job database before changing its layout. Download installer
 Windows from the [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H). What each
 feature sends and keeps is documented in the [privacy policy](privacy.html).
 
+## 1.16.0
+
+15 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.16.0)
+
+Adds **Cohere Transcribe 2** as a second offline speech engine, **offline speaker diarisation** for
+both Whisper and Cohere Transcribe 2, **OCR correction that keeps ALTO XML, PAGE XML and
+searchable PDF positions**, **OpenAI-style own-server audio transcription**, **graphics-processor
+selection** in Settings, a **rearranged Settings** with a dedicated **Storage** tab, and
+**creating pipelines, prompts and batch jobs from `kalamu-cli`**.
+
+### What is new
+
+- **Cohere Transcribe 2 offline speech engine:** Nano (528 MB, default) and 2B (1.4 GB) running on
+  the processor through the bundled `transcribe-helper`, covering fourteen languages with 10 ms
+  word-aligned sentence timings and Silero VAD silence gating.
+- **Offline speaker diarisation:** both Whisper and Cohere Transcribe 2 now support **Label
+  speakers** locally via a pure-Rust ONNX pipeline (`pyannote-segmentation-3.0` +
+  `wespeaker-voxceleb-resnet34-LM`, 32.5 MB downloaded from **Settings › Offline models**), so
+  sensitive interviews locked to this computer can be transcribed, diarised, analysed and exported
+  to REFI-QDA offline.
+- **OCR correction keeping ALTO XML, PAGE XML and searchable PDF positions:** correcting a placed
+  extraction (Tesseract, Mistral OCR or LightOnOCR-3) carries word and block boxes forward into
+  corrected exports, with the **OCR correction keeping the layout** preset, optional **Send each
+  page’s image alongside its text** vision verification, and the **Read and correct, keeping
+  positions** workflow example.
+- **OpenAI-style own-server audio transcription:** self-hosted OpenAI-compatible servers exposing
+  `/audio/transcriptions` are trialled automatically and support audio transcription (including
+  speaker labels when returned in `verbose_json`).
+- **Choose which graphics processor offline models use:** machines with multiple graphics adapters
+  can choose which one offline OCR, language models and Whisper use in **Settings › Offline
+  models**.
+- **Rearranged Settings and Storage tab:** separates **Storage** (data folder, space breakdown,
+  safety copies, clearing unused results) from **Offline models**, and renames *Other servers* to
+  **Ollama and other servers**.
+- **`kalamu-cli` pipelines, prompts, batch mode and exports:** create, inspect and delete saved
+  pipelines (`pipelines new`, including `--pace economy` batch mode) and custom prompts
+  (`prompts new`), view thinking levels in `models`, and export stored results (`export`).
+
+### Fixed
+
+- 33 pre-release review fixes (`v1.16.0-rc2`): Cohere partial transcript recovery and punctuation /
+  CTC fallback handling, silent `whisper.cpp` stderr for clean `kalamu-cli --json`, cancellable
+  helper loads and non-blocking transcription slots, dropped-block realignment and preserved
+  researcher-adjusted boxes, empty-page vision recovery, exact paged snapshot estimates, relative
+  CLI source paths and own-server `/` model IDs, `pipelines new` validation, workflow language and
+  page-image controls, and Settings tab / Storage refresh polish.
+
 ## 1.15.0
 
 14 December 2026 · [Download & full notes on GitHub](https://github.com/fmadore/Kalamu/releases/tag/v1.15.0)

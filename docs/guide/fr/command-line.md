@@ -355,8 +355,8 @@ Le code de sortie indique comment la commande s’est terminée :
 | Code | Sens |
 | --- | --- |
 | `0` | Terminé : le traitement est achevé, ou la liste ou l’export a réussi. |
-| `1` | Une erreur : la base de données, un fichier d’entrée, ou un export impossible à écrire. |
-| `2` | La commande ou ses arguments n’ont pas été compris. |
+| `1` | Une erreur : la base de données, un fichier d’entrée, un traitement interrompu par une erreur (par exemple une clé d’API manquante), ou un export impossible à écrire. |
+| `2` | La commande ou ses arguments n’ont pas été compris, ou le format d’export demandé ne produit aucun fichier pour ce traitement. |
 | `3` | Le dossier des données est utilisé (par Kalamu ou un autre `kalamu-cli`), attend un déplacement, ou est introuvable. |
 | `4` | L’envoi demande votre consentement : relancez avec `--allow-send` (ou `--yes`). |
 | `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |

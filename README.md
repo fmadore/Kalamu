@@ -49,10 +49,11 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   photographed spread, with each preparation remembered for later jobs. You can also control
   reasoning effort and let answers use a model's full output limit.
 - **Transcribe audio and video** with speaker labels and timestamps, in the cloud or offline with
-  Whisper (GPU-accelerated via Metal on macOS and Vulkan on Windows and Linux),
-  automatically skipping
-  silence and music. Rename speakers with their real names, or transcribe public YouTube videos
-  directly from their URL with Gemini without downloading them.
+  **Whisper** (GPU-accelerated via Metal on macOS and Vulkan on Windows and Linux) or **Cohere
+  Transcribe 2** (CPU, fourteen languages), paired with optional offline speaker diarisation
+  (`pyannote` + `WeSpeaker`) and automatic silence/music skipping. Rename speakers with their real
+  names, or transcribe public YouTube videos directly from their URL with Gemini without downloading
+  them.
 - **Analyse texts and interviews** with structured fields you define: summaries, named people,
   places and organisations, tone with justifications, or themes from your own controlled list.
   Built-in presets cover common research tasks, including extracting a scholarly publication's
@@ -74,8 +75,10 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   provider) merges them into one entry per article or item with page numbers, authors, dates and
   summaries. Any entry can then be split out as its own document to extract, analyse or export
   separately.
-- **Correct existing text**: clean up noisy OCR from a PDF text layer or digital-library export
-  page by page while preserving historical spelling, with every edit shown against the original.
+- **Correct existing text**: clean up noisy OCR from a PDF text layer, digital-library export or
+  earlier extraction page by page while preserving historical spelling, with every edit shown
+  against the original — optionally sending each page's image alongside its text and keeping word
+  and block positions for searchable PDF, ALTO XML and PAGE XML exports.
 - **Translate texts**: translate text files, PDF text layers or your reviewed extractions,
   transcriptions and corrections page by page into your chosen language, without summarising or
   dropping content and keeping proper names intact. Translations appear beside the source text and

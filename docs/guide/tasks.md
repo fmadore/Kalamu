@@ -25,8 +25,9 @@ offline. See [Working offline](offline.md).
 ## Transcribe audio and video
 
 **Transcribe audio** takes recordings and video files on your computer (MP3, M4A, WAV, MP4) and
-returns the text with speakers and timestamps. In the cloud, or offline with Whisper, which
-skips silence and music. In the review, the player follows the text: choose a line to hear it.
+returns the text with speakers and timestamps. In the cloud, or offline with **Whisper** or
+**Cohere Transcribe 2** (with offline **Speaker labelling** for both), skipping silence and music.
+In the review, the player follows the text: choose a line to hear it.
 Speakers can be given their real names once, for the whole recording, under **Speakers** below
 the transcript in its review.
 
@@ -197,7 +198,9 @@ extraction (Tesseract, LightOnOCR-3 or Mistral OCR), **Results** offers **ALTO X
 XML** and **Searchable PDF** (for PDFs) on the correction job too, laying the corrected text
 back onto the frozen boxes (and falling back to a whole-page estimated block if a page was
 heavily rewritten). In **Workflows**, the **Read and correct, keeping positions** example runs
-Tesseract offline followed by vision-assisted line-for-line correction. Use it only on pages
+Tesseract offline followed by vision-assisted line-for-line correction; in the workflow editor you
+can set the document language for Tesseract and choose whether Step 2 sends each page’s image. Use
+it only on pages
 Tesseract already reads legibly: on degraded scans, complex columns, tables or handwriting that
 Tesseract misreads heavily, extract directly with LightOnOCR-3 (offline) or Mistral OCR instead.
 

@@ -324,8 +324,8 @@ The exit code tells a script how the command ended:
 | Code | Meaning |
 | --- | --- |
 | `0` | Done: the job finished, or the list or export succeeded. |
-| `1` | An error: the database, an input file, or an export that could not be written. |
-| `2` | The command or its arguments were not understood. |
+| `1` | An error: the database, an input file, a job stopped by an error (such as a missing API key), or an export that could not be written. |
+| `2` | The command or its arguments were not understood, or the requested export format produces no files for that job. |
 | `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. |
 | `4` | Sending needs your consent: re-run with `--allow-send` (or `--yes`). |
 | `5` | Refused: a project marked **Keep on this computer**. |
