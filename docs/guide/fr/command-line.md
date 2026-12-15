@@ -166,8 +166,17 @@ défaut sur le dossier courant (`.`).
 Valeurs admises pour `<FORMAT>` : `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`,
 `searchable-pdf`, `alto` et `page-xml`. Les formats qui demandent la position des mots ou des blocs
 (`searchable-pdf`, `alto`, `page-xml`) ne sont écrits que si le modèle du traitement a enregistré
-ces positions, et `export` refuse les formats qui ne conviennent pas à la tâche (comme des
-sous-titres pour une extraction de texte).
+ces positions, ou si le traitement corrige une extraction qui les a enregistrées, et `export`
+refuse les formats qui ne conviennent pas à la tâche (comme des sous-titres pour une extraction de
+texte).
+
+Les fichiers portent les noms que l’application donne aux fichiers du traitement : le nom de la
+source, le libellé du modèle quand le traitement en compare plusieurs, et la terminaison de la
+tâche, par exemple `lettre.corrected.txt`, `lettre.analysis.csv` ou `lettre.translated.fr.docx`.
+Deux sources dont les noms se rencontrent dans le dossier `--to` y sont numérotées, `scan` puis
+`scan (2)`, et un fichier n’est jamais écrit à la place de sa source. `export` n’écrit que le
+format demandé : pas de `provenance.json` à côté, et les fichiers du traitement restent tels
+quels.
 
 ### Lister les modèles (`models`)
 

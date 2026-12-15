@@ -1972,6 +1972,11 @@ same engine, never a second way of doing the work:
   another command line holds the folder, and the app refuses to open while the command line holds
   it, each saying why; a job is never run by two programs at once.
 - **Provenance** records `"interface": "command line"` in the generator of the files it writes.
+- **`export` writes through the engine** (`Engine::export_to`): one format of a job's stored
+  results into the chosen folder, named as the job's own files are (the task's ending, a
+  comparison's labels, sources whose names meet there numbered), with the job's rule for formats
+  that need positions and the job's atomic writes. A copy, not the job's output: no
+  `provenance.json`, and the job's marks of files out of date or unwritten are left alone.
 - **Stable exit codes:** 0 finished, 1 an error, 2 a command not understood, 3 the data folder in
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
   failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file

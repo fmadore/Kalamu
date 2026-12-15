@@ -17,6 +17,7 @@ use kalamu_prompts::{Pipeline, PipelineLibrary};
 
 use crate::commands::{self, ResumeAsked, RunAsked};
 use crate::exit::{CliError, Code};
+use crate::jobs;
 use crate::keys::CliKeys;
 use crate::output::Out;
 use crate::pipelines::{self, NewPipeline};
@@ -218,9 +219,19 @@ async fn a_job_runs_headlessly_and_says_it_came_from_the_command_line() {
     // The job is in the app's database, and exported again from it without a call.
     let exported = f.dir.path().join("exported");
     let id = jobs[0].id.to_string();
-    commands::export(&shell, &id[..8], "markdown", &exported, OUT).unwrap();
+    jobs::export(&shell, &id[..8], "markdown", &exported, OUT).unwrap();
     assert!(read_all(&exported).contains("read a page"));
     assert_eq!(f.calls(), 3);
+    // Named as the job's own files are, written whole, and a copy without `provenance.json`.
+    let names: Vec<String> = std::fs::read_dir(&exported)
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(names, ["letter.md"]);
+    // A format the task does not have is refused before anything is written.
+    let refused = jobs::export(&shell, &id[..8], "srt", &exported, OUT);
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -390,7 +401,7 @@ fn an_unknown_pipeline_or_job_is_not_found() {
         matches!(refused, Err(ref e) if e.code() == Code::NotFound),
         "{refused:?}"
     );
-    let refused = commands::status(&shell, "0000", OUT);
+    let refused = jobs::status(&shell, "0000", OUT);
     assert!(
         matches!(refused, Err(ref e) if e.code() == Code::NotFound),
         "{refused:?}"
