@@ -548,10 +548,14 @@
 	{:else if kind === 'link'}
 		<div class="link"><Icon name="link" size={14} /><span class="mono">{video}</span></div>
 	{:else if kind === 'send'}
+		<!-- The two icons and the wire share the first row, the names the second, so a name that
+		     wraps (This computer, Cet ordinateur) never moves an icon off the wire's line. -->
 		<div class="send">
-			<span class="end"><Icon name="laptop" size={20} />{m.pipeline.thisPc}</span>
+			<span class="end-icon"><Icon name="laptop" size={20} /></span>
 			<span class="wire"><span class="dot"></span></span>
-			<span class="end"><Icon name="cloud" size={20} />{m.pipeline.google}</span>
+			<span class="end-icon"><Icon name="cloud" size={20} /></span>
+			<span class="end-name">{m.pipeline.thisPc}</span>
+			<span class="end-name last">{m.pipeline.google}</span>
 		</div>
 	{:else if kind === 'watch'}
 		<svg width={W} height="72" viewBox="0 0 {W} 72">
@@ -870,24 +874,37 @@
 		white-space: nowrap;
 	}
 	.send {
-		display: flex;
-		align-items: center;
-		gap: var(--space-2);
-		width: 100%;
-		max-width: 8.5rem;
-	}
-	.end {
 		display: grid;
-		justify-items: center;
-		gap: 2px;
-		font-size: 0.75rem;
+		grid-template-columns: minmax(0, 1fr) minmax(1.25rem, 0.75fr) minmax(0, 1fr);
+		grid-template-rows: 20px auto;
+		align-items: center;
+		column-gap: var(--space-1);
+		row-gap: 2px;
+		width: 100%;
+		max-width: 10rem;
+	}
+	.end-icon {
+		display: flex;
+		justify-content: center;
 		color: var(--text-secondary);
+	}
+	.end-name {
+		grid-row: 2;
+		grid-column: 1;
+		align-self: start;
+		justify-self: center;
+		max-width: 100%;
+		font-size: 0.75rem;
+		line-height: 1.3;
+		text-align: center;
+		color: var(--text-secondary);
+	}
+	.end-name.last {
+		grid-column: 3;
 	}
 	.wire {
 		position: relative;
-		flex: 1;
 		height: 1px;
-		margin-bottom: 1rem;
 		background: var(--line-hover);
 	}
 	.dot {
