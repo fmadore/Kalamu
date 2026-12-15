@@ -175,7 +175,7 @@ impl Engine {
                 &mut new.output.formats,
             );
             let produces_placed = match p.task {
-                kalamu_core::Task::TextExtraction => p.setups.iter().any(|s| {
+                kalamu_core::Task::TextExtraction => p.setups.first().is_some_and(|s| {
                     catalog
                         .model(&s.provider, &s.model)
                         .is_some_and(|m| m.layout)

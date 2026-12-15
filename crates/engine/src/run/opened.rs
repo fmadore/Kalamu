@@ -6,7 +6,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
 
 use kalamu_core::{
-    Job, JobLimits, ProgressEvent, Setup, SetupId, SourceFile, SourceId, StopSignal, Task,
+    Job, JobLimits, PieceStatus, ProgressEvent, Setup, SetupId, SourceFile, SourceId, StopSignal,
+    Task,
 };
 use kalamu_media::OpenSource;
 
@@ -64,6 +65,9 @@ pub(super) struct Opened<'j> {
     quotable: Option<Arc<Quotable>>,
     placed: Option<Arc<PlacedPages>>,
     page_images: Option<Arc<OpenSource>>,
+    /// When the original scan/PDF for *with the page* could not be opened while another set-up
+    /// in the same comparison does not need images, fail only the `with_page` set-ups.
+    page_images_error: Option<Box<Failure>>,
     queue: std::vec::IntoIter<Unit>,
     /// Its units sent and not yet back.
     pub(super) running: usize,
@@ -156,22 +160,37 @@ impl Engine {
             Ok(placed) => placed,
             Err(error) => return unread(tally, &error),
         };
-        // If any correction set-up sends each page's image (*with the page*), open the
-        // original scan or PDF once for this source.
+        // If any correction set-up being sent asks for each page's image (*with the page*), open
+        // the original scan or PDF once for this source after checking it has not changed.
+        let sending_setups: Vec<&Setup> = job
+            .setups
+            .iter()
+            .filter(|s| run.sending.contains(&s.id))
+            .collect();
         let wants_page_images =
-            job.task == Task::TextCorrection && job.setups.iter().any(|s| s.options.with_page);
+            job.task == Task::TextCorrection && sending_setups.iter().any(|s| s.options.with_page);
+        let all_want_page_images =
+            !sending_setups.is_empty() && sending_setups.iter().all(|s| s.options.with_page);
+        let mut page_images_error = None;
         let page_images = if wants_page_images {
             if let Some(orig) = placed.as_ref().and_then(|p| p.original_source.as_ref()) {
                 let (orig_clone, stop) = (orig.clone(), run.stop.clone());
                 let ffmpeg = self.config.ffmpeg.clone();
                 let opened_orig = tokio::task::spawn_blocking(move || {
+                    kalamu_media::check_unchanged(&orig_clone)?;
                     OpenSource::open_with_stop(&orig_clone, ffmpeg.as_ref(), &stop)
                 })
                 .await
                 .map_err(|e| EngineError::Output(e.to_string()))?;
                 match opened_orig {
                     Ok(o) => Some(Arc::new(o)),
-                    Err(e) => return unread(tally, &Failure::media(&e, orig)),
+                    Err(e) if all_want_page_images => {
+                        return unread(tally, &Failure::media(&e, orig));
+                    }
+                    Err(e) => {
+                        page_images_error = Some(Box::new(Failure::media(&e, orig)));
+                        None
+                    }
                 }
             } else if source.kind == kalamu_core::InputKind::Pdf {
                 Some(opened.clone())
@@ -265,6 +284,7 @@ impl Engine {
             quotable,
             placed,
             page_images,
+            page_images_error,
             queue,
             running: 0,
             costs,
@@ -282,7 +302,18 @@ impl Engine {
         let unit = from.queue.next()?;
         from.running += 1;
         let engine = self.clone();
-        let (job, source, opened, spent, stop, lines, quotable, placed, page_images) = (
+        let (
+            job,
+            source,
+            opened,
+            spent,
+            stop,
+            lines,
+            quotable,
+            placed,
+            page_images,
+            page_images_error,
+        ) = (
             run.job.clone(),
             from.source.clone(),
             from.opened.clone(),
@@ -292,6 +323,7 @@ impl Engine {
             from.quotable.clone(),
             from.placed.clone(),
             from.page_images.clone(),
+            from.page_images_error.clone(),
         );
         let limits = run.limits.clone();
         Some(async move {
@@ -309,6 +341,24 @@ impl Engine {
                     } else if let Some(cite) = cite {
                         Input::Cited(cite)
                     } else if job.task == Task::TextCorrection {
+                        if setup.options.with_page
+                            && let Some(failure) = page_images_error
+                        {
+                            let mut failed = state;
+                            failure.mark(&mut failed);
+                            engine.store.upsert_piece(&failed)?;
+                            engine.emit(ProgressEvent::PieceUpdated {
+                                job_id: job.id,
+                                setup_id: setup.id,
+                                source_id: source.id,
+                                index: failed.index,
+                                piece: failed.piece,
+                                status: PieceStatus::Failed,
+                                error: failed.error,
+                                preview: None,
+                            });
+                            return Ok(Outcome::Failed);
+                        }
                         let keep_layout = crate::placed::is_keep_layout(&setup);
                         let want_image = setup.options.with_page && page_images.is_some();
                         let frozen = placed.as_ref().and_then(|p| p.page(&state.piece));

@@ -432,7 +432,7 @@ fn vulkan_smoke() {
     .unwrap();
     let manager = ModelManager::new(dir.path().to_path_buf(), &models::WHISPER);
     let lease = manager.lease(model).unwrap();
-    let mut worker = helper::Worker::start(&helper, &lease, None)
+    let mut worker = helper::Worker::start(&helper, &lease, None, None)
         .map_err(|f| format!("{f:?}"))
         .unwrap();
     println!("device: {}", worker.device);

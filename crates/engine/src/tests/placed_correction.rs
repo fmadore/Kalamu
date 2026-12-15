@@ -638,3 +638,130 @@ async fn with_page_correction_prices_images_and_resumes_skipping_cached_pages() 
     );
     assert!(resumed_calls[0].0.starts_with("image/"));
 }
+
+#[tokio::test]
+async fn vision_correction_recovers_empty_page_keeps_page_count_and_chains_original_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let pdf_source = two_page_pdf(dir.path(), "empty-page.pdf");
+    let orig_path = pdf_source.path.clone();
+
+    let ocr = Arc::new(PlacedProvider {
+        id: ProviderId::new("tesseract"),
+        seen: Arc::new(Mutex::new(Vec::new())),
+        calls: AtomicUsize::new(0),
+        respond: Box::new(|req, _| {
+            if matches!(req.input.piece, PieceRef::Page { number: 1, .. }) {
+                Ok(ProcessOutput {
+                    text: "Page un rnot".into(),
+                    regions: tesseract_page("Page un rnot", "Ligne deux"),
+                    ..ProcessOutput::default()
+                })
+            } else {
+                // Page 2 had zero OCR regions (e.g. dark scan missed by Tesseract).
+                Ok(ProcessOutput {
+                    text: String::new(),
+                    regions: Vec::new(),
+                    ..ProcessOutput::default()
+                })
+            }
+        }),
+    });
+    let gemini = Arc::new(PlacedProvider {
+        id: ProviderId::new("gemini"),
+        seen: Arc::new(Mutex::new(Vec::new())),
+        calls: AtomicUsize::new(0),
+        respond: Box::new(|req, _| {
+            if matches!(req.input.piece, PieceRef::Page { number: 1, .. }) {
+                Ok(text_answer("Page un mot\nLigne deux"))
+            } else {
+                Ok(text_answer("Recovered heading from page image"))
+            }
+        }),
+    });
+
+    let engine = engine_with(dir.path(), vec![ocr, gemini]);
+    let extract = engine
+        .create_job(NewJob {
+            name: "OCR".into(),
+            task: Task::TextExtraction,
+            sources: vec![pdf_source],
+            setups: vec![SetupRequest {
+                provider: ProviderId::new("tesseract"),
+                model: "tesseract-5".into(),
+                preset_id: None,
+                label: None,
+                options: SetupOptions::default(),
+                merge: None,
+            }],
+            settings: JobSettings::default(),
+            output: OutputSettings {
+                formats: vec![ExportFormat::Txt],
+                destination: OutputDestination::Folder(
+                    dir.path().join("out").display().to_string(),
+                ),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    assert_eq!(run_job(&engine, extract.id).await, JobStatus::Completed);
+
+    let frozen = engine.snapshot(extract.id, extract.setups[0].id).unwrap();
+    assert_eq!(
+        frozen[0].page_count,
+        Some(2),
+        "paged snapshot must carry exact page_count for estimate()"
+    );
+
+    let corr = engine
+        .create_job(NewJob {
+            name: "Correct with page".into(),
+            task: Task::TextCorrection,
+            sources: frozen,
+            setups: vec![SetupRequest {
+                provider: ProviderId::new("gemini"),
+                model: "gemini-4-hydrogen".into(),
+                preset_id: Some("text_correction.general".into()),
+                label: None,
+                options: SetupOptions {
+                    with_page: true,
+                    ..SetupOptions::default()
+                },
+                merge: None,
+            }],
+            settings: JobSettings::default(),
+            output: OutputSettings {
+                formats: vec![ExportFormat::Alto],
+                destination: OutputDestination::Folder(
+                    dir.path().join("corr").display().to_string(),
+                ),
+                ..Default::default()
+            },
+        })
+        .unwrap();
+    assert_eq!(run_job(&engine, corr.id).await, JobStatus::Completed);
+
+    let doc = engine
+        .export_document(&corr, corr.setups[0].id, corr.sources[0].id)
+        .unwrap();
+    assert_eq!(doc.parts.len(), 2);
+    assert_eq!(
+        doc.parts[1].regions.len(),
+        1,
+        "recovered text on a previously empty page must become an estimated region"
+    );
+    assert_eq!(
+        doc.parts[1].regions[0].text,
+        "Recovered heading from page image"
+    );
+
+    // A second snapshot chained from the correction must keep the original PDF path so a
+    // second pass can still render the original page images.
+    let second = engine.snapshot(corr.id, corr.setups[0].id).unwrap();
+    assert_eq!(
+        second[0]
+            .derived_from
+            .as_ref()
+            .map(|d| d.original_path.as_str()),
+        Some(orig_path.as_str())
+    );
+}

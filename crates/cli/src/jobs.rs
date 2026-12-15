@@ -113,6 +113,17 @@ pub fn export(
         return Err(CliError::Other(exported.problems.join("; ")));
     }
     if exported.files.is_empty() {
+        let state = summary(&shell.engine, id)?;
+        if matches!(
+            state.status,
+            JobStatus::Completed | JobStatus::CompletedWithErrors
+        ) && state.pieces_finished > 0
+        {
+            return Err(CliError::Usage(format!(
+                "this job has no {} files (its model or sources do not produce them)",
+                format.extension()
+            )));
+        }
         out.note("Nothing to write: the job has no results yet.");
     }
     Ok(Code::Done)

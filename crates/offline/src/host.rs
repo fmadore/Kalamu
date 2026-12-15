@@ -240,7 +240,7 @@ impl LlamaHost {
     pub(crate) fn placement(&self, backends: &[Backend], wait: bool) -> Placement {
         self.graphics
             .iter()
-            .filter(|graphics| backends.contains(&graphics.backend()))
+            .filter(|graphics| backends.contains(&graphics.backend()) && graphics.enabled())
             .find_map(|graphics| {
                 let device = if wait {
                     graphics.device()

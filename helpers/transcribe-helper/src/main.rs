@@ -183,18 +183,32 @@ impl Loaded {
         let Some((_, session)) = self.session.as_mut() else {
             return Err("No session".into());
         };
-        let transcript = session
-            .run(
-                samples,
-                &RunOptions {
-                    language: decode.language.clone(),
-                    // Word times (10 ms) to split the window into timed sentences: aligning them
-                    // costs little beside the decoding itself.
-                    timestamps: TimestampKind::Word,
-                    ..Default::default()
+        let transcript = match session.run(
+            samples,
+            &RunOptions {
+                language: decode.language.clone(),
+                // Word times (10 ms) to split the window into timed sentences: aligning them
+                // costs little beside the decoding itself.
+                timestamps: TimestampKind::Word,
+                ..Default::default()
+            },
+        ) {
+            Ok(transcript) => transcript,
+            // A sub-chunk that hit its generation budget or repeated still returns the
+            // remaining sub-chunks as `partial`: keep it so the caller's loop guard cleans any
+            // repetition instead of discarding the whole piece.
+            Err(
+                transcribe_cpp::Error::OutputTruncated {
+                    partial: Some(partial),
+                    ..
+                }
+                | transcribe_cpp::Error::OutputRepetition {
+                    partial: Some(partial),
+                    ..
                 },
-            )
-            .map_err(|e| format!("Cohere failed: {e}"))?;
+            ) => *partial,
+            Err(e) => return Err(format!("Cohere failed: {e}")),
+        };
         Ok(segments(&transcript, samples.len()))
     }
 }
@@ -222,7 +236,8 @@ fn segments(transcript: &Transcript, samples: usize) -> Vec<RawSegment> {
     }]
 }
 
-/// The transcript's sentences timed by their words; empty when the words cannot be placed.
+/// The transcript's sentences timed by their words; empty when the words cannot be placed
+/// without skipping unaligned text (e.g. a sub-chunk whose CTC alignment failed).
 fn sentences(transcript: &Transcript, end_cs: i64) -> Vec<RawSegment> {
     let text = transcript.text.as_str();
     // Each word's place in the text, in order: (start, end) in bytes, and its times.
@@ -237,38 +252,84 @@ fn sentences(transcript: &Transcript, end_cs: i64) -> Vec<RawSegment> {
             return Vec::new();
         };
         let start = cursor + at;
+        // Standalone punctuation omitted by CTC alignment is fine; any unaligned word chars
+        // mean part of the window failed alignment, so fall back to the full text.
+        if text[cursor..start].chars().any(char::is_alphanumeric) {
+            return Vec::new();
+        }
         cursor = start + found.len();
         placed.push((start, cursor, word.t0_ms, word.t1_ms));
     }
+    if placed.is_empty() || text[cursor..].chars().any(char::is_alphanumeric) {
+        return Vec::new();
+    }
     let mut sentences = Vec::new();
     let mut first = 0;
+    // Start at byte 0 (and at each previous sentence's cut) so leading/closing punctuation
+    // omitted from `transcript.words` (guillemets, quotes, spaced `?`/`!`, CJK `。`/`「`/`」`)
+    // is never dropped.
+    let mut seg_start = 0;
     for (i, &(start, end, _, t1_ms)) in placed.iter().enumerate() {
         let last = i + 1 == placed.len();
-        if !ends_sentence(&text[start..end]) && !last {
+        let next_start = placed.get(i + 1).map_or(text.len(), |w| w.0);
+        let to = if last {
+            text.len()
+        } else {
+            end + trailing_punct_len(&text[end..next_start])
+        };
+        if !ends_sentence(&text[start..to]) && !last {
             continue;
         }
-        let (from, _, t0_ms, _) = placed[first];
-        // The last sentence keeps whatever the text holds after its last word.
-        let to = if last { text.len() } else { end };
+        let (_, _, t0_ms, _) = placed[first];
         let start_cs = (t0_ms / 10).clamp(0, end_cs);
-        sentences.push(RawSegment {
-            text: text[from..to].trim().to_owned(),
-            start_cs,
-            end_cs: (t1_ms / 10).min(end_cs).max(start_cs),
-            no_speech: 0.0,
-            mean_logprob: 0.0,
-        });
+        let slice = text[seg_start..to].trim();
+        if !slice.is_empty() {
+            sentences.push(RawSegment {
+                text: slice.to_owned(),
+                start_cs,
+                end_cs: (t1_ms / 10).min(end_cs).max(start_cs),
+                no_speech: 0.0,
+                mean_logprob: 0.0,
+            });
+        }
+        seg_start = to;
         first = i + 1;
     }
     sentences
 }
 
+/// Bytes at the start of the inter-word `gap` that belong to the preceding word (sentence-ending
+/// or closing punctuation, including spaced French `?`/`!`/`»` and CJK `。`/`」`), stopping before
+/// opening quotes or brackets that belong to the following word.
+fn trailing_punct_len(gap: &str) -> usize {
+    let mut end = 0;
+    let mut saw_space = false;
+    for (idx, ch) in gap.char_indices() {
+        if ch.is_whitespace() {
+            saw_space = true;
+            continue;
+        }
+        if matches!(ch, '«' | '“' | '‘' | '「' | '『' | '(' | '[' | '¡' | '¿') {
+            break;
+        }
+        // An ASCII quote preceded by whitespace and immediately attached to the next word opens
+        // that word rather than closing the previous one.
+        if matches!(ch, '"' | '\'') && saw_space && !gap[idx..].chars().any(char::is_whitespace) {
+            break;
+        }
+        end = idx + ch.len_utf8();
+        saw_space = false;
+    }
+    end
+}
+
 /// Whether a word closes its sentence: a full stop, question or exclamation mark, in Latin,
 /// Greek, Arabic or East Asian punctuation, with any closing quote after it.
 fn ends_sentence(word: &str) -> bool {
-    word.trim_end()
-        .trim_end_matches(['"', '\'', '»', '”', '’', '」', '』', ')'])
-        .ends_with(['.', '?', '!', '…', ';', '。', '？', '！', '؟'])
+    word.trim_end_matches(|c: char| {
+        c.is_whitespace() || matches!(c, '"' | '\'' | '»' | '”' | '’' | '」' | '』' | ')')
+    })
+    .ends_with(['.', '?', '!', '…', ';', '。', '？', '！', '؟'])
 }
 
 #[cfg(test)]
@@ -389,5 +450,50 @@ mod tests {
         // Greek's question mark is a semicolon; Arabic's and Chinese's have their own.
         assert!(ends_sentence("τι;") && ends_sentence("كيف؟") && ends_sentence("好。"));
         assert!(ends_sentence("«oui.»") && !ends_sentence("M,"));
+
+        // Leading/closing quotes and spaced French `?` omitted from `words` are preserved.
+        let french = Transcript {
+            text: "« Bonjour. » Ça va ? « Oui ! »".into(),
+            words: vec![
+                word("Bonjour.", 100, 500),
+                word("Ça", 600, 700),
+                word("va", 700, 900),
+                word("Oui", 1_000, 1_400),
+            ],
+            ..Default::default()
+        };
+        let fr_spans: Vec<String> = segments(&french, 32_000)
+            .into_iter()
+            .map(|s| s.text)
+            .collect();
+        assert_eq!(fr_spans, ["« Bonjour. »", "Ça va ?", "« Oui ! »"]);
+
+        // CJK punctuation omitted from `words` still splits sentences and keeps quotes.
+        let cjk = Transcript {
+            text: "「你好。」谢谢。".into(),
+            words: vec![word("你好", 100, 500), word("谢谢", 600, 1_000)],
+            ..Default::default()
+        };
+        let cjk_texts: Vec<String> = segments(&cjk, 32_000).into_iter().map(|s| s.text).collect();
+        assert_eq!(cjk_texts, ["「你好。」", "谢谢。"]);
+
+        // Partial CTC alignment failure (missing middle chunk in `words`) falls back to the
+        // complete text rather than silently deleting the unaligned chunk.
+        let unaligned = Transcript {
+            text: "First chunk. Unaligned middle chunk. Third chunk.".into(),
+            words: vec![
+                word("First", 0, 500),
+                word("chunk.", 500, 1_000),
+                word("Third", 35_000, 35_500),
+                word("chunk.", 35_500, 36_000),
+            ],
+            ..Default::default()
+        };
+        let whole_unaligned = segments(&unaligned, 640_000);
+        assert_eq!(whole_unaligned.len(), 1);
+        assert_eq!(
+            whole_unaligned[0].text,
+            "First chunk. Unaligned middle chunk. Third chunk."
+        );
     }
 }

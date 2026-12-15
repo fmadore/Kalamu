@@ -257,10 +257,17 @@ fn realign_exact_lines(regions: &[TextRegion], corrected_lines: &[&str]) -> Opti
     Some(Realigned { regions: out, from })
 }
 
-/// Lays `corrected` onto block-placed `regions` (Mistral OCR, LightOnOCR-3) when the paragraph
-/// structure still matches the frozen blocks, keeping each block's exact box; returns `None`
-/// when rewritten beyond block matching so the caller falls back to one whole-page block.
-pub(crate) fn realign_blocks(regions: &[TextRegion], corrected: &str) -> Option<Vec<TextRegion>> {
+/// Lays `corrected` onto block-placed `regions` (Mistral OCR, LightOnOCR-3), returning each kept
+/// block with its original index in `regions` so block-level researcher adjustments follow it:
+/// - When every non-empty block still has a matching paragraph, they pair 1-to-1 in order.
+/// - When one or more noise blocks were dropped (`paragraphs.len() < non_empty.len()`), paragraphs
+///   are matched monotonically to the blocks they came from when each pair overlaps closely.
+/// - Otherwise (rewritten or merged beyond block matching), returns `None` so the caller falls
+///   back to one whole-page block.
+pub(crate) fn realign_blocks_traced(
+    regions: &[TextRegion],
+    corrected: &str,
+) -> Option<Vec<(usize, TextRegion)>> {
     if regions.is_empty() {
         return None;
     }
@@ -268,12 +275,24 @@ pub(crate) fn realign_blocks(regions: &[TextRegion], corrected: &str) -> Option<
     if trimmed.is_empty() {
         return None;
     }
-    if regions.len() == 1 {
-        return Some(vec![TextRegion {
-            text: trimmed.to_string(),
-            lines: Vec::new(),
-            ..regions[0].clone()
-        }]);
+    let non_empty: Vec<(usize, &TextRegion)> = regions
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| !r.text.trim().is_empty())
+        .collect();
+    if non_empty.is_empty() {
+        return None;
+    }
+    if non_empty.len() == 1 {
+        let (idx, region) = non_empty[0];
+        return Some(vec![(
+            idx,
+            TextRegion {
+                text: trimmed.to_string(),
+                lines: Vec::new(),
+                ..region.clone()
+            },
+        )]);
     }
     let normalized = trimmed.replace("\r\n", "\n");
     let paragraphs: Vec<&str> = normalized
@@ -281,20 +300,123 @@ pub(crate) fn realign_blocks(regions: &[TextRegion], corrected: &str) -> Option<
         .map(str::trim)
         .filter(|p| !p.is_empty())
         .collect();
-    if paragraphs.len() != regions.len() {
+    if paragraphs.is_empty() || paragraphs.len() > non_empty.len() {
         return None;
     }
-    Some(
-        regions
-            .iter()
-            .zip(paragraphs)
-            .map(|(region, text)| TextRegion {
-                text: text.to_string(),
-                lines: Vec::new(),
-                ..region.clone()
-            })
-            .collect(),
-    )
+    if paragraphs.len() == non_empty.len() {
+        return Some(
+            non_empty
+                .into_iter()
+                .zip(paragraphs)
+                .map(|((idx, region), text)| {
+                    (
+                        idx,
+                        TextRegion {
+                            text: text.to_string(),
+                            lines: Vec::new(),
+                            ..region.clone()
+                        },
+                    )
+                })
+                .collect(),
+        );
+    }
+    // Fewer paragraphs than non-empty blocks (e.g. a scanner-noise block was emptied): find the
+    // highest-similarity monotonic matching and accept only if every paragraph clearly matches
+    // the block it is placed into.
+    const MIN_MATCH: f32 = 0.35;
+    let m = paragraphs.len();
+    let n = non_empty.len();
+    let scores: Vec<Vec<f32>> = paragraphs
+        .iter()
+        .map(|p| {
+            non_empty
+                .iter()
+                .map(|(_, r)| block_similarity(&r.text, p))
+                .collect()
+        })
+        .collect();
+    // dp[i][j] = best sum matching paragraphs[..i] into non_empty[..j].
+    let mut dp = vec![vec![f32::NEG_INFINITY; n + 1]; m + 1];
+    let mut take = vec![vec![false; n + 1]; m + 1];
+    dp[0].fill(0.0);
+    for i in 1..=m {
+        for j in i..=n {
+            let skip = dp[i][j - 1];
+            let pair = if scores[i - 1][j - 1] >= MIN_MATCH && dp[i - 1][j - 1].is_finite() {
+                dp[i - 1][j - 1] + scores[i - 1][j - 1]
+            } else {
+                f32::NEG_INFINITY
+            };
+            if pair > skip {
+                dp[i][j] = pair;
+                take[i][j] = true;
+            } else {
+                dp[i][j] = skip;
+            }
+        }
+    }
+    if !dp[m][n].is_finite() {
+        return None;
+    }
+    let mut matched = Vec::with_capacity(m);
+    let (mut i, mut j) = (m, n);
+    while i > 0 {
+        if take[i][j] {
+            let (idx, region) = non_empty[j - 1];
+            matched.push((
+                idx,
+                TextRegion {
+                    text: paragraphs[i - 1].to_string(),
+                    lines: Vec::new(),
+                    ..region.clone()
+                },
+            ));
+            i -= 1;
+        }
+        j -= 1;
+    }
+    matched.reverse();
+    Some(matched)
+}
+
+/// Character-bigram Dice similarity (case-folded, whitespace-collapsed) between a frozen block
+/// and a corrected paragraph, robust to single-character OCR typos.
+fn block_similarity(old: &str, new: &str) -> f32 {
+    let norm = |s: &str| -> Vec<char> {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+            .chars()
+            .collect()
+    };
+    let a = norm(old);
+    let b = norm(new);
+    if a.is_empty() || b.is_empty() {
+        return 0.0;
+    }
+    if a == b {
+        return 1.0;
+    }
+    if a.len() < 2 || b.len() < 2 {
+        return 0.0;
+    }
+    let mut counts: std::collections::HashMap<(char, char), usize> =
+        std::collections::HashMap::new();
+    for pair in a.windows(2) {
+        *counts.entry((pair[0], pair[1])).or_insert(0) += 1;
+    }
+    let mut common = 0usize;
+    for pair in b.windows(2) {
+        if let Some(left) = counts.get_mut(&(pair[0], pair[1]))
+            && *left > 0
+        {
+            *left -= 1;
+            common += 1;
+        }
+    }
+    (2 * common) as f32 / ((a.len() - 1) + (b.len() - 1)) as f32
 }
 
 /// The words `tokens` set in `word`'s box: the word itself, unchanged; one corrected word in
@@ -504,5 +626,29 @@ mod tests {
     fn blocks_without_words_are_left_to_the_caller() {
         let regions = vec![TextRegion::block(0.1, 0.1, 0.8, 0.1, "Dakar")];
         assert!(realign(&regions, "Dakar").is_none());
+    }
+
+    #[test]
+    fn block_realignment_keeps_boxes_when_noise_or_blank_blocks_are_dropped() {
+        let regions = vec![
+            TextRegion::block(0.1, 0.05, 0.2, 0.04, "~~"),
+            TextRegion::block(0.1, 0.2, 0.8, 0.2, "Premier paragr@phe"),
+            TextRegion::block(0.1, 0.45, 0.8, 0.05, "   "),
+            TextRegion::block(0.1, 0.6, 0.8, 0.2, "Second paragr@phe"),
+        ];
+        let matched =
+            realign_blocks_traced(&regions, "Premier paragraphe\n\nSecond paragraphe").unwrap();
+        assert_eq!(matched.len(), 2);
+        assert_eq!(matched[0].0, 1);
+        assert_eq!(matched[0].1.text, "Premier paragraphe");
+        assert!((matched[0].1.y - 0.2).abs() < 1e-5);
+        assert_eq!(matched[1].0, 3);
+        assert_eq!(matched[1].1.text, "Second paragraphe");
+        assert!((matched[1].1.y - 0.6).abs() < 1e-5);
+
+        // Rewritten into a single unrelated paragraph still returns None.
+        assert!(
+            realign_blocks_traced(&regions, "Texte entièrement réécrit en un seul bloc.").is_none()
+        );
     }
 }

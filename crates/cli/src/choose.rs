@@ -45,24 +45,34 @@ pub fn pace(asked: &str) -> Result<Pace, CliError> {
 /// with its successor named, as New job no longer offers it.
 pub fn model<'a>(catalog: &'a Catalog, asked: &str) -> Result<&'a ModelInfo, CliError> {
     let asked = asked.trim();
-    let found: Vec<&ModelInfo> = match asked.split_once('/') {
-        Some((provider, id)) => catalog
-            .model(&kalamu_core::ProviderId::new(provider), id)
-            .into_iter()
-            .collect(),
-        None => {
-            let mut found: Vec<&ModelInfo> = Vec::new();
-            for provider in catalog.models.iter().map(|m| &m.provider) {
-                if let Some(m) = catalog.model(provider, asked)
-                    && !found
-                        .iter()
-                        .any(|f| f.provider == m.provider && f.id == m.id)
-                {
-                    found.push(m);
-                }
+    let bare = |name: &str| -> Vec<&ModelInfo> {
+        let mut found: Vec<&ModelInfo> = Vec::new();
+        for provider in catalog.models.iter().map(|m| &m.provider) {
+            if let Some(m) = catalog.model(provider, name)
+                && !found
+                    .iter()
+                    .any(|f| f.provider == m.provider && f.id == m.id)
+            {
+                found.push(m);
             }
-            found
         }
+        found
+    };
+    let found: Vec<&ModelInfo> = match asked.split_once('/') {
+        Some((provider, id)) => {
+            let direct: Vec<&ModelInfo> = catalog
+                .model(&kalamu_core::ProviderId::new(provider), id)
+                .into_iter()
+                .collect();
+            // Own-server model IDs often contain `/` (e.g. `Qwen/Qwen2.5-VL-72B-Instruct`):
+            // when the prefix before `/` is not a matching provider, search `asked` whole.
+            if direct.is_empty() {
+                bare(asked)
+            } else {
+                direct
+            }
+        }
+        None => bare(asked),
     };
     let model = match found.as_slice() {
         [model] => *model,
@@ -263,6 +273,15 @@ mod tests {
             model(&catalog, "no-such-model"),
             Err(CliError::NotFound(_))
         ));
+        // Own-server model IDs containing `/` resolve without a `provider/` prefix too.
+        let mut with_slash = catalog.clone();
+        let mut custom = thinking.clone();
+        custom.provider = kalamu_core::ProviderId::new("own-test");
+        custom.id = "Qwen/Qwen2.5-VL-72B-Instruct".into();
+        with_slash.models.push(custom);
+        let found = model(&with_slash, "Qwen/Qwen2.5-VL-72B-Instruct").unwrap();
+        assert_eq!(found.provider.as_str(), "own-test");
+        assert_eq!(found.id, "Qwen/Qwen2.5-VL-72B-Instruct");
     }
 
     #[test]

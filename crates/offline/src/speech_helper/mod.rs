@@ -29,9 +29,11 @@ const LIST_TIMEOUT: Duration = Duration::from_secs(30);
 pub(crate) struct HelperTimeouts {
     /// Loading the model (and building compute pipelines on a first Vulkan run).
     pub load: Duration,
+    /// Detecting the spoken language (a full 30-second encoder pass on Vulkan).
+    pub detect: Duration,
     /// Decoding one two-minute window.
     pub decode: Duration,
-    /// Short control requests (`Tokenize`, `Detect`).
+    /// Short control requests (`Tokenize`).
     pub short: Duration,
     /// Whether `Worker::decode` retries a `Response::Failed` once on the live helper before
     /// failing: true for Vulkan (a transient driver/VRAM hiccup should not condemn the rest of
@@ -41,6 +43,7 @@ pub(crate) struct HelperTimeouts {
 
 pub(crate) const WHISPER_TIMEOUTS: HelperTimeouts = HelperTimeouts {
     load: Duration::from_secs(180),
+    detect: Duration::from_secs(120),
     decode: Duration::from_secs(600),
     short: Duration::from_secs(30),
     retry_failed_window: true,
@@ -48,6 +51,7 @@ pub(crate) const WHISPER_TIMEOUTS: HelperTimeouts = HelperTimeouts {
 
 pub(crate) const COHERE_TIMEOUTS: HelperTimeouts = HelperTimeouts {
     load: Duration::from_secs(180),
+    detect: Duration::from_secs(120),
     decode: Duration::from_secs(600),
     short: Duration::from_secs(30),
     retry_failed_window: false,

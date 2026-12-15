@@ -18,7 +18,9 @@ test.beforeEach(async ({ context, browserName }) => {
 
 /** What the last copy put on the clipboard, or, in WebKit, what it asked to put there. */
 async function copied(page: Page, browserName: string): Promise<string> {
-	if (browserName === 'chromium') return page.evaluate(() => navigator.clipboard.readText());
+	if (browserName === 'chromium') {
+		return (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
+	}
 	return page.evaluate(() => window.__kalamuPlainText?.at(-1)?.text ?? '');
 }
 

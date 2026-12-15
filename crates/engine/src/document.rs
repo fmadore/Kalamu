@@ -56,7 +56,10 @@ impl Engine {
             && source_snapshot
                 .as_ref()
                 .is_some_and(|s| !s.page_regions.is_empty());
-        let layout_source = placed_correction
+        // Keep the original scan/PDF across chained TextCorrection steps even when the initial
+        // extraction was unplaced (e.g. Gemini OCR), so a downstream `with_page` step still has
+        // page images to read.
+        let layout_source = (job.task == Task::TextCorrection)
             .then(|| {
                 source_snapshot
                     .as_ref()
@@ -282,12 +285,18 @@ impl Engine {
                 let (regions, researcher) = realign_frozen_page(frozen, &text);
                 (regions, researcher, frozen.drawn_dpi)
             } else {
+                // On a placed correction whose original extraction left this page empty (no frozen
+                // regions), a vision model reading *with the page* may have recovered text for it:
+                // pass that text so ALTO, PAGE XML and searchable PDF keep a whole-page block.
+                let fallback_text = corrected_text.as_deref().or_else(|| {
+                    (placed_correction && !text.trim().is_empty()).then_some(text.as_str())
+                });
                 let (regions, researcher) = self.export_geometry(
                     &source,
                     &state.piece,
                     &result.output.regions,
                     Some(key),
-                    corrected_text.as_deref(),
+                    fallback_text,
                     &drawn.on(&state.piece),
                 );
                 (
@@ -462,9 +471,12 @@ fn realign_frozen_page(
     if frozen.regions.is_empty() {
         return (whole_page(corrected_text), frozen.researcher.clone());
     }
-    let word_placed = frozen.regions.iter().all(|r| !r.lines.is_empty());
+    // A block-placed page whose lines were estimated to host a researcher's line box is still
+    // block-placed: never promote estimated lines to measured words.
+    let word_placed = frozen.researcher.estimated.is_empty()
+        && frozen.regions.iter().all(|r| !r.lines.is_empty());
     if word_placed {
-        if let Some(realigned) =
+        if let Some(mut realigned) =
             crate::realign::realign_lines_traced(&frozen.regions, corrected_text)
         {
             let mut researcher = kalamu_core::export::ResearcherGeometry {
@@ -474,6 +486,27 @@ fn realign_frozen_page(
             };
             for adj in &frozen.researcher.adjusted {
                 for place in realigned.places(adj.at) {
+                    // Restore researcher-adjusted line boxes that realign's `fit_line` refitted
+                    // to the words, and widen the parent block to contain the line.
+                    if adj.kind == kalamu_core::export::BoxKind::Researcher
+                        && let (Some(old_l), None, Some(new_l), None) =
+                            (adj.at.line, adj.at.word, place.line, place.word)
+                        && let Some(orig_line) = frozen
+                            .regions
+                            .get(adj.at.block)
+                            .and_then(|r| r.lines.get(old_l))
+                        && let Some(region) = realigned.regions.get_mut(place.block)
+                        && let Some(line) = region.lines.get_mut(new_l)
+                    {
+                        (line.x, line.y, line.width, line.height) =
+                            (orig_line.x, orig_line.y, orig_line.width, orig_line.height);
+                        let x0 = region.x.min(line.x);
+                        let y0 = region.y.min(line.y);
+                        let x1 = (region.x + region.width).max(line.x + line.width);
+                        let y1 = (region.y + region.height).max(line.y + line.height);
+                        (region.x, region.y, region.width, region.height) =
+                            (x0, y0, x1 - x0, y1 - y0);
+                    }
                     researcher.adjusted.push(kalamu_core::export::AdjustedBox {
                         at: place,
                         id: adj.id.clone(),
@@ -484,12 +517,32 @@ fn realign_frozen_page(
             }
             return (realigned.regions, researcher);
         }
-    } else if let Some(blocks) = crate::realign::realign_blocks(&frozen.regions, corrected_text) {
-        let researcher = kalamu_core::export::ResearcherGeometry {
+    } else if let Some(matched) =
+        crate::realign::realign_blocks_traced(&frozen.regions, corrected_text)
+    {
+        let mut researcher = kalamu_core::export::ResearcherGeometry {
             adjusted: Vec::new(),
             estimated: Vec::new(),
             drawn: frozen.researcher.drawn.clone(),
         };
+        for adj in &frozen.researcher.adjusted {
+            if adj.at.line.is_some() {
+                continue;
+            }
+            if let Some(new_b) = matched.iter().position(|(old_b, _)| *old_b == adj.at.block) {
+                researcher.adjusted.push(kalamu_core::export::AdjustedBox {
+                    at: kalamu_core::export::RegionPath {
+                        block: new_b,
+                        line: None,
+                        word: None,
+                    },
+                    id: adj.id.clone(),
+                    kind: adj.kind,
+                    updated_at: adj.updated_at,
+                });
+            }
+        }
+        let blocks = matched.into_iter().map(|(_, r)| r).collect();
         return (blocks, researcher);
     }
     let researcher = kalamu_core::export::ResearcherGeometry {

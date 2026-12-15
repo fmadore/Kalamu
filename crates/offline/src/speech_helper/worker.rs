@@ -64,8 +64,9 @@ impl Worker {
         program: &Path,
         lease: &ModelLease,
         device: Option<&str>,
+        stop: Option<&StopSignal>,
     ) -> Result<Self, Failure> {
-        Self::start_with_timeouts(program, lease, WHISPER_TIMEOUTS, device)
+        Self::start_with_timeouts(program, lease, WHISPER_TIMEOUTS, device, stop)
     }
 
     /// Start `program` and load the leased model on `device`, using `timeouts` for loading and
@@ -75,7 +76,11 @@ impl Worker {
         lease: &ModelLease,
         timeouts: HelperTimeouts,
         device: Option<&str>,
+        stop: Option<&StopSignal>,
     ) -> Result<Self, Failure> {
+        if stop.is_some_and(StopSignal::is_stopped) {
+            return Err(Failure::Stopped);
+        }
         let mut child = program::spawn(&mut command(program))
             .map_err(|e| Failure::failed(format!("Could not start {}: {e}", program.display())))?;
         let pipes = (child.stdin.take(), child.stdout.take(), child.stderr.take());
@@ -99,7 +104,7 @@ impl Worker {
             sha256: lease.model.sha256.to_owned(),
             device: device.map(str::to_owned),
         };
-        let loaded = match worker.ask(&load, None, timeouts.load, None)? {
+        let loaded = match worker.ask(&load, None, timeouts.load, stop)? {
             Response::Loaded {
                 device,
                 text_context,
@@ -258,8 +263,9 @@ impl Worker {
                 }
                 Err(RecvTimeoutError::Disconnected) => {
                     self.settle();
-                    let failure =
-                        Failure::failed(format!("The helper stopped ({})", self.status()));
+                    let status = self.status();
+                    self.stop();
+                    let failure = Failure::failed(format!("The helper stopped ({status})"));
                     return Err(self.logged(failure));
                 }
             }
@@ -278,12 +284,14 @@ impl Worker {
         }
     }
 
-    /// `text` as the model's tokens; `None` when the tokenizer refuses it or the helper fails.
-    pub fn tokenize(&mut self, text: &str) -> Option<Vec<i32>> {
+    /// `text` as the model's tokens; `Ok(None)` when the tokenizer refuses it, `Err` when the
+    /// helper crashes, times out or is stopped.
+    pub fn tokenize(&mut self, text: &str, stop: &StopSignal) -> Result<Option<Vec<i32>>, Failure> {
         let request = Request::Tokenize { text: text.into() };
-        match self.ask(&request, None, self.timeouts.short, None) {
-            Ok(Response::Tokens { tokens }) => tokens,
-            _ => None,
+        match self.ask(&request, None, self.timeouts.short, Some(stop))? {
+            Response::Tokens { tokens } => Ok(tokens),
+            Response::Failed { message } => Err(self.logged(Failure::Failed(message))),
+            other => Err(Failure::failed(format!("Unexpected answer: {other:?}"))),
         }
     }
 
@@ -295,7 +303,7 @@ impl Worker {
         stop: &StopSignal,
     ) -> Result<Option<i32>, Failure> {
         let request = Request::Detect { threads };
-        match self.ask(&request, Some(samples), self.timeouts.short, Some(stop))? {
+        match self.ask(&request, Some(samples), self.timeouts.detect, Some(stop))? {
             Response::Detected { language } => Ok(language),
             Response::Failed { message } => Err(self.logged(Failure::Failed(message))),
             other => Err(Failure::failed(format!("Unexpected answer: {other:?}"))),

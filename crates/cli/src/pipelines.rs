@@ -90,7 +90,12 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
     }
     let catalog = shell.engine.catalog();
     let model = choose::model(&catalog, &asked.model)?;
-    let prompts = shell.engine.with_prompts(|p| p.list(None));
+    let prompts: Vec<_> = shell
+        .engine
+        .with_prompts(|p| p.list(None))
+        .into_iter()
+        .filter(|p| p.id != kalamu_prompts::DICTIONARY_MERGES)
+        .collect();
     let does: Vec<Task> = Task::ALL.into_iter().filter(|t| model.does(*t)).collect();
     let task = match asked.task.as_deref() {
         Some(t) => {
@@ -146,6 +151,31 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
             task.as_str()
         )));
     }
+    if !model.detects_language && languages.codes().is_empty() {
+        return Err(CliError::Usage(format!(
+            "{} does not detect the language: name the document's language with --language (such as fr or en)",
+            model.id
+        )));
+    }
+    if let kalamu_catalog::LanguageSupport::List(supported) = &model.languages
+        && !languages.codes().is_empty()
+    {
+        let bad: Vec<&str> = languages
+            .codes()
+            .iter()
+            .map(|c| c.as_str())
+            .filter(|code| !supported.iter().any(|s| s.as_str() == *code))
+            .collect();
+        if (!model.detects_language && !bad.is_empty())
+            || (model.detects_language && bad.len() == languages.codes().len())
+        {
+            return Err(CliError::Usage(format!(
+                "{} does not read {}: use ISO 639-1 codes it supports (such as fr, en)",
+                model.id,
+                bad.join(", ")
+            )));
+        }
+    }
     let formats = if asked.formats.is_empty() {
         default_formats(shell, task, &rules.formats)
     } else {
@@ -160,29 +190,53 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
                     format_words(&rules.formats)
                 )));
             }
+            if task == Task::TextExtraction && format.needs_layout() && !model.layout {
+                return Err(CliError::Usage(format!(
+                    "{} does not report text positions, so it cannot write {}",
+                    model.id,
+                    f.trim()
+                )));
+            }
             if !formats.contains(&format) {
                 formats.push(format);
             }
         }
         formats
     };
+    let chosen_prompt =
+        prompt.unwrap_or_else(|| shell.engine.with_prompts(|p| p.default_for(task)));
     let pace = match asked.pace.as_deref() {
         Some(p) => choose::pace(p)?,
         None => Pace::Fast,
     };
-    // Batch mode only where the provider batches the task with this model, as New job offers
-    // **Cheaper** only then.
-    if pace == Pace::Economy
-        && !shell
+    // Batch mode only where the provider batches the task with this model and the prompt is not
+    // always sent at once (cited analyses, layout-preserving OCR correction).
+    if pace == Pace::Economy {
+        if !shell
             .engine
             .provider(&model.provider)?
             .batches(task, &model.id)
-    {
-        return Err(CliError::Usage(format!(
-            "{} has no batch service for {}: leave out --pace economy",
-            model.id,
-            task.as_str()
-        )));
+        {
+            return Err(CliError::Usage(format!(
+                "{} has no batch service for {}: leave out --pace economy",
+                model.id,
+                task.as_str()
+            )));
+        }
+        let always_at_once = (task == Task::TextCorrection
+            && chosen_prompt.id == kalamu_core::placed::KEEP_LAYOUT_PRESET)
+            || (task == Task::Analysis
+                && chosen_prompt.schema.as_ref().is_some_and(|s| {
+                    s.fields
+                        .iter()
+                        .any(|f| matches!(f.kind, kalamu_core::FieldKind::Cited { .. }))
+                }));
+        if always_at_once {
+            return Err(CliError::Usage(format!(
+                "“{}” is always sent at once and cannot use --pace economy",
+                chosen_prompt.name
+            )));
+        }
     }
     let destination = match &asked.out {
         Some(folder) => {
@@ -198,10 +252,7 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
         setups: vec![SetupRequest {
             provider: model.provider.clone(),
             model: model.id.clone(),
-            preset_id: Some(prompt.map_or_else(
-                || shell.engine.with_prompts(|p| p.default_for(task).id),
-                |p| p.id,
-            )),
+            preset_id: Some(chosen_prompt.id),
             label: None,
             options: SetupOptions {
                 reasoning: choose::reasoning(model, asked.reasoning.as_deref())?,

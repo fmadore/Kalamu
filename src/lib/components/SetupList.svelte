@@ -51,10 +51,10 @@
 		// A comparison asks the same thing of another model: the new set-up starts on the prompt
 		// (or analysis) the others use, not on the task's default.
 		const shared = drafts.find((d) => presets.some((p) => p.id === d.presetId))?.presetId;
-		drafts = [
-			...drafts,
-			newDraft(catalog, rule, shared ?? presets[0]?.id ?? null, canRun, used, input)
-		];
+		const next = newDraft(catalog, rule, shared ?? presets[0]?.id ?? null, canRun, used, input);
+		// Keep job-level reading options (such as *with the page*) consistent across comparisons.
+		if (drafts.some((d) => d.withPage)) next.withPage = true;
+		drafts = [...drafts, next];
 	}
 </script>
 

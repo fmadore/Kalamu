@@ -98,8 +98,20 @@ impl<E: Send + 'static> Slot<E> {
 
     /// The model kept loaded. Locked after the piece's lease is taken, the order
     /// `ModelManager::remove` relies on.
+    #[cfg(test)]
     pub fn loaded(&self) -> MutexGuard<'_, Option<Loaded<E>>> {
         lock(&self.loaded)
+    }
+
+    /// Take the kept model out for the current turn, releasing `self.loaded` immediately so
+    /// deleting another model in Settings never waits for this piece to finish.
+    pub fn take(&self) -> Option<Loaded<E>> {
+        lock(&self.loaded).take()
+    }
+
+    /// Put the model back into the slot at the end of a turn.
+    pub fn put(&self, loaded: Loaded<E>) {
+        *lock(&self.loaded) = Some(loaded);
     }
 
     /// The voice-activity model, loaded from `path` when it is not yet. With no `path` its file
@@ -210,5 +222,25 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (models, slot) = slot(dir.path());
         assert!(slot.vad(models.vad_path()).is_none());
+    }
+
+    /// Taking the model for a turn does not hold `loaded`, so removing another model returns at
+    /// once instead of blocking on the active transcription.
+    #[test]
+    fn releasing_another_model_does_not_block_during_a_turn() {
+        let dir = tempfile::tempdir().unwrap();
+        let (_models, slot) = slot(dir.path());
+        let base = models::find("whisper-base").unwrap();
+        slot.put(Loaded {
+            engine: (),
+            model: base,
+            last_used: Instant::now(),
+        });
+        let _turn = slot.turn();
+        let held = slot.take();
+        assert!(held.is_some());
+        Release::release(slot.as_ref(), "whisper-large-v3-turbo");
+        slot.put(held.unwrap());
+        assert!(slot.loaded().is_some());
     }
 }

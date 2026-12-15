@@ -30,6 +30,7 @@ impl Vad {
     /// The model at `path`; `None` (logged) when it will not load, and the windows are then
     /// decoded whole.
     pub fn load(path: &str) -> Option<Self> {
+        whisper_rs::install_logging_hooks();
         let mut params = WhisperVadContextParams::new();
         // One thread avoids multi-second ggml busy-wait stalls seen on Windows ARM64 with two
         // threads (Live Translation parity, #466); Silero VAD takes milliseconds on one core.

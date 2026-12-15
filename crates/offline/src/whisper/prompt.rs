@@ -75,11 +75,26 @@ impl Prompt {
     /// fit `budget` tokens as one list, written as [`initial_prompt`] writes it. whisper.cpp
     /// keeps the *last* tokens of a prompt that is too long; stopping at the first term that
     /// does not fit keeps the top of the list instead.
+    #[cfg(test)]
     pub fn fit(
         terms: &[String],
         budget: usize,
         mut tokenize: impl FnMut(&str) -> Option<Vec<i32>>,
     ) -> Self {
+        match Self::try_fit(terms, budget, |text| {
+            Ok::<_, std::convert::Infallible>(tokenize(text))
+        }) {
+            Ok(prompt) => prompt,
+        }
+    }
+
+    /// Like [`Self::fit`], propagating helper failures (crash, timeout, stop) rather than
+    /// mistaking them for a term the tokenizer refused.
+    pub fn try_fit<E>(
+        terms: &[String],
+        budget: usize,
+        mut tokenize: impl FnMut(&str) -> Result<Option<Vec<i32>>, E>,
+    ) -> Result<Self, E> {
         let mut prompt = Self::default();
         let mut list = String::new();
         for term in offered(terms) {
@@ -89,7 +104,7 @@ impl Prompt {
                 format!("{list}, {term}")
             };
             let text = format!("{candidate}.");
-            match tokenize(&text) {
+            match tokenize(&text)? {
                 Some(tokens) if tokens.len() <= budget => {
                     let index = prompt.count;
                     prompt.tokens = tokens;
@@ -107,7 +122,7 @@ impl Prompt {
                 _ => break,
             }
         }
-        prompt
+        Ok(prompt)
     }
 
     /// How many of the terms offered made it in.

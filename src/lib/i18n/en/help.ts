@@ -83,7 +83,7 @@ export const glossary = {
 		},
 		whisper: {
 			word: 'Offline transcription (Whisper)',
-			text: 'Whisper is an open speech-recognition model that Kalamu runs on your own computer, after a one-time download in Settings. Nothing is sent anywhere and nothing is billed. It is slower than the cloud models and cannot tell speakers apart.'
+			text: 'Whisper is an open speech-recognition model that Kalamu runs on your own computer, after a one-time download in Settings. Nothing is sent anywhere and nothing is billed. It is slower than the cloud models, and can label speakers locally once speaker labelling is downloaded in Settings.'
 		},
 		tesseract: {
 			word: 'Offline text extraction (Tesseract)',

@@ -67,8 +67,8 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
         task: new.task,
         sources: new.sources.clone(),
         setups: new.setups.clone(),
-        sample_pages: None,
-        sample_spread: false,
+        sample_pages: new.settings.sample_pages,
+        sample_spread: new.settings.sample_spread,
     });
     // The price at the job's pace: economy mode's batches cost less than the usual price.
     let estimate_usd = match new.settings.pace {
@@ -172,8 +172,14 @@ fn inspect(engine: &Engine, files: &[PathBuf], out: Out) -> Result<Vec<SourceFil
     if files.is_empty() {
         return Err(CliError::Usage("name at least one file to read".into()));
     }
+    // Resolve relative paths to absolute before storing in SQLite so `resume` from another
+    // working directory, `BesideSources`, and the desktop app always find the files.
+    let absolute: Vec<PathBuf> = files
+        .iter()
+        .map(|p| std::path::absolute(p).unwrap_or_else(|_| p.clone()))
+        .collect();
     let mut sources = Vec::new();
-    for (path, inspected) in files.iter().zip(engine.inspect(files)) {
+    for (path, inspected) in absolute.iter().zip(engine.inspect(&absolute)) {
         let (source, warnings) = inspected
             .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", path.display())))?;
         for warning in warnings {
@@ -318,9 +324,8 @@ async fn follow(shell: &Shell, job: &Job, out: Out) -> Result<Code, CliError> {
     Ok(match status {
         JobStatus::Completed => Code::Done,
         JobStatus::Paused if interrupted => Code::Interrupted,
-        JobStatus::Paused | JobStatus::Interrupted | JobStatus::Pending | JobStatus::Running => {
-            Code::Paused
-        }
+        JobStatus::Paused | JobStatus::Pending | JobStatus::Running => Code::Paused,
+        JobStatus::Interrupted => Code::Error,
         JobStatus::CompletedWithErrors | JobStatus::Cancelled => Code::Unfinished,
     })
 }

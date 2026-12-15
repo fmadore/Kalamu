@@ -164,7 +164,7 @@ own files are left as they are.
 ### Listing models (`models`)
 
 `kalamu-cli models` lists the models Kalamu offers for new work, from the catalogue and from
-servers you added in **Settings › Other servers**, with each model's provider id, model id,
+servers you added in **Settings › Ollama and other servers**, with each model's provider id, model id,
 supported tasks and the **Thinking** levels it takes (`reasoning: low medium high`). Filter by task
 with `--task`: `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction`
 or `translation` (hyphens such as `text-extraction` are accepted too); a star then marks the level

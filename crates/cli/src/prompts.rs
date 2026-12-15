@@ -129,6 +129,16 @@ pub fn new(shell: &Shell, asked: NewPrompt, out: Out) -> Result<Code, CliError> 
         Some(like) => choose::prompt(&all, like, &[task])?,
         None => shell.engine.with_prompts(|l| l.default_for(task)),
     };
+    if asked.from.as_os_str() == "-"
+        && asked
+            .request
+            .as_deref()
+            .is_some_and(|p| p.as_os_str() == "-")
+    {
+        return Err(CliError::Usage(
+            "--from and --request cannot both read from standard input (-)".into(),
+        ));
+    }
     let instructions = read_text(&asked.from)?;
     if instructions.trim().is_empty() {
         return Err(CliError::Usage(format!(

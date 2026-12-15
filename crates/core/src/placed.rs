@@ -100,12 +100,8 @@ pub fn page_lines(regions: &[TextRegion], fallback_text: &str) -> (Vec<String>, 
             return (lines, blocks);
         }
     } else if !regions.is_empty() {
-        let lines: Vec<String> = regions
-            .iter()
-            .map(|r| one_line(&r.text))
-            .filter(|t| !t.is_empty())
-            .collect();
-        if !lines.is_empty() {
+        let lines: Vec<String> = regions.iter().map(|r| one_line(&r.text)).collect();
+        if lines.iter().any(|t| !t.is_empty()) {
             let blocks = vec![1; lines.len()];
             return (lines, blocks);
         }

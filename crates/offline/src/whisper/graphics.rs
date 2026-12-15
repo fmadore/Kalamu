@@ -120,10 +120,12 @@ impl Graphics {
     }
 
     pub(super) fn placement(&self) -> Placement {
-        let usable = self.wanted.load(Ordering::Relaxed) && !self.failed.load(Ordering::Relaxed);
+        if !self.wanted.load(Ordering::Relaxed) || self.failed.load(Ordering::Relaxed) {
+            return Placement::BuiltIn;
+        }
         match self.device() {
-            Some(device) if usable => Placement::Vulkan(device.to_owned()),
-            _ => Placement::BuiltIn,
+            Some(device) => Placement::Vulkan(device.to_owned()),
+            None => Placement::BuiltIn,
         }
     }
 

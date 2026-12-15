@@ -77,7 +77,7 @@ export const glossary: Messages['glossary'] = {
 		},
 		whisper: {
 			word: 'Transcription hors ligne (Whisper)',
-			text: 'Whisper est un modèle ouvert de reconnaissance de la parole que Kalamu exécute sur votre propre ordinateur, après un téléchargement unique dans Paramètres. Rien n’est envoyé nulle part et rien n’est facturé. Il est plus lent que les modèles en ligne et ne sait pas distinguer les locuteurs.'
+			text: 'Whisper est un modèle ouvert de reconnaissance de la parole que Kalamu exécute sur votre propre ordinateur, après un téléchargement unique dans Paramètres. Rien n’est envoyé nulle part et rien n’est facturé. Il est plus lent que les modèles en ligne et peut distinguer les locuteurs localement une fois l’étiquetage des locuteurs téléchargé dans Paramètres.'
 		},
 		tesseract: {
 			word: 'Extraction de texte hors ligne (Tesseract)',
