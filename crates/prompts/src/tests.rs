@@ -322,10 +322,11 @@ fn every_analysis_default_has_valid_fields_described_in_its_prompt() {
     assert!(text.contains("in `tone_reason`"));
 }
 
-/// The image description says it is made for images, edited or not; no other default does, and
-/// neither does a copy, which is the researcher's own.
+/// The image description says it is made for images and the video presets for a YouTube video
+/// (#476), edited or not; no other default does, and neither does a copy, which is the
+/// researcher's own.
 #[test]
-fn only_the_image_description_is_made_for_images() -> Result<(), PromptError> {
+fn only_the_image_and_video_presets_are_made_for_a_kind_of_source() -> Result<(), PromptError> {
     let dir = tempfile::tempdir().map_err(|e| PromptError::Io(e.to_string()))?;
     let mut library = PromptLibrary::open(dir.path())?;
     let made_for: Vec<(String, kalamu_core::InputKind)> = library
@@ -333,12 +334,21 @@ fn only_the_image_description_is_made_for_images() -> Result<(), PromptError> {
         .into_iter()
         .filter_map(|p| p.made_for.map(|k| (p.id, k)))
         .collect();
+    let youtube = kalamu_core::InputKind::YouTube;
     assert_eq!(
         made_for,
-        [(
-            "analysis.image_description".to_string(),
-            kalamu_core::InputKind::Image
-        )]
+        [
+            (
+                "audio_transcription.video_visual_notes".to_string(),
+                youtube
+            ),
+            (
+                "analysis.image_description".to_string(),
+                kalamu_core::InputKind::Image
+            ),
+            ("analysis.video_description".to_string(), youtube),
+            ("analysis.video_summary".to_string(), youtube),
+        ]
     );
     let mut edited = library.get("analysis.image_description")?;
     edited.description = "Mine".into();
@@ -354,6 +364,51 @@ fn only_the_image_description_is_made_for_images() -> Result<(), PromptError> {
     );
     let copy = library.duplicate("analysis.image_description", "My images")?;
     assert_eq!(copy.made_for, None);
+    Ok(())
+}
+
+/// The transcript with visual notes asks for each note on a timed line of its own, under the
+/// mark the exports know (`kalamu_core::timed::VISUAL_NOTE`): its own example reads as speech and
+/// notes, and subtitles of it leave the notes out (#476).
+#[test]
+fn a_video_s_visual_notes_are_asked_under_the_mark_the_exports_know() -> Result<(), PromptError> {
+    use kalamu_core::timed::{VISUAL_NOTE, is_visual_note, segments_from_text, spoken};
+    let library = PromptLibrary::in_memory();
+    let notes = library.get("audio_transcription.video_visual_notes")?;
+    assert_eq!(notes.task, Task::AudioTranscription);
+    assert!(notes.instructions.contains(VISUAL_NOTE));
+    assert!(notes.instructions.contains("{speakers}"));
+    let example = notes
+        .instructions
+        .split("For example:")
+        .nth(1)
+        .unwrap_or_default();
+    let lines = segments_from_text(example, 0);
+    let seen = lines.iter().filter(|l| is_visual_note(&l.text)).count();
+    assert_eq!((lines.len(), seen), (5, 2), "{lines:?}");
+    assert!(
+        lines
+            .iter()
+            .all(|l| l.speaker.is_none() == is_visual_note(&l.text))
+    );
+    assert_eq!(spoken(&lines).len(), 3);
+
+    // The description and the summary are analyses of the video, with timestamps in their
+    // text; neither cites words, which a video has none of to find.
+    for id in ["analysis.video_description", "analysis.video_summary"] {
+        let preset = library.get(id)?;
+        assert_eq!(preset.task, Task::Analysis);
+        assert!(preset.instructions.contains("[hh:mm:ss]"), "{id}");
+        assert!(preset.user_prompt.contains("video above"), "{id}");
+        let schema = preset.schema.unwrap_or_default();
+        assert!(
+            schema
+                .fields
+                .iter()
+                .all(|f| !matches!(f.kind, FieldKind::Cited { .. } | FieldKind::Entries { .. })),
+            "{id}"
+        );
+    }
     Ok(())
 }
 

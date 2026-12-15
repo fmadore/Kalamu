@@ -1203,6 +1203,105 @@
       "reason": true
     }
   ],
+  "analysis.video_description": [
+    {
+      "key": "overview",
+      "label": "Overview",
+      "instructions": "What the video is and what it shows as a whole, in {languages}; the first sentence a summary on its own.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "scenes",
+      "label": "Scenes",
+      "instructions": "The video scene by scene, in order, in {languages}: each scene on a new line starting with the time it begins as [hh:mm:ss], then what is seen.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "text_on_screen",
+      "label": "Text on screen",
+      "instructions": "Titles, captions, names under speakers, signs and slide titles, as written, one per line, each with the time it is first seen as [hh:mm:ss]; empty when there is none.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "keywords",
+      "label": "Keywords",
+      "instructions": "Subjects visibly present or named, in {languages}, specific before general, with no two saying the same thing.",
+      "kind": {
+        "type": "list",
+        "max": 12
+      },
+      "reason": false
+    },
+    {
+      "key": "people",
+      "label": "People",
+      "instructions": "People the video names, on screen or in speech.",
+      "kind": {
+        "type": "list",
+        "max": 20
+      },
+      "reason": false
+    },
+    {
+      "key": "places",
+      "label": "Places",
+      "instructions": "Places the video names, on screen or in speech.",
+      "kind": {
+        "type": "list",
+        "max": 20
+      },
+      "reason": false
+    },
+    {
+      "key": "organisations",
+      "label": "Organisations",
+      "instructions": "Organisations the video names, on screen or in speech.",
+      "kind": {
+        "type": "list",
+        "max": 20
+      },
+      "reason": false
+    }
+  ],
+  "analysis.video_summary": [
+    {
+      "key": "summary",
+      "label": "Summary",
+      "instructions": "What this video in particular says and shows, following the instructions above.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "main_parts",
+      "label": "Main parts",
+      "instructions": "The video's parts in order: each on a new line starting with the time it begins as [hh:mm:ss], then one or two sentences on what is said and shown there.",
+      "kind": {
+        "type": "text"
+      },
+      "reason": false
+    },
+    {
+      "key": "keywords",
+      "label": "Keywords",
+      "instructions": "People, organisations, places, events and specific themes someone would search for, in {languages}; proper names as the video gives them.",
+      "kind": {
+        "type": "list",
+        "max": 12
+      },
+      "reason": false
+    }
+  ],
   "contents.archival_file": [
     {
       "key": "kind_of_document",
