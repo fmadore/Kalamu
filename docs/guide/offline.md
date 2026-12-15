@@ -16,7 +16,7 @@ description: Offline transcription, OCR and analysis in Kalamu with Whisper, Coh
 | For | Model | What to expect |
 | --- | --- | --- |
 | Recordings | **Whisper**, in several sizes | Good transcription in many languages. The larger sizes are more accurate and slower. |
-| Recordings (14 languages) | **Cohere Transcribe 2** (Nano and 2B) | Runs on the processor; often faster and more accurate than Whisper on its 14 languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese). No vocabulary list or translation. |
+| Recordings (14 languages) | **Cohere Transcribe 2** (Nano and 2B) | Runs on the processor; often faster and more accurate than Whisper on its 14 languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese). No vocabulary list or translation. A job in another language is refused when it starts: choose Whisper or a cloud model for it. |
 | Speaker labels (offline) | **Speaker labelling** (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM`, 33 MB) | Labels speakers on this computer alongside Whisper or Cohere Transcribe 2, with **Label speakers** ticked in **New job**. Runs on the processor. |
 | Clean print | **Tesseract** | Fast, free, each word with its place on the page. Language data is downloaded per language. Not for handwriting. |
 | Degraded print, columns, tables | **LightOnOCR-3**, **GLM-OCR** | Small vision models. Much better than Tesseract on hard pages, much slower on a processor. Like any language model, they can write text that is not on the page. |
