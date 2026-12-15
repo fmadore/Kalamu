@@ -53,11 +53,6 @@ use crate::speech_helper as helper;
 use crate::transcription::{Loaded, Slot};
 use graphics::{Graphics, Placement};
 
-// `diarize/` reads the sample rate, and its tests the samples as floats, by these paths.
-pub(crate) use crate::transcription::SAMPLE_RATE;
-#[cfg(test)]
-pub(crate) use crate::transcription::audio;
-
 pub const PROVIDER_ID: &str = "whisper";
 
 /// The helper's file name, beside the app's executable (Tauri's sidecar layout).

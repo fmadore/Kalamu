@@ -14,7 +14,7 @@ use super::cluster::{DEFAULT_COSINE_THRESHOLD, agglomerative, l2_normalize};
 use super::fbank::{FbankExtractor, NUM_MEL_BINS};
 use crate::cpu::threads;
 use crate::host::lock;
-use crate::whisper::SAMPLE_RATE;
+use crate::transcription::SAMPLE_RATE;
 
 /// pyannote-segmentation-3.0 geometry at 16 kHz.
 const WINDOW_SAMPLES: usize = 10 * SAMPLE_RATE; // 160_000 (10 s)

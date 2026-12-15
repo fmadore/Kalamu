@@ -279,7 +279,7 @@ mod tests {
         )
         .unwrap();
         let data_pos = wav.windows(4).position(|w| w == b"data").unwrap();
-        let samples = crate::whisper::audio::to_float(&wav[data_pos + 8..]);
+        let samples = crate::transcription::audio::to_float(&wav[data_pos + 8..]);
 
         // Synthetic segments roughly covering Julie's and Paul's turns in the 90 s sample.
         let segments = vec![

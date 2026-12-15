@@ -102,14 +102,15 @@ impl<E: Send + 'static> Slot<E> {
         lock(&self.loaded)
     }
 
-    /// The voice-activity model, loaded from `path` when it is not yet. With no `path` the one
-    /// already loaded, if any, is kept.
+    /// The voice-activity model, loaded from `path` when it is not yet. With no `path` its file
+    /// was deleted: the one loaded goes too, so a piece is decoded as provenance says it was
+    /// (`voice_detection`, which asks for the same path).
     pub fn vad(&self, path: Option<String>) -> MutexGuard<'_, Option<Vad>> {
         let mut vad = lock(&self.vad);
-        if vad.is_none()
-            && let Some(path) = path
-        {
-            *vad = Vad::load(&path);
+        match path {
+            Some(path) if vad.is_none() => *vad = Vad::load(&path),
+            Some(_) => {}
+            None => *vad = None,
         }
         vad
     }

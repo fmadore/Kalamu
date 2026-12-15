@@ -10,7 +10,7 @@ use std::f32::consts::PI;
 
 use rustfft::{FftPlanner, num_complex::Complex};
 
-use crate::whisper::SAMPLE_RATE;
+use crate::transcription::SAMPLE_RATE;
 
 /// Number of Mel frequency bins expected by WeSpeaker ResNet34-LM.
 pub(super) const NUM_MEL_BINS: usize = 80;

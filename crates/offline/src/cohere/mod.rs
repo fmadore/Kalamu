@@ -304,17 +304,12 @@ impl Provider for CohereTranscribe {
                 let lease = inner.models.lease(model)?;
                 let mut loaded = inner.slot.loaded();
                 let current = inner.load(&mut loaded, &lease)?;
-                // Speech detection only while the voice-activity model's file is there.
-                let mut vad_guard = inner
-                    .models
-                    .vad_path()
-                    .map(|path| inner.slot.vad(Some(path)));
-                let vad = vad_guard.as_mut().and_then(|g| g.as_mut());
+                let mut vad = inner.slot.vad(inner.models.vad_path());
                 let result = transcribe(
                     &mut current.engine,
                     &samples,
                     lang.as_deref(),
-                    vad,
+                    vad.as_mut(),
                     &stop,
                     on_preview.as_deref(),
                 )
