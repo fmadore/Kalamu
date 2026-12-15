@@ -102,7 +102,7 @@ export const settings = {
 		`This processor lacks ${missing}, which the offline search by meaning needs. Choose a cloud model for it instead.`,
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
-		'Google’s model that places texts of like meaning close together, for texts only, in more than a hundred languages.',
+		'Google’s model that places texts of like meaning close together, in more than a hundred languages. It also reads images, video and sound, but Kalamu downloads and uses its text part alone.',
 	addLanguageData: 'Download a language for Tesseract',
 	/** Beside a language New job asked for whose data is not downloaded. */
 	askedByNewJob: 'New job needs this language. Download it here.',

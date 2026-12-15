@@ -101,7 +101,7 @@ export const settings: Messages['settings'] = {
 		`Il manque à ce processeur ${missing}, dont la recherche par le sens hors ligne a besoin. Choisissez plutôt un modèle en ligne pour elle.`,
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
-		'Le modèle de Google qui rapproche les textes de sens voisin, pour les textes seulement, dans plus d’une centaine de langues.',
+		'Le modèle de Google qui rapproche les textes de sens voisin, dans plus d’une centaine de langues. Il lit aussi les images, la vidéo et le son, mais Kalamu ne télécharge et n’utilise que sa partie texte.',
 	addLanguageData: 'Télécharger une langue pour Tesseract',
 	askedByNewJob: 'Nouveau traitement a besoin de cette langue. Téléchargez-la ici.',
 	findLanguageData: 'Chercher une langue par son nom',
