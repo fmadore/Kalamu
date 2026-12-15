@@ -332,10 +332,10 @@ export const newJob = {
 	chooseFolder: 'Choose…',
 	estimate: 'Estimated cost',
 	estimateUnknown: 'no published price',
-	/** A model of a server on the network without a price set in Settings › Other servers. */
+	/** A model of a server on the network without a price set in Settings › Ollama and other servers. */
 	estimateNotPriced: 'not priced',
 	/** A model whose work stays on this computer and costs nothing: an engine of Kalamu's, or
-	 *  a server on this computer without a price set in Settings › Other servers (#412). */
+	 *  a server on this computer without a price set in Settings › Ollama and other servers (#412). */
 	estimateHere: 'nothing to pay, on this computer',
 	estimateNote: 'An estimate from page counts and published prices; actual costs vary.',
 	/** A recording or video whose length Kalamu could not read, so it cannot be priced. */

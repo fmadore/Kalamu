@@ -536,9 +536,10 @@ fn a_server_that_could_pass_for_another_provider_is_left_out() {
     );
 }
 
-/// The bounds Settings › Other servers checks as it is typed: requests at the same time, and a
-/// picture's largest side with the one suggested. `cargo test` keeps `src/lib/serverLimits.json`
-/// current, as core does `coreLists.json`; the interface imports it, so the two cannot drift.
+/// The bounds Settings › Ollama and other servers checks as it is typed: requests at the same time,
+/// and a picture's largest side with the one suggested. `cargo test` keeps
+/// `src/lib/serverLimits.json` current, as core does `coreLists.json`; the interface imports it, so
+/// the two cannot drift.
 #[test]
 fn export_limits_for_the_interface() -> Result<(), Box<dyn std::error::Error>> {
     let limits = serde_json::json!({

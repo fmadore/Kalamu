@@ -203,7 +203,6 @@ export const close: Messages['close'] = {
 };
 
 export const textSize: Messages['textSize'] = {
-	title: 'Taille du texte',
 	interface: 'Taille de l’interface',
 	interfaceHint: (larger: string, smaller: string, usual: string) =>
 		`Tout ce que montre la fenêtre, gardé sur cet ordinateur. ${larger} et ${smaller} la changent depuis n’importe quel écran, et ${usual} revient à 100 %. En relecture d’un scan, ces touches agrandissent ou réduisent plutôt le scan.`,

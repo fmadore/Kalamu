@@ -1,4 +1,4 @@
-// Settings › Other servers, kept out of the components so it can be tested on its own: how a
+// Settings › Ollama and other servers, kept out of the components so it can be tested on its own: how a
 // server is named in words (what it is, where it is), what a model's trial means for what it is
 // offered, which ticked models must be tried and which keep the trial stored with the server,
 // the draft saved, and the consent asked before files go to a server on the network. What a
@@ -390,7 +390,7 @@ export function draftOfSaved(server: OwnServer, leaveOut: string[] = []): Server
 
 /**
  * For a model of a server of the researcher's own, the sentence added where a text is said to be
- * too long for it: its *Reads up to* is set in Settings › Other servers and can be raised there.
+ * too long for it: its *Reads up to* is set in Settings › Ollama and other servers and can be raised there.
  * None for any other model, whose limit no setting changes.
  */
 export function raiseContext(

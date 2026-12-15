@@ -179,7 +179,7 @@ $env:KALAMU_TEST_DATA = "$env:TEMP\kalamu-test"; $env:KALAMU_TEST_PROVIDERS = 'h
 
 ## A server of one's own, by hand
 
-A server of the researcher's own (Settings › *Other servers*,
+A server of the researcher's own (Settings › *Ollama and other servers*,
 [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md)) was tried by hand against
 Ollama on Windows on 10 December 2026 (recorded answers in `crates/providers/tests/fixtures/own/`);
 OpenAI-style servers are still tested against recorded responses only. To try it, on a Mac or a
@@ -293,8 +293,8 @@ written against recorded answers and stand-ins. On the next run, also:
   `/api/tags`, `/api/show`) appear in Ollama's log before the first page;
 - **a model pulled between two runs**: `ollama cp` of another model over a name already tried,
   then a new job on the same pages: New job says the model changed, *Try again first* opens
-  Settings › Other servers, *Start anyway* reads every page again (none *From cache*), and the
-  first job keeps its text. Copied back, a third job is served the first answers;
+  Settings › Ollama and other servers, *Start anyway* reads every page again (none *From cache*),
+  and the first job keeps its text. Copied back, a third job is served the first answers;
 - **a page failing on a changed model**: as on the test day of 6 December, a model that reads
   no pictures copied over one that did: the job's page says the model changed above its failed
   pages; *Try again* in Settings leaves it out and says why on screen (*Its server says this
@@ -340,10 +340,10 @@ was written from Ollama's documentation of `/api/version` and `/api/pull`: the s
 written. On the next run, on the Windows PC and on the Mac (and in the Mac App Store build), with
 no server saved at `http://localhost:11434`:
 
-- **found**: with Ollama running, Settings › *Other servers* says *Ollama is running on this
-  computer.* within a second or two; *Add it* fills the name and the address and lists the
-  models. With Ollama quit, only the link to the guide shows, and the tab opens as quickly. With
-  a server saved at `http://127.0.0.1:11434`, nothing is said;
+- **found**: with Ollama running, Settings › *Ollama and other servers* says *Ollama is running on
+  this computer.* within a second or two; *Add it* fills the name and the address and lists the
+  models. With Ollama quit, only the link to the guide shows, and the tab opens as quickly. With a
+  server saved at `http://127.0.0.1:11434`, nothing is said;
 - **a download**: on a computer where `qwen3:4b` is not there, *Download* beside it shows the
   stages and the bytes; Ollama's log shows the pull. Keep the stream, to replace the written
   `ollama_pull.ndjson`: `curl http://localhost:11434/api/pull -d '{"model":"qwen3:4b"}' >
@@ -533,7 +533,7 @@ parameters open a given state:
 | `view=prompts-analysis` | Opens Prompts on an analysis, with its field editor |
 | `view=projects`, `project`, `document` | Opens the list of projects, a sample project, or one of its documents |
 | `view=workflows`, `workflow`, `run` | Opens the workflows and their runs, a sample workflow, or its run waiting for a review |
-| `view=settings-general`, `settings-about` | Opens Settings on its General or About tab |
+| `view=settings-general`, `settings-storage`, `settings-about` | Opens Settings on its General, Storage or About tab |
 | `release` | The model list names a release newer than this copy (the sidebar's line, About) |
 | `set-aside` | The settings file could not be read at launch and was moved aside |
 | `catalog-refused` | The last model list downloaded failed its checks (Settings, General) |

@@ -82,8 +82,8 @@ de veille.
 ## Un serveur à vous ne répond pas
 
 Quand l’ajout d’Ollama ou du serveur d’une université échoue, ou qu’un de ses modèles ne marche
-plus, Kalamu dit pourquoi en une phrase ; [Autres serveurs](other-servers.md#quand-cela-ne-marche-pas)
-liste chacune avec ce qu’il faut vérifier.
+plus, Kalamu dit pourquoi en une phrase ; [Ollama et autres
+serveurs](other-servers.md#quand-cela-ne-marche-pas) liste chacune avec ce qu’il faut vérifier.
 
 ## Un modèle hors ligne est très lent
 
@@ -118,7 +118,7 @@ petit, ou le [mode moins cher](costs.md#trois-facons-de-payer-moins).
 Sur votre ordinateur, dans le dossier de données de Kalamu, jusqu’à ce que vous supprimiez le
 traitement. Supprimer un traitement supprime ses corrections et sa place dans vos projets ; les
 réponses des modèles restent dans le cache de Kalamu, pour que les mêmes pages ne soient jamais
-payées deux fois, jusqu’à ce que **Supprimer les résultats inutilisés** (**Paramètres › Général**)
+payées deux fois, jusqu’à ce que **Supprimer les résultats inutilisés** (**Paramètres › Stockage**)
 les retire. Vos fichiers d’origine ne sont jamais touchés. Pour garder ou partager des résultats,
 exportez-les.
 
@@ -128,7 +128,7 @@ jusqu’à ce qu’elles soient remplacées, après trois jours où vous ouvrez 
 
 ## Ce que Kalamu garde, et la place que cela prend
 
-**Paramètres › Général › Stockage** montre le dossier de données de Kalamu, avec **Afficher
+**Paramètres › Stockage** montre le dossier de données de Kalamu, avec **Afficher
 dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac, **Afficher dans le
 gestionnaire de fichiers** sous Linux), et ce que prend
 chaque partie : modèles hors ligne, fichiers originaux des fichiers de projet, traitements,
@@ -143,7 +143,7 @@ ordinateur, à la lecture. La mesure n’envoie rien.
 ## Déplacer les données de Kalamu sur un autre disque
 
 Quand le disque du système est petit, ou que vous voulez vos données sur un disque chiffré,
-utilisez **Déplacer…** dans **Paramètres › Général › Stockage**. Choisissez un dossier : Kalamu
+utilisez **Déplacer…** dans **Paramètres › Stockage**. Choisissez un dossier : Kalamu
 dit combien il va copier et la place libre sur ce disque, puis copie tout et relit chaque
 fichier pour le vérifier. Vous pouvez continuer à travailler pendant ce temps, ou appuyer sur
 **Arrêter**. Une fois la copie vérifiée, **Redémarrer maintenant** (ou la prochaine ouverture de
@@ -179,7 +179,7 @@ Avant qu’un traitement démarre, Kalamu vérifie que le disque de ses données
 libre, et le disque où les résultats sont écrits au moins 256 Mo. Sinon, ou si le disque se
 remplit pendant le traitement, Kalamu met le traitement en pause et le dit : *Mis en pause par
 Kalamu*, avec le disque plein. Les pages déjà lues sont gardées. Libérez de la place
-(**Paramètres › Général › Stockage** montre ce que Kalamu garde), puis appuyez sur **Reprendre**.
+(**Paramètres › Stockage** montre ce que Kalamu garde), puis appuyez sur **Reprendre**.
 Une page dont la réponse est arrivée au moment où le disque s’est rempli est redemandée, et de
 nouveau payée. L’espace disponible est aussi vérifié pour un fichier de projet : le disque de
 destination doit disposer de la taille du fichier plus 256 Mo, et l’ouverture d’un fichier de
@@ -194,7 +194,7 @@ Kalamu garde tout (vos traitements, vos corrections, vos projets et les réponse
 payées) dans un seul fichier, sa base de données. Il copie ce fichier de lui-même : une fois
 chaque jour où vous ouvrez Kalamu, les trois dernières copies étant gardées, et une fois avant
 qu’une mise à jour ne le modifie. Les copies restent sur votre ordinateur. **Paramètres ›
-Général › Copies de sécurité** les liste avec leur date et leur taille, montre leur dossier
+Stockage › Copies de sécurité** les liste avec leur date et leur taille, montre leur dossier
 avec **Afficher dans l’Explorateur de fichiers** (**Afficher dans le Finder** sur un Mac, **Afficher
 dans le gestionnaire de fichiers** sous Linux), et
 **Ouvrir cette copie…** en ouvre une à la place de la base, après vous l’avoir demandé : Kalamu
@@ -243,7 +243,7 @@ plus, la copie la plus récente y retourne aussitôt.
 ### Ouvrir une copie venue d’un autre dossier
 
 Sur un nouvel ordinateur, après une perte, installez Kalamu et laissez votre service de
-synchronisation télécharger son dossier. Puis, dans **Paramètres › Général › Copies de sécurité**,
+synchronisation télécharger son dossier. Puis, dans **Paramètres › Stockage › Copies de sécurité**,
 cliquez sur **Ouvrir une copie venue d’un autre dossier…** et choisissez la copie (un fichier nommé comme
 `jobs-daily-2026-11-25-091204.sqlite`). Kalamu la copie à côté de ses propres copies et la
 vérifie d’abord : un fichier qui n’est pas une copie de la base de données de Kalamu, une copie
@@ -263,7 +263,7 @@ joindre à un [signalement](https://github.com/fmadore/Kalamu/issues).
 
 Certains dégâts n’apparaissent que lorsque Kalamu vérifie tout le fichier, peu après son
 ouverture : il vous demande alors s’il faut ouvrir à sa place la copie la plus récente, et
-**Paramètres › Général › Copies de sécurité** le rappelle tant que ce n’est pas fait.
+**Paramètres › Stockage › Copies de sécurité** le rappelle tant que ce n’est pas fait.
 
 Si un traitement créé par une version plus récente de Kalamu ne peut pas être lu, il n’apparaît
 pas dans la liste et il est signalé une fois au démarrage ; il est gardé tel quel.

@@ -330,7 +330,7 @@ export const error: Messages['error'] = {
 		'Il n’y a pas assez d’espace libre sur le disque qui contient les modèles. Libérez de la place et réessayez.',
 	'output.write': 'Les fichiers de résultats n’ont pas pu être écrits.',
 	'disk.full':
-		'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Général › Stockage montre ce que Kalamu garde.',
+		'Le disque est plein. Libérez de la place, puis réessayez : Paramètres › Stockage montre ce que Kalamu garde.',
 	'disk.short': (p: Record<string, string>) =>
 		`Pas assez de place sur le disque : ${diskSize(p.free)} libres, quand il faudrait environ ${diskSize(p.needed)}. Rien n’a été écrit. Libérez de la place ou choisissez un autre disque, puis réessayez.`,
 	'ollama.pull_not_here': (p: Record<string, string>) =>
@@ -382,11 +382,11 @@ export const error: Messages['error'] = {
 		'Le projet n’a pas été enregistré : le texte corrigé qu’un traitement a lu, que Kalamu avait gardé tel quel, a été modifié depuis. Un fichier enregistré auparavant sous ce nom n’a pas été modifié.',
 	'server.address_empty': (p: Record<string, string>) =>
 		p.server
-			? `Le serveur « ${p.server} » n’a pas d’adresse. Modifiez-le dans Paramètres › Autres serveurs.`
+			? `Le serveur « ${p.server} » n’a pas d’adresse. Modifiez-le dans Paramètres › Ollama et autres serveurs.`
 			: 'Indiquez l’adresse du serveur, par exemple http://localhost:11434.',
 	'server.address_unreadable': (p: Record<string, string>) =>
 		p.server
-			? `L’adresse du serveur « ${p.server} » est illisible. Modifiez-la dans Paramètres › Autres serveurs.`
+			? `L’adresse du serveur « ${p.server} » est illisible. Modifiez-la dans Paramètres › Ollama et autres serveurs.`
 			: 'Kalamu ne sait pas lire cette adresse. Écrivez-la comme http://localhost:11434.',
 	'server.address_scheme': (p: Record<string, string>) =>
 		p.server
@@ -445,10 +445,10 @@ export const error: Messages['error'] = {
 		`Le plus grand côté d’une image envoyée à ${p.model} sur « ${p.server} » doit être de ${p.least} à ${p.most} pixels.`,
 	'server.write': 'La liste de vos serveurs n’a pas pu être enregistrée.',
 	'server.key_elsewhere':
-		'La clé d’un serveur se règle avec le serveur, dans Paramètres › Autres serveurs.',
+		'La clé d’un serveur se règle avec le serveur, dans Paramètres › Ollama et autres serveurs.',
 	'server.trial_stopped': (p: Record<string, string>) => `L’essai de ${p.model} a été arrêté.`,
 	'server.in_use': (p: Record<string, string>) =>
 		`« ${p.server} » est utilisé par un traitement en cours, ou par une préparation de la recherche par le sens. Mettez-le en pause, ou laissez-le se terminer, puis modifiez ou retirez le serveur.`,
 	'server.removed':
-		'Ceci utilise un serveur retiré dans Paramètres › Autres serveurs. Ajoutez le serveur de nouveau, puis lancez un nouveau traitement avec lui : un serveur ajouté de nouveau est un nouveau serveur, que les traitements précédents ne nomment pas.'
+		'Ceci utilise un serveur retiré dans Paramètres › Ollama et autres serveurs. Ajoutez le serveur de nouveau, puis lancez un nouveau traitement avec lui : un serveur ajouté de nouveau est un nouveau serveur, que les traitements précédents ne nomment pas.'
 };

@@ -193,7 +193,7 @@ export const jobs: Messages['jobs'] = {
 	languageDataNotice: (languages: string) =>
 		`Mis en pause par Kalamu : les données de langue (${languages}) ne sont pas téléchargées sur cet ordinateur, le traitement ne peut donc pas continuer. Téléchargez-les dans Paramètres › Modèles hors ligne, puis Reprendre. Les segments terminés sont enregistrés.`,
 	diskFullNotice: (folder: string | null, free: string | null) =>
-		`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Général › Stockage montre ce que Kalamu garde.`,
+		`Mis en pause par Kalamu : ${folder ? `le disque qui contient ${folder}` : 'le disque qui contient les données de Kalamu'} est ${free ? `trop plein pour travailler (${free} libres)` : 'plein'}. Libérez de la place, puis Reprendre. Les segments terminés sont enregistrés ; Paramètres › Stockage montre ce que Kalamu garde.`,
 	waitingNotice: (n: number, due: string) =>
 		`${n === 1 ? '1 segment est' : `${n} segments sont`} au service de traitement par lots du fournisseur, avec une réponse au plus tard le ${due}. Kalamu peut être fermé entre-temps : il récupère les réponses à sa prochaine ouverture.`,
 	heldNotice: (n: number) =>
@@ -307,7 +307,7 @@ export const allJobs: Messages['allJobs'] = {
 };
 
 /** Comment un modèle tourne sur son serveur, tel que le serveur le dit une fois le modèle
- * chargé (#375) : après l’essai d’un modèle dans Paramètres › Autres serveurs, et sur la page
+ * chargé (#375) : après l’essai d’un modèle dans Paramètres › Ollama et autres serveurs, et sur la page
  * d’un traitement en cours ; et le temps qu’une page y a pris, sous l’estimation de Nouveau
  * traitement. Tailles et heures arrivent mises en forme. */
 export const modelLoad: Messages['modelLoad'] = {

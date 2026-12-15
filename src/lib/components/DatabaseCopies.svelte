@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Settings, General: the copies of the job database, where they are, and one opened in
+	// Settings › Storage: the copies of the job database, where they are, and one opened in
 	// place of the database after asking. Quiet: nothing to do here on an ordinary day.
 	import type { DatabaseCopies } from '#lib/bindings/DatabaseCopies.js';
 	import { newestCopy, openCopy } from '#lib/databaseCopies.js';

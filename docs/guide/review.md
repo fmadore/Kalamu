@@ -46,8 +46,8 @@ shows its name. Narrower still, the job's name and the file's take a row of thei
 <kbd>+</kbd> and <kbd>⌘</kbd> <kbd>−</kbd> on a Mac) make the whole interface larger or smaller,
 from 80% to 150%, and <kbd>Ctrl</kbd> <kbd>0</kbd> (<kbd>⌘</kbd> <kbd>0</kbd> on a Mac) goes back to 100%; in the review of a scan
 these keys zoom the scan instead. The text you check has a size of its own, on top of that one:
-**Settings › General › Text size**, *Size of the text being read*. Both are remembered on this
-computer. Nothing is sent and nothing costs anything.
+**Settings › General › Appearance and language**, *Size of the text being read*. Both are remembered
+on this computer. Nothing is sent and nothing costs anything.
 
 ## Correct the text
 

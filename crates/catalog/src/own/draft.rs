@@ -1,7 +1,7 @@
-//! What Settings (*Other servers*) sends and receives while a server is added or changed: the
-//! server found at an address, a model's trial, and the draft saved. A draft is applied to the
-//! list by [`OwnServers::apply`], which takes each model's abilities from its trial (one made in
-//! this session, at this address, or the one stored for it), never from the draft: the
+//! What Settings (*Ollama and other servers*) sends and receives while a server is added or
+//! changed: the server found at an address, a model's trial, and the draft saved. A draft is
+//! applied to the list by [`OwnServers::apply`], which takes each model's abilities from its trial
+//! (one made in this session, at this address, or the one stored for it), never from the draft: the
 //! researcher cannot tick an ability.
 
 use std::collections::BTreeMap;

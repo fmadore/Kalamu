@@ -1,6 +1,6 @@
-//! Servers of the researcher's own (Settings › *Other servers*): `servers.json` read and
-//! written, a server found and each model tried before it is saved, and the one place the
-//! engine is handed its providers and its catalogue, the servers merged in
+//! Servers of the researcher's own (Settings › *Ollama and other servers*): `servers.json` read and
+//! written, a server found and each model tried before it is saved, and the one place the engine is
+//! handed its providers and its catalogue, the servers merged in
 //! ([decision](../../../docs/decisions/2026-11-26-a-server-of-the-researchers-own.md)).
 //!
 //! What a model does comes from its trial, kept here until the server is saved

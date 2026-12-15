@@ -1,7 +1,7 @@
-//! Ollama on this computer, found without a terminal (#374): Settings › *Other servers* asks,
-//! once as it opens, whether Ollama answers at its usual address and is not added yet. Wiring
-//! only: the question is the providers' (`own::ollama_here`, briefly, without a proxy), whether
-//! it is added the catalogue's (`OwnServers::ollama_here`, through the one address rule)
+//! Ollama on this computer, found without a terminal (#374): Settings › *Ollama and other servers*
+//! asks, once as it opens, whether Ollama answers at its usual address and is not added yet. Wiring
+//! only: the question is the providers' (`own::ollama_here`, briefly, without a proxy), whether it
+//! is added the catalogue's (`OwnServers::ollama_here`, through the one address rule)
 //! ([decision](../../../docs/decisions/2026-11-26-a-server-of-the-researchers-own.md)).
 
 use kalamu_catalog::OllamaHere;

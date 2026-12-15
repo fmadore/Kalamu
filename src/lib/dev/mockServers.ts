@@ -347,7 +347,7 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 	return server;
 }
 
-/** The commands of Settings › Other servers; `undefined` for any other. */
+/** The commands of Settings › Ollama and other servers; `undefined` for any other. */
 export function serverCommand(cmd: string, a: Record<string, unknown>): unknown {
 	switch (cmd) {
 		case 'list_servers':

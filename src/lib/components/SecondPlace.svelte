@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Settings, General, Safety copies: the newest copy also kept in a folder the researcher
+	// Settings › Storage › Safety copies: the newest copy also kept in a folder the researcher
 	// chooses (#304), off until asked for, with the way back; and a copy opened from another
 	// folder, on a new computer. Nothing here for someone who never presses either button.
 	import type { DatabaseCopies } from '#lib/bindings/DatabaseCopies.js';

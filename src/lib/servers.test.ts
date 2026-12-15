@@ -292,7 +292,7 @@ describe('a server saved', () => {
 			]
 		};
 		expect(raiseContext(en, withModel, 'own-0000000b', 'gemma3:270m')).toBe(
-			'To let gemma3:270m read more, raise its “Reads up to” in Settings › Other servers: Edit “Lab”, Connect, then More choices.'
+			'To let gemma3:270m read more, raise its “Reads up to” in Settings › Ollama and other servers: Edit “Lab”, Connect, then More choices.'
 		);
 		expect(raiseContext(en, withModel, 'anthropic', 'claude-x')).toBeNull();
 		expect(raiseContext(en, null, 'own-0000000b', 'gemma3:270m')).toBeNull();

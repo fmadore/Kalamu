@@ -311,7 +311,7 @@ export const error = {
 		'There is not enough free space on the drive that holds the models. Free some space and try again.',
 	'output.write': 'The result files could not be written.',
 	'disk.full':
-		'The disk is full. Free some space, then try again: Settings › General › Storage shows what Kalamu keeps.',
+		'The disk is full. Free some space, then try again: Settings › Storage shows what Kalamu keeps.',
 	'disk.short': (p: Record<string, string>) =>
 		`Not enough room on the disk: ${diskSize(p.free)} free, where this needs about ${diskSize(p.needed)}. Nothing was written. Free some space or choose another disk, then try again.`,
 	'ollama.pull_not_here': (p: Record<string, string>) =>
@@ -357,15 +357,15 @@ export const error = {
 		'The project was not saved: the corrected text a job read, which Kalamu kept as it was then, is no longer in Kalamu’s data folder. A file saved earlier under this name is unchanged.',
 	'project.frozen_text_changed':
 		'The project was not saved: the corrected text a job read, which Kalamu kept as it was then, has changed since. A file saved earlier under this name is unchanged.',
-	/* Settings › Other servers. An address refused names `server` when it comes from the list
+	/* Settings › Ollama and other servers. An address refused names `server` when it comes from the list
 	   saved, nothing when it was just typed. */
 	'server.address_empty': (p: Record<string, string>) =>
 		p.server
-			? `The server “${p.server}” has no address. Change it in Settings › Other servers.`
+			? `The server “${p.server}” has no address. Change it in Settings › Ollama and other servers.`
 			: 'Type the server’s address, such as http://localhost:11434.',
 	'server.address_unreadable': (p: Record<string, string>) =>
 		p.server
-			? `The address of the server “${p.server}” cannot be read. Change it in Settings › Other servers.`
+			? `The address of the server “${p.server}” cannot be read. Change it in Settings › Ollama and other servers.`
 			: 'This is not an address Kalamu can read. Write it as http://localhost:11434.',
 	'server.address_scheme': (p: Record<string, string>) =>
 		p.server
@@ -421,10 +421,11 @@ export const error = {
 	'server.picture_side': (p: Record<string, string>) =>
 		`The largest side of a picture sent to ${p.model} on “${p.server}” must be from ${p.least} to ${p.most} pixels.`,
 	'server.write': 'The list of your servers could not be saved.',
-	'server.key_elsewhere': 'A server’s key is set with the server, in Settings › Other servers.',
+	'server.key_elsewhere':
+		'A server’s key is set with the server, in Settings › Ollama and other servers.',
 	'server.trial_stopped': (p: Record<string, string>) => `The trial of ${p.model} was stopped.`,
 	'server.in_use': (p: Record<string, string>) =>
 		`“${p.server}” is in use by a running job, or a preparation for the search by meaning. Pause it, or let it finish, then change or remove the server.`,
 	'server.removed':
-		'This uses a server that was removed in Settings › Other servers. Add the server again, then start a new job with it: a server added again is a new server, which earlier jobs do not name.'
+		'This uses a server that was removed in Settings › Ollama and other servers. Add the server again, then start a new job with it: a server added again is a new server, which earlier jobs do not name.'
 };

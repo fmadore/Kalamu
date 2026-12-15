@@ -155,7 +155,7 @@ export const glossary = {
 		},
 		ownServer: {
 			word: 'Server of your own (Ollama)',
-			text: 'A computer that runs models for you or your institution rather than for a company: Ollama on this computer or another in your office, or a service your university or computing centre offers its members, at an address that speaks like OpenAI’s. Add one in Settings › Other servers. Kalamu tries each of its models with three small requests (an answer, a picture read, a form filled) and offers it only for what it did. Your files go only to that server, and no provider bills the work; a key, when the server asks for one, is kept in the system’s keychain. A server elsewhere on the network is not this computer: a project kept on this computer uses only one at an address on this computer.'
+			text: 'A computer that runs models for you or your institution rather than for a company: Ollama on this computer or another in your office, or a service your university or computing centre offers its members, at an address that speaks like OpenAI’s. Add one in Settings › Ollama and other servers. Kalamu tries each of its models with three small requests (an answer, a picture read, a form filled) and offers it only for what it did. Your files go only to that server, and no provider bills the work; a key, when the server asks for one, is kept in the system’s keychain. A server elsewhere on the network is not this computer: a project kept on this computer uses only one at an address on this computer.'
 		},
 		iiif: {
 			word: 'IIIF (digital libraries)',

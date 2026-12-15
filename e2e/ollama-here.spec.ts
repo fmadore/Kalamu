@@ -1,4 +1,4 @@
-// Settings › Other servers: Ollama found on this computer and added in one click (#374), against
+// Settings › Ollama and other servers: Ollama found on this computer and added in one click (#374), against
 // the sample data (`?mock`, `src/lib/dev/mockOllama.ts`): with `?ollama-here` Ollama answers at
 // its usual address until a server there is added; without it nothing answers, and only a link
 // to the guide shows.

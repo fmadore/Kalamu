@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Settings, General: the data folder, what each part of it takes and what clearing it costs,
+	// Settings › Storage: the data folder, what each part of it takes and what clearing it costs,
 	// and moving it to another disk: copied and checked while Kalamu runs, used from the next
 	// launch, the old folder left until the researcher removes it (#288). Measured by the shell
 	// off the window's thread; shown once it answers.

@@ -91,6 +91,14 @@ In priority order: keeping shipped workflows reliable comes before new features.
   Whisper, the OCR models and the language models use, stored by the device's name. Not yet
   tried on a computer with two cards; the tester's computer (a Radeon driving the screens beside
   an NVIDIA card) is the first check.
+- **Settings rearranged** ([decision](decisions/2026-12-15-settings-rearranged.md)): a
+  *Storage* tab after *General* holds the data folder with *Move…*, *Stored answers* and *Safety
+  copies*, so *General* keeps *Processing*, *Models* and *Appearance and language*, the two text
+  sizes now under that one heading; the servers' tab is *Ollama and other servers*. *Offline
+  models* is shortened: shorter model descriptions, the graphics processor in a block of its own
+  at the top, downloaded models first, and a pointer to Ollama. Nothing changes in what Kalamu
+  does, sends or keeps; the guide's Settings screenshots are retaken at the next screenshot
+  session.
 - **Audio transcription follow-ups and Live Translation parity**
   ([#466](https://github.com/fmadore/Kalamu/issues/466),
   [#283](https://github.com/fmadore/Kalamu/issues/283)): the five local transcription faults

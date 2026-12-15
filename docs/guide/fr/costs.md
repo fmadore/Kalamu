@@ -163,7 +163,7 @@ ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré da
 - **Un serveur à vous** reçoit vos fichiers à l’adresse que vous avez donnée : à `localhost`,
   ils restent sur votre ordinateur ; sur le réseau, ils vont à une machine que quelqu’un fait
   tourner, selon les règles de cette personne ou de cet établissement, et Kalamu vous le demande
-  d’abord. Voir [Autres serveurs](other-servers.md#ce-qui-est-envoye-et-ou).
+  d’abord. Voir [Ollama et autres serveurs](other-servers.md#ce-qui-est-envoye-et-ou).
 
 Ce que chaque fournisseur fait de ce qu’il reçoit (combien de temps il le garde, s’il peut s’en
 servir pour améliorer ses modèles) dépend de ses conditions d’utilisation de l’API, en général

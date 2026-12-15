@@ -1,4 +1,4 @@
-// Settings › General › Storage in the browser preview: a data folder of about 9 GB, and a move
+// Settings › Storage in the browser preview: a data folder of about 9 GB, and a move
 // that copies in a few seconds. `?storage=moved`: moved at this launch; `=failed`: a move that
 // could not be finished; `=missing`: the moved folder was not found; `=store`: the Mac App
 // Store's build, which cannot move it; `=refused`: every destination is in OneDrive; `=back`:

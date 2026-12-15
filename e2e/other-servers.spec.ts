@@ -1,4 +1,4 @@
-// Settings › Other servers against the sample data (`?mock`, `src/lib/dev/mockServers.ts`): any
+// Settings › Ollama and other servers against the sample data (`?mock`, `src/lib/dev/mockServers.ts`): any
 // address finds an Ollama with a model that reads pictures, one that reads only text and one run
 // at ollama.com; a host with `nowhere` answers nothing, `locked` asks for a key and refuses
 // `wrong`. A server added is a provider like the others in New job, each model offered for
@@ -23,7 +23,7 @@ test('a server is added in three steps, and New job offers each model for what i
 	page
 }) => {
 	const main = await open(page);
-	await expect(main.getByRole('tab', { name: 'Other servers' })).toHaveAttribute(
+	await expect(main.getByRole('tab', { name: 'Ollama and other servers' })).toHaveAttribute(
 		'aria-selected',
 		'true'
 	);
@@ -213,10 +213,10 @@ async function startOnServer(page: Page, main: Locator, name: string, host: stri
 	await expect(main.getByRole('button', { name: 'Pause' })).toBeVisible();
 }
 
-/** Settings › Other servers, reached from the sidebar so the sample data is kept. */
+/** Settings › Ollama and other servers, reached from the sidebar so the sample data is kept. */
 async function toServers(page: Page, main: Locator) {
 	await page.getByRole('navigation').getByRole('button', { name: 'Settings' }).click();
-	await main.getByRole('tab', { name: 'Other servers' }).click();
+	await main.getByRole('tab', { name: 'Ollama and other servers' }).click();
 }
 
 /** Changes the server's address in its form, its model tried again there. */
@@ -504,7 +504,7 @@ test('a job on a model changed since its trial offers the trial first, and may s
 	const changed =
 		/^“gemma3:12b” on “Lab Ollama” changed on the server since its trial: the model under this name is not the one tried/;
 
-	// Tried first: Settings › Other servers opens, and nothing starts.
+	// Tried first: Settings › Ollama and other servers opens, and nothing starts.
 	await newJob();
 	let asked: string[] = [];
 	page.once('dialog', (dialog) => {
@@ -512,7 +512,7 @@ test('a job on a model changed since its trial offers the trial first, and may s
 		void dialog.dismiss();
 	});
 	await page.getByRole('button', { name: /^Start(?! over)/ }).click();
-	await expect(main.getByRole('tab', { name: 'Other servers' })).toHaveAttribute(
+	await expect(main.getByRole('tab', { name: 'Ollama and other servers' })).toHaveAttribute(
 		'aria-selected',
 		'true'
 	);

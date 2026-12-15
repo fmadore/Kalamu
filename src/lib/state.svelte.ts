@@ -115,7 +115,8 @@ export type ProjectPane =
 	'documents' | 'search' | 'map' | 'queue' | 'dictionary' | 'themes' | 'activity';
 
 /** The sections of Settings, each a tab. */
-export type SettingsTab = 'keys' | 'offline' | 'servers' | 'general' | 'spending' | 'about';
+export type SettingsTab =
+	'keys' | 'offline' | 'servers' | 'general' | 'storage' | 'spending' | 'about';
 
 /** The list of what to check a review was opened from: the items shown, the one open, and how
  * the list was set, so stepping on and going back keep it as it was. */

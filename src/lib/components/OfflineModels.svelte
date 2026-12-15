@@ -4,6 +4,8 @@
 	// OCR vision models, each with how long a page took on this computer, and the language
 	// models for analyses, and the search by meaning's embedding model. Of the hundred-odd
 	// languages only those downloaded are listed; the others are found by name in a search box.
+	// What every engine shares is said once at the top, with what is downloaded and the graphics
+	// processor; within an engine the models downloaded come first; Ollama closes the page.
 	// While a download runs the lists are polled for the bytes received; on opening they are read
 	// again, since the seconds a page took change as jobs run. A language New job asked for
 	// whose data is missing (`wanted`) is listed among the rows with its Download button, in view
@@ -15,6 +17,7 @@
 	import { describeError } from '#lib/errors.js';
 	import { listNames, messages, readerOrder } from '#lib/i18n/index.js';
 	import { languageLabel } from '#lib/languages.js';
+	import { allOf, downloadedSummary, keptFirst, keptIds } from '#lib/offlineList.js';
 	import { api } from '#lib/tauri.js';
 	import {
 		app,
@@ -25,13 +28,17 @@
 		toast
 	} from '#lib/state.svelte.js';
 	import LanguageDataPicker from './LanguageDataPicker.svelte';
+	import OfflineGraphics from './OfflineGraphics.svelte';
 	import ProgressBar from './ProgressBar.svelte';
 
 	let {
-		wanted = []
+		wanted = [],
+		onservers
 	}: {
 		/** Languages whose data New job found missing, by code: offered at once. */
 		wanted?: string[];
+		/** Opens Settings' servers, where Ollama is added; without it, no button points there. */
+		onservers?: () => void;
 	} = $props();
 
 	const m = messages();
@@ -61,38 +68,57 @@
 	const cohereStatus = (id: string) => app.offline?.cohere_models.find((s) => s.id === id);
 	const ocrStatus = (id: string) => app.offline?.ocr_models.find((s) => s.id === id);
 	const llmStatus = (id: string) => app.offline?.llm_models.find((s) => s.id === id);
+	/** The ids listed first in each engine, read again only while nothing downloads, so that a
+	 *  row does not move under the pointer as its download starts; it moves up once it ends. */
+	let first = $state<Set<string>>(new Set());
+	const byId = (mod: { id: string }) => mod.id;
 	/** Models downloaded on their own (Whisper). */
-	const downloadable = $derived(local.filter((mod) => status(mod.id)));
+	const downloadable = $derived(
+		keptFirst(
+			local.filter((mod) => status(mod.id)),
+			first,
+			byId
+		)
+	);
 	/** Cohere Transcribe 2 models, run through `transcribe-helper`. */
-	const cohere = $derived(local.filter((mod) => cohereStatus(mod.id)));
+	const cohere = $derived(
+		keptFirst(
+			local.filter((mod) => cohereStatus(mod.id)),
+			first,
+			byId
+		)
+	);
 	/** OCR vision models, each with its image encoder. */
-	const ocr = $derived(local.filter((mod) => ocrStatus(mod.id)));
+	const ocr = $derived(
+		keptFirst(
+			local.filter((mod) => ocrStatus(mod.id)),
+			first,
+			byId
+		)
+	);
 	/** Language models for analyses, each with its encoder. */
-	const llm = $derived(local.filter((mod) => llmStatus(mod.id)));
+	const llm = $derived(
+		keptFirst(
+			local.filter((mod) => llmStatus(mod.id)),
+			first,
+			byId
+		)
+	);
 	/** Engines built into the app, which need language data only (Tesseract). */
 	const builtIn = $derived(local.filter((mod) => mod.provider === 'tesseract'));
 	/** The model whose Download was just clicked, until the shell says it is downloading or the
 	 *  download ends: its row says so at once and no second download can be started meanwhile. */
 	let starting = $state<string | null>(null);
 	const downloading = $derived(
-		starting !== null ||
-			[
-				...(app.offline?.models ?? []),
-				...(app.offline?.cohere_models ?? []),
-				...(app.offline?.diarisation_models ?? []),
-				...(app.offline?.language_data ?? []),
-				...(app.offline?.ocr_models ?? []),
-				...(app.offline?.llm_models ?? []),
-				...(app.offline?.embedding_models ?? [])
-			].some((s) => s.downloading)
+		starting !== null || (!!app.offline && allOf(app.offline).some((s) => s.downloading))
 	);
 	const noCohereEngine = $derived(app.offline !== null && !app.offline.cohere_engine);
 	const noOcrEngine = $derived(app.offline !== null && !app.offline.ocr_engine);
 	const noLlmEngine = $derived(app.offline !== null && !app.offline.llm_engine);
 	/** Offline speaker labelling shared by Whisper and Cohere Transcribe 2. */
-	const diarisation = $derived(app.offline?.diarisation_models ?? []);
+	const diarisation = $derived(keptFirst(app.offline?.diarisation_models ?? [], first, byId));
 	/** The search by meaning's model, listed by the app rather than the model list. */
-	const embedding = $derived(app.offline?.embedding_models ?? []);
+	const embedding = $derived(keptFirst(app.offline?.embedding_models ?? [], first, byId));
 	const noEmbeddingEngine = $derived(app.offline !== null && !app.offline.embedding_engine);
 	/** How long a page took with an OCR model on this computer, in words. */
 	function ocrSpeed(id: string): string {
@@ -100,36 +126,8 @@
 		return seconds ? m.settings.ocrSpeed(seconds, onGraphics(id)) : m.settings.ocrNotTimed;
 	}
 	/** The graphics processor in use for the offline engines on Windows and Linux (the one chosen
-	 *  when it is there, else Kalamu's own), offered as a choice. */
+	 *  when it is there, else Kalamu's own): found by Whisper's helper or the llama.cpp builds. */
 	const graphics = $derived(app.offline?.ocr_graphics_processor ?? null);
-	/** The usable graphics processors, best first: a choice among them only when there are two.
-	 *  Two identical cards share a name, which chooses the first: listed once. */
-	const devices = $derived([...new Set(app.offline?.graphics_processors ?? [])]);
-	/** The device chosen, or `''` for Kalamu's own choice, as it is when the name stored is no
-	 *  longer among those found. */
-	const chosenDevice = $derived.by(() => {
-		const name = app.settings?.graphics_processor ?? null;
-		return name !== null && devices.includes(name) ? name : '';
-	});
-
-	/** Another device chosen: saved as the checkbox is, the checkbox's name following it. */
-	function chooseDevice(name: string) {
-		if (!app.settings) return;
-		app.settings.graphics_processor = name === '' ? null : name;
-		void useGraphics();
-	}
-
-	/** Saved, then the status read again: the speeds shown follow the device. */
-	async function useGraphics() {
-		if (!app.settings) return;
-		try {
-			await api.saveSettings($state.snapshot(app.settings));
-		} catch (e) {
-			toast(describeError(e, m), { kind: 'error' });
-		} finally {
-			await reread();
-		}
-	}
 	const missingCpu = $derived((app.offline?.missing_cpu.length ?? 0) > 0);
 
 	/** Language data by the name of what it reads, in the interface language's order. */
@@ -149,12 +147,37 @@
 	const languagesKept = $derived(
 		languageData.filter(({ s }) => s.installed || s.downloading || s.id === starting || isWanted(s))
 	);
+	/** What the page lists as downloaded: models (Whisper's and Cohere's, the speaker labelling,
+	 *  the OCR, language and embedding models) and Tesseract's languages, counted and summed. */
+	const downloaded = $derived(
+		app.offline &&
+			downloadedSummary(
+				[
+					...downloadable.map((mod) => status(mod.id)),
+					...cohere.map((mod) => cohereStatus(mod.id)),
+					...diarisation,
+					...ocr.map((mod) => ocrStatus(mod.id)),
+					...llm.map((mod) => llmStatus(mod.id)),
+					...embedding
+				],
+				builtIn.length > 0 ? app.offline.language_data : []
+			)
+	);
 	/** The others, found by name. */
 	const languagesOffered = $derived(
 		languageData
 			.filter(({ s }) => !s.installed && !s.downloading && s.id !== starting && !isWanted(s))
 			.map(({ s, name }) => ({ id: s.id, name, bytes: Number(s.bytes) }))
 	);
+
+	/** Whether `first` was read once: while a download runs it is not read again. */
+	let settled = false;
+	$effect(() => {
+		const offline = app.offline;
+		if (!offline || (downloading && settled)) return;
+		settled = true;
+		first = keptIds(offline);
+	});
 
 	let poll: ReturnType<typeof setInterval> | null = null;
 	$effect(() => {
@@ -275,6 +298,24 @@
 
 <section class="card block" aria-labelledby="offline-title" bind:this={section}>
 	<h2 id="offline-title">{m.settings.offlineTitle}<TermLink term="openModels" /></h2>
+	<p class="muted small">{m.settings.offlineIntro}</p>
+	{#if downloaded}
+		<p class="small">
+			{downloaded.models + downloaded.languages > 0
+				? m.settings.offlineSummary(
+						downloaded.models,
+						downloaded.languages,
+						m.settings.size(downloaded.bytes)
+					)
+				: m.settings.offlineNothing}
+		</p>
+	{/if}
+	<!-- The graphics processor governs Whisper, the OCR and the language models alike: above them
+	     all, wherever one of their engines found a device this processor can run them on. -->
+	{#if graphics && !missingCpu}
+		<h3>{m.settings.graphicsTitle}</h3>
+		<OfflineGraphics {graphics} />
+	{/if}
 	{#if downloadable.length > 0}
 		<h3>{m.settings.whisperTitle}</h3>
 		<p class="muted small">{m.settings.offlineHint}</p>
@@ -311,7 +352,7 @@
 		<h3>{m.settings.diarisationTitle}</h3>
 		<p class="muted small">{m.settings.diarisationHint}</p>
 		{#each diarisation as s (s.id)}
-			{@render row(s, s.id, m.settings.diarisationName, m.settings.diarisationDescription, false)}
+			{@render row(s, s.id, m.settings.diarisationName, '', false)}
 		{/each}
 	{/if}
 	{#if builtIn.length > 0 && languageData.length > 0}
@@ -343,36 +384,6 @@
 			<p class="warning small">
 				{m.settings.ocrCpu(app.offline?.missing_cpu.join(', ') ?? '')}
 			</p>
-		{/if}
-		{#if graphics && app.settings && !noOcrEngine && !missingCpu}
-			<div class="graphics">
-				<label class="inline small">
-					<input
-						type="checkbox"
-						bind:checked={app.settings.ocr_graphics_processor}
-						onchange={useGraphics}
-					/>
-					{m.settings.ocrGraphics(graphics)}
-				</label>
-				<p class="muted small">{m.settings.ocrGraphicsHint}</p>
-				{#if devices.length > 1}
-					<label class="field device">
-						<span>{m.settings.graphicsDevice}</span>
-						<select
-							value={chosenDevice}
-							disabled={!app.settings.ocr_graphics_processor}
-							onchange={(e) => chooseDevice(e.currentTarget.value)}
-							aria-describedby="graphics-device-hint"
-						>
-							<option value="">{m.settings.graphicsDeviceAuto(devices[0])}</option>
-							{#each devices as name (name)}
-								<option value={name}>{name}</option>
-							{/each}
-						</select>
-					</label>
-					<p class="muted small" id="graphics-device-hint">{m.settings.graphicsDeviceHint}</p>
-				{/if}
-			</div>
 		{/if}
 		{#each ocr as mod (mod.id)}
 			{@const s = ocrStatus(mod.id)}
@@ -425,6 +436,13 @@
 			)}
 		{/each}
 	{/if}
+	{#if onservers}
+		<h3>{m.settings.ollamaTitle}</h3>
+		<p class="muted small">{m.settings.ollamaHint}</p>
+		<div class="actions">
+			<button class="btn sm" onclick={onservers}>{m.settings.ollamaOpen}</button>
+		</div>
+	{/if}
 </section>
 
 <style>
@@ -433,35 +451,17 @@
 		display: grid;
 		gap: var(--space-3);
 	}
-	/* Each engine after the first starts below a stronger line and well clear of the one before,
-	   so a part such as Tesseract's language download reads as the engine's above it. */
+	/* Each block (the graphics processor, each engine, Ollama) starts below a stronger line and
+	   well clear of the one before, so a part such as Tesseract's language download reads as the
+	   engine's above it. */
 	h3 {
 		font-size: var(--type-md);
 		margin-top: var(--space-5);
 		padding-top: var(--space-5);
 		border-top: 2px solid var(--line-strong);
 	}
-	h3:first-of-type {
-		margin-top: var(--space-3);
-		padding-top: 0;
-		border-top: 0;
-	}
 	.small {
 		font-size: var(--type-sm);
-	}
-	.graphics {
-		display: grid;
-		gap: var(--space-1);
-	}
-	/* Wide enough for a card's full name, as narrow as Settings' other choices otherwise. */
-	.device {
-		max-width: 24rem;
-		margin-top: var(--space-2);
-	}
-	.inline {
-		display: inline-flex;
-		gap: var(--space-2);
-		align-items: center;
 	}
 	/* With Tesseract's languages above it, not set apart like the next engine. */
 	.add-language {

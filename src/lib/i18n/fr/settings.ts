@@ -5,13 +5,14 @@ import type { Messages } from '../en/index.js';
 
 export const settings: Messages['settings'] = {
 	title: 'Paramètres',
-	lede: 'Clés, modèles hors ligne, autres serveurs, traitement, dépenses, apparence et langue.',
+	lede: 'Clés, modèles hors ligne, Ollama et autres serveurs, traitement, apparence et langue, stockage, dépenses.',
 	tabsLabel: 'Sections des paramètres',
 	tabs: {
 		keys: 'Clés d’API',
 		offline: 'Modèles hors ligne',
-		servers: 'Autres serveurs',
+		servers: 'Ollama et autres serveurs',
 		general: 'Général',
+		storage: 'Stockage',
 		spending: 'Dépenses',
 		about: 'À propos'
 	},
@@ -49,37 +50,54 @@ export const settings: Messages['settings'] = {
 	perMinuteHint:
 		'Pour un compte dont l’offre permet peu de requêtes par minute. Laissé vide, Kalamu envoie aussi vite que le fournisseur répond, et ralentit de lui-même pour tous les traitements quand le fournisseur le demande.',
 	offlineTitle: 'Travailler hors ligne',
+	offlineIntro:
+		'Chaque modèle ci-dessous tourne sur cet ordinateur : rien n’est envoyé, aucune clé ni aucun compte n’est nécessaire, et une fois téléchargé il fonctionne sans connexion internet.',
+	offlineSummary: (models: number, languages: number, size: string) => {
+		const kept = [
+			models === 0 ? '' : models === 1 ? '1 modèle' : `${models} modèles`,
+			languages === 0
+				? ''
+				: languages === 1
+					? '1 langue pour Tesseract'
+					: `${languages} langues pour Tesseract`
+		].filter(Boolean);
+		return `Sur cet ordinateur : ${kept.join(' et ')}, ${size}.`;
+	},
+	offlineNothing: 'Rien n’est encore téléchargé.',
+	graphicsTitle: 'Processeur graphique',
+	ollamaTitle: 'D’autres modèles avec Ollama',
+	ollamaHint:
+		'Les modèles ci-dessus ont été choisis et mesurés pour Kalamu. Pour un modèle plus grand ou différent, Ollama en fait tourner bien d’autres sur cet ordinateur, et vos fichiers y restent : ajoutez-le comme serveur. Kalamu essaie chacun de ses modèles par trois petites requêtes avant de le proposer ; c’est donc à vous de juger de ce qu’il vaut.',
+	ollamaOpen: 'Ajouter Ollama comme serveur',
 	whisperTitle: 'Transcription avec Whisper',
 	cohereTitle: 'Transcription avec Cohere Transcribe 2',
 	cohereHint:
-		'Cohere Transcribe 2 tourne sur le processeur de cet ordinateur : les enregistrements ne le quittent jamais, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois un modèle téléchargé. Dans ses quatorze langues, il est souvent plus rapide et plus précis que Whisper, mais il ne sait pas prendre une liste de vocabulaire ni traduire en anglais. Nano convient à la plupart des ordinateurs.',
+		'Tourne sur le processeur. Dans ses quatorze langues, il est souvent plus rapide et plus précis que Whisper, mais il ne sait pas prendre une liste de vocabulaire ni traduire en anglais. Nano convient à la plupart des ordinateurs.',
 	cohereNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner Cohere Transcribe 2 : les installateurs et la version du Store le contiennent.',
 	diarisationTitle: 'Identification des locuteurs',
 	diarisationHint:
-		'Deux petits modèles (pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, 33 Mo ensemble) qui identifient les locuteurs sur cet ordinateur avec Whisper ou Cohere Transcribe 2 : les enregistrements ne quittent jamais votre ordinateur, aucune clé ni aucun compte n’est nécessaire, et ils fonctionnent sans connexion internet une fois téléchargés. Tournent sur le processeur.',
+		'Deux petits modèles, pyannote-segmentation-3.0 et WeSpeaker ResNet34-LM, qui indiquent qui parle quand, avec Whisper ou Cohere Transcribe 2. Ils tournent sur le processeur.',
 	diarisationName: 'Identification des locuteurs',
-	diarisationDescription:
-		'Indique qui parle quand avec Whisper ou Cohere Transcribe 2, sur cet ordinateur.',
 	tesseractTitle: 'Extraction de texte avec Tesseract',
 	tesseractHint: (version: string) =>
-		`Tesseract ${version} lit les pages imprimées sur cet ordinateur : rien n’est envoyé, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois une langue téléchargée. Il est fait pour l’imprimé net ; l’écriture manuscrite, les pages pâlies ou abîmées et les mises en page complexes se lisent mieux avec un modèle en ligne. Sa vitesse dépend du processeur de cet ordinateur : d’environ une seconde à plusieurs secondes par page. Il ne détecte pas la langue : téléchargez chaque langue que vous lisez, puis choisissez-la dans Nouveau traitement.`,
+		`Tesseract ${version}, intégré à Kalamu, est fait pour l’imprimé net : l’écriture manuscrite, les pages pâlies ou abîmées et les mises en page complexes se lisent mieux avec un modèle en ligne. Il lui faut d’environ une seconde à plusieurs secondes par page. Il ne détecte pas la langue : téléchargez chaque langue que vous lisez, puis choisissez-la dans Nouveau traitement.`,
 	latinScript: (languages: string) =>
 		`Langues écrites en lettres latines sans modèle propre : ${languages}`,
 	noLanguageData: 'Aucune langue téléchargée pour l’instant.',
 	ocrTitle: 'Extraction de texte avec des modèles OCR',
 	ocrHint:
-		'De petits modèles de vision entraînés à lire des pages, qui s’exécutent sur cet ordinateur : rien n’est envoyé, aucune clé ni aucun compte n’est nécessaire, et ils fonctionnent sans connexion internet une fois téléchargés. Ils lisent bien mieux que Tesseract l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les mises en page mêlées, mais ils sont bien plus lents : de quelques dizaines de secondes à plus d’une minute par page, selon le processeur de cet ordinateur, sa mémoire et la quantité de texte sur la page. Sur un Mac, et sous Windows et Linux quand Kalamu trouve un processeur graphique qu’il peut utiliser, ils s’exécutent sur le processeur graphique et vont plusieurs fois plus vite. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page : comparez les pages douteuses avec Tesseract ou un modèle en ligne. Pour l’imprimé net, Tesseract est plus rapide ; pour de gros volumes, un modèle en ligne.',
+		'De petits modèles de vision entraînés à lire des pages. Ils lisent bien mieux que Tesseract l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les mises en page mêlées, mais bien plus lentement : de quelques dizaines de secondes à plus d’une minute par page sur le processeur, plusieurs fois plus vite sur un processeur graphique. Comme tout modèle de langue, ils peuvent écrire du texte qui n’est pas sur la page : comparez les pages douteuses avec Tesseract ou un modèle en ligne.',
 	ocrSpeed: (seconds: number, graphics: boolean) =>
 		`Sur cet ordinateur${graphics ? ', avec son processeur graphique' : ''} : environ ${seconds} s par page, d’après les dernières pages lues.`,
 	ocrGraphics: (name: string) =>
 		`Faire tourner Whisper, les modèles OCR et les modèles de langue sur le processeur graphique (${name})`,
 	ocrGraphicsHint:
-		'En général plus rapide que le processeur, souvent plusieurs fois. Seuls les modèles dont on sait qu’ils lisent correctement sur ce processeur graphique l’utilisent ; les autres lisent avec le processeur. Si une page y échoue, Kalamu la relit avec le processeur et s’en tient au processeur jusqu’à son prochain démarrage. Les modèles de langue hors ligne ci-dessous suivent aussi ce choix, en y plaçant autant du modèle que sa mémoire en contient, de même que Whisper sous Windows et Linux : un enregistrement qui y échoue est retranscrit avec le processeur. Désactivez cette option pour laisser le processeur graphique libre pour d’autres tâches.',
+		'En général plusieurs fois plus rapide que le processeur, pour Whisper comme pour les modèles OCR et les modèles de langue. Si une page ou un enregistrement y échoue, Kalamu le refait sur le processeur et s’en tient au processeur jusqu’à son prochain démarrage. Désactivez cette option pour laisser le processeur graphique libre pour d’autres tâches.',
 	graphicsDevice: 'Processeur graphique à utiliser',
 	graphicsDeviceAuto: (name: string) => `Choisi par Kalamu (${name})`,
 	graphicsDeviceHint:
-		'Kalamu prend une carte graphique avant une puce graphique intégrée et, parmi les cartes, celle qui a le plus de mémoire. Choisissez-en une autre pour laisser celle-ci libre pour d’autres tâches, ou quand l’autre est plus rapide. Le changement s’applique dès la page, l’enregistrement ou la requête suivants. Si la carte choisie n’est plus trouvée, Kalamu revient à son propre choix ; après un échec sur une carte, en choisir une autre fait de nouveau essayer le processeur graphique.',
+		'Kalamu prend une carte graphique avant une puce graphique intégrée et, parmi les cartes, celle qui a le plus de mémoire ; choisissez-en une autre pour laisser celle-ci libre, ou quand l’autre est plus rapide. Le changement s’applique dès la page, l’enregistrement ou la requête suivants. Si la carte choisie n’est plus trouvée, Kalamu revient à son propre choix.',
 	ocrNotTimed: 'Pas encore mesuré sur cet ordinateur : les premières pages lues le diront.',
 	ocrNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles OCR : les installateurs et la version du Store le contiennent.',
@@ -87,28 +105,28 @@ export const settings: Messages['settings'] = {
 		`Il manque à ce processeur ${missing}, dont les modèles OCR hors ligne ont besoin. Utilisez plutôt Tesseract ou un modèle en ligne.`,
 	llmTitle: 'Analyses avec des modèles de langue',
 	llmHint:
-		'De petits modèles de langue de Google, qui s’exécutent sur cet ordinateur, pour les analyses, les tables des matières et les corrections : rien n’est envoyé, aucune clé ni aucun compte n’est nécessaire, et ils fonctionnent sans connexion internet une fois téléchargés. Ils sont bien moins bons que les modèles en ligne : leurs réponses sont plus pauvres, ils peuvent oublier ou inventer des noms et des faits, et ils suivent moins bien les longues consignes, alors vérifiez ce qu’ils écrivent. Ils lisent des textes d’environ 11 000 mots au plus, et des pages photographiées ; pour analyser un PDF, extrayez d’abord son texte. Ils sont lents sur le processeur, jusqu’à plusieurs minutes pour un long texte, et plusieurs fois plus rapides sur un processeur graphique : celui d’un Mac, ou sous Windows et Linux un processeur graphique que Kalamu peut utiliser ; s’il a peu de mémoire propre, il prend une partie du modèle. Chacun demande plusieurs gigaoctets de mémoire libre pendant qu’il travaille.',
+		'De petits modèles de langue de Google, pour les analyses, les tables des matières et les corrections. Ils sont bien moins bons que les modèles en ligne : leurs réponses sont plus pauvres, ils peuvent oublier ou inventer des noms et des faits, et ils suivent moins bien les longues consignes, alors vérifiez ce qu’ils écrivent. Ils lisent des textes d’environ 11 000 mots au plus, et des pages photographiées ; pour analyser un PDF, extrayez d’abord son texte. Lents sur le processeur, jusqu’à plusieurs minutes pour un long texte, ils sont plusieurs fois plus rapides sur un processeur graphique.',
 	llmNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner les modèles de langue hors ligne : les installateurs et la version du Store le contiennent.',
 	llmCpu: (missing: string) =>
 		`Il manque à ce processeur ${missing}, dont les modèles de langue hors ligne ont besoin. Utilisez plutôt un modèle en ligne.`,
 	embeddingTitle: 'Recherche par le sens',
 	embeddingHint:
-		'Un petit modèle de Google, qui s’exécute sur cet ordinateur, grâce auquel la recherche d’un projet trouve des passages d’après ce qu’ils veulent dire, pas seulement d’après leurs mots, et qui dessine la carte de ses documents : rien n’est envoyé, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois téléchargé. Il lit plus d’une centaine de langues. Il est rapide, même sur le processeur, et demande moins d’un gigaoctet de mémoire libre pendant qu’il travaille.',
+		'Permet à la recherche d’un projet de trouver des passages d’après ce qu’ils veulent dire, pas seulement d’après leurs mots, et dessine la carte de ses documents. Il est rapide, même sur le processeur, et demande moins d’un gigaoctet de mémoire libre pendant qu’il travaille.',
 	embeddingNoEngine:
 		'Cette copie de Kalamu a été compilée sans le moteur qui fait tourner la recherche par le sens hors ligne : les installateurs et la version du Store le contiennent.',
 	embeddingCpu: (missing: string) =>
 		`Il manque à ce processeur ${missing}, dont la recherche par le sens hors ligne a besoin. Choisissez plutôt un modèle en ligne pour elle.`,
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
-		'Le modèle de Google qui rapproche les textes de sens voisin, pour les textes seulement, dans plus d’une centaine de langues.',
+		'Le modèle de Google qui rapproche les textes de sens voisin, dans plus d’une centaine de langues. Il lit aussi les images, la vidéo et le son, mais Kalamu ne télécharge et n’utilise que sa partie texte.',
 	addLanguageData: 'Télécharger une langue pour Tesseract',
 	askedByNewJob: 'Nouveau traitement a besoin de cette langue. Téléchargez-la ici.',
 	findLanguageData: 'Chercher une langue par son nom',
 	oneDownload:
 		'Un téléchargement à la fois : le suivant pourra commencer une fois celui-ci terminé.',
 	offlineHint:
-		'Whisper s’exécute sur cet ordinateur : les enregistrements ne le quittent jamais, aucune clé ni aucun compte n’est nécessaire, et il fonctionne sans connexion internet une fois un modèle téléchargé. Il est plus lent que les modèles en ligne ; téléchargez Identification des locuteurs ci-dessous pour identifier les locuteurs hors ligne. Large v3 Turbo convient à la plupart des ordinateurs.',
+		'Plus lent que les modèles en ligne. Large v3 Turbo convient à la plupart des ordinateurs ; téléchargez Identification des locuteurs ci-dessous pour identifier les locuteurs hors ligne.',
 	offlineCpu: (missing: string) =>
 		`Il manque à ce processeur ${missing}, dont la transcription hors ligne a besoin. Utilisez plutôt un modèle en ligne.`,
 	modelInstalled: 'Téléchargé',

@@ -1,7 +1,7 @@
-//! Ollama on this computer, found without a terminal (#374): when Settings › *Other servers*
-//! opens, Ollama's usual address on this computer is asked its version once, briefly, through
-//! the client that never goes through a proxy. Nothing leaves the computer; no other address or
-//! port is ever tried, and the network is never searched.
+//! Ollama on this computer, found without a terminal (#374): when Settings › *Ollama and other
+//! servers* opens, Ollama's usual address on this computer is asked its version once, briefly,
+//! through the client that never goes through a proxy. Nothing leaves the computer; no other
+//! address or port is ever tried, and the network is never searched.
 
 use std::time::Duration;
 
