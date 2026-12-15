@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 14 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 15 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -522,7 +522,8 @@ it nowhere. It holds:
 - the versions of Kalamu, the system, the webview, FFmpeg, llama.cpp and Tesseract, where the
   copy came from (Microsoft Store, installer, Mac App Store, disk image, Debian package or
   AppImage), the offline models
-  installed, where each runs and the graphics processor found;
+  installed, where each runs, the graphics processors found, by the names their drivers give
+  them, and the one chosen in Settings;
 - the settings, with the folders the user chose replaced by whether one is chosen;
 - for each server the user added, only its kind, whether it is on this computer, whether a key
   is saved, and how many models it has: never its name or address; and, for each that answers
@@ -808,6 +809,11 @@ given release is the one dated for it in the repository.
 <details>
 <summary>Previous versions of this policy</summary>
 
+- **15 December 2026 (choice of graphics processor)**: on Windows and Linux, when the computer has
+  more than one graphics processor the offline models can use, Settings › Offline models lets the
+  user choose which one; the choice is kept in the settings by the name its driver gives it. The
+  diagnostics file now lists every such graphics processor and the one chosen, where it named one.
+  Nothing new is sent.
 - **14 December 2026 (offline speaker diarisation)**: adds optional pure-Rust local speaker
   labelling (`pyannote-segmentation-3.0` + `wespeaker-voxceleb-resnet34-LM`, 33 MB total,
   downloaded on demand from pinned Hugging Face repositories into `diarisation-models` and

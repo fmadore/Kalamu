@@ -48,6 +48,14 @@ order says which card a researcher would want.
 - A computer with two cards uses the one with more memory by default, and the researcher can
   keep either free for other work.
 - The diagnostics file lists the devices found and the one chosen.
+- A page, recording or request already running when the choice changes finishes where it began;
+  if it fails there, that failure is not held against the device chosen since.
+- The name is the driver's, so it differs between systems: Linux's drivers add their own words
+  (`AMD Radeon RX 6600 (RADV NAVI23)`). A data folder moved from Windows to Linux, or to a Mac,
+  carries a name no device there has, and Kalamu's own choice is used, without an error.
+- If llama.cpp's build and Whisper's helper ever named one card differently, the engine that
+  does not know the name chosen would keep its own choice; both read the name from the same
+  Vulkan driver, so this is not expected.
 - Untested on real hardware: CI has no machine with two graphics cards (GitHub's runners have
   none), so the ranking and the choice are covered by unit tests on device listings and by the
   interface's tests against sample data. The tester's computer is the first real check.

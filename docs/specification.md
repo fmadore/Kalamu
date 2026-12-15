@@ -911,7 +911,7 @@ heart of the app (see [DESIGN.md](../DESIGN.md)).
   forms warn not to paste confidential material. Beside the button, **Save a diagnostics
   file…** writes one zip where the researcher chooses, to attach to a report: the last seven
   daily logs, `panic.log`, the versions (app, system, webview, FFmpeg, llama.cpp, Tesseract),
-  where the copy came from, the offline models installed and the graphics processor found, and
+  where the copy came from, the offline models installed, the graphics processors found and the one chosen, and
   the settings without the folders chosen, and for each server of the researcher's own that
   answers, Ollama's version and the models it holds in memory (sizes, the part in the graphics
   memory, context), matched to the servers by their place in the list. Every line is cut down first (paths to their last two

@@ -253,7 +253,7 @@ problem.
 beside it **Save a diagnostics file…**. That button gathers into one zip file what helps find a
 bug: the logs of the last seven days, what Kalamu wrote if it crashed (`panic.log`), the
 versions of Kalamu, your system, the webview, FFmpeg, llama.cpp and Tesseract, the offline
-models installed, the graphics processor found, your settings, and, for each Ollama server
+models installed, the graphics processors found and the one chosen, your settings, and, for each Ollama server
 you added that answers, its version and the models it holds in memory with their sizes. Before
 you save it, the
 dialog lists each file it holds and its size, and says what is never in it: your documents or

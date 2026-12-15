@@ -203,7 +203,7 @@ export const diagnostics: Messages['diagnostics'] = {
 	parts: {
 		readme: 'Ce qu’est chaque fichier, en anglais',
 		about:
-			'Les versions de Kalamu, du système, de la vue web, de FFmpeg, de llama.cpp et de Tesseract, les modèles hors ligne installés et le processeur graphique trouvé',
+			'Les versions de Kalamu, du système, de la vue web, de FFmpeg, de llama.cpp et de Tesseract, les modèles hors ligne installés, les processeurs graphiques trouvés et celui choisi',
 		settings: 'Vos réglages, sans les dossiers que vous avez choisis',
 		log: (day: string) => `Le journal du ${day}`,
 		panic: 'Ce que Kalamu a écrit quand il a planté'
