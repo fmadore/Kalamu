@@ -74,7 +74,7 @@ export function namesOf(changed: ChangedModel[]): string {
 
 /**
  * Says the changed models before work starts, offering to try them again first: true to go on.
- * Choosing to try them first opens Settings › Other servers, where *Try again* is.
+ * Choosing to try them first opens Settings › Ollama and other servers, where *Try again* is.
  */
 export async function mayUseChanged(used: UsedModel[]): Promise<boolean> {
 	const changed = await changedModels(used);

@@ -275,7 +275,7 @@ pub mod id {
     /// Connecting or trying a model with *This server asks for a key* ticked and no key typed
     /// or saved for the address: refused before anything is sent.
     pub const SERVER_KEY_EMPTY: &str = "server.key_empty";
-    /// A server's key is set in Settings › Other servers, with the server, not among the
+    /// A server's key is set in Settings › Ollama and other servers, with the server, not among the
     /// providers' keys.
     pub const SERVER_KEY_ELSEWHERE: &str = "server.key_elsewhere";
     /// A trial stopped by the researcher before it ended; names `model`.
@@ -283,8 +283,8 @@ pub mod id {
     /// A server changed (another address or way of speaking, a model in use unticked) or
     /// removed while a job or workflow run that sends to it runs; names `server`.
     pub const SERVER_IN_USE: &str = "server.in_use";
-    /// Work that names a server removed in Settings › Other servers: a server added again is a
-    /// new one, under a new id, which the work does not name.
+    /// Work that names a server removed in Settings › Ollama and other servers: a server added
+    /// again is a new one, under a new id, which the work does not name.
     pub const SERVER_REMOVED: &str = "server.removed";
     /// A job, or a source within one, that is not in the database (also the engine's id).
     pub const JOB_NOT_FOUND: &str = "job.not_found";

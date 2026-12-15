@@ -2,7 +2,7 @@
 	import type { ModelTrial } from '#lib/bindings/ModelTrial.js';
 	import type { OwnModel } from '#lib/bindings/OwnModel.js';
 
-	/** Where a model's trial stands, in Settings › Other servers. */
+	/** Where a model's trial stands, in Settings › Ollama and other servers. */
 	export type TrialState =
 		| { stage: 'waiting' }
 		| { stage: 'trying'; trial: string }

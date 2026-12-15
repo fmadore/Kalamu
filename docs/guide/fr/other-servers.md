@@ -1,7 +1,7 @@
 ---
 layout: guide
 lang: fr
-title: Autres serveurs
+title: Ollama et autres serveurs
 order: 7
 lede: "Votre université fait peut-être tourner des modèles d’IA pour ses membres, ou un ordinateur plus puissant de votre bureau fait tourner Ollama. Kalamu peut se servir de leurs modèles, après avoir essayé chacun."
 description: "Ajouter Ollama ou le serveur de type OpenAI d’une université à Kalamu, ce pour quoi ses modèles sont proposés, et où vont vos fichiers."
@@ -161,7 +161,7 @@ l’adresse est alors `http://<nom ou adresse de cet ordinateur>:11434`.
 
 Une fois Ollama installé et lancé (étape 1 ci-dessus) :
 
-1. Ouvrez **Paramètres**, puis **Autres serveurs**. Kalamu interroge une fois l’adresse
+1. Ouvrez **Paramètres**, puis **Ollama et autres serveurs**. Kalamu interroge une fois l’adresse
    habituelle d’Ollama sur cet ordinateur, `http://localhost:11434`, et rien d’autre : il ne
    cherche jamais sur votre réseau et n’essaie pas d’autres adresses. Si Ollama répond, Kalamu
    indique *Ollama fonctionne sur cet ordinateur.* Cliquez sur **L’ajouter** : Kalamu
@@ -231,7 +231,7 @@ passez par le terminal (étape 3 ci-dessus).
 
 ### 1. Le nom et l’adresse
 
-Dans **Paramètres › Autres serveurs**, choisissez **Ajouter un serveur**. Le **Nom** est à
+Dans **Paramètres › Ollama et autres serveurs**, choisissez **Ajouter un serveur**. Le **Nom** est à
 votre choix. L’**Adresse** est celle où le serveur répond : Ollama sur cet ordinateur répond à
 `http://localhost:11434`. Ne cochez **Ce serveur demande une clé** que s’il en demande une, et
 collez la **Clé**. Cliquez sur **Se connecter**. Case cochée et clé laissée vide, rien n’est
@@ -592,7 +592,7 @@ Nouveau traitement le dit d’ordinaire avant que vous ne lanciez quoi que ce so
 long pour le modèle choisi désactive **Lancer**, avec une phrase comme *daily-nebraskan-1911.txt
 est trop long pour gemma3:270m : environ 2 000 mots, alors qu’il en lit environ 130 à la fois.*
 Pour un modèle de votre propre serveur, elle continue : *Pour que gemma3:270m lise davantage,
-augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « Ollama sur ce
+augmentez son « Lit jusqu’à » dans Paramètres › Ollama et autres serveurs : Modifier « Ollama sur ce
 PC », Se connecter, puis Plus de choix.* L’analyse d’un entretien et *Lesquels parlent de ma
 question ?* disent la même chose d’un modèle de votre serveur.
 
@@ -600,14 +600,13 @@ question ?* disent la même chose d’un modèle de votre serveur.
 
 Une page dont la réponse a atteint **Réponse la plus longue** avant sa fin est gardée, marquée
 « Tronqué ». Pour la lire en entier, augmentez la **Réponse la plus longue** de ce modèle
-dans Paramètres › Autres serveurs et lancez un nouveau traitement sur la page : une réponse
-tronquée à une limite plus petite n’est pas reprise du cache, la page est envoyée de nouveau,
-et l’estimation de Nouveau traitement la compte. La nouvelle réponse est gardée à côté de la
-première, que le traitement antérieur conserve. Une page qui a reçu une réponse entière est
-toujours reprise du cache, comme toute page quand seul **Lit jusqu’à** a changé : un texte
-trop long est refusé, jamais coupé, si bien que cette limite ne change aucune réponse donnée.
-Il en va de même pour les modèles des entreprises quand la liste des modèles de Kalamu relève
-une limite.
+dans Paramètres › Ollama et autres serveurs et lancez un nouveau traitement sur la page : une
+réponse tronquée à une limite plus petite n’est pas reprise du cache, la page est envoyée de
+nouveau, et l’estimation de Nouveau traitement la compte. La nouvelle réponse est gardée à côté de
+la première, que le traitement antérieur conserve. Une page qui a reçu une réponse entière est
+toujours reprise du cache, comme toute page quand seul **Lit jusqu’à** a changé : un texte trop long
+est refusé, jamais coupé, si bien que cette limite ne change aucune réponse donnée. Il en va de même
+pour les modèles des entreprises quand la liste des modèles de Kalamu relève une limite.
 
 Avec Ollama, Kalamu demande au serveur de refuser plutôt que de couper. `llama-server`, LM Studio
 et Unsloth Studio refusent aussi par une erreur toute requête qui dépasse leur contexte chargé.
@@ -626,10 +625,10 @@ modèle.
   celui qui a été essayé, il le dit : *« gemma3:12b » sur « Lab Ollama » a changé sur le serveur
   depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé, et ne lira
   peut-être pas les pages ni ne remplira les formulaires comme l’essai l’a montré. Essayez-le de
-  nouveau dans Paramètres › Autres serveurs d’abord, ou lancez quand même.* **Essayer de nouveau
-  d’abord** ouvre Paramètres › **Autres serveurs**, où **Essayer de nouveau** se trouve à côté
-  du modèle ; **Lancer quand même** poursuit. La tâche n’est jamais refusée pour cela, et un
-  serveur qui ne répond pas à ce moment-là n’est pas mis en cause.
+  nouveau dans Paramètres › Ollama et autres serveurs d’abord, ou lancez quand même.* **Essayer de
+  nouveau d’abord** ouvre Paramètres › **Ollama et autres serveurs**, où **Essayer de nouveau** se
+  trouve à côté du modèle ; **Lancer quand même** poursuit. La tâche n’est jamais refusée pour cela,
+  et un serveur qui ne répond pas à ce moment-là n’est pas mis en cause.
 - **Les pages déjà lues par l’ancien modèle sont relues**, et non reprises du cache : les
   nouvelles réponses sont gardées à côté des premières, que les tâches précédentes conservent,
   et une tâche qui revient à l’ancien modèle reçoit ses propres réponses. Une page lue avant le
@@ -637,8 +636,8 @@ modèle.
 - **Au-dessus d’une tâche dont des pages ont échoué**, quand le modèle a changé depuis son
   essai, la page de la tâche dit que c’en est peut-être la raison (*… a changé sur le serveur
   depuis son essai : le modèle sous ce nom n’est plus celui qui a été essayé, ce qui explique
-  peut-être l’échec de pages.*), avec **Ouvrir Autres serveurs**. Kalamu ne diagnostique pas
-  les pannes du serveur lui-même : son journal dit ce qui s’y est passé.
+  peut-être l’échec de pages.*), avec **Ouvrir Ollama et autres serveurs**. Kalamu ne diagnostique
+  pas les pannes du serveur lui-même : son journal dit ce qui s’y est passé.
 
 ## Le modèle exact, page par page {#le-modele-exact-page-par-page}
 

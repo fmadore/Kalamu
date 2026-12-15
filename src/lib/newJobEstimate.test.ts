@@ -80,7 +80,7 @@ describe('a text too long for a model chosen in New job', () => {
 			en
 		);
 		expect(said).toBe(
-			'daily-nebraskan-1911.txt is too long for gemma3:270m: about 48,000 words, where it reads about 11,000 at once. Choose another model, or split the text into shorter documents. To let gemma3:270m read more, raise its “Reads up to” in Settings › Other servers: Edit “Ollama on this PC”, Connect, then More choices.'
+			'daily-nebraskan-1911.txt is too long for gemma3:270m: about 48,000 words, where it reads about 11,000 at once. Choose another model, or split the text into shorter documents. To let gemma3:270m read more, raise its “Reads up to” in Settings › Ollama and other servers: Edit “Ollama on this PC”, Connect, then More choices.'
 		);
 		expect(
 			tooLongOf(estimate(row('local-llm', 'gemma-4-e2b', [long('a.txt')])), withServer, en)

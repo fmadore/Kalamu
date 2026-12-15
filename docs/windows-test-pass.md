@@ -138,7 +138,7 @@ At the end, summarise what failed, what you could not try, and what passed, in t
   paused part way, Kalamu quit and opened again, resumed from *To resume* with the pointer,
   finishes having asked for each page once. Still yours: the keyboard, the focus and the
   message, two jobs waiting, the short window, and *Quit now* while the job runs.
-- [ ] **A4. Clear unused results** in Settings → General says what it will
+- [ ] **A4. Clear unused results** in Settings → Storage says what it will
   remove and removes it; the jobs listed still open their reviews.
 - [ ] **A5. The review's scan outside full screen** (#192, fixed in 1.9.0): open a text review
   in a window small enough for the scan to need a scrollbar, and resize the window slowly
@@ -433,7 +433,7 @@ Chrome where you are signed in.
 computer on the same network; they cost nothing. The roadmap's *A server of the researcher's
 own* lists what the first run must settle: write it down as you go.
 
-- [ ] **G1. Safety copies** (#275): a moment after launch, **Settings › General › Safety
+- [ ] **G1. Safety copies** (#275): a moment after launch, **Settings › Storage › Safety
   copies** lists a *Daily copy* with its date and size; **Show in File Explorer** opens the
   `backups` folder. **Open this copy…** → **Open and restart**: Kalamu restarts on the copy, a
   job made after it is gone, and the database it replaced is listed as *Set aside*. Open that
@@ -465,16 +465,15 @@ own* lists what the first run must settle: write it down as you go.
   then closes the list. Each model's short summary is shown whole, and nothing moves under the
   pointer; the chosen model's full description is under the field. The same in French.
 - [ ] **G8. Ollama on this computer** (#283): with Ollama running and a small model that reads
-  images and one that does not pulled, **Settings › Other servers** → **Add a server**, the
-  **Address** `http://localhost:11434`, **Connect**. It says *Ollama* with its version, *on this
+  images and one that does not pulled, **Settings › Ollama and other servers** → **Add a server**,
+  the **Address** `http://localhost:11434`, **Connect**. It says *Ollama* with its version, *on this
   computer*, and lists both models; tick them, **Try and add**. Once saved, the fields filled in
-  give way to the two trials' results and **Done** (rc2). The model that read the trial's
-  picture is offered in New job for reading pages, the other only for analyses, corrections and
-  translations. Read `bulletin-page.jpg` and analyse `bulletin.txt`: no consent is asked, and
-  `provenance.json` names the server. Write down whether a model without thinking accepted the
-  request, and Ollama's exact words for a text too long (an analysis of
-  `daily-nebraskan-1911.pdf`'s text on a model given a small **Reads up to** under **More
-  choices**).
+  give way to the two trials' results and **Done** (rc2). The model that read the trial's picture is
+  offered in New job for reading pages, the other only for analyses, corrections and translations.
+  Read `bulletin-page.jpg` and analyse `bulletin.txt`: no consent is asked, and `provenance.json`
+  names the server. Write down whether a model without thinking accepted the request, and Ollama's
+  exact words for a text too long (an analysis of `daily-nebraskan-1911.pdf`'s text on a model given
+  a small **Reads up to** under **More choices**).
 - [ ] **G9. Ollama across the network** (#283): Ollama on a second computer, reachable on the
   network (`OLLAMA_HOST=0.0.0.0`), added by its `http://` address. The warning about an
   unencrypted address shows. The first job asks consent once, naming the server and its host.
@@ -579,7 +578,7 @@ that update.
   (yours) `powercfg /requests` lists Kalamu under SYSTEM; once it ends, it does not. Close the
   lid during a long Tesseract job and open it after a minute: write down whether the job went
   on or picked up where it was.
-- [ ] **H11. Storage** (#288): **Settings › General › Storage** names the data folder, its
+- [ ] **H11. Storage** (#288): **Settings › Storage** names the data folder, its
   total, what is free, and each part with what clearing it costs. **Show in File Explorer**
   opens the data folder itself, not the folder that holds it; in **Safety copies**, its
   button opens `backups` (rc2). Play `interview.wav` in a review, then **Clear the copies for listening**:
@@ -595,7 +594,7 @@ that update.
   by Kalamu: the disk that holds … is full*, nothing failed; free space, **Resume**: it ends.
 - [ ] **H14. Text size** (#287): Ctrl and + four times, Ctrl and − twice, Ctrl and 0: each
   change says the size (from 80% to 150%, *the largest* at the top), and 0 goes back to 100%.
-  The size is kept after a restart. **Settings › General › Text size**: **Size of the
+  The size is kept after a restart. **Settings › General › Appearance and language**: **Size of the
   interface** and **Size of the text being read**, the second changing only the review's text.
   At 150% in a window 640 pixels wide, New job, a review, a project and Settings hold together:
   nothing cut off or on top of something else.
@@ -668,7 +667,7 @@ starting*, a Gemini key, and Gemma 4 E2B downloaded. The sends stay under the br
 
 - [ ] **I1. The update of a real database**: the first launch of the candidate over 1.12.0
   brings the job database up to date (the pseudonyms and the photographs' preparations are
-  added); the window opens with every job and project there. **Settings › General › Safety
+  added); the window opens with every job and project there. **Settings › Storage › Safety
   copies** lists a copy made *before the update*. **Settings › About** gives the candidate's
   version, and under it *To cite Kalamu in a publication, give the version above and its DOI:*
   with `10.5281/zenodo.24730622`, a link that opens the browser.
@@ -739,7 +738,7 @@ starting*, a Gemini key, and Gemma 4 E2B downloaded. The sends stay under the br
   shown again, at no cost.* A question the documents do not speak of: *The passages found do
   not answer this question.* **Settings › Spending** shows the answer's cost with the project.
   In a project kept on this computer, only engines on this computer are offered.
-- [ ] **I9. A copy in a second place** (#304, yours: the USB stick): **Settings › General ›
+- [ ] **I9. A copy in a second place** (#304, yours: the USB stick): **Settings › Storage ›
   Safety copies** → **Also keep a copy in another folder…**, your OneDrive folder. Before
   anything is written Kalamu names OneDrive and says what the copy holds; **Keep a copy
   there**. `Kalamu safety copies` appears in it with one copy, Settings shows its date and
@@ -757,7 +756,7 @@ starting*, a Gemini key, and Gemma 4 E2B downloaded. The sends stay under the br
 - [ ] **I11. What the reviews fixed**: transcribe your recording of 30 MB or more with an
   OpenAI model: it is converted and transcribed, where 1.12.0 failed it at every attempt;
   `provenance.json` names the conversion. **Settings › General**, *Pages sent at the same
-  time*: `50` typed is kept as `8`. **Settings › Other servers**: change G8's server's
+  time*: `50` typed is kept as `8`. **Settings › Ollama and other servers**: change G8's server's
   address and back: Kalamu asks for its key again rather than sending the old one (a server
   without a key: nothing asked). New job's Mistral models list Z.ai GLM 5.4 and no GLM 5.3,
   and DeepSeek V4.1 Flash is offered for a scanned page; read `bulletin-page.jpg` with each.
@@ -771,7 +770,7 @@ starting*, a Gemini key, and Gemma 4 E2B downloaded. The sends stay under the br
   *Paused by Kalamu* with the model's name, never *Interrupted*. After a Whisper job, New job
   comes back to Whisper and its model; after Tesseract in French, to French. A job's "…" menu,
   a name's menu and its *Rename* box, and the passage menu (Shift + F10) are their content's
-  height. **Settings › General › Safety copies** with the USB stick nearly full (less than
+  height. **Settings › Storage › Safety copies** with the USB stick nearly full (less than
   1 GB free): the message says no copy was put there and that 1 GB must stay free, never *A
   copy is now kept there too*. H12's moved folder with the stick unplugged: the question at
   launch has **Quit** first and chosen; Enter or the window's cross quits. In French: *1
@@ -818,12 +817,12 @@ brief's limits; the Ollama steps cost nothing.
   after the search. On the job's page, the latest result shows the corrected text under *As
   corrected in the review*.
 - [ ] **J4. Ollama without a terminal** (#374): with Ollama running and no server added,
-  **Settings › Other servers** says *Ollama is running on this computer.*; **Add it** fills the
-  name and address and lists the models with their size. Under **Download a model**, the list
-  is chosen by the computer's memory; **Download** a model of under 1 GB (an embedding model
-  will do), **Stop** it part way: *Stopped. Ollama keeps what it downloaded*; **Download**
-  again goes on from where it stopped, then *… is on this computer. Kalamu tries it now.*, and
-  the list says what it does.
+  **Settings › Ollama and other servers** says *Ollama is running on this computer.*; **Add it**
+  fills the name and address and lists the models with their size. Under **Download a model**, the
+  list is chosen by the computer's memory; **Download** a model of under 1 GB (an embedding model
+  will do), **Stop** it part way: *Stopped. Ollama keeps what it downloaded*; **Download** again
+  goes on from where it stopped, then *… is on this computer. Kalamu tries it now.*, and the list
+  says what it does.
 - [ ] **J5. Ollama's models at work** (#367 to #375, #410 to #413): New job with `gemma4:e2b`
   reading `bulletin-page.jpg`. *Thinking* offers *None (suggested)* and *High*; the cost reads
   *nothing to pay, on this computer*; after the first page, New job says how long a page takes

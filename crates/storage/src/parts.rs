@@ -1,4 +1,4 @@
-//! What each part of the data folder takes on the disk, for Settings › General › *Storage*. The
+//! What each part of the data folder takes on the disk, for Settings › *Storage*. The
 //! parts are told apart by the name at the top of the data folder, as the shell names its
 //! folders (`src-tauri/src/setup.rs`); a name this list does not know counts as *other*.
 

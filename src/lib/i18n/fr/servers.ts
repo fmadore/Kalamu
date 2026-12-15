@@ -4,7 +4,7 @@
 import type { Messages } from '../en/index.js';
 
 export const servers: Messages['servers'] = {
-	title: 'Autres serveurs',
+	title: 'Ollama et autres serveurs',
 	intro:
 		'Utilisez les modèles d’un serveur que vous ou votre établissement faites tourner : un service que votre université ou votre centre de calcul offre à ses membres, ou Ollama sur cet ordinateur ou sur un autre de votre bureau. Kalamu essaie chaque modèle avant de le proposer, et vos fichiers ne vont qu’au serveur que vous ajoutez.',
 	guide: 'Comment ajouter un serveur',
@@ -157,15 +157,15 @@ export const servers: Messages['servers'] = {
 	removedAfterTrial: (model: string) =>
 		`${model} a été retiré de la liste de ce serveur après ce nouvel essai. Ce que l’essai a montré :`,
 	changedBeforeJob: (models: string, count: number) =>
-		`${models} ${count === 1 ? 'a changé' : 'ont changé'} sur le serveur depuis ${count === 1 ? 'son essai' : 'leurs essais'} : le modèle sous ${count === 1 ? 'ce nom' : 'ces noms'} n’est plus celui qui a été essayé, et ne lira peut-être pas les pages ni ne remplira les formulaires comme l’essai l’a montré. ${count === 1 ? 'Essayez-le' : 'Essayez-les'} de nouveau dans Paramètres › Autres serveurs d’abord, ou lancez quand même.`,
+		`${models} ${count === 1 ? 'a changé' : 'ont changé'} sur le serveur depuis ${count === 1 ? 'son essai' : 'leurs essais'} : le modèle sous ${count === 1 ? 'ce nom' : 'ces noms'} n’est plus celui qui a été essayé, et ne lira peut-être pas les pages ni ne remplira les formulaires comme l’essai l’a montré. ${count === 1 ? 'Essayez-le' : 'Essayez-les'} de nouveau dans Paramètres › Ollama et autres serveurs d’abord, ou lancez quand même.`,
 	startAnyway: 'Lancer quand même',
 	tryFirst: 'Essayer de nouveau d’abord',
 	changedFailed: (models: string, count: number) =>
-		`${models} ${count === 1 ? 'a changé' : 'ont changé'} sur le serveur depuis ${count === 1 ? 'son essai' : 'leurs essais'} : le modèle sous ${count === 1 ? 'ce nom' : 'ces noms'} n’est plus celui qui a été essayé, ce qui explique peut-être l’échec de pages. ${count === 1 ? 'Essayez-le' : 'Essayez-les'} de nouveau dans Paramètres › Autres serveurs avant de réessayer.`,
-	openServers: 'Ouvrir Autres serveurs',
+		`${models} ${count === 1 ? 'a changé' : 'ont changé'} sur le serveur depuis ${count === 1 ? 'son essai' : 'leurs essais'} : le modèle sous ${count === 1 ? 'ce nom' : 'ces noms'} n’est plus celui qui a été essayé, ce qui explique peut-être l’échec de pages. ${count === 1 ? 'Essayez-le' : 'Essayez-les'} de nouveau dans Paramètres › Ollama et autres serveurs avant de réessayer.`,
+	openServers: 'Ouvrir Ollama et autres serveurs',
 	modelOn: (model: string, server: string) => `« ${model} » sur « ${server} »`,
 	raiseContext: (model: string, server: string) =>
-		`Pour que ${model} lise davantage, augmentez son « Lit jusqu’à » dans Paramètres › Autres serveurs : Modifier « ${server} », Se connecter, puis Plus de choix.`,
+		`Pour que ${model} lise davantage, augmentez son « Lit jusqu’à » dans Paramètres › Ollama et autres serveurs : Modifier « ${server} », Se connecter, puis Plus de choix.`,
 	summaryOllama: (where: string) => `Ollama ${where}`,
 	summaryOpenAi: (where: string) => `Un serveur de type OpenAI ${where}`,
 	noPrice: 'Sans prix : aucun prix n’est indiqué pour ce modèle.'

@@ -79,7 +79,7 @@ Compare any finished job against another model, use Ollama on this computer with
 
 Compare with another model…, on any finished job's page, in its menu or on a project selection, runs a new model (or the same model with another prompt or thinking level) beside the earlier set-ups. Earlier results come from Kalamu's cache at no cost, and your corrected and reviewed pages are frozen as the reference for error rates.
 
-Ollama without a terminal: Settings › Other servers detects Ollama on this computer and adds it in one click, suggests models sized for your memory to download directly, streams answers live, stops looping replies, records the exact model digest in provenance.json, runs multiple models one by one to avoid reloading, and supports Ollama embedding models for Search by meaning.
+Ollama without a terminal: Settings › Ollama and other servers detects Ollama on this computer and adds it in one click, suggests models sized for your memory to download directly, streams answers live, stops looping replies, records the exact model digest in provenance.json, runs multiple models one by one to avoid reloading, and supports Ollama embedding models for Search by meaning.
 
 Copy text in the review copies the current page or the whole document as corrected. Turn or crop… applies one preparation across several photographs or a multi-page image file's page range. Gemini Transcribe 1 replaces Gemini 3.5 Transcribe at roughly a third lower cost, sending Names and words to spell as custom vocabulary; GPT-6.3 Astra replaces GPT-6.2 Astra at the same price.
 
@@ -101,7 +101,7 @@ Pseudonyms, in a project's dictionary, gives a name its replacement; Show the ps
 
 Write an answer from these passages, under a search by meaning, asks a model for a few sentences drawn only from the passages found, each with quotations checked word for word.
 
-Also keep a copy in another folder…, in Settings › General › Safety copies, keeps a copy of your work in the folder your cloud service syncs, or on a USB drive.
+Also keep a copy in another folder…, in Settings › Storage › Safety copies, keeps a copy of your work in the folder your cloud service syncs, or on a USB drive.
 
 New job asks for the model, then for the prompt. Fixed: a recording larger than a provider accepts is converted before it is sent.
 ```
@@ -119,7 +119,7 @@ When a provider asks Kalamu to slow down, every job to it slows down together; a
 
 Add from a digital library (IIIF) reads a library's manifest address and fetches the volume's pages as one document.
 
-Settings › General › Storage shows what Kalamu keeps on the disk and can move the data folder to another drive. Ctrl + and Ctrl − size the interface, and the text being read has a size of its own.
+Settings › Storage shows what Kalamu keeps on the disk and can move the data folder to another drive. Ctrl + and Ctrl − size the interface, and the text being read has a size of its own.
 
 Save a diagnostics file…, in Settings › About, gathers the logs into one zip to attach to a report, without your documents' text or keys.
 ```
@@ -129,7 +129,7 @@ The 1.11.0 text, submitted on 28 November:
 ```text
 A server of your own, safety copies of your work, and the fixes of a review of the whole app.
 
-Settings › Other servers: add Ollama on this computer or in your office, or your university's OpenAI-style service, by its address. Kalamu tries each model first and offers it only for what it showed it can do. A server on this computer sends nothing out.
+Settings › Ollama and other servers: add Ollama on this computer or in your office, or your university's OpenAI-style service, by its address. Kalamu tries each model first and offers it only for what it showed it can do. A server on this computer sends nothing out.
 
 Safety copies: Kalamu copies its job database each day and before an update, keeps the last three, and offers a copy back if the database is ever damaged, so one bad file cannot cost you your corrections.
 
@@ -430,7 +430,7 @@ Comparez tout traitement terminé avec un autre modèle, lancez Ollama sur cet o
 
 Comparer avec un autre modèle…, depuis la page d’un traitement terminé, son menu ou une sélection de projet, lance un nouveau modèle (ou le même avec un autre prompt ou niveau de réflexion) à côté des résultats précédents. Ceux-ci viennent du cache sans coût, et vos pages corrigées ou relues sont figées comme référence pour les taux d’erreur.
 
-Ollama sans terminal : Paramètres › Autres serveurs détecte Ollama sur cet ordinateur, l’ajoute en un clic, propose des modèles adaptés à votre mémoire, diffuse les réponses en continu, coupe les boucles, inscrit l’empreinte du modèle dans provenance.json, change de modèle par lots et gère les embeddings d’Ollama pour la recherche par le sens.
+Ollama sans terminal : Paramètres › Ollama et autres serveurs détecte Ollama sur cet ordinateur, l’ajoute en un clic, propose des modèles adaptés à votre mémoire, diffuse les réponses en continu, coupe les boucles, inscrit l’empreinte du modèle dans provenance.json, change de modèle par lots et gère les embeddings d’Ollama pour la recherche par le sens.
 
 Copier le texte, en relecture, copie la page ou le document corrigé. Tourner ou recadrer… s’applique à plusieurs photos ou à une plage de pages (images multipages). Gemini Transcribe 1 remplace Gemini 3.5 Transcribe pour un tiers moins cher, avec Noms et mots à orthographier ; GPT-6.3 Astra remplace GPT-6.2 Astra au même tarif.
 
@@ -470,7 +470,7 @@ Quand un fournisseur demande à Kalamu de ralentir, tous ses traitements ralenti
 
 Ajouter depuis une bibliothèque numérique (IIIF) lit l’adresse du manifeste d’une bibliothèque et en récupère les pages comme un seul document.
 
-Paramètres › Général › Stockage montre ce que Kalamu garde sur le disque et peut déplacer le dossier des données vers un autre disque. Ctrl + et Ctrl − règlent la taille de l’interface, et le texte lu a sa propre taille.
+Paramètres › Stockage montre ce que Kalamu garde sur le disque et peut déplacer le dossier des données vers un autre disque. Ctrl + et Ctrl − règlent la taille de l’interface, et le texte lu a sa propre taille.
 
 Enregistrer un fichier de diagnostic…, dans Paramètres › À propos, rassemble les journaux en un zip à joindre à un signalement, sans le texte de vos documents ni vos clés.
 ```
@@ -480,7 +480,7 @@ Le texte de 1.11.0, soumis le 28 novembre :
 ```text
 Un serveur à vous, des copies de sécurité de votre travail et les corrections d’une revue de toute l’application.
 
-Paramètres › Autres serveurs : ajoutez Ollama sur cet ordinateur ou dans votre bureau, ou le service de type OpenAI de votre université, par son adresse. Kalamu essaie d’abord chaque modèle et ne le propose que pour ce qu’il a su faire. Un serveur sur cet ordinateur n’envoie rien au-dehors.
+Paramètres › Ollama et autres serveurs : ajoutez Ollama sur cet ordinateur ou dans votre bureau, ou le service de type OpenAI de votre université, par son adresse. Kalamu essaie d’abord chaque modèle et ne le propose que pour ce qu’il a su faire. Un serveur sur cet ordinateur n’envoie rien au-dehors.
 
 Copies de sécurité : Kalamu copie sa base de données chaque jour et avant une mise à jour, garde les trois dernières copies et en propose une si la base est un jour endommagée, pour qu’un fichier abîmé ne vous coûte pas vos corrections.
 
@@ -678,7 +678,7 @@ Fill in the bracketed parts at submission. These notes are seen only by the cert
 team; a test key may be given here, never in the listing.
 
 ```text
-Product: Kalamu. Version: 1.14.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address, detects Ollama at http://localhost:11434 when that tab opens, and can ask local Ollama to pull a suggested model; no such server is needed to review the app. New in 1.14.0, none needing a key: Compare with another model… runs a new model beside a finished job's cached results and freezes its corrections as the scoring reference; Settings › Other servers adds local Ollama in one click with streaming, model digests, memory/pace reporting and Ollama embedding models; Copy text copies the corrected page or document from the review; Turn or crop… applies one preparation across several photographs; Gemini Transcribe 1 replaces Gemini 3.5 Transcribe; GPT-6.3 Astra replaces GPT-6.2 Astra.
+Product: Kalamu. Version: 1.14.0.0, native x64 and ARM64. Windows 11 with Edge WebView2 Runtime. Kalamu extracts text from documents, transcribes recordings and analyses texts with an AI provider the user configures with their own API key (Google Gemini, OpenAI, Anthropic Claude or Mistral), or works offline with Whisper (transcription), Tesseract and two small OCR models, LightOnOCR-3 and GLM-OCR (text extraction), two small language models, Gemma 4 E4B and E2B (analyses, tables of contents, corrections, translations), and EmbeddingGemma 2 (search by meaning). The app supplies no cloud account or credits; provider usage is billed to the user's own account, as the listing states. Settings › Ollama and other servers lets a user add a model server of their own (Ollama, or an OpenAI-style service at their institution) by its address, detects Ollama at http://localhost:11434 when that tab opens, and can ask local Ollama to pull a suggested model; no such server is needed to review the app. New in 1.14.0, none needing a key: Compare with another model… runs a new model beside a finished job's cached results and freezes its corrections as the scoring reference; Settings › Ollama and other servers adds local Ollama in one click with streaming, model digests, memory/pace reporting and Ollama embedding models; Copy text copies the corrected page or document from the review; Turn or crop… applies one preparation across several photographs; Gemini Transcribe 1 replaces Gemini 3.5 Transcribe; GPT-6.3 Astra replaces GPT-6.2 Astra.
 
 Sample files for testing: https://github.com/fmadore/Kalamu/releases/download/v1.14.0/kalamu-samples.zip, with a README.txt: a 20-second spoken recording (interview.wav, made with Windows speech synthesis), a handwritten French report of 1755 (dodington-1755.jpg, Bibliothèque nationale de France, public domain), a 1911 university newspaper page with its machine-read text layer (daily-nebraskan-1911.pdf, Library of Congress, public domain), a whole four-page issue of the same paper, scans only, for a table of contents (daily-nebraskan-1911-issue.pdf), and an invented newspaper page with its text (bulletin-page.jpg, bulletin.txt).
 
@@ -699,7 +699,7 @@ Generative AI (Store Policy 11.16): every result is text generated by the AI mod
 
 Voluntary support link (Store Policy 10.8.2): Buy me a coffee, at the foot of the sidebar and in Settings › About, under Support development, opens https://buymeacoffee.com/fmadore in the default browser. Buy Me a Coffee, a third-party service, takes any payment on its own site. The app has no in-app purchase, collects no payment information, and a donation unlocks, removes or changes nothing. The Product declaration "This product allows users to make purchases, but does not use the Microsoft Store commerce system" is ticked for this link.
 
-The full-trust desktop process reads the files the user selects, converts audio with bundled FFmpeg executables (LGPL; source published with each release, licence terms in the listing), runs Whisper and Tesseract on the CPU, or Whisper on the graphics processor through a bundled helper executable (whisper-vulkan.exe, built from this app's source, started and stopped only by it) when the PC has one the app can use, keeps the PC from sleeping through a Windows power request only while a job runs, runs the OCR and language models in a bundled llama.cpp executable (MIT) started once per page or text, or in its second build that uses the graphics processor through Vulkan when the PC has one the app can use, stores API keys in Windows Credential Manager and writes results where the user chooses. It connects only to the provider or user-added server the user selects (and checks http://localhost:11434 when Settings › Other servers opens, to detect local Ollama), to Hugging Face for the Whisper, OCR, language and EmbeddingGemma 2 model downloads the user requests, to GitHub for the public model catalogue and Tesseract's language data the user requests, to YouTube as described above, and to a digital library's server when the user pastes the address of a IIIF manifest (the manifest, thumbnails and the page images the user chooses, over https only; nothing of the user's is sent). There is no developer server, telemetry, driver, service or auto-start task.
+The full-trust desktop process reads the files the user selects, converts audio with bundled FFmpeg executables (LGPL; source published with each release, licence terms in the listing), runs Whisper and Tesseract on the CPU, or Whisper on the graphics processor through a bundled helper executable (whisper-vulkan.exe, built from this app's source, started and stopped only by it) when the PC has one the app can use, keeps the PC from sleeping through a Windows power request only while a job runs, runs the OCR and language models in a bundled llama.cpp executable (MIT) started once per page or text, or in its second build that uses the graphics processor through Vulkan when the PC has one the app can use, stores API keys in Windows Credential Manager and writes results where the user chooses. It connects only to the provider or user-added server the user selects (and checks http://localhost:11434 when Settings › Ollama and other servers opens, to detect local Ollama), to Hugging Face for the Whisper, OCR, language and EmbeddingGemma 2 model downloads the user requests, to GitHub for the public model catalogue and Tesseract's language data the user requests, to YouTube as described above, and to a digital library's server when the user pastes the address of a IIIF manifest (the manifest, thumbnails and the page images the user chooses, over https only; nothing of the user's is sent). There is no developer server, telemetry, driver, service or auto-start task.
 ```
 
 ## Hero image
@@ -1031,7 +1031,7 @@ Cloud features need the user's own key, stored in the Keychain. [Either: Test Ge
 
 Downloads (2.4.5(iv), 2.5.2): Whisper, OCR, language and embedding models (Hugging Face) and Tesseract language data (GitHub) are weights/data files, not code; features are built in and downloads are optional in Settings, each SHA-256 verified. The model catalogue refreshed at start is a JSON price/model list from GitHub, not code. No self-updater.
 
-Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe and llama.cpp executables (llama-mtmd-cli, llama-completion, llama-embedding) are signed to inherit the sandbox and make no network calls. Outgoing connections only: the user's chosen provider or server (and http://localhost:11434 when Settings › Other servers opens, to detect local Ollama), Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube videos open in the browser rather than an embedded player), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
+Sandbox: reads only user-selected files/folders, with security-scoped bookmarks so jobs resume across restarts. Bundled FFmpeg, ffprobe and llama.cpp executables (llama-mtmd-cli, llama-completion, llama-embedding) are signed to inherit the sandbox and make no network calls. Outgoing connections only: the user's chosen provider or server (and http://localhost:11434 when Settings › Ollama and other servers opens, to detect local Ollama), Hugging Face and GitHub for requested downloads, YouTube's public oEmbed for titles of pasted links (on macOS, YouTube videos open in the browser rather than an embedded player), and a library's server (https only, never localhost/LAN) for a pasted IIIF manifest and pages fetched into the container.
 
 All outputs are AI-generated and shown beside their source for verification. Report a problem (flag in every review and Settings › About) opens GitHub issue forms in the browser. The developer receives no data, files, keys or telemetry.
 ```

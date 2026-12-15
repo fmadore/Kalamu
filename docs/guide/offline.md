@@ -32,6 +32,13 @@ Open **Settings**, then **Offline models**. Each model shows its size; **Downloa
 once, and an interrupted download continues where it stopped. Kalamu checks every file against
 its published fingerprint before using it. Remove a model there when you no longer need it.
 
+The page opens on what every model there shares (nothing is sent, no key or account is needed,
+and once downloaded it works without an internet connection) and on what is already on your
+computer, counted with the space it takes: *On this computer: 5 models and 2 languages for
+Tesseract, 8.4 GB*, or *Nothing downloaded yet.* Within each engine the models downloaded, or
+stopped part-way, come first; a model whose download you start stays where it is until the
+download ends.
+
 Offline models appear in **New job** beside the cloud ones; one not on your computer yet is
 marked *(not downloaded)* after its name. **New job** offers a model you have downloaded first, and comes
 back to the offline model (and Tesseract's languages) of your last job of the same kind. If you
@@ -57,10 +64,15 @@ It depends on your computer, and above all on its graphics processor.
   or NVIDIA's own for its cards.
 - Tesseract, Cohere Transcribe 2 and Speaker labelling always run on the processor; Tesseract is fast everywhere, Cohere Transcribe 2 Nano is typically faster than Whisper Large v3 Turbo on a processor, and Speaker labelling adds a few seconds per minute of recording (speaker numbers stay consistent within each 20-minute piece of a split recording, but may swap at a 20-minute boundary, as with cloud models).
 
-On Windows and Linux, **Settings** › **Offline models** has, under **Text extraction with OCR
-models**, a checkbox that names the graphics processor in use: **Run Whisper, the OCR and the
-language models on the graphics processor** followed by its name. Untick it to keep these models
-on the processor and leave the graphics processor free for other work.
+On Windows and Linux, **Settings** › **Offline models** has, near the top under **Graphics
+processor** and before the first engine, a checkbox that names the graphics processor in use:
+**Run Whisper, the OCR and the language models on the graphics processor** followed by its name.
+It appears once Whisper or the OCR and language models' engine has found a graphics processor
+it can use. Untick it to keep these models on the processor and leave the graphics processor
+free for other work. Only the OCR models known to read correctly on that graphics processor use
+it; the others read on the processor. The language models put as much of the model there as its
+memory holds and run the rest on the processor, so a card with little memory of its own still
+helps.
 
 When the computer has more than one graphics processor Kalamu can use, for instance a card that
 drives the screens and a second one for heavy work, a choice appears under the checkbox:
@@ -91,7 +103,13 @@ more.
 
 The offline models are small so that they run on most computers. If yours, or another in your
 office, has the memory for larger ones, Kalamu can use them through Ollama, or through a
-service your university runs: see [Other servers](other-servers.md).
+service your university runs: see [Other servers](other-servers.md). The end of **Offline
+models** points there too: under **More models with Ollama**, **Add Ollama as a server** opens
+the tab where Ollama is added ([Add Ollama on this computer](other-servers.md#add-ollama-on-this-computer)).
+The models Kalamu offers in **Offline models** were chosen and measured for it; a model run
+through Ollama is only tried by Kalamu, with three small requests, before it is offered, so how
+well it reads your material is for you to judge. When Ollama runs on this computer, your files
+still stay on it.
 
 Whichever you use, Kalamu records it: an export's `provenance.json` says which model read the
 text, cloud or offline.

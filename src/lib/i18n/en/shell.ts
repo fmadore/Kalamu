@@ -229,9 +229,9 @@ export const close = {
 		`Kalamu is still working. Click its icon in ${reopen} to open it again.`
 };
 
-/** The size of the interface and of the text being read (Settings › General, and the keys). */
+/** The size of the interface and of the text being read (Settings › General › Appearance and
+ *  language, and the keys). */
 export const textSize = {
-	title: 'Text size',
 	interface: 'Size of the interface',
 	interfaceHint: (larger: string, smaller: string, usual: string) =>
 		`Everything in the window, remembered on this computer. ${larger} and ${smaller} change it from any screen, and ${usual} goes back to 100%. In the review of a scan, these keys zoom the scan instead.`,

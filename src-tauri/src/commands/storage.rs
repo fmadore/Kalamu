@@ -1,4 +1,4 @@
-//! Settings › General › *Storage*: where the data folder is and what each part takes, the
+//! Settings › *Storage*: where the data folder is and what each part takes, the
 //! copies for listening cleared, and the data folder moved: the destination checked, the copy
 //! made off the window's thread with its progress sent to the interface, and the switch at the
 //! restart (`crate::storage`). Everything decided is `kalamu_storage`'s, and so are the types

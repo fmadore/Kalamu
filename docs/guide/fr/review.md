@@ -54,7 +54,7 @@ celui du fichier prennent une ligne à eux.
 toute l’interface, de 80 % à 150 %, et <kbd>Ctrl</kbd> <kbd>0</kbd> (<kbd>⌘</kbd> <kbd>0</kbd>
 sur un Mac) revient à 100 % ; en relecture d’un scan, ces touches agrandissent ou réduisent plutôt
 le scan. Le texte que vous vérifiez a sa propre taille, en plus de celle-ci : **Paramètres ›
-Général › Taille du texte**, *Taille du texte relu*. Les deux sont gardées sur cet ordinateur.
+Général › Apparence et langue**, *Taille du texte relu*. Les deux sont gardées sur cet ordinateur.
 Rien n’est envoyé et cela ne coûte rien.
 
 ## Corriger le texte

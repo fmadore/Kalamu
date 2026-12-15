@@ -28,6 +28,7 @@ const SCREENS = [
 	'review-correction',
 	'settings',
 	'settings-general',
+	'settings-storage',
 	'settings-about',
 	'glossary',
 	'prompts',
@@ -201,7 +202,7 @@ test('the size of the interface is changed from the keyboard and remembered', as
 	await expect(size).toHaveValue('1');
 	const mod = await primary(page);
 	// Elsewhere than in the review of a scan, Ctrl (⌘) + makes it larger, and says so.
-	await page.getByRole('heading', { name: 'Text size' }).click();
+	await page.getByRole('heading', { name: 'Appearance and language' }).click();
 	await page.keyboard.press(`${mod}+Equal`);
 	await expect(size).toHaveValue('1.1');
 	await expect(page.getByText('Interface size: 110%')).toBeVisible();

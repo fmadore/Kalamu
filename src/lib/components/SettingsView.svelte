@@ -59,6 +59,13 @@
 		go({ name: 'settings', tab: next });
 	}
 
+	/** Opens a tab from the keyboard or from a button in the panel, which goes with the panel it
+	 *  was in: focus moves to the tab opened, as a tab chosen with the arrow keys has it. */
+	function chooseAndFocus(next: SettingsTab) {
+		choose(next);
+		document.getElementById(`settings-tab-${next}`)?.focus();
+	}
+
 	/** Arrow keys, Home and End move between tabs, as for any tab list. */
 	function onTabKey(event: KeyboardEvent) {
 		const i = TABS.indexOf(tab);
@@ -74,8 +81,7 @@
 							: null;
 		if (!next) return;
 		event.preventDefault();
-		choose(next);
-		document.getElementById(`settings-tab-${next}`)?.focus();
+		chooseAndFocus(next);
 	}
 
 	let drafts = $state<Record<string, string>>({});
@@ -318,7 +324,10 @@
 				{/each}
 			</section>
 		{:else if tab === 'offline'}
-			<OfflineModels wanted={app.view.name === 'settings' ? (app.view.languages ?? []) : []} />
+			<OfflineModels
+				wanted={app.view.name === 'settings' ? (app.view.languages ?? []) : []}
+				onservers={() => chooseAndFocus('servers')}
+			/>
 		{:else if tab === 'servers'}
 			<OtherServers />
 		{:else if tab === 'general' && app.settings}

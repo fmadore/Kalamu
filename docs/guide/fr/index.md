@@ -34,7 +34,7 @@ vérifiés. Chaque chapitre se lit seul. Si vous débutez, lisez celui-ci, puis
 
 Si votre université héberge des modèles pour ses membres, ou si un ordinateur de votre
 bureau fait tourner Ollama, Kalamu peut aussi s’en servir : voir
-[Autres serveurs](other-servers.md).
+[Ollama et autres serveurs](other-servers.md).
 
 L’application fonctionne sans Python, ligne de commande ni compte Kalamu.
 

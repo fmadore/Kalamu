@@ -1,4 +1,4 @@
-// A second place for the safety copies (issue #304): off until asked for in Settings › General ›
+// A second place for the safety copies (issue #304): off until asked for in Settings › Storage ›
 // Safety copies; a folder chosen, asked about in plain words, then shown with its copy and a way
 // back; refused while a project is kept on this computer; and a copy opened from another
 // folder, checked, then listed. What is sent and checked is Rust's, tested in `crates/store` and
@@ -7,7 +7,7 @@
 import { expect, test, type Dialog, type Page } from '@playwright/test';
 
 async function open(page: Page, extra = ''): Promise<ReturnType<Page['getByRole']>> {
-	await page.goto(`/?mock&view=settings-general${extra}`);
+	await page.goto(`/?mock&view=settings-storage${extra}`);
 	await page.waitForLoadState('networkidle');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('heading', { name: 'A copy in a second place' })).toBeVisible();

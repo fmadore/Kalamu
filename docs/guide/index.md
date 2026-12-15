@@ -30,7 +30,7 @@ stands on its own; if you are new, read this one, then [Your first job](first-jo
     [Working offline](offline.md).
 
 If your university runs models for its members, or a computer in your office runs Ollama,
-Kalamu can use those too: see [Other servers](other-servers.md).
+Kalamu can use those too: see [Ollama and other servers](other-servers.md).
 
 You do not need Python, the command line, or a Kalamu account.
 

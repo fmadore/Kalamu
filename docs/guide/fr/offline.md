@@ -34,6 +34,14 @@ Ouvrez **Paramètres**, puis **Modèles hors ligne**. Chaque modèle indique sa 
 s’était arrêté. Avant de se servir d’un fichier, Kalamu vérifie qu’il correspond à l’empreinte
 publiée. Retirez un modèle au même endroit quand vous n’en avez plus besoin.
 
+La page commence par ce que tous ses modèles ont en commun (rien n’est envoyé, aucune clé ni
+aucun compte n’est nécessaire, et une fois téléchargé un modèle fonctionne sans connexion
+internet) et par ce qui est déjà sur votre ordinateur, compté avec la place qu’il prend :
+*Sur cet ordinateur : 5 modèles et 2 langues pour Tesseract, 8,4 Go*, ou *Rien n’est encore
+téléchargé.* Dans chaque moteur, les modèles téléchargés, ou interrompus en cours de route,
+viennent en premier ; un modèle dont vous lancez le téléchargement reste à sa place jusqu’à la
+fin du téléchargement.
+
 Les modèles hors ligne apparaissent dans **Nouveau traitement**, à côté des modèles en ligne ;
 celui qui n’est pas encore sur votre ordinateur porte la mention *(non téléchargé)* après son nom.
 **Nouveau traitement** propose d’abord un modèle déjà téléchargé, et reprend le modèle hors ligne
@@ -62,11 +70,16 @@ Cela dépend de votre ordinateur, et surtout de son processeur graphique.
   que la plupart des distributions installent, ou celui de NVIDIA pour ses cartes.
 - Tesseract, Cohere Transcribe 2 et Identification des locuteurs tournent toujours sur le processeur ; Tesseract est rapide partout, Cohere Transcribe 2 Nano est généralement plus rapide que Whisper Large v3 Turbo sur le processeur, et Identification des locuteurs ajoute quelques secondes par minute d’enregistrement (les numéros de locuteurs restent cohérents dans chaque partie de 20 minutes d’un enregistrement découpé, mais peuvent s’échanger à une coupure de 20 minutes, comme avec les modèles en ligne).
 
-Sous Windows et Linux, **Paramètres** › **Modèles hors ligne** a, sous **Extraction de texte
-avec des modèles OCR**, une case qui nomme le processeur graphique utilisé : **Faire tourner
-Whisper, les modèles OCR et les modèles de langue sur le processeur graphique** suivi de son
-nom. Décochez-la pour garder ces modèles sur le processeur et laisser le processeur graphique
-libre pour d’autres tâches.
+Sous Windows et Linux, **Paramètres** › **Modèles hors ligne** a, en haut de la page sous
+**Processeur graphique**, avant le premier moteur, une case qui nomme le processeur graphique
+utilisé : **Faire tourner Whisper, les modèles OCR et les modèles de langue sur le processeur
+graphique** suivi de son nom. Elle apparaît dès que Whisper ou le moteur des modèles OCR et de
+langue a trouvé un processeur graphique qu’il peut utiliser. Décochez-la pour garder ces modèles
+sur le processeur et laisser le processeur graphique libre pour d’autres tâches. Seuls les
+modèles OCR dont on sait qu’ils lisent correctement sur ce processeur graphique l’utilisent ;
+les autres lisent avec le processeur. Les modèles de langue y placent autant du modèle que sa
+mémoire en contient et font tourner le reste sur le processeur : une carte qui a peu de mémoire
+propre aide donc quand même.
 
 Quand l’ordinateur a plusieurs processeurs graphiques que Kalamu peut utiliser, par exemple une
 carte qui affiche les écrans et une seconde pour les gros calculs, un choix apparaît sous la
@@ -103,6 +116,13 @@ hors ligne et relisez davantage.
 Les modèles hors ligne sont petits pour tourner sur la plupart des ordinateurs. Si le vôtre, ou
 un autre de votre bureau, a la mémoire pour de plus grands, Kalamu peut s’en servir par Ollama,
 ou par un service que fait tourner votre université : voir [Autres serveurs](other-servers.md).
+La fin de **Modèles hors ligne** y renvoie aussi : sous **D’autres modèles avec Ollama**,
+**Ajouter Ollama comme serveur** ouvre l’onglet où l’on ajoute Ollama
+([Ajouter Ollama sur cet ordinateur](other-servers.md#ajouter-ollama-sur-cet-ordinateur)). Les
+modèles que Kalamu propose dans **Modèles hors ligne** ont été choisis et mesurés pour lui ; un
+modèle qu’on fait tourner par Ollama est seulement essayé par Kalamu, par trois petites
+requêtes, avant d’être proposé : c’est donc à vous de juger de la façon dont il lit vos
+documents. Quand Ollama tourne sur cet ordinateur, vos fichiers y restent.
 
 Quoi que vous utilisiez, Kalamu le note : le fichier `provenance.json` d’un export indique quel
 modèle a lu le texte, en ligne ou hors ligne.

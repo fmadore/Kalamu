@@ -40,7 +40,7 @@ export const projects: Messages['projects'] = {
 	keptChoicesOf: (name: string) =>
 		`Le projet « ${name} » est gardé sur cet ordinateur : seuls les moteurs sur cet ordinateur sont proposés.`,
 	keptNone:
-		'Aucun moteur sur cet ordinateur ne peut le faire, et les documents du projet ne sont envoyés nulle part ailleurs. Un serveur à vous à une adresse de cet ordinateur le pourra peut-être : ajoutez-le dans Paramètres › Autres serveurs.',
+		'Aucun moteur sur cet ordinateur ne peut le faire, et les documents du projet ne sont envoyés nulle part ailleurs. Un serveur à vous à une adresse de cet ordinateur le pourra peut-être : ajoutez-le dans Paramètres › Ollama et autres serveurs.',
 	keptRestNone:
 		'Le modèle de l’échantillon n’est pas sur cet ordinateur : lire la suite avec lui n’est donc pas proposé.',
 	keptSteps: (name: string) =>

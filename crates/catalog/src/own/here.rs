@@ -1,5 +1,5 @@
-//! Ollama found on this computer (#374): what Settings › *Other servers* is told when Ollama
-//! answers at its usual address and no server the researcher added is that Ollama. Whether a
+//! Ollama found on this computer (#374): what Settings › *Ollama and other servers* is told when
+//! Ollama answers at its usual address and no server the researcher added is that Ollama. Whether a
 //! saved server is that Ollama is asked through the one address rule
 //! (`kalamu_core::address::same_server`), so `http://127.0.0.1:11434` saved counts as
 //! `http://localhost:11434` found.

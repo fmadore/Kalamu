@@ -137,7 +137,7 @@ The record stays on your computer: it is never sent, nor written into a project 
 - **A server of your own** receives your files at the address you gave: at `localhost` they
   stay on your computer; on the network they go to a machine someone runs, under that person's
   or institution's rules, and Kalamu asks first. See
-  [Other servers](other-servers.md#what-is-sent-and-where).
+  [Ollama and other servers](other-servers.md#what-is-sent-and-where).
 
 What each provider does with what it receives (how long it keeps it, whether it may be used to
 improve its models) is set by that provider's terms for API use, which are generally stricter

@@ -326,7 +326,7 @@ the Windows test releases up to 0.2, named Scriptorium, kept it in
 `%LOCALAPPDATA%\io.github.fmadore.scriptorium`; the first start of a newer version moves that
 folder to the new name, and the keys stored under Scriptorium's name in Credential Manager to
 Kalamu's, on the same computer only. When the user has moved the data folder (below), it is
-the folder they chose instead. Settings › General › *Storage* shows the folder and what each
+the folder they chose instead. Settings › *Storage* shows the folder and what each
 part of it takes; measuring reads the folders' listings on the computer and sends nothing.
 Deleted text (a job's corrections, a project, a dictionary entry, a passage of the search
 index) is overwritten in `jobs.sqlite`, `search.sqlite` and `vectors.sqlite` as it is deleted,
@@ -346,7 +346,7 @@ are replaced, the daily ones after three days on which the app is opened. The fo
   photographs (written in its result files, never sent), and what each call cost.
   Results are kept by a fingerprint of the file and settings, so the same work is never paid
   for twice; deleting a job removes the job, its progress and corrections, while the stored
-  results stay until the user clears those no job uses (Settings › General, *Clear unused
+  results stay until the user clears those no job uses (Settings › *Storage*, *Clear unused
   results*) or the app is uninstalled. The same database keeps the user's **projects**:
   their names and descriptions, the source description their documents share, their
   collections, the titles, tags, source descriptions (archival fields such as repository,
@@ -393,7 +393,7 @@ and only when asked. The texts sent for proposals are kept with the frozen text 
   a second place for them (see [A copy in a second place](#a-copy-in-a-second-place)). A copy
   is skipped,
   and Settings says so, when it would leave less than 1 GB free on the disk. A job database
-  that cannot be read, or that a copy replaced when the user chose one in Settings › General ›
+  that cannot be read, or that a copy replaced when the user chose one in Settings › *Storage* ›
   *Safety copies*, is moved into the same folder (`jobs-set-aside-…`) and never deleted by the
   app; the user may delete it. The folder goes when the data folder does.
 - **The search index** (`search.sqlite`): a copy of the text of the results a project search
@@ -569,7 +569,7 @@ place of the paths the project kept.
 
 ### Moving the data folder
 
-*Move…*, in Settings › General › *Storage*, copies the data folder to a folder the user
+*Move…*, in Settings › *Storage*, copies the data folder to a folder the user
 chooses on the computer or a disk attached to it, checks each file, and uses the new folder
 from the next start. Nothing is sent anywhere. The old folder is left as it was, with a short
 `MOVED.txt` saying where the data went, until the user deletes it: until then the data is in
@@ -596,7 +596,7 @@ stay where they were written.
 
 ### A copy in a second place
 
-Off unless the user turns it on: *Also keep a copy in another folder…*, in Settings › General ›
+Off unless the user turns it on: *Also keep a copy in another folder…*, in Settings › *Storage* ›
 *Safety copies*, asks for a folder (often one that OneDrive, Google Drive, iCloud Drive, Dropbox
 or Proton Drive keeps in sync, or a USB drive), says what a copy holds and, when the folder's
 path names one, which service syncs it, and asks before anything is written. From then on, the
@@ -658,23 +658,23 @@ Besides the provider the user chooses, the app connects to:
 
 - **A server of the user's own**, at the address the user gave and nowhere else, when the user
   adds or changes it in Settings (to learn what it is, list its models and try those chosen, as
-  described above), when work is sent to it, and each time Settings › Other servers opens:
-  Kalamu then asks each saved server again which models it has, with the key saved for it if
+  described above), when work is sent to it, and each time Settings › Ollama and other servers
+  opens: Kalamu then asks each saved server again which models it has, with the key saved for it if
   there is one, to tell whether the model under a name is still the one tried. It asks the same
-  before a job that uses the server starts, is resumed or its failed pages retried, and on the
-  page of such a job whose pages failed; and as the job starts or resumes, which exact model the
-  server holds under the job's model name (Ollama's version, list of models and that model's
-  settings; another server's list of models), recorded with each result and in its
-  `provenance.json`. On Ollama, Kalamu also asks which models the server holds in memory
-  (`/api/ps`: their sizes, the part in the graphics memory, the context, when each will be
-  unloaded) after a model is tried, once in each run of a job after its first page, and when a
-  diagnostics file is saved; what it says is shown, and kept only in the diagnostics file the
-  user saves. A job's requests to a server on this computer ask it to keep the model loaded
-  fifteen minutes after each (`keep_alive`); a server on a network is never asked, and Kalamu
-  never unloads a model. These requests carry none of the user's material.
+  before a job that uses the server starts, is resumed or its failed pages retried, and on the page
+  of such a job whose pages failed; and as the job starts or resumes, which exact model the server
+  holds under the job's model name (Ollama's version, list of models and that model's settings;
+  another server's list of models), recorded with each result and in its `provenance.json`. On
+  Ollama, Kalamu also asks which models the server holds in memory (`/api/ps`: their sizes, the part
+  in the graphics memory, the context, when each will be unloaded) after a model is tried, once in
+  each run of a job after its first page, and when a diagnostics file is saved; what it says is
+  shown, and kept only in the diagnostics file the user saves. A job's requests to a server on this
+  computer ask it to keep the model loaded fifteen minutes after each (`keep_alive`); a server on a
+  network is never asked, and Kalamu never unloads a model. These requests carry none of the user's
+  material.
 
-- **Ollama on this computer** (`http://localhost:11434`), once each time Settings › Other
-  servers opens, asked only its version, to say whether Ollama runs there and offer to add it.
+- **Ollama on this computer** (`http://localhost:11434`), once each time Settings › Ollama and
+  other servers opens, asked only its version, to say whether Ollama runs there and offer to add it.
   The request is made directly, never through a proxy, and does not leave the computer; no
   other address, port or computer is ever asked or searched for. When the user presses
   *Download* beside a model Kalamu suggests, Kalamu asks that Ollama, and only an Ollama at an

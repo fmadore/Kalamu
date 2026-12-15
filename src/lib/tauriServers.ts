@@ -1,4 +1,4 @@
-// The bridge's commands for the researcher's own servers (Settings › Other servers): found,
+// The bridge's commands for the researcher's own servers (Settings › Ollama and other servers): found,
 // each model tried, saved and removed; and Ollama on this computer with its suggested models.
 // Spread into `api` in `tauri.ts`, which callers import.
 
@@ -14,7 +14,7 @@ import type { TrialServer } from './bindings/TrialServer.js';
 import { invoke } from './tauriCore.js';
 
 export const serversApi = {
-	/** The researcher's servers (Settings › Other servers), in the order they were added. */
+	/** The researcher's servers (Settings › Ollama and other servers), in the order they were added. */
 	listServers: () => invoke<OwnServer[]>('list_servers'),
 	/** Asks the server at `address` what it is and what models it has, with the key typed, or
 	 *  the one saved for the server `id` when it is being changed. */

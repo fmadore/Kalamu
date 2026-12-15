@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Settings › Other servers: the researcher's own servers, each with where it is, whether it
+	// Settings › Ollama and other servers: the researcher's own servers, each with where it is, whether it
 	// holds a key, and its models with what each is offered for and the day it was tried; a model
 	// tried again after it was updated on the server; a server changed or removed; and the form
 	// that adds one. Until a server is added, two sentences say what this is for. As the list

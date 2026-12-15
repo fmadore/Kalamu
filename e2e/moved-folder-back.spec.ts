@@ -5,7 +5,7 @@
 import { expect, test } from '@playwright/test';
 
 test('the folder the data was moved from is refused with the way back', async ({ page }) => {
-	await page.goto('/?mock&view=settings-general&storage=back');
+	await page.goto('/?mock&view=settings-storage&storage=back');
 	await page.waitForLoadState('networkidle');
 	const main = page.getByRole('main');
 	await main.getByRole('button', { name: 'Move…' }).click();

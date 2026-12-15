@@ -110,7 +110,7 @@ describe('a model changed on its server since its trial', () => {
 		expect(app.went).toEqual([]);
 	});
 
-	it('opens Other servers when the researcher would try it first', async () => {
+	it('opens Ollama and other servers when the researcher would try it first', async () => {
 		app.now['http://localhost:11434'] = holding('http://localhost:11434', 'bb');
 		app.answer = false;
 		expect(await mayResumeChanged('job-1')).toBe(false);

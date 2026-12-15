@@ -278,9 +278,9 @@ a project once:
    anything, Kalamu asks for confirmation and explains that the corrected text of your project's
    documents (and each search query you type afterwards) will be sent to that provider. An
    embedding model of an Ollama server of your own is offered here too, once it has passed its
-   trial in **Settings › Other servers**: on this computer it sends nothing off it and costs
-   nothing; on the network, Kalamu asks first, naming the server and its host
-   ([Other servers](other-servers.md#for-the-search-by-meaning)).
+   trial in **Settings › Ollama and other servers**: on this computer it sends nothing off it and
+   costs nothing; on the network, Kalamu asks first, naming the server and its host
+   ([Ollama and other servers](other-servers.md#for-the-search-by-meaning)).
 2. Kalamu displays an estimated preparation cost before you start. Start preparation; you can pause at
    any time and resume where you stopped.
 3. Type a question or description. Documents are ranked by their closest passage regardless of

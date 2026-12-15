@@ -1,5 +1,5 @@
-//! The researcher's servers (`servers.json`, Settings › *Other servers*) as each shell starts
-//! with them: read, and handed to the providers. Written only by the app's Settings.
+//! The researcher's servers (`servers.json`, Settings › *Ollama and other servers*) as each shell
+//! starts with them: read, and handed to the providers. Written only by the app's Settings.
 
 use std::path::Path;
 use std::sync::Arc;

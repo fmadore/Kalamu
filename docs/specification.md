@@ -964,15 +964,15 @@ from 80% to 150%, and 0 brings back 100%, from any screen and in a dialog; in th
 scan the scan's zoom keeps these keys. The size is the webview's own zoom, so the layouts step
 through the widths they were drawn for, and they hold from a 640-pixel window at 150%. The text
 being read (the review's text, the correction editor, the passage and region dialogs) has a size
-of its own on top, from 85% to 175%. Both are set in **Settings › General › Text size**, said in
-a message when changed by a key, and remembered on this computer. Until a size is chosen, the
-interface follows the system's text size where the webview reports it
+of its own on top, from 85% to 175%. Both are set in **Settings › General › Appearance and
+language**, said in a message when changed by a key, and remembered on this computer. Until a size
+is chosen, the interface follows the system's text size where the webview reports it
 (`env(preferred-text-scale)`, which Chromium offers), to the nearest size offered. In Windows'
 contrast themes (forced colours) every mark that a colour carried keeps an edge, the theme's
-highlight or the word beside it: the differences, the legend, chips and their dots, progress
-bars, the speakers' tags, the tier marks, and what is current or pressed. Every screen is
-checked by axe in both themes and in forced colours, and at the largest size from the smallest
-window ([decision](decisions/2026-11-28-text-size.md)).
+highlight or the word beside it: the differences, the legend, chips and their dots, progress bars,
+the speakers' tags, the tier marks, and what is current or pressed. Every screen is checked by axe
+in both themes and in forced colours, and at the largest size from the smallest window
+([decision](decisions/2026-11-28-text-size.md)).
 
 ## New job: the model, then the prompt
 
@@ -1747,10 +1747,10 @@ Universities and computing centres run models for their members, usually behind 
 OpenAI-style address, and some researchers may send their material only there; others run
 Ollama on a stronger computer in the office ([#283](https://github.com/fmadore/Kalamu/issues/283),
 [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md)). Such a server is added
-in Settings › *Other servers*, the only place the feature shows until one is added, by a name
-of the researcher's choosing and an address, with a key only when the server asks for one.
-Nothing else is described by hand. Once added, the server is a provider like the others in New
-job, workflows and every dialog, under its name, usable at once without a restart.
+in Settings › *Ollama and other servers*, the only place the feature shows until one is added, by a
+name of the researcher's choosing and an address, with a key only when the server asks for one.
+Nothing else is described by hand. Once added, the server is a provider like the others in New job,
+workflows and every dialog, under its name, usable at once without a restart.
 
 - **Kalamu finds what the server is.** An address that answers Ollama's `/api/version` is
   Ollama; one that lists models at `/models`, or else at `/v1/models`, is an OpenAI-style
@@ -1867,20 +1867,20 @@ job, workflows and every dialog, under its name, usable at once without a restar
   under its name, has another digest: its pages are read again rather than served the other
   model's answers. Before a job starts, resumes or retries its failed pages, a model whose
   digest is no longer its trial's is said, with the offer to try it again first in Settings ›
-  *Other servers* or to start anyway; the job is never refused for it. Above a job whose pages
-  failed, the same is said when it may be why. A trial says on screen why a model was not
+  *Ollama and other servers* or to start anyway; the job is never refused for it. Above a job whose
+  pages failed, the same is said when it may be why. A trial says on screen why a model was not
   found to read pages or fill forms, and *Try again* that leaves a model out says so under the
   server's list.
 - **How a model runs, and how long a page takes.** After a model's trial, and once in each run
   of a job when its first page has loaded the model, Kalamu asks Ollama what it holds in memory
-  (`/api/ps`) and says in one sentence, in Settings › *Other servers* and on the job's page,
-  whether the model is wholly in the graphics memory, partly (with what helps: a smaller model,
-  a lower *Reads up to*), or on the processor, said as what it is on a computer without a
+  (`/api/ps`) and says in one sentence, in Settings › *Ollama and other servers* and on the job's
+  page, whether the model is wholly in the graphics memory, partly (with what helps: a smaller
+  model, a lower *Reads up to*), or on the processor, said as what it is on a computer without a
   graphics card, not as a fault; its context and when it will be unloaded beside it. Each answer
-  keeps the durations Ollama gives (the model's loading, reading, writing), summed for each
-  document in `provenance.json`, and New job says *about N s a page on this server* for a model
-  that has read pages there for the task, from its last twenty, the loading said apart. An
-  OpenAI-style server says none of this.
+  keeps the durations Ollama gives (the model's loading, reading, writing), summed for each document
+  in `provenance.json`, and New job says *about N s a page on this server* for a model that has read
+  pages there for the task, from its last twenty, the loading said apart. An OpenAI-style server
+  says none of this.
 - **A model kept loaded through a job, and read one model at a time.** Each request of a job to
   a server on this computer asks Ollama to keep the model loaded fifteen minutes after it
   (`keep_alive`), so a pause does not unload it, and its record says so; a server on the network
@@ -1895,12 +1895,12 @@ job, workflows and every dialog, under its name, usable at once without a restar
   rename, new limits or prices, or a model added are free. A job paused or interrupted does not
   hold the server: resumed after the address changed, it asks consent again; after the server
   was removed, it cannot be finished, and says that the server was removed in Settings ›
-  *Other servers* and that a server added again is a new one, to start a new job with. A saved
-  pipeline or workflow that names a removed server fails with the same sentence.
+  *Ollama and other servers* and that a server added again is a new one, to start a new job with. A
+  saved pipeline or workflow that names a removed server fails with the same sentence.
 - **Ollama on this computer, without a terminal**
   ([#374](https://github.com/fmadore/Kalamu/issues/374),
   [decision](decisions/2026-11-26-a-server-of-the-researchers-own.md#ollama-without-a-terminal-10-december-2026)).
-  When Settings › *Other servers* opens, Ollama's usual address on this computer,
+  When Settings › *Ollama and other servers* opens, Ollama's usual address on this computer,
   `http://localhost:11434`, is asked its version once, for two seconds at most and without a
   proxy; no other address, port or host is asked, and the network is never searched. If it
   answers and no saved server is at that address (by the one rule for addresses, so
@@ -2016,7 +2016,7 @@ server on the network, consent given or not: the engine and the shell refuse suc
 it is made ([Projects](#projects)).
 
 **What is kept, and where.** Everything Kalamu keeps is in its data folder on the computer.
-Settings › General › *Storage* shows the folder, with a button to open it in File Explorer or
+Settings › *Storage* shows the folder, with a button to open it in File Explorer or
 Finder, and what each part takes (offline models, original files from project files, the job
 database, frozen texts, the search's index and vectors, safety copies, logs, working copies),
 measured from the folders' listings off the window's thread, with what clearing each costs:
@@ -2028,7 +2028,7 @@ launches for the daily ones. Deleting a job deletes its corrections; the answers
 stay in the store for later jobs until *Clear unused results* removes them.
 
 **A copy in a second place.** The safety copies are on the computer and are lost with it. Under
-Settings › General › *Safety copies*, *Also keep a copy in another folder…* has Kalamu put the
+Settings › Storage › *Safety copies*, *Also keep a copy in another folder…* has Kalamu put the
 newest daily copy in a folder the researcher chooses too, often one a cloud service keeps in
 sync, or a USB drive. It is off until asked for, and asks first, saying where the copy goes,
 which service syncs the folder when its path says so, and that a copy holds everything. Only a
@@ -2088,9 +2088,9 @@ words of its later features (IIIF, open models, a server of the researcher's own
 meaning, a pseudonymised copy, a project kept on this computer), in plain language, and what
 each export format suits. A small help mark beside the headings that use a word (pipelines,
 workflows, the model and prompt, speed and price, the estimate, formats, the files written, the
-errors found in review, a digital library, Other servers, Working offline, Search's *Meaning*,
-the pseudonymised copy, a kept project's notice) opens the glossary on it. Like all interface text, it is
-written in the translation files.
+errors found in review, a digital library, Ollama and other servers, Working offline, Search's
+*Meaning*, the pseudonymised copy, a kept project's notice) opens the glossary on it. Like all
+interface text, it is written in the translation files.
 
 The guide (`docs/guide/`, published on GitHub Pages) is opened in the system's browser from the top
 of the glossary, from Settings › About and from the first launch's welcome, in the interface
@@ -2098,6 +2098,23 @@ language when the guide is written in it. Kalamu opens on Settings only while no
 nothing that runs a job is installed offline; that first launch shows a short welcome above the
 tabs offering the two ways to start, each opening its tab, and it goes by itself once either is
 done. Otherwise Kalamu opens on New job.
+
+Settings is in seven tabs, in this order: *API keys*; *Offline models*; *Ollama and other
+servers*; *General*, which holds *Processing*, *Models* (the model list) and *Appearance and
+language* (the theme, the interface's language, then the size of the interface and of the text
+being read); *Storage*, which holds the data folder and what each part takes, with *Move…*,
+then *Stored answers* with *Clear unused results*, then *Safety copies*; *Spending*; and
+*About*. In a narrow window the tabs wrap onto more rows rather than scroll; the arrow keys,
+Home and End move between them. A link from elsewhere opens the tab it is about
+([decision](decisions/2026-12-15-settings-rearranged.md)).
+
+*Offline models* says once, at the top, what every engine there shares (nothing is sent, no key
+or account, no connection once downloaded), then what is downloaded, counted and summed; then
+the graphics processor's choice, which Whisper, the OCR and the language models follow; then
+each engine, its introduction saying only what is particular to it, its downloaded or
+part-downloaded models before those on offer, each model's description saying only what tells it
+from its siblings; and it ends by pointing to Ollama, added as a server, for a larger or another
+model, tried by Kalamu rather than chosen and measured for it.
 
 ## Bundled conversion tools
 

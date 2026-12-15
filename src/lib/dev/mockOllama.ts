@@ -133,7 +133,7 @@ function pull(address: string, model: string): Promise<PullEnd> {
 }
 
 /** The commands of Ollama on this computer; `undefined` for any other. `servers` gives the
- *  servers added, as Settings › Other servers keeps them. */
+ *  servers added, as Settings › Ollama and other servers keeps them. */
 export function ollamaCommand(
 	cmd: string,
 	a: Record<string, unknown>,

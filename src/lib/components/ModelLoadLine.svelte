@@ -1,7 +1,7 @@
 <script lang="ts">
 	// How a model runs on its server, as the server said once it was loaded (#375): one plain
 	// sentence, a warning only where part of the model is out of the graphics memory, and the
-	// context and the time it unloads beside it. After a trial in Settings › Other servers, and
+	// context and the time it unloads beside it. After a trial in Settings › Ollama and other servers, and
 	// on a running job's page.
 	import type { ModelLoad } from '#lib/bindings/ModelLoad.js';
 	import { messages } from '#lib/i18n/index.js';

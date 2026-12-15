@@ -1,6 +1,6 @@
 ---
 layout: guide
-title: Other servers
+title: Ollama and other servers
 order: 7
 lede: Your university may run AI models for its members, or a stronger computer in your office may run Ollama. Kalamu can use their models, once it has tried each one.
 description: Adding Ollama or a university's OpenAI-style server to Kalamu, what its models are offered for, and where your files go.
@@ -150,7 +150,7 @@ it, on private networks only. In Kalamu, the address is then
 
 Once Ollama is installed and running (step 1 above):
 
-1. Open **Settings**, then **Other servers**. Kalamu asks Ollama's usual address on this
+1. Open **Settings**, then **Ollama and other servers**. Kalamu asks Ollama's usual address on this
    computer, `http://localhost:11434`, once, and nothing else: it never searches your network
    or tries other addresses. If Ollama answers, Kalamu says *Ollama is running on this
    computer.* Press **Add it**: Kalamu fills the **Name** (*Ollama on this computer*, which you
@@ -214,12 +214,12 @@ the terminal (step 3 above).
 
 ### 1. Name and address
 
-In **Settings › Other servers**, choose **Add a server**. The **Name** is yours to choose. The
-**Address** is where the server answers: Ollama on this computer answers at
+In **Settings › Ollama and other servers**, choose **Add a server**. The **Name** is yours to
+choose. The **Address** is where the server answers: Ollama on this computer answers at
 `http://localhost:11434`. Tick **This server asks for a key** only if it does, and paste the
-**Key**. Press **Connect**. With the box ticked and the key left empty, nothing is sent: the
-field asks for the key. When you change a server saved with a key, an empty **Key** keeps the
-saved one, as long as the address stays the same.
+**Key**. Press **Connect**. With the box ticked and the key left empty, nothing is sent: the field
+asks for the key. When you change a server saved with a key, an empty **Key** keeps the saved one,
+as long as the address stays the same.
 
 ### 2. What Kalamu found
 
@@ -532,20 +532,19 @@ the memory; or choose a model that reads more.
 New job usually says so before you start. A text too long for the model chosen turns
 **Start** off, with a sentence such as *daily-nebraskan-1911.txt is too long for gemma3:270m:
 about 2,000 words, where it reads about 130 at once.* For a model of your own server it goes
-on: *To let gemma3:270m read more, raise its “Reads up to” in Settings › Other servers: Edit
-“Ollama on this PC”, Connect, then More choices.* The analysis of an interview and *Which of
+on: *To let gemma3:270m read more, raise its “Reads up to” in Settings › Ollama and other servers:
+Edit “Ollama on this PC”, Connect, then More choices.* The analysis of an interview and *Which of
 these speak of my question?* say the same of a model of your server.
 
 ### A page cut off, read again with a longer answer
 
 A page whose answer reached **Longest answer** before its end is kept, marked *Cut off*. To read
-it whole, raise that model's **Longest answer** in Settings › Other servers and start a new job
-on the page: an answer cut off at a smaller limit is not taken from the cache, the page is sent
-again, and New job's estimate counts it. The new answer is kept beside the first, which the
-earlier job keeps. A page that was answered whole is still taken from the cache, as is any page
-when only **Reads up to** changed: a text too long is refused, never cut, so that limit changes
-no answer given. The same holds for the companies' models when Kalamu's model list raises a
-limit.
+it whole, raise that model's **Longest answer** in Settings › Ollama and other servers and start a
+new job on the page: an answer cut off at a smaller limit is not taken from the cache, the page is
+sent again, and New job's estimate counts it. The new answer is kept beside the first, which the
+earlier job keeps. A page that was answered whole is still taken from the cache, as is any page when
+only **Reads up to** changed: a text too long is refused, never cut, so that limit changes no answer
+given. The same holds for the companies' models when Kalamu's model list raises a limit.
 
 With Ollama, Kalamu tells the server to refuse rather than cut. `llama-server`, LM Studio and
 Unsloth Studio refuse requests longer than their loaded context with an error as well. For any
@@ -562,17 +561,17 @@ another model is copied under the name. Kalamu treats it as another model.
   job uses what it holds now. If a model is no longer the one tried, it says so: *“gemma3:12b”
   on “Lab Ollama” changed on the server since its trial: the model under this name is not the
   one tried, and may not read pages or fill forms as the trial found. Try it again in Settings ›
-  Other servers first, or start anyway.* **Try again first** opens Settings › **Other servers**,
-  where **Try again** is beside the model; **Start anyway** goes on. The job is never refused for
-  it, and a server that does not answer at that moment is not asked about.
+  Ollama and other servers first, or start anyway.* **Try again first** opens Settings › **Ollama
+  and other servers**, where **Try again** is beside the model; **Start anyway** goes on. The job is
+  never refused for it, and a server that does not answer at that moment is not asked about.
 - **Pages already read by the earlier model are read again**, not taken from the cache: the new
   answers are kept beside the first, which the earlier jobs keep, and a job on the earlier model
   again is served its own answers. A page read before 10 December 2026 records no model, and is
   still taken from the cache.
 - **Above a job whose pages failed**, when the model changed since its trial, the job's page says
   that this may be why (*… changed on the server since its trial: the model under this name is
-  not the one tried, which may be why pages failed.*), with **Open Other servers**. Kalamu does not diagnose the server's own
-  failures: the server's log says what happened there.
+  not the one tried, which may be why pages failed.*), with **Open Ollama and other servers**.
+  Kalamu does not diagnose the server's own failures: the server's log says what happened there.
 
 ## The exact model, page by page
 

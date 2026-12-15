@@ -3,13 +3,14 @@
 
 export const settings = {
 	title: 'Settings',
-	lede: 'Keys, offline models, other servers, processing, spending, appearance and language.',
+	lede: 'Keys, offline models, Ollama and other servers, processing, appearance and language, storage, spending.',
 	tabsLabel: 'Settings sections',
 	tabs: {
 		keys: 'API keys',
 		offline: 'Offline models',
-		servers: 'Other servers',
+		servers: 'Ollama and other servers',
 		general: 'General',
+		storage: 'Storage',
 		spending: 'Spending',
 		about: 'About'
 	},
@@ -50,37 +51,58 @@ export const settings = {
 	perMinuteHint:
 		'For an account whose tier allows few requests a minute. Left empty, Kalamu sends as fast as the provider answers, and slows down for every job by itself when the provider asks.',
 	offlineTitle: 'Working offline',
+	/** At the top of Settings › Offline models, said once for every engine below. */
+	offlineIntro:
+		'Each model below runs on this computer: nothing is sent, no key or account is needed, and once downloaded it works without an internet connection.',
+	/** Under `offlineIntro`: what the page lists as downloaded, counted, and the space it takes. */
+	offlineSummary: (models: number, languages: number, size: string) => {
+		const kept = [
+			models === 0 ? '' : models === 1 ? '1 model' : `${models} models`,
+			languages === 0
+				? ''
+				: languages === 1
+					? '1 language for Tesseract'
+					: `${languages} languages for Tesseract`
+		].filter(Boolean);
+		return `On this computer: ${kept.join(' and ')}, ${size}.`;
+	},
+	offlineNothing: 'Nothing downloaded yet.',
+	/** The graphics processor's block, before the first engine. */
+	graphicsTitle: 'Graphics processor',
+	/** The closing block: more models through Ollama, added as a server. */
+	ollamaTitle: 'More models with Ollama',
+	ollamaHint:
+		'The models above were chosen and measured for Kalamu. For a larger or a different model, Ollama runs many more on this computer, and your files still stay on it: add it as a server. Kalamu tries each of its models with three small requests before offering it, so how well it works is for you to judge.',
+	ollamaOpen: 'Add Ollama as a server',
 	whisperTitle: 'Transcription with Whisper',
 	cohereTitle: 'Transcription with Cohere Transcribe 2',
 	cohereHint:
-		'Cohere Transcribe 2 runs on this computer’s processor: recordings never leave it, no key or account is needed, and it works without an internet connection once a model is downloaded. On its fourteen languages it is often faster and more accurate than Whisper, though it cannot take a vocabulary list or translate into English. Nano suits most computers.',
+		'Runs on the processor. On its fourteen languages it is often faster and more accurate than Whisper, but it cannot take a vocabulary list or translate into English. Nano suits most computers.',
 	cohereNoEngine:
 		'This copy of Kalamu was built without the engine that runs Cohere Transcribe 2: the installers and the Store’s version carry it.',
 	diarisationTitle: 'Speaker labelling',
 	diarisationHint:
-		'A pair of small models (pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, 33 MB together) that label speakers on this computer alongside Whisper or Cohere Transcribe 2: recordings never leave your computer, no key or account is needed, and it works without an internet connection once downloaded. Runs on the processor.',
+		'Two small models, pyannote-segmentation-3.0 and WeSpeaker ResNet34-LM, that label who speaks when, alongside Whisper or Cohere Transcribe 2. They run on the processor.',
 	diarisationName: 'Speaker labelling',
-	diarisationDescription:
-		'Labels who speaks when alongside Whisper or Cohere Transcribe 2, on this computer.',
 	tesseractTitle: 'Text extraction with Tesseract',
 	tesseractHint: (version: string) =>
-		`Tesseract ${version} reads printed pages on this computer: nothing is sent, no key or account is needed, and it works without an internet connection once a language is downloaded. It is meant for clean print; handwriting, faded or damaged pages and complex layouts read better with a cloud model. Its speed depends on this computer’s processor: from about a second to several seconds a page. It does not detect the language: download each language you read, then choose it in New job.`,
+		`Tesseract ${version}, built into Kalamu, is meant for clean print: handwriting, faded or damaged pages and complex layouts read better with a cloud model. It takes from about a second to several seconds a page. It does not detect the language: download each language you read, then choose it in New job.`,
 	latinScript: (languages: string) =>
 		`Languages written in Latin letters without a model of their own: ${languages}`,
 	noLanguageData: 'No language downloaded yet.',
 	ocrTitle: 'Text extraction with OCR models',
 	ocrHint:
-		'Small vision models trained to read pages, run on this computer: nothing is sent, no key or account is needed, and they work without an internet connection once downloaded. They read degraded print, old newspapers in columns, tables and mixed layouts far better than Tesseract, but are much slower: from tens of seconds to over a minute a page, depending on this computer’s processor, its memory and how much text the page holds. On a Mac, and on Windows and Linux when Kalamu finds a graphics processor it can use, they run on the graphics processor and are several times faster. Like any language model they can write text that is not on the page, so compare doubtful pages with Tesseract or a cloud model. For clean print Tesseract is quicker; for large volumes a cloud model is.',
+		'Small vision models trained to read pages. They read degraded print, old newspapers in columns, tables and mixed layouts far better than Tesseract, but much more slowly: from tens of seconds to over a minute a page on the processor, several times faster on a graphics processor. Like any language model they can write text that is not on the page, so compare doubtful pages with Tesseract or a cloud model.',
 	ocrSpeed: (seconds: number, graphics: boolean) =>
 		`On this computer${graphics ? ', with its graphics processor' : ''}: about ${seconds} s a page, from the pages it read last.`,
 	ocrGraphics: (name: string) =>
 		`Run Whisper, the OCR and the language models on the graphics processor (${name})`,
 	ocrGraphicsHint:
-		'Usually faster than the processor, often several times. Only the models known to read correctly on this graphics processor use it; the others read on the processor. If a page fails there, Kalamu reads it again on the processor and keeps to the processor until it is restarted. The offline language models below follow this choice too, putting as much of the model there as its memory holds, and so does Whisper on Windows and Linux: a recording that fails there is transcribed again on the processor. Turn this off to leave the graphics processor free for other work.',
+		'Usually several times faster than the processor, for Whisper, the OCR models and the language models alike. If a page or a recording fails there, Kalamu does it again on the processor and keeps to the processor until it is restarted. Turn this off to leave the graphics processor free for other work.',
 	graphicsDevice: 'Graphics processor to use',
 	graphicsDeviceAuto: (name: string) => `Chosen by Kalamu (${name})`,
 	graphicsDeviceHint:
-		'Kalamu takes a graphics card before integrated graphics and, among cards, the one with the most memory. Choose another to leave that one free for other work, or when the other is faster. The change applies from the next page, recording or request. If the card chosen is no longer found, Kalamu goes back to its own choice; after a failure on one card, choosing another tries the graphics processor again.',
+		'Kalamu takes a graphics card before integrated graphics and, among cards, the one with the most memory; choose another to leave that one free, or when the other is faster. The change applies from the next page, recording or request. If the card chosen is no longer found, Kalamu goes back to its own choice.',
 	ocrNotTimed: 'Not yet timed on this computer: the first pages read will tell.',
 	ocrNoEngine:
 		'This copy of Kalamu was built without the engine that runs OCR models: the installers and the Store’s version carry it.',
@@ -88,28 +110,28 @@ export const settings = {
 		`This processor lacks ${missing}, which offline OCR models need. Use Tesseract or a cloud model instead.`,
 	llmTitle: 'Analyses with language models',
 	llmHint:
-		'Small language models from Google, run on this computer, for analyses, tables of contents and corrections: nothing is sent, no key or account is needed, and they work without an internet connection once downloaded. They are far weaker than the cloud models: their answers are plainer, they can miss or invent names and facts, and they follow long instructions less well, so check what they write. They read texts of up to about 11,000 words, and photographed pages; to analyse a PDF, extract its text first. They are slow on a processor, up to several minutes for a long text, and several times faster on a graphics processor: a Mac’s, or on Windows and Linux one Kalamu can use; one with little memory of its own takes part of the model. Each needs several gigabytes of free memory while it runs.',
+		'Small language models from Google, for analyses, tables of contents and corrections. They are far weaker than the cloud models: their answers are plainer, they can miss or invent names and facts, and they follow long instructions less well, so check what they write. They read texts of up to about 11,000 words, and photographed pages; to analyse a PDF, extract its text first. Slow on the processor, up to several minutes for a long text, and several times faster on a graphics processor.',
 	llmNoEngine:
 		'This copy of Kalamu was built without the engine that runs offline language models: the installers and the Store’s version carry it.',
 	llmCpu: (missing: string) =>
 		`This processor lacks ${missing}, which offline language models need. Use a cloud model instead.`,
 	embeddingTitle: 'Search by meaning',
 	embeddingHint:
-		'A small model from Google, run on this computer, that lets a project’s search find passages by what they mean, not only by their words, and draws the map of its documents: nothing is sent, no key or account is needed, and it works without an internet connection once downloaded. It reads more than a hundred languages. It is quick, even on a processor, and needs less than a gigabyte of free memory while it runs.',
+		'Lets a project’s search find passages by what they mean, not only by their words, and draws the map of its documents. It is quick, even on the processor, and needs less than a gigabyte of free memory while it runs.',
 	embeddingNoEngine:
 		'This copy of Kalamu was built without the engine that runs the offline search by meaning: the installers and the Store’s version carry it.',
 	embeddingCpu: (missing: string) =>
 		`This processor lacks ${missing}, which the offline search by meaning needs. Choose a cloud model for it instead.`,
 	embeddingName: 'EmbeddingGemma 2',
 	embeddingDescription:
-		'Google’s model that places texts of like meaning close together, for texts only, in more than a hundred languages.',
+		'Google’s model that places texts of like meaning close together, in more than a hundred languages. It also reads images, video and sound, but Kalamu downloads and uses its text part alone.',
 	addLanguageData: 'Download a language for Tesseract',
 	/** Beside a language New job asked for whose data is not downloaded. */
 	askedByNewJob: 'New job needs this language. Download it here.',
 	findLanguageData: 'Find a language by its name',
 	oneDownload: 'One download at a time: the next can start once this one is done.',
 	offlineHint:
-		'Whisper runs on this computer: recordings never leave it, no key or account is needed, and it works without an internet connection once a model is downloaded. It is slower than the cloud models; download Speaker labelling below to label speakers offline. Large v3 Turbo suits most computers.',
+		'Slower than the cloud models. Large v3 Turbo suits most computers; download Speaker labelling below to label speakers offline.',
 	offlineCpu: (missing: string) =>
 		`This processor lacks ${missing}, which offline transcription needs. Use a cloud model instead.`,
 	modelInstalled: 'Downloaded',
@@ -265,7 +287,7 @@ export const spending = {
 		`Set a monthly ceiling above ${spent}, what this month has cost.`
 };
 
-/** The copies of the job database (Settings, General) and what a launch did to it. */
+/** The copies of the job database (Settings › Storage) and what a launch did to it. */
 export const database = {
 	title: 'Safety copies',
 	hint: 'Kalamu keeps copies of its job database, which holds your jobs, your corrections, your projects and the answers you paid for: one each day you open Kalamu, the last three kept, and one before an update changes it. They stay on this computer, in this folder:',
@@ -313,7 +335,7 @@ export const database = {
 			: `${count} jobs could not be read by this version of Kalamu, so they are not listed: ${names}. Their records are kept as they are; a newer version of Kalamu may read them.`
 };
 
-/** Settings › General › Safety copies: the newest copy kept in a second place, a folder the
+/** Settings › Storage › Safety copies: the newest copy kept in a second place, a folder the
  * researcher chooses, and a copy opened from another folder (#304). */
 export const secondPlace = {
 	title: 'A copy in a second place',
@@ -384,7 +406,7 @@ export const secondPlace = {
 	}
 };
 
-/** Settings › General › Storage: the data folder, what each part takes, and moving it (#288). */
+/** Settings › Storage: the data folder, what each part takes, and moving it (#288). */
 export const storage = {
 	title: 'Storage',
 	hint: 'Everything Kalamu keeps is in its data folder, on this computer:',

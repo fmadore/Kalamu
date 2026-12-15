@@ -190,7 +190,7 @@ export const jobs = {
 		`Paused by Kalamu: the language data for ${languages} is not downloaded on this computer, so the job cannot go on. Download it in Settings › Offline models, then Resume. Finished pieces are saved.`,
 	/** A job Kalamu paused itself: a disk it writes to is full, or too full to start on. */
 	diskFullNotice: (folder: string | null, free: string | null) =>
-		`Paused by Kalamu: ${folder ? `the disk that holds ${folder}` : 'the disk that holds Kalamu’s data'} is ${free ? `too full to work on (${free} free)` : 'full'}. Free some space, then Resume. Finished pieces are saved; Settings › General › Storage shows what Kalamu keeps.`,
+		`Paused by Kalamu: ${folder ? `the disk that holds ${folder}` : 'the disk that holds Kalamu’s data'} is ${free ? `too full to work on (${free} free)` : 'full'}. Free some space, then Resume. Finished pieces are saved; Settings › Storage shows what Kalamu keeps.`,
 	waitingNotice: (n: number, due: string) =>
 		`${n === 1 ? '1 piece is' : `${n} pieces are`} with the provider’s batch service, answered by ${due} at the latest. Kalamu can be closed in the meantime: it collects the answers when it opens again.`,
 	heldNotice: (n: number) =>
@@ -308,7 +308,7 @@ export const allJobs = {
 };
 
 /** How a model runs on its server, as the server says once it is loaded (#375): after a
- * model's trial in Settings › Other servers, and on a running job's page; and how long a page
+ * model's trial in Settings › Ollama and other servers, and on a running job's page; and how long a page
  * took there, under New job's estimate. Sizes and times come formatted. */
 export const modelLoad = {
 	graphics: (model: string, size: string) =>

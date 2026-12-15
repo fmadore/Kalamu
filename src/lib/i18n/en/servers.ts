@@ -3,10 +3,10 @@
 
 /** Asked once for each cloud provider, before the first job, workflow run or dictionary
  *  proposal sends the researcher's files to it. */
-/** Settings › Other servers: a server of the researcher's own (Ollama, a university's
+/** Settings › Ollama and other servers: a server of the researcher's own (Ollama, a university's
  *  service), found at its address, each model tried before it is offered. */
 export const servers = {
-	title: 'Other servers',
+	title: 'Ollama and other servers',
 	intro:
 		'Use the models of a server you or your institution run: a service your university or computing centre offers its members, or Ollama on this computer or another one in your office. Kalamu tries each model before offering it, and your files go only to the server you add.',
 	guide: 'How to add a server',
@@ -175,18 +175,18 @@ export const servers = {
 		`${model} was taken off this server’s list after trying it again. What the trial found:`,
 	/** Before a job starts or goes on with a model changed on the server since its trial. */
 	changedBeforeJob: (models: string, count: number) =>
-		`${models} changed on the server since ${count === 1 ? 'its trial' : 'their trials'}: the model under ${count === 1 ? 'this name is' : 'these names is'} not the one tried, and may not read pages or fill forms as the trial found. Try ${count === 1 ? 'it' : 'them'} again in Settings › Other servers first, or start anyway.`,
+		`${models} changed on the server since ${count === 1 ? 'its trial' : 'their trials'}: the model under ${count === 1 ? 'this name is' : 'these names is'} not the one tried, and may not read pages or fill forms as the trial found. Try ${count === 1 ? 'it' : 'them'} again in Settings › Ollama and other servers first, or start anyway.`,
 	startAnyway: 'Start anyway',
 	tryFirst: 'Try again first',
 	/** Above a job whose pages failed, its model changed on the server since its trial. */
 	changedFailed: (models: string, count: number) =>
-		`${models} changed on the server since ${count === 1 ? 'its trial' : 'their trials'}: the model under ${count === 1 ? 'this name is' : 'these names is'} not the one tried, which may be why pages failed. Try ${count === 1 ? 'it' : 'them'} again in Settings › Other servers before retrying.`,
-	openServers: 'Open Other servers',
+		`${models} changed on the server since ${count === 1 ? 'its trial' : 'their trials'}: the model under ${count === 1 ? 'this name is' : 'these names is'} not the one tried, which may be why pages failed. Try ${count === 1 ? 'it' : 'them'} again in Settings › Ollama and other servers before retrying.`,
+	openServers: 'Open Ollama and other servers',
 	/** A model and its server, in the two sentences above. */
 	modelOn: (model: string, server: string) => `“${model}” on “${server}”`,
 	/** Added where a text is said to be too long for a model of the researcher's server. */
 	raiseContext: (model: string, server: string) =>
-		`To let ${model} read more, raise its “Reads up to” in Settings › Other servers: Edit “${server}”, Connect, then More choices.`,
+		`To let ${model} read more, raise its “Reads up to” in Settings › Ollama and other servers: Edit “${server}”, Connect, then More choices.`,
 	/** A server's model in the model lists, which give it no description. */
 	summaryOllama: (where: string) => `Ollama ${where}`,
 	summaryOpenAi: (where: string) => `An OpenAI-style server ${where}`,
@@ -194,7 +194,7 @@ export const servers = {
 	noPrice: 'Not priced: no price is set for this model.'
 };
 
-/** Settings › Other servers: Ollama found on this computer, and a model downloaded there (#374). */
+/** Settings › Ollama and other servers: Ollama found on this computer, and a model downloaded there (#374). */
 export const ollamaHere = {
 	running: 'Ollama is running on this computer.',
 	add: 'Add it',

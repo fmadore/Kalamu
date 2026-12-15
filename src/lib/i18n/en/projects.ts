@@ -40,7 +40,7 @@ export const projects = {
 	keptChoicesOf: (name: string) =>
 		`The project “${name}” is kept on this computer: only engines on this computer are offered.`,
 	keptNone:
-		'No engine on this computer can do this, and the project’s documents are sent nowhere else. A server of your own at an address on this computer may: add it in Settings › Other servers.',
+		'No engine on this computer can do this, and the project’s documents are sent nowhere else. A server of your own at an address on this computer may: add it in Settings › Ollama and other servers.',
 	keptRestNone:
 		'The sample’s model is not on this computer, so reading the rest with it is not offered.',
 	keptSteps: (name: string) =>

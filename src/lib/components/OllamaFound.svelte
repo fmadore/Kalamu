@@ -1,5 +1,5 @@
 <script lang="ts">
-	// Settings › Other servers: Ollama found on this computer (#374). The shell asks Ollama's usual
+	// Settings › Ollama and other servers: Ollama found on this computer (#374). The shell asks Ollama's usual
 	// address once as the tab opens; when it answers and is not added yet, one line and one button,
 	// which fills the form's name and address and connects, so the models are listed at once. When
 	// nothing answers there and no server is added, a link to the guide's steps for installing

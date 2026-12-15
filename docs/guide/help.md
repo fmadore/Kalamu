@@ -72,8 +72,8 @@ the work, and Kalamu collects the answers when the computer is back.
 ## A server of your own does not answer
 
 When adding Ollama or a university's server fails, or one of its models stops working, Kalamu
-says why in a sentence; [Other servers](other-servers.md#when-it-does-not-work) lists each
-one with what to check.
+says why in a sentence; [Ollama and other servers](other-servers.md#when-it-does-not-work) lists
+each one with what to check.
 
 ## An offline model is very slow
 
@@ -106,7 +106,7 @@ a smaller model, or the [cheaper mode](costs.md#three-ways-to-pay-less).
 On your computer, in Kalamu's data folder, until you delete the job. Deleting a job deletes
 its corrections and its place in your projects; the answers the models gave stay in Kalamu's
 store, so the same pages are never paid for twice, until **Clear unused results** (**Settings ›
-General**) removes them. Your original files are never touched. To keep or share results,
+Storage**) removes them. Your original files are never touched. To keep or share results,
 export them.
 
 What is deleted is overwritten in Kalamu's files as it goes, not left in their free space. It
@@ -115,7 +115,7 @@ days on which you open Kalamu.
 
 ## What Kalamu keeps, and how much room it takes
 
-**Settings › General › Storage** shows Kalamu's data folder, with **Show in File Explorer**
+**Settings › Storage** shows Kalamu's data folder, with **Show in File Explorer**
 (**Show in Finder** on a Mac, **Show in File Manager** on Linux), and what each part takes: offline
 models, original files from
 project files, jobs, answers and corrections, frozen texts, the search's index and vectors,
@@ -128,7 +128,7 @@ player; they are made again, on your computer, when played. Measuring sends noth
 ## Moving Kalamu's data to another disk
 
 When the system's disk is small, or you want your data on an encrypted disk, use **Move…**
-under **Settings › General › Storage**. Choose a folder: Kalamu says how much it will copy and
+under **Settings › Storage**. Choose a folder: Kalamu says how much it will copy and
 how much room the disk has, then copies everything and reads each file back to check it. You
 can keep working meanwhile, or press **Stop**. Once the copy is checked, **Restart now** (or
 whenever you next open Kalamu) switches to the new folder: Kalamu brings in what changed since
@@ -159,7 +159,7 @@ the disk image can.
 Before a job starts, Kalamu checks that the disk holding its data has at least 1 GB free, and
 the disk the results are written to at least 256 MB. If not, or if the disk fills while the
 job runs, Kalamu pauses the job and says so: *Paused by Kalamu*, with the disk that is full.
-The pages already read are kept. Free some space (**Settings › General › Storage** shows what
+The pages already read are kept. Free some space (**Settings › Storage** shows what
 Kalamu keeps), then press **Resume**. A page whose answer arrived just as the disk filled is
 asked for again, and paid for again. A project saved to a file is checked first too: the disk
 you save it to must have room for the file and 256 MB more, and opening a project file needs
@@ -172,7 +172,7 @@ disk gets the same message as a job: free some space and try again.
 Kalamu keeps everything (your jobs, corrections, projects and the answers you paid for) in one
 file, its job database. It copies that file by itself: once each day you open Kalamu, the last
 three kept, and once before an update changes it. The copies stay on your computer. **Settings
-› General › Safety copies** lists them with their date and size, shows the folder with **Show
+› Storage › Safety copies** lists them with their date and size, shows the folder with **Show
 in File Explorer** (**Show in Finder** on a Mac, **Show in File Manager** on Linux), and **Open this
 copy…** opens one in place of
 the database, after asking: Kalamu restarts, and the database as it was is kept in the same
@@ -216,7 +216,7 @@ computer, and once no project is kept, the newest copy goes there again at once.
 ### Opening a copy from another folder
 
 On a new computer, after a loss, install Kalamu and let your service bring back its folder.
-Then, in **Settings › General › Safety copies**, click **Open a copy from another folder…** and
+Then, in **Settings › Storage › Safety copies**, click **Open a copy from another folder…** and
 choose the copy (a file named like `jobs-daily-2026-11-25-091204.sqlite`). Kalamu copies it
 next to its own copies and checks it first: a file that is not a copy of Kalamu's job
 database, one made by a newer version, or one not fully downloaded yet is refused, and nothing
@@ -232,7 +232,7 @@ copies folder the message names; **Quit** changes nothing. The message also name
 of Kalamu's logs, to send with a [report](https://github.com/fmadore/Kalamu/issues).
 
 Some damage shows only when Kalamu checks the whole file, a moment after it opens: it then
-asks whether to open the newest copy in its place, and **Settings › General › Safety copies**
+asks whether to open the newest copy in its place, and **Settings › Storage › Safety copies**
 says so until you do.
 
 If a job made by a newer version of Kalamu cannot be read, it is left out of the list and
