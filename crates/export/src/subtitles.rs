@@ -1,6 +1,6 @@
 use kalamu_core::{ExportDocument, ExportError, ExportFormat, Exporter, Segment, Task};
 
-use crate::timeline::{cues, name, timeline};
+use crate::timeline::{cues, name, spoken_timeline};
 
 pub struct SrtExporter;
 pub struct VttExporter;
@@ -17,14 +17,16 @@ fn refused(message: String) -> ExportError {
     }
 }
 
-/// The document's timed lines, on the recording's clock. A transcript's come from its
+/// The document's spoken lines, on the recording's clock: a video's visual notes
+/// (`[Visual: …]`, `kalamu_core::timed::is_visual_note`) are left out, the viewer seeing the
+/// picture, and the line before runs on to the next words. A transcript's come from its
 /// segments or the times its text holds. A translation's are the lines of the transcript it
 /// translated, each with the time and speaker of the line it translates (`kalamu_core::aligned`):
 /// a translation of any other text has none, and one whose correction joined or split lines
 /// has lost them, which is said rather than written with times that no longer fit.
 fn lines(doc: &ExportDocument) -> Result<Vec<Segment>, ExportError> {
     if doc.task != Task::Translation {
-        return Ok(timeline(doc));
+        return Ok(spoken_timeline(doc));
     }
     let changed = &doc.provenance.lines_changed;
     if !changed.is_empty() {
@@ -47,7 +49,9 @@ fn lines(doc: &ExportDocument) -> Result<Vec<Segment>, ExportError> {
     let lines: Vec<Segment> = doc
         .parts
         .iter()
-        .flat_map(|p| p.segments.iter().cloned())
+        .flat_map(|p| p.segments.iter())
+        .filter(|s| !kalamu_core::timed::is_visual_note(&s.text))
+        .cloned()
         .collect();
     if lines.is_empty() {
         return Err(refused(

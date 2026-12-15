@@ -113,7 +113,8 @@
     "analysis": [
       "text",
       "pdf",
-      "image"
+      "image",
+      "youtube"
     ],
     "audio_transcription": [
       "audio",
