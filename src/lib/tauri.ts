@@ -88,6 +88,7 @@ import type { DiagnosticsEntry } from './bindings/DiagnosticsEntry.js';
 import { localisePreset } from './i18n/index.js';
 import { invoke, isTauri, listen, type Unlisten } from './tauriCore.js';
 import { projectsApi } from './tauriProjects.js';
+import { commandLineApi } from './tauriCommandLine.js';
 import { serversApi } from './tauriServers.js';
 import { storageApi } from './tauriStorage.js';
 
@@ -113,6 +114,7 @@ export function listenWhileMounted(subscribe: () => Promise<Unlisten>): Unlisten
 
 export const api = {
 	...storageApi,
+	...commandLineApi,
 	...serversApi,
 	...projectsApi,
 	appInfo: () => invoke<AppInfo>('app_info'),

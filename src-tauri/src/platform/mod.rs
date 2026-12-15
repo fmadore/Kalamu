@@ -20,6 +20,10 @@ mod linux;
 #[cfg(target_os = "linux")]
 pub use linux::*;
 
+/// Settings' *Command line*: where `kalamu-cli` is and how a terminal reaches it, one file per
+/// system in a folder of its own.
+pub mod command_line;
+
 /// What macOS and Linux share, which Windows does with a Job Object.
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 mod unix;

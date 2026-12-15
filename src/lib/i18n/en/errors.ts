@@ -329,6 +329,9 @@ export const error = {
 	'storage.refused': 'This folder cannot take Kalamu’s data: choose another.',
 	'storage.busy': 'A move of the data folder is already under way.',
 	'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',
+	'command_line.unavailable':
+		'Kalamu cannot change how a terminal finds the command line in this copy.',
+	'command_line.refused': 'The system refused the change, so nothing was changed.',
 	'keys.keychain': 'The system’s keychain refused the request.',
 	'keys.no_keychain':
 		'No keyring is open on this desktop, so the key was not saved. Create or unlock one in your desktop’s password manager (Passwords and Keys on GNOME, KWallet on KDE), then save the key again. Kalamu never keeps keys in a plain file.',
