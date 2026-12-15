@@ -1950,7 +1950,8 @@ same engine, never a second way of doing the work:
   `--name` and `--out` for this run), `resume <job>`, `jobs`, `status <job>`,
   `export <job> <format>`, `models` (with the reasoning levels each takes), `pipelines`, and
   `pipelines show|new|delete`, `prompts`, `prompts show|new`. A pipeline is made from what is
-  typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--format`, `--out`) and a
+  typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format`,
+  `--out`; `--pace economy` only where the provider batches the task with the model) and a
   prompt of the researcher's own from a text or Markdown file, each written where the app writes
   it, so the app offers them too
   ([decision](decisions/2026-12-15-pipelines-and-prompts-from-the-command-line.md)). Each choice

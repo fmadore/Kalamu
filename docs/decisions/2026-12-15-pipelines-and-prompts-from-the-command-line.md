@@ -11,10 +11,10 @@ pipeline, or commands that make the pipeline (and the prompt it names) first.
 ## Decision
 
 - **The command line makes pipelines; `run` still runs one.** `pipelines new` takes `--model`,
-  `--task`, `--prompt`, `--reasoning`, `--language`, `--format` and `--out` and saves the file New
-  job's **Save as a pipeline** writes; `pipelines show` and `delete` go with it. A script then names
-  the pipeline, so the same settings run again exactly, and the app offers it too. `run` keeps
-  `--name` and `--out` for one run.
+  `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format` and `--out` and saves
+  the file New job's **Save as a pipeline** writes; `pipelines show` and `delete` go with it. A
+  script then names the pipeline, so the same settings run again exactly, and the app offers it
+  too. `run` keeps `--name` and `--out` for one run.
 - **Prompts from a file.** `prompts new` reads the instructions from a text or Markdown file (or
   the standard input) and takes what the file does not replace (the message sent with each page,
   an analysis's fields) from the prompt `--like` names, the task's default otherwise. `prompts`
@@ -29,6 +29,10 @@ pipeline, or commands that make the pipeline (and the prompt it names) first.
 - **Short names.** A model is named alone, or `provider/id` when two providers share an id. A
   ready-made prompt may be named by the last word of its id; when several tasks have it, the
   first task in New job's order is meant (`handwritten` is the text extraction's).
+- **Batch mode where the provider has it.** `--pace economy` (New job's **Cheaper**) is saved
+  only when `Provider::batches` says the provider batches the task with the model, as New job
+  offers it; `run` then prints the estimate at the batch price (`total_economy_usd`), and a job
+  paused while its batch waits is collected by `resume` without sending again.
 - **`models` shows what a pipeline can take**: only models offered for new work, each with its
   reasoning levels, the suggested one starred for the task named.
 

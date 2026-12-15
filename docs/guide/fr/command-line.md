@@ -124,6 +124,13 @@ kalamu-cli run -p Lettres --out resultats (Get-Item scans\*.pdf).FullName
 kalamu-cli run -p Lettres --out resultats scans/*.pdf
 ```
 
+**Une configuration en mode économique.** `run` affiche l’estimation au prix du traitement par lots,
+envoie les pages au service de traitement par lots du fournisseur, dit combien de morceaux il a
+envoyés, et attend les réponses. Inutile de garder le terminal ouvert jusqu’à une journée :
+<kbd>Ctrl</kbd>+<kbd>C</kbd> met en pause, et le lot reste chez le fournisseur.
+`kalamu-cli resume <TRAITEMENT>` récupère ensuite ses réponses sans renvoyer ces pages (ou ouvrez
+Kalamu, qui les récupère à son ouverture).
+
 ### Suivre et reprendre des traitements (`jobs`, `status`, `resume`)
 
 Un traitement se désigne par son identifiant complet ou par un début d’identifiant unique (les huit
@@ -203,6 +210,11 @@ kalamu-cli run -p "Lettres (manuscrit)" --name "Carton 12" scans/*.pdf
   l’application. Plus de réflexion coûte plus cher et prend plus de temps.
 - `--language <CODE>` : les langues des documents (`fr`, `ar`), répétées ou séparées par des
   virgules ; détectées sinon.
+- `--pace <RYTHME>` : `fast`, ou `economy` (aussi `batch`) pour **Rapidité et prix › Moins cher**
+  dans **Nouveau traitement** : toutes les pages partent ensemble vers le service de traitement par
+  lots du fournisseur, à environ moitié prix, et les résultats peuvent prendre jusqu’à une journée.
+  Refusé pour un modèle dont le fournisseur n’a pas de service de traitement par lots pour la tâche
+  (un moteur hors ligne, par exemple). Rapide sinon.
 - `--format <FORMAT>` : les formats à écrire (`txt`, `docx`, `page-xml`…), répétés ou séparés par
   des virgules ; sinon ceux que **Nouveau traitement** coche pour la tâche.
 - `--out <DOSSIER>` : le dossier des résultats ; à côté des fichiers lus sinon. `run --out` le

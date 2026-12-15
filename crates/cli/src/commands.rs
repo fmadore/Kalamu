@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use kalamu_core::{
-    Job, JobHold, JobId, JobStatus, JobSummary, OutputDestination, PieceStatus, ProgressEvent,
-    ProviderId, SourceFile, Task,
+    Job, JobHold, JobId, JobStatus, JobSummary, OutputDestination, Pace, PieceStatus,
+    ProgressEvent, ProviderId, SourceFile, Task,
 };
 use kalamu_engine::{Engine, EstimateRequest, NewJob};
 use serde_json::json;
@@ -70,6 +70,11 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
         sample_pages: None,
         sample_spread: false,
     });
+    // The price at the job's pace: economy mode's batches cost less than the usual price.
+    let estimate_usd = match new.settings.pace {
+        Pace::Fast => estimate.total_usd,
+        Pace::Economy => estimate.total_economy_usd,
+    };
     let job = shell.engine.create_job_for(new, None)?;
     if asked.ceiling.is_some() {
         shell.engine.set_job_ceiling(job.id, asked.ceiling)?;
@@ -81,7 +86,7 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
             job.name,
             job.sources.len(),
             pipeline.name,
-            usd(estimate.total_usd)
+            usd(estimate_usd)
         ),
         json!({
             "event": "job_created",
@@ -89,7 +94,7 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
             "name": job.name,
             "pipeline": pipeline.id,
             "files": job.sources.len(),
-            "estimate_usd": estimate.total_usd,
+            "estimate_usd": estimate_usd,
         }),
     );
     follow(shell, &job, out).await

@@ -25,7 +25,7 @@ mod tests;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 
 use crate::commands::{ResumeAsked, RunAsked};
 use crate::exit::{CliError, Code};
@@ -137,45 +137,70 @@ enum PipelinesAction {
         pipeline: String,
     },
     /// Save a pipeline made of a model, a prompt and their settings, for `run`.
-    New {
-        /// The pipeline's name, as `run --pipeline` takes it.
-        #[arg(long)]
-        name: String,
-        /// The model, as `models` lists it: its id, or provider/id.
-        #[arg(long)]
-        model: String,
-        /// The task (text_extraction for OCR and HTR); the prompt's, or the model's only one,
-        /// by default.
-        #[arg(long)]
-        task: Option<String>,
-        /// The prompt, as `prompts` lists it: its id or name, or the end of a ready-made one's
-        /// id (handwritten, printed, newspaper); the task's default otherwise.
-        #[arg(long)]
-        prompt: Option<String>,
-        /// How much the model thinks, among the levels `models` lists for it; the task's
-        /// suggestion otherwise.
-        #[arg(long, value_name = "LEVEL")]
-        reasoning: Option<String>,
-        /// The document's languages (fr, ar…), repeated or separated by commas; detected
-        /// otherwise.
-        #[arg(long = "language", value_name = "CODE", value_delimiter = ',')]
-        languages: Vec<String>,
-        /// The formats to write (txt, docx, alto, page-xml…), repeated or separated by commas;
-        /// those New job ticks for the task otherwise.
-        #[arg(long = "format", value_name = "FORMAT", value_delimiter = ',')]
-        formats: Vec<String>,
-        /// Write the results into this folder; beside the files read otherwise.
-        #[arg(long, value_name = "FOLDER")]
-        out: Option<PathBuf>,
-        /// Replace the pipeline already saved under this name.
-        #[arg(long)]
-        replace: bool,
-    },
+    New(Box<NewPipelineArgs>),
     /// Delete a saved pipeline; the jobs made with it keep what they ran.
     Delete {
         /// The pipeline, by name (any case) or id.
         pipeline: String,
     },
+}
+
+/// What `pipelines new` takes; boxed in [`PipelinesAction`], which is otherwise small.
+#[derive(Args)]
+struct NewPipelineArgs {
+    /// The pipeline's name, as `run --pipeline` takes it.
+    #[arg(long)]
+    name: String,
+    /// The model, as `models` lists it: its id, or provider/id.
+    #[arg(long)]
+    model: String,
+    /// The task (text_extraction for OCR and HTR); the prompt's, or the model's only one,
+    /// by default.
+    #[arg(long)]
+    task: Option<String>,
+    /// The prompt, as `prompts` lists it: its id or name, or the end of a ready-made one's
+    /// id (handwritten, printed, newspaper); the task's default otherwise.
+    #[arg(long)]
+    prompt: Option<String>,
+    /// How much the model thinks, among the levels `models` lists for it; the task's
+    /// suggestion otherwise.
+    #[arg(long, value_name = "LEVEL")]
+    reasoning: Option<String>,
+    /// The document's languages (fr, ar…), repeated or separated by commas; detected
+    /// otherwise.
+    #[arg(long = "language", value_name = "CODE", value_delimiter = ',')]
+    languages: Vec<String>,
+    /// fast, or economy (batch) for the provider's batch service: about half the price,
+    /// results within a day. Fast otherwise.
+    #[arg(long, value_name = "PACE")]
+    pace: Option<String>,
+    /// The formats to write (txt, docx, alto, page-xml…), repeated or separated by commas;
+    /// those New job ticks for the task otherwise.
+    #[arg(long = "format", value_name = "FORMAT", value_delimiter = ',')]
+    formats: Vec<String>,
+    /// Write the results into this folder; beside the files read otherwise.
+    #[arg(long, value_name = "FOLDER")]
+    out: Option<PathBuf>,
+    /// Replace the pipeline already saved under this name.
+    #[arg(long)]
+    replace: bool,
+}
+
+impl From<NewPipelineArgs> for NewPipeline {
+    fn from(a: NewPipelineArgs) -> Self {
+        Self {
+            name: a.name,
+            model: a.model,
+            task: a.task,
+            prompt: a.prompt,
+            reasoning: a.reasoning,
+            languages: a.languages,
+            pace: a.pace,
+            formats: a.formats,
+            out: a.out,
+            replace: a.replace,
+        }
+    }
 }
 
 #[derive(Subcommand)]
@@ -304,31 +329,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Pipelines { action } => match action {
             None => pipelines::list(&shell, out),
             Some(PipelinesAction::Show { pipeline }) => pipelines::show(&shell, &pipeline, out),
-            Some(PipelinesAction::New {
-                name,
-                model,
-                task,
-                prompt,
-                reasoning,
-                languages,
-                formats,
-                out: folder,
-                replace,
-            }) => pipelines::new(
-                &mut shell,
-                NewPipeline {
-                    name,
-                    model,
-                    task,
-                    prompt,
-                    reasoning,
-                    languages,
-                    formats,
-                    out: folder,
-                    replace,
-                },
-                out,
-            ),
+            Some(PipelinesAction::New(asked)) => pipelines::new(&mut shell, (*asked).into(), out),
             Some(PipelinesAction::Delete { pipeline }) => {
                 pipelines::delete(&mut shell, &pipeline, out)
             }

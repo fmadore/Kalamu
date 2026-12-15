@@ -33,12 +33,18 @@ const OUT: Out = Out { json: true };
 struct StandIn {
     calls: AtomicU32,
     heavy: AtomicBool,
+    /// Whether it says it has a batch service, for a pipeline in economy mode.
+    batching: AtomicBool,
 }
 
 #[async_trait::async_trait]
 impl Provider for StandIn {
     fn id(&self) -> ProviderId {
         ProviderId::new("gemini")
+    }
+
+    fn batches(&self, _task: Task, _model: &str) -> bool {
+        self.batching.load(Ordering::SeqCst)
     }
 
     fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
@@ -109,6 +115,7 @@ impl Folder {
             stand_in: Arc::new(StandIn {
                 calls: AtomicU32::new(0),
                 heavy: AtomicBool::new(false),
+                batching: AtomicBool::new(false),
             }),
         }
     }
@@ -419,6 +426,7 @@ fn diaries(f: &Folder, shell: &mut Shell, reasoning: Option<String>) -> Result<C
             prompt: Some("dupuis's HAND".into()),
             reasoning,
             languages: vec!["fr".into()],
+            pace: None,
             formats: vec!["txt".into()],
             out: Some(f.results()),
             replace: false,
@@ -595,4 +603,30 @@ fn a_ready_made_prompt_is_never_replaced_from_the_command_line() {
         .with_prompts(|p| p.get("text_extraction.handwritten"))
         .unwrap();
     assert!(builtin.builtin && !builtin.modified);
+}
+
+#[test]
+fn economy_mode_is_saved_only_for_a_model_its_provider_batches() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let asked = || NewPipeline {
+        name: "Overnight".into(),
+        model: MODEL.into(),
+        prompt: Some("printed".into()),
+        pace: Some("batch".into()),
+        ..NewPipeline::default()
+    };
+    let refused = pipelines::new(&mut shell, asked(), OUT);
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if why.contains("batch service")),
+        "{refused:?}"
+    );
+    assert!(
+        pipelines::find(&shell, "Overnight").is_err(),
+        "nothing saved"
+    );
+    f.stand_in.batching.store(true, Ordering::SeqCst);
+    pipelines::new(&mut shell, asked(), OUT).unwrap();
+    let saved = pipelines::find(&shell, "Overnight").unwrap();
+    assert_eq!(saved.settings.pace, kalamu_core::Pace::Economy);
 }

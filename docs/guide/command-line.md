@@ -114,6 +114,12 @@ kalamu-cli run -p Letters --out results (Get-Item scans\*.pdf).FullName
 kalamu-cli run -p Letters --out results scans/*.pdf
 ```
 
+**A pipeline in batch mode.** `run` prints the estimate at the batch price, sends the pages to the
+provider's batch service, says how many pieces it sent, and waits for the answers. You need not
+keep the terminal open for up to a day: press <kbd>Ctrl</kbd>+<kbd>C</kbd> to pause, and the batch
+stays with the provider. `kalamu-cli resume <JOB>` later collects its answers without sending
+those pages again (or open Kalamu, which collects them when it opens).
+
 ### Checking and resuming jobs (`jobs`, `status`, `resume`)
 
 A job is identified by its full id or by any unique leading characters (the 8-character prefix
@@ -183,6 +189,10 @@ kalamu-cli run -p "Letters (HTR)" --name "Box 12" scans/*.pdf
   and takes longer.
 - `--language <CODE>`: the documents' languages (`fr`, `ar`), repeated or separated by commas;
   detected otherwise.
+- `--pace <PACE>`: `fast`, or `economy` (also `batch`) for **Speed and price › Cheaper** in
+  **New job**: every page is sent together to the provider's batch service, at about half the
+  price, and the results can take up to a day. Refused for a model whose provider has no batch
+  service for the task (an offline engine, for one). Fast otherwise.
 - `--format <FORMAT>`: the formats to write (`txt`, `docx`, `page-xml`…), repeated or separated by
   commas; the formats **New job** ticks for the task otherwise.
 - `--out <FOLDER>`: the folder for the results; beside the files read otherwise. `run --out` still

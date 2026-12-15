@@ -4,7 +4,7 @@
 //! made here runs what its maker typed.
 
 use kalamu_catalog::{Catalog, ModelInfo};
-use kalamu_core::{ExportFormat, LanguageChoice, LanguageCode, Task};
+use kalamu_core::{ExportFormat, LanguageChoice, LanguageCode, Pace, Task};
 use kalamu_prompts::Preset;
 use serde_json::json;
 
@@ -26,6 +26,18 @@ pub fn format(asked: &str) -> Result<ExportFormat, CliError> {
              searchable-pdf, alto or page-xml"
         ))
     })
+}
+
+/// The pace named `asked`: `fast`, or `economy` (also `batch` or `cheaper`, as New job's
+/// **Cheaper** names it) for the provider's batch service.
+pub fn pace(asked: &str) -> Result<Pace, CliError> {
+    match asked.trim().to_lowercase().as_str() {
+        "fast" => Ok(Pace::Fast),
+        "economy" | "batch" | "cheaper" => Ok(Pace::Economy),
+        _ => Err(CliError::Usage(format!(
+            "no pace “{asked}”: fast, or economy for the provider's batch service"
+        ))),
+    }
 }
 
 /// The model named `asked`: `provider/model` or the model's id alone when one provider has it,
@@ -264,5 +276,8 @@ mod tests {
             LanguageChoice::Explicit(vec![LanguageCode::new("fr"), LanguageCode::new("ar")])
         );
         assert!(languages(&["fr;rm".into()]).is_err());
+        assert_eq!(pace("Batch").unwrap(), Pace::Economy);
+        assert_eq!(pace("fast").unwrap(), Pace::Fast);
+        assert!(pace("slow").is_err());
     }
 }

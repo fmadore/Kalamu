@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use kalamu_core::{
-    ExportFormat, JobSettings, OutputDestination, SetupOptions, SetupRequest, Task, Timestamp,
+    ExportFormat, JobSettings, OutputDestination, Pace, SetupOptions, SetupRequest, Task, Timestamp,
 };
 use kalamu_prompts::Pipeline;
 use serde_json::json;
@@ -30,6 +30,8 @@ pub struct NewPipeline {
     pub reasoning: Option<String>,
     /// Language codes; none for the model to detect them.
     pub languages: Vec<String>,
+    /// `fast`, or `economy` for the provider's batch service; fast when absent.
+    pub pace: Option<String>,
     /// The formats to write; those New job ticks for the task when none.
     pub formats: Vec<String>,
     /// The folder results go into; where New job puts them (beside the sources) when absent.
@@ -164,6 +166,24 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
         }
         formats
     };
+    let pace = match asked.pace.as_deref() {
+        Some(p) => choose::pace(p)?,
+        None => Pace::Fast,
+    };
+    // Batch mode only where the provider batches the task with this model, as New job offers
+    // **Cheaper** only then.
+    if pace == Pace::Economy
+        && !shell
+            .engine
+            .provider(&model.provider)?
+            .batches(task, &model.id)
+    {
+        return Err(CliError::Usage(format!(
+            "{} has no batch service for {}: leave out --pace economy",
+            model.id,
+            task.as_str()
+        )));
+    }
     let destination = match &asked.out {
         Some(folder) => {
             let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.clone());
@@ -191,6 +211,7 @@ pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliE
         }],
         settings: JobSettings {
             languages,
+            pace,
             ..JobSettings::default()
         },
         formats,
@@ -305,6 +326,13 @@ fn describe(shell: &Shell, pipeline: &Pipeline) -> Vec<String> {
             "detected".to_string()
         } else {
             codes.join(", ")
+        }
+    ));
+    lines.push(format!(
+        "  pace       {}",
+        match pipeline.settings.pace {
+            Pace::Fast => "fast",
+            Pace::Economy => "economy (the provider's batch service, cheaper, up to a day)",
         }
     ));
     lines.push(format!("  formats    {}", format_words(&pipeline.formats)));
