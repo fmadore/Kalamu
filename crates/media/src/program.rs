@@ -6,15 +6,17 @@
 //! offline engines' llama.cpp programs (`offline/src/llama/`) both run here, each with the
 //! limits its program's way of working allows ([`Limits`]).
 //!
-//! Every program Kalamu starts, here or by the Whisper helper's own loop, is started with
-//! [`spawn`] and reported [`reaped`] once waited for, so the shell's [`Keeper`] can make sure
-//! none outlives the app (`src-tauri/src/platform/`). This crate never asks which system it runs
-//! on: it calls what the shell gave it.
+//! Every program Kalamu starts, here or by the speech helpers' own loop, is started with
+//! [`spawn`] and waited for with [`try_reap`] or [`kill_and_reap`], so the shell's [`Keeper`]
+//! can make sure none outlives the app (`src-tauri/src/platform/`) and never ends a process that
+//! was given a reaped program's id: a program's id is released before the system may reuse it,
+//! and the shell ends what is left inside [`holding_reaps`]. This crate never asks which system
+//! it runs on: it calls what the shell gave it.
 
 use std::io::Read;
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -54,12 +56,46 @@ pub fn spawn(command: &mut Command) -> std::io::Result<Child> {
     Ok(child)
 }
 
-/// Tells the [`Keeper`] that `child` was waited for, so it no longer answers for its process
-/// id. Called again for the same program, it does nothing more.
+/// Held while a program is reaped and its id released, and by the shell while it ends the
+/// programs left ([`holding_reaps`]): an id the keeper still holds is never one the system has
+/// given another process.
+static REAPS: Mutex<()> = Mutex::new(());
+
+/// Tells the [`Keeper`] that `child` was waited for, or is about to be once ended, so it no
+/// longer answers for its process id. Prefer [`try_reap`] and [`kill_and_reap`], which call it
+/// at the right moment.
 pub fn reaped(child: &Child) {
     if let Some(keeper) = KEEPER.get() {
         (keeper.release)(child.id());
     }
+}
+
+/// `Child::try_wait`, with the program's id released from the [`Keeper`] in the same step as it
+/// is reaped, so the shell ending what is left never sees the id once the system may reuse it.
+/// Called again after it reported the program's end, it releases the id again: call it once.
+pub fn try_reap(child: &mut Child) -> std::io::Result<Option<ExitStatus>> {
+    let _reaps = REAPS.lock().unwrap_or_else(PoisonError::into_inner);
+    let status = child.try_wait()?;
+    if status.is_some() {
+        reaped(child);
+    }
+    Ok(status)
+}
+
+/// Ends the program and waits for it, so it leaves no zombie behind. Its id is released from the
+/// [`Keeper`] before it is reaped: killed, it ends without the shell's help, and once reaped
+/// its id may name another process.
+pub fn kill_and_reap(child: &mut Child) -> std::io::Result<ExitStatus> {
+    let _ = child.kill();
+    reaped(child);
+    child.wait()
+}
+
+/// Runs `f` with no program reaped meanwhile: for the shell, to end the programs its [`Keeper`]
+/// still holds, each of which is then running or a zombie, never a reused id.
+pub fn holding_reaps<R>(f: impl FnOnce() -> R) -> R {
+    let _reaps = REAPS.lock().unwrap_or_else(PoisonError::into_inner);
+    f()
 }
 
 /// What a program wrote, once it ended on its own.
@@ -172,11 +208,8 @@ pub fn run_with(
         {
             return ended(&mut child, Ended::TooLong(overall), stderr);
         }
-        match child.try_wait() {
-            Ok(Some(status)) => {
-                reaped(&child);
-                break status;
-            }
+        match try_reap(&mut child) {
+            Ok(Some(status)) => break status,
             Ok(None) => std::thread::sleep(poll),
             Err(e) => return ended(&mut child, Ended::Lost(e), stderr),
         }
@@ -191,9 +224,7 @@ pub fn run_with(
 /// Ends the program and waits for it, so it leaves no zombie behind. The pipes close with it,
 /// which ends their threads.
 fn end(child: &mut Child) {
-    let _ = child.kill();
-    let _ = child.wait();
-    reaped(child);
+    let _ = kill_and_reap(child);
 }
 
 /// Reads a pipe to its end on a thread of its own, noting when it last heard from it and
@@ -273,23 +304,78 @@ mod tests {
     static ADOPTED: std::sync::Mutex<Vec<u32>> = std::sync::Mutex::new(Vec::new());
     static RELEASED: std::sync::Mutex<Vec<u32>> = std::sync::Mutex::new(Vec::new());
 
-    /// The keeper hears of a program when it starts and again once it was reaped, so it never
-    /// answers for a process id the system may have given to another program.
-    #[test]
-    fn the_keeper_adopts_each_program_and_releases_it_once_reaped() {
+    /// The same keeper for every test that looks at it: the first given is kept.
+    fn keep() {
         keep_with(Keeper {
             adopt: |child| ADOPTED.lock().unwrap().push(child.id()),
             release: |id| RELEASED.lock().unwrap().push(id),
         });
-        let mut command = fake("quick");
+    }
+
+    fn released(id: u32) -> bool {
+        RELEASED.lock().unwrap().contains(&id)
+    }
+
+    fn quiet(role: &str) -> Command {
+        let mut command = fake(role);
         command.stdout(Stdio::null()).stderr(Stdio::null());
-        let mut child = spawn(&mut command).unwrap();
+        command
+    }
+
+    /// The keeper hears of a program when it starts and again once it was reaped, so it never
+    /// answers for a process id the system may have given to another program.
+    #[test]
+    fn the_keeper_adopts_each_program_and_releases_it_once_reaped() {
+        keep();
+        let mut child = spawn(&mut quiet("quick")).unwrap();
         let id = child.id();
         assert!(ADOPTED.lock().unwrap().contains(&id));
-        assert!(!RELEASED.lock().unwrap().contains(&id));
-        child.wait().unwrap();
-        reaped(&child);
-        assert!(RELEASED.lock().unwrap().contains(&id));
+        assert!(!released(id));
+        loop {
+            match try_reap(&mut child).unwrap() {
+                Some(status) => {
+                    assert!(status.success());
+                    break;
+                }
+                None => assert!(!released(id), "released while it runs"),
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(released(id));
+    }
+
+    /// A program ended is released and reaped.
+    #[test]
+    fn a_program_killed_is_released_and_reaped() {
+        keep();
+        let mut child = spawn(&mut quiet("slow")).unwrap();
+        let id = child.id();
+        kill_and_reap(&mut child).unwrap();
+        assert!(released(id));
+        assert!(child.try_wait().unwrap().is_some());
+    }
+
+    /// While the shell ends the programs left, none is reaped: an id it holds is never one the
+    /// system has given another process.
+    #[test]
+    fn no_program_is_reaped_while_the_shell_ends_those_left() {
+        keep();
+        let mut child = spawn(&mut quiet("quick")).unwrap();
+        let id = child.id();
+        let (done, reaped) = std::sync::mpsc::channel();
+        let reaper = holding_reaps(|| {
+            let reaper = std::thread::spawn(move || {
+                while try_reap(&mut child).unwrap().is_none() {
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                done.send(()).unwrap();
+            });
+            assert!(reaped.recv_timeout(Duration::from_millis(500)).is_err());
+            assert!(!released(id));
+            reaper
+        });
+        reaper.join().unwrap();
+        assert!(released(id));
     }
 
     #[test]

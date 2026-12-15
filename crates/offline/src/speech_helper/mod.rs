@@ -90,12 +90,24 @@ fn command(program: &Path) -> Command {
 }
 
 /// The last [`STDERR_LINES`] lines of a pipe, read to its end on a thread of its own, so a
-/// talkative driver or runtime never fills it and stalls the helper.
+/// talkative driver or runtime never fills it and stalls the helper. Read as bytes: a line that
+/// is not UTF-8 (a driver's message in the system's own code page, a path) is kept with its
+/// unreadable bytes replaced, and the lines after it still are.
 fn keep_last_lines<R: Read + Send + 'static>(pipe: R) -> Arc<Mutex<VecDeque<String>>> {
     let kept = Arc::new(Mutex::new(VecDeque::with_capacity(STDERR_LINES)));
     let lines = kept.clone();
     std::thread::spawn(move || {
-        for line in BufReader::new(pipe).lines().map_while(Result::ok) {
+        let mut pipe = BufReader::new(pipe);
+        let mut bytes = Vec::new();
+        loop {
+            bytes.clear();
+            match pipe.read_until(b'\n', &mut bytes) {
+                Ok(0) | Err(_) => return,
+                Ok(_) => {}
+            }
+            let line = bytes.strip_suffix(b"\n").unwrap_or(&bytes);
+            let line = line.strip_suffix(b"\r").unwrap_or(line);
+            let line = String::from_utf8_lossy(line).into_owned();
             let mut lines = lock(&lines);
             if lines.len() == STDERR_LINES {
                 lines.pop_front();
@@ -134,9 +146,7 @@ pub(crate) fn find_device(program: &Path) -> Option<Devices> {
         let _ = sender.send(line);
     });
     let line = answer.recv_timeout(LIST_TIMEOUT).ok();
-    let _ = child.kill();
-    let _ = child.wait();
-    program::reaped(&child);
+    let _ = program::kill_and_reap(&mut child);
     let found = line
         .as_deref()
         .and_then(|line| serde_json::from_str::<Devices>(line.trim()).ok());
@@ -153,4 +163,33 @@ pub(crate) fn find_device(program: &Path) -> Option<Devices> {
         "graphics processors for Whisper"
     );
     found.chosen.is_some().then_some(found)
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use std::time::Instant;
+
+    use super::*;
+
+    /// A line in another code page does not end the reading: it is kept, its unreadable bytes
+    /// replaced, and so are the lines after it.
+    #[test]
+    fn stderr_that_is_not_utf8_is_kept_and_read_past() {
+        let pipe: &'static [u8] = b"first\r\nP\xe9riph\xe9rique introuvable\nlast line\nno newline";
+        let kept = keep_last_lines(pipe);
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while lock(&kept).len() < 4 && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(
+            *lock(&kept),
+            [
+                "first",
+                "P\u{FFFD}riph\u{FFFD}rique introuvable",
+                "last line",
+                "no newline"
+            ]
+        );
+    }
 }
