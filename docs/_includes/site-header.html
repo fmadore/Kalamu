@@ -1,9 +1,10 @@
 {% comment %}
-  The home page's header, for the pages Jekyll lays out (the guide, the privacy policy): the mark
-  and name back to the home page, a few links, and the other language when the page has one.
-  Takes `root` (the way back to the site's root, e.g. '../'), `current` ('guide' or 'privacy'),
-  `other` (the address of the same page in the other language, if any) and the words below.
-  docs/index.html and docs/fr/index.html draw the same header in their own markup.
+  The home page's header, for the pages Jekyll lays out (the guide, release notes, the privacy
+  policy): the mark and name back to the home page, a few links, and the other language when the
+  page has one. Takes `root` (the way back to the site's root, e.g. '../'), `current` ('guide',
+  'releases' or 'privacy'), `other` (the address of the same page in the other language, if any)
+  and the words below. docs/index.html and docs/fr/index.html draw the same header in their own
+  markup.
 {% endcomment %}
 <header class="wrap top">
   <a class="logo" href="{{ include.root }}{{ include.home }}" aria-label="{{ include.t_home }}">
@@ -27,6 +28,7 @@
     <ul>
       <li class="wide"><a href="{{ include.root }}{{ include.home }}">{{ include.t_home_short }}</a></li>
       <li class="keep"><a href="{{ include.root }}{{ include.guide }}"{% if include.current == 'guide' %} aria-current="page"{% endif %}>{{ include.t_guide }}</a></li>
+      <li class="wide"><a href="{{ include.root }}releases.html"{% if include.current == 'releases' %} aria-current="page"{% endif %}{% if include.other_lang == 'en' %} hreflang="en"{% endif %}>{{ include.t_releases }}</a></li>
       <li class="wide"><a href="{{ include.root }}privacy.html"{% if include.current == 'privacy' %} aria-current="page"{% endif %}{% if include.other_lang == 'en' %} hreflang="en"{% endif %}>{{ include.t_privacy }}</a></li>
       <li class="wide"><a href="{{ include.root }}{{ include.home }}#download">{{ include.t_download }}</a></li>
       {% if include.other %}

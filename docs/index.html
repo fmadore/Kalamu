@@ -65,7 +65,7 @@
 						"inLanguage": "en",
 						"applicationCategory": "ProductivityApplication",
 						"operatingSystem": "Windows 11, macOS 14+, Linux (x86-64)",
-						"softwareVersion": "1.14.0",
+						"softwareVersion": "1.15.0",
 						"isAccessibleForFree": true,
 						"offers": {
 							"@type": "Offer",
@@ -1440,9 +1440,9 @@
 								<h3>Transcribe audio and video</h3>
 								<p>
 									Transcripts show who speaks and when, and you can replace speaker labels with real
-									names. Long recordings are split at pauses. Offline, Whisper transcribes on your
-									computer; public YouTube videos can be transcribed directly from their link with
-									Gemini.
+									names. Long recordings are split at pauses. Offline, Whisper and Cohere Transcribe
+									2 transcribe on your computer with optional local speaker labelling; public
+									YouTube videos can be transcribed directly from their link with Gemini.
 								</p>
 							</div>
 							<div class="sample" aria-hidden="true">
@@ -1625,9 +1625,10 @@
 							<span class="mark" aria-hidden="true"></span>
 							<h3>Analyse interviews</h3>
 							<p>
-								Extract themes and quotable passages from a transcript, each backed by verbatim
-								quotes with speaker labels and timestamps. Supply your own codebook or interview
-								guide upfront.
+								Extract themes and quotable passages from transcripts, each backed by verbatim
+								quotes with speaker labels and timestamps. Supply your own interview guide, write
+								analytic memos, compare themes across a project and export a whole project to
+								REFI-QDA.
 							</p>
 						</article>
 						<article class="card">
@@ -1653,7 +1654,8 @@
 							<h3>Correct and translate</h3>
 							<p>
 								Clean up noisy OCR from a digital library page by page, preserving historical
-								spelling and showing every edit, or translate a text side by side with its source.
+								spelling, showing every edit and keeping word positions for searchable PDF, ALTO and
+								PAGE XML, or translate a text side by side with its source.
 							</p>
 						</article>
 						<article class="card">
@@ -1899,6 +1901,17 @@
 									<strong>Whisper</strong><span>Transcription, skipping silence and music</span>
 								</li>
 								<li>
+									<strong>Cohere Transcribe 2</strong
+									><span>Nano and 2B, fast CPU transcription across 14 languages</span>
+								</li>
+								<li>
+									<strong>Speaker labelling</strong
+									><span
+										>Local speaker diarisation (pyannote and WeSpeaker) alongside Whisper or Cohere
+										Transcribe 2</span
+									>
+								</li>
+								<li>
 									<strong>Tesseract</strong
 									><span>Clean print, each word with its place on the page</span>
 								</li>
@@ -2066,6 +2079,12 @@
 								><strong>When something goes wrong</strong><span>Troubleshooting.</span></a
 							>
 						</li>
+						<li>
+							<a href="guide/command-line.html"
+								><strong>The command line</strong
+								><span>Run saved pipelines, follow jobs and export from a terminal.</span></a
+							>
+						</li>
 					</ul>
 				</div>
 			</section>
@@ -2148,8 +2167,7 @@
 					<p class="lede">
 						Questions, problems or ideas? Open an issue on
 						<a href="https://github.com/fmadore/Kalamu/issues">GitHub Issues</a>. What changed in
-						each version is in the
-						<a href="https://github.com/fmadore/Kalamu/releases">release notes</a>.
+						each version is in the <a href="releases.html">release notes</a>.
 					</p>
 				</div>
 			</section>
@@ -2158,6 +2176,7 @@
 		<footer>
 			<div class="wrap">
 				<ul>
+					<li><a href="releases.html">Release notes</a></li>
 					<li><a href="privacy.html">Privacy policy</a></li>
 					<li><a href="https://github.com/fmadore/Kalamu/issues">Support</a></li>
 					<li><a href="https://github.com/fmadore/Kalamu">Source code</a></li>

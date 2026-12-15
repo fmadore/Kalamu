@@ -471,6 +471,14 @@ p {
 	font-weight: 600;
 	margin: 24px 0 6px;
 }
+/* Release notes: the date and GitHub link line immediately under each version heading. */
+.releases h2 + p {
+	font-family: var(--mono);
+	font-size: 0.875rem;
+	color: var(--text-muted);
+	margin-top: -6px;
+	margin-bottom: 1.25em;
+}
 .prose strong {
 	color: var(--ink);
 	font-weight: 600;

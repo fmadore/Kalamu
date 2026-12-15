@@ -62,7 +62,7 @@
 						"inLanguage": "fr",
 						"applicationCategory": "ProductivityApplication",
 						"operatingSystem": "Windows 11, macOS 14+, Linux (x86-64)",
-						"softwareVersion": "1.14.0",
+						"softwareVersion": "1.15.0",
 						"isAccessibleForFree": true,
 						"offers": {
 							"@type": "Offer",
@@ -1443,8 +1443,9 @@
 								<p>
 									La transcription indique qui parle et à quel moment, et vous pouvez remplacer les
 									étiquettes de locuteurs par leur vrai nom. Les longs enregistrements sont découpés
-									aux silences. Hors ligne, Whisper transcrit sur votre ordinateur ; avec Gemini,
-									les vidéos YouTube publiques sont transcrites directement à partir de leur lien.
+									aux silences. Hors ligne, Whisper et Cohere Transcribe 2 transcrivent sur votre
+									ordinateur, avec étiquetage local des locuteurs en option ; avec Gemini, les
+									vidéos YouTube publiques sont transcrites directement à partir de leur lien.
 								</p>
 							</div>
 							<div class="sample" aria-hidden="true">
@@ -1633,9 +1634,10 @@
 							<span class="mark" aria-hidden="true"></span>
 							<h3>Analyser des entretiens</h3>
 							<p>
-								À partir d’une transcription, l’analyse dégage les thèmes et les passages à citer,
-								chacun appuyé sur des citations exactes avec le locuteur et l’horodatage. Vous
-								pouvez fournir d’avance vos propres thèmes ou votre grille d’entretien.
+								À partir de transcriptions, l’analyse dégage les thèmes et les passages à citer,
+								chacun appuyé sur des citations exactes avec le locuteur et l’horodatage. Fournissez
+								votre grille d’entretien, rédigez des mémos analytiques, croisez les thèmes du
+								projet et exportez le tout en REFI-QDA.
 							</p>
 						</article>
 						<article class="card">
@@ -1661,9 +1663,10 @@
 							<span class="mark" aria-hidden="true"></span>
 							<h3>Corriger et traduire</h3>
 							<p>
-								Nettoyez page par page l’OCR bruité fourni par une bibliothèque numérique, en
-								préservant l’orthographe d’époque et en visualisant chaque modification, ou
-								traduisez un texte en regard de sa source.
+								Nettoyez page par page l’OCR bruité d’une bibliothèque numérique, en préservant
+								l’orthographe d’époque, en visualisant chaque modification et en conservant les
+								positions des mots pour le PDF interrogeable, ALTO et PAGE XML, ou traduisez un
+								texte en regard de sa source.
 							</p>
 						</article>
 						<article class="card">
@@ -1921,6 +1924,17 @@
 									><span>Transcription, en ignorant les silences et la musique</span>
 								</li>
 								<li>
+									<strong>Cohere Transcribe 2</strong
+									><span>Nano et 2B, transcription rapide sur processeur dans 14 langues</span>
+								</li>
+								<li>
+									<strong>Étiquetage des locuteurs</strong
+									><span
+										>Diarisation locale (pyannote et WeSpeaker) avec Whisper ou Cohere Transcribe
+										2</span
+									>
+								</li>
+								<li>
 									<strong>Tesseract</strong
 									><span>Imprimé net, chaque mot avec sa place sur la page</span>
 								</li>
@@ -2103,6 +2117,12 @@
 								><strong>En cas de problème</strong><span>Dépannage.</span></a
 							>
 						</li>
+						<li>
+							<a href="../guide/fr/command-line.html"
+								><strong>La ligne de commande</strong
+								><span>Lancer des configurations, suivre et exporter depuis un terminal.</span></a
+							>
+						</li>
 					</ul>
 				</div>
 			</section>
@@ -2197,9 +2217,7 @@
 						Une question, un problème, une idée ? Ouvrez un ticket sur
 						<a href="https://github.com/fmadore/Kalamu/issues">GitHub Issues</a>. Les changements de
 						chaque version sont décrits dans les
-						<a href="https://github.com/fmadore/Kalamu/releases" hreflang="en"
-							>notes de version (en anglais)</a
-						>.
+						<a href="../releases.html" hreflang="en">notes de version (en anglais)</a>.
 					</p>
 				</div>
 			</section>
@@ -2208,6 +2226,9 @@
 		<footer>
 			<div class="wrap">
 				<ul>
+					<li>
+						<a href="../releases.html" hreflang="en">Notes de version (en anglais)</a>
+					</li>
 					<li>
 						<a href="../privacy.html" hreflang="en">Politique de confidentialité (en anglais)</a>
 					</li>
