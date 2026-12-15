@@ -103,7 +103,7 @@ more.
 
 The offline models are small so that they run on most computers. If yours, or another in your
 office, has the memory for larger ones, Kalamu can use them through Ollama, or through a
-service your university runs: see [Other servers](other-servers.md). The end of **Offline
+service your university runs: see [Ollama and other servers](other-servers.md). The end of **Offline
 models** points there too: under **More models with Ollama**, **Add Ollama as a server** opens
 the tab where Ollama is added ([Add Ollama on this computer](other-servers.md#add-ollama-on-this-computer)).
 The models Kalamu offers in **Offline models** were chosen and measured for it; a model run

@@ -115,7 +115,7 @@ hors ligne et relisez davantage.
 
 Les modèles hors ligne sont petits pour tourner sur la plupart des ordinateurs. Si le vôtre, ou
 un autre de votre bureau, a la mémoire pour de plus grands, Kalamu peut s’en servir par Ollama,
-ou par un service que fait tourner votre université : voir [Autres serveurs](other-servers.md).
+ou par un service que fait tourner votre université : voir [Ollama et autres serveurs](other-servers.md).
 La fin de **Modèles hors ligne** y renvoie aussi : sous **D’autres modèles avec Ollama**,
 **Ajouter Ollama comme serveur** ouvre l’onglet où l’on ajoute Ollama
 ([Ajouter Ollama sur cet ordinateur](other-servers.md#ajouter-ollama-sur-cet-ordinateur)). Les
