@@ -167,6 +167,9 @@ already shipped.
 | Offline / institutional diarisation | Implemented (`pyannote-segmentation-3.0` + `WeSpeaker ResNet34-LM` in pure Rust via `tract-onnx`, shared by Whisper & Cohere Transcribe 2, plus own-server `verbose_json` speaker labels); field-interview evaluation on macOS and Linux remains ([decision](decisions/2026-12-14-offline-speaker-diarisation.md)) | [#310](https://github.com/fmadore/Kalamu/issues/310) |
 | Ask a project a question | Persisted/exported answers marked out of date after edits, keyword-search passages, researcher answer edits, passage selection | [#323](https://github.com/fmadore/Kalamu/issues/323) |
 | Archive-box workflows | Rule-based document boundaries, whole-box workflow input from reviewed TOC items, paired OCR corrected beside scan ([decision](decisions/2026-12-05-an-archive-box-from-scans-to-documents.md)) | Builds on `#49`, `#50`, `#52`, `#54`, `#262` |
+| Quotations of a draft | Check a Word draft's quotations against a project's corrected text: place, page, verdict and differences word by word; local, no model, reusing `#323`'s check | [#478](https://github.com/fmadore/Kalamu/issues/478) |
+| Concordance | Every occurrence of a term in its context, rates per document and over time, spellings of the time; local, beside `#38`'s keyness | [#479](https://github.com/fmadore/Kalamu/issues/479) |
+| Unreadable text layers | An input check that warns before *Correct existing text* or *Translate a text* is spent on a garbled text layer, and suggests *Extract text* | [#480](https://github.com/fmadore/Kalamu/issues/480) |
 
 ### 5. Smaller open items
 
@@ -210,7 +213,10 @@ disk-image jobs, a French listing, and optional in-app tips
 - **Additional servers and gateways**: Proton Lumo through an own server
   ([#436](https://github.com/fmadore/Kalamu/issues/436)), Ollama cloud models with consent, and
   OpenRouter live verification.
-- **Local authority-record linking** (building on `#48`), **tables of contents of text files**,
+- **A second reading of the best passages in the search by meaning**
+  ([#481](https://github.com/fmadore/Kalamu/issues/481)), after a feasibility check and an architecture checkpoint, and **a project's
+  documents on a timeline** ([#482](https://github.com/fmadore/Kalamu/issues/482), with `#54`'s dates).
+- **Local authority-record linking** ([#483](https://github.com/fmadore/Kalamu/issues/483), building on `#48`), **tables of contents of text files**,
   **nested collections & saved searches**, and **macOS translated application menu**.
 - **Assisted TEI encoding feasibility** ([#37](https://github.com/fmadore/Kalamu/issues/37); lowest
   priority).
