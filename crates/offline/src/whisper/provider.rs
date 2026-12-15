@@ -164,11 +164,10 @@ impl Provider for Whisper {
                             .into(),
                     ));
                 }
-                // Leased for this piece only, before the loaded model is locked (the order
-                // `ModelManager::remove` relies on).
+                // Leased for this piece only, before taking the kept model out of the slot so
+                // removing another model in Settings never blocks on this transcription.
                 let lease = inner.models.lease(model)?;
-                let mut loaded = inner.slot.loaded();
-                let current = inner.load(&mut loaded, &lease, &placement)?;
+                let mut current = inner.load(inner.slot.take(), &lease, &placement, &stop)?;
                 let mut vad = inner.slot.vad(inner.models.vad_path());
                 let result = match &mut current.engine.runtime {
                     Runtime::InProcess(context) => {
@@ -205,9 +204,10 @@ impl Provider for Whisper {
                     Runtime::Stand => Err(ProviderError::Other("no model in tests".into())),
                 };
                 current.last_used = Instant::now();
-                // A helper that failed or was stopped mid-window is of no further use.
-                if result.is_err() && matches!(current.engine.runtime, Runtime::Helper(_)) {
-                    *loaded = None;
+                // A helper that failed or was stopped mid-window is of no further use; keep
+                // working helpers and in-process contexts loaded for the next piece.
+                if result.is_ok() || !matches!(current.engine.runtime, Runtime::Helper(_)) {
+                    inner.slot.put(current);
                 }
                 result?
             };

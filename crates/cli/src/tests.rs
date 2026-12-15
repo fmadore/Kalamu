@@ -643,3 +643,62 @@ fn economy_mode_is_saved_only_for_a_model_its_provider_batches() {
     let saved = pipelines::find(&shell, "Overnight").unwrap();
     assert_eq!(saved.settings.pace, kalamu_core::Pace::Economy);
 }
+
+#[test]
+fn pipelines_new_enforces_layout_format_economy_and_prompt_stdin_rules() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    f.stand_in.batching.store(true, Ordering::SeqCst);
+
+    // Non-layout OCR model rejects layout-only format (ALTO XML).
+    let layout_refused = pipelines::new(
+        &mut shell,
+        NewPipeline {
+            name: "BadAlto".into(),
+            model: MODEL.into(),
+            task: Some("text_extraction".into()),
+            formats: vec!["alto".into()],
+            ..NewPipeline::default()
+        },
+        OUT,
+    );
+    assert!(
+        matches!(&layout_refused, Err(CliError::Usage(why)) if why.contains("positions")),
+        "{layout_refused:?}"
+    );
+
+    // Keep-layout correction refuses economy (batch) pace.
+    let economy_refused = pipelines::new(
+        &mut shell,
+        NewPipeline {
+            name: "BadEconomy".into(),
+            model: MODEL.into(),
+            task: Some("text_correction".into()),
+            prompt: Some(kalamu_core::placed::KEEP_LAYOUT_PRESET.into()),
+            pace: Some("economy".into()),
+            ..NewPipeline::default()
+        },
+        OUT,
+    );
+    assert!(
+        matches!(&economy_refused, Err(CliError::Usage(why)) if why.contains("economy")),
+        "{economy_refused:?}"
+    );
+
+    // Both --from - and --request - cannot read standard input simultaneously.
+    let stdin_refused = prompts::new(
+        &shell,
+        NewPrompt {
+            name: "DoubleStdin".into(),
+            task: "text_extraction".into(),
+            from: PathBuf::from("-"),
+            request: Some(PathBuf::from("-")),
+            ..NewPrompt::default()
+        },
+        OUT,
+    );
+    assert!(
+        matches!(&stdin_refused, Err(CliError::Usage(why)) if why.contains("standard input")),
+        "{stdin_refused:?}"
+    );
+}

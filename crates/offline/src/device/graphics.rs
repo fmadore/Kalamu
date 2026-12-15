@@ -255,12 +255,18 @@ impl Graphics {
         }
     }
 
+    /// Whether this build may be used right now: wanted in Settings, not given up and not under
+    /// suspicion. Checked before spawning `--list-devices` when GPU use is off.
+    pub(crate) fn enabled(&self) -> bool {
+        self.wanted.load(Ordering::Relaxed)
+            && !self.failed.load(Ordering::Relaxed)
+            && self.suspected().is_none()
+    }
+
     /// Where the next page goes: the graphics processor when it is wanted, found, has not
     /// failed and is not suspected; `None` for the processor build.
     pub(crate) fn placement(&self, device: Option<&Device>) -> Option<Placement> {
-        let usable = self.wanted.load(Ordering::Relaxed)
-            && !self.failed.load(Ordering::Relaxed)
-            && self.suspected().is_none();
+        let usable = self.enabled();
         device.filter(|_| usable).map(|d| match self.backend {
             Backend::Vulkan => Placement::Vulkan(d.clone()),
             Backend::OpenCl => Placement::OpenCl(d.clone()),

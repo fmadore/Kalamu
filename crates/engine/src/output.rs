@@ -152,14 +152,15 @@ impl Engine {
     /// for the others. A correction derived from a placed extraction keeps its frozen positions
     /// (#262).
     fn has_layout(&self, job: &Job, setup_id: SetupId, source: &SourceFile) -> bool {
+        if job.task == Task::TextCorrection {
+            return source.derived_from.as_ref().is_some_and(|d| d.placed);
+        }
         let catalog = self.current_catalog();
-        (job.task == Task::TextCorrection && source.derived_from.as_ref().is_some_and(|d| d.placed))
-            || job
-                .setups
-                .iter()
-                .find(|s| s.id == setup_id)
-                .and_then(|s| catalog.model(&s.provider, &s.model))
-                .is_none_or(|m| m.layout)
+        job.setups
+            .iter()
+            .find(|s| s.id == setup_id)
+            .and_then(|s| catalog.model(&s.provider, &s.model))
+            .is_none_or(|m| m.layout)
     }
 
     /// A finished job's results written again in one format into `folder`, from what is stored,
@@ -192,7 +193,16 @@ impl Engine {
             }
             for setup in &job.setups {
                 let pieces = self.store.source_pieces(job.id, setup.id, source.id)?;
-                if !pieces.iter().any(|p| p.status.is_finished()) {
+                let stepped =
+                    job.task == Task::Contents || pieces.iter().any(|p| p.piece.is_window());
+                let ready = if stepped {
+                    pieces
+                        .iter()
+                        .any(|p| p.piece == PieceRef::Whole && p.status.is_finished())
+                } else {
+                    pieces.iter().any(|p| p.status.is_finished())
+                };
+                if !ready {
                     continue;
                 }
                 let document = self.export_document(&job, setup.id, source.id)?;

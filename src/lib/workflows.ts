@@ -14,7 +14,14 @@ import type { Task } from './bindings/Task.js';
 import type { Workflow } from './bindings/Workflow.js';
 import type { WorkflowStep } from './bindings/WorkflowStep.js';
 import { type Rules, rulesFor } from './newJob.js';
-import { newDraft, toRequest, type Usable } from './newJobModels.js';
+import {
+	findModel,
+	IMAGES,
+	newDraft,
+	readsImages,
+	toRequest,
+	type Usable
+} from './newJobModels.js';
 
 export const SOURCES: StepInput = { kind: 'sources' };
 
@@ -187,9 +194,14 @@ export function presetPipeline(
 	catalog: Catalog,
 	rules: Rules,
 	canUse: Usable,
-	formatsFor: (task: Task) => ExportFormat[]
+	formatsFor: (task: Task) => ExportFormat[],
+	needs?: string[]
 ): Pipeline {
-	const r = toRequest(catalog, task, newDraft(catalog, rulesFor(rules, task), presetId, canUse));
+	const r = toRequest(
+		catalog,
+		task,
+		newDraft(catalog, rulesFor(rules, task), presetId, canUse, [], needs)
+	);
 	return {
 		id: '',
 		name,
@@ -243,19 +255,40 @@ export function exampleWorkflow(
 	catalog: Catalog,
 	rules: Rules,
 	canUse: Usable,
-	formatsFor: (task: Task) => ExportFormat[]
+	formatsFor: (task: Task) => ExportFormat[],
+	defaultLanguage?: string
 ): Workflow {
 	const steps = EXAMPLES[kind].map(
 		({ task, preset, provider, withPage, extraFormats }, i): WorkflowStep => {
-			const p = presetPipeline(
+			// When the step wants page images (*with the page*), prefer an image-capable model;
+			// if none can run, fall back to any model for the task without forcing `with_page`.
+			let p = presetPipeline(
 				task,
 				preset,
 				words.steps[i] ?? preset,
 				catalog,
 				rules,
 				canUse,
-				formatsFor
+				formatsFor,
+				withPage ? [IMAGES] : undefined
 			);
+			if (withPage && (!p.setups[0]?.model || !canUse(p.setups[0].provider, p.setups[0].model))) {
+				const fallback = presetPipeline(
+					task,
+					preset,
+					words.steps[i] ?? preset,
+					catalog,
+					rules,
+					canUse,
+					formatsFor
+				);
+				if (
+					fallback.setups[0]?.model &&
+					canUse(fallback.setups[0].provider, fallback.setups[0].model)
+				) {
+					p = fallback;
+				}
+			}
 			if (provider) {
 				const chosen = catalog.models.find(
 					(m) =>
@@ -269,13 +302,19 @@ export function exampleWorkflow(
 						model: chosen.id,
 						preset_id: chosen.accepts_prompt === false ? null : s.preset_id
 					}));
+					if (chosen.detects_language === false && defaultLanguage) {
+						p.settings = {
+							...p.settings,
+							languages: { mode: 'explicit', languages: [defaultLanguage] }
+						};
+					}
 				}
 			}
 			if (withPage) {
-				p.setups = p.setups.map((s) => ({
-					...s,
-					options: { ...s.options, with_page: true }
-				}));
+				p.setups = p.setups.map((s) => {
+					const model = findModel(catalog, s.provider, s.model);
+					return readsImages(model) ? { ...s, options: { ...s.options, with_page: true } } : s;
+				});
 			}
 			if (extraFormats?.length) {
 				p.formats = [...new Set([...p.formats, ...extraFormats])];

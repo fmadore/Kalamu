@@ -168,7 +168,7 @@
 		() => ({
 			task,
 			sources: $state.snapshot(sources),
-			setups: choices.drafts.filter((d) => d.model).map((d) => toRequest(catalog, task, d)),
+			setups: choices.activeDrafts.filter((d) => d.model).map((d) => toRequest(catalog, task, d)),
 			sample_pages: choices.sample && choices.paged ? choices.samplePages : null,
 			sample_spread: choices.sample && choices.paged && choices.sampleSpread
 		}),

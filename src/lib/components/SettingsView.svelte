@@ -54,6 +54,7 @@
 	/** Kalamu's DOI as a link, for About; `null` until it has one. */
 	const citeUrl = doiUrl();
 	const tab = $derived<SettingsTab>((app.view.name === 'settings' && app.view.tab) || 'keys');
+	let storageRefresh = $state(0);
 
 	function choose(next: SettingsTab) {
 		go({ name: 'settings', tab: next });
@@ -391,8 +392,8 @@
 				<TextSizeSettings />
 			</section>
 		{:else if tab === 'storage'}
-			<StorageSection />
-			<StoredAnswers />
+			<StorageSection refresh={storageRefresh} />
+			<StoredAnswers oncleared={() => storageRefresh++} />
 			<DatabaseCopies />
 		{:else if tab === 'spending'}
 			<SpendingSettings onsave={saveSettings} />
@@ -497,15 +498,18 @@
 		white-space: normal;
 		text-align: left;
 	}
-	/* Wrapping rather than scrolling in a narrow window. */
+	/* Wrapping rather than scrolling in a narrow window; slightly tighter padding keeps all seven
+	   tabs on a single row at desktop width, and when wrapped in a narrow window the active pill
+	   uses a clean underline/wash instead of floating over the second row's border. */
 	.tabs {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0 var(--space-1);
+		gap: var(--space-1) 0.125rem;
 		border-bottom: 1px solid var(--line);
+		padding-bottom: 0;
 	}
 	.tab {
-		padding: var(--space-2) var(--space-3);
+		padding: var(--space-2) 0.625rem;
 		border: 0;
 		border-bottom: 2px solid transparent;
 		margin-bottom: -1px;

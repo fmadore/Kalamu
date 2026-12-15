@@ -181,7 +181,7 @@ quels.
 ### Lister les modèles (`models`)
 
 `kalamu-cli models` liste les modèles que Kalamu propose pour un nouveau travail, ceux du
-catalogue et ceux des serveurs ajoutés dans **Paramètres › Autres serveurs**, avec l’identifiant du
+catalogue et ceux des serveurs ajoutés dans **Paramètres › Ollama et autres serveurs**, avec l’identifiant du
 fournisseur, l’identifiant du modèle, les tâches prises en charge et les niveaux de **Réflexion**
 qu’il accepte (`reasoning: low medium high`). Filtrez par tâche avec `--task` : `text_extraction`,
 `audio_transcription`, `analysis`, `contents`, `text_correction` ou `translation` (les traits

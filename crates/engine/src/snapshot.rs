@@ -206,13 +206,25 @@ impl Engine {
             // Named by its content: the same text frozen twice is one file, written again only
             // when the file there no longer holds it.
             write_frozen(&path, &text, &sha256)?;
+            let original_path = source
+                .derived_from
+                .as_ref()
+                .map_or_else(|| source.path.clone(), |d| d.original_path.clone());
+            let page_count = (placed || has_pages)
+                .then(|| {
+                    parts
+                        .iter()
+                        .filter(|p| matches!(p.piece, PieceRef::Page { .. }))
+                        .count() as u32
+                })
+                .filter(|&n| n > 0);
             let snapshot = Snapshot {
                 id: Snapshot::new_id(),
                 job_id,
                 setup_id,
                 source_id: source.id,
                 task,
-                original_path: source.path.clone(),
+                original_path: original_path.clone(),
                 sha256: sha256.clone(),
                 parts,
                 missing,
@@ -233,7 +245,7 @@ impl Engine {
                 size_bytes: text.len() as u64,
                 modified_ms: None,
                 kind: InputKind::Text,
-                page_count: None,
+                page_count,
                 duration_ms: None,
                 split_spreads: false,
                 even_out_volume: false,
@@ -244,7 +256,7 @@ impl Engine {
                     job_id,
                     setup_id,
                     source_id: source.id,
-                    original_path: source.path.clone(),
+                    original_path,
                     unit: None,
                     timed,
                     pseudonymised: false,

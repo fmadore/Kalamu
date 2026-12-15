@@ -28,6 +28,7 @@ test('Settings › Spending shows each month, by provider and project, and expor
 	await expect(main).toContainText('$0.97 in all');
 
 	await main.getByRole('combobox', { name: 'Year' }).selectOption({ label: 'Every year' });
+	await expect(main.getByRole('rowheader', { name: 'November 2026' })).toBeVisible();
 	await main.getByText('By provider · By project').first().click();
 	const providers = main.getByRole('list', { name: 'By provider' }).first();
 	await expect(providers).toContainText('Mistral');

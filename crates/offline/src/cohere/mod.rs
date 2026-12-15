@@ -111,35 +111,35 @@ impl CohereTranscribe {
 }
 
 impl Inner {
-    fn load<'a>(
+    fn load(
         &self,
-        loaded: &'a mut Option<Loaded<Worker>>,
+        existing: Option<Loaded<Worker>>,
         lease: &ModelLease,
-    ) -> Result<&'a mut Loaded<Worker>, ProviderError> {
+        stop: &StopSignal,
+    ) -> Result<Loaded<Worker>, ProviderError> {
         let program = self.helper.as_deref().ok_or_else(|| {
             ProviderError::Unsupported(
                 "This copy of Kalamu was built without the Cohere Transcribe engine".into(),
             )
         })?;
         let model = lease.model;
-        let current = loaded.as_ref().is_some_and(|l| l.model.id == model.id);
-        if !current {
-            *loaded = None;
-            let worker = Worker::start_with_timeouts(program, lease, COHERE_TIMEOUTS, None)
-                .map_err(|failure| match failure {
-                    Failure::Stopped => ProviderError::Interrupted,
-                    Failure::Failed(reason) => cohere_error(reason),
-                })?;
-            tracing::info!(model = model.id, "Cohere Transcribe loaded");
-            *loaded = Some(Loaded {
-                engine: worker,
-                model,
-                last_used: Instant::now(),
-            });
+        if let Some(loaded) = existing {
+            if loaded.model.id == model.id {
+                return Ok(loaded);
+            }
+            drop(loaded);
         }
-        loaded
-            .as_mut()
-            .ok_or_else(|| ProviderError::Other("Cohere Transcribe has no model loaded".into()))
+        let worker = Worker::start_with_timeouts(program, lease, COHERE_TIMEOUTS, None, Some(stop))
+            .map_err(|failure| match failure {
+                Failure::Stopped => ProviderError::Interrupted,
+                Failure::Failed(reason) => cohere_error(reason),
+            })?;
+        tracing::info!(model = model.id, "Cohere Transcribe loaded");
+        Ok(Loaded {
+            engine: worker,
+            model,
+            last_used: Instant::now(),
+        })
     }
 }
 
@@ -330,8 +330,7 @@ impl Provider for CohereTranscribe {
                 }
                 let stop = stop.in_flight();
                 let lease = inner.models.lease(model)?;
-                let mut loaded = inner.slot.loaded();
-                let current = inner.load(&mut loaded, &lease)?;
+                let mut current = inner.load(inner.slot.take(), &lease, &stop)?;
                 let mut vad = inner.slot.vad(inner.models.vad_path());
                 let result = transcribe(
                     &mut current.engine,
@@ -347,8 +346,8 @@ impl Provider for CohereTranscribe {
                 });
                 current.last_used = Instant::now();
                 // A helper that failed or was stopped mid-window is of no further use.
-                if result.is_err() {
-                    *loaded = None;
+                if result.is_ok() {
+                    inner.slot.put(current);
                 }
                 result?
             };

@@ -12,7 +12,7 @@
 	} = $props();
 </script>
 
-<div class="choices">
+<div class="choices" style="--cols: {options.length}">
 	{#each options as option (option.value)}
 		<label class="choice" class:selected={value === option.value}>
 			<input type="radio" bind:group={value} value={option.value} />
@@ -35,7 +35,7 @@
 	.choices {
 		--r: calc(var(--radius-card) - 1px);
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
 		border: 1px solid var(--line);
 		border-radius: var(--radius-card);
 	}

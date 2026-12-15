@@ -48,12 +48,16 @@ impl Runner<'_> {
         }
     }
 
-    fn tokenize(&mut self, text: &str) -> Option<Vec<i32>> {
+    fn tokenize(
+        &mut self,
+        text: &str,
+        stop: &StopSignal,
+    ) -> Result<Option<Vec<i32>>, helper::Failure> {
         match self {
             // Every token stands for at least one byte, so the text's length is room enough:
             // whisper-rs mishandles whisper.cpp's "needs more room" answer.
-            Self::InProcess { context, .. } => context.tokenize(text, text.len() + 1).ok(),
-            Self::Helper(worker) => worker.tokenize(text),
+            Self::InProcess { context, .. } => Ok(context.tokenize(text, text.len() + 1).ok()),
+            Self::Helper(worker) => worker.tokenize(text, stop),
         }
     }
 
@@ -124,7 +128,7 @@ pub(super) fn transcribe(
     ))
     .unwrap_or(1);
     let budget = usize::try_from(runner.text_context() / 2 - 1).unwrap_or(0);
-    let prompt = Prompt::fit(&job.terms, budget, |text| runner.tokenize(text));
+    let prompt = Prompt::try_fit(&job.terms, budget, |text| runner.tokenize(text, stop))?;
     if initial_prompt(&job.terms).is_some_and(|offered| offered != prompt.text) {
         tracing::warn!(
             kept = prompt.len(),
@@ -163,12 +167,6 @@ pub(super) fn transcribe(
         if stop.is_stopped() {
             return Err(helper::Failure::Stopped);
         }
-        if let Some(lang) = detected {
-            match heard.iter_mut().find(|(l, _)| *l == lang) {
-                Some((_, length)) => *length += speech.samples.len(),
-                None => heard.push((lang, speech.samples.len())),
-            }
-        }
         let decode = engine::Decode {
             language: asked.map(str::to_owned).or(detected.map(str::to_owned)),
             translate: job.translate,
@@ -180,7 +178,14 @@ pub(super) fn transcribe(
         push_lines(&mut segments, lines, start, &speech, |line, text| {
             !is_silence(line) && !prompt.is_echo(text)
         });
-        languages.observe(speech_ms, asked, segments.len() > before, detected);
+        let kept_speech = segments.len() > before;
+        if kept_speech && let Some(lang) = detected {
+            match heard.iter_mut().find(|(l, _)| *l == lang) {
+                Some((_, length)) => *length += speech.samples.len(),
+                None => heard.push((lang, speech.samples.len())),
+            }
+        }
+        languages.observe(speech_ms, asked, kept_speech, detected);
         preview(on_preview, window_index, total, &segments);
     }
     let detected = heard

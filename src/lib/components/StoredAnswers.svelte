@@ -8,6 +8,8 @@
 	import { app, toast } from '#lib/state.svelte.js';
 	import { api } from '#lib/tauri.js';
 
+	let { oncleared }: { oncleared?: () => void } = $props();
+
 	const m = messages();
 
 	// The engine holds the database while it compacts it, so clearing waits until no job runs.
@@ -43,6 +45,7 @@
 			({ results, bytes }) => {
 				cleared = m.settings.clearUnusedDone(results, format(results), m.settings.size(bytes));
 				toast(cleared);
+				oncleared?.();
 			}
 		);
 	}

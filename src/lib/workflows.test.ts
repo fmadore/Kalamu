@@ -223,5 +223,68 @@ describe('starting a workflow on text already read', () => {
 		expect(ocrKeep.steps[1].pipeline.formats).toEqual(
 			expect.arrayContaining(['alto', 'page_xml', 'searchable_pdf'])
 		);
+
+		// Explicit default language is applied to Step 1 (Tesseract cannot auto-detect).
+		const ocrKeepFr = exampleWorkflow(
+			'ocr_keep_layout',
+			words.ocr_keep_layout,
+			catalog,
+			rules,
+			() => true,
+			() => [],
+			'fr'
+		);
+		expect(ocrKeepFr.steps[0].pipeline.settings.languages).toEqual({
+			mode: 'explicit',
+			languages: ['fr']
+		});
+
+		// When only a text-only own-server model is available for text_correction, Step 2 does
+		// not force `with_page: true` onto a model that cannot read images.
+		const template = catalog.models.find((m) => m.tasks.includes('analysis'))!;
+		const ownTextOnly = {
+			...template,
+			provider: 'own-local',
+			id: 'qwen3:4b',
+			name: 'qwen3:4b',
+			inputs: ['text/plain']
+		};
+		const ownCatalog: Catalog = {
+			...catalog,
+			providers: [
+				...catalog.providers,
+				{ ...catalog.providers[0], id: 'own-local', name: 'Ollama' }
+			],
+			models: [...catalog.models, ownTextOnly]
+		};
+		const ownRules: Rules = rules.map((r) =>
+			r.task === 'text_correction'
+				? {
+						...r,
+						models: [
+							...r.models,
+							{
+								provider: 'own-local',
+								model: 'qwen3:4b',
+								recommended: false,
+								provider_default: true
+							}
+						]
+					}
+				: r
+		);
+		const ocrTextOnly = exampleWorkflow(
+			'ocr_keep_layout',
+			words.ocr_keep_layout,
+			ownCatalog,
+			ownRules,
+			(provider, model) =>
+				provider === 'tesseract' || (provider === 'own-local' && model === 'qwen3:4b'),
+			() => [],
+			'en'
+		);
+		expect(ocrTextOnly.steps[1].pipeline.setups[0].provider).toBe('own-local');
+		expect(ocrTextOnly.steps[1].pipeline.setups[0].model).toBe('qwen3:4b');
+		expect(ocrTextOnly.steps[1].pipeline.setups[0].options.with_page).toBeUndefined();
 	});
 });

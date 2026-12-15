@@ -12,6 +12,8 @@
 	import { app, sayFailure, toast } from '#lib/state.svelte.js';
 	import { api, listenWhileMounted, on } from '#lib/tauri.js';
 
+	let { refresh = 0 }: { refresh?: number } = $props();
+
 	const m = messages();
 	const size = (bytes: number) => m.settings.size(bytes);
 	const count = (n: number) => new Intl.NumberFormat(m.locale.tag).format(n);
@@ -27,6 +29,7 @@
 	}
 
 	$effect(() => {
+		void refresh;
 		void load();
 		return listenWhileMounted(() =>
 			on.storageMove((event) => {

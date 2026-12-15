@@ -43,7 +43,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
-use kalamu_core::{LanguageChoice, ProviderError};
+use kalamu_core::{LanguageChoice, ProviderError, StopSignal};
 use whisper_rs::{WhisperContext, WhisperContextParameters};
 
 use crate::cpu::DEVICE;
@@ -187,43 +187,41 @@ impl Inner {
     /// `model` loaded at `placement`, loading it (and releasing another) when needed. `lease`
     /// is the piece's own lease on the file, taken before: a model deleted since it was loaded
     /// is refused, as it is installed no longer, rather than used from memory.
-    fn load<'a>(
+    fn load(
         &self,
-        loaded: &'a mut Option<Loaded<Held>>,
+        existing: Option<Loaded<Held>>,
         lease: &ModelLease,
         placement: &Placement,
-    ) -> Result<&'a mut Loaded<Held>, ProviderError> {
+        stop: &StopSignal,
+    ) -> Result<Loaded<Held>, ProviderError> {
         let model = lease.model;
-        let current = loaded
-            .as_ref()
-            .is_some_and(|l| l.model.id == model.id && l.engine.placement == *placement);
-        if !current {
+        if let Some(loaded) = existing {
+            if loaded.model.id == model.id && loaded.engine.placement == *placement {
+                return Ok(loaded);
+            }
             // Release the previous model before loading the next: two large ones may not fit.
-            *loaded = None;
-            let runtime = match (placement, &self.graphics.program) {
-                (Placement::Vulkan(device), Some(program)) => {
-                    match helper::Worker::start(program, lease, Some(device)) {
-                        Ok(worker) => {
-                            tracing::info!(device = %worker.device, "Whisper loaded on the graphics processor");
-                            Runtime::Helper(Box::new(worker))
-                        }
-                        Err(failure) => return Err(self.helper_failed(&failure, placement)),
-                    }
-                }
-                _ => Runtime::InProcess(in_process(lease)?),
-            };
-            *loaded = Some(Loaded {
-                engine: Held {
-                    runtime,
-                    placement: placement.clone(),
-                },
-                model,
-                last_used: Instant::now(),
-            });
+            drop(loaded);
         }
-        loaded
-            .as_mut()
-            .ok_or_else(|| ProviderError::Other("Whisper has no model loaded".into()))
+        let runtime = match (placement, &self.graphics.program) {
+            (Placement::Vulkan(device), Some(program)) => {
+                match helper::Worker::start(program, lease, Some(device), Some(stop)) {
+                    Ok(worker) => {
+                        tracing::info!(device = %worker.device, "Whisper loaded on the graphics processor");
+                        Runtime::Helper(Box::new(worker))
+                    }
+                    Err(failure) => return Err(self.helper_failed(&failure, placement)),
+                }
+            }
+            _ => Runtime::InProcess(in_process(lease)?),
+        };
+        Ok(Loaded {
+            engine: Held {
+                runtime,
+                placement: placement.clone(),
+            },
+            model,
+            last_used: Instant::now(),
+        })
     }
 
     /// The helper failed on `placement`: the rest of the session runs on the processor, and the
@@ -252,6 +250,9 @@ impl Inner {
 
 /// The leased model in this process, on a Mac's graphics processor through Metal.
 fn in_process(lease: &ModelLease) -> Result<Arc<WhisperContext>, ProviderError> {
+    // Route whisper.cpp and ggml logs away from stderr so kalamu-cli and the app never flood the
+    // terminal with beam-search tracing.
+    whisper_rs::install_logging_hooks();
     let bytes = lease.read_verified()?;
     let metal = DEVICE == "metal";
     let mut params = WhisperContextParameters::default();

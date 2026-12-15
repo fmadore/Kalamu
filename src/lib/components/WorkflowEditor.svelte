@@ -16,7 +16,7 @@
 	import { describeError, errorStep } from '#lib/errors.js';
 	import { languageLabel, offeredLanguages } from '#lib/languages.js';
 	import { MODES, rulesFor, taskOf } from '#lib/newJob.js';
-	import { acceptsPrompt, findModel, replacedModel } from '#lib/newJobModels.js';
+	import { acceptsPrompt, findModel, readsImages, replacedModel } from '#lib/newJobModels.js';
 	import { messages, shownName } from '#lib/i18n/index.js';
 	import {
 		app,
@@ -135,13 +135,19 @@
 			presets = offered.flat();
 			const found = all.find((x) => x.id === workflowId);
 			if (!found && example) {
+				const installedLanguages =
+					app.offline?.language_data.filter((d) => d.installed).flatMap((d) => d.languages) ?? [];
+				const uiLang = m.locale.tag.slice(0, 2);
+				const defaultLanguage =
+					installedLanguages.find((code) => code === uiLang) ?? installedLanguages[0] ?? uiLang;
 				workflow = exampleWorkflow(
 					example,
 					m.workflows.examples[example],
 					catalog,
 					app.rules,
 					canRun,
-					formatsFor
+					formatsFor,
+					defaultLanguage
 				);
 			}
 			if (found) {
@@ -199,7 +205,42 @@
 		workflow.steps[i] = withPreset(step, preset, previous);
 	}
 
-	/** The language a step translates into; none chosen yet when its pipeline detects one. */
+	/** Whether a step needs an explicit language chosen: a translation, or a model that cannot
+	 * detect languages on its own (Tesseract). */
+	function stepNeedsLanguage(i: number): boolean {
+		const step = workflow.steps[i];
+		return (
+			rulesFor(app.rules, step.pipeline.task).needs_language ||
+			step.pipeline.setups.some(
+				(s) => findModel(catalog, s.provider, s.model)?.detects_language === false
+			)
+		);
+	}
+
+	/** Whether a correction step can send each page's image alongside its OCR text (#262). */
+	function stepWithPageOffered(i: number): boolean {
+		const step = workflow.steps[i];
+		return (
+			step.pipeline.task === 'text_correction' &&
+			step.pipeline.setups.some((s) => readsImages(findModel(catalog, s.provider, s.model)))
+		);
+	}
+
+	function stepWithPage(i: number): boolean {
+		return workflow.steps[i].pipeline.setups.some((s) => s.options.with_page === true);
+	}
+
+	function setStepWithPage(i: number, on: boolean) {
+		workflow.steps[i].pipeline.setups = workflow.steps[i].pipeline.setups.map((s) => ({
+			...s,
+			options: {
+				...s.options,
+				with_page: on && readsImages(findModel(catalog, s.provider, s.model)) ? true : undefined
+			}
+		}));
+	}
+
+	/** The language a step translates into or reads; none chosen yet when its pipeline detects one. */
 	function languageOf(i: number): string {
 		const chosen = workflow.steps[i].pipeline.settings.languages;
 		return chosen.mode === 'explicit' ? (chosen.languages[0] ?? '') : '';
@@ -399,7 +440,7 @@
 							</select>
 						</label>
 					{/if}
-					{#if rulesFor(app.rules, step.pipeline.task).needs_language}
+					{#if stepNeedsLanguage(i)}
 						{@const language = languageOf(i)}
 						<label class="field">
 							<span>{w.language}</span>
@@ -411,6 +452,16 @@
 									<option value={l.code}>{languageLabel(catalog, l.code)}</option>
 								{/each}
 							</select>
+						</label>
+					{/if}
+					{#if stepWithPageOffered(i)}
+						<label class="check">
+							<input
+								type="checkbox"
+								checked={stepWithPage(i)}
+								onchange={(e) => setStepWithPage(i, e.currentTarget.checked)}
+							/>
+							<span>{m.newJob.withPageLabel}<span class="hint">{m.newJob.withPageHint}</span></span>
 						</label>
 					{/if}
 					{#if choices.length < 2}

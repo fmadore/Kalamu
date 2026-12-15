@@ -149,11 +149,16 @@ export class JobChoices {
 			this.models.some((m) => readsImages(m))
 	);
 	get withPage(): boolean {
-		return this.withPageOffered && this.drafts.length > 0 && this.drafts.every((d) => d.withPage);
+		return this.withPageOffered && this.drafts.some((d) => d.withPage);
 	}
 	set withPage(on: boolean) {
 		this.drafts = this.drafts.map((d) => ({ ...d, withPage: on }));
 	}
+	/** The drafts with `withPage` cleared whenever page images are not offered for the current
+	 * sources/models, so estimates, starts and saved pipelines never silently send page images. */
+	readonly activeDrafts = $derived(
+		this.withPageOffered ? this.drafts : this.drafts.map((d) => ({ ...d, withPage: false }))
+	);
 	/** Distinct names of the chosen models matching a test, for the notes under a choice. */
 	readonly namesOf = (test: (model: ModelInfo | undefined) => boolean) => [
 		...new Set(this.models.filter(test).map((model) => model?.name ?? ''))
@@ -373,6 +378,7 @@ export class JobChoices {
 			used,
 			this.input
 		);
+		if (this.drafts.some((d) => d.withPage)) next.withPage = true;
 		const fresh = next.model && canRun(next.provider, next.model);
 		return fresh && !used.includes(`${next.provider}/${next.model}`) ? next : null;
 	}
@@ -433,7 +439,7 @@ export class JobChoices {
 				task: this.task,
 				catalog: this.catalog,
 				rule: this.rule,
-				drafts: this.drafts,
+				drafts: this.activeDrafts,
 				settings: this.settings(pace),
 				formats: this.formats,
 				destination: $state.snapshot(this.destination)

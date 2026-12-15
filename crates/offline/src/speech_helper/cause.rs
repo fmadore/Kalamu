@@ -42,6 +42,7 @@ fn specific(lines: &[String]) -> Option<&str> {
     let find = |test: &dyn Fn(&str) -> Option<usize>| {
         lines
             .iter()
+            .rev()
             .find_map(|line| test(line).map(|at| &line[at..]))
     };
     find(&|line| {
@@ -155,6 +156,15 @@ mod tests {
         assert_eq!(
             cause(&lines("transcribe-helper: a request without samples")),
             Some("a request without samples")
+        );
+        // When a persistent helper logs an earlier recovered error and later hits a fatal one,
+        // the most recent specific cause wins over the stale earlier line.
+        assert_eq!(
+            cause(&lines(concat!(
+                "ggml_vulkan: error ErrorDeviceLost at ggml-vulkan.cpp:2209\n",
+                "ggml_vulkan: error ErrorOutOfDeviceMemory at ggml-vulkan.cpp:2310\n",
+            ))),
+            Some("ggml_vulkan: error ErrorOutOfDeviceMemory at ggml-vulkan.cpp:2310")
         );
         assert_eq!(cause(&lines("all is well\nloaded")), None);
         assert!(
