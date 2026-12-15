@@ -47,7 +47,7 @@ Where Kalamu departs from these projects, the reason is written down in
 | --- | --- | --- |
 | **Extract text** (printed and handwritten) | PDF, JPEG, PNG, TIFF, or several images read as the pages of one document | Text per page, its lines kept as on the page or joined into running text |
 | **Transcribe audio or video** | `.mp3`, `.wav`, `.m4a`, `.mp4`…, or a public YouTube link | Transcript with optional speakers and timestamps; speakers can be given names |
-| **Analyse texts** | Text, Word, PDF, photographed pages, photographs and other images, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
+| **Analyse texts** | Text, Word, PDF, photographed pages, photographs and other images, a public YouTube video, and the results of earlier jobs | The researcher's own fields for each document: a summary, the people and places it names, its tone, what an image shows… |
 | **Detailed table of contents** | A long PDF, a multi-page image or several images read as one document: a newspaper or magazine issue, an archival file scanned in one piece, a book or report | One entry per article or item, with its title, its pages and the researcher's fields |
 | **Correct existing text** | A PDF's text layer, or a text or Word file from a digital library | The text corrected page by page or passage by passage, its spelling of the time kept |
 | **Translate a text** | A PDF's text layer, a text or Word file, or the text of an earlier result | The text in the language chosen, page by page or passage by passage, nothing summarised or left out |
@@ -61,11 +61,20 @@ and Ajami included), while the language and the lines are chosen in New job
 ([decision](decisions/2026-11-02-fewer-default-prompts.md)). Mixed material, such as a typed
 report with handwritten notes, needs no separate pass.
 
-**YouTube videos are transcribed from their link.** New job offers *Transcribe YouTube* beside
-*Transcribe audio*: paste one or more watch, `youtu.be`, Shorts or live links, and the transcript
-comes out as for a recording, in the same formats. Gemini fetches the video itself, so it is
-never downloaded or stored, which also keeps within YouTube's terms; only models whose catalogue
-entry reads YouTube links are offered (Gemini today). Only public videos can be read. A video
+**YouTube videos are read from their link, sound and picture.** New job offers *Read a YouTube
+video* beside *Transcribe audio*: paste one or more watch, `youtu.be`, Shorts or live links, then
+choose under *What to ask of the video*: *Transcript*, *Transcript with visual notes*, *Visual
+description* or *Summary*. The first two are transcripts, reviewed against the video and exported
+in the same formats as a recording's; the last two are analyses, fields reviewed and exported as
+any analysis is. Each choice starts from a ready-made prompt the researcher can change
+(*Transcript with visual notes*, *Visual description, scene by scene*, *Video summary, with its
+main parts*). A visual note is a timed line of its own, `[hh:mm:ss] [Visual: …]`, kept in the
+English mark in every language: subtitles (SRT, VTT) leave notes out, and every other format
+keeps them. Whatever is asked, Gemini fetches the video itself, sound and picture, in one call, so
+it is never downloaded or stored, which also keeps within YouTube's terms; New job says so, and
+that a summary made from a transcript in a workflow of two steps costs less but sees only the
+words. Only models whose catalogue entry reads YouTube links for the task are offered (Gemini
+today), and a video is never sent to a batch service. Only public videos can be read. A video
 is identified by its id, so the same video under another form of link comes from the cache, and
 `provenance.json` records its address, title and when it was read. Each video is named after its
 title, which the app asks of YouTube when the link is added, and a private or removed video is
@@ -73,7 +82,8 @@ refused then. Results go to a chosen folder, since a video has no folder of its 
 last chosen is offered. In the review the video sits on the dark stage like a scan, behind a
 poster: YouTube's privacy-enhanced player loads only when the researcher plays, the line being
 spoken is highlighted and kept in view, and clicking a line plays the video from there. Videos
-whose owner forbids embedding, or an offline PC, get a card that opens the video on YouTube.
+whose owner forbids embedding, or an offline PC, get a card that opens the video on YouTube
+([decision](decisions/2026-12-15-youtube-read-the-picture.md)).
 
 **A volume a library serves through IIIF is read from its manifest's address.** New job (for a
 task that reads documents of pages) and a project offer **Add from a digital library (IIIF)**: the
@@ -741,7 +751,8 @@ together, so that a researcher knows what is sent and what comes back:
   fifths of that reach, an hour, when no speakers are asked and the pieces are written in Opus.
   New job's diagram and its note on a recording of more than two hours count the pieces at the
   length the set-ups chosen will be cut at, which the estimate gives (`recording_pieces`).
-- **Transcribe YouTube**: only the link leaves the PC; Gemini watches the whole video at once.
+- **Read a YouTube video**: only the link leaves the PC; Gemini watches the whole video, sound
+  and picture, at once; the last stage is a transcript, or fields for a description or a summary.
 - **Detailed table of contents**: each page read for its articles or items, their titles marked
   and an article continued overleaf followed; the pages combined by the second model, named;
   a table of entries with their pages and the prompt's fields.

@@ -20,6 +20,7 @@ mod qdpx;
 mod records;
 mod researcher;
 mod screening;
+mod visual_notes;
 
 fn source(name: &str, kind: InputKind) -> SourceFile {
     SourceFile {

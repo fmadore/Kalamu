@@ -30,6 +30,9 @@ pub enum AtOnce {
     /// OCR correction sent *with the page* (#262): each page's image is paired with its OCR
     /// text when the page is sent.
     WithPage,
+    /// A YouTube video, read by the provider from its link when it is sent (#476): batch
+    /// services are documented for files and texts sent with the request, not for a link.
+    Link,
 }
 
 /// How a set-up reads what economy mode would batch: whether its fields cite the text,
@@ -51,7 +54,9 @@ pub(crate) fn reads_timed_lines(task: Task, source: &SourceFile) -> bool {
 /// Why a set-up's work on `source` is sent at once whatever the pace, as it `reads`; `None` when
 /// it can go in a batch.
 pub(crate) fn at_once(task: Task, source: &SourceFile, reads: Reads) -> Option<AtOnce> {
-    if reads_timed_lines(task, source) {
+    if source.kind == kalamu_core::InputKind::YouTube {
+        Some(AtOnce::Link)
+    } else if reads_timed_lines(task, source) {
         Some(AtOnce::TimedLines)
     } else if task == Task::TextCorrection
         && reads.with_page

@@ -218,8 +218,14 @@ export const pipeline = {
 	audioSpeakers: 'Speaker labels may differ from one piece to the next',
 	youtubeSource: 'A public YouTube link',
 	youtubeSend: 'Only the link leaves this computer: nothing is downloaded',
-	youtubeRead: (model: string) => `${model} watches the whole video in one go`,
-	youtubeJoin: 'A transcript with timestamps',
+	youtubeRead: (model: string) => `${model} watches the whole video, sound and picture, in one go`,
+	/** What the video gives, by what it is asked for (#476). */
+	youtubeAnswer: {
+		transcript: 'A transcript with timestamps',
+		visual_notes: 'A transcript with timestamps and notes of what is seen',
+		description: 'A description, scene by scene, with timestamps',
+		summary: 'A summary, its main parts with timestamps'
+	},
 	thisPc: 'This computer',
 	google: 'Google',
 	contentsSource: 'A long document: an issue, an archival file, a volume',

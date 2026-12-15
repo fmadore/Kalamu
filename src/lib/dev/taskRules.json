@@ -663,7 +663,8 @@
     "sources": [
       "text",
       "pdf",
-      "image"
+      "image",
+      "youtube"
     ],
     "formats": [
       "txt",

@@ -10,6 +10,33 @@ import { recordsPreset } from './mockRecords.js';
 import { researchCommand, researchPresets, screeningPreset } from './mockResearch.js';
 import { EXPORT_OPTIONS } from './mockJobs.js';
 import { SHIPPED_PROMPTS } from '../i18n/index.js';
+import shippedFields from '../i18n/defaultFields.json';
+import shippedNames from '../i18n/defaultNames.json';
+import type { Field } from '../bindings/Field.js';
+import type { Task } from '../bindings/Task.js';
+
+/** The prompts made for a YouTube video (#476), as the prompts crate ships them. */
+const videoPresets: Preset[] = (
+	[
+		['audio_transcription.video_visual_notes', 'audio_transcription'],
+		['analysis.video_description', 'analysis'],
+		['analysis.video_summary', 'analysis']
+	] as const
+).map(([id, task]: readonly [string, Task]) => {
+	const fields = (shippedFields as Record<string, Field[]>)[id];
+	return {
+		id,
+		task,
+		name: (shippedNames as Record<string, string>)[id],
+		description: '',
+		instructions: '',
+		user_prompt: '',
+		builtin: true,
+		modified: false,
+		made_for: 'youtube',
+		...(fields ? { schema: { fields } } : {})
+	};
+});
 
 const settings: Settings = {
 	concurrency: 2,
@@ -294,6 +321,7 @@ export function presetCommand(cmd: string, a: Record<string, unknown>): unknown 
 			const { interview, own } = researchPresets();
 			const shipped = [
 				...presets,
+				...videoPresets,
 				interview,
 				screeningPreset,
 				recordsPreset,

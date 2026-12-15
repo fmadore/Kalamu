@@ -99,7 +99,13 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
   son nom sans tenir compte des majuscules.
 - `<FICHIER>...` : un ou plusieurs fichiers d’entrée. Si un fichier ne peut pas être lu, `run`
   s’arrête avant de créer le traitement ; les avertissements sur les fichiers (résolution trop
-  faible, double page) s’affichent avant tout envoi.
+  faible, double page) s’affichent avant tout envoi. Un lien YouTube public
+  (`https://www.youtube.com/watch?v=…`) peut remplacer un fichier quand la tâche de la
+  configuration lit les vidéos (une transcription, ou une analyse comme *Description visuelle,
+  scène par scène*) : Gemini lit la vidéo à partir de son lien, comme avec *Lire une vidéo
+  YouTube* dans l’application. Une vidéo n’a pas de dossier à elle : donnez `--out` ou une
+  configuration qui enregistre dans un dossier choisi ; son titre n’est pas demandé, et la vidéo
+  porte le nom de son identifiant.
 - `--name <NOM>` : un nom personnalisé pour le traitement (par défaut, le nom de la configuration).
 - `--out <DOSSIER>` : écrire les fichiers exportés dans ce dossier plutôt qu’à l’emplacement prévu
   par la configuration (à côté des sources, ou son dossier de sortie).

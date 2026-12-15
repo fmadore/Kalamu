@@ -206,9 +206,9 @@ most of this was never written down for the disk image.
 - [ ] **A11. A cloud job and its consent**: an extraction of `dodington-1755.jpg` with Gemini.
   The dialog names the provider, says what is sent and gives the privacy policy's address;
   a second job to the same provider asks nothing.
-- [ ] **A12. YouTube**: New job → Transcribe YouTube with a short public video, with Gemini;
-  the review plays it in YouTube's player inside the window, and the links to YouTube open
-  Safari.
+- [ ] **A12. YouTube**: New job → Read a YouTube video → Transcript with a short public video,
+  with Gemini; the review plays it in YouTube's player inside the window, and the links to
+  YouTube open Safari.
 - [ ] **A13. A folder with accents**: copy `interview.wav` and `bulletin-page.jpg` into
   `~/Documents/Données Frédérick`; transcribe and read them there. Results are written beside
   them, and *Show in Finder* selects one.

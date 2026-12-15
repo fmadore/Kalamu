@@ -1,0 +1,8 @@
+1
+00:00:02,000 --> 00:00:08,000
+Speaker 1: Bienvenue à cette conférence.
+
+2
+00:00:11,000 --> 00:00:15,000
+Speaker 1: Commençons par les écoles de Kankan.
+

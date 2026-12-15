@@ -64,7 +64,8 @@ enum Command {
         /// The saved pipeline, by name (any case) or id.
         #[arg(long, short)]
         pipeline: String,
-        /// The files to read.
+        /// The files to read, or public YouTube videos by their https:// link (results then
+        /// need --out or a pipeline that names a folder).
         #[arg(required = true, value_name = "FILE")]
         files: Vec<PathBuf>,
         /// The job's name; the pipeline's by default.

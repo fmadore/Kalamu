@@ -11,13 +11,14 @@
 	import type { SourceFile } from '#lib/bindings/SourceFile.js';
 	import type { TaskRules } from '#lib/bindings/TaskRules.js';
 	import { localiseFields, messages } from '#lib/i18n/index.js';
-	import { type Mode, offeredFormats } from '#lib/newJob.js';
+	import { type Mode, offeredFormats, type YoutubeAsk } from '#lib/newJob.js';
 	import { type Draft, givesTimestamps, mergeInfo } from '#lib/newJobModels.js';
 	import { columnsOf } from '#lib/records.js';
 	import { recounted } from '#lib/fileNotes.js';
 
 	let {
 		mode,
+		ask = 'transcript',
 		files,
 		sources,
 		presets,
@@ -33,6 +34,8 @@
 		onpick
 	}: {
 		mode: Mode;
+		/** What a YouTube video is asked for, which the diagram draws. */
+		ask?: YoutubeAsk;
 		files: InspectedFile[];
 		/** The files as the job reads them: images read as one document are one source. */
 		sources: SourceFile[];
@@ -94,6 +97,7 @@
 	<TaskPicker {mode} {onpick} />
 	<PipelineDiagram
 		{mode}
+		{ask}
 		files={readFiles}
 		fields={chosenFields}
 		{records}

@@ -112,7 +112,7 @@
 	}
 
 	/** The tasks, in New job's order. */
-	const tasks: Task[] = [...new Set(MODES.map(taskOf))];
+	const tasks: Task[] = [...new Set(MODES.map((mode) => taskOf(mode)))];
 	const presetsOf = (task: Task) => presets.filter((p) => p.task === task);
 
 	/** The researcher's usual formats for each task, as New job offers them. */

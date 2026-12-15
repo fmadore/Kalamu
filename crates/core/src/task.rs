@@ -83,13 +83,20 @@ impl Task {
 
     /// The kinds of source the task reads: pages for an extraction or a table of contents, text
     /// there is for a correction or a translation (a PDF's text layer, a text file, an earlier
-    /// result's text), any document for an analysis, and recordings, videos and YouTube links
-    /// for a transcription.
+    /// result's text), any document or a YouTube video for an analysis, and recordings, videos
+    /// and YouTube links for a transcription. A YouTube video is read whole, sound and picture,
+    /// by a model that reads its link: an analysis of one describes or summarises what it shows
+    /// and says, and is reviewed and exported as any analysis is (#476).
     pub fn source_kinds(self) -> &'static [InputKind] {
         match self {
             Self::TextExtraction | Self::Contents => &[InputKind::Pdf, InputKind::Image],
             Self::TextCorrection | Self::Translation => &[InputKind::Text, InputKind::Pdf],
-            Self::Analysis => &[InputKind::Text, InputKind::Pdf, InputKind::Image],
+            Self::Analysis => &[
+                InputKind::Text,
+                InputKind::Pdf,
+                InputKind::Image,
+                InputKind::YouTube,
+            ],
             Self::AudioTranscription => &[InputKind::Audio, InputKind::Video, InputKind::YouTube],
         }
     }
@@ -244,6 +251,17 @@ mod tests {
             assert!(task.formats().contains(&ExportFormat::Json));
         }
         assert!(Task::AudioTranscription.reads_source(InputKind::YouTube));
+        // A video's description or summary is an analysis of it (#476); no other task reads a
+        // link, and no task but a transcription writes subtitles of one.
+        assert!(Task::Analysis.reads_source(InputKind::YouTube));
+        for task in [
+            Task::TextExtraction,
+            Task::Contents,
+            Task::TextCorrection,
+            Task::Translation,
+        ] {
+            assert!(!task.reads_source(InputKind::YouTube), "{}", task.as_str());
+        }
         assert!(!Task::TextExtraction.reads_source(InputKind::Text));
         assert!(!Task::TextCorrection.reads_source(InputKind::Image));
         assert!(
