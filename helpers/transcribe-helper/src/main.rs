@@ -326,9 +326,10 @@ fn trailing_punct_len(gap: &str) -> usize {
 /// Whether a word closes its sentence: a full stop, question or exclamation mark, in Latin,
 /// Greek, Arabic or East Asian punctuation, with any closing quote after it.
 fn ends_sentence(word: &str) -> bool {
-    word.trim_end()
-        .trim_end_matches(['"', '\'', '»', '”', '’', '」', '』', ')'])
-        .ends_with(['.', '?', '!', '…', ';', '。', '？', '！', '؟'])
+    word.trim_end_matches(|c: char| {
+        c.is_whitespace() || matches!(c, '"' | '\'' | '»' | '”' | '’' | '」' | '』' | ')')
+    })
+    .ends_with(['.', '?', '!', '…', ';', '。', '？', '！', '؟'])
 }
 
 #[cfg(test)]
