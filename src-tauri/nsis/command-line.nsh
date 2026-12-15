@@ -30,8 +30,11 @@
       ClearErrors
       ReadRegStr $R1 HKCU "Environment" "Path"
       StrLen $R2 $R1
-      ; Room for the entry and its separator within what NSIS holds.
-      ${If} $R2 < 900
+      ; A PATH that could not be read (longer than NSIS holds, or gone) is never written: the
+      ; researcher adds the entry again in Settings. Otherwise, room for the entry and its
+      ; separator within what NSIS holds.
+      ${IfNot} ${Errors}
+      ${AndIf} $R2 < 900
         ; "+": added at the end only when it is not there already.
         ${WordAdd} "$R1" ";" "+$INSTDIR\cli" $R2
         WriteRegExpandStr HKCU "Environment" "Path" $R2

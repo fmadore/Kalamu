@@ -27,7 +27,7 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | Resume a paused or interrupted job; raise its ceiling | `start_job`, `set_job_ceiling`, `job_ceiling` | **Done**: `resume`, `resume --ceiling` |
 | Pause a running job | `pause_job` | **Done**: Ctrl+C pauses (exit 130) |
 | Batch mode (Cheaper), collected later | `create_job` (pace), `start_job` | **Done**: `pipelines new --pace economy`, `resume` |
-| A YouTube link as a source | `inspect_links`, `create_job` | **In progress** (#476): a link as a `run` source |
+| A YouTube link as a source | `inspect_links`, `create_job` | **Done** (#476): `run` takes `https://` links beside files, with `--out`; the video's title is not looked up |
 | A folder dropped as files (expanded as New job expands it) | `expand_paths`, `folders_to_ask` | Missing |
 | A job without a saved pipeline (model, prompt and settings as options) | `create_job` | Missing ([decision](decisions/2026-12-15-pipelines-and-prompts-from-the-command-line.md): open if asked) |
 | Several set-ups at once (a comparison) | `create_job` | Missing |
