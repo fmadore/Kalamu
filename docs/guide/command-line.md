@@ -90,7 +90,11 @@ follows the job to completion.
 - `--pipeline <NAME|ID>` (`-p`): the saved pipeline, matched by id or by name in any case.
 - `<FILE>...`: one or more input files. If any file cannot be read, `run` stops before creating a
   job; input warnings (such as a low-resolution scan or a two-page spread) are reported before
-  sending.
+  sending. A public YouTube link (`https://www.youtube.com/watch?v=…`) can stand in for a file
+  when the pipeline's task reads videos (a transcript, or an analysis such as *Visual
+  description, scene by scene*): Gemini reads the video from its link, as with *Read a YouTube
+  video* in the app. A video has no folder of its own, so give `--out` or a pipeline that saves
+  to a chosen folder; its title is not looked up, so the video is named after its id.
 - `--name <NAME>`: a custom name for the job (defaults to the pipeline's name).
 - `--out <FOLDER>`: write exported files into this folder rather than where the pipeline specifies
   (beside the sources, or its saved output folder).

@@ -53,9 +53,30 @@ price, since it is billed by what it reads and writes. New job counts the parts 
 and settings chosen: in its diagram (*Cut at pauses into 3 pieces of about 60 min*) and, under a
 recording of more than two hours, in the note *Long recording (…): it will be sent in 3 pieces*.
 
-**Transcribe YouTube** takes the links of public videos and transcribes them with Gemini.
-Nothing is downloaded to your computer. In the review, the video plays from YouTube beside its
-transcript. On macOS and Linux, where YouTube's player does not play inside Kalamu, **Open on YouTube**
+**Read a YouTube video** takes the links of public videos and reads them with Gemini, sound and
+picture. Under the links, **What to ask of the video** offers four choices:
+
+- **Transcript**: what is said, with timestamps and speakers, as for a recording.
+- **Transcript with visual notes**: the transcript, with timed notes of what is seen (text on
+  screen, slides, a change of scene, a document shown), each on a line of its own that begins
+  with `[Visual: …]`. Subtitle files (SRT and VTT) leave the notes out; the other formats keep
+  them.
+- **Visual description**: what the video shows, scene by scene, with timestamps, the text on
+  screen and the people, places and organisations named. Useful when the picture is the source:
+  footage with little speech, a ceremony, a demonstration.
+- **Summary**: what is said and shown, its main parts with timestamps, so each point can be
+  checked against the video.
+
+The description and the summary are analyses: their answers come in fields, reviewed and exported
+as any analysis is. Each choice starts from a ready-made prompt (*Transcript with visual notes*,
+*Visual description, scene by scene*, *Video summary, with its main parts*) that you can change
+like any other.
+
+Whatever you ask for, Google reads the video itself from its link, in one call: nothing is
+downloaded to your computer, and the video is billed by its length. A summary made from a
+transcript, in a workflow of two steps, costs less but sees only the words. Reading YouTube links
+is a preview feature of Gemini, and each video is read in one go, which suits videos up to about
+two hours. In the review, the video plays from YouTube beside its transcript. On macOS and Linux, where YouTube's player does not play inside Kalamu, **Open on YouTube**
 opens it in your browser, and a click on a line opens it at that moment.
 
 ![A transcript with speakers and timestamps beside the audio player](../store/screenshots/windows/en/06-transcript.png)

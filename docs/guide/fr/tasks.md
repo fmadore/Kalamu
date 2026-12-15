@@ -60,9 +60,32 @@ modèle et les réglages choisis : dans son schéma (*Coupé aux pauses en 3 se
 60 min*) et, sous un enregistrement de plus de deux heures, dans la note *Enregistrement long
 (…) : il sera envoyé en 3 segments*.
 
-**Transcrire une vidéo YouTube** prend les liens de vidéos publiques et les transcrit avec
-Gemini. Rien n’est téléchargé sur votre ordinateur. Dans la relecture, la vidéo se lit depuis
-YouTube à côté de sa transcription. Sur macOS et Linux, où le lecteur de YouTube ne lit pas les vidéos
+**Lire une vidéo YouTube** prend les liens de vidéos publiques et les lit avec Gemini, son et
+image. Sous les liens, **Ce que vous demandez à la vidéo** propose quatre choix :
+
+- **Transcription** : ce qui est dit, avec horodatage et intervenants, comme pour un
+  enregistrement.
+- **Transcription avec notes visuelles** : la transcription, avec des notes horodatées de ce qui
+  se voit (texte à l’écran, diapositives, changement de scène, document montré), chacune sur une
+  ligne à elle qui commence par `[Visual: …]`. Les fichiers de sous-titres (SRT et VTT) laissent
+  les notes de côté ; les autres formats les gardent.
+- **Description visuelle** : ce que montre la vidéo, scène par scène, horodaté, avec le texte à
+  l’écran et les personnes, lieux et organisations nommés. Utile quand l’image est la source :
+  images avec peu de paroles, cérémonie, démonstration.
+- **Résumé** : ce qui est dit et montré, ses grandes parties horodatées, pour vérifier chaque
+  point dans la vidéo.
+
+La description et le résumé sont des analyses : leurs réponses viennent en champs, relus et
+exportés comme toute analyse. Chaque choix part d’un prompt prêt à l’emploi (*Transcription avec
+notes visuelles*, *Description visuelle, scène par scène*, *Résumé de vidéo, avec ses grandes
+parties*), que vous pouvez changer comme les autres.
+
+Quoi que vous demandiez, Google lit lui-même la vidéo à partir de son lien, en un seul appel :
+rien n’est téléchargé sur votre ordinateur, et la vidéo est facturée selon sa durée. Un résumé
+fait à partir d’une transcription, dans une chaîne de traitement de deux étapes, coûte moins cher
+mais ne voit que les paroles. La lecture de liens YouTube est une fonction en préversion de
+Gemini, et chaque vidéo est lue d’un seul tenant, ce qui convient aux vidéos de deux heures
+environ au plus. Dans la relecture, la vidéo se lit depuis YouTube à côté de sa transcription. Sur macOS et Linux, où le lecteur de YouTube ne lit pas les vidéos
 dans Kalamu, **Ouvrir sur YouTube** l’ouvre dans votre navigateur, et un clic sur une ligne
 l’ouvre à ce moment.
 
