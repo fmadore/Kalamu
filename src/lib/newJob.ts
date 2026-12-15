@@ -35,10 +35,53 @@ import { baseName, pathParts } from './paths.js';
 import { YOUTUBE_LINK } from './youtube.js';
 
 /**
- * What New job offers: the tasks, and YouTube videos, which are transcribed like a recording
- * but added by their link and read only by models that take YouTube links.
+ * What New job offers: the tasks, and YouTube videos, added by their link and read only by models
+ * that take YouTube links: transcribed like a recording, or described or summarised as an
+ * analysis, as `YoutubeAsk` chooses.
  */
 export type Mode = Task | 'youtube';
+
+/**
+ * What *Read a YouTube video* asks of the video (#476). Each is a task whose result has the right
+ * shape and a default prompt the researcher can change like any other: a transcript, with or
+ * without notes of what is seen, is a transcription; a description or a summary is an analysis.
+ */
+export type YoutubeAsk = 'transcript' | 'visual_notes' | 'description' | 'summary';
+
+/** Each thing a video can be asked for, in the order New job offers them: its task, and the
+ * default prompt made for it (none for a plain transcript: the task's usual first). */
+export const YOUTUBE_ASKS: { ask: YoutubeAsk; task: Task; preset: string | null }[] = [
+	{ ask: 'transcript', task: 'audio_transcription', preset: null },
+	{
+		ask: 'visual_notes',
+		task: 'audio_transcription',
+		preset: 'audio_transcription.video_visual_notes'
+	},
+	{ ask: 'description', task: 'analysis', preset: 'analysis.video_description' },
+	{ ask: 'summary', task: 'analysis', preset: 'analysis.video_summary' }
+];
+
+/** What a video is asked for by a job of `task` with this prompt, as a saved pipeline applied to
+ * videos gives them: the ask whose prompt it is, else the task's plain ask (a transcript, or a
+ * summary for an analysis with another prompt). */
+export function askOf(task: Task, presetId: string | null | undefined): YoutubeAsk {
+	const made = YOUTUBE_ASKS.find((a) => a.task === task && a.preset === presetId);
+	if (made) return made.ask;
+	return task === 'analysis' ? 'summary' : 'transcript';
+}
+
+/** Whether a video can be asked for by a job of this task. */
+export function videoTask(task: Task): boolean {
+	return YOUTUBE_ASKS.some((a) => a.task === task);
+}
+
+/** The prompt an ask chooses among the task's: the one made for it, or for a plain transcript
+ * the task's first not made for videos. */
+export function youtubePreset(presets: Preset[], ask: YoutubeAsk): string | null {
+	const wanted = YOUTUBE_ASKS.find((a) => a.ask === ask)?.preset;
+	const made = wanted ? presets.find((p) => p.id === wanted) : undefined;
+	return (made ?? presets.find((p) => p.made_for !== 'youtube') ?? presets[0])?.id ?? null;
+}
 
 /**
  * In the order New job shows them: reading pages, then working on texts that exist, then
@@ -54,8 +97,10 @@ export const MODES: Mode[] = [
 	'youtube'
 ];
 
-export function taskOf(mode: Mode): Task {
-	return mode === 'youtube' ? 'audio_transcription' : mode;
+export function taskOf(mode: Mode, ask: YoutubeAsk = 'transcript'): Task {
+	return mode === 'youtube'
+		? (YOUTUBE_ASKS.find((a) => a.ask === ask)?.task ?? 'audio_transcription')
+		: mode;
 }
 
 /**
@@ -84,9 +129,15 @@ export function suggestedPreset(presets: Preset[], files: InspectedFile[]): stri
 	const kinds = files.map((f) => f.source?.kind);
 	const made =
 		kinds.length > 0
-			? presets.find((p) => p.made_for !== undefined && kinds.every((k) => k === p.made_for))
+			? presets.find(
+					(p) =>
+						p.made_for !== undefined &&
+						p.made_for !== 'youtube' &&
+						kinds.every((k) => k === p.made_for)
+				)
 			: undefined;
-	return (made ?? presets[0])?.id ?? null;
+	// A video's prompts are chosen by what it is asked for (`youtubePreset`); files never get one.
+	return (made ?? presets.find((p) => p.made_for !== 'youtube') ?? presets[0])?.id ?? null;
 }
 
 /** The engine's rules for every task. */
@@ -404,6 +455,8 @@ export function draftsOf(p: Pipeline, catalog?: Catalog): Draft[] {
  */
 export interface NewJobForm {
 	mode: Mode;
+	/** What a YouTube video is asked for (#476). */
+	youtubeAsk?: YoutubeAsk;
 	files: InspectedFile[];
 	/** The files were text frozen from earlier results, not files to read. */
 	frozen: boolean;

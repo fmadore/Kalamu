@@ -363,6 +363,22 @@ export const newJob = {
 		`With ${names}, OCR correction keeping the layout is sent at once, at the usual price, so that Kalamu can check that every line comes back in its place.`,
 	paceWithPage: (names: string) =>
 		`With ${names}, a correction sent with each page’s image is sent at once, at the usual price.`,
+	paceLink: (names: string) =>
+		`With ${names}, a YouTube video is read from its link at once, at the usual price.`,
+	/** What *Read a YouTube video* asks of the video (#476). */
+	videoAskTitle: 'What to ask of the video',
+	videoAsk: {
+		transcript: 'Transcript',
+		transcriptHint: 'What is said, with timestamps and speakers',
+		visual_notes: 'Transcript with visual notes',
+		visual_notesHint: 'The transcript, with timed notes of what is seen: text on screen, slides',
+		description: 'Visual description',
+		descriptionHint: 'What the video shows, scene by scene, with timestamps',
+		summary: 'Summary',
+		summaryHint: 'What is said and shown, its main parts with timestamps'
+	},
+	videoAskOneCall:
+		'Google reads the video itself from its link, sound and picture, in one call, whatever you ask for: nothing is downloaded, and the video is billed by its length. A summary made from a transcript, in a workflow of two steps, costs less but sees only the words. Each choice starts from a ready-made prompt, which you can change below.',
 	withPageTitle: 'Page images',
 	withPageLabel: 'Send each page’s image alongside its text',
 	withPageHint:
@@ -567,7 +583,7 @@ export const tips = {
 	youtubePublic:
 		'Only public videos can be read: private and unlisted ones are refused. Kalamu asks YouTube for each video’s title when you add it; Google then reads the video itself, and nothing is downloaded to this computer.',
 	youtubePreview:
-		'Reading YouTube links is a preview feature of Gemini, and Google may change its limits. A free key reads up to 8 hours of video a day. Each video is transcribed in one go, which suits videos up to about two hours.',
+		'Reading YouTube links is a preview feature of Gemini, and Google may change its limits. A free key reads up to 8 hours of video a day. Each video is read in one go, whatever you ask for, which suits videos up to about two hours.',
 	results:
 		'Try a sample before a whole folder, compare two models on difficult material, check names, numbers and dates against the source, and keep the originals.',
 	analysisUnit:

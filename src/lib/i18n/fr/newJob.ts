@@ -339,6 +339,22 @@ export const newJob: Messages['newJob'] = {
 		`Avec ${names}, une correction OCR qui garde la mise en page est envoyée tout de suite, au prix habituel, pour que Kalamu vérifie que chaque ligne revient à sa place.`,
 	paceWithPage: (names: string) =>
 		`Avec ${names}, une correction envoyée avec l’image de chaque page est envoyée tout de suite, au prix habituel.`,
+	paceLink: (names: string) =>
+		`Avec ${names}, une vidéo YouTube est lue à partir de son lien tout de suite, au prix habituel.`,
+	videoAskTitle: 'Ce que vous demandez à la vidéo',
+	videoAsk: {
+		transcript: 'Transcription',
+		transcriptHint: 'Ce qui est dit, avec horodatage et intervenants',
+		visual_notes: 'Transcription avec notes visuelles',
+		visual_notesHint:
+			'La transcription, avec des notes horodatées de ce qui se voit : texte à l’écran, diapositives',
+		description: 'Description visuelle',
+		descriptionHint: 'Ce que montre la vidéo, scène par scène, horodaté',
+		summary: 'Résumé',
+		summaryHint: 'Ce qui est dit et montré, ses grandes parties horodatées'
+	},
+	videoAskOneCall:
+		'Google lit lui-même la vidéo à partir de son lien, son et image, en un seul appel, quoi que vous demandiez : rien n’est téléchargé, et la vidéo est facturée selon sa durée. Un résumé fait à partir d’une transcription, dans une chaîne de traitement de deux étapes, coûte moins cher mais ne voit que les paroles. Chaque choix part d’un prompt prêt à l’emploi, que vous pouvez changer plus bas.',
 	withPageTitle: 'Images des pages',
 	withPageLabel: 'Envoyer l’image de chaque page avec son texte',
 	withPageHint:
@@ -547,7 +563,7 @@ export const tips: Messages['tips'] = {
 	youtubePublic:
 		'Seules les vidéos publiques peuvent être lues : les vidéos privées et non répertoriées sont refusées. Kalamu demande à YouTube le titre de chaque vidéo quand vous l’ajoutez ; Google lit ensuite la vidéo elle-même, et rien n’est téléchargé sur cet ordinateur.',
 	youtubePreview:
-		'La lecture de liens YouTube est une fonction en préversion de Gemini, et Google peut en modifier les limites. Une clé gratuite permet de lire jusqu’à 8 heures de vidéo par jour. Chaque vidéo est transcrite d’un seul tenant, ce qui convient aux vidéos de deux heures environ au plus.',
+		'La lecture de liens YouTube est une fonction en préversion de Gemini, et Google peut en modifier les limites. Une clé gratuite permet de lire jusqu’à 8 heures de vidéo par jour. Chaque vidéo est lue d’un seul tenant, quoi que vous demandiez, ce qui convient aux vidéos de deux heures environ au plus.',
 	results:
 		'Faites un essai sur un échantillon avant tout un dossier, comparez deux modèles sur les documents difficiles, vérifiez noms, chiffres et dates sur la source, et conservez les originaux.',
 	analysisUnit:

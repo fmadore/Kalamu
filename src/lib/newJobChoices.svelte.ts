@@ -18,6 +18,7 @@ import { messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
 import { languageBlocker, takesLanguage } from './languages.js';
 import {
+	askOf,
 	draftsOf,
 	formPipeline,
 	hasPagesForCorrection,
@@ -31,7 +32,10 @@ import {
 	suggestedPreset,
 	taskOf,
 	togetherOf,
-	type Together
+	type Together,
+	videoTask,
+	type YoutubeAsk,
+	youtubePreset
 } from './newJob.js';
 import type { JobFiles } from './newJobFiles.svelte.js';
 import {
@@ -85,7 +89,9 @@ export class JobChoices {
 	readonly #projectId: string | undefined = undefined;
 	readonly #m = messages();
 	mode = $state<Mode>('text_extraction');
-	readonly task = $derived(taskOf(this.mode));
+	/** What a YouTube video is asked for, which decides the task (#476). */
+	youtubeAsk = $state<YoutubeAsk>('transcript');
+	readonly task = $derived(taskOf(this.mode, this.youtubeAsk));
 	/** The engine's rules for the task: which files, models and formats suit it. */
 	readonly taskRule = $derived(rulesFor(app.rules, this.task));
 	/** What every model must read: YouTube links for videos, images when there are images,
@@ -204,6 +210,7 @@ export class JobChoices {
 		this.#files = files;
 		this.#projectId = projectId;
 		this.mode = kept?.mode ?? 'text_extraction';
+		this.youtubeAsk = kept?.youtubeAsk ?? 'transcript';
 		this.languageMode = kept?.languageMode ?? 'auto';
 		this.languages = kept?.languages ?? [];
 		this.lineBreaks = kept?.lineBreaks ?? 'running_text';
@@ -257,8 +264,9 @@ export class JobChoices {
 		// Files that are all images suggest the prompt made for images (and others the task's
 		// first), in every set-up whose prompt is still Kalamu's choice; one the researcher chose
 		// stays.
+		// A video's prompt follows what it is asked for.
 		$effect(() => {
-			const next = suggestedPreset(this.presets, files.list);
+			const next = this.#presetFor(files);
 			if (next === this.#autoPreset) return;
 			for (const d of this.drafts) if (d.presetId === this.#autoPreset) d.presetId = next;
 			this.#autoPreset = next;
@@ -302,7 +310,7 @@ export class JobChoices {
 		]);
 		if (ticket !== this.#taskTicket) return;
 		this.presets = listed;
-		this.#autoPreset = suggestedPreset(this.presets, files.list);
+		this.#autoPreset = this.#presetFor(files);
 		const fresh = newDraft(this.catalog, this.rule, this.#autoPreset, canRun, [], this.input);
 		// The offline model last started for the task, while it is downloaded, and the languages
 		// it read when it cannot detect them, rather than the recommended model again (#379).
@@ -339,12 +347,30 @@ export class JobChoices {
 		files.list = files.list.filter((f) => readsKind(app.rules, this.mode, f.source?.kind));
 	}
 
+	/** The prompt Kalamu chooses for the files: a video's, by what it is asked for; others' by
+	 * their kind. */
+	#presetFor(files: JobFiles): string | null {
+		return this.mode === 'youtube'
+			? youtubePreset(this.presets, this.youtubeAsk)
+			: suggestedPreset(this.presets, files.list);
+	}
+
+	/** Asks a YouTube video for something else (#476): a transcript, with visual notes, a
+	 * description or a summary. Another task reads its prompts, models and formats afresh; the
+	 * same task only changes the prompt Kalamu chose. */
+	async askVideo(ask: YoutubeAsk) {
+		const before = this.task;
+		this.youtubeAsk = ask;
+		if (this.task !== before) await this.loadTask('youtube');
+	}
+
 	/** Fills the form from a saved pipeline; the files stay as they are. */
 	async applyPipeline(p: Pipeline) {
-		// A transcription pipeline applied to videos keeps the videos.
-		await this.loadTask(
-			this.mode === 'youtube' && p.task === 'audio_transcription' ? 'youtube' : p.task
-		);
+		// A pipeline of a task a video can be asked for, applied to videos, keeps the videos and
+		// asks them what its prompt asks.
+		const video = this.mode === 'youtube' && videoTask(p.task);
+		if (video) this.youtubeAsk = askOf(p.task, p.setups[0]?.preset_id);
+		await this.loadTask(video ? 'youtube' : p.task);
 		this.drafts = draftsOf(p, this.catalog);
 		this.languageMode = p.settings.languages.mode;
 		this.languages =

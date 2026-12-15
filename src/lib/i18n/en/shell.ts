@@ -69,8 +69,9 @@ export const task = {
 	text_extractionHint: 'Printed and handwritten documents: PDF, JPEG, PNG, TIFF',
 	audio_transcription: 'Transcribe audio',
 	audio_transcriptionHint: 'Recordings and video files on this computer: MP3, M4A, WAV, MP4',
-	youtube: 'Transcribe YouTube',
-	youtubeHint: 'Public YouTube videos, from their link. Nothing is downloaded',
+	youtube: 'Read a YouTube video',
+	youtubeHint:
+		'Public videos from their link, sound and picture: a transcript, a description or a summary. Nothing is downloaded',
 	analysis: 'Analyse texts',
 	analysisHint:
 		'Summaries, people and places, tone: you choose what to find. Texts, Word files, PDFs and earlier results',

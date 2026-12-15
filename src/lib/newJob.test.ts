@@ -10,6 +10,7 @@ import { fr } from './i18n/fr/index.js';
 import type { Preset } from './bindings/Preset.js';
 import type { Refused } from './bindings/Refused.js';
 import {
+	askOf,
 	suggestedPreset,
 	documentExtensions,
 	draftsOf,
@@ -35,7 +36,10 @@ import {
 	taskOf,
 	TIMED_FORMATS,
 	togetherOf,
-	type NewJobForm
+	type NewJobForm,
+	videoTask,
+	YOUTUBE_ASKS,
+	youtubePreset
 } from './newJob.js';
 import { modelsFor, newDraft, toRequest } from './newJobModels.js';
 
@@ -119,6 +123,76 @@ describe('new job form', () => {
 			'analysis.summary_research'
 		);
 		expect(suggestedPreset([], [inspected('image')])).toBeNull();
+	});
+});
+
+describe('a YouTube video asked for more than its words (#476)', () => {
+	const preset = (id: string, task: Task, made_for?: SourceFile['kind']): Preset => ({
+		id,
+		task,
+		name: id,
+		description: '',
+		instructions: '',
+		user_prompt: '',
+		builtin: true,
+		modified: false,
+		...(made_for ? { made_for } : {})
+	});
+	const transcription = [
+		preset('audio_transcription.interview', 'audio_transcription'),
+		preset('audio_transcription.translate_english', 'audio_transcription'),
+		preset('audio_transcription.video_visual_notes', 'audio_transcription', 'youtube')
+	];
+	const analysis = [
+		preset('analysis.summary_research', 'analysis'),
+		preset('analysis.video_description', 'analysis', 'youtube'),
+		preset('analysis.video_summary', 'analysis', 'youtube')
+	];
+
+	it('makes a transcript a transcription and a description or a summary an analysis', () => {
+		expect(YOUTUBE_ASKS.map((a) => [a.ask, taskOf('youtube', a.ask)])).toEqual([
+			['transcript', 'audio_transcription'],
+			['visual_notes', 'audio_transcription'],
+			['description', 'analysis'],
+			['summary', 'analysis']
+		]);
+		expect(taskOf('youtube')).toBe('audio_transcription');
+		// Every task a video is asked for reads YouTube links, as the engine's rules say.
+		for (const { task } of YOUTUBE_ASKS) expect(rule(task).sources).toContain('youtube');
+		expect(videoTask('text_extraction')).toBe(false);
+	});
+
+	it('chooses the prompt made for what is asked, and a plain transcript’s otherwise', () => {
+		expect(youtubePreset(transcription, 'transcript')).toBe('audio_transcription.interview');
+		expect(youtubePreset(transcription, 'visual_notes')).toBe(
+			'audio_transcription.video_visual_notes'
+		);
+		expect(youtubePreset(analysis, 'description')).toBe('analysis.video_description');
+		expect(youtubePreset(analysis, 'summary')).toBe('analysis.video_summary');
+		// Files are never suggested a video's prompt.
+		const video = { path: 'x', source: { kind: 'youtube' } as SourceFile } as InspectedFile;
+		expect(suggestedPreset(transcription, [video])).toBe('audio_transcription.interview');
+	});
+
+	it('reads a saved pipeline’s prompt back as what it asks a video for', () => {
+		expect(askOf('audio_transcription', 'audio_transcription.video_visual_notes')).toBe(
+			'visual_notes'
+		);
+		expect(askOf('audio_transcription', 'audio_transcription.interview')).toBe('transcript');
+		expect(askOf('analysis', 'analysis.video_description')).toBe('description');
+		expect(askOf('analysis', 'user-1234')).toBe('summary');
+	});
+
+	it('names each choice in English and French', () => {
+		for (const { ask } of YOUTUBE_ASKS) {
+			for (const messages of [en, fr]) {
+				expect(messages.newJob.videoAsk[ask]).toBeTruthy();
+				expect(messages.newJob.videoAsk[`${ask}Hint`]).toBeTruthy();
+				expect(messages.pipeline.youtubeAnswer[ask]).toBeTruthy();
+			}
+		}
+		expect(en.task.youtube).toBe('Read a YouTube video');
+		expect(fr.task.youtube).toBe('Lire une vidéo YouTube');
 	});
 });
 

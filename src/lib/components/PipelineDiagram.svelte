@@ -7,7 +7,7 @@
 	import Icon from './Icon.svelte';
 	import type { InspectedFile } from '#lib/bindings/InspectedFile.js';
 	import { messages } from '#lib/i18n/index.js';
-	import type { Mode } from '#lib/newJob.js';
+	import type { Mode, YoutubeAsk } from '#lib/newJob.js';
 	import {
 		BAR_STEP,
 		BARS,
@@ -33,6 +33,7 @@
 
 	let {
 		mode,
+		ask = 'transcript',
 		files,
 		fields,
 		records = false,
@@ -46,6 +47,9 @@
 		play
 	}: {
 		mode: Mode;
+		/** What a YouTube video is asked for: a transcript, or a description or summary drawn
+		 * as an analysis's fields. */
+		ask?: YoutubeAsk;
 		files: InspectedFile[];
 		/** The chosen prompt's fields, for an analysis or a table of contents' entries; for
 		 * records, their columns. */
@@ -83,7 +87,18 @@
 	const fieldNames = $derived(fieldNamesOf(fields, m));
 	const stages = $derived(
 		stagesFor(
-			{ mode, files, fields, records, models, mergeModels, searchable, untimed, pieceMinutes },
+			{
+				mode,
+				ask,
+				files,
+				fields,
+				records,
+				models,
+				mergeModels,
+				searchable,
+				untimed,
+				pieceMinutes
+			},
 			m
 		)
 	);
