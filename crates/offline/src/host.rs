@@ -500,6 +500,28 @@ mod tests {
         assert_eq!(host.placement(&[Backend::Vulkan], false), now);
     }
 
+    /// A Mac's copy, or any without a graphics build: a choice saved elsewhere (a data folder
+    /// moved from a Windows PC) is kept but changes nothing, and nothing is offered.
+    #[test]
+    fn without_a_graphics_build_a_saved_choice_changes_nothing() {
+        let host = LlamaHost::new(
+            Some(Llama::at(PathBuf::from("nowhere"))),
+            Vec::new(),
+            true,
+            Some("NVIDIA GeForce RTX 4070".into()),
+            PathBuf::new(),
+            PathBuf::new(),
+        );
+        host.find_graphics_processor();
+        host.prefer_graphics_processor(Some("AMD Radeon RX 6600".into()));
+        assert_eq!(
+            host.placement(&[Backend::Vulkan], true),
+            Placement::built_in()
+        );
+        assert!(host.graphics_processors().is_empty());
+        assert_eq!(host.graphics_processor(), None);
+    }
+
     #[test]
     fn the_same_request_has_the_same_fingerprint() {
         assert_eq!(

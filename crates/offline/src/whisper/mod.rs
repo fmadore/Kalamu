@@ -1150,6 +1150,24 @@ mod tests {
         assert_eq!(whisper.device(), DEVICE);
     }
 
+    /// Without the helper (a Mac, where Whisper runs in the app through Metal): a choice saved
+    /// elsewhere changes nothing and nothing is offered.
+    #[test]
+    fn without_the_helper_a_saved_choice_changes_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let whisper = Whisper::with_helper(
+            ModelManager::new(dir.path().to_path_buf(), &models::WHISPER),
+            None,
+            true,
+        );
+        whisper.prefer_graphics_processor(Some("NVIDIA GeForce RTX 4070".into()));
+        whisper.find_graphics_processor();
+        assert_eq!(whisper.inner.graphics.placement(), Placement::BuiltIn);
+        assert!(whisper.graphics_processors().is_empty());
+        assert_eq!(whisper.graphics_processor(), None);
+        assert_eq!(whisper.device(), DEVICE);
+    }
+
     /// The device chosen in Settings, when the helper may use it; a failure on another device
     /// no longer holds once it is chosen.
     #[test]

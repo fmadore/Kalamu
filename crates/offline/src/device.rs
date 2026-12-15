@@ -783,6 +783,41 @@ mod tests {
         );
     }
 
+    /// On Linux the names are Mesa's or the proprietary drivers', with the driver's own words
+    /// after the card's: the same rules hold.
+    #[test]
+    fn linux_names_are_ranked_alike() {
+        let desktop = [
+            device("Vulkan0", "AMD Radeon Graphics (RADV RENOIR)", 16384),
+            device("Vulkan1", "AMD Radeon RX 6600 (RADV NAVI23)", 8176),
+            device("Vulkan2", "NVIDIA GeForce RTX 3060", 12288),
+            device("Vulkan3", "llvmpipe (LLVM 17.0.6, 256 bits)", 32768),
+        ];
+        let order: Vec<&str> = ranked(&desktop).iter().map(|d| d.id.as_str()).collect();
+        assert_eq!(order, ["Vulkan2", "Vulkan1", "Vulkan0"]);
+        // The RADV card first when it is the larger.
+        let larger_radeon = [
+            device("Vulkan0", "NVIDIA GeForce RTX 3050", 6144),
+            device("Vulkan1", "AMD Radeon RX 7800 XT (RADV NAVI32)", 16368),
+        ];
+        assert_eq!(choose(&larger_radeon).unwrap().id, "Vulkan1");
+        let intel = [
+            device("Vulkan0", "Intel(R) Graphics (ADL GT2)", 16384),
+            device("Vulkan1", "Intel(R) Arc(tm) A770 Graphics (DG2)", 16288),
+        ];
+        assert_eq!(choose(&intel).unwrap().id, "Vulkan1");
+        assert_eq!(rank("Intel(R) Graphics (ADL GT2)"), 1);
+        assert_eq!(choose(&desktop[3..]), None);
+        // A choice saved under the Linux name finds the card, in any case.
+        let usable: Vec<Device> = ranked(&desktop).into_iter().cloned().collect();
+        let used = |name| in_use(&usable, Some(name)).map(|d| d.id.as_str());
+        assert_eq!(used("AMD Radeon RX 6600 (RADV NAVI23)"), Some("Vulkan1"));
+        assert_eq!(used("amd radeon rx 6600 (radv navi23)"), Some("Vulkan1"));
+        // The same card saved under its Windows name is not found here: Kalamu's own choice.
+        assert_eq!(used("AMD Radeon RX 6600"), Some("Vulkan2"));
+        assert_eq!(used("llvmpipe (LLVM 17.0.6, 256 bits)"), Some("Vulkan2"));
+    }
+
     /// A build whose devices are already known, as if it had listed `devices`.
     fn listed(devices: &[Device], preferred: Option<&str>) -> Graphics {
         let gpu = Graphics::new(

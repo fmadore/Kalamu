@@ -223,4 +223,37 @@ mod tests {
             Some(0)
         );
     }
+
+    /// On Linux the names are Mesa's or the proprietary drivers', with the driver's own words
+    /// after the card's: the same rules hold.
+    #[test]
+    fn linux_names_are_ranked_alike() {
+        let desktop = [
+            device("AMD Radeon Graphics (RADV RENOIR)", 16 * GIB),
+            device("AMD Radeon RX 6600 (RADV NAVI23)", 8 * GIB),
+            device("NVIDIA GeForce RTX 3060", 12 * GIB),
+            device("llvmpipe (LLVM 17.0.6, 256 bits)", 32 * GIB),
+        ];
+        assert_eq!(ranked(&desktop, false), [2, 1, 0]);
+        // The RADV card first when it is the larger.
+        let larger_radeon = [
+            device("NVIDIA GeForce RTX 3050", 6 * GIB),
+            device("AMD Radeon RX 7800 XT (RADV NAVI32)", 16 * GIB),
+        ];
+        assert_eq!(choose(&larger_radeon, false, None), Some(1));
+        let intel = [
+            device("Intel(R) Graphics (ADL GT2)", 16 * GIB),
+            device("Intel(R) Arc(tm) A770 Graphics (DG2)", 16 * GIB),
+        ];
+        assert_eq!(choose(&intel, false, None), Some(1));
+        assert_eq!(rank("Intel(R) Graphics (ADL GT2)"), 1);
+        assert_eq!(choose(&desktop[3..], false, None), None);
+        // A choice saved under the Linux name finds the card, in any case.
+        let used = |name| choose(&desktop, false, Some(name));
+        assert_eq!(used("AMD Radeon RX 6600 (RADV NAVI23)"), Some(1));
+        assert_eq!(used("amd radeon rx 6600 (radv navi23)"), Some(1));
+        // The same card saved under its Windows name is not found here: the helper's own choice.
+        assert_eq!(used("AMD Radeon RX 6600"), Some(2));
+        assert_eq!(used("llvmpipe (LLVM 17.0.6, 256 bits)"), Some(2));
+    }
 }
