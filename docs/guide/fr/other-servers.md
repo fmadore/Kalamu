@@ -227,6 +227,9 @@ passez par le terminal (étape 3 ci-dessus).
 - **Retirer un modèle** ne se fait pas depuis Kalamu : dans un terminal, `ollama rm` suivi
   du nom du modèle.
 
+Depuis un terminal, `kalamu-cli ollama` et `ollama pull` font la même chose : voyez [Ollama sur cet
+ordinateur](command-line-settings.md#ollama).
+
 ## Ajouter un serveur, étape par étape {#ajouter-un-serveur-etape-par-etape}
 
 ### 1. Le nom et l’adresse
@@ -315,6 +318,9 @@ simultanées**, de 1 à 8, une par défaut. Davantage n’accélère que si le s
 plusieurs à la fois.
 
 Cliquez sur **Essayer et ajouter**.
+
+Depuis un terminal, `kalamu-cli servers add` trouve un serveur, essaie ses modèles avec le même
+essai et l’enregistre : voyez [Vos serveurs](command-line-settings.md#serveurs).
 
 ## L’essai, et ce qu’il décide
 

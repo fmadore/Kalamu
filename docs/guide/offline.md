@@ -51,6 +51,9 @@ Settings** opens this list with that language already in it and its **Download**
 Tesseract does not detect the language: until the languages of the documents are chosen and
 downloaded, **Start** stays off and says why under it.
 
+From a terminal, `kalamu-cli offline download` fetches the same files from the same sources: see
+[Offline models](command-line-settings.md#offline-models-offline).
+
 ## How fast?
 
 It depends on your computer, and above all on its graphics processor.

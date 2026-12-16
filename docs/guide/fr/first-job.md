@@ -272,6 +272,8 @@ une comparaison antérieure des mêmes modèles, un numéro le suit :
   résultats sont gardés en cache, vous ne payez que ce qui change.
 - Rangez les documents dans un [projet](projects.md) pour garder ensemble tout ce qui en a été
   lu.
+- Pour lancer la même configuration sur un dossier après l’autre depuis un terminal, pendant la nuit
+  ou dans un script, voyez [la ligne de commande](command-line.md#un-premier-traitement).
 
 ![Nouveau traitement avec un PDF de 36 pages, qui propose d’essayer le modèle sur 3 pages d’abord](../images/fr/sample-first.png)
 *Un long PDF : Nouveau traitement propose d’essayer le modèle sur 3 pages d’abord.*

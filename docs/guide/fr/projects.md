@@ -84,6 +84,10 @@ ont été faites.
 ![Les documents du projet filtrés sur les pertinents, chacun avec sa raison et ses passages](../../store/screenshots/windows/fr/07-screening.png)
 *Les réponses dans le tableau : la réponse de chaque document, sa raison, et les passages retrouvés dans son texte.*
 
+Depuis un terminal, `kalamu-cli projects` range les projets, leurs documents, collections et
+étiquettes avec le même code : voyez [Les projets en ligne de
+commande](command-line-projects.md#projets-et-documents).
+
 ## Garder un projet sur cet ordinateur
 
 Pour des documents qui ne doivent pas quitter votre ordinateur (des entretiens dont la
@@ -385,6 +389,10 @@ sans demande de réponse n’envoie rien de plus qu’avant.
 > ce que le modèle sait par ailleurs. Elle n’est pas encore gardée avec le projet : copiez-la si
 > vous en avez besoin. Ce n’est pas une conversation : une nouvelle question est une nouvelle
 > recherche.
+
+La recherche par les mots, la recherche par le sens et ses réponses se lancent aussi depuis un
+terminal, avec le même index et les mêmes règles de consentement : voyez [Chercher dans un
+projet](command-line-projects.md#chercher) en ligne de commande.
 
 ## Le dictionnaire
 

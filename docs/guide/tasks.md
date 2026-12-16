@@ -147,6 +147,9 @@ The formats you chose in Settings are written as well.
 ![An interview's analysis beside its transcript: themes, where each comes from, and quotations with speaker and time](images/en/interview-review.png)
 *Each theme says whether it comes from your guide, and each quotation can be heard where it is spoken.*
 
+From a terminal, `kalamu-cli interview` does the same on a finished job: see [Analysing an
+interview](command-line-jobs.md#analysing-an-interview-interview).
+
 ### A register or a directory as a table
 
 An analysis set to *One row per entry* reads each page of a directory, a register or a list
@@ -248,3 +251,6 @@ When you repeat the same chain often, save it:
 
 ![A workflow run stopped after its first step, with Continue, waiting for the text to be checked](../store/screenshots/windows/en/04-workflow.png)
 *A workflow: extract, check, then analyse.*
+
+From a terminal, `kalamu-cli workflows` builds workflows step by step and `kalamu-cli runs` runs
+them: see [Workflows](command-line-pipelines.md#workflows-workflows).

@@ -42,6 +42,9 @@ the page before** also has an `(inferred)` column beside each text column, `infe
 `continues` ([Entries that run over a page](tasks.md#entries-that-run-over-a-page)): what is
 written stays in its own column.
 
+`kalamu-cli export` writes the same files from a terminal, one format at a time: see [Exporting
+results](command-line-jobs.md#exporting-results-export).
+
 ## For NVivo, MAXQDA or ATLAS.ti
 
 An analysis whose answers quote the text, such as **Analyse this interview**, can go on into
@@ -87,6 +90,9 @@ repository:
 For a large collection reviewed by sample, export the project's review list as well: it
 records which pages were drawn and how many were checked. See
 [What to check](projects.md#what-to-check).
+
+`kalamu-cli pipelines export` writes the same record from a terminal: see [Sharing a
+pipeline](command-line-pipelines.md#sharing-a-pipeline).
 
 ## Citing Kalamu
 

@@ -165,6 +165,9 @@ aussi.
 ![L’analyse d’un entretien à côté de sa transcription : les thèmes, leur origine, et les citations avec locuteur et minutage](../images/fr/interview-review.png)
 *Chaque thème dit s’il vient de votre guide, et chaque citation s’écoute là où elle est dite.*
 
+Depuis un terminal, `kalamu-cli interview` fait la même chose sur un traitement terminé : voyez
+[Analyser un entretien](command-line-jobs.md#entretien).
+
 ### Un registre ou un annuaire en tableau
 
 Une analyse réglée sur *Une ligne par entrée* lit chaque page d’un annuaire, d’un registre ou
@@ -279,3 +282,6 @@ Quand vous refaites souvent la même suite d’opérations, enregistrez-la :
 
 ![Une chaîne de traitement en plusieurs étapes](../../store/screenshots/windows/fr/04-workflow.png)
 *Une chaîne de traitement : extraire, vérifier, puis analyser.*
+
+Depuis un terminal, `kalamu-cli workflows` construit les chaînes étape par étape et `kalamu-cli
+runs` les exécute : voyez [Les chaînes de traitement](command-line-pipelines.md#chaines).

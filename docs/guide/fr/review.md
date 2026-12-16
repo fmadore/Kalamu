@@ -146,6 +146,9 @@ enregistrement coupé à d’autres moments, par exemple) est évalué sur le do
 pages qui n’ont pas pu être évaluées sont comptées sous son taux. Quand rien n’a été corrigé ni
 marqué comme relu, la fenêtre dit qu’il y aura des différences, mais pas de taux d’erreur.
 
+Depuis un terminal, `kalamu-cli compare` fait la même comparaison et affiche ses taux d’erreur,
+l’accord et les différences : voyez [Comparer des modèles](command-line-jobs.md#comparer).
+
 ## Vérifier une analyse {#verifier-une-analyse}
 
 Une analyse se relit champ par champ, à côté de son document. Corrigez une réponse ; pour une
