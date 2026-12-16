@@ -125,9 +125,12 @@ kalamu-cli projects meaning entretiens               # sa recherche par le sens 
 kalamu-cli projects themes entretiens                # ses thèmes entre entretiens ; exporter, synthétiser
 kalamu-cli settings                                  # lister les paramètres ; settings set <nom> <valeur>
 kalamu-cli keys                                      # quels fournisseurs ont une clé ; keys save/test/remove
+kalamu-cli servers                                   # vos serveurs ; en trouver, ajouter, essayer, retirer un
+kalamu-cli ollama                                    # Ollama sur cet ordinateur ; ollama pull un modèle suggéré
+kalamu-cli offline                                   # les modèles hors ligne ; en télécharger, supprimer un
 kalamu-cli spending --year 2026                      # ce que votre travail a coûté ; spending export
 kalamu-cli storage                                   # la place prise par le dossier des données
-kalamu-cli copies                                    # les copies de sécurité de la base des traitements
+kalamu-cli copies                                    # les copies de sécurité de la base des traitements ; second-place
 kalamu-cli diagnostics save                          # un fichier de diagnostic pour signaler un problème
 kalamu-cli about                                     # cette version, et une plus récente s’il y en a une
 ```
@@ -789,8 +792,74 @@ invisible collé avec elle est refusé) et enregistrée là où l’application 
 d’identification sous Windows, le Trousseau sous macOS, le trousseau de votre bureau sous Linux.
 `keys test` envoie la clé à ce seul fournisseur, qui répond par les modèles qu’elle ouvre ; rien
 d’autre n’est envoyé et rien n’est payé. `--no-keychain` refuse `keys save` et `keys remove`. La
-clé d’un serveur à vous s’enregistre avec le serveur, dans
-**Paramètres › Ollama et autres serveurs**.
+clé d’un serveur à vous s’enregistre avec le serveur (voir ci-dessous).
+
+### Vos serveurs (`servers`)
+
+`kalamu-cli servers` liste les serveurs que vous avez ajoutés, dans l’application ou ici, avec
+chaque modèle et ce que son essai a montré qu’il sait faire. Les autres actions font ce que fait
+**Paramètres › Ollama et autres serveurs** :
+
+```bash
+kalamu-cli servers find http://192.168.1.20:11434                # ce qui répond là, et ses modèles
+kalamu-cli servers add http://192.168.1.20:11434 --name "Labo"   # trouver, essayer chaque modèle, enregistrer
+kalamu-cli servers add http://localhost:11434 --name Ollama --model glm-ocr
+kalamu-cli servers try Labo                                      # essayer de nouveau ses modèles
+kalamu-cli servers try Labo --address http://192.168.1.30:11434  # une nouvelle adresse, essayée de nouveau
+kalamu-cli servers remove Labo
+```
+
+`servers find` demande au serveur ses modèles et n’essaie rien. `servers add` trouve le serveur,
+essaie chaque modèle (ou ceux que nomme `--model`) et enregistre le serveur avec les modèles qui
+ont gagné une tâche : comme dans l’application, un modèle n’est proposé que pour ce que son essai a
+montré, jamais pour ce que vous déclarez. L’essai envoie à chaque modèle de courts textes et une
+image fournis avec Kalamu, rien de ce qui vous appartient. Un modèle qui ne gagne rien n’est pas
+enregistré, et un serveur sans aucun tel modèle n’est pas enregistré du tout. Les essais ne durent
+que le temps de la commande : trouver, essayer et enregistrer se font donc en une seule commande ;
+<kbd>Ctrl</kbd>+<kbd>C</kbd> arrête un essai, et rien n’est enregistré.
+
+`servers try` essaie de nouveau les modèles d’un serveur enregistré (`--model` pour certains,
+`--drop` pour en laisser un de côté), et change son nom (`--name`), son adresse (`--address`), le
+nombre de pages qu’il lit à la fois (`--at-once`) ou sa clé. Une nouvelle adresse fait essayer de
+nouveau chaque modèle et, comme dans l’application, retire l’accord que vous aviez donné pour
+envoyer à ce serveur le texte d’un projet, pour sa recherche par le sens. Les limites et les prix
+d’un modèle, sous **Plus de choix**, se règlent dans l’application.
+
+Un serveur qui demande une clé : ajoutez `--asks-key`, et `kalamu-cli` lit la clé comme
+`keys save`, tapée sans être affichée ou depuis l’entrée standard, jamais en argument ; elle ne va
+qu’à ce serveur et s’enregistre dans le trousseau du système. `servers try --new-key` la remplace,
+`--no-key` la supprime. `servers remove` demande d’abord (`--yes` dans un script), supprime la clé
+du serveur et retire le même accord.
+
+### Ollama sur cet ordinateur (`ollama`)
+
+`kalamu-cli ollama` dit si Ollama répond à son adresse habituelle sur cet ordinateur
+(`http://localhost:11434`) et s’il fait partie de vos serveurs, puis liste les modèles que Kalamu
+suggère pour lui et qu’il n’a pas encore, avec leur usage et la taille du téléchargement, comme
+**Paramètres › Ollama et autres serveurs**. `kalamu-cli ollama pull <MODÈLE>` demande à Ollama
+d’en télécharger un, après avoir vérifié qu’il reste de la place sur le disque où Ollama garde ses
+modèles, et montre l’avancement. Le téléchargement est celui d’Ollama, depuis ollama.com : Kalamu
+n’envoie à Ollama que le nom du modèle. <kbd>Ctrl</kbd>+<kbd>C</kbd> l’arrête ; Ollama garde ce qui est
+arrivé, et le relancer reprend de là. Ajoutez ensuite le modèle avec `servers add` (ou
+`servers try` si Ollama est déjà ajouté).
+
+### Les modèles hors ligne (`offline`)
+
+`kalamu-cli offline` liste les fichiers de chaque moteur hors ligne, comme
+**Paramètres › Modèles hors ligne** : Whisper et Cohere Transcribe pour la parole, la détection
+des intervenants, Tesseract et les modèles d’OCR pour les pages, les petits modèles de langue et le
+modèle de la recherche par le sens, chacun téléchargé ou non, avec sa taille.
+
+```bash
+kalamu-cli offline download whisper-large-v3-turbo
+kalamu-cli offline remove whisper-large-v3-turbo
+```
+
+`offline download` télécharge un modèle depuis la même source fixée que l’application (Hugging Face
+ou GitHub), vérifie sa taille et son empreinte SHA-256 avant qu’il serve, et montre l’avancement.
+<kbd>Ctrl</kbd>+<kbd>C</kbd> l’arrête ; ce qui est arrivé est gardé, et le prochain `offline download` reprend
+de là. `offline remove` demande d’abord (`--yes` dans un script). L’usage du processeur graphique
+par les moteurs est un paramètre : `kalamu-cli settings set ocr_graphics_processor on`.
 
 ### Les dépenses (`spending`)
 
@@ -819,8 +888,15 @@ endroit où va aussi la plus récente. `kalamu-cli copies bring-in <FICHIER>` fa
 copie venue d’un autre dossier, comme **Ouvrir une copie venue d’un autre dossier…** : elle est
 d’abord vérifiée, et un fichier qui n’est pas une base des traitements, qui vient d’un Kalamu plus
 récent ou qui est abîmé est refusé. L’ouvrir à la place de votre base des traitements se fait dans
-l’application, qui redémarre dessus. Déplacer le dossier des données et choisir un second
-endroit restent dans l’application.
+l’application, qui redémarre dessus. Déplacer le dossier des données reste dans l’application.
+
+`kalamu-cli copies second-place <DOSSIER>` fait ce que fait
+**Garder aussi une copie dans un autre dossier…** : il vérifie le dossier (et refuse un dossier
+situé dans le dossier des données, ou un dossier que le système supprime avec l’application), dit
+qui le synchronise d’après son chemin, vous demande votre accord (`--yes` dans un script), puis
+garde là désormais la copie la plus récente et l’y envoie aussitôt. `--check` ne fait que
+vérifier ; `--none` renonce au second endroit (la copie qui s’y trouve reste). Tant qu’un projet
+est marqué **Garder sur cet ordinateur**, aucune copie n’en sort : la commande est refusée.
 
 ### Diagnostic et version (`diagnostics`, `about`)
 
@@ -919,7 +995,12 @@ ceux de la recherche d’un projet (`search_document`, `search_done`, `search_pr
 `theme_matrix`, `theme_synthesis`, `next_interview_brief`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
 `storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
-`copy_brought_in`, `second_place`, `diagnostics_entry`, `about` ou
+`copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`,
+`second_place_given_up`, `server`, `server_found`, `found_model`, `model_tried`, `model_gone`,
+`model_left_out`, `server_saved`, `server_removed`, `ollama_here`, `ollama_suggestion`,
+`pull_progress`, `pull_done`, `pull_stopped`, `offline_engine`, `offline_model`,
+`offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`,
+`model_removed`, `diagnostics_entry`, `about` ou
 `error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
 sorte que les tubes et les analyseurs JSON reçoivent des lignes propres. Définissez `RUST_LOG=warn`
 (ou `RUST_LOG=info`) pour afficher davantage de diagnostics sur la sortie d’erreur.
@@ -966,7 +1047,7 @@ Le code de sortie indique comment la commande s’est terminée :
 | `7` | Le traitement est en pause : un plafond de dépenses, son estimation, ou Kalamu l’a mis en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche ou le format d’export n’existe pas. |
 | `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |
-| `130` | Arrêté avec <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut être repris. |
+| `130` | Arrêté avec <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut être repris ; un téléchargement est arrêté, ce qui est arrivé est gardé. |
 
 ## Pas dans cette version
 
@@ -975,7 +1056,6 @@ construction d’une chaîne de traitement étape par étape (enregistrez-en une
 à la place), le lancement d’une configuration ou d’une chaîne directement depuis un fichier
 exporté, un traitement sans configuration enregistrée, une chaîne exécutée sur les documents d’un
 projet, les comparaisons de modèles (une configuration de plusieurs modèles), la vérification
-interactive, la
-préparation d’une photo, plusieurs images lues comme un seul document, l’ajout d’un serveur à
-vous ou d’un modèle hors ligne et la bascule d’un dossier des données déplacé restent dans
+interactive, la préparation d’une photo, plusieurs images lues comme un seul document, les limites
+et les prix d’un modèle de serveur et la bascule d’un dossier des données déplacé restent dans
 l’application de bureau.

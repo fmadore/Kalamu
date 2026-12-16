@@ -115,9 +115,12 @@ kalamu-cli projects meaning interviews               # its search by meaning; ch
 kalamu-cli projects themes interviews                # its themes across interviews; export, synthesise
 kalamu-cli settings                                  # list Settings; settings set <name> <value>
 kalamu-cli keys                                      # which providers have a key; keys save/test/remove
+kalamu-cli servers                                   # your own servers; find, add, try, remove one
+kalamu-cli ollama                                    # Ollama on this computer; ollama pull a suggested model
+kalamu-cli offline                                   # the offline engines' models; download, remove one
 kalamu-cli spending --year 2026                      # what your work cost; spending export
 kalamu-cli storage                                   # what the data folder takes; clear unused answers
-kalamu-cli copies                                    # the job database's safety copies
+kalamu-cli copies                                    # the job database's safety copies; second-place
 kalamu-cli diagnostics save                          # a diagnostics file for a bug report
 kalamu-cli about                                     # this version, and a newer release if there is one
 ```
@@ -715,8 +718,71 @@ would keep. The key is checked as the app checks it (a space or an invisible cha
 it is refused) and saved where the app reads it: Credential Manager on Windows, the Keychain on
 macOS, your desktop's keyring on Linux. `keys test` sends the key to that provider only, which
 answers with the models it opens; nothing else is sent and nothing is paid. `--no-keychain`
-refuses `keys save` and `keys remove`. The key of a server of your own is saved with the server,
-in **Settings › Ollama and other servers**.
+refuses `keys save` and `keys remove`. The key of a server of your own is saved with the server
+(see below).
+
+### Your own servers (`servers`)
+
+`kalamu-cli servers` lists the servers you added, in the app or here, with each model and what its
+trial showed it can do. The other actions do what **Settings › Ollama and other servers** does:
+
+```bash
+kalamu-cli servers find http://192.168.1.20:11434              # what answers there, and its models
+kalamu-cli servers add http://192.168.1.20:11434 --name "Lab"  # find, try every model, save
+kalamu-cli servers add http://localhost:11434 --name Ollama --model glm-ocr
+kalamu-cli servers try Lab                                     # try its models again
+kalamu-cli servers try Lab --address http://192.168.1.30:11434 # a new address, tried again
+kalamu-cli servers remove Lab
+```
+
+`servers find` asks the server for its models and tries nothing. `servers add` finds the server,
+tries each model (or those named with `--model`), and saves the server with the models that earned
+a task: as in the app, a model is offered only for what its trial showed, never for what you
+declare. The trial sends each model Kalamu's own short texts and bundled picture, nothing of yours.
+A model that earns nothing is not saved, and a server with no such model is not saved at all.
+Trials last only while the command runs, so finding, trying and saving are one command; <kbd>Ctrl</kbd>+<kbd>C</kbd>
+stops a trial, and nothing is saved.
+
+`servers try` tries a saved server's models again (`--model` for some, `--drop` to leave one out),
+and changes its name (`--name`), address (`--address`), how many pages it reads at once
+(`--at-once`) or its key. A new address tries every model again and, as in the app, withdraws the
+consent you gave a project's search by meaning to send its text to that server. A model's limits
+and prices, under **More choices**, are set in the app.
+
+A server that asks for a key: add `--asks-key`, and `kalamu-cli` reads the key as `keys save`
+does, typed unseen or from standard input, never as an argument; it goes with that server only,
+saved in the system keychain. `servers try --new-key` replaces it, `--no-key` removes it.
+`servers remove` asks first (`--yes` in a script), removes the server's key, and withdraws the same
+consent.
+
+### Ollama on this computer (`ollama`)
+
+`kalamu-cli ollama` says whether Ollama answers at its usual address on this computer
+(`http://localhost:11434`) and whether it is among your servers, then lists the models Kalamu
+suggests for it that it does not have yet, with what each is for and its download size, as
+**Settings › Ollama and other servers** does. `kalamu-cli ollama pull <MODEL>` asks Ollama to
+download one of them, after checking the disk where Ollama keeps its models has room, and shows its
+progress. The download is Ollama's, from ollama.com: Kalamu sends Ollama only the model's name.
+<kbd>Ctrl</kbd>+<kbd>C</kbd> stops it; Ollama keeps what came down, and pulling again goes on from there. Then add
+the model with `servers add` (or `servers try` if Ollama is already added).
+
+### Offline models (`offline`)
+
+`kalamu-cli offline` lists the files of each offline engine, as **Settings › Offline models** does:
+Whisper and Cohere Transcribe for speech, speaker detection, Tesseract and the OCR models for
+pages, the small language models and the search by meaning's model, each downloaded or not, with
+its size.
+
+```bash
+kalamu-cli offline download whisper-large-v3-turbo
+kalamu-cli offline remove whisper-large-v3-turbo
+```
+
+`offline download` downloads a model from the same pinned source as the app (Hugging Face or
+GitHub), checks its size and SHA-256 before it is used, and shows its progress. <kbd>Ctrl</kbd>+<kbd>C</kbd> stops
+it; what came down is kept, and the next `offline download` goes on from there. `offline remove`
+asks first (`--yes` in a script). Whether the engines use the graphics processor is a setting:
+`kalamu-cli settings set ocr_graphics_processor on`.
 
 ### Spending (`spending`)
 
@@ -742,8 +808,14 @@ takes and what its disk has free. Its actions:
 also goes to. `kalamu-cli copies bring-in <FILE>` brings in a copy from another folder, as **Open a
 copy from another folder…** does: it is checked first, and a file that is not a job database, was
 made by a newer Kalamu or is damaged is refused. Opening it in place of your job database is done
-in the app, which restarts on it. Moving the data folder, and choosing a second place, stay in the
-app.
+in the app, which restarts on it. Moving the data folder stays in the app.
+
+`kalamu-cli copies second-place <FOLDER>` does what **Also keep a copy in another folder…**
+does: it checks the folder (refusing one inside the data folder, or one the system removes with
+the app), says who syncs it as its path tells, asks you (`--yes` in a script), then keeps the
+newest copy there from now and sends it at once. `--check` only checks; `--none` gives the second place up (the copy there
+stays). While a project is marked **Keep on this computer**, no copy leaves it: the command is
+refused.
 
 ### Diagnostics and version (`diagnostics`, `about`)
 
@@ -835,7 +907,12 @@ those of a project's search (`search_document`, `search_done`, `search_prepared`
 `theme_matrix`, `theme_synthesis`, `next_interview_brief`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
 `storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
-`copy_brought_in`, `second_place`, `diagnostics_entry`, `about` or
+`copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`,
+`second_place_given_up`, `server`, `server_found`, `found_model`, `model_tried`, `model_gone`,
+`model_left_out`, `server_saved`, `server_removed`, `ollama_here`, `ollama_suggestion`,
+`pull_progress`, `pull_done`, `pull_stopped`, `offline_engine`, `offline_model`,
+`offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`,
+`model_removed`, `diagnostics_entry`, `about` or
 `error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
 receive clean lines. Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on
 standard error.
@@ -881,7 +958,7 @@ The exit code tells a script how the command ended:
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it. |
 | `8` | Not found: the pipeline, job, model, prompt, task or export format does not exist. |
 | `9` | A workflow run waits for you: check a step's results, then `runs approve`. |
-| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed. |
+| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download is stopped, what came down kept. |
 
 ## Not in this version
 
@@ -889,6 +966,5 @@ A project's dictionary and pseudonymised copies, the map of its documents, build
 step by step (save one from a file instead), running a pipeline or a workflow straight from an
 exported file, a job without a saved pipeline, a workflow run on a project's documents, model
 comparisons (a pipeline of several models), interactive reviews, preparing a photograph, several
-images read as one
-document, adding a server of your own or an offline model, and switching a moved data folder
-stay in the desktop app.
+images read as one document, a server model's limits and prices, and switching a moved data
+folder stay in the desktop app.
