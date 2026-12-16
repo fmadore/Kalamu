@@ -121,8 +121,8 @@ test('from a sample, another model reads the same pages beside it', async ({ pag
 	);
 	// The same dialog as from any finished job: every document of the sample, its prompt kept.
 	const compared = (await asked(page)).find((a) => a.cmd === 'compare_job');
-	const request = compared?.args.request as { job: string; model: string; sources?: string[] };
-	expect(request.job).toBe('00000000-0000-0000-0000-0000000000s1');
-	expect(request.model).not.toBe('gemini-3.8-flash');
-	expect(request.sources).toBeUndefined();
+	const chosen = compared?.args.asked as { job: string; model: string; documents: unknown };
+	expect(chosen.job).toBe('00000000-0000-0000-0000-0000000000s1');
+	expect(chosen.model).not.toBe('gemini-3.8-flash');
+	expect(chosen.documents).toEqual({ kind: 'all' });
 });

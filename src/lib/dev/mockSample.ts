@@ -8,6 +8,7 @@
 // and `?retired` the earlier model no longer served. A comparison made is listed and opened, its
 // scores measured against the earlier corrections. Development builds only.
 
+import type { CompareAsked } from '../bindings/CompareAsked.js';
 import type { CompareRequest } from '../bindings/CompareRequest.js';
 import type { Job } from '../bindings/Job.js';
 import type { JobScores } from '../bindings/JobScores.js';
@@ -100,6 +101,35 @@ function reviewedOf(j: Job | undefined): ReviewedSource[] {
 		];
 	}
 	return [];
+}
+
+/** The request the engine makes of the dialog's choices (`Engine::compare_request`), as this
+ * preview stands in for it: the documents chosen (those reviewed, when asked and there are any),
+ * another prompt than the earlier one, the earlier first options with the thinking chosen. */
+function requestOf(choice: CompareAsked, from: Job | undefined): CompareRequest {
+	const earlierPreset = from?.setups.find((s) => s.prompt.preset_id)?.prompt.preset_id ?? null;
+	const reviewed = reviewedOf(from);
+	const documents = choice.documents;
+	const sources =
+		documents.kind === 'chosen'
+			? documents.sources
+			: documents.kind === 'reviewed' && reviewed.length > 0
+				? reviewed.map((r) => r.source_id)
+				: undefined;
+	const first = from?.setups[0]?.options;
+	return {
+		job: choice.job,
+		provider: choice.provider,
+		model: choice.model,
+		...(choice.preset_id && choice.preset_id !== earlierPreset
+			? { preset_id: choice.preset_id }
+			: {}),
+		...(choice.reasoning !== null && first
+			? { options: { ...first, reasoning: choice.reasoning } }
+			: {}),
+		...(sources ? { sources } : {}),
+		name: choice.name
+	};
 }
 
 /** Each comparison made here, by its id: what its scores are measured against. */
@@ -302,8 +332,9 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 		// From finished work (#361): the new model alone priced, the earlier pages from the cache.
 		case 'compare_estimate': {
 			asked(cmd, a);
-			const request = a.request as CompareRequest;
-			const from = earlier(request.job);
+			const choice = a.asked as CompareAsked;
+			const from = earlier(choice.job);
+			const request = requestOf(choice, from);
 			const chosen = (from?.sources ?? []).filter(
 				(s) => !request.sources || request.sources.includes(s.id)
 			);
@@ -338,9 +369,10 @@ export function sampleCommand(cmd: string, a: Record<string, unknown>): unknown 
 			return reviewedOf(earlier(a.job));
 		case 'compare_job': {
 			asked(cmd, a);
-			const request = a.request as CompareRequest;
-			const from = earlier(request.job);
+			const choice = a.asked as CompareAsked;
+			const from = earlier(choice.job);
 			if (!from) throw { id: 'job.not_found' };
+			const request = requestOf(choice, from);
 			// The same model asked the same: compared with itself, as the engine refuses it.
 			const unchanged = !request.preset_id && !request.options;
 			if (

@@ -6,7 +6,7 @@
 //! any job.
 
 use kalamu_core::{Job, JobId, ProviderId, SetupId};
-use kalamu_engine::{CompareEstimate, CompareRequest, RestEstimate, ReviewedSource};
+use kalamu_engine::{CompareAsked, CompareEstimate, RestEstimate, ReviewedSource};
 use tauri::State;
 
 use super::{AppState, off_thread};
@@ -94,22 +94,21 @@ pub async fn compare_sample(
     .await
 }
 
-/// A comparison of the finished job `request.job` with another model, or the same one asked
-/// otherwise, on the documents chosen; not started. The earlier job's corrections and reviewed
-/// pages on them are frozen as its reference.
+/// A comparison of the finished job `asked.job` with another model, or the same one asked
+/// otherwise, on the documents chosen; not started. The request is built from what the dialog
+/// chose as the command line builds it ([`kalamu_engine::Engine::compare_request`]). The earlier
+/// job's corrections and reviewed pages on them are frozen as its reference.
 #[tauri::command]
-pub async fn compare_job(state: State<'_, AppState>, request: CompareRequest) -> CmdResult<Job> {
+pub async fn compare_job(state: State<'_, AppState>, asked: CompareAsked) -> CmdResult<Job> {
     let engine = state.engine.clone();
-    let check_job = request.job;
-    let check_sources = request.sources.clone();
-    let check_provider = request.provider.clone();
-    off_thread(move || {
+    let request = off_thread(move || {
+        let request = engine.compare_request(asked)?;
         engine.check_kept_from_job(
-            check_job,
-            check_sources.as_deref(),
-            std::slice::from_ref(&check_provider),
+            request.job,
+            request.sources.as_deref(),
+            std::slice::from_ref(&request.provider),
         )?;
-        Ok(())
+        Ok(request)
     })
     .await?;
     super::consented(&state, &request.provider)?;
@@ -129,10 +128,10 @@ pub async fn compare_job(state: State<'_, AppState>, request: CompareRequest) ->
 #[tauri::command]
 pub async fn compare_estimate(
     state: State<'_, AppState>,
-    request: CompareRequest,
+    asked: CompareAsked,
 ) -> CmdResult<CompareEstimate> {
     let engine = state.engine.clone();
-    off_thread(move || Ok(engine.compare_estimate(&request)?)).await
+    off_thread(move || Ok(engine.compare_estimate(&engine.compare_request(asked)?)?)).await
 }
 
 /// The documents of the finished job `job` with a page corrected or marked reviewed, and how

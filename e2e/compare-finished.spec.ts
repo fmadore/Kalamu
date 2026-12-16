@@ -49,26 +49,26 @@ test('from a finished job, the corrected documents are compared and the scores s
 		'The results of Gemini 4 Hydrogen cost nothing: they come from what Kalamu kept.'
 	);
 	const priced = (await asked(page)).filter((a) => a.cmd === 'compare_estimate').at(-1);
-	expect((priced?.args.request as { sources?: string[] }).sources).toHaveLength(2);
+	expect((priced?.args.asked as { documents: unknown }).documents).toEqual({ kind: 'reviewed' });
 
 	// Every document: priced again over the three.
 	await dialog.getByRole('radio', { name: 'Every document (3)' }).check();
 	await expect
 		.poll(async () => {
 			const last = (await asked(page)).filter((a) => a.cmd === 'compare_estimate').at(-1);
-			return (last?.args.request as { sources?: string[] }).sources;
+			return (last?.args.asked as { documents: unknown }).documents;
 		})
-		.toBeUndefined();
+		.toEqual({ kind: 'all' });
 	await dialog.getByRole('radio', { name: /^Only the documents/ }).check();
 
 	await dialog.getByRole('button', { name: 'Start' }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${LETTERS} (compared)`);
 	const made = (await asked(page)).find((a) => a.cmd === 'compare_job');
-	const request = made?.args.request as { job: string; model: string; sources: string[] };
-	expect(request.job).toBe('00000000-0000-0000-0000-0000000000l1');
-	expect(request.model).not.toBe('gemini-4-hydrogen');
-	expect(request.sources).toHaveLength(2);
+	const chosen = made?.args.asked as { job: string; model: string; documents: unknown };
+	expect(chosen.job).toBe('00000000-0000-0000-0000-0000000000l1');
+	expect(chosen.model).not.toBe('gemini-4-hydrogen');
+	expect(chosen.documents).toEqual({ kind: 'reviewed' });
 
 	// Its scores, against the corrections frozen from the letters, the earlier job a link.
 	const main = page.getByRole('main');
@@ -116,9 +116,9 @@ test('the same model asked the same is refused, and asked otherwise is compared'
 	await dialog.getByRole('button', { name: 'Start' }).click();
 	await expect(dialog).toHaveCount(0);
 	const made = (await asked(page)).filter((a) => a.cmd === 'compare_job').at(-1);
-	const request = made?.args.request as { model: string; options?: { reasoning?: string } };
-	expect(request.model).toBe('gemini-4-hydrogen');
-	expect(request.options?.reasoning).toBeTruthy();
+	const chosen = made?.args.asked as { model: string; reasoning: string | null };
+	expect(chosen.model).toBe('gemini-4-hydrogen');
+	expect(chosen.reasoning).toBeTruthy();
 });
 
 test('pages no longer kept and a model no longer served are said before Start', async ({
@@ -192,9 +192,10 @@ test('a project’s selection is compared when one job read it, and says why not
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bulletin, May 1957 (compared)');
 	const made = (await asked(page)).find((a) => a.cmd === 'compare_job');
-	expect((made?.args.request as { sources: string[] }).sources).toEqual([
-		'00000000-0000-0000-0000-000000000001'
-	]);
+	expect((made?.args.asked as { documents: unknown }).documents).toEqual({
+		kind: 'chosen',
+		sources: ['00000000-0000-0000-0000-000000000001']
+	});
 });
 
 test('a document with no text read says so on the action', async ({ page }) => {
@@ -232,7 +233,7 @@ test('a finished job’s menu in the sidebar opens the same comparison', async (
 	await expect(dialog).toHaveCount(0);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(`${LETTERS} (compared)`);
 	const made = (await asked(page)).find((a) => a.cmd === 'compare_job');
-	expect((made?.args.request as { job: string }).job).toBe('00000000-0000-0000-0000-0000000000l1');
+	expect((made?.args.asked as { job: string }).job).toBe('00000000-0000-0000-0000-0000000000l1');
 });
 
 test('the Jobs page’s menu offers the comparison for the job it opened on, from the keyboard too', async ({

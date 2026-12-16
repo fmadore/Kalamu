@@ -17,8 +17,7 @@
 	import type { ReviewedSource } from '#lib/bindings/ReviewedSource.js';
 	import { costsNothing, modelNameOf } from '#lib/catalogText.js';
 	import {
-		chosenSources,
-		compareRequest,
+		comparisonAsked,
 		costNotes,
 		defaultScope,
 		referenceNote,
@@ -90,12 +89,11 @@
 	);
 	/** Several documents, none fixed by a selection: which of them is asked. */
 	const choosing = $derived(!fixed && job.sources.length > 1);
-	const sources = $derived(chosenSources(scope, reviewed ?? [], fixed));
 	const audio = $derived(job.task === 'audio_transcription');
 	const same = $derived(sameAsBefore(job, draft, catalog));
 	const request = $derived(
 		draft.model
-			? compareRequest(job, draft, sources, m.jobs.sample.compareName(job.name), takesPrompt)
+			? comparisonAsked(job, draft, scope, fixed, m.jobs.sample.compareName(job.name))
 			: null
 	);
 
@@ -268,7 +266,7 @@
 
 	<div class="told" role="status">
 		{#if reviewed && rule.yields_text}
-			<p>{referenceNote(reviewed, sources, audio, m)}</p>
+			<p>{referenceNote(reviewed, fixed, audio, m)}</p>
 		{/if}
 		{#if estimate && offered}
 			{#each costNotes(job, draft, estimate, app.catalog!, m) as note, i (i)}

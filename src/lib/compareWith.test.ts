@@ -6,8 +6,7 @@ import type { Job } from './bindings/Job.js';
 import type { JobSummary } from './bindings/JobSummary.js';
 import type { ReviewedSource } from './bindings/ReviewedSource.js';
 import {
-	chosenSources,
-	compareRequest,
+	comparisonAsked,
 	costNotes,
 	defaultScope,
 	offersComparison,
@@ -66,40 +65,22 @@ describe('the documents compared', () => {
 		expect(defaultScope([])).toBe('all');
 	});
 
-	it('sends the selection, those reviewed, or nothing for every document', () => {
-		expect(chosenSources('reviewed', reviewed, ['s2'])).toEqual(['s2']);
-		expect(chosenSources('reviewed', reviewed)).toEqual(['s1', 's3']);
-		expect(chosenSources('all', reviewed)).toBeUndefined();
-		expect(chosenSources('reviewed', [])).toBeUndefined();
-	});
-});
-
-describe('compareRequest', () => {
-	it('leaves the prompt and options to the engine when nothing else was chosen', () => {
-		expect(compareRequest(job, choice(), undefined, 'Letters (compared)', true)).toEqual({
+	it('asks for the selection, or the scope chosen, with what was chosen as it was', () => {
+		expect(comparisonAsked(job, choice(), 'reviewed', ['s2'], 'n')).toEqual({
 			job: 'j',
 			provider: 'anthropic',
 			model: 'claude',
-			name: 'Letters (compared)'
+			preset_id: 'text_extraction.handwritten',
+			reasoning: null,
+			documents: { kind: 'chosen', sources: ['s2'] },
+			name: 'n'
 		});
-	});
-
-	it('sends another prompt, another thinking level and the documents chosen', () => {
-		const request = compareRequest(
-			job,
-			choice({ presetId: 'text_extraction.newspaper', reasoning: 'low' }),
-			['s1'],
-			'n',
-			true
+		expect(comparisonAsked(job, choice(), 'reviewed', undefined, 'n').documents).toEqual({
+			kind: 'reviewed'
+		});
+		expect(comparisonAsked(job, choice({ reasoning: 'low' }), 'all', undefined, 'n')).toMatchObject(
+			{ documents: { kind: 'all' }, reasoning: 'low' }
 		);
-		expect(request.preset_id).toBe('text_extraction.newspaper');
-		expect(request.options).toEqual({ ...options, reasoning: 'low' });
-		expect(request.sources).toEqual(['s1']);
-	});
-
-	it('sends no prompt to a model that takes none', () => {
-		const request = compareRequest(job, choice({ presetId: 'x' }), undefined, 'n', false);
-		expect(request.preset_id).toBeUndefined();
 	});
 });
 
