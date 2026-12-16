@@ -115,6 +115,9 @@ kalamu-cli text 3f2a91c0 > carton12.txt              # le texte d’un traitemen
 kalamu-cli export 3f2a91c0 docx --to resultats       # exporter les résultats enregistrés dans un format
 kalamu-cli models --task text_extraction             # lister les modèles et leurs niveaux de réflexion
 kalamu-cli projects                                  # lister les projets ; en afficher, ranger, exporter un (voir plus bas)
+kalamu-cli projects search entretiens "prière"      # chercher dans le texte d’un projet, rien n’est envoyé
+kalamu-cli projects meaning entretiens               # sa recherche par le sens ; choisir, préparer, demander
+kalamu-cli projects themes entretiens                # ses thèmes entre entretiens ; exporter, synthétiser
 kalamu-cli settings                                  # lister les paramètres ; settings set <nom> <valeur>
 kalamu-cli keys                                      # quels fournisseurs ont une clé ; keys save/test/remove
 kalamu-cli spending --year 2026                      # ce que votre travail a coûté ; spending export
@@ -493,6 +496,109 @@ kalamu-cli projects export review entretiens verification.json
   (`--document`, répété) : ce qui vous attend, l’échantillon et ce que vous avez écarté, avec vos
   décisions.
 
+### Chercher dans un projet (`projects search`, `meaning`, `themes`)
+
+Ces commandes font ce que font les onglets **Recherche** et **Thèmes** d’un projet, avec le même
+code, sur le même index et les mêmes vecteurs : une recherche faite ici donne les mêmes passages
+dans l’application.
+
+**Chercher par les mots.** `projects search` trouve chaque passage qui contient vos mots, dans le
+texte tel que vous l’avez corrigé ; les majuscules, les accents et les signes vocaliques de l’arabe
+sont ignorés. Rien n’est envoyé : la recherche se fait sur cet ordinateur.
+
+```bash
+kalamu-cli projects search entretiens "prière du vendredi"
+kalamu-cli projects search entretiens Kankan marché --mode near --near 5
+kalamu-cli projects search entretiens "mission catholique" OR "mission protestante" --collection "Première visite"
+kalamu-cli projects search entretiens imam --task analysis --generated --review not-reviewed --all-results
+kalamu-cli projects prepare-search entretiens        # préparer le texte avant la première recherche
+kalamu-cli projects rebuild-search-index             # Préparer à nouveau le texte, à partir de vos résultats
+```
+
+- `--mode` correspond à **Trouver** : `phrase` (**L’expression exacte**, par défaut), `all-words`
+  (**Tous ces mots**) ou `near` (**Ces mots proches les uns des autres**, au plus `--near` mots
+  d’écart).
+- `--collection`, `--tag`, `--task` et `--review` (`any`, `reviewed`, `not-reviewed`) limitent ce
+  qui est cherché ; `--all-results` cherche dans **Tous les résultats** plutôt que dans **Le
+  résultat retenu, s’il y en a un** ; `--generated` correspond à **Chercher aussi ce que les modèles
+  en ont écrit : analyses et tables des matières**.
+- Chaque occurrence est listée sous son document et son résultat ; une ligne de bilan dit combien
+  de documents ont été parcourus et combien n’ont encore rien de lu, pour que ne rien trouver ne
+  soit pas pris pour une absence.
+- `rebuild-search-index` correspond à **Préparer à nouveau le texte** : la copie du texte que garde
+  la recherche est vidée, puis refaite à partir de vos résultats et de vos corrections à la
+  recherche suivante ; rien n’est perdu.
+
+**Chercher par le sens.** `projects meaning` reprend les réglages et la recherche de **Chercher
+par** › **Sens**. Un modèle transforme une fois chaque passage du projet en nombres, quand vous le
+préparez, puis chaque question que vous posez. Avec le modèle d’une entreprise ou d’un serveur sur
+le réseau, le texte du projet, puis chaque question, y sont envoyés : voir *Envoyer vos fichiers*
+plus bas.
+
+```bash
+kalamu-cli projects meaning entretiens                                   # les modèles, celui choisi, ce que coûte la préparation
+kalamu-cli projects meaning entretiens choose openai/text-embedding-3-small   # rien n’est envoyé
+kalamu-cli projects meaning entretiens prepare --allow-send              # Préparer le texte, suivi jusqu’au bout
+kalamu-cli projects meaning entretiens ask "disputes sur qui dirige la prière" --allow-send
+kalamu-cli projects meaning entretiens ask "qui dirige la prière" --answer-with gemini/gemini-4-hydrogen --estimate
+kalamu-cli projects meaning entretiens ask "qui dirige la prière" --answer-with gemini/gemini-4-hydrogen --allow-send
+kalamu-cli projects meaning entretiens neighbours "Entretien 3"           # les documents les plus proches d’un document
+kalamu-cli projects meaning entretiens remove openai/text-embedding-3-small --yes
+```
+
+- `prepare` correspond à **Préparer le texte** (ou **Mettre à jour**, **Reprendre**) : la commande
+  transforme ce qui n’est pas encore préparé et suit la préparation jusqu’au bout.
+  <kbd>Ctrl</kbd>+<kbd>C</kbd> fait **Pause** après le lot en cours (code `130`), une seconde fois
+  **Annuler** ; dans les deux cas ce qui a été transformé est gardé, et `prepare` repart de là.
+- `ask` accepte les filtres de `search` (`--collection`, `--tag`, `--task`, `--review`,
+  `--all-results`). `--answer-with MODÈLE` fait ensuite **Écrire une réponse à partir de ces
+  passages** avec ce modèle : d’abord l’estimation, puis la réponse, chaque phrase avec les passages
+  sur lesquels elle s’appuie ; seul ce que Kalamu a pu vérifier mot pour mot est affiché.
+  `--estimate` s’arrête après l’estimation.
+- `remove` correspond à **Supprimer** : les nombres qu’un modèle a faits du projet sont effacés ;
+  préparer à nouveau le texte avec ce modèle l’enverrait à nouveau. La commande demande d’abord, ou
+  accepte `--yes`.
+- La carte des documents est un écran : elle reste dans l’application.
+
+**Le consentement pour la recherche par le sens.** L’application demande une fois par projet avant
+d’envoyer son texte (**J’accepte de l’envoyer**) et garde votre réponse. `kalamu-cli` ne la garde
+jamais : `--allow-send` (ou un `y` dans un terminal) vaut pour ce lancement seulement, et le
+lancement suivant redemande, sauf si vous avez accepté dans l’application. Un modèle sur cet
+ordinateur ne demande aucun consentement. Un projet gardé sur cet ordinateur refuse tout modèle qui
+enverrait son texte, quoi que vous ayez accepté (code `5`).
+
+**Les thèmes entre entretiens.** `projects themes` liste la matrice de l’onglet **Thèmes** : chaque
+thème avec les entretiens qui l’abordent et ses citations, puis les thèmes du guide absents de
+certains entretiens.
+
+```bash
+kalamu-cli projects themes entretiens
+kalamu-cli projects themes entretiens export-matrix matrice.xlsx          # Exporter la matrice…
+kalamu-cli projects themes entretiens export-quotations commerce.xlsx --theme "Réseaux marchands"
+kalamu-cli projects themes entretiens synthesise "Réseaux marchands" --model gemini/gemini-4-hydrogen --estimate
+kalamu-cli projects themes entretiens synthesise "Réseaux marchands" --model gemini/gemini-4-hydrogen --counter-reading --allow-send
+kalamu-cli projects themes entretiens next-interview --model gemini/gemini-4-hydrogen \
+    --question "Comment le commerce a-t-il changé ?" --guide guide.txt --lead "les caravanes" --allow-send
+```
+
+- `export-matrix` et `export-quotations` écrivent un classeur avec un CSV à côté, comme **Exporter
+  la matrice…** et **Exporter les citations…** (`--theme` pour celles d’un seul thème).
+- `synthesise` correspond à **Synthétiser entre entretiens…** puis **Générer la synthèse
+  vérifiée** : toutes les citations du thème sont envoyées au modèle, qui écrit une synthèse dont
+  Kalamu vérifie les citations mot pour mot. `--counter-reading` correspond à **Comparer les
+  tensions et contre-exemples (contre-lecture)**.
+- `next-interview` correspond à **Préparer le prochain entretien…** puis **Générer la note de
+  préparation** : les thèmes abordés, les thèmes du guide qu’aucun entretien n’a soulevés, et ce
+  que vous ajoutez (`--question`, **Question de recherche (facultatif)** ; `--guide FICHIER`,
+  **Guide d’entretien (un thème par ligne)**, `-` pour l’entrée standard ; `--lead`, répété,
+  **Pistes ou notes de terrain (une par ligne)**).
+- Les deux affichent d’abord leur estimation (`--estimate` s’arrête là), sont refusées pour un
+  projet gardé sur cet ordinateur sauf si le modèle s’y trouve (code `5`), demandent votre
+  consentement pour envoyer au fournisseur du modèle (`--allow-send` pour ce lancement, sinon code
+  `4`), s’arrêtent à **Arrêter tout travail dans un mois à ($US)**, et sont gardées : demander à
+  nouveau la même chose affiche la même réponse sans frais. `--language` indique la langue dans
+  laquelle écrire.
+
 ### Les paramètres (`settings`)
 
 `kalamu-cli settings` liste tous les paramètres que l’application garde, avec leur valeur, leur
@@ -653,7 +759,12 @@ Avec `--json`, `kalamu-cli` écrit un objet JSON par ligne sur la sortie standar
 `job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
 `pipeline_deleted`, `prompt`, `prompt_saved`, les évènements de `projects` (`project`,
-`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`…), `catalog`, `setting`,
+`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`…),
+ceux de la recherche d’un projet (`search_document`, `search_done`, `search_prepared`,
+`search_index_rebuilt`), de la recherche par le sens (`meaning_status`, `meaning_model_chosen`,
+`meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`,
+`answer`, `neighbour`, `meaning_space_removed`) et des thèmes (`theme`, `absent_guide_theme`,
+`theme_matrix`, `theme_synthesis`, `next_interview_brief`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
 `storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
 `copy_brought_in`, `second_place`, `diagnostics_entry`, `about` ou
@@ -697,7 +808,7 @@ Le code de sortie indique comment la commande s’est terminée :
 
 ## Pas dans cette version
 
-Les thèmes, la recherche et le dictionnaire d’un projet, les chaînes de traitement, les
+Le dictionnaire d’un projet et ses copies pseudonymisées, la carte de ses documents, les chaînes de traitement, les
 comparaisons de modèles (une configuration de plusieurs modèles), la vérification interactive, la
 préparation d’une photo, plusieurs images lues comme un seul document, l’ajout d’un serveur à
 vous ou d’un modèle hors ligne et la bascule d’un dossier des données déplacé restent dans

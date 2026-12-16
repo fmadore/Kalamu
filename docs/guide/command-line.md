@@ -105,6 +105,9 @@ kalamu-cli text 3f2a91c0 > box12.txt                 # a job's text, with your c
 kalamu-cli export 3f2a91c0 docx --to results         # export stored results in one format
 kalamu-cli models --task text_extraction             # list models and their Thinking levels
 kalamu-cli projects                                  # list projects; show, organise, export one (see below)
+kalamu-cli projects search interviews "prayer"        # search a project's text, nothing sent
+kalamu-cli projects meaning interviews               # its search by meaning; choose, prepare, ask
+kalamu-cli projects themes interviews                # its themes across interviews; export, synthesise
 kalamu-cli settings                                  # list Settings; settings set <name> <value>
 kalamu-cli keys                                      # which providers have a key; keys save/test/remove
 kalamu-cli spending --year 2026                      # what your work cost; spending export
@@ -448,6 +451,98 @@ kalamu-cli projects export review interviews review.json
   (`--document`, repeated): what needs you, the sample, and what you set aside, with your
   decisions.
 
+### Searching a project (`projects search`, `meaning`, `themes`)
+
+These do what a project's **Search** and **Themes** tabs do, with the same code, on the same
+index and vectors: a search made here shows the same passages in the app.
+
+**Search by words.** `projects search` finds every passage that holds your words, in the text as
+you corrected it; capitals, accents and Arabic vowel marks are ignored. Nothing is sent: the search
+runs on this computer.
+
+```bash
+kalamu-cli projects search interviews "Friday prayer"
+kalamu-cli projects search interviews Kankan market --mode near --near 5
+kalamu-cli projects search interviews "mission catholique" OR "mission protestante" --collection "First visit"
+kalamu-cli projects search interviews imam --task analysis --generated --review not-reviewed --all-results
+kalamu-cli projects prepare-search interviews        # prepare the text before the first search
+kalamu-cli projects rebuild-search-index             # Prepare the text again: start from your results
+```
+
+- `--mode` is **Find**: `phrase` (**The exact phrase**, the default), `all-words` (**All these
+  words**) or `near` (**These words near each other**, `--near` words apart at most).
+- `--collection`, `--tag`, `--task` and `--review` (`any`, `reviewed`, `not-reviewed`) narrow what
+  is searched; `--all-results` searches **Every reading** rather than **The preferred one, where
+  chosen**; `--generated` is **Also search what models wrote about them: analyses and tables of
+  contents**.
+- Each match is listed under its document and result; a summary line says how many documents were
+  searched and how many have nothing read yet, so finding nothing is not taken for absence.
+- `rebuild-search-index` is **Prepare the text again**: the search's copy of your text is emptied
+  and made again from your results and corrections at the next search; nothing is lost.
+
+**Search by meaning.** `projects meaning` is the **Search by** › **Meaning** set-up and search.
+A model turns each passage of the project into numbers once, when you prepare it, and each question
+you ask with it. With a model of a company or a server on the network, the project's text, then
+each question, are sent there: see *Sending your files* below.
+
+```bash
+kalamu-cli projects meaning interviews                                   # models, the one chosen, what preparing costs
+kalamu-cli projects meaning interviews choose openai/text-embedding-3-small   # nothing sent
+kalamu-cli projects meaning interviews prepare --allow-send              # Prepare the text, followed to the end
+kalamu-cli projects meaning interviews ask "quarrels over who leads the prayer" --allow-send
+kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with gemini/gemini-4-hydrogen --estimate
+kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with gemini/gemini-4-hydrogen --allow-send
+kalamu-cli projects meaning interviews neighbours "Interview 3"           # the documents nearest to one
+kalamu-cli projects meaning interviews remove openai/text-embedding-3-small --yes
+```
+
+- `prepare` is **Prepare the text** (or **Update**, **Continue**): it embeds what is not prepared
+  yet and follows the preparation to its end. <kbd>Ctrl</kbd>+<kbd>C</kbd> is **Pause** after the
+  batch in flight (exit `130`), pressed again **Cancel**; what was embedded is kept either way, and
+  `prepare` goes on from there.
+- `ask` takes the filters of `search` (`--collection`, `--tag`, `--task`, `--review`,
+  `--all-results`). `--answer-with MODEL` then does **Write an answer from these passages** with
+  that model: its estimate first, then the answer, each sentence with the passages it rests on;
+  only what Kalamu could check word for word is shown. `--estimate` stops after the estimate.
+- `remove` is **Remove**: the numbers one model made of the project are deleted; preparing the text
+  again with it would send it again. It asks first, or takes `--yes`.
+- The map of the documents is a screen, in the app only.
+
+**Consent for the search by meaning.** The app asks once per project before sending its text
+(**Agree to send it**) and keeps your answer. `kalamu-cli` never keeps it: `--allow-send` (or a
+`y` at a terminal) agrees for that run only, and the next run asks again unless you agreed in the
+app. A model on this computer needs no consent. A project kept on this computer is refused any
+model that would send its text, whatever you agreed (exit `5`).
+
+**Themes across interviews.** `projects themes` lists the **Themes** tab's matrix: each theme with
+the interviews that raise it and its quotations, then the guide's themes absent from some
+interviews.
+
+```bash
+kalamu-cli projects themes interviews
+kalamu-cli projects themes interviews export-matrix matrix.xlsx          # Export matrix…
+kalamu-cli projects themes interviews export-quotations trade.xlsx --theme "Trade networks"
+kalamu-cli projects themes interviews synthesise "Trade networks" --model gemini/gemini-4-hydrogen --estimate
+kalamu-cli projects themes interviews synthesise "Trade networks" --model gemini/gemini-4-hydrogen --counter-reading --allow-send
+kalamu-cli projects themes interviews next-interview --model gemini/gemini-4-hydrogen \
+    --question "How did trade change?" --guide guide.txt --lead "the caravans" --allow-send
+```
+
+- `export-matrix` and `export-quotations` write a workbook with a CSV beside it, as **Export
+  matrix…** and **Export quotations…** do (`--theme` for one theme's).
+- `synthesise` is **Synthesise across interviews…** then **Generate verified synthesis**: every
+  quotation of the theme is sent to the model, which writes a synthesis whose quotations Kalamu
+  checks word for word. `--counter-reading` is **Contrast and check tensions (counter-reading)**.
+- `next-interview` is **Prepare next interview…** then **Generate preparation brief**: the themes
+  covered, the guide's themes no interview raised, and what you add (`--question`, **Research
+  question (optional)**; `--guide FILE`, **Interview guide (one theme per line)**, `-` for standard
+  input; `--lead`, repeated, **Unexplored leads or field notes (one per line)**).
+- Both print their estimate first (`--estimate` stops there), are refused for a project kept on
+  this computer unless the model is on it (exit `5`), need your consent to send to the model's
+  provider (`--allow-send` for the run, exit `4` otherwise), stop at **Stop all work in a month at
+  (USD)**, and are kept: asking the same again shows the same answer at no cost. `--language`
+  names the language to write in.
+
 ### Settings (`settings`)
 
 `kalamu-cli settings` lists every setting the app keeps, with its value, its label in the app and
@@ -594,7 +689,12 @@ With `--json`, `kalamu-cli` writes one JSON object per line to standard output (
 `job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
 `pipeline_deleted`, `prompt`, `prompt_saved`, the events of `projects` (`project`,
-`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …), `catalog`, `setting`,
+`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …),
+those of a project's search (`search_document`, `search_done`, `search_prepared`,
+`search_index_rebuilt`), search by meaning (`meaning_status`, `meaning_model_chosen`,
+`meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`,
+`answer`, `neighbour`, `meaning_space_removed`) and themes (`theme`, `absent_guide_theme`,
+`theme_matrix`, `theme_synthesis`, `next_interview_brief`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
 `storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
 `copy_brought_in`, `second_place`, `diagnostics_entry`, `about` or
@@ -638,7 +738,7 @@ The exit code tells a script how the command ended:
 
 ## Not in this version
 
-A project's themes, search and dictionary, multi-step workflows, model comparisons (a pipeline
+A project's dictionary and pseudonymised copies, the map of its documents, multi-step workflows, model comparisons (a pipeline
 of several models), interactive reviews, preparing a photograph, several images read as one
 document, adding a server of your own or an offline model, and switching a moved data folder
 stay in the desktop app.
