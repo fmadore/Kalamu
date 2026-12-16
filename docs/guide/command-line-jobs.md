@@ -1,0 +1,428 @@
+---
+layout: guide
+title: Running and following jobs
+nav: "Command line: jobs"
+order: 12
+lede: Run a pipeline on files, folders, a project's documents or a library's volume, follow and resume the job, and take its text and results where you need them, from a terminal.
+description: kalamu-cli run, jobs, status, resume, retry, text, export, compare, sample, interview, units and qda.
+---
+
+[Français](fr/command-line-jobs.md)
+
+What [the command line](command-line.md) says once holds here: how jobs and pipelines are named,
+consent and keys, what a job costs and how <kbd>Ctrl</kbd>+<kbd>C</kbd> pauses one.
+
+## Running a job (`run`)
+
+`run` is **New job**'s **Start**: it reads the files you give it, prints their warnings and the
+estimate, asks for consent where needed, then follows the job until it ends.
+
+```bash
+kalamu-cli run --pipeline Letters scans
+kalamu-cli run -p Letters --name "Box 12" --out results --ceiling 2.50 scans
+```
+
+- `--pipeline <PIPELINE>` (`-p`): a saved pipeline, by name in any case or by id
+  ([Models, pipelines and workflows](command-line-pipelines.md#pipelines-pipelines)). Without it,
+  the job is made from the choices you type ([below](#a-job-without-a-pipeline)).
+- `--name <NAME>`: the job's name; the pipeline's by default.
+- `--out <FOLDER>`: write the results into this folder, rather than where the pipeline says
+  (beside the files read, or the pipeline's own folder).
+- `--ceiling <USD>`: the most the job may spend, in US dollars, above zero; **Stop a job at (USD)**
+  in **Settings › Spending** otherwise.
+- `--allow-send` (`--yes`, `-y`): agree, for this run only, to send the files to providers you have
+  not agreed to in the app.
+
+A pipeline saved with several models (a comparison, made in **New job** with **Compare with
+another model** and saved, or made with `pipelines new --model … --model …`) runs every one of them
+on the same files: the estimate prices each, consent is asked once for every provider it names, and
+the ceiling holds for the whole job. Each model's files are named after its label.
+
+### Files and folders
+
+Give files, folders, or both. A folder is read as **New job** reads one dropped on it: walked eight
+levels deep, each folder's files in order (`page-2` before `page-10`), without macOS's `._`
+metadata files. A file or folder that gives the task nothing to read is set aside and named, and the
+job goes on with the rest; when nothing is left, nothing is made (exit `2`). A path that does not
+exist (exit `8`) or a file that cannot be read stops `run` before any job is made.
+
+A photograph you turned or cropped in **New job**'s **Turn or crop…** is read as you prepared it:
+`run` applies the preparation Kalamu kept for it. Preparing a photograph is done in the app.
+
+On macOS and Linux, bash and zsh expand wildcards such as `scans/*.pdf` before `kalamu-cli` sees
+them. On Windows, PowerShell passes a wildcard to a program as it is written, so give the folder
+itself, the files one by one, or expand them first:
+
+```powershell
+# PowerShell on Windows
+kalamu-cli run -p Letters --out results scans
+kalamu-cli run -p Letters --out results (Get-Item scans\*.pdf).FullName
+```
+
+```bash
+# bash or zsh on macOS and Linux
+kalamu-cli run -p Letters --out results scans/*.pdf
+```
+
+### YouTube links
+
+A public YouTube link (`https://www.youtube.com/watch?v=…`) can stand in for a file when the
+pipeline's task reads videos: a transcript, or an analysis such as *Visual description, scene by
+scene*. Gemini reads the video from its link, as with **Read a YouTube video** in the app. A video
+has no folder of its own, so give `--out` or a pipeline that saves to a chosen folder. Its title is
+not looked up: the video is named after its id.
+
+### A job without a pipeline
+
+`run` also takes **New job**'s choices directly: `--task`, `--model`, `--prompt`, `--reasoning`,
+`--language`, `--pace` and `--format`, as
+[`pipelines new`](command-line-pipelines.md#making-a-pipeline) takes them and checked the same way.
+Without `--model`, the job starts with the model **New job** would choose for the task and these
+files, among those you can use (a key saved, an offline model downloaded). The job is named after
+the folder, or the first file, as **New job** names it; `--name` changes it. `--model` repeated runs
+several models on the same files, as **Compare with another model** does. `--pipeline` and these
+choices cannot be given together.
+
+```bash
+kalamu-cli run --task text_extraction --prompt handwritten --language fr --dry-run scans
+kalamu-cli run --model gemini-4-hydrogen --model gemini-4-carbon --prompt printed --out results scans
+```
+
+### The cheaper mode
+
+With a pipeline whose pace is `economy` (**Speed and price › Cheaper** in **New job**), `run`
+prints the estimate at the batch price, sends the pages to the provider's batch service, says how
+many pieces it sent, and waits for the answers, which can take up to a day. You need not keep the
+terminal open: press <kbd>Ctrl</kbd>+<kbd>C</kbd> and the batch stays with the provider.
+`kalamu-cli resume <JOB>` later collects the answers without sending those pages again, and so does
+opening Kalamu.
+
+### Only the estimate (`--dry-run`)
+
+`--dry-run` reads the files, prints their warnings and what the job would cost, model by model, and
+which providers would still need your consent, then stops: no job is made and nothing is sent. A
+project kept on this computer is refused here as it would be when run.
+
+### A project's documents (`--project`)
+
+`run --project <PROJECT>` reads a project's documents instead of files, as **New job with these**
+does with the documents chosen on the **Projects** page. The job is made for the project and tied
+to it before it starts, so its results show on each document's page. Without more, every document
+of the project is read; choose some as that page lets you:
+
+- `--document <DOCUMENT>`: one document, by its title, its file's name or the first characters of
+  its id; repeat it for several.
+- `--collection <COLLECTION>`: the documents of a collection. The job is then tied to the project
+  in that collection, as when you start it from the collection's page.
+- `--tag <TAG>`: the documents with this tag, in any case; with `--collection`, those of the
+  collection with the tag. It cannot be given with `--document`.
+
+```bash
+kalamu-cli run -p Letters --project interviews --collection "Box 12" --dry-run
+kalamu-cli run -p Letters --project interviews --document "Interview 3" --document "Interview 7" --out results
+```
+
+Each document is read from its original, where it was added. A document whose file is no longer
+there ([`projects find-originals`](command-line-projects.md#a-project-as-one-file) looks for it)
+and a YouTube video (run it by its link) are left out and named. `--project` takes the place of
+files, `--text-of` and `--library`.
+
+### A volume from a digital library (`library`, `--library`)
+
+`kalamu-cli library <ADDRESS>` reads a IIIF manifest, as **Add from a digital library (IIIF)** does
+in **New job**, and says what it holds: the volume's title, its pages and their sizes, its rights
+and the description it offers (a shelfmark, a date); for a collection, its volumes and their
+addresses. Nothing is fetched.
+
+`run --library <ADDRESS>` reads the volume. Its pages are fetched into Kalamu's data folder
+(`libraries/`), a few at a time and at about 3,000 pixels on their long side within what the
+library allows, made one document in the manifest's order, each page keeping its label, then read
+by the job.
+
+```bash
+kalamu-cli library https://iiif.example.org/manifest/ms-12.json
+kalamu-cli run -p Letters --library https://iiif.example.org/manifest/ms-12.json --pages 1-20 --out results
+```
+
+- `--pages <LIST>`: only these pages, by their place in the manifest (`1-20,25`).
+- `--many-pages`: more than 300 pages are fetched only with it, or with your answer at a terminal.
+- The document is named after the volume's title, or `--name`.
+- The pages lie in Kalamu's data folder, so the results need a folder of your choice: `--out`, or
+  a pipeline that saves to one.
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> stops the fetch (exit `130`): the pages being fetched finish, every
+  page that came is kept, and the same command goes on from them without asking the library for
+  them again. `--dry-run` fetches the pages too, since the estimate counts them.
+
+Only public `https://` addresses are asked, never this computer or the local network. The library
+sees your computer's address and what you read, as when you visit its site; none of your files is
+sent to it. Using the images within the library's terms remains your responsibility.
+
+### A sample first (`--sample`)
+
+`--sample <PAGES>` is **Try a sample first**: only so many pages of each document, the first ones,
+or with `--spread` pages spread through each document, as **Try on a few pages first** chooses them.
+It is for a task that reads page by page, and is refused for a recording. Once you have looked at
+the sample, [`sample rest`](#samples-sample) reads the rest without paying for these pages again.
+
+```bash
+kalamu-cli run -p Letters --sample 3 --spread scans
+```
+
+### A finished job's text (`--text-of`)
+
+`--text-of <JOB>` reads a finished job's text as you corrected it instead of files, frozen as
+**Use this text in a new job** freezes it: corrections made later do not reach the new job, and the
+files are not read again. It is for a pipeline whose task reads text: an analysis, a correction, a
+translation. `--setup <LABEL>` names the model of a comparison whose text to read, and
+`--source <FILE>` one file of the job. The results go beside the original files unless the pipeline
+or `--out` names a folder.
+
+```bash
+kalamu-cli run -p Summary --text-of 3f2a91c0
+```
+
+## Following jobs (`jobs`, `status`, `resume`, `retry`)
+
+These do what **Jobs** and a job's page show and offer.
+
+```bash
+kalamu-cli jobs                    # every job, newest first
+kalamu-cli status 3f2a91c0         # one job in full
+kalamu-cli resume 3f2a91c0 --ceiling 5
+kalamu-cli retry 3f2a91c0
+```
+
+- `jobs` lists every job, newest first, with its short id, its state (and why Kalamu paused it,
+  where it did), its finished and total pieces, its cost and its name.
+- `status <JOB>` shows one job's full id, task, state, piece counts, cost and ceiling, models and
+  source files. The file names and model labels it lists are those `text`, `export` and `compare`
+  take.
+- `resume <JOB>` is **Resume**: a paused, interrupted or unfinished job goes on where it stopped.
+  What was read comes from what Kalamu kept, and is never sent or paid for twice. `--ceiling <USD>`
+  gives the job a new ceiling, and `--allow-send` agrees to its providers for this run.
+- `retry <JOB>` is **Retry failed pages**: the pieces that failed are put back and the job is
+  followed to its end, with `resume`'s options and refusals. A job with no failed pieces is refused
+  (exit `2`).
+
+A job paused by <kbd>Ctrl</kbd>+<kbd>C</kbd> (exit `130`), at its ceiling or past its estimate
+(exit `7`) is resumed with `resume`, or with **Resume** in the app.
+
+## Renaming and deleting jobs
+
+- `rename <JOB> <NAME>` is **Rename** on the job's page. The files the job wrote keep their names.
+- `delete <JOB>...` is **Delete**, for one or more jobs, all or none: their results leave Kalamu,
+  and a batch still waiting at a provider is stopped there first so that it is not billed. The
+  files the jobs wrote stay on the disk. It asks first, or takes `--yes`.
+
+```bash
+kalamu-cli rename 3f2a91c0 "Box 12"
+kalamu-cli delete 3f2a91c0 7b1e0d44 --yes
+```
+
+## A job's text (`text`)
+
+`text <JOB>` writes a job's text on the standard output, as **Copy text** copies it in the review:
+what its `.txt` files hold, your corrections and speakers' names included, with page markers in a
+document of several pages. Nothing is sent and no file is written. With several files, each is
+headed `==> name <==`.
+
+```bash
+kalamu-cli text 3f2a91c0 > box12.txt
+kalamu-cli text 9b1c22e4 --setup "Gemini 4 Carbon" --source letter.pdf
+```
+
+- `--source <FILE>`: one file of the job, by its name as `status` lists it.
+- `--setup <LABEL>`: the model whose text to write, in a job that compares several (needed then).
+- `--original`: the text of the file itself as Kalamu read it, for a text, Markdown, CSV or Word
+  file, rather than a result.
+
+## Exporting results (`export`)
+
+`export <JOB> <FORMAT>` writes a job's results from what is stored, with the corrections you made in
+the app, as the job's page writes its files ([Exporting and citing](export.md)). Nothing is sent.
+
+```bash
+kalamu-cli export 3f2a91c0 docx --to results
+kalamu-cli export 3f2a91c0 alto --to results --source letter.pdf
+```
+
+- `<FORMAT>`: `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`, `searchable-pdf`,
+  `alto` or `page-xml`. Formats that need the place of words or blocks (`searchable-pdf`, `alto`,
+  `page-xml`) are written only when the job's model recorded it, or when the job corrects an
+  extraction that did. A format that does not apply to the job's task (subtitles for a text
+  extraction) is refused.
+- `--to <FOLDER>`: the folder to write into; the current folder by default.
+- `--source <FILE>`: one file of the job alone, by its name as `status` lists it, under the name it
+  has when the whole job is written.
+
+The files take the names the app gives the job's own files: the source's name, the model's label
+when the job compares several, and the task's ending, such as `letter.corrected.txt`,
+`letter.analysis.csv` or `letter.translated.fr.docx`. Two sources whose names meet in the folder
+are numbered there, `scan` then `scan (2)`, and a file is never written over its source. `export`
+writes only the format you name: no `provenance.json` beside it, and the job's own files are left as
+they are.
+
+## Comparing models (`compare`)
+
+These do what a job's page offers once it has finished: **Compare with another model**, its error
+rates and the review's side-by-side reading ([Checking results](review.md#compare-models)).
+
+### Another model on a finished job (`compare with`)
+
+`compare with <JOB> --model <MODEL>` is **Compare with another model** on a job's page: a new job
+that reads the job's files with another model, or with the same model asked otherwise (`--prompt`
+for another prompt, `--reasoning` for another **Thinking** level). The same model asked the same way
+is refused.
+
+```bash
+kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon --estimate
+kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon --reasoning low
+```
+
+- By default, as the app's dialog offers first, only the files you corrected or marked as reviewed
+  are compared (**Only the documents you corrected or reviewed**). `--all` takes every file, and
+  `--file <FILE>`, repeated, the ones you name.
+- The earlier job's models are copied as they ran, and what they read comes from what Kalamu kept:
+  only the new model is paid for. `--estimate` prints the price and stops, with nothing made or
+  sent.
+- The earlier job's corrections are frozen as the comparison's reference when it is made, so its
+  error rates are measured against them.
+- The new job joins the projects the earlier job's documents are in, then runs and is followed as
+  `run` follows a job. `--name` and `--ceiling` work as for `run`; a provider you have not agreed to
+  needs `--allow-send`, and a project kept on this computer is refused before anything else.
+
+Documents chosen together on a project's page are compared with
+[`projects compare`](command-line-projects.md#comparing-chosen-documents-projects-compare).
+
+### Error rates, agreement and differences
+
+```bash
+kalamu-cli compare reviewed 9b1c22e4
+kalamu-cli compare scores 9b1c22e4
+kalamu-cli compare scores 9b1c22e4 --file letter.pdf
+kalamu-cli compare agreement 7b1e0d44
+kalamu-cli compare diff 9b1c22e4 --file letter.pdf --setup "Gemini 4 Hydrogen" --with "Gemini 4 Carbon"
+kalamu-cli compare diff-files reading-a.txt reading-b.txt
+```
+
+Nothing is sent by any of these.
+
+- `compare reviewed <JOB>`: the files of a job you corrected or marked as reviewed, and how many
+  pages: what a comparison made from it is scored against.
+- `compare scores <JOB>`: the character and word error rates (CER, WER), model by model, over the
+  whole job and file by file, as the job's page shows them, against the pages you corrected or
+  marked as reviewed (for a comparison made from finished work, against the reference frozen when
+  it was made). `--file <FILE>` gives one file's, with how far the models differ page by page, as
+  the review's **Scores**. For text read from pages and recordings.
+- `compare agreement <JOB>`: how far the models of an analysis agree, field by field: for a choice,
+  the share of documents given the same answer and Cohen's kappa; for a list, the overlap of the
+  items. Nothing for a job of one model.
+- `compare diff <JOB> --setup <LABEL> --with <LABEL>`: where two models of a job read one file
+  differently, their texts as you corrected them compared word by word, as the review sets them side
+  by side. `--file` names the file when the job read several. What only the first reads is marked
+  `[-…-]`, what only the second `{+…+}`; curly and straight quotes count as the same.
+- `compare diff-files <LEFT> <RIGHT>` does the same for two text files of your own.
+
+## Samples (`sample`)
+
+After a job run with [`--sample`](#a-sample-first---sample), these do what its page offers. Each
+says its price first; `--estimate` stops there, with nothing made or sent. The pages the sample
+read come from what Kalamu kept, at no cost. The new job joins the sample's projects and is
+followed as `run` follows a job; `--name`, `--ceiling` and `--allow-send` work as for `run`, and a
+project kept on this computer is refused before anything else.
+
+```bash
+kalamu-cli sample rest 3f2a91c0 --estimate
+kalamu-cli sample rest 3f2a91c0
+kalamu-cli sample compare 3f2a91c0 --model gemini-4-carbon
+```
+
+- `sample rest <JOB>` is **Run the rest with** one of the sample's models: every page of its
+  documents, the pages it read taken from what Kalamu kept. `--setup <LABEL>` chooses the model
+  when the sample ran several. The new job is named "… (every page)". A job that is not a sample is
+  refused.
+- `sample compare <JOB> --model <MODEL>` reads the sample's pages again with another model, beside
+  its own and asked the same thing. As the app's dialog offers first, only the files you corrected
+  or marked as reviewed are compared when there are any; `--all` takes every file. The new job is
+  named "… (compared)".
+
+Drawing review pages at random in a project is
+[`sample review`](command-line-projects.md#the-review-list-and-a-random-sample).
+
+## Analysing an interview (`interview`)
+
+`interview <JOB>` is **Analyse this interview** on a finished job's transcript, as you corrected
+it, frozen as the dialog freezes it ([What Kalamu can do](tasks.md#an-interview)). The set-up, the
+question, the formats and the name come from the same code as the app's dialog.
+
+```bash
+kalamu-cli interview 3f2a91c0 --question "How young traders find their first customers" --theme "Savings groups" --theme "Help from the family"
+kalamu-cli interview 3f2a91c0 --prompt interview_life_history --project interviews --counter-reading --dry-run
+```
+
+- `--question` is **What is your research about?**; `--theme`, repeated, is **Your own themes or
+  interview guide**; `--counter-reading` is **Include a counter-reading pass**.
+- `--prompt` is the **Analysis approach**: `interview` (the default), `interview_emic`,
+  `interview_interactional`, `interview_life_history`, `interview_focus_group` or
+  `quasi_identifiers`, or a description you kept in the app, which holds its own question.
+- `--project` ties the job to a project, as when the dialog is opened from it.
+- `--setup <LABEL>` reads one model's text in a comparison, `--source <FILE>` one file of the job.
+- `--model` chooses the model (the dialog's first choice otherwise), and `--language` the languages
+  to answer in (the text's own otherwise).
+
+The text is sent to the model's provider. `--dry-run` prints the estimate and stops; `--name`,
+`--ceiling` and `--allow-send` work as for `run`. A transcript too long for the model is refused
+before anything is sent: choose another with `--model`. The job is followed to its end as `run`
+follows one.
+
+A project's documents screened against a question are
+[`projects screen`](command-line-projects.md#screening-documents-projects-screen), and a
+pseudonymised copy analysed is
+[`projects pseudonyms analyse`](command-line-projects.md#pseudonyms).
+
+## A table of contents' items (`units`)
+
+`units <JOB>` lists a table of contents' **Items**, each article, letter or item as pages of its
+document, numbered as the review's list numbers them, and does what that list does. Pages are
+written as Kalamu reads them, in reading order: `1, 3-5, 8 (left)`. Nothing is sent.
+
+```bash
+kalamu-cli units 5d0b9e13                       # the items, their pages, pages they share
+kalamu-cli units 5d0b9e13 seed                  # Make items from the entries, once
+kalamu-cli units 5d0b9e13 edit 3 --title "Letter from Kankan" --pages "4-5"
+kalamu-cli units 5d0b9e13 add --title "Notice" --pages 9
+kalamu-cli units 5d0b9e13 join 4                # item 4 and the one after it
+kalamu-cli units 5d0b9e13 split 6 --at 2        # item 6 keeps its first two pages
+kalamu-cli units 5d0b9e13 delete 7
+kalamu-cli units 5d0b9e13 export items --unit 3 --unit 4
+```
+
+- `--source <FILE>` names the job's file when it read several, `--setup <LABEL>` the model when it
+  compared several.
+- `seed` is **Make items from the entries**: one item per entry of the corrected table of contents,
+  with its title, pages and fields; the entries it could not place are named. It works once:
+  afterwards the items are yours, and correcting the entries does not change them.
+- `edit` is **Correct** (the title, the pages, or both), `add` **Add an item** at the end of the
+  list, `join` **Join with the next**, `split` **Split** (the second item starts after the pages the
+  first keeps, `--at`), and `delete` **Remove**. An item is named by its number in the list or the
+  first characters of its id.
+- `export <FOLDER>` is **Export**: each item's pages as a PDF in the folder, with the list of them
+  as an Excel workbook, a CSV and JSON (`<document> units.xlsx`…); every item without `--unit`.
+  Files already there are kept and the new ones numbered. Only a PDF's items are cut out for now.
+
+## For QDA software (`qda`)
+
+`qda <JOB> <FILE>` writes an analysis whose fields quote the text for NVivo, MAXQDA or ATLAS.ti, as
+**Export as a REFI-QDA project…** does under **For NVivo, MAXQDA or ATLAS.ti** on the job's page
+([Exporting and citing](export.md#for-nvivo-maxqda-or-atlasti)). It writes one `.qdpx` file (the
+extension is added when the name has another), with each document's text and each quotation as a
+passage coded under the analysis, its field and its theme, saying that the model proposed it and
+whether you checked it. Nothing is sent.
+
+```bash
+kalamu-cli qda 7b1e0d44 interviews-themes.qdpx
+```
+
+`--setup <LABEL>` names the model of a comparison when several quote. A job of another task, or a
+model whose fields quote nothing, is refused (exit `2`). The whole project's file is
+[`projects export qda`](command-line-projects.md#exports).

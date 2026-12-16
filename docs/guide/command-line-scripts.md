@@ -1,0 +1,225 @@
+---
+layout: guide
+title: The command line in scripts
+nav: "Command line: scripts"
+order: 16
+lede: JSON lines a script can read, exit codes it can rely on, examples in PowerShell and a POSIX shell, and what the command line does not do yet.
+description: kalamu-cli for scripts, with --json and its events, exit codes, scripting examples, and what stays in the desktop app.
+---
+
+[Français](fr/command-line-scripts.md)
+
+## JSON lines (`--json`)
+
+With `--json`, `kalamu-cli` writes one JSON object per line on the standard output, each with an
+`event` naming what it says, instead of sentences. Nothing else is written there, so a pipe or a
+JSON parser receives clean lines. With `--json`, a command never asks a question: where it would
+ask at a terminal, it refuses instead, so pass `--allow-send` or `--yes` where you mean them
+([What every command shares](command-line.md#what-every-command-shares)).
+
+```bash
+kalamu-cli --json run -p Letters --allow-send --ceiling 5.00 --out results scans
+```
+
+Typical lines on the standard output:
+
+```json
+{"event":"job_created","job":"3f2a91c0-…","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42}
+{"event":"progress","progress":{"event":"PieceUpdated","job_id":"3f2a91c0-…","status":"done"}}
+{"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
+```
+
+A job's `status` is `pending`, `running`, `paused`, `interrupted`, `completed`,
+`completed_with_errors` or `cancelled`. A job run without a pipeline says `"pipeline":null`; one
+made by `interview`, `projects screen` or `pseudonyms analyse` names its `project` instead.
+
+**Errors.** A command that fails writes its reason as a sentence on the standard error, starting
+`kalamu-cli:`. With `--json` it also writes an `error` line on the standard output, with the same
+`message` and the `exit_code` it ends with:
+
+```json
+{"event":"error","message":"this job sends your files to Google Gemini, which you have not agreed to in Kalamu: run again with --allow-send to agree for this run","exit_code":4}
+```
+
+Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on the standard error.
+
+### More examples
+
+`run --project` says each document left out and the job tied; `run --library` says the volume, the
+fetch's progress and the pages kept:
+
+```json
+{"event":"left_out","document":"Interview 9","why":"missing"}
+{"event":"tied","job":"3f2a91c0-…","project":"…","collection":null,"documents":["…","…"]}
+{"event":"library_progress","progress":{"done":12,"failed":0,"total":20}}
+{"event":"library_fetched","folder":"…/libraries/5be1c0d2a9e3f417","pages":20,"failed":0,"stopped":false}
+```
+
+`run --dry-run` ends with one `estimate` line, and `text` writes one `text` line per file:
+
+```json
+{"event":"estimate","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
+{"event":"text","job":"3f2a91c0-…","file":"letter.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
+```
+
+`compare with`, `sample rest` and `sample compare` say the price first, then make the job as `run`
+does; `compare diff` writes one line with the differences:
+
+```json
+{"event":"compare_estimate","job":"3f2a91c0-…","provider":"gemini","model":"gemini-4-carbon","files":1,"estimate_usd":0.02,"cached_pieces":3,"read_again_pieces":0,"retired":[],"needs_consent":[],"estimate":{"rows":[…],"total_usd":0.02,"total_economy_usd":0.01}}
+{"event":"job_created","job":"9b1c22e4-…","name":"Letters (compared)","from_job":"3f2a91c0-…","setups":["Gemini 4 Hydrogen","Gemini 4 Carbon"],"files":1,"estimate_usd":0.02}
+{"event":"diff","job":"9b1c22e4-…","file":"letter.pdf","setup":"Gemini 4 Hydrogen","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
+```
+
+`runs start`, `runs approve` and `runs resume` say each step's start, its job's `progress` with the
+run and the step, and end with one `run_ended` line:
+
+```json
+{"event":"step_started","run":"7c41e2d9-…","step":1,"job":"5d0b9e13-…"}
+{"event":"run_ended","run":"7c41e2d9-…","name":"Box 12","status":"needs_you","cost_usd":0.12,"steps":[{"step":1,"name":"Extract","state":"review","needs_you":true,"job":"5d0b9e13-…","error":null},{"step":2,"name":"People and places","state":"waiting","needs_you":false,"job":null,"error":null}]}
+```
+
+Each change to a workflow's steps writes `workflow_saved`, with the workflow and, for each step,
+what it may read (`inputs`) and whether a later step reads it (`read`):
+
+```json
+{"event":"workflow_saved","workflow":{"id":"workflow-…","name":"Read and list","version":2,"steps":[…],"updated_at":1797434084},"steps":[{"inputs":[{"kind":"sources"}],"read":true},{"inputs":[{"kind":"sources"},{"kind":"step","step":0}],"read":false}]}
+```
+
+### Every event, by command
+
+Several commands share an event: `progress` and `job_finished` come from every command that follows
+a job, `written` from every command that writes a file, and `error` from any command that fails.
+
+| Command | Events |
+| --- | --- |
+| `run`, `resume`, `retry` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished`; with `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
+| `library` | `library_volume`, `library_collection`, `warning` |
+| `jobs`, `status` | `job` |
+| `rename`, `delete` | `renamed`, `deleted` |
+| `text` | `text` |
+| `export`, `qda` | `written` |
+| `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished` |
+| `compare reviewed`, `scores`, `agreement`, `diff`, `diff-files` | `reviewed`, `scores`, `comparison`, `agreement`, `diff` |
+| `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished` |
+| `sample review` | `review_sample`, `review_sample_removed` |
+| `interview`, `projects screen`, `projects pseudonyms analyse` | `left_out`, `estimate`, `job_created`, `progress`, `job_finished` |
+| `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
+| `models` | `model`, `catalog` |
+| `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
+| `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
+| `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
+| `runs` | `run`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
+| `projects` (organising) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning` |
+| `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
+| `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `written` |
+| `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
+| `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
+| `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |
+| `projects describe`, `references` | `description`, `match`, `several`, `document_alone`, `reference_alone`, `set_aside`, `references`, `filled`, `unfilled` |
+| `projects dictionary` | `field`, `row`, `dictionary`, `evidence`, `entry`, `split`, `reviewed`, `apart`, `written`; `propose` and `proposals`: `estimate`, `job_created`, `request`, `proposal`, `entry`, `forgotten` |
+| `projects pseudonyms` | `replacement`, `replacements`, `suggested`, `pseudonymised_copy`, `left_as_written`, `written` |
+| `profiles` | `profile`, `profile_saved`, `profile_problem`, `profile_checked`, `profile_deleted`, `profile_shared`, `profile_imported`, `answer_field` |
+| `settings` | `setting`, `setting_saved` |
+| `keys` | `key`, `key_saved`, `key_works`, `key_removed` |
+| `servers` | `server`, `server_found`, `found_model`, `model_tried`, `model_gone`, `model_left_out`, `server_saved`, `server_removed` |
+| `ollama` | `ollama_here`, `ollama_suggestion`, `pull_progress`, `pull_done`, `pull_stopped` |
+| `offline` | `offline_engine`, `offline_model`, `offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`, `model_removed` |
+| `spending` | `spending`, `spending_total`, `written` |
+| `storage` | `storage`, `storage_part`, `storage_previous`, `storage_move_waiting`, `storage_move_failed`, `unused_results`, `unused_cleared`, `listening_cleared` |
+| `copies` | `copy`, `copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`, `second_place_given_up` |
+| `diagnostics` | `diagnostics_entry`, `written` |
+| `about` | `about` |
+| any command | `error` |
+
+## Exit codes
+
+The exit code tells a script how the command ended:
+
+| Code | Meaning |
+| --- | --- |
+| `0` | Done: the job finished, or the list or export succeeded. |
+| `1` | An error: the database, an input file, a job stopped by an error (such as a missing API key), an export that could not be written, or a damaged project file (`projects open --check`). |
+| `2` | The command or its arguments were not understood, or what it asks cannot be done: a format that produces no files for that job, a choice a model does not take, nothing to delete without `--yes`. |
+| `3` | The data folder is in use (by Kalamu or another `kalamu-cli`), awaits a move, or cannot be found. |
+| `4` | Sending needs your consent: run again with `--allow-send` (or `--yes`). |
+| `5` | Refused: a project marked **Keep on this computer**. |
+| `6` | The job ended unfinished: some pieces failed, or it was cancelled. |
+| `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it (a lost connection, a disk too full). |
+| `8` | Not found: the pipeline, job, model, prompt, task, file or export format does not exist. |
+| `9` | A workflow run waits for you: check a step's results, then `runs approve`. |
+| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept. |
+
+## Examples
+
+### A folder of boxes, one job each
+
+Each sub-folder of `boxes` is read as one job, named after it, with its results in a folder of the
+same name. The loop stops at the first job that does not finish, and says why.
+
+In PowerShell on Windows:
+
+```powershell
+foreach ($box in Get-ChildItem D:\boxes -Directory) {
+    kalamu-cli run -p Letters --name $box.Name --out "D:\results\$($box.Name)" --allow-send $box.FullName
+    switch ($LASTEXITCODE) {
+        0 { continue }
+        7 { Write-Host "$($box.Name): paused at its ceiling; resume it with a higher one"; return }
+        default { Write-Host "$($box.Name): ended with exit code $LASTEXITCODE"; return }
+    }
+}
+```
+
+In bash or zsh on macOS and Linux:
+
+```bash
+for box in boxes/*/; do
+  name=$(basename "$box")
+  kalamu-cli run -p Letters --name "$name" --out "results/$name" --allow-send "$box"
+  code=$?
+  case $code in
+    0) ;;
+    7) echo "$name: paused at its ceiling; resume it with a higher one"; break ;;
+    *) echo "$name: ended with exit code $code"; break ;;
+  esac
+done
+```
+
+### Reading the JSON lines
+
+The jobs that stopped before the end, from `jobs --json`, in PowerShell:
+
+```powershell
+kalamu-cli --json jobs | ConvertFrom-Json |
+    Where-Object { $_.event -eq 'job' -and $_.job.status -in 'paused', 'interrupted', 'completed_with_errors' } |
+    ForEach-Object { "{0}  {1}  {2}" -f $_.job.id, $_.job.status, $_.job.name }
+```
+
+And in a POSIX shell with [jq](https://jqlang.org/): the id of the job a run made, to export it
+afterwards.
+
+```bash
+job=$(kalamu-cli --json run -p Letters --allow-send --out results scans \
+      | jq -r 'select(.event == "job_created") | .job')
+kalamu-cli export "$job" page-xml --to results
+```
+
+## Not in this version
+
+These stay in the desktop app:
+
+- What is by nature a screen: the review and its player, regions drawn on a page, correcting a
+  text, the map of a project's documents.
+- Preparing a photograph (turning, cropping, a fold), and several images of your own read as one
+  document with their pages' labels (a library's volume is read as one).
+- A set-up's own label and its other **New job** options: names to spell, translation, the page
+  before.
+- A workflow step made from a prompt alone (make it a pipeline with `pipelines new` first).
+- Running a pipeline or a workflow straight from an exported file (import it, then run it).
+- A table of contents' items read in a new job (**Extract the text** and **Analyse** under
+  **Items**).
+- A server model's limits and prices, set under **More choices**.
+- Moving the data folder, and opening a safety copy in place of the job database.
+
+[What the command line can do](https://github.com/fmadore/Kalamu/blob/main/docs/command-line-parity.md),
+beside the app, is listed feature by feature in the repository.
