@@ -1,0 +1,160 @@
+//! What a job reads: files, folders and YouTube links read as New job reads them, or a finished
+//! job's text frozen.
+
+use std::path::PathBuf;
+
+use kalamu_core::{SourceFile, Task};
+use kalamu_engine::Engine;
+use serde_json::json;
+
+use super::TextOf;
+use crate::exit::CliError;
+use crate::jobs::{find_job, find_setup, find_source};
+use crate::output::{Out, short};
+use crate::shell::Shell;
+
+/// A YouTube link named among the files (`https://…`), read as New job reads a pasted link: the
+/// video is not fetched, and its title is not asked of YouTube (#476).
+fn youtube_link(file: &std::path::Path) -> Option<&str> {
+    file.to_str()
+        .map(str::trim)
+        .filter(|s| s.starts_with("https://") || s.starts_with("http://"))
+}
+
+/// A finished job's corrected text frozen as the app's *Use this text* freezes it
+/// ([`Engine::snapshot_sources`]), for a new job to read.
+pub(crate) fn frozen(shell: &Shell, of: &TextOf, out: Out) -> Result<Vec<SourceFile>, CliError> {
+    let id = find_job(&shell.engine, &of.job)?;
+    let job = shell.engine.job(id)?;
+    let setup = find_setup(&job, of.setup.as_deref())?;
+    let only = of
+        .source
+        .as_deref()
+        .map(|s| find_source(&job, s).map(|s| s.id))
+        .transpose()?;
+    let sources = shell.engine.snapshot_sources(id, setup.id, only)?;
+    if sources.is_empty() {
+        return Err(CliError::Usage(format!(
+            "job {} has no text read yet to freeze",
+            short(id)
+        )));
+    }
+    for source in &sources {
+        out.say(
+            format!(
+                "{}: the text of job {} as corrected, frozen",
+                source.file_name,
+                short(id)
+            ),
+            json!({
+                "event": "frozen",
+                "file": source.file_name,
+                "path": source.path,
+                "from_job": id,
+                "setup": setup.label,
+            }),
+        );
+    }
+    Ok(sources)
+}
+
+/// The files read as New job reads them, folders walked as it walks a folder dropped on it
+/// ([`kalamu_media::expand`]), and YouTube links as its *Read a YouTube video* does, the videos
+/// first; one that cannot be found or read stops the command before any job is made. What a
+/// folder or a file gave the pipeline's task nothing to read is set aside and said, as New job
+/// sets it aside; each file's warnings (a page too small, a recording too quiet) are said.
+pub(crate) fn inspect(
+    engine: &Engine,
+    files: &[PathBuf],
+    task: Task,
+    out: Out,
+) -> Result<Vec<SourceFile>, CliError> {
+    if files.is_empty() {
+        return Err(CliError::Usage("name at least one file to read".into()));
+    }
+    let (links, files): (Vec<&PathBuf>, Vec<&PathBuf>) =
+        files.iter().partition(|f| youtube_link(f).is_some());
+    let mut sources = Vec::new();
+    for link in links.iter().filter_map(|l| youtube_link(l)) {
+        let video = engine
+            .inspect_links(&[link])
+            .pop()
+            .ok_or_else(|| CliError::Other(format!("{link} cannot be read")))?
+            .map_err(|e| CliError::Other(format!("{link} cannot be read: {e}")))?;
+        sources.push(video);
+    }
+    if files.is_empty() {
+        return Ok(sources);
+    }
+    // Resolve relative paths to absolute before storing in SQLite so `resume` from another
+    // working directory, `BesideSources`, and the desktop app always find the files.
+    let mut named = Vec::new();
+    for path in files {
+        let path = std::path::absolute(path).unwrap_or_else(|_| path.clone());
+        if !path.exists() {
+            return Err(CliError::NotFound(format!(
+                "{} cannot be found",
+                path.display()
+            )));
+        }
+        named.push(path.display().to_string());
+    }
+    let expanded = kalamu_media::expand(named, task);
+    for refused in &expanded.refused {
+        set_aside(refused, task, out);
+    }
+    if expanded.paths.is_empty() {
+        if !sources.is_empty() {
+            return Ok(sources);
+        }
+        return Err(CliError::Usage(format!(
+            "nothing named holds a file a {} job reads",
+            task.as_str()
+        )));
+    }
+    for (path, inspected) in expanded.paths.iter().zip(engine.inspect(&expanded.paths)) {
+        let (source, warnings) =
+            inspected.map_err(|e| CliError::Other(format!("{path} cannot be read: {e}")))?;
+        for warning in warnings {
+            // The interface words each warning in the researcher's language; here, its kind.
+            let value = serde_json::to_value(&warning.kind).unwrap_or_default();
+            let kind = value["kind"]
+                .as_str()
+                .unwrap_or("warning")
+                .replace('_', " ");
+            out.say(
+                format!("{}: warning, {kind}", source.file_name),
+                json!({ "event": "warning", "file": source.file_name, "warning": warning }),
+            );
+        }
+        sources.push(source);
+    }
+    Ok(sources)
+}
+
+/// A file or folder named that gave the task nothing to read, said as New job sets it aside:
+/// a file of a kind another task reads, a file Kalamu does not read, or a folder with nothing
+/// the task reads inside.
+fn set_aside(refused: &kalamu_media::Refused, task: Task, out: Out) {
+    let kind = refused
+        .kind
+        .and_then(|k| serde_json::to_value(k).ok())
+        .and_then(|v| v.as_str().map(str::to_string));
+    let why = match (&kind, refused.folder) {
+        (_, true) => format!("nothing inside that a {} job reads", task.as_str()),
+        (Some(kind), false) => {
+            format!("a {kind} file, which a {} job does not read", task.as_str())
+        }
+        (None, false) => "a kind of file Kalamu does not read".to_string(),
+    };
+    out.say(
+        format!("{}: set aside, {why}", refused.file_name),
+        json!({
+            "event": "set_aside",
+            "path": refused.path,
+            "file": refused.file_name,
+            "folder": refused.folder,
+            "kind": kind,
+        }),
+    );
+}

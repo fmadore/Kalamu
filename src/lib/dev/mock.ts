@@ -51,6 +51,7 @@ import { storageCommand } from './mockStorage.js';
 import { commandLineCommand } from './mockCommandLine.js';
 import { paceOf } from './mockLoads.js';
 import { ollamaCommand } from './mockOllama.js';
+import { startsCommand } from './mockStarts.js';
 import {
 	keyless,
 	serverCommand,
@@ -180,6 +181,13 @@ export function installMock(): void {
 			const saved = structuredClone(a.preset) as Preset;
 			window.__kalamuPresetsSaved = [...(window.__kalamuPresetsSaved ?? []), saved];
 		}
+		const started = startsCommand(
+			cmd,
+			a,
+			catalog,
+			() => presetCommand('get_settings', {}) as Settings
+		);
+		if (started !== undefined) return started;
 		const labelled = labelledJobCommand(cmd, a);
 		if (labelled !== undefined) return labelled;
 		const windowed = windowCommand(cmd, a);

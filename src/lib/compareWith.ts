@@ -1,11 +1,11 @@
-// Compare with another model, from finished work (#361), as the dialog asks it: the request the
-// engine reads, the documents it reads, and what the researcher is told before anything is
-// sent. The engine makes and prices the comparison (`compare_job`, `compare_estimate`); this only
-// reads what it answers into sentences.
+// Compare with another model, from finished work (#361), as the dialog asks it: what the
+// researcher chose, and what they are told before anything is sent. The engine makes the request
+// from those choices, prices and makes the comparison (`compare_job`, `compare_estimate`); this
+// only passes the choices on and reads what it answers into sentences.
 
 import type { Catalog } from './bindings/Catalog.js';
+import type { CompareAsked } from './bindings/CompareAsked.js';
 import type { CompareEstimate } from './bindings/CompareEstimate.js';
-import type { CompareRequest } from './bindings/CompareRequest.js';
 import type { Job } from './bindings/Job.js';
 import type { JobSummary } from './bindings/JobSummary.js';
 import type { ReviewedSource } from './bindings/ReviewedSource.js';
@@ -38,47 +38,27 @@ export function defaultScope(reviewed: ReviewedSource[]): Scope {
 }
 
 /** The prompt the earlier job asked with: its first set-up's that took one. */
-export function earlierPreset(job: Job): string | null {
+function earlierPreset(job: Job): string | null {
 	return job.setups.find((s) => s.prompt.preset_id)?.prompt.preset_id ?? null;
 }
 
-/** The job's documents compared: those `fixed` (a project's selection), those of the scope, or
- * every one (`undefined`, which the engine reads as all of them). */
-export function chosenSources(
-	scope: Scope,
-	reviewed: ReviewedSource[],
-	fixed?: string[]
-): string[] | undefined {
-	if (fixed) return fixed;
-	return scope === 'reviewed' && reviewed.length > 0 ? reviewed.map((r) => r.source_id) : undefined;
-}
-
-/**
- * What the engine is asked: the new model, its prompt only when another was chosen (and the
- * model takes one), its options only when a thinking level was chosen, the earlier first
- * set-up's otherwise kept; the documents chosen.
- */
-export function compareRequest(
+/** What the engine is asked: what the dialog chose, which it makes into the comparison's request
+ * as the command line's `compare with` does (`Engine::compare_request`); the documents fixed by
+ * a project's selection, else those of the scope. */
+export function comparisonAsked(
 	job: Job,
 	choice: CompareChoice,
-	sources: string[] | undefined,
-	name: string,
-	takesPrompt: boolean
-): CompareRequest {
-	const preset =
-		takesPrompt && choice.presetId && choice.presetId !== earlierPreset(job)
-			? choice.presetId
-			: undefined;
-	const first = job.setups[0]?.options;
+	scope: Scope,
+	fixed: string[] | undefined,
+	name: string
+): CompareAsked {
 	return {
 		job: job.id,
 		provider: choice.provider,
 		model: choice.model,
-		...(preset ? { preset_id: preset } : {}),
-		...(choice.reasoning !== null && first
-			? { options: { ...first, reasoning: choice.reasoning } }
-			: {}),
-		...(sources ? { sources } : {}),
+		preset_id: choice.presetId,
+		reasoning: choice.reasoning,
+		documents: fixed ? { kind: 'chosen', sources: fixed } : { kind: scope },
 		name
 	};
 }
@@ -103,8 +83,9 @@ export function amountOf(n: number, audio: boolean, m: Messages): string {
 	return audio ? m.jobs.compare.parts(n) : m.jobs.compare.pages(n);
 }
 
-/** What a set-up scored against the corrections is told about the documents chosen: what it is
- * scored against, or that nothing is. Nothing for tasks that are not scored. */
+/** What a set-up scored against the corrections is told about the documents chosen (`sources`:
+ * those fixed by a selection; otherwise the scope, which holds every reviewed one either way):
+ * what it is scored against, or that nothing is. Nothing for tasks that are not scored. */
 export function referenceNote(
 	reviewed: ReviewedSource[],
 	sources: string[] | undefined,

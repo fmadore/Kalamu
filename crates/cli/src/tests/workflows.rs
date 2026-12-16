@@ -71,13 +71,13 @@ impl Provider for Reader {
 }
 
 /// The data folder of [`Folder`] and the provider that reads every step.
-struct Bench {
-    f: Folder,
+pub(super) struct Bench {
+    pub(super) f: Folder,
     reader: Arc<Reader>,
 }
 
 impl Bench {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         Self {
             f: Folder::new(),
             reader: Arc::new(Reader {
@@ -86,7 +86,7 @@ impl Bench {
         }
     }
 
-    fn shell(&self) -> Shell {
+    pub(super) fn shell(&self) -> Shell {
         Shell::assemble(
             self.f.data(),
             None,
@@ -98,12 +98,12 @@ impl Bench {
         .unwrap()
     }
 
-    fn calls(&self) -> u32 {
+    pub(super) fn calls(&self) -> u32 {
         self.reader.calls.load(Ordering::SeqCst)
     }
 
     /// Settings with consent to send to Gemini, and these other settings.
-    fn settings(&self, more: &str) {
+    pub(super) fn settings(&self, more: &str) {
         std::fs::create_dir_all(self.f.data()).unwrap();
         std::fs::write(
             self.f.data().join("settings.json"),
@@ -114,7 +114,7 @@ impl Bench {
 
     /// *Letters* saved as a workflow: its text read, then, when `analyse`, the people and places
     /// in that text listed, a review asked after the reading when `review`.
-    fn save(&self, analyse: bool, review: bool) -> Workflow {
+    pub(super) fn save(&self, analyse: bool, review: bool) -> Workflow {
         let letters = PipelineLibrary::open(&self.f.data().join("pipelines"))
             .unwrap()
             .list()
@@ -140,13 +140,14 @@ impl Bench {
             .unwrap()
     }
 
-    fn start(&self, allow_send: bool) -> runs::StartAsked {
+    pub(super) fn start(&self, allow_send: bool) -> runs::StartAsked {
         runs::StartAsked {
             workflow: "letters, read and listed".into(),
             files: vec![self.f.letter()],
             name: Some("Dupuis".into()),
             out: Some(self.f.results()),
             allow_send,
+            ..runs::StartAsked::default()
         }
     }
 }

@@ -6,11 +6,19 @@
 //! list exported. Organising never calls a model; the search, the search by meaning and the
 //! themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
+pub(crate) mod chosen;
+mod descriptions;
+mod dictionary;
 mod files;
 mod find;
 mod meaning;
 mod organise;
+pub(crate) mod profiles;
+mod pseudonyms;
+pub(crate) mod qda;
+mod screen;
 mod search;
+pub(crate) mod selection;
 pub(crate) mod themes;
 mod ties;
 
@@ -24,6 +32,8 @@ use kalamu_projects::Projects;
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
+
+pub(crate) use find::{project as find_project, refused};
 
 /// What `kalamu-cli projects` takes: an action, or none to list the projects.
 #[derive(Args)]
@@ -215,7 +225,8 @@ enum Action {
         #[command(subcommand)]
         action: Option<MemoAction>,
     },
-    /// Write a project's descriptions, an analysis's answers or its review list to files.
+    /// Write a project's descriptions, an analysis's answers, its review list or the whole
+    /// project for QDA software to files.
     Export {
         #[command(subcommand)]
         what: ExportAction,
@@ -240,6 +251,37 @@ enum Action {
         #[command(subcommand)]
         action: Option<themes::ThemesAction>,
     },
+    /// Whether documents chosen together can be compared with another model, from the one job
+    /// that read them; with --model, the comparison made on them and followed.
+    Compare(Box<selection::CompareArgs>),
+    /// Show a document's description, or the one its project's documents share; with --set or
+    /// --clear, write its parts.
+    Describe(Box<descriptions::DescribeArgs>),
+    /// Fill documents' descriptions from a bibliography file: read it first, nothing written;
+    /// then fill, and take back.
+    References {
+        project: String,
+        #[command(subcommand)]
+        action: descriptions::ReferencesAction,
+    },
+    /// The project's dictionary: the names its analyses listed, field by field; or rows
+    /// merged, split, renamed, reviewed, kept apart; a model's proposals; the dictionary
+    /// written as files.
+    Dictionary {
+        project: String,
+        #[command(subcommand)]
+        action: Option<dictionary::DictionaryAction>,
+    },
+    /// The replacements set in the project's dictionary; or one set, a document's
+    /// pseudonymised copy shown or written, names in it left as written, the replacement table.
+    Pseudonyms {
+        project: String,
+        #[command(subcommand)]
+        action: Option<pseudonyms::PseudonymsAction>,
+    },
+    /// Which of the project's documents speak of your question: one analysis of their texts,
+    /// each answered relevant, not relevant or unsure, with the passages that show it.
+    Screen(Box<screen::ScreenArgs>),
 }
 
 #[derive(Subcommand)]
@@ -324,6 +366,8 @@ enum ExportAction {
         #[arg(long = "document", value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
+    /// The whole project for QDA software (NVivo, MAXQDA, ATLAS.ti), as a REFI-QDA .qdpx file.
+    Qda { project: String, file: PathBuf },
 }
 
 /// What every action reaches: the shell, and the project calls the app's commands make.
@@ -455,5 +499,13 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::RebuildSearchIndex => search::rebuild(c, out),
         Action::Meaning { project, action } => meaning::dispatch(c, &project, action, out),
         Action::Themes { project, action } => themes::dispatch(c, &project, action, out),
+        Action::Compare(asked) => selection::compare(c, *asked, out),
+        Action::Describe(args) => descriptions::describe(c, *args, out),
+        Action::References { project, action } => {
+            descriptions::references(c, &project, action, out)
+        }
+        Action::Dictionary { project, action } => dictionary::dispatch(c, &project, action, out),
+        Action::Pseudonyms { project, action } => pseudonyms::dispatch(c, &project, action, out),
+        Action::Screen(asked) => screen::screen(c, *asked, out),
     }
 }

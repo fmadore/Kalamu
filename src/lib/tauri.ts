@@ -31,6 +31,8 @@ import type { JobStep } from './bindings/JobStep.js';
 import type { RunView } from './bindings/RunView.js';
 import type { StartRun } from './bindings/StartRun.js';
 import type { Workflow } from './bindings/Workflow.js';
+import type { EditedWorkflow } from './bindings/EditedWorkflow.js';
+import type { StepEdit } from './bindings/StepEdit.js';
 import type { DerivedState } from './bindings/DerivedState.js';
 import type { DocumentUnit } from './bindings/DocumentUnit.js';
 import type { SeedReport } from './bindings/SeedReport.js';
@@ -40,8 +42,8 @@ import type { DiffSpan } from './bindings/DiffSpan.js';
 import type { EstimateRequest } from './bindings/EstimateRequest.js';
 import type { Estimate } from './bindings/Estimate.js';
 import type { RestEstimate } from './bindings/RestEstimate.js';
+import type { CompareAsked } from './bindings/CompareAsked.js';
 import type { CompareEstimate } from './bindings/CompareEstimate.js';
-import type { CompareRequest } from './bindings/CompareRequest.js';
 import type { ReviewedSource } from './bindings/ReviewedSource.js';
 import type { Expanded } from './bindings/Expanded.js';
 import type { RowEdit } from './bindings/RowEdit.js';
@@ -57,6 +59,8 @@ import type { JobSources } from './bindings/JobSources.js';
 import type { KeyStatus } from './bindings/KeyStatus.js';
 import type { ListedAdded } from './bindings/ListedAdded.js';
 import type { NewJob } from './bindings/NewJob.js';
+import type { InterviewAsk } from './bindings/InterviewAsk.js';
+import type { ScreeningAsk } from './bindings/ScreeningAsk.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import type { PagePreview } from './bindings/PagePreview.js';
 import type { PhotoChecks } from './bindings/PhotoChecks.js';
@@ -145,6 +149,10 @@ export const api = {
 	importPipeline: (path: string) => invoke<Pipeline>('import_pipeline', { path }),
 	listWorkflows: () => invoke<Workflow[]>('list_workflows'),
 	saveWorkflow: (workflow: Workflow) => invoke<Workflow>('save_workflow', { workflow }),
+	/** The workflow with one edit of its steps made (`null`: as it is), and what each step is
+	 * then offered to read. */
+	editWorkflow: (workflow: Workflow, edit: StepEdit | null) =>
+		invoke<EditedWorkflow>('edit_workflow', { workflow, edit }),
 	duplicateWorkflow: (id: string, name: string) =>
 		invoke<Workflow>('duplicate_workflow', { id, name }),
 	deleteWorkflow: (id: string) => invoke<void>('delete_workflow', { id }),
@@ -221,6 +229,12 @@ export const api = {
 		invoke<Job>('create_job', { job, project }),
 	/** The fingerprint of the prompt each set-up would freeze, nothing created. */
 	promptFingerprints: (job: NewJob) => invoke<string[]>('prompt_fingerprints', { job }),
+	/** The job *Analyse this interview* makes of what was chosen, as the engine makes it;
+	 * nothing created. */
+	interviewJob: (ask: InterviewAsk) => invoke<NewJob>('interview_job', { ask }),
+	/** The job *Which of these speak of my question?* makes of what was chosen; nothing
+	 * created. */
+	screeningJob: (ask: ScreeningAsk) => invoke<NewJob>('screening_job', { ask }),
 	startJob: (id: string) => invoke<void>('start_job', { id }),
 	/** The providers starting the job now would send to, the workflow steps it may start
 	 * included: asked consent for before it is started, resumed or retried. */
@@ -245,11 +259,11 @@ export const api = {
 		invoke<Job>('compare_sample', { job, provider, model, name }),
 	/** From any finished job (#361): another model, or the same one asked otherwise, on its
 	 * documents or some of them, its set-ups copied from the cache and its corrections frozen
-	 * as the reference. Made, not started. */
-	compareJob: (request: CompareRequest) => invoke<Job>('compare_job', { request }),
+	 * as the reference. Made, not started. The engine builds the request from what was chosen,
+	 * as the command line's `compare with` does. */
+	compareJob: (asked: CompareAsked) => invoke<Job>('compare_job', { asked }),
 	/** The new set-up's price alone, and the earlier set-ups' pieces the cache holds. */
-	compareEstimate: (request: CompareRequest) =>
-		invoke<CompareEstimate>('compare_estimate', { request }),
+	compareEstimate: (asked: CompareAsked) => invoke<CompareEstimate>('compare_estimate', { asked }),
 	/** The documents of a finished job with a page corrected or reviewed: a comparison's scope. */
 	reviewedSources: (job: string) => invoke<ReviewedSource[]>('reviewed_sources', { job }),
 	pauseJob: (id: string) => invoke<void>('pause_job', { id }),

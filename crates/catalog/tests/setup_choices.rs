@@ -1,0 +1,224 @@
+//! The model a new set-up starts with, and what a set-up as chosen sends, as New job chose and
+//! sent them before these rules moved from the interface (`src/lib/newJobModels.ts`) to Rust:
+//! `fixtures/setup_choices.json` was written by running the interface's functions on the
+//! catalogue in `fixtures/choice_catalog.json`, so each case here is what the app did. A new
+//! draft is written as its model and merge model, the rest of it being always the same (checked
+//! when the fixture was written, and by `a_new_set_up_asks_what_new_job_asked`).
+
+use std::collections::BTreeMap;
+
+use kalamu_catalog::{Catalog, ModelInfo, SetupChoice, needs_of, vocabulary_of};
+use kalamu_core::{ExportFormat, ProviderId, SetupRequest, SourceFile, Task};
+use serde::Deserialize;
+use serde_json::Value;
+
+#[derive(Deserialize)]
+struct Fixture {
+    providers: Vec<String>,
+    file_sets: Vec<Vec<SourceFile>>,
+    source_sets: Vec<Option<Vec<SourceFile>>>,
+    choices: Vec<ChoiceCase>,
+    bases: BTreeMap<String, Value>,
+    variants: Vec<Value>,
+    requests: Vec<RequestCase>,
+    formats: Vec<FormatCase>,
+    vocabulary: Vec<VocabularyCase>,
+}
+
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Usable {
+    All(#[allow(dead_code)] String),
+    Some(Vec<String>),
+}
+
+impl Usable {
+    fn can(&self, m: &ModelInfo) -> bool {
+        match self {
+            Self::All(_) => true,
+            Self::Some(list) => list.iter().any(|p| p == m.provider.as_str()),
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct ChoiceCase {
+    task: Task,
+    file_set: usize,
+    needs: Vec<String>,
+    usable: Usable,
+    preset: String,
+    /// Provider, model, merge model.
+    draft: [String; 3],
+    second: Second,
+    /// Each provider's, in `providers`' order; empty for none.
+    provider_defaults: Vec<String>,
+}
+
+#[derive(Deserialize)]
+struct Second {
+    used: Vec<String>,
+    draft: [String; 3],
+}
+
+#[derive(Deserialize)]
+struct RequestCase {
+    task: Task,
+    model: [String; 2],
+    variant: usize,
+    request: SetupRequest,
+}
+
+#[derive(Deserialize)]
+struct FormatCase {
+    task: Task,
+    model: [String; 2],
+    sources: usize,
+    formats: Vec<ExportFormat>,
+}
+
+#[derive(Deserialize)]
+struct VocabularyCase {
+    text: String,
+    vocabulary: String,
+}
+
+fn fixture() -> (Catalog, Fixture) {
+    let catalog = Catalog::from_json(include_str!("../fixtures/choice_catalog.json"));
+    let fixture = serde_json::from_str(include_str!("../fixtures/setup_choices.json"));
+    match (catalog, fixture) {
+        (Ok(c), Ok(f)) => (c, f),
+        (c, f) => panic!("fixtures unreadable: {:?} {:?}", c.err(), f.err()),
+    }
+}
+
+fn brief(d: &SetupChoice) -> [String; 3] {
+    [
+        d.provider.as_str().to_string(),
+        d.model.clone(),
+        d.merge_model.clone(),
+    ]
+}
+
+fn choice(model: &[String; 2]) -> SetupChoice {
+    SetupChoice {
+        provider: ProviderId::new(&model[0]),
+        model: model[1].clone(),
+        preset_id: None,
+        label: String::new(),
+        diarize: true,
+        timestamps: true,
+        vocabulary: String::new(),
+        translate: false,
+        reasoning: None,
+        merge_provider: ProviderId::new(&model[0]),
+        merge_model: String::new(),
+        page_before: false,
+        question: None,
+        with_page: false,
+    }
+}
+
+#[test]
+fn the_files_ask_what_new_job_asked() {
+    let (_, f) = fixture();
+    for case in &f.choices {
+        assert_eq!(
+            needs_of(case.task, &f.file_sets[case.file_set]),
+            case.needs,
+            "{:?}",
+            case.task
+        );
+    }
+}
+
+#[test]
+fn a_new_set_up_asks_what_new_job_asked() {
+    let catalog = Catalog::bundled();
+    let draft = catalog.new_choice(Task::Analysis, Some("p"), &[], &|_| true, &[]);
+    assert_eq!(draft.preset_id.as_deref(), Some("p"));
+    assert!(draft.diarize && draft.timestamps && !draft.translate);
+    assert!(draft.label.is_empty() && draft.vocabulary.is_empty() && draft.reasoning.is_none());
+    assert_eq!(draft.merge_provider, draft.provider);
+    assert!(!draft.page_before && !draft.with_page && draft.question.is_none());
+}
+
+#[test]
+fn a_new_set_up_starts_on_the_model_new_job_chose() {
+    let (catalog, f) = fixture();
+    assert!(f.choices.len() > 100);
+    for case in &f.choices {
+        let usable = |m: &ModelInfo| case.usable.can(m);
+        let draft = catalog.new_choice(case.task, Some(&case.preset), &case.needs, &usable, &[]);
+        assert_eq!(
+            brief(&draft),
+            case.draft,
+            "{:?} {:?}",
+            case.task,
+            case.needs
+        );
+        let second = catalog.new_choice(case.task, None, &case.needs, &usable, &case.second.used);
+        assert_eq!(brief(&second), case.second.draft, "{:?} second", case.task);
+        for (provider, id) in f.providers.iter().zip(&case.provider_defaults) {
+            let chosen = catalog
+                .provider_choice(case.task, &ProviderId::new(provider), &case.needs, &usable)
+                .map_or("", |m| m.id.as_str());
+            assert_eq!(chosen, id, "{:?} {provider}", case.task);
+        }
+    }
+}
+
+#[test]
+fn a_set_up_sends_what_new_job_sent() {
+    let (catalog, f) = fixture();
+    assert!(f.requests.len() > 100);
+    for case in &f.requests {
+        let mut draft = f.bases[case.task.as_str()].clone();
+        draft["provider"] = Value::from(case.model[0].as_str());
+        draft["model"] = Value::from(case.model[1].as_str());
+        if let (Some(draft), Some(variant)) =
+            (draft.as_object_mut(), f.variants[case.variant].as_object())
+        {
+            for (k, v) in variant {
+                draft.insert(k.clone(), v.clone());
+            }
+        }
+        let draft: SetupChoice = match serde_json::from_value(draft) {
+            Ok(d) => d,
+            Err(e) => panic!("{e}"),
+        };
+        assert_eq!(
+            catalog.request(case.task, &draft),
+            case.request,
+            "{:?} {:?}",
+            case.task,
+            draft
+        );
+    }
+}
+
+#[test]
+fn the_formats_offered_are_new_jobs() {
+    let (catalog, f) = fixture();
+    for case in &f.formats {
+        assert_eq!(
+            catalog.offered_formats(
+                case.task,
+                &[choice(&case.model)],
+                f.source_sets[case.sources].as_deref()
+            ),
+            case.formats,
+            "{:?} {:?}",
+            case.task,
+            case.model
+        );
+    }
+}
+
+#[test]
+fn names_to_spell_are_read_as_new_job_read_them() {
+    let (_, f) = fixture();
+    for case in &f.vocabulary {
+        assert_eq!(vocabulary_of(&case.text), case.vocabulary);
+    }
+}

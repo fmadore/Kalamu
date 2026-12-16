@@ -15,24 +15,29 @@ mod about;
 mod catalog;
 mod choose;
 mod commands;
+mod compare;
 mod copies;
 mod diagnostics;
 mod exit;
 mod jobs;
 mod keys;
+mod library;
 mod offline;
 mod ollama;
 mod output;
 mod pipelines;
 mod projects;
 mod prompts;
+mod sample;
 mod servers;
 mod settings;
 mod shell;
 mod spending;
+mod starts;
 mod storage;
 #[cfg(test)]
 mod tests;
+mod units;
 mod workflows;
 
 use std::path::PathBuf;
@@ -68,9 +73,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Run a saved pipeline on files, folders or a finished job's text, and follow the job
-    /// until it ends; or, with --dry-run, only say what it would cost.
-    Run(commands::RunArgs),
+    /// Run a saved pipeline on files, folders, a finished job's text, a project's documents or
+    /// a library's volume, and follow the job until it ends; or, with --dry-run, only say what
+    /// it would cost.
+    Run(Box<commands::RunArgs>),
     /// Go on with a paused or interrupted job where it stopped.
     Resume(commands::ResumeArgs),
     /// Put a job's failed pieces back and follow it until it ends.
@@ -193,6 +199,29 @@ enum Command {
         #[command(subcommand)]
         action: Option<ollama::OllamaAction>,
     },
+    /// A finished job compared with another model; its scores, agreement and differences.
+    Compare(compare::CompareArgs),
+    /// After a sample: the rest of its pages, or another model on them; or a project's review
+    /// pages drawn at random.
+    Sample(sample::SampleArgs),
+    /// Analyse a finished job's interview transcript for its themes and quotations, with your
+    /// research question, as the app's *Analyse this interview* does.
+    Interview(Box<starts::InterviewArgs>),
+    /// Export profiles: the columns of a project's descriptions export, listed, shown, made,
+    /// saved from a file, checked, copied, deleted, shared or imported.
+    Profiles {
+        #[command(subcommand)]
+        action: Option<projects::profiles::ProfilesAction>,
+    },
+    /// Write an analysis that quotes the text as a project for QDA software (NVivo, MAXQDA,
+    /// ATLAS.ti): a REFI-QDA .qdpx file.
+    Qda(projects::qda::QdaArgs),
+    /// A table of contents' items: listed, made from its entries, changed one by one, or
+    /// exported as PDFs with their list.
+    Units(units::UnitsArgs),
+    /// What a library's IIIF manifest address holds: a volume's pages and description, or a
+    /// collection's volumes. Nothing is fetched; `run --library` fetches and reads it.
+    Library(library::LibraryArgs),
 }
 
 /// The stack the command line runs on. The system's own for a program's first thread (1 MB on
@@ -263,7 +292,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         keychain: !cli.no_keychain,
     })?;
     match cli.command {
-        Command::Run(args) => commands::run(&shell, args.asked()?, out).await,
+        Command::Run(args) => commands::run(&shell, (*args).asked()?, out).await,
         Command::Resume(args) => commands::resume(&shell, args.asked()?, out).await,
         Command::Retry(args) => commands::retry(&shell, args.asked()?, out).await,
         Command::Rename { job, name } => jobs::rename(&shell, &job, &name, out),
@@ -312,6 +341,13 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Servers { action } => servers::wired(&mut shell, action, keychain, out).await,
         Command::Offline { action } => offline::dispatch(&shell, action, out).await,
         Command::Ollama { action } => ollama::wired(&shell, action, out).await,
+        Command::Compare(asked) => compare::dispatch(&shell, asked, out).await,
+        Command::Sample(asked) => sample::dispatch(&shell, asked, out).await,
+        Command::Interview(asked) => starts::interview_of_job(&shell, *asked, out).await,
+        Command::Profiles { action } => projects::profiles::dispatch(&shell, action, out),
+        Command::Qda(asked) => projects::qda::job(&shell, asked, out),
+        Command::Units(asked) => units::dispatch(&shell, asked, out),
+        Command::Library(asked) => library::read(&shell, &library::client(), asked, out).await,
     }
 }
 

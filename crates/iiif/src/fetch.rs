@@ -163,9 +163,10 @@ impl Library {
         }
     }
 
-    /// A client for a stand-in server on this computer, in `http`: tests only.
-    #[cfg(test)]
-    pub(crate) fn for_tests() -> Self {
+    /// A client for a stand-in server on this computer, in `http`: tests only, this crate's and,
+    /// through the `test-support` feature, a shell's.
+    #[cfg(any(test, feature = "test-support"))]
+    pub fn for_tests() -> Self {
         fn any(input: &str) -> Result<Url, IiifError> {
             Url::parse(input.trim()).map_err(|_| IiifError::AddressUnreadable)
         }

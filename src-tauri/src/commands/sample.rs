@@ -5,8 +5,8 @@
 //! joins the projects the documents it reads are in, and the interface starts it as it starts
 //! any job.
 
-use kalamu_core::{Job, JobId, ProviderId, SetupId, SourceDocuments};
-use kalamu_engine::{CompareEstimate, CompareRequest, RestEstimate, ReviewedSource};
+use kalamu_core::{Job, JobId, ProviderId, SetupId};
+use kalamu_engine::{CompareAsked, CompareEstimate, RestEstimate, ReviewedSource};
 use tauri::State;
 
 use super::{AppState, off_thread};
@@ -59,7 +59,7 @@ pub async fn rest_of_sample(
     let projects = state.projects.clone();
     off_thread(move || {
         let made = engine.rest_of_sample(job, setup, name)?;
-        join_projects(&projects, &sample, &made);
+        crate::headless::projects::join_projects(&projects, &sample, &made);
         Ok(made)
     })
     .await
@@ -88,28 +88,27 @@ pub async fn compare_sample(
     off_thread(move || {
         let sample = engine.job(job)?;
         let made = engine.compare_sample(job, provider, model, name)?;
-        join_projects(&projects, &sample, &made);
+        crate::headless::projects::join_projects(&projects, &sample, &made);
         Ok(made)
     })
     .await
 }
 
-/// A comparison of the finished job `request.job` with another model, or the same one asked
-/// otherwise, on the documents chosen; not started. The earlier job's corrections and reviewed
-/// pages on them are frozen as its reference.
+/// A comparison of the finished job `asked.job` with another model, or the same one asked
+/// otherwise, on the documents chosen; not started. The request is built from what the dialog
+/// chose as the command line builds it ([`kalamu_engine::Engine::compare_request`]). The earlier
+/// job's corrections and reviewed pages on them are frozen as its reference.
 #[tauri::command]
-pub async fn compare_job(state: State<'_, AppState>, request: CompareRequest) -> CmdResult<Job> {
+pub async fn compare_job(state: State<'_, AppState>, asked: CompareAsked) -> CmdResult<Job> {
     let engine = state.engine.clone();
-    let check_job = request.job;
-    let check_sources = request.sources.clone();
-    let check_provider = request.provider.clone();
-    off_thread(move || {
+    let request = off_thread(move || {
+        let request = engine.compare_request(asked)?;
         engine.check_kept_from_job(
-            check_job,
-            check_sources.as_deref(),
-            std::slice::from_ref(&check_provider),
+            request.job,
+            request.sources.as_deref(),
+            std::slice::from_ref(&request.provider),
         )?;
-        Ok(())
+        Ok(request)
     })
     .await?;
     super::consented(&state, &request.provider)?;
@@ -118,7 +117,7 @@ pub async fn compare_job(state: State<'_, AppState>, request: CompareRequest) ->
     off_thread(move || {
         let earlier = engine.job(request.job)?;
         let made = engine.compare_job(request)?;
-        join_projects(&projects, &earlier, &made);
+        crate::headless::projects::join_projects(&projects, &earlier, &made);
         Ok(made)
     })
     .await
@@ -129,10 +128,10 @@ pub async fn compare_job(state: State<'_, AppState>, request: CompareRequest) ->
 #[tauri::command]
 pub async fn compare_estimate(
     state: State<'_, AppState>,
-    request: CompareRequest,
+    asked: CompareAsked,
 ) -> CmdResult<CompareEstimate> {
     let engine = state.engine.clone();
-    off_thread(move || Ok(engine.compare_estimate(&request)?)).await
+    off_thread(move || Ok(engine.compare_estimate(&engine.compare_request(asked)?)?)).await
 }
 
 /// The documents of the finished job `job` with a page corrected or marked reviewed, and how
@@ -144,26 +143,4 @@ pub async fn reviewed_sources(
 ) -> CmdResult<Vec<ReviewedSource>> {
     let engine = state.engine.clone();
     off_thread(move || Ok(engine.reviewed_sources(job)?)).await
-}
-
-/// Links `made` to every project its files are documents of in the job it was made from, as a
-/// job started from the project is: its files are the same documents. A link that fails leaves
-/// the job as it is, to be added from its menu.
-fn join_projects(projects_svc: &kalamu_projects::Projects, from: &Job, made: &Job) {
-    let mut projects = Vec::new();
-    for source in &made.sources {
-        let Ok(documents) = projects_svc.documents(from.id, source.id) else {
-            continue;
-        };
-        for document in documents {
-            if !projects.contains(&document.project_id) {
-                projects.push(document.project_id);
-            }
-        }
-    }
-    for project in projects {
-        if let Err(e) = projects_svc.link_job(project, made.id, None) {
-            tracing::warn!(job = %made.id, error = %e, "the job made from an earlier one joined no project");
-        }
-    }
 }

@@ -1,0 +1,253 @@
+{
+	"job": {
+		"id": "6f1c2a10-0000-4000-8000-0000000000a1",
+		"sources": [
+			{
+				"id": "6f1c2a10-0000-4000-8000-000000000001"
+			},
+			{
+				"id": "6f1c2a10-0000-4000-8000-000000000002"
+			},
+			{
+				"id": "6f1c2a10-0000-4000-8000-000000000003"
+			}
+		],
+		"setups": [
+			{
+				"prompt": {
+					"preset_id": null
+				},
+				"options": {
+					"temperature": 0.5,
+					"diarize": false,
+					"timestamps": false,
+					"speakers": null,
+					"reasoning": "high",
+					"question": "Les écoles coraniques de Ségou"
+				}
+			},
+			{
+				"prompt": {
+					"preset_id": "text_extraction.handwritten"
+				},
+				"options": {
+					"temperature": null,
+					"diarize": false,
+					"timestamps": false,
+					"speakers": null
+				}
+			}
+		]
+	},
+	"reviewed": [
+		{
+			"source_id": "6f1c2a10-0000-4000-8000-000000000001",
+			"file_name": "a.pdf",
+			"pages": 4,
+			"corrected_pages": 2,
+			"of_pages": 4
+		},
+		{
+			"source_id": "6f1c2a10-0000-4000-8000-000000000003",
+			"file_name": "c.pdf",
+			"pages": 2,
+			"corrected_pages": 0,
+			"of_pages": 5
+		}
+	],
+	"cases": [
+		{
+			"about": "the earlier prompt, no thinking chosen, those reviewed",
+			"choice": {
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"presetId": "text_extraction.handwritten",
+				"reasoning": null
+			},
+			"takes_prompt": true,
+			"scope": "reviewed",
+			"reviewed_some": true,
+			"fixed": null,
+			"name": "Letters 1957 (compared)",
+			"request": {
+				"job": "6f1c2a10-0000-4000-8000-0000000000a1",
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"sources": [
+					"6f1c2a10-0000-4000-8000-000000000001",
+					"6f1c2a10-0000-4000-8000-000000000003"
+				],
+				"name": "Letters 1957 (compared)"
+			}
+		},
+		{
+			"about": "another prompt, a thinking level, every document",
+			"choice": {
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"presetId": "text_extraction.newspaper",
+				"reasoning": "low"
+			},
+			"takes_prompt": true,
+			"scope": "all",
+			"reviewed_some": true,
+			"fixed": null,
+			"name": "Letters 1957 (comparaison)",
+			"request": {
+				"job": "6f1c2a10-0000-4000-8000-0000000000a1",
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"preset_id": "text_extraction.newspaper",
+				"options": {
+					"temperature": 0.5,
+					"diarize": false,
+					"timestamps": false,
+					"speakers": null,
+					"reasoning": "low",
+					"question": "Les écoles coraniques de Ségou"
+				},
+				"name": "Letters 1957 (comparaison)"
+			}
+		},
+		{
+			"about": "another prompt for a model that takes none, reviewed asked but none reviewed",
+			"choice": {
+				"provider": "tesseract",
+				"model": "fra",
+				"presetId": "text_extraction.newspaper",
+				"reasoning": null
+			},
+			"takes_prompt": false,
+			"scope": "reviewed",
+			"reviewed_some": false,
+			"fixed": null,
+			"name": "n",
+			"request": {
+				"job": "6f1c2a10-0000-4000-8000-0000000000a1",
+				"provider": "tesseract",
+				"model": "fra",
+				"name": "n"
+			}
+		},
+		{
+			"about": "no prompt chosen, a thinking level, documents fixed by a selection",
+			"choice": {
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"presetId": null,
+				"reasoning": "medium"
+			},
+			"takes_prompt": true,
+			"scope": "reviewed",
+			"reviewed_some": true,
+			"fixed": [
+				"6f1c2a10-0000-4000-8000-000000000002"
+			],
+			"name": "Selection (compared)",
+			"request": {
+				"job": "6f1c2a10-0000-4000-8000-0000000000a1",
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"options": {
+					"temperature": 0.5,
+					"diarize": false,
+					"timestamps": false,
+					"speakers": null,
+					"reasoning": "medium",
+					"question": "Les écoles coraniques de Ségou"
+				},
+				"sources": [
+					"6f1c2a10-0000-4000-8000-000000000002"
+				],
+				"name": "Selection (compared)"
+			}
+		},
+		{
+			"about": "an empty prompt id, every document, none reviewed",
+			"choice": {
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"presetId": "",
+				"reasoning": null
+			},
+			"takes_prompt": true,
+			"scope": "all",
+			"reviewed_some": false,
+			"fixed": null,
+			"name": "n",
+			"request": {
+				"job": "6f1c2a10-0000-4000-8000-0000000000a1",
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"name": "n"
+			}
+		},
+		{
+			"about": "the same model, the earlier prompt, another thinking level, those reviewed",
+			"choice": {
+				"provider": "gemini",
+				"model": "gemini-old",
+				"presetId": "text_extraction.handwritten",
+				"reasoning": "low"
+			},
+			"takes_prompt": true,
+			"scope": "reviewed",
+			"reviewed_some": true,
+			"fixed": null,
+			"name": "n",
+			"request": {
+				"job": "6f1c2a10-0000-4000-8000-0000000000a1",
+				"provider": "gemini",
+				"model": "gemini-old",
+				"options": {
+					"temperature": 0.5,
+					"diarize": false,
+					"timestamps": false,
+					"speakers": null,
+					"reasoning": "low",
+					"question": "Les écoles coraniques de Ségou"
+				},
+				"sources": [
+					"6f1c2a10-0000-4000-8000-000000000001",
+					"6f1c2a10-0000-4000-8000-000000000003"
+				],
+				"name": "n"
+			}
+		},
+		{
+			"about": "another prompt for a model that takes none, fixed documents in another order",
+			"choice": {
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"presetId": "x",
+				"reasoning": "low"
+			},
+			"takes_prompt": false,
+			"scope": "all",
+			"reviewed_some": true,
+			"fixed": [
+				"6f1c2a10-0000-4000-8000-000000000003",
+				"6f1c2a10-0000-4000-8000-000000000001"
+			],
+			"name": "n",
+			"request": {
+				"job": "6f1c2a10-0000-4000-8000-0000000000a1",
+				"provider": "anthropic",
+				"model": "claude-opus",
+				"options": {
+					"temperature": 0.5,
+					"diarize": false,
+					"timestamps": false,
+					"speakers": null,
+					"reasoning": "low",
+					"question": "Les écoles coraniques de Ségou"
+				},
+				"sources": [
+					"6f1c2a10-0000-4000-8000-000000000003",
+					"6f1c2a10-0000-4000-8000-000000000001"
+				],
+				"name": "n"
+			}
+		}
+	]
+}

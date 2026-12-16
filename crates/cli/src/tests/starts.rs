@@ -1,0 +1,327 @@
+//! `kalamu-cli interview`, `projects screen` and `projects pseudonyms analyse`, made by the
+//! engine as the app's two starts make them: the set-up, the question and the themes, the
+//! name, the project the job is tied to; each refused for a project kept on this computer and
+//! without consent before any job is made or any text sent, priced alone with `--dry-run`, and
+//! stopped at its ceiling. Never a live service.
+
+use clap::Parser;
+use kalamu_core::{Job, ProjectId};
+
+use super::*;
+use crate::{Cli, Command, projects, starts};
+
+/// A company's service standing in for Gemini that reads a PDF's pages and a text alike.
+struct Reader {
+    calls: AtomicU32,
+}
+
+#[async_trait::async_trait]
+impl Provider for Reader {
+    fn id(&self) -> ProviderId {
+        ProviderId::new("gemini")
+    }
+
+    fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
+        &["application/pdf", "text/plain"]
+    }
+
+    async fn process(
+        &self,
+        _key: &ApiKey,
+        _request: ProcessRequest<'_>,
+    ) -> Result<ProcessOutput, ProviderError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        Ok(ProcessOutput {
+            text: "The market women lent each other money.".into(),
+            usage: Usage {
+                input_tokens: 1_000,
+                output_tokens: 100,
+                ..Usage::default()
+            },
+            ..ProcessOutput::default()
+        })
+    }
+
+    async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
+        Ok(vec![MODEL.into()])
+    }
+}
+
+/// A data folder whose letter was read by *Letters* and tied to the project *Entretiens*.
+struct Set {
+    /// Holds the data folder for as long as the shell uses it.
+    _f: Folder,
+    reader: Arc<Reader>,
+    shell: Shell,
+    first: Job,
+    project: ProjectId,
+}
+
+impl Set {
+    async fn new() -> Self {
+        let f = Folder::new();
+        let reader = Arc::new(Reader {
+            calls: AtomicU32::new(0),
+        });
+        let shell = Shell::assemble(
+            f.data(),
+            None,
+            Wiring {
+                providers: Some(vec![reader.clone()]),
+                keys: Arc::new(CliKeys::given(&[("gemini", "k")])),
+            },
+        )
+        .unwrap();
+        commands::run(&shell, f.run(true, None), OUT).await.unwrap();
+        let first = shell
+            .engine
+            .job(shell.engine.jobs().unwrap()[0].id)
+            .unwrap();
+        let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
+        let project = projects.create("Entretiens", "").unwrap().id;
+        projects.link_job(project, first.id, None).unwrap();
+        Self {
+            _f: f,
+            reader,
+            shell,
+            first,
+            project,
+        }
+    }
+
+    fn calls(&self) -> u32 {
+        self.reader.calls.load(Ordering::SeqCst)
+    }
+
+    fn keep_here(&self) {
+        kalamu_projects::Projects::new(self.shell.store.clone(), self.shell.store.clone())
+            .set_kept_here(self.project, true)
+            .unwrap();
+    }
+
+    /// The jobs made after the first, newest first.
+    fn made(&self) -> Vec<Job> {
+        self.shell
+            .engine
+            .jobs()
+            .unwrap()
+            .into_iter()
+            .filter(|j| j.id != self.first.id)
+            .map(|j| self.shell.engine.job(j.id).unwrap())
+            .collect()
+    }
+
+    /// Whether the job is tied to the project, as the app's Start ties it.
+    fn tied(&self, job: &Job) -> bool {
+        kalamu_projects::Projects::new(self.shell.store.clone(), self.shell.store.clone())
+            .view(self.project)
+            .unwrap()
+            .jobs
+            .contains(&job.id)
+    }
+
+    /// Runs the command line's words, as a script types them.
+    async fn cli(&self, words: &[&str]) -> Result<Code, CliError> {
+        let parsed =
+            Cli::try_parse_from(std::iter::once("kalamu-cli").chain(words.iter().copied()))
+                .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
+        match parsed.command {
+            Command::Interview(asked) => starts::interview_of_job(&self.shell, *asked, OUT).await,
+            Command::Projects(asked) => projects::dispatch(&self.shell, asked, OUT),
+            _ => panic!("not a command these tests run"),
+        }
+    }
+}
+
+fn first_eight(job: &Job) -> String {
+    job.id.to_string()[..8].to_string()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_interview_is_analysed_as_the_app_makes_it_and_tied_to_its_project() {
+    let s = Set::new().await;
+    let job = first_eight(&s.first);
+    let before = s.calls();
+    let words = [
+        "interview",
+        &job,
+        "--project",
+        "Entretiens",
+        "--question",
+        "  Market women and credit. ",
+        "--theme",
+        "Savings groups",
+        "--theme",
+        "Family",
+        "--counter-reading",
+        "--ceiling",
+        "5",
+    ];
+    // Without consent, nothing is made or sent.
+    let refused = s.cli(&words).await;
+    assert!(matches!(refused, Err(CliError::Consent(_))), "{refused:?}");
+    assert!(s.made().is_empty() && s.calls() == before);
+    // The estimate alone makes nothing.
+    let mut dry = words.to_vec();
+    dry.push("--dry-run");
+    assert_eq!(s.cli(&dry).await.unwrap(), Code::Done);
+    assert!(s.made().is_empty() && s.calls() == before);
+
+    let mut sent = words.to_vec();
+    sent.push("--allow-send");
+    s.cli(&sent).await.unwrap();
+    let made = s.made();
+    let [analysis] = made.as_slice() else {
+        panic!("one analysis made: {made:?}");
+    };
+    assert_eq!(analysis.task, Task::Analysis);
+    assert_eq!(analysis.name, "Interview analysis: letter");
+    let setup = &analysis.setups[0];
+    assert_eq!(
+        setup.prompt.preset_id.as_deref(),
+        Some(kalamu_core::INTERVIEW_PRESET)
+    );
+    assert_eq!(
+        setup.options.question.as_deref(),
+        Some("Market women and credit.")
+    );
+    assert_eq!(
+        setup.options.themes.as_deref(),
+        Some("Savings groups\nFamily")
+    );
+    assert!(setup.options.counter_reading);
+    assert_eq!(s.shell.engine.job_ceiling(analysis.id).unwrap(), Some(5.0));
+    assert!(s.tied(analysis), "tied to the project it was made for");
+    assert!(s.calls() > before, "the transcript was sent");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_interview_of_a_project_kept_here_is_refused_whatever_the_consent() {
+    let s = Set::new().await;
+    s.keep_here();
+    let before = s.calls();
+    let job = first_eight(&s.first);
+    let refused = s.cli(&["interview", &job, "--allow-send"]).await;
+    let Err(e) = refused else {
+        panic!("not refused");
+    };
+    assert_eq!(e.code(), Code::KeptHere, "{e}");
+    assert!(s.made().is_empty());
+    assert_eq!(s.calls(), before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn only_an_interview_prompt_or_a_kept_description_analyses_an_interview() {
+    let s = Set::new().await;
+    let job = first_eight(&s.first);
+    let refused = s
+        .cli(&["interview", &job, "--prompt", "screening", "--allow-send"])
+        .await;
+    assert!(
+        matches!(
+            &refused,
+            Err(CliError::Usage(_)) | Err(CliError::NotFound(_))
+        ),
+        "a ready-made prompt that is not an interview's is refused: {refused:?}"
+    );
+    assert!(s.made().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_is_screened_for_a_question_and_the_job_tied_to_it() {
+    let s = Set::new().await;
+    let before = s.calls();
+    let words = [
+        "projects",
+        "screen",
+        "Entretiens",
+        "--question",
+        "  Market women  ",
+    ];
+    let refused = s.cli(&words).await;
+    assert!(matches!(refused, Err(CliError::Consent(_))), "{refused:?}");
+    assert!(s.made().is_empty() && s.calls() == before);
+    let mut sent = words.to_vec();
+    sent.extend(["--allow-send", "--ceiling", "2"]);
+    s.cli(&sent).await.unwrap();
+    let made = s.made();
+    let [screening] = made.as_slice() else {
+        panic!("one screening made: {made:?}");
+    };
+    let setup = &screening.setups[0];
+    assert_eq!(
+        setup.prompt.preset_id.as_deref(),
+        Some(kalamu_core::SCREENING_PRESET)
+    );
+    assert_eq!(setup.options.question.as_deref(), Some("Market women"));
+    assert_eq!(screening.name, "Market women");
+    assert_eq!(s.shell.engine.job_ceiling(screening.id).unwrap(), Some(2.0));
+    assert!(s.tied(screening));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_screening_of_a_project_kept_here_is_refused_and_sends_nothing() {
+    let s = Set::new().await;
+    s.keep_here();
+    let before = s.calls();
+    let refused = s
+        .cli(&[
+            "projects",
+            "screen",
+            "Entretiens",
+            "--question",
+            "Credit",
+            "--allow-send",
+        ])
+        .await;
+    let Err(e) = refused else {
+        panic!("not refused");
+    };
+    assert_eq!(e.code(), Code::KeptHere, "{e}");
+    assert!(s.made().is_empty());
+    assert_eq!(s.calls(), before);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pseudonymised_copy_is_analysed_as_a_text_of_its_own() {
+    let s = Set::new().await;
+    let before = s.calls();
+    let words = [
+        "projects",
+        "pseudonyms",
+        "Entretiens",
+        "analyse",
+        "letter.pdf",
+        "--check-identifiers",
+    ];
+    let refused = s.cli(&words).await;
+    assert!(matches!(refused, Err(CliError::Consent(_))), "{refused:?}");
+    assert_eq!(s.calls(), before);
+    let mut sent = words.to_vec();
+    sent.push("--allow-send");
+    s.cli(&sent).await.unwrap();
+    let made = s.made();
+    let [check] = made.as_slice() else {
+        panic!("one check made: {made:?}");
+    };
+    assert_eq!(
+        check.setups[0].prompt.preset_id.as_deref(),
+        Some(kalamu_core::QUASI_IDENTIFIERS_PRESET)
+    );
+    // The copy is a text of its own, named as the app names it.
+    assert!(
+        check.sources[0].file_name.contains("pseudonymised"),
+        "{:?}",
+        check.sources[0].file_name
+    );
+    assert!(s.tied(check));
+    // Kept on this computer, the copy is refused before anything is sent.
+    s.keep_here();
+    let again = s.calls();
+    let refused = s.cli(&sent).await;
+    let Err(e) = refused else {
+        panic!("not refused");
+    };
+    assert_eq!(e.code(), Code::KeptHere, "{e}");
+    assert_eq!(s.calls(), again);
+}

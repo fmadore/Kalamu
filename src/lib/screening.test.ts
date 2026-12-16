@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ChoiceAnswers } from './bindings/ChoiceAnswers.js';
 import type { CitedEvidence } from './bindings/CitedEvidence.js';
-import type { SetupRequest } from './bindings/SetupRequest.js';
 import { saidBy } from './cited.js';
 import { en } from './i18n/en/index.js';
 import { fr } from './i18n/fr/index.js';
@@ -15,7 +14,6 @@ import {
 	decisionTags,
 	decisionTagsOf,
 	rowAnswers,
-	screeningRequest,
 	tableName,
 	tooLongOf
 } from './screening.js';
@@ -70,14 +68,6 @@ function group(over: Partial<ChoiceAnswers> = {}): ChoiceAnswers {
 		...over
 	};
 }
-
-describe('the screening’s setup', () => {
-	const request = { options: { question: null } } as unknown as SetupRequest;
-	it('carries the question typed, trimmed, and none when it is empty', () => {
-		expect(screeningRequest(request, '  Market women  ').options.question).toBe('Market women');
-		expect(screeningRequest(request, '   ')).toBe(request);
-	});
-});
 
 describe('the filter by an answer', () => {
 	afterEach(() => setLocale('en'));

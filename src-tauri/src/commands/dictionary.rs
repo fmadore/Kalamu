@@ -2,45 +2,22 @@
 //! Reading and deciding, and asking a model to propose merges, which runs as an ordinary job
 //! through the engine; nothing here changes a result, and no proposal is applied unasked.
 
-use kalamu_core::{
-    CollectionId, Entry, EntryId, Job, JobSettings, OutputDestination, OutputSettings, Pace,
-    ProjectId, SourceFile, Timestamp,
-};
+use kalamu_core::{CollectionId, Entry, EntryId, Job, Pace, ProjectId};
 use kalamu_dictionary::{DictionaryView, Evidence, Item, ProposalsView};
-use kalamu_engine::{NewJob, SetupRequest};
-use serde::Serialize;
+use kalamu_engine::SetupRequest;
 use tauri::State;
-use ts_rs::TS;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
+use crate::headless::dictionary::{self as shared, NotProposed, ProposalPlan};
 
-/// What a request for proposals would send: the rows in one text, or in groups when they are
-/// too many for one request, as the sources of a job, for its estimate.
-#[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
-pub struct ProposalPlan {
-    pub sources: Vec<SourceFile>,
-    pub rows: u32,
-}
-
-/// The groups of a field's rows written as texts the engine reads, the same texts each time
-/// for the same rows.
-fn prepared_with(
-    dictionary: &kalamu_dictionary::Dictionary,
-    engine: &kalamu_engine::Engine,
-    project: ProjectId,
-    collection: Option<CollectionId>,
-    namespace: &str,
-) -> CmdResult<(kalamu_dictionary::Prepared, Vec<SourceFile>)> {
-    let prepared = dictionary.prepare_proposals(project, collection, namespace)?;
-    let texts: Vec<(String, String)> = prepared
-        .groups
-        .iter()
-        .map(|g| (g.file_name.clone(), g.text.clone()))
-        .collect();
-    let sources = engine.text_sources(&texts)?;
-    Ok((prepared, sources))
+/// A request for proposals refused as the interface says it.
+fn not_proposed(e: NotProposed) -> AppError {
+    match e {
+        NotProposed::Dictionary(e) => e.into(),
+        NotProposed::Engine(e) => e.into(),
+        NotProposed::Folder(e) => AppError::new(id::INTERNAL, e),
+    }
 }
 
 #[tauri::command]
@@ -53,21 +30,15 @@ pub async fn dictionary_plan(
     let dictionary = state.dictionary.clone();
     let engine = state.engine.clone();
     super::off_thread(move || {
-        let (prepared, sources) =
-            prepared_with(&dictionary, &engine, project, collection, &namespace)?;
-        Ok(ProposalPlan {
-            sources,
-            rows: prepared.rows,
-        })
+        shared::plan(&dictionary, &engine, project, collection, &namespace).map_err(not_proposed)
     })
     .await
 }
 
 /// Asks a model to propose merges among a field's rows: a job of its own, named in the
-/// interface's language, kept with the rows each of its sources sent, and started at once. It
-/// writes only its provenance, into a folder of its own: the dictionary reads its answers from
-/// the store, and the rows' texts lie in the snapshots folder, which never changes. Async, like
-/// every command that starts the engine.
+/// interface's language, kept with the rows each of its sources sent, and started at once
+/// ([`shared::proposal_job`], shared with the command line). Async, like every command that
+/// starts the engine.
 #[tauri::command]
 pub async fn dictionary_propose(
     state: State<'_, AppState>,
@@ -91,41 +62,18 @@ pub async fn dictionary_propose(
     let engine = state.engine.clone();
     let data = state.paths.data.clone();
     let job = super::off_thread(move || {
-        let (prepared, sources) =
-            prepared_with(&dictionary, &engine, project, collection, &namespace)?;
-        let sha256: Vec<String> = sources.iter().map(|s| s.sha256.clone()).collect();
-        let folder = data
-            .join("dictionary")
-            .join(project.to_string())
-            .join(Timestamp::now().0.to_string());
-        std::fs::create_dir_all(&folder).map_err(|e| AppError::new(id::INTERNAL, e))?;
-        let job = engine.create_job_for(
-            NewJob {
-                name,
-                task: kalamu_core::Task::Analysis,
-                sources,
-                setups: vec![SetupRequest {
-                    preset_id: Some(kalamu_prompts::DICTIONARY_MERGES.to_string()),
-                    ..setup
-                }],
-                settings: JobSettings {
-                    pace,
-                    ..JobSettings::default()
-                },
-                output: OutputSettings {
-                    formats: Vec::new(),
-                    destination: OutputDestination::Folder(folder.to_string_lossy().into_owned()),
-                    ..OutputSettings::default()
-                },
-            },
-            Some(project),
-        )?;
-        // A job the dictionary does not know would be paid for and never read.
-        if let Err(e) = dictionary.record_request(project, collection, &prepared, job.id, &sha256) {
-            let _ = engine.delete_job(job.id);
-            return Err(e.into());
-        }
-        Ok(job)
+        shared::proposal_job(
+            &dictionary,
+            &engine,
+            &data,
+            project,
+            collection,
+            &namespace,
+            name,
+            setup,
+            pace,
+        )
+        .map_err(not_proposed)
     })
     .await?;
     state.engine.start(job.id)?;

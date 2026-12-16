@@ -1972,7 +1972,7 @@ same engine, never a second way of doing the work:
   its themes with a synthesis and the next interview's brief); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
   or read from the standard input, never an argument), `spending` and `spending export`,
   `storage` (what the folder takes, unused answers and listening copies cleared), `copies` and
-  `copies bring-in` and `copies second-place`, `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
+  `copies bring-in` and `copies second-place`; `run` without a saved pipeline (`--task`, `--model` once per set-up), on a project's documents (`--project`), on a library's IIIF volume (`--library`, with `library` to read the manifest alone) or on a sample of pages (`--sample`); `compare` (with another model, reviewed, scores, agreement, diff) and `sample`; `interview`, `projects screen` and `projects pseudonyms … analyse`; `projects describe`, `references`, `dictionary`, `pseudonyms`, `compare`; `workflows new --step` and `workflows step`; `profiles`, `qda`, `units`; `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
   typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format`,
   `--out`; `--pace economy` only where the provider batches the task with the model) and a
   prompt of the researcher's own from a text or Markdown file, each written where the app writes
@@ -2006,12 +2006,13 @@ same engine, never a second way of doing the work:
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
   failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
   not found, 9 a workflow run waiting for the researcher to approve a step, 130 interrupted.
-- **Not in this version:** comparisons, page samples and reviews; a project's dictionary and
-  pseudonymised copies; a workflow built step by step or run on a project's documents; a
-  pipeline from a file; a job without a saved pipeline; a daemon or a socket. Consent to send is
-  never saved from the command line, and the data folder is never moved by it. The app's own
-  launch duties (the day's copy of the database, batches collected, the catalogue refreshed)
-  stay the app's.
+- **Not in this version:** the review itself (correcting beside the source, regions drawn on a
+  page, the player); a photograph prepared; several images of one's own read as one document
+  with their page labels; a table of contents' items read in a new job; a pipeline or a workflow
+  run straight from an exported file; a workflow step made from a prompt alone; a set-up's own
+  label and New job's other options; a daemon or a socket. Consent to send is never saved from
+  the command line, and the data folder is never moved by it. The app's own launch duties (the
+  day's copy of the database, batches collected, the catalogue refreshed) stay the app's.
 - **Settings › General › Command line** says where the program is and copies its path, and makes
   it reachable from a terminal, then undoes it: on Windows its folder added to or removed from the
   user's `Path` (never the machine's, no administrator), on macOS one symbolic link,

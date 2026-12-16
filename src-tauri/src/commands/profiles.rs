@@ -6,6 +6,7 @@ use tauri::State;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
+use crate::headless::profiles::{self as shared, NotShared};
 
 #[tauri::command]
 pub fn list_export_profiles(state: State<'_, AppState>) -> Vec<ExportProfile> {
@@ -66,8 +67,13 @@ pub async fn share_export_profile(
 ) -> CmdResult<()> {
     let profiles = state.profiles.clone();
     super::off_thread(move || {
-        let json = crate::lock(&profiles).file(&id, fixed_texts, env!("CARGO_PKG_VERSION"))?;
-        super::write_text(std::path::Path::new(&path).with_extension("json"), json)
+        let library = crate::lock(&profiles);
+        shared::share(&library, &id, fixed_texts, std::path::Path::new(&path))
+            .map(|_| ())
+            .map_err(|e| match e {
+                NotShared::Library(e) => e.into(),
+                NotShared::File(e) => crate::errors::file_error(e),
+            })
     })
     .await
 }
@@ -79,8 +85,11 @@ pub async fn import_export_profile(
 ) -> CmdResult<ExportProfile> {
     let profiles = state.profiles.clone();
     super::off_thread(move || {
-        let json = std::fs::read_to_string(&path).map_err(|e| AppError::new(id::FILE, e))?;
-        Ok(crate::lock(&profiles).import(&json)?)
+        let mut library = crate::lock(&profiles);
+        shared::import(&mut library, std::path::Path::new(&path)).map_err(|e| match e {
+            NotShared::Library(e) => e.into(),
+            NotShared::File(e) => AppError::new(id::FILE, e),
+        })
     })
     .await
 }

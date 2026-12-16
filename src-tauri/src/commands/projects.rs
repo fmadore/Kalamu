@@ -37,6 +37,7 @@ fn refresh_job(state: &AppState, job: JobId) {
 }
 
 use crate::headless::projects::sources_of_job;
+use crate::headless::starts::DocumentSources;
 
 #[tauri::command]
 pub async fn list_projects(state: State<'_, AppState>) -> CmdResult<Vec<ProjectSummary>> {
@@ -401,21 +402,9 @@ fn write_answers(
     write_table(path, super::Asked::Workbook, table, ledger)
 }
 
-/// The text each chosen document of a project is read in, frozen as sources a new analysis
-/// reads (the screening of #51), and the documents left out, by title.
-#[derive(Debug, Clone, Serialize, TS)]
-#[ts(export)]
-pub struct DocumentSources {
-    pub sources: Vec<SourceFile>,
-    /// Nothing has been read into text from them yet.
-    pub no_text: Vec<String>,
-    /// Read more than once, with no reading preferred: the researcher chooses one first.
-    pub undecided: Vec<String>,
-}
-
-/// Freezes the text of each chosen document: its preferred (or only) reading's corrected text,
-/// as *Use this text* freezes it, or its own words when it is a text file nothing has read.
-/// The project chooses, the engine freezes; nothing is sent.
+/// Freezes the text of each chosen document, as `headless/starts.rs` does it for both shells:
+/// its preferred (or only) reading's corrected text, or its own words when it is a text file
+/// nothing has read. Nothing is sent.
 #[tauri::command]
 pub async fn document_sources(
     state: State<'_, AppState>,
@@ -425,30 +414,8 @@ pub async fn document_sources(
     let projects = state.projects.clone();
     let engine = state.engine.clone();
     super::off_thread(move || {
-        let mut out = DocumentSources {
-            sources: Vec::new(),
-            no_text: Vec::new(),
-            undecided: Vec::new(),
-        };
-        for text in projects.document_texts(project, &documents)? {
-            match text.text {
-                kalamu_projects::TextOf::Result {
-                    job_id,
-                    setup_id,
-                    source_id,
-                } => {
-                    let frozen = engine.snapshot_sources(job_id, setup_id, Some(source_id))?;
-                    if frozen.is_empty() {
-                        out.no_text.push(text.title);
-                    }
-                    out.sources.extend(frozen);
-                }
-                kalamu_projects::TextOf::Own(source) => out.sources.push(*source),
-                kalamu_projects::TextOf::Undecided => out.undecided.push(text.title),
-                kalamu_projects::TextOf::Nothing => out.no_text.push(text.title),
-            }
-        }
-        Ok(out)
+        crate::headless::starts::document_sources(&projects, &engine, project, &documents)
+            .map_err(not_read)
     })
     .await
 }

@@ -17,6 +17,7 @@
 	import { tooLongOf } from '#lib/screening.js';
 	import { Screening, type Again } from '#lib/screeningStart.svelte.js';
 	import { canRun, go, type FromProject } from '#lib/state.svelte.js';
+	import { api } from '#lib/tauri.js';
 
 	let {
 		project,
@@ -44,8 +45,29 @@
 	);
 	const ignored = $derived(takesLanguage(s.model) ? [] : [s.model?.name ?? '']);
 
+	// The job the engine makes of the choices, asked again as they change: the estimate prices
+	// its set-up. An older, slower answer is dropped.
+	let asking = 0;
+	$effect(() => {
+		const ask = s.ask($state.snapshot(s.sources) ?? []);
+		const ticket = ++asking;
+		api
+			.screeningJob(ask)
+			.then((job) => {
+				if (ticket === asking) s.made = job;
+			})
+			.catch(() => {
+				if (ticket === asking) s.made = null;
+			});
+	});
+
 	followEstimate(
-		() => ({ task: 'analysis', sources: s.sources ?? [], setups: [s.request], sample_pages: null }),
+		() => ({
+			task: 'analysis',
+			sources: s.sources ?? [],
+			setups: s.made?.setups ?? [],
+			sample_pages: null
+		}),
 		(estimate) => {
 			s.cost = estimate?.total_usd ?? null;
 			s.nothingToPay =

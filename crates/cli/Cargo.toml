@@ -22,17 +22,24 @@ clap = { version = "4.6.10", default-features = false, features = ["std", "deriv
 fs4.workspace = true
 kalamu-catalog.workspace = true
 kalamu-core.workspace = true
-# A project's dictionary, read when an export profile writes through its labels.
+# A project's dictionary: read when an export profile writes through its labels, sorted, asked
+# for proposals and its pseudonymised copies made (`projects dictionary`, `pseudonyms`).
 kalamu-dictionary.workspace = true
 # The diagnostics file, cut down as the app cuts it (`headless/diagnostics.rs`).
 kalamu-diagnostics.workspace = true
 kalamu-engine.workspace = true
 kalamu-export.workspace = true
+# A volume from a library's IIIF manifest address, read and fetched as the app fetches it
+# (`run --library`, `src-tauri/src/headless/library.rs`).
+kalamu-iiif.workspace = true
 kalamu-media.workspace = true
 kalamu-offline.workspace = true
 kalamu-projects.workspace = true
 kalamu-prompts.workspace = true
 kalamu-providers.workspace = true
+# A bibliography file read against a project's documents (`projects references`,
+# `src-tauri/src/headless/references.rs`).
+kalamu-references.workspace = true
 # A project's search and its search by meaning, opened as the app opens them
 # (`src-tauri/src/headless/search.rs`).
 kalamu-search.workspace = true
@@ -69,6 +76,8 @@ async-trait.workspace = true
 kalamu-core = { workspace = true, features = ["test-support"] }
 # A photograph for the tests to prepare.
 image.workspace = true
+# A client to a stand-in library on 127.0.0.1, as the crate's own tests use.
+kalamu-iiif = { workspace = true, features = ["test-support"] }
 # A PDF of a few pages for the tests to read.
 kalamu-media = { workspace = true, features = ["test-support"] }
 # A stand-in for a server of the researcher's own on 127.0.0.1, as the providers' tests use.

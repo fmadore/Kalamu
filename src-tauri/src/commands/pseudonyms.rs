@@ -3,69 +3,28 @@
 //! the text they were left on, then exported as plain text.
 //!
 //! The project chooses the text a document is read in, the engine reads it (corrections and
-//! speakers' names applied, nothing frozen), the dictionary replaces; this file only wires them.
+//! speakers' names applied, nothing frozen), the dictionary replaces, as `headless/pseudonyms.rs`
+//! does it for both shells; this file only wires them.
 //! Nothing is sent, nothing is stored but the replacements and the names left as written, and
 //! the copy's file holds its text alone: no `provenance.json`, which would name the original file.
 
 use std::path::Path;
 
 use kalamu_core::{DocumentId, EntryId, ProjectId};
-use kalamu_dictionary::{Item, PseudonymisedCopy};
-use kalamu_projects::TextOf;
-use serde::Serialize;
+use kalamu_dictionary::Item;
 use tauri::State;
-use ts_rs::TS;
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult};
+use crate::headless::projects::NotRead;
+use crate::headless::pseudonyms::{self as shared, PseudonymisedDocument};
 
-/// A document's pseudonymised copy, or why there is none yet.
-#[derive(Debug, Clone, Serialize, TS)]
-#[serde(tag = "state", rename_all = "snake_case")]
-#[ts(export)]
-pub enum PseudonymisedDocument {
-    Ready {
-        copy: PseudonymisedCopy,
-    },
-    /// Read more than once, with no reading preferred: the researcher chooses one first.
-    Undecided,
-    /// Nothing has been read into text from it yet.
-    NoText,
-}
-
-/// The text a document is read in, with its title.
-enum Read {
-    Text { title: String, text: String },
-    Undecided,
-    NoText,
-}
-
-fn read(
-    projects: &kalamu_projects::Projects,
-    engine: &kalamu_engine::Engine,
-    project: ProjectId,
-    document: DocumentId,
-) -> CmdResult<Read> {
-    let Some(chosen) = projects.document_texts(project, &[document])?.pop() else {
-        return Ok(Read::NoText);
-    };
-    let text = match chosen.text {
-        TextOf::Result {
-            job_id,
-            setup_id,
-            source_id,
-        } => engine.corrected_text(job_id, setup_id, source_id)?,
-        TextOf::Own(source) => engine.own_text(&source)?,
-        TextOf::Undecided => return Ok(Read::Undecided),
-        TextOf::Nothing => return Ok(Read::NoText),
-    };
-    if text.trim().is_empty() {
-        return Ok(Read::NoText);
+fn not_read(e: NotRead) -> AppError {
+    match e {
+        NotRead::Project(e) => e.into(),
+        NotRead::Engine(e) => e.into(),
+        NotRead::Dictionary(e) => e.into(),
     }
-    Ok(Read::Text {
-        title: chosen.title,
-        text,
-    })
 }
 
 /// Gives a row of the dictionary a replacement, or takes it away (`None`).
@@ -137,13 +96,7 @@ pub async fn pseudonymised_document(
         state.dictionary.clone(),
     );
     super::off_thread(move || {
-        Ok(match read(&projects, &engine, project, document)? {
-            Read::Text { title, text } => PseudonymisedDocument::Ready {
-                copy: dictionary.pseudonymise(project, document, &title, &text)?,
-            },
-            Read::Undecided => PseudonymisedDocument::Undecided,
-            Read::NoText => PseudonymisedDocument::NoText,
-        })
+        shared::document(&projects, &engine, &dictionary, project, document).map_err(not_read)
     })
     .await
 }
@@ -170,17 +123,17 @@ pub async fn pseudonym_leave_as_written(
         state.dictionary.clone(),
     );
     super::off_thread(move || {
-        let Read::Text { text, .. } = read(&projects, &engine, project, document)? else {
-            return Err(AppError::from(kalamu_core::DictionaryError::CopyChanged));
-        };
-        Ok(dictionary.leave_as_written(
+        shared::leave_as_written(
+            &projects,
+            &engine,
+            &dictionary,
             project,
             document,
-            &text,
             &sha256,
             (at, entry, &written),
             leave,
-        )?)
+        )
+        .map_err(not_read)
     })
     .await
 }
@@ -205,10 +158,16 @@ pub async fn export_pseudonymised(
         state.dictionary.clone(),
     );
     super::off_thread(move || {
-        let Read::Text { text, .. } = read(&projects, &engine, project, document)? else {
-            return Err(AppError::from(kalamu_core::DictionaryError::CopyChanged));
-        };
-        let copy = dictionary.pseudonymised_text(project, document, &text, &sha256, &made_with)?;
+        let copy = shared::exported_text(
+            &projects,
+            &engine,
+            &dictionary,
+            project,
+            document,
+            &sha256,
+            &made_with,
+        )
+        .map_err(not_read)?;
         super::write_whole(Path::new(&path), copy.as_bytes())
     })
     .await
@@ -216,7 +175,7 @@ pub async fn export_pseudonymised(
 
 /// Freezes the pseudonymised copy shown for a document as a text snapshot so it can be sent to
 /// an analysis preset or indirect-identifier check without mutating the document or exposing the
-/// original file path in provenance.
+/// original file path in provenance, as `headless/pseudonyms.rs` does it for both shells.
 #[tauri::command]
 pub async fn create_pseudonymised_snapshot(
     state: State<'_, AppState>,
@@ -231,46 +190,16 @@ pub async fn create_pseudonymised_snapshot(
         state.dictionary.clone(),
     );
     super::off_thread(move || {
-        let Some(chosen) = projects.document_texts(project, &[document])?.pop() else {
-            return Err(AppError::from(kalamu_core::DictionaryError::CopyChanged));
-        };
-        match chosen.text {
-            TextOf::Result {
-                job_id,
-                setup_id,
-                source_id,
-            } => {
-                let text = engine.corrected_text(job_id, setup_id, source_id)?;
-                let copy =
-                    dictionary.pseudonymised_text(project, document, &text, &sha256, &made_with)?;
-                let mut roles = std::collections::BTreeMap::new();
-                if let Some(piece) = engine
-                    .source_pieces(job_id, source_id)?
-                    .into_iter()
-                    .find(|p| p.setup_id == setup_id)
-                {
-                    let resolved = kalamu_core::speakers::resolved_speaker_roles(
-                        &piece.speaker_names,
-                        &piece.speaker_roles,
-                    );
-                    let mapped = dictionary
-                        .pseudonymise_labels(project, resolved.keys().map(String::as_str))?;
-                    roles.extend(mapped.into_iter().zip(resolved.into_values()));
-                }
-                Ok(engine
-                    .snapshot_pseudonymised(job_id, setup_id, source_id, copy, made_with, roles)?)
-            }
-            TextOf::Own(source) => {
-                let text = engine.own_text(&source)?;
-                let copy =
-                    dictionary.pseudonymised_text(project, document, &text, &sha256, &made_with)?;
-                let file_name = format!("{}-pseudonymised.txt", chosen.title);
-                Ok(engine.snapshot_pseudonymised_own(&source, file_name, copy)?)
-            }
-            TextOf::Undecided | TextOf::Nothing => {
-                Err(AppError::from(kalamu_core::DictionaryError::CopyChanged))
-            }
-        }
+        shared::snapshot(
+            &projects,
+            &engine,
+            &dictionary,
+            project,
+            document,
+            &sha256,
+            &made_with,
+        )
+        .map_err(not_read)
     })
     .await
 }

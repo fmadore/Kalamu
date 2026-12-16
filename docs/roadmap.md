@@ -49,6 +49,14 @@ Windows or a Mac):
   (exit code 9 when a step waits for approval); a project's `search`, `meaning` and `themes`;
   `servers`, `ollama`, `offline`; `copies second-place`. Consent to the search by meaning can
   be held for one run without being recorded.
+- **Command-line gaps, third wave**
+  ([decision](decisions/2026-12-16-command-line-parity-third-wave.md)): `compare` and `sample`;
+  a project's descriptions, references, dictionary and pseudonyms; `run` without a saved
+  pipeline, on a project's documents or on a library's IIIF volume; pipelines of several models;
+  `interview` and `projects screen`; workflows built step by step and run on a project;
+  `profiles`, `qda`, `units`. Four rules left the front end for Rust, each proven unchanged by a
+  fixture: the comparison request, the workflow editor's steps, the interview's and the
+  screening's jobs, and (for the command line only, #498) the set-up a new job starts with.
 
 **In 1.15.0 (release candidate):**
 
@@ -183,9 +191,9 @@ In priority order: keeping shipped workflows reliable comes before new features.
 - **`kalamu-cli`** ([#345](https://github.com/fmadore/Kalamu/issues/345)): carried in the direct
   installers with Settings › General › *Command line* (see above, to try on a real Windows PC
   and Mac). Still open: the gaps left in
-  [command-line-parity.md](command-line-parity.md) after the first two waves (a project's dictionary and pseudonymised
-  copies, descriptions filled from a bibliography, samples and comparisons, IIIF,
-  `run --project`, a workflow built step by step, QDA export and export profiles), the AppImage, the handoff to the app when it
+  [command-line-parity.md](command-line-parity.md) after three waves (several images of one's own read as one document with
+  page labels, a table of contents' items read in a new job, a run straight from an exported
+  file, a photograph's checks), New job's form asking Rust for its model choice (#498), the AppImage, the handoff to the app when it
   is open on the same data folder, and the store packages last (an MSIX execution alias; a
   sandboxed program for the Mac App Store).
 - **Windows signing, winget and Homebrew** ([#290](https://github.com/fmadore/Kalamu/issues/290),

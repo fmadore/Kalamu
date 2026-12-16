@@ -1,7 +1,9 @@
 //! **Add from a digital library (IIIF)** (#286): a IIIF manifest read, its thumbnails shown,
 //! and the pages chosen fetched into the data folder and made one ordered document. Wiring only:
 //! the reading, the address rule and the polite fetching are `kalamu-iiif`'s, the document the
-//! engine's ([decision](../../../docs/decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)).
+//! engine's, and what both shells do around them `headless/library.rs`'s, which
+//! `kalamu-cli run --library` calls too
+//! ([decision](../../../docs/decisions/2026-11-28-iiif-a-volume-from-a-librarys-address.md)).
 //!
 //! Nothing of the researcher's is sent: only the addresses the manifest gives. The library
 //! sees this computer's address and what is read, as a browser would show it.
@@ -9,10 +11,10 @@
 use std::sync::{Mutex, OnceLock};
 
 use base64::Engine as _;
-use kalamu_core::{PageOrigin, StopSignal};
-use kalamu_engine::{ImageDocument, LibraryPage};
-use kalamu_iiif::volume::{self, FailedPage};
-use kalamu_iiif::{FetchPlan, IiifError, Library, LibraryRead, Volume};
+use kalamu_core::StopSignal;
+use kalamu_engine::ImageDocument;
+use kalamu_iiif::volume::FailedPage;
+use kalamu_iiif::{IiifError, Library, LibraryRead, Volume};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 use ts_rs::TS;
@@ -20,6 +22,7 @@ use ts_rs::TS;
 use super::{AppState, InspectedFile};
 use crate::LIBRARY_PROGRESS_EVENT;
 use crate::errors::{AppError, CmdResult, id};
+use crate::headless::library as shared;
 
 /// The one client to libraries, so its few requests at a time hold for the whole app.
 fn library() -> &'static Library {
@@ -40,15 +43,6 @@ fn fetching() -> &'static Mutex<StopSignal> {
     STOP.get_or_init(|| Mutex::new(StopSignal::default()))
 }
 
-/// The languages a manifest's labels are read in: the interface's, then English.
-fn languages(language: &str) -> Vec<String> {
-    let mut out = vec![language.to_string()];
-    if !language.starts_with("en") {
-        out.push("en".into());
-    }
-    out
-}
-
 /// What a fetch gave: the document of the pages kept, their files as New job lists them, and
 /// the pages that could not be fetched.
 #[derive(Debug, Clone, Serialize, TS)]
@@ -63,7 +57,9 @@ pub struct LibraryFetched {
 /// Reads the manifest or collection at `address`, its labels in `language`.
 #[tauri::command]
 pub async fn read_library_address(address: String, language: String) -> CmdResult<LibraryRead> {
-    let read = library().read(&address, &languages(&language)).await?;
+    let read = library()
+        .read(&address, &shared::languages(&language))
+        .await?;
     if let LibraryRead::Volume(volume) = &read {
         *crate::lock(last_read()) = Some(volume.clone());
     }
@@ -109,45 +105,33 @@ pub async fn fetch_library_pages(
         .filter(|v| v.address == asked.as_str());
     let volume = match known {
         Some(volume) => volume,
-        None => match library.read(&address, &languages(&language)).await? {
+        None => match library
+            .read(&address, &shared::languages(&language))
+            .await?
+        {
             LibraryRead::Volume(volume) => volume,
             LibraryRead::Collection(_) => return Err(IiifError::NoPages.into()),
         },
     };
-    let count = if pages.is_empty() {
-        volume.pages.len()
-    } else {
-        pages.len()
-    };
-    if count > kalamu_iiif::CONFIRM_ABOVE && !confirmed {
+    if let Some(count) = shared::to_confirm(&volume, &pages)
+        && !confirmed
+    {
         return Err(AppError::with(
             id::LIBRARY_CONFIRM_MANY,
             [("count", count.to_string())],
         ));
     }
-    // The first page's `info.json` gives the server's limits for the volume; without it the
-    // manifest's own say is enough.
-    let limits = match FetchPlan::first_service(&volume, &pages) {
-        Some(service) => match library.small(&service.info_url()).await {
-            Ok(info) => serde_json::from_slice::<serde_json::Value>(&info.bytes)
-                .ok()
-                .map(|json| service.with_info(&json)),
-            Err(e) => {
-                tracing::info!(error = %e, "no info.json read; the manifest's limits are used");
-                None
-            }
-        },
-        None => None,
-    };
-    let plan = FetchPlan::of(&volume, &pages, limits.as_ref());
-    if plan.pages.is_empty() {
-        return Err(IiifError::NoImage.into());
-    }
-    let folder = volume::folder_for(&state.paths.data.join("libraries"), &volume.address);
     let tell = app.clone();
-    let report = volume::fetch(library, &plan, &folder, &stop, move |progress| {
-        let _ = tell.emit(LIBRARY_PROGRESS_EVENT, progress);
-    })
+    let report = shared::fetch(
+        library,
+        &volume,
+        &pages,
+        &state.paths.data,
+        &stop,
+        move |progress| {
+            let _ = tell.emit(LIBRARY_PROGRESS_EVENT, progress);
+        },
+    )
     .await?;
 
     let engine = state.engine.clone();
@@ -155,50 +139,29 @@ pub async fn fetch_library_pages(
     let failed = report.failed.clone();
     let stopped = report.stopped;
     super::off_thread(move || {
-        let paths: Vec<String> = report.pages.iter().map(|p| p.path.clone()).collect();
-        let inspected = engine.inspect(&paths);
-        let mut files = Vec::new();
-        let mut made = Vec::new();
-        for (page, result) in report.pages.into_iter().zip(inspected) {
-            match result {
-                Ok((source, warnings)) => {
-                    files.push(InspectedFile {
-                        path: page.path.clone(),
-                        source: Some(source.clone()),
-                        warnings,
-                        error: None,
-                        pieces: None,
-                    });
-                    made.push(LibraryPage {
-                        source,
-                        label: Some(page.label),
-                        origin: PageOrigin {
-                            manifest: manifest.clone(),
-                            canvas: page.canvas,
-                            index: page.index,
-                            image: page.image,
-                            fetched_at: page.fetched_at,
-                            // The canvas's label, set by `library_document`.
-                            label: None,
-                        },
-                    });
-                }
-                Err(e) => files.push(InspectedFile {
+        let made = shared::library_files(&engine, &manifest, &name, report.pages)?;
+        let files = made
+            .files
+            .into_iter()
+            .map(|page| match page.read {
+                Ok((source, warnings)) => InspectedFile {
+                    path: page.path,
+                    source: Some(source),
+                    warnings,
+                    error: None,
+                    pieces: None,
+                },
+                Err(e) => InspectedFile {
                     path: page.path,
                     source: None,
                     warnings: Vec::new(),
                     error: Some(e.into()),
                     pieces: None,
-                }),
-            }
-        }
-        let document = if made.is_empty() {
-            None
-        } else {
-            Some(engine.library_document(&name, made)?)
-        };
+                },
+            })
+            .collect();
         Ok(LibraryFetched {
-            document,
+            document: made.document,
             files,
             failed,
             stopped,

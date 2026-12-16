@@ -14,6 +14,7 @@ mod batched;
 mod check;
 mod cited;
 mod compare;
+mod compare_asked;
 mod compare_with;
 mod contents;
 mod control;
@@ -63,6 +64,7 @@ mod served;
 mod setup;
 mod snapshot;
 mod spending;
+mod starts;
 mod units;
 mod windows;
 mod workflow;
@@ -86,6 +88,7 @@ pub use asked::PassageEstimate;
 pub use batched::AtOnce;
 pub use cited::{CitedSource, TextTooLong};
 pub use compare::{DiffKind, DiffSpan, diff, error_rate};
+pub use compare_asked::{CompareAsked, CompareDocuments};
 pub use compare_with::{CompareEstimate, CompareRequest};
 pub(crate) use control::Control;
 pub use cross_interview::{
@@ -115,6 +118,10 @@ pub use scores::{ComparisonReport, JobScores, PageComparison, SetupScore, Source
 pub use setup::{ImageDocument, NewJob};
 pub use snapshot::{DerivedState, Freshness};
 pub use spending::SpendingRules;
+pub use starts::{
+    INTERVIEW_FORMATS, INTERVIEW_NAME, InterviewAsk, ScreeningAsk, Usual, interview_formats,
+    interview_job, interview_setup, screening_job, screening_setup, suggested_name,
+};
 pub use units::{SeedReport, UnitEdit, UnitView, UnitsView};
 pub use workflow::{JobStep, RunView, StartRun, StepView};
 

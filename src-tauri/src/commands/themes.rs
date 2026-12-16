@@ -11,7 +11,7 @@ use kalamu_projects::{ThemeMatrix, theme_matrix_table, theme_quotations_table};
 use tauri::State;
 
 use super::AppState;
-use crate::errors::{AppError, CmdResult, id};
+use crate::errors::{AppError, CmdResult};
 
 /// The matrix as both shells read it (`headless::themes`).
 fn matrix(
@@ -19,12 +19,16 @@ fn matrix(
     dictionary: &kalamu_dictionary::Dictionary,
     project: ProjectId,
 ) -> Result<ThemeMatrix, AppError> {
+    crate::headless::themes::matrix(projects, dictionary, project).map_err(not_read)
+}
+
+fn not_read(e: crate::headless::projects::NotRead) -> AppError {
     use crate::headless::projects::NotRead;
-    crate::headless::themes::matrix(projects, dictionary, project).map_err(|e| match e {
+    match e {
         NotRead::Project(e) => e.into(),
         NotRead::Engine(e) => e.into(),
         NotRead::Dictionary(e) => e.into(),
-    })
+    }
 }
 
 /// Case × Theme matrix over all documents of a project, reconciled through the dictionary.
@@ -99,15 +103,9 @@ pub async fn export_project_qda(
     let dictionary = state.dictionary.clone();
     let engine = state.engine.clone();
     super::off_thread(move || {
-        let labels =
-            dictionary.labels_by_namespace(project, &["themes", "local_terms_and_idioms"])?;
-        let input = projects.qda_input(project, labels)?;
-        let origin = format!("Kalamu {}", env!("CARGO_PKG_VERSION"));
-        let qda = engine.project_qda(input, &origin)?;
-        let bytes = kalamu_export::qdpx(&qda).map_err(|e| AppError::new(id::FILE, e))?;
-        let target = Path::new(&path);
-        crate::storage::room_at(target, kalamu_core::disk::room_to_write(bytes.len() as u64))?;
-        super::write_whole(target, &bytes)
+        let qda = crate::headless::qda::project(&projects, &dictionary, &engine, project)
+            .map_err(not_read)?;
+        super::write_qdpx(Path::new(&path), &qda)
     })
     .await
 }

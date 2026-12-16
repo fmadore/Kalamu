@@ -5,9 +5,16 @@
 //! room on a disk asked (`disk`), a key checked and saved (`keychain`), the model list checked
 //! for an update (`catalog`), the diagnostics file gathered (`diagnostics`); a project's search
 //! index, vectors and embedders opened (`search`); its theme matrix and what a synthesis or a
-//! brief sends (`themes`); a server of the researcher's own found, tried, saved and removed
-//! (`servers`), the offline engines' model files (`offline`), Ollama on this computer and a
-//! suggested model downloaded (`ollama`), the second place of the safety copies (`second_place`).
+//! brief sends (`themes`); a project's dictionary asked for proposals (`dictionary`), a
+//! document's pseudonymised copy (`pseudonyms`), a bibliography file read against a project's
+//! documents and its descriptions filled and undone (`references`); a project or an analysis
+//! written for qualitative analysis software (`qda`); export profiles kept, shared and imported
+//! (`profiles`); a server of the researcher's own found, tried, saved and removed (`servers`),
+//! the offline engines' model files (`offline`), Ollama on this computer and a suggested model
+//! downloaded (`ollama`), the second place of the safety copies (`second_place`); an interview's
+//! analysis and a screening made into jobs with Settings' usual formats, and a project's
+//! documents frozen for a screening (`starts`); a volume's pages fetched from a library's IIIF
+//! manifest and made one document (`library`).
 //! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
 //! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
 //! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
@@ -19,17 +26,24 @@
 
 pub mod catalog;
 pub mod diagnostics;
+pub mod dictionary;
 pub mod disk;
 pub mod engine;
 pub mod exports;
 pub mod folders;
 pub mod keychain;
+pub mod library;
 pub mod offline;
 pub mod ollama;
+pub mod profiles;
 pub mod projects;
 pub mod providers;
+pub mod pseudonyms;
+pub mod qda;
+pub mod references;
 pub mod search;
 pub mod second_place;
 pub mod servers;
 pub mod settings;
+pub mod starts;
 pub mod themes;

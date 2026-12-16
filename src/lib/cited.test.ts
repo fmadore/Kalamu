@@ -14,7 +14,6 @@ import {
 	utf16Span
 } from './cited.js';
 import { recordingOf } from './citedAnswers.svelte.js';
-import { interviewRequest } from './interviewStart.svelte.js';
 import { pieceAt } from './pieces.js';
 import { editCited, interviewPieces, interviewText, interviewTurns } from './dev/mockInterview.js';
 
@@ -219,23 +218,6 @@ describe('where a quotation plays', () => {
 		expect(pieceAt([piece(1, 360_000), piece(0, 0)], 527_000)).toEqual({ index: 1, ms: 167_000 });
 		expect(pieceAt([piece(0, 0)], 4_000)).toEqual({ index: 0, ms: 4_000 });
 		expect(pieceAt([], 4_000)).toBeNull();
-	});
-});
-
-describe('the interview’s request', () => {
-	const request = {
-		provider: 'gemini',
-		model: 'm',
-		preset_id: 'analysis.interview',
-		label: null,
-		options: { temperature: null, diarize: false, timestamps: false, speakers: null }
-	};
-
-	it('carries the question typed, and none when it was left empty', () => {
-		expect(interviewRequest(request, '  Les femmes artisanes. ').options.question).toBe(
-			'Les femmes artisanes.'
-		);
-		expect('question' in interviewRequest(request, '  ').options).toBe(false);
 	});
 });
 

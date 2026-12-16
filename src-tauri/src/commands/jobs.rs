@@ -387,6 +387,23 @@ pub fn prompt_fingerprints(state: State<'_, AppState>, job: NewJob) -> CmdResult
     Ok(state.engine.prompt_fingerprints(&job)?)
 }
 
+/// The job *Analyse this interview* makes of what the researcher chose, nothing created or
+/// sent: the engine decides its set-up, settings, formats and name (`headless/starts.rs`), as
+/// `kalamu-cli interview` does.
+#[tauri::command]
+pub fn interview_job(state: State<'_, AppState>, ask: kalamu_engine::InterviewAsk) -> NewJob {
+    let settings = crate::lock(&state.settings).clone();
+    crate::headless::starts::interview_job(&state.engine, &settings, &ask)
+}
+
+/// The job *Which of these speak of my question?* makes of what the researcher chose, nothing
+/// created or sent, as `kalamu-cli projects screen` makes it.
+#[tauri::command]
+pub fn screening_job(state: State<'_, AppState>, ask: kalamu_engine::ScreeningAsk) -> NewJob {
+    let settings = crate::lock(&state.settings).clone();
+    crate::headless::starts::screening_job(&state.engine, &settings, &ask)
+}
+
 /// Starts or resumes a job, refused as a new job is without consent for every provider it, or
 /// a workflow step it may start, sends to: a server's consent is withdrawn when its address
 /// changes, and a job made by an older version or brought in a project file was never asked.

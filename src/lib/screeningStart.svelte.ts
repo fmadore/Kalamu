@@ -5,11 +5,13 @@
 // language of the answers only under "More choices". Start asks what New job's Start asks
 // (consent to send to the provider, folders on the Mac App Store), then creates and starts the
 // job as New job does (`launch`), and its page opens. Asked again of the documents added since,
-// it starts from the question, the prompt, the model and the languages it was asked with.
+// it starts from the question, the prompt, the model and the languages it was asked with. What
+// the job is made of (its set-up, settings, formats and name) the engine decides from what was
+// chosen (`screening_job`, `kalamu_engine::screening_job`), as `kalamu-cli projects screen` does.
 
 import type { LanguageChoice } from './bindings/LanguageChoice.js';
 import type { NewJob } from './bindings/NewJob.js';
-import type { SetupRequest } from './bindings/SetupRequest.js';
+import type { ScreeningAsk } from './bindings/ScreeningAsk.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import { providerNameOf } from './catalogText.js';
 import { mayStart } from './dialogs.js';
@@ -17,12 +19,10 @@ import { draftOf, dropDraft, keepDraft } from './drafts.js';
 import { describeError } from './errors.js';
 import { messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
-import { takesLanguage } from './languages.js';
-import { jobSettings, offeredFormats, pagesPerCallOf, rulesFor } from './newJob.js';
-import { modelInfo, newDraft, toRequest, type Draft } from './newJobModels.js';
+import { rulesFor } from './newJob.js';
+import { modelInfo, newDraft, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
-import { suggestedName } from './research.js';
-import { SCREENING_PRESET, screeningRequest } from './screening.js';
+import { SCREENING_PRESET } from './screening.js';
 import { app, canRun, go, hasKey, isInstalled, type FromProject } from './state.svelte.js';
 import { api } from './tauri.js';
 
@@ -114,9 +114,9 @@ export class Screening {
 	readonly readable: SourceFile[] = $derived(
 		(this.sources ?? []).filter((s) => !this.tooLong?.sources.includes(s.id))
 	);
-	readonly request: SetupRequest = $derived(
-		screeningRequest(toRequest(this.catalog, 'analysis', this.draft), this.question)
-	);
+	/** The job the engine makes of the choices as they stand, for the estimate; asked again as
+	 * they change (`ScreeningDialog`). */
+	made = $state<NewJob | null>(null);
 	/** Start can be pressed: a question, texts to read, a model the provider can be sent to. */
 	readonly ready = $derived(
 		!!this.question.trim() &&
@@ -155,9 +155,9 @@ export class Screening {
 			this.promptChanged = false;
 			return;
 		}
-		const job = this.job([]);
+		const ask = this.ask([]);
 		try {
-			const [frozen] = await api.promptFingerprints(job);
+			const [frozen] = await api.promptFingerprints(await api.screeningJob(ask));
 			this.promptChanged = frozen !== undefined && frozen !== again.prompt;
 		} catch {
 			// A model or prompt the engine refuses: Start says why; nothing to compare.
@@ -165,33 +165,17 @@ export class Screening {
 		}
 	}
 
-	/** The job as New job would make it from these choices, named in the question's own words
-	 * rather than the interface's (#387). */
-	job(sources: SourceFile[]): NewJob {
+	/** What was chosen, as the engine makes the job of it: the documents' texts, the model, the
+	 * question and the language of the answers. */
+	ask(sources: SourceFile[]): ScreeningAsk {
 		return {
-			name: suggestedName(this.question),
-			task: 'analysis',
 			sources,
-			setups: [this.request],
-			settings: jobSettings({
-				languageMode: this.languageMode,
-				languages: this.languages,
-				languagesTaken: takesLanguage(this.model),
-				sample: false,
-				samplePages: 3,
-				paged: false,
-				lineBreaks: 'running_text',
-				linesTaken: false,
-				pace: 'fast',
-				pagesPerCall: pagesPerCallOf(this.rule, 'one', 1)
-			}),
-			output: {
-				formats: app.settings!.text_formats.filter((f) =>
-					offeredFormats(this.catalog, this.rule, [this.draft], sources).includes(f)
-				),
-				destination: { kind: 'beside_sources' },
-				options: $state.snapshot(app.settings!.export_options)
-			}
+			setup: $state.snapshot(this.draft),
+			question: this.question,
+			languages:
+				this.languageMode === 'explicit'
+					? { mode: 'explicit', languages: [...this.languages] }
+					: { mode: 'auto' }
 		};
 	}
 
@@ -203,9 +187,9 @@ export class Screening {
 		this.busy = true;
 		this.error = null;
 		try {
-			const request = $state.snapshot(this.request) as SetupRequest;
-			if (!(await mayStart([request], this.catalog, sources, true))) return false;
-			const job = await api.createJob(this.job(sources), project?.id ?? null);
+			const made = await api.screeningJob(this.ask(sources));
+			if (!(await mayStart(made.setups, this.catalog, sources, true))) return false;
+			const job = await api.createJob(made, project?.id ?? null);
 			this.#started = true;
 			dropDraft(this.#draftKey);
 			await launch(job.id, project);

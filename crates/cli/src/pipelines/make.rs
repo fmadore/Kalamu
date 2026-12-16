@@ -1,0 +1,445 @@
+//! What a pipeline is made of, from what is typed: its task, one set-up per model (several to
+//! compare them, as New job's *Compare with another model* adds them), each with its prompt and
+//! reasoning, the languages, the pace and the formats, every choice checked against the
+//! catalogue and the prompts. `pipelines new` saves it; `run` without `--pipeline` runs it at
+//! once. Each set-up is the one New job opens for its model (`Catalog::choice_of`, then
+//! `Catalog::request`), and the model New job starts with is chosen as it chooses it
+//! (`Catalog::first_choice`) when none is named.
+
+use std::path::PathBuf;
+
+use clap::Args;
+use kalamu_catalog::{Catalog, ModelInfo};
+use kalamu_core::{
+    ExportFormat, FieldKind, JobSettings, OutputDestination, Pace, SetupRequest, Task, Timestamp,
+};
+use kalamu_prompts::{Pipeline, Preset};
+use serde_json::json;
+
+use super::{describe, format_words, words};
+use crate::choose;
+use crate::exit::{CliError, Code};
+use crate::output::Out;
+use crate::shell::Shell;
+
+/// The choices a set-up is made of, as `pipelines new` and `run` without `--pipeline` take
+/// them.
+#[derive(Args, Debug, Default, Clone)]
+pub struct Choices {
+    /// The task (text_extraction for OCR and HTR); the prompt's, or the model's only one, by
+    /// default.
+    #[arg(long)]
+    pub task: Option<String>,
+    /// The model, as `models` lists it: its id, or provider/id. Repeat it to compare models:
+    /// each is a set-up of its own, run on the same files. The model Kalamu's New job starts
+    /// with for the task otherwise.
+    #[arg(long = "model", value_name = "MODEL")]
+    pub models: Vec<String>,
+    /// The prompt, as `prompts` lists it: its id or name, or the end of a ready-made one's id
+    /// (handwritten, printed, newspaper); the task's default otherwise. Once for every model,
+    /// or once per --model, in the same order.
+    #[arg(long = "prompt", value_name = "PROMPT")]
+    pub prompts: Vec<String>,
+    /// How much the model thinks, among the levels `models` lists for it; the task's suggestion
+    /// otherwise. Once for every model, or once per --model, in the same order.
+    #[arg(long = "reasoning", value_name = "LEVEL")]
+    pub reasoning: Vec<String>,
+    /// The document's languages (fr, ar…), repeated or separated by commas; detected otherwise.
+    #[arg(long = "language", value_name = "CODE", value_delimiter = ',')]
+    pub languages: Vec<String>,
+    /// fast, or economy (batch) for the provider's batch service: about half the price, results
+    /// within a day. Fast otherwise.
+    #[arg(long, value_name = "PACE")]
+    pub pace: Option<String>,
+    /// The formats to write (txt, docx, alto, page-xml…), repeated or separated by commas;
+    /// those New job ticks for the task otherwise.
+    #[arg(long = "format", value_name = "FORMAT", value_delimiter = ',')]
+    pub formats: Vec<String>,
+}
+
+impl Choices {
+    /// Whether anything of a set-up was typed: `run` then makes one rather than reading a
+    /// saved pipeline.
+    pub fn any(&self) -> bool {
+        self.task.is_some()
+            || !self.models.is_empty()
+            || !self.prompts.is_empty()
+            || !self.reasoning.is_empty()
+            || !self.languages.is_empty()
+            || self.pace.is_some()
+            || !self.formats.is_empty()
+    }
+}
+
+/// What `pipelines new` takes; boxed in [`super::PipelinesAction`], which is otherwise small.
+#[derive(Args)]
+pub struct NewPipelineArgs {
+    /// The pipeline's name, as `run --pipeline` takes it.
+    #[arg(long)]
+    name: String,
+    #[command(flatten)]
+    choices: Choices,
+    /// Write the results into this folder; beside the files read otherwise.
+    #[arg(long, value_name = "FOLDER")]
+    out: Option<PathBuf>,
+    /// Replace the pipeline already saved under this name.
+    #[arg(long)]
+    replace: bool,
+}
+
+impl From<NewPipelineArgs> for NewPipeline {
+    fn from(a: NewPipelineArgs) -> Self {
+        Self {
+            name: a.name,
+            choices: a.choices,
+            out: a.out,
+            replace: a.replace,
+        }
+    }
+}
+
+/// What `pipelines new` was asked.
+#[derive(Debug, Default)]
+pub struct NewPipeline {
+    pub name: String,
+    pub choices: Choices,
+    /// The folder results go into; where New job puts them (beside the sources) when absent.
+    pub out: Option<PathBuf>,
+    /// Replace the pipeline already saved under this name.
+    pub replace: bool,
+}
+
+/// A pipeline made of what was typed, each choice checked against the catalogue and the
+/// prompts, and saved; one already saved under the name is replaced only when asked.
+pub fn new(shell: &mut Shell, asked: NewPipeline, out: Out) -> Result<Code, CliError> {
+    let name = asked.name.trim().to_string();
+    if name.is_empty() {
+        return Err(CliError::Usage("a pipeline needs a name".into()));
+    }
+    let existing = shell
+        .pipelines
+        .list()
+        .into_iter()
+        .find(|p| p.name.to_lowercase() == name.to_lowercase());
+    if existing.is_some() && !asked.replace {
+        return Err(CliError::Usage(format!(
+            "a pipeline “{name}” is already saved: add --replace to replace it"
+        )));
+    }
+    let mut pipeline = made(shell, &asked.choices, &[])?;
+    pipeline.id = existing.map(|p| p.id).unwrap_or_default();
+    pipeline.name = name;
+    if let Some(folder) = &asked.out {
+        let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.clone());
+        pipeline.destination = OutputDestination::Folder(folder.display().to_string());
+    }
+    let saved = shell
+        .pipelines
+        .save(pipeline)
+        .map_err(|e| CliError::Other(format!("the pipeline cannot be saved: {e}")))?;
+    out.say(
+        format!("Saved pipeline “{}”.", saved.name),
+        json!({ "event": "pipeline_saved", "pipeline": saved }),
+    );
+    if !out.json {
+        for line in describe(shell, &saved).into_iter().skip(1) {
+            out.note(line);
+        }
+    }
+    Ok(Code::Done)
+}
+
+/// The task the choices name: `--task`, else the prompt's, else the models' only one.
+pub fn task_of(shell: &Shell, asked: &Choices) -> Result<Task, CliError> {
+    let catalog = shell.engine.catalog();
+    Ok(resolve(shell, &catalog, asked)?.0)
+}
+
+/// A pipeline of what was typed, not saved and with no name: its set-ups, settings, formats
+/// and Settings' destination. `needs` are what the files to read ask of a model
+/// (`kalamu_catalog::needs_of`), for the model New job starts with when none is named; none
+/// for a pipeline saved before its files are known.
+pub fn made(shell: &Shell, asked: &Choices, needs: &[String]) -> Result<Pipeline, CliError> {
+    let catalog = shell.engine.catalog();
+    let (task, mut models, prompts) = resolve(shell, &catalog, asked)?;
+    let rules = shell
+        .engine
+        .task_rules()
+        .into_iter()
+        .find(|r| r.task == task)
+        .ok_or_else(|| CliError::Other(format!("no rules for {}", task.as_str())))?;
+    let languages = choose::languages(&asked.languages)?;
+    if rules.answers_in_language && languages.codes().len() > 1 {
+        return Err(CliError::Usage(format!(
+            "{} answers in one language: name one with --language",
+            task.as_str()
+        )));
+    }
+    if rules.needs_language && languages.codes().is_empty() {
+        return Err(CliError::Usage(format!(
+            "{} needs the language to write in: name it with --language",
+            task.as_str()
+        )));
+    }
+    if models.is_empty() {
+        let usable = |m: &ModelInfo| shell.engine.can_run(&m.provider, &m.id, &languages);
+        let first = catalog
+            .first_choice(task, needs, &usable, &[])
+            .ok_or_else(|| {
+                CliError::Usage(format!(
+                    "no model does {} for these files: `kalamu-cli models --task {}` lists them",
+                    task.as_str(),
+                    task.as_str()
+                ))
+            })?;
+        models.push(first);
+    }
+    for model in &models {
+        check_languages(model, &languages)?;
+    }
+    let formats = if asked.formats.is_empty() {
+        default_formats(shell, task, &rules.formats)
+    } else {
+        let mut formats = Vec::new();
+        for f in &asked.formats {
+            let format = choose::format(f)?;
+            if !rules.formats.contains(&format) {
+                return Err(CliError::Usage(format!(
+                    "{} is not written for {}: {}",
+                    f.trim(),
+                    task.as_str(),
+                    format_words(&rules.formats)
+                )));
+            }
+            // Written when a set-up reports where its text sits, as New job offers it.
+            if task == Task::TextExtraction
+                && format.needs_layout()
+                && !models.iter().any(|m| m.layout)
+            {
+                return Err(CliError::Usage(format!(
+                    "{} does not report text positions, so it cannot write {}",
+                    ids(&models),
+                    f.trim()
+                )));
+            }
+            if !formats.contains(&format) {
+                formats.push(format);
+            }
+        }
+        formats
+    };
+    let pace = match asked.pace.as_deref() {
+        Some(p) => choose::pace(p)?,
+        None => Pace::Fast,
+    };
+    let mut setups: Vec<SetupRequest> = Vec::new();
+    for (i, model) in models.iter().enumerate() {
+        let prompt = prompts
+            .get(i)
+            .or_else(|| prompts.first())
+            .cloned()
+            .unwrap_or_else(|| shell.engine.with_prompts(|p| p.default_for(task)));
+        if pace == Pace::Economy {
+            economy(shell, task, model, &prompt)?;
+        }
+        let reasoning = asked.reasoning.get(i).or_else(|| asked.reasoning.first());
+        let mut choice = catalog.choice_of(task, &model.provider, &model.id, Some(&prompt.id));
+        choice.reasoning = choose::reasoning(model, reasoning.map(String::as_str))?;
+        let setup = catalog.request(task, &choice);
+        if setups.contains(&setup) {
+            return Err(CliError::Usage(format!(
+                "{} is asked the same thing twice: give each --model a different prompt or \
+                 reasoning, or name it once",
+                model.id
+            )));
+        }
+        setups.push(setup);
+    }
+    Ok(Pipeline {
+        id: String::new(),
+        name: String::new(),
+        task,
+        setups,
+        settings: JobSettings {
+            languages,
+            pace,
+            ..JobSettings::default()
+        },
+        formats,
+        destination: shell.settings.destination.clone(),
+        updated_at: Timestamp::now(),
+    })
+}
+
+/// The task, the models named and their prompts, each checked: the models do the task, a
+/// prompt is the task's, and `--prompt` and `--reasoning` come once or once per model.
+fn resolve<'c>(
+    shell: &Shell,
+    catalog: &'c Catalog,
+    asked: &Choices,
+) -> Result<(Task, Vec<&'c ModelInfo>, Vec<Preset>), CliError> {
+    let models = asked
+        .models
+        .iter()
+        .map(|m| choose::model(catalog, m))
+        .collect::<Result<Vec<_>, _>>()?;
+    once_or_each(asked.prompts.len(), models.len(), "--prompt")?;
+    once_or_each(asked.reasoning.len(), models.len(), "--reasoning")?;
+    let does: Vec<Task> = Task::ALL
+        .into_iter()
+        .filter(|t| models.iter().all(|m| m.does(*t)))
+        .collect();
+    if does.is_empty() {
+        return Err(CliError::Usage(format!(
+            "{} do no task in common: compare models of one task",
+            ids(&models)
+        )));
+    }
+    let named = asked.task.as_deref().map(choose::task).transpose()?;
+    if let Some(task) = named
+        && let Some(model) = models.iter().find(|m| !m.does(task))
+    {
+        let its: Vec<Task> = Task::ALL.into_iter().filter(|t| model.does(*t)).collect();
+        return Err(CliError::Usage(format!(
+            "{} does not do {}: it does {}",
+            model.id,
+            task.as_str(),
+            words(&its)
+        )));
+    }
+    let all_prompts: Vec<Preset> = shell
+        .engine
+        .with_prompts(|p| p.list(None))
+        .into_iter()
+        .filter(|p| p.id != kalamu_prompts::DICTIONARY_MERGES)
+        .collect();
+    let within = named.as_ref().map_or(does.as_slice(), std::slice::from_ref);
+    let prompts = asked
+        .prompts
+        .iter()
+        .map(|p| choose::prompt(&all_prompts, p, within))
+        .collect::<Result<Vec<_>, _>>()?;
+    let task = match (named, prompts.first(), does.as_slice()) {
+        (Some(task), _, _) => task,
+        (None, Some(prompt), _) => prompt.task,
+        (None, None, [only]) if !models.is_empty() => *only,
+        (None, None, _) if models.is_empty() => {
+            return Err(CliError::Usage(
+                "name the task with --task (such as text_extraction), or a model with --model \
+                 or a prompt with --prompt"
+                    .into(),
+            ));
+        }
+        (None, None, _) => {
+            return Err(CliError::Usage(format!(
+                "{} does {}: say which with --task, or name a prompt with --prompt",
+                ids(&models),
+                words(&does)
+            )));
+        }
+    };
+    if let Some(other) = prompts.iter().find(|p| p.task != task) {
+        return Err(CliError::Usage(format!(
+            "“{}” is a prompt for {}, not {}",
+            other.name,
+            other.task.as_str(),
+            task.as_str()
+        )));
+    }
+    Ok((task, models, prompts))
+}
+
+/// `--prompt` or `--reasoning` given once for every model, or once per `--model`.
+fn once_or_each(given: usize, models: usize, flag: &str) -> Result<(), CliError> {
+    if given > 1 && given != models {
+        return Err(CliError::Usage(format!(
+            "give {flag} once for every model, or once per --model in the same order ({given} \
+             given for {models} model(s))"
+        )));
+    }
+    Ok(())
+}
+
+/// The languages named, checked against what a model reads and whether it detects them.
+fn check_languages(
+    model: &ModelInfo,
+    languages: &kalamu_core::LanguageChoice,
+) -> Result<(), CliError> {
+    if !model.detects_language && languages.codes().is_empty() {
+        return Err(CliError::Usage(format!(
+            "{} does not detect the language: name the document's language with --language (such as fr or en)",
+            model.id
+        )));
+    }
+    if let kalamu_catalog::LanguageSupport::List(supported) = &model.languages
+        && !languages.codes().is_empty()
+    {
+        let bad: Vec<&str> = languages
+            .codes()
+            .iter()
+            .map(|c| c.as_str())
+            .filter(|code| !supported.iter().any(|s| s.as_str() == *code))
+            .collect();
+        if (!model.detects_language && !bad.is_empty())
+            || (model.detects_language && bad.len() == languages.codes().len())
+        {
+            return Err(CliError::Usage(format!(
+                "{} does not read {}: use ISO 639-1 codes it supports (such as fr, en)",
+                model.id,
+                bad.join(", ")
+            )));
+        }
+    }
+    Ok(())
+}
+
+/// Batch mode only where the provider batches the task with this model and the prompt is not
+/// always sent at once (cited analyses, layout-preserving OCR correction).
+fn economy(shell: &Shell, task: Task, model: &ModelInfo, prompt: &Preset) -> Result<(), CliError> {
+    if !shell
+        .engine
+        .provider(&model.provider)?
+        .batches(task, &model.id)
+    {
+        return Err(CliError::Usage(format!(
+            "{} has no batch service for {}: leave out --pace economy",
+            model.id,
+            task.as_str()
+        )));
+    }
+    let always_at_once = (task == Task::TextCorrection
+        && prompt.id == kalamu_core::placed::KEEP_LAYOUT_PRESET)
+        || (task == Task::Analysis
+            && prompt.schema.as_ref().is_some_and(|s| {
+                s.fields
+                    .iter()
+                    .any(|f| matches!(f.kind, FieldKind::Cited { .. }))
+            }));
+    if always_at_once {
+        return Err(CliError::Usage(format!(
+            "“{}” is always sent at once and cannot use --pace economy",
+            prompt.name
+        )));
+    }
+    Ok(())
+}
+
+/// New job's formats for a task: a table of contents' document and spreadsheet, else the
+/// settings' formats for text or for recordings, those the task writes.
+fn default_formats(shell: &Shell, task: Task, writes: &[ExportFormat]) -> Vec<ExportFormat> {
+    let usual = match task {
+        Task::Contents => vec![ExportFormat::Markdown, ExportFormat::Xlsx],
+        Task::AudioTranscription => shell.settings.audio_formats.clone(),
+        _ => shell.settings.text_formats.clone(),
+    };
+    usual.into_iter().filter(|f| writes.contains(f)).collect()
+}
+
+/// The models' ids, joined.
+fn ids(models: &[&ModelInfo]) -> String {
+    models
+        .iter()
+        .map(|m| m.id.as_str())
+        .collect::<Vec<_>>()
+        .join(" and ")
+}

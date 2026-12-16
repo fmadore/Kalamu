@@ -1,0 +1,409 @@
+//! `kalamu-cli projects <project> dictionary`: the project's dictionary, as its *Dictionary* tab
+//! shows it, by the same code (`kalamu_dictionary`): the names its analyses listed, field by
+//! field, with the documents that name them; merged, split, renamed, marked reviewed and kept
+//! apart; the results that listed a row; the dictionary written as files. A model's proposals
+//! of merges (`proposals`) are asked as the app asks them, through the engine. Nothing here
+//! changes a result.
+
+mod proposals;
+pub(crate) mod rows;
+
+use std::path::PathBuf;
+
+use clap::Subcommand;
+use kalamu_core::ProjectId;
+use kalamu_dictionary::{Dictionary, DictionaryRow, DictionaryView, Item};
+use serde_json::json;
+
+use super::{Ctx, find};
+use crate::exit::{CliError, Code};
+use crate::headless::exports::Asked;
+use crate::output::{Out, short};
+use crate::shell::Shell;
+pub use proposals::ProposeArgs;
+use rows::refused;
+
+#[derive(Subcommand)]
+pub enum DictionaryAction {
+    /// List the fields and their rows: each entry or form, the documents that name it, whether
+    /// it is reviewed, its replacement.
+    List {
+        /// Only the rows of this field, by its key or its label.
+        #[arg(long)]
+        field: Option<String>,
+        /// Count only this collection's documents.
+        #[arg(long)]
+        collection: Option<String>,
+        /// Only the rows not yet reviewed.
+        #[arg(long)]
+        to_review: bool,
+    },
+    /// The results that listed a row's forms, document by document.
+    Evidence {
+        row: String,
+        #[arg(long)]
+        field: Option<String>,
+    },
+    /// Make rows of one field one entry under a label, marked reviewed.
+    Merge {
+        #[arg(required = true, num_args = 2..)]
+        rows: Vec<String>,
+        /// The entry's label; the first row's when not given.
+        #[arg(long)]
+        label: Option<String>,
+        #[arg(long)]
+        field: Option<String>,
+    },
+    /// Take forms out of an entry: each is its own row again. All of them undoes a merge.
+    Split {
+        entry: String,
+        #[arg(required = true)]
+        forms: Vec<String>,
+        #[arg(long)]
+        field: Option<String>,
+    },
+    /// Give an entry the label you prefer.
+    Relabel {
+        entry: String,
+        label: String,
+        #[arg(long)]
+        field: Option<String>,
+    },
+    /// Mark rows reviewed; with --undo, not reviewed.
+    Reviewed {
+        #[arg(required = true)]
+        rows: Vec<String>,
+        #[arg(long)]
+        undo: bool,
+        #[arg(long)]
+        field: Option<String>,
+    },
+    /// Record that two rows are not the same, however alike they look; with --undo, withdraw
+    /// that decision.
+    Apart {
+        a: String,
+        b: String,
+        #[arg(long)]
+        undo: bool,
+        #[arg(long)]
+        field: Option<String>,
+    },
+    /// Write the entries as JSON, with every listed form and its entry as a workbook and a CSV
+    /// beside it. The replacements are not in it.
+    Export { file: PathBuf },
+    /// Ask a model to propose merges among a field's rows: a job of its own, with its estimate
+    /// first; with --estimate, only say what it would send and cost.
+    Propose(Box<ProposeArgs>),
+    /// The model's proposals and the requests that made them; or one accepted, turned down,
+    /// or a request forgotten.
+    Proposals {
+        #[command(subcommand)]
+        action: Option<proposals::ProposalAction>,
+    },
+}
+
+/// The project's dictionary, from the job database the shell opened.
+pub(crate) fn dictionary(shell: &Shell) -> Dictionary {
+    let store = shell.store.clone();
+    Dictionary::new(store.clone(), store.clone(), store)
+}
+
+/// What the dictionary's commands work on: the project, its dictionary, and its rows as the
+/// tab shows them over the whole project.
+pub(crate) struct Opened {
+    pub project: ProjectId,
+    pub name: String,
+    pub dictionary: Dictionary,
+    pub view: DictionaryView,
+}
+
+impl Opened {
+    pub fn new(ctx: &Ctx, asked: &str) -> Result<Self, CliError> {
+        let project = find::project(ctx, asked)?;
+        let dictionary = dictionary(ctx.shell);
+        let view = dictionary.view(project.id, None).map_err(refused)?;
+        Ok(Self {
+            project: project.id,
+            name: project.name,
+            dictionary,
+            view,
+        })
+    }
+
+    /// The command that lists the rows, to name in a refusal.
+    pub fn listed_by(&self) -> String {
+        format!("kalamu-cli projects dictionary \"{}\"", self.name)
+    }
+
+    /// The field asked, by its key.
+    pub fn field(&self, asked: Option<&str>) -> Result<String, CliError> {
+        rows::field(&self.view, asked, &self.listed_by()).map(|n| n.key.clone())
+    }
+
+    pub fn row(&self, namespace: &str, asked: &str) -> Result<&DictionaryRow, CliError> {
+        rows::row(&self.view, namespace, asked, &self.listed_by())
+    }
+
+    fn items(&self, namespace: &str, asked: &[String]) -> Result<Vec<Item>, CliError> {
+        asked
+            .iter()
+            .map(|a| self.row(namespace, a).map(rows::item))
+            .collect()
+    }
+}
+
+/// Runs `kalamu-cli projects dictionary <project> [action]`.
+pub fn dispatch(
+    ctx: &Ctx,
+    project: &str,
+    action: Option<DictionaryAction>,
+    out: Out,
+) -> Result<Code, CliError> {
+    let d = Opened::new(ctx, project)?;
+    let p = d.project;
+    match action.unwrap_or(DictionaryAction::List {
+        field: None,
+        collection: None,
+        to_review: false,
+    }) {
+        DictionaryAction::List {
+            field,
+            collection,
+            to_review,
+        } => {
+            let view = match collection {
+                Some(c) => {
+                    let projects = ctx.projects.view(p).map_err(find::refused)?;
+                    let id = find::collection(&projects, &c)?;
+                    d.dictionary.view(p, Some(id)).map_err(refused)?
+                }
+                None => d.view.clone(),
+            };
+            let namespace = field.map(|f| d.field(Some(&f))).transpose()?;
+            list(&view, namespace.as_deref(), to_review, out)
+        }
+        DictionaryAction::Evidence { row, field } => {
+            let namespace = d.field(field.as_deref())?;
+            let row = d.row(&namespace, &row)?;
+            let forms: Vec<String> = row.forms.iter().map(|f| f.form.clone()).collect();
+            let evidence = d
+                .dictionary
+                .evidence(p, &namespace, &forms)
+                .map_err(refused)?;
+            if evidence.is_empty() {
+                out.note("No result lists it any longer.");
+            }
+            for e in evidence {
+                out.say(
+                    format!(
+                        "{}: job {} “{}” ({}), listed {}",
+                        e.document,
+                        short(e.job_id),
+                        e.job_name,
+                        e.setup_label,
+                        e.forms.join(", ")
+                    ),
+                    json!({ "event": "evidence", "evidence": e }),
+                );
+            }
+            Ok(Code::Done)
+        }
+        DictionaryAction::Merge { rows, label, field } => {
+            let namespace = d.field(field.as_deref())?;
+            let items = d.items(&namespace, &rows)?;
+            let label = match label {
+                Some(label) => label,
+                None => d.row(&namespace, &rows[0])?.label.clone(),
+            };
+            let entry = d
+                .dictionary
+                .merge(p, &namespace, &items, &label)
+                .map_err(refused)?;
+            out.say(
+                format!(
+                    "merged into “{}” ({}): {}",
+                    entry.label,
+                    short(entry.id),
+                    entry.forms.join(", ")
+                ),
+                json!({ "event": "entry", "entry": entry }),
+            );
+            Ok(Code::Done)
+        }
+        DictionaryAction::Split {
+            entry,
+            forms,
+            field,
+        } => {
+            let namespace = d.field(field.as_deref())?;
+            let row = d.row(&namespace, &entry)?;
+            let id = rows::entry(row)?;
+            // Each form as the entry holds it, whatever its capitals here.
+            let forms = forms
+                .iter()
+                .map(|asked| {
+                    row.forms
+                        .iter()
+                        .find(|f| f.form == *asked)
+                        .or_else(|| {
+                            row.forms
+                                .iter()
+                                .find(|f| f.form.to_lowercase() == asked.trim().to_lowercase())
+                        })
+                        .map(|f| f.form.clone())
+                        .ok_or_else(|| {
+                            CliError::NotFound(format!("“{}” holds no form “{asked}”", row.label))
+                        })
+                })
+                .collect::<Result<Vec<_>, _>>()?;
+            d.dictionary.split(p, id, &forms).map_err(refused)?;
+            out.say(
+                format!("took {} out of “{}”", forms.join(", "), row.label),
+                json!({ "event": "split", "entry": id, "forms": forms }),
+            );
+            Ok(Code::Done)
+        }
+        DictionaryAction::Relabel {
+            entry,
+            label,
+            field,
+        } => {
+            let namespace = d.field(field.as_deref())?;
+            let id = rows::entry(d.row(&namespace, &entry)?)?;
+            let entry = d.dictionary.relabel(p, id, &label).map_err(refused)?;
+            out.say(
+                format!("entry {} is now “{}”", short(entry.id), entry.label),
+                json!({ "event": "entry", "entry": entry }),
+            );
+            Ok(Code::Done)
+        }
+        DictionaryAction::Reviewed { rows, undo, field } => {
+            let namespace = d.field(field.as_deref())?;
+            let items = d.items(&namespace, &rows)?;
+            d.dictionary
+                .set_reviewed(p, &namespace, &items, !undo)
+                .map_err(refused)?;
+            out.say(
+                format!(
+                    "{} row(s) marked {}",
+                    items.len(),
+                    if undo { "not reviewed" } else { "reviewed" }
+                ),
+                json!({ "event": "reviewed", "rows": items.len(), "reviewed": !undo }),
+            );
+            Ok(Code::Done)
+        }
+        DictionaryAction::Apart { a, b, undo, field } => {
+            let namespace = d.field(field.as_deref())?;
+            let (ra, rb) = (d.row(&namespace, &a)?, d.row(&namespace, &b)?);
+            if undo {
+                let (ea, eb) = (rows::entry(ra)?, rows::entry(rb)?);
+                d.dictionary.undo_apart(p, ea, eb).map_err(refused)?;
+            } else {
+                d.dictionary
+                    .keep_apart(p, &namespace, &rows::item(ra), &rows::item(rb))
+                    .map_err(refused)?;
+            }
+            out.say(
+                format!(
+                    "“{}” and “{}” {}",
+                    ra.label,
+                    rb.label,
+                    if undo {
+                        "are no longer kept apart"
+                    } else {
+                        "kept apart"
+                    }
+                ),
+                json!({ "event": "apart", "a": ra.label, "b": rb.label, "apart": !undo }),
+            );
+            Ok(Code::Done)
+        }
+        DictionaryAction::Export { file } => {
+            let json = d.dictionary.export_json(p).map_err(refused)?;
+            let forms = d.dictionary.forms_table(p).map_err(refused)?;
+            super::files::table(ctx, &file, Asked::Json(json), &forms, out)
+        }
+        DictionaryAction::Propose(args) => proposals::propose(ctx, &d, *args, out),
+        DictionaryAction::Proposals { action } => proposals::dispatch(&d, action, out),
+    }
+}
+
+/// The fields, then each row with its documents, whether reviewed, kept apart or alike.
+fn list(
+    view: &DictionaryView,
+    namespace: Option<&str>,
+    to_review: bool,
+    out: Out,
+) -> Result<Code, CliError> {
+    if view.namespaces.is_empty() {
+        out.note(
+            "No names to sort yet: an analysis whose prompt has a list field, tied to the \
+             project's documents, fills the dictionary",
+        );
+    }
+    for n in view
+        .namespaces
+        .iter()
+        .filter(|n| namespace.is_none_or(|k| n.key == k))
+    {
+        out.say(
+            format!(
+                "{} ({}): {} row(s), {} to review",
+                n.label, n.key, n.rows, n.to_review
+            ),
+            json!({ "event": "field", "field": n }),
+        );
+        for row in view
+            .rows
+            .iter()
+            .filter(|r| r.namespace == n.key && (!to_review || !r.reviewed))
+        {
+            out.say(row_line(row), json!({ "event": "row", "row": row }));
+        }
+    }
+    out.say(
+        format!(
+            "{} of {} document(s) read by an analysis",
+            view.documents_read, view.documents
+        ),
+        json!({
+            "event": "dictionary",
+            "documents": view.documents,
+            "documents_read": view.documents_read,
+        }),
+    );
+    Ok(Code::Done)
+}
+
+/// A row in one line: its label, its entry's id, its forms when several, what it is.
+fn row_line(row: &DictionaryRow) -> String {
+    let mut line = format!("  {}", row.label);
+    if let Some(id) = row.entry {
+        line.push_str(&format!(" [{}]", short(id)));
+    }
+    if row.forms.len() > 1 || row.forms.first().is_some_and(|f| f.form != row.label) {
+        let forms: Vec<&str> = row.forms.iter().map(|f| f.form.as_str()).collect();
+        line.push_str(&format!(" = {}", forms.join(" | ")));
+    }
+    line.push_str(&format!(
+        ": {} document(s), listed by {} of {} result(s)",
+        row.documents, row.listed, row.read
+    ));
+    if row.reviewed {
+        line.push_str(", reviewed");
+    }
+    if row.unseen {
+        line.push_str(", no longer listed");
+    }
+    if let Some(r) = &row.replacement {
+        line.push_str(&format!(", replaced by “{r}”"));
+    }
+    if !row.similar.is_empty() {
+        line.push_str(&format!(", {} alike", row.similar.len()));
+    }
+    if !row.apart.is_empty() {
+        line.push_str(&format!(", kept apart from {}", row.apart.len()));
+    }
+    line
+}

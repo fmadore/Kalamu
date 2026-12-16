@@ -120,7 +120,7 @@ test('a kept project’s sample offers neither the rest with a cloud model nor o
 	await expect(dialog).toHaveCount(0);
 	const compared = (await asked(page)).find((a) => a.cmd === 'compare_job');
 	expect(['tesseract', 'local-ocr']).toContain(
-		(compared?.args.request as { provider: string }).provider
+		(compared?.args.asked as { provider: string }).provider
 	);
 });
 
@@ -149,7 +149,7 @@ test('a kept project’s finished job, and its selection, are compared only with
 	await expect(dialog).toHaveCount(0);
 	const compared = (await asked(page)).find((a) => a.cmd === 'compare_job');
 	expect(['tesseract', 'local-ocr']).toContain(
-		(compared?.args.request as { provider: string }).provider
+		(compared?.args.asked as { provider: string }).provider
 	);
 	// From the job's own page, the same.
 	await page.goto('/?mock&view=new&kept');

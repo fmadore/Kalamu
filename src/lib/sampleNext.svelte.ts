@@ -5,7 +5,7 @@
 // is sent, as New job asks, and the job made starts and opens.
 
 import type { Catalog } from './bindings/Catalog.js';
-import type { CompareRequest } from './bindings/CompareRequest.js';
+import type { CompareAsked } from './bindings/CompareAsked.js';
 import type { Job } from './bindings/Job.js';
 import type { KeptProject } from './bindings/KeptProject.js';
 import type { RestEstimate } from './bindings/RestEstimate.js';
@@ -132,13 +132,13 @@ export function compareDraft(job: Job, catalog: Catalog = app.catalog!): Draft {
 	return newDraft(catalog, rulesFor(app.rules, job.task), preset, canRun, used, sampleInput(job));
 }
 
-/** A comparison made from `job` as `request` asks, once the researcher agrees to what its new
+/** A comparison made from `job` as `asked` chooses, once the researcher agrees to what its new
  * set-up (`setup`, as New job would send it) sends, started and opened; false when they decline.
  * Throws what the engine refuses. */
 export async function startComparison(
 	job: Job,
-	request: CompareRequest,
+	asked: CompareAsked,
 	setup: SetupRequest
 ): Promise<boolean> {
-	return makeAndStart(job, [setup], () => api.compareJob(request));
+	return makeAndStart(job, [setup], () => api.compareJob(asked));
 }
