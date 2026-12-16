@@ -36,6 +36,8 @@ pub struct Shell {
     pub store: Arc<SqliteStore>,
     pub settings: Settings,
     pub pipelines: PipelineLibrary,
+    /// The data folder in use, for what a command writes or reads in it beside the database.
+    pub data: PathBuf,
     /// Kept for as long as the command runs; `None` in tests that hold nothing.
     _held: Option<Held>,
 }
@@ -141,6 +143,7 @@ impl Shell {
             store,
             settings,
             pipelines,
+            data,
             _held: held,
         })
     }

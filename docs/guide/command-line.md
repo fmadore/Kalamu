@@ -104,6 +104,7 @@ kalamu-cli delete 3f2a91c0                           # delete a job (its files s
 kalamu-cli text 3f2a91c0 > box12.txt                 # a job's text, with your corrections
 kalamu-cli export 3f2a91c0 docx --to results         # export stored results in one format
 kalamu-cli models --task text_extraction             # list models and their Thinking levels
+kalamu-cli projects                                  # list projects; show, organise, export one (see below)
 ```
 
 Run `kalamu-cli --help`, or `kalamu-cli <command> --help`, to see every option. All messages from
@@ -326,6 +327,115 @@ kalamu-cli pipelines new --name Diaries --model gemini-4-hydrogen --prompt "Dupu
 - `--replace`: replace your prompt of that name, to improve it and run the pipeline again. A
   ready-made prompt is never replaced here: edit it in **Prompts**, in the app.
 
+### Projects (`projects`)
+
+`kalamu-cli projects` organises the projects of the **Projects** page, with the same code: what
+you do here shows in the app, and the other way round. Organising never calls a model, so none
+of these commands sends anything anywhere or costs anything. A project, a document, a collection
+or a memo is named by its name (any case), a document also by its file's name, or by the first
+characters of its id as `projects show` lists them.
+
+```bash
+kalamu-cli projects                                  # list the projects (--archived for all)
+kalamu-cli projects new "Interviews" --description "Bamako, 2024"
+kalamu-cli projects show interviews                  # collections, tags, documents, jobs
+kalamu-cli projects update interviews --name "Bamako interviews"
+kalamu-cli projects archive interviews               # and `restore` to list it again
+kalamu-cli projects keep interviews                  # Keep on this computer; `lift-lock` lifts it
+kalamu-cli projects delete interviews                # the jobs, results and your files stay
+```
+
+- `keep` does what **Keep on this computer** does: from then on the project's documents are read
+  only by engines on this computer, and `run` and `resume` refuse work that would send them
+  elsewhere (exit code `5`), for jobs already tied to it too. Nothing is sent or read again; the
+  `provenance.json` of its results already written is written again to say so. `lift-lock` is
+  **Lift the lock**.
+- `delete` removes the project and how it organised its documents. The original files Kalamu
+  copied into its data folder when the project was opened from a file are removed with it; files
+  kept elsewhere are never touched.
+
+**Documents, collections and tags.**
+
+```bash
+kalamu-cli projects add interviews recordings/*.m4a --collection "First visit"
+kalamu-cli projects document interviews "Interview 3"    # its description and every result
+kalamu-cli projects rename-document interviews int3.m4a "Interview 3"
+kalamu-cli projects merge-documents interviews int3-copy.m4a "Interview 3"
+kalamu-cli projects delete-documents interviews int3-copy.m4a
+kalamu-cli projects collections interviews new "First visit"   # also rename, delete, add, remove
+kalamu-cli projects tag interviews "Kankan" "Interview 3" "Interview 4"
+kalamu-cli projects untag interviews "Kankan" "Interview 4"
+kalamu-cli projects rename-tag interviews kankan "Kankan (Guinea)"
+```
+
+**Jobs tied to documents.** A job made with `run` is not in a project until it is tied to one,
+as **Add an existing job** ties it in the app:
+
+```bash
+kalamu-cli projects link interviews 3f2a91c0 7b1e0d44     # each file to its document, or a new one
+kalamu-cli projects attach interviews 3f2a91c0 --plan     # show what would be tied, tie nothing
+kalamu-cli projects attach interviews 3f2a91c0 --choose int3.m4a="Interview 3" --choose int9.m4a=skip
+kalamu-cli projects detach interviews "Interview 3" 3f2a91c0
+kalamu-cli projects prefer interviews "Interview 3" --task audio_transcription --job 3f2a91c0
+kalamu-cli projects prefer interviews "Interview 3" --task audio_transcription --none
+```
+
+`link` ties all the jobs named or none. `attach` follows Kalamu's proposal for each file (the
+document added with that very file, the one its text came from, or the same file at the same
+place, otherwise a new document); `--choose FILE=DOCUMENT`, `FILE=new` or `FILE=skip` changes one
+file's. `prefer` chooses the result a document is read through for a task, with `--setup` when the
+job ran several models.
+
+**A project as one file.** `save` writes the project to one file, as **Save to a file…** does,
+with `--with-originals` to put the scans and recordings in it; `--plan` only says what it would
+hold. `open` opens such a file as a new project, as **Open a project file…** does; `open --check`
+only checks it, and ends with exit code `1` when the file is damaged. Both are refused, before
+anything is written, when the disk has too little room.
+
+```bash
+kalamu-cli projects save interviews interviews.kalamu --with-originals
+kalamu-cli projects open interviews.kalamu --check
+kalamu-cli projects open interviews.kalamu
+kalamu-cli projects find-originals interviews D:/fieldwork --relink
+```
+
+`find-originals` does what **Find the files…** does: it looks through a folder and its sub-folders
+for the missing originals by their content, whatever their names, and lists what it found;
+`--relink` then points the project's documents and jobs at them. Nothing is moved, copied or
+changed in the folder.
+
+**Memos.**
+
+```bash
+kalamu-cli projects memos interviews                                      # list them
+kalamu-cli projects memos interviews new --title "Setting" --from note.md --document "Interview 3"
+kalamu-cli projects memos interviews new --from note.md --theme "Trade networks"
+kalamu-cli projects memos interviews new --memo 5c0a --from note.md       # replace one's text
+kalamu-cli projects memos interviews delete setting
+kalamu-cli projects memos interviews export memos.md                      # as Export memos (.md)…
+```
+
+`--from -` reads the memo from standard input. A memo on a quotation is written in the app.
+
+**Exports.** Each writes the file named and, beside it, the same table as `.xlsx` and `.csv`, as
+the app does: a workbook or CSV of yours already there is never replaced, and the table then goes
+under the next free name (`name (2).csv`).
+
+```bash
+kalamu-cli projects export descriptions interviews inventory.json --collection "First visit"
+kalamu-cli projects export descriptions interviews inventory.json --profile "Archive list"
+kalamu-cli projects export answers interviews 7b1e0d44 screening.xlsx
+kalamu-cli projects export review interviews review.json
+```
+
+- `descriptions`: **Export descriptions**, every part with where it came from, or the columns of
+  an export profile saved in the app (`--profile`).
+- `answers`: one analysis's answers, a row per document, with your tags (`--setup` when the job
+  ran several models).
+- `review`: the review list of the project, a collection (`--collection`) or documents
+  (`--document`, repeated): what needs you, the sample, and what you set aside, with your
+  decisions.
+
 ## Sending your files: consent and keys
 
 The app asks once, for each provider, before sending your files to it. Consent you gave in the app
@@ -389,7 +499,9 @@ JSON exports carry `"interface": "command line"`.
 With `--json`, `kalamu-cli` writes one JSON object per line to standard output (`stdout`):
 `job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
-`pipeline_deleted`, `prompt`, `prompt_saved` or `error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
+`pipeline_deleted`, `prompt`, `prompt_saved`, the events of `projects` (`project`,
+`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …) or
+`error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
 receive clean lines. Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on
 standard error.
 
@@ -429,6 +541,7 @@ The exit code tells a script how the command ended:
 
 ## Not in this version
 
-Projects, multi-step workflows, model comparisons (a pipeline of several models), interactive
-reviews, preparing a photograph, several images read as one document and switching a moved data
+A project's themes, search and dictionary, multi-step workflows, model comparisons (a pipeline
+of several models), interactive reviews, preparing a photograph, several images read as one
+document and switching a moved data
 folder stay in the desktop app.

@@ -3056,6 +3056,7 @@ dependencies = [
  "image",
  "kalamu-catalog",
  "kalamu-core",
+ "kalamu-dictionary",
  "kalamu-engine",
  "kalamu-export",
  "kalamu-media",

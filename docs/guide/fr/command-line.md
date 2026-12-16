@@ -114,6 +114,7 @@ kalamu-cli delete 3f2a91c0                           # supprimer un traitement (
 kalamu-cli text 3f2a91c0 > carton12.txt              # le texte d’un traitement, avec vos corrections
 kalamu-cli export 3f2a91c0 docx --to resultats       # exporter les résultats enregistrés dans un format
 kalamu-cli models --task text_extraction             # lister les modèles et leurs niveaux de réflexion
+kalamu-cli projects                                  # lister les projets ; en afficher, ranger, exporter un (voir plus bas)
 ```
 
 Exécutez `kalamu-cli --help`, ou `kalamu-cli <commande> --help`, pour afficher toutes les options.
@@ -434,7 +435,9 @@ Chaque fichier écrit par `kalamu-cli` indique qu’il provient de la ligne de c
 Avec `--json`, `kalamu-cli` écrit un objet JSON par ligne sur la sortie standard (`stdout`) :
 `job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
-`pipeline_deleted`, `prompt`, `prompt_saved` ou `error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
+`pipeline_deleted`, `prompt`, `prompt_saved`, les évènements de `projects` (`project`,
+`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`…) ou
+`error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
 sorte que les tubes et les analyseurs JSON reçoivent des lignes propres. Définissez `RUST_LOG=warn`
 (ou `RUST_LOG=info`) pour afficher davantage de diagnostics sur la sortie d’erreur.
 
@@ -474,7 +477,7 @@ Le code de sortie indique comment la commande s’est terminée :
 
 ## Pas dans cette version
 
-Les projets, les chaînes de traitement, les comparaisons de modèles (une configuration de
-plusieurs modèles), la vérification interactive, la préparation d’une photo, plusieurs images lues
-comme un seul document et la bascule d’un dossier des données déplacé restent dans l’application
-de bureau.
+Les thèmes, la recherche et le dictionnaire d’un projet, les chaînes de traitement, les
+comparaisons de modèles (une configuration de plusieurs modèles), la vérification interactive, la
+préparation d’une photo, plusieurs images lues comme un seul document et la bascule d’un dossier
+des données déplacé restent dans l’application de bureau.

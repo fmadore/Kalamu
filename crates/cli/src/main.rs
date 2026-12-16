@@ -18,6 +18,7 @@ mod jobs;
 mod keys;
 mod output;
 mod pipelines;
+mod projects;
 mod prompts;
 mod shell;
 #[cfg(test)]
@@ -117,6 +118,9 @@ enum Command {
         #[arg(long)]
         task: Option<String>,
     },
+    /// List the projects, or show, make, change or delete one; its documents, collections,
+    /// tags, memos, ties to jobs, project file and exports.
+    Projects(projects::ProjectsArgs),
 }
 
 #[derive(Subcommand)]
@@ -332,6 +336,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
                 out,
             ),
         },
+        Command::Projects(asked) => projects::dispatch(&shell, asked, out),
     }
 }
 
