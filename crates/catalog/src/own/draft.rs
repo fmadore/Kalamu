@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use kalamu_core::address::{checked_address, host_of, on_this_computer};
+use kalamu_core::address::{checked_address, host_of, on_this_computer, server_on_this_computer};
 use kalamu_core::{Dialect, ProviderId};
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -26,8 +26,18 @@ pub struct FoundServer {
     pub version: Option<String>,
     /// The address's host, in lower case, as consent names it.
     pub host: String,
-    /// The address is this computer: nothing leaves it, no consent is asked.
+    /// The server is on this computer: its address is, and the researcher has not said it leads
+    /// to another computer (`kalamu_core::address::server_on_this_computer`). Nothing leaves
+    /// it, no consent is asked.
     pub this_computer: bool,
+    /// The address alone is this computer (`localhost`, `127.0.0.1`, `::1`): the connection is
+    /// made here, so nothing travels the network unencrypted, and *This address leads to
+    /// another computer* means something.
+    #[serde(default)]
+    pub address_here: bool,
+    /// *This address leads to another computer*, as it was asked with.
+    #[serde(default)]
+    pub another_computer: bool,
     pub models: Vec<FoundServerModel>,
 }
 
@@ -141,10 +151,21 @@ impl FoundServer {
             dialect,
             host: host_of(&address),
             this_computer: on_this_computer(&address),
+            address_here: on_this_computer(&address),
+            another_computer: false,
             address,
             version,
             models,
         }
+    }
+
+    /// The server as the researcher says where its address leads: on another computer
+    /// (`another_computer`), it is not on this computer whatever its address.
+    #[must_use]
+    pub fn leading_to(mut self, another_computer: bool) -> Self {
+        self.another_computer = another_computer;
+        self.this_computer = server_on_this_computer(&self.address, another_computer);
+        self
     }
 }
 
@@ -300,6 +321,14 @@ pub struct ServerDraft {
     pub at_once: u32,
     /// The models ticked, each tried.
     pub models: Vec<ModelDraft>,
+    /// *This address leads to another computer* ([`OwnServer::another_computer`]).
+    #[serde(default)]
+    pub another_computer: bool,
+    /// *The server's memory*, in GB, for a server on another computer; dropped when the box is
+    /// not ticked ([`OwnServer::memory_gb`]).
+    #[serde(default)]
+    #[ts(optional)]
+    pub memory_gb: Option<u32>,
 }
 
 /// A model as Settings saves it: what the researcher sets under *More choices*. What it does
@@ -379,16 +408,30 @@ pub struct Saved {
 }
 
 impl Saved {
-    /// The server existed at another address: consent to send to it is asked again.
+    /// The server existed at another address: its saved key stays behind, and consent to send
+    /// to it is asked again.
     pub fn address_changed(&self) -> bool {
         self.previous
             .as_ref()
             .is_some_and(|p| p.address != self.server.address)
     }
 
+    /// Where the server leads changed: another address, or *This address leads to another
+    /// computer* ticked or unticked. Every consent given to it is withdrawn and asked again
+    /// ([decision](../../../../docs/decisions/2026-12-16-a-server-reached-through-a-tunnel.md)).
+    /// Its memory alone changes nothing of where its files go.
+    pub fn consent_lapses(&self) -> bool {
+        self.address_changed()
+            || self
+                .previous
+                .as_ref()
+                .is_some_and(|p| p.another_computer != self.server.another_computer)
+    }
+
     /// Whether saving would change what running work sends to, given the models of this server
-    /// it uses (`in_use`, from the engine): another address or way of speaking, or a model in
-    /// use no longer listed. A rename, new limits or prices, or a model added change nothing a
+    /// it uses (`in_use`, from the engine): another address or way of speaking, the box *This
+    /// address leads to another computer* changed (what a project kept on this computer may
+    /// send), or a model in use no longer listed. A rename, new limits or prices, or a model added change nothing a
     /// job relies on. A new server is used by nothing.
     pub fn changes_under(&self, in_use: &[String]) -> bool {
         let Some(previous) = &self.previous else {
@@ -396,6 +439,7 @@ impl Saved {
         };
         !in_use.is_empty()
             && (previous.address != self.server.address
+                || previous.another_computer != self.server.another_computer
                 || previous.dialect != self.server.dialect
                 || in_use
                     .iter()
@@ -552,6 +596,9 @@ impl OwnServers {
             key: draft.asks_key,
             at_once: draft.at_once,
             models,
+            another_computer: draft.another_computer,
+            // Meaningful only for a server on another computer: cleared with the box.
+            memory_gb: draft.memory_gb.filter(|_| draft.another_computer),
         };
         let mut next = self.clone();
         match next.servers.iter_mut().find(|s| s.id == server.id) {

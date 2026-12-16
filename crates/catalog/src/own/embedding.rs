@@ -36,8 +36,9 @@ impl OwnModel {
             dimensions: vec![dimensions],
             max_chars: ((self.context.max(200) / TOKENS_PER_CHAR) / 100 * 100).max(100),
             input_price: None,
-            // Decided by the address alone, as everything a server sends.
-            local: kalamu_core::address::on_this_computer(&server.address),
+            // Decided by the one rule, as everything a server sends: a server whose address is
+            // this computer but which the researcher said leads to another is not local.
+            local: server.on_this_computer(),
             // Its server does not say; the interface says nothing of its languages.
             multilingual: false,
         })
@@ -101,6 +102,17 @@ mod tests {
         assert_eq!(
             servers("http://localhost:11434").servers[0].dialect,
             Dialect::Ollama
+        );
+
+        // Through an SSH tunnel, said to lead to another computer: not local, consent asked.
+        let mut tunnel = servers("http://localhost:11435");
+        tunnel.servers[0].another_computer = true;
+        assert!(
+            !Catalog::bundled()
+                .with_servers(&tunnel)
+                .embedding_model(&server, "embeddinggemma:latest")
+                .unwrap_or_else(|| panic!("listed"))
+                .local
         );
     }
 

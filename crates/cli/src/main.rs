@@ -198,6 +198,10 @@ enum Command {
     Ollama {
         #[command(subcommand)]
         action: Option<ollama::OllamaAction>,
+        /// A server of yours instead, by its name (any case) or id: one whose address is on
+        /// this computer, such as an SSH tunnel's end.
+        #[arg(long, global = true, value_name = "SERVER")]
+        server: Option<String>,
     },
     /// A finished job compared with another model; its scores, agreement and differences.
     Compare(compare::CompareArgs),
@@ -340,7 +344,9 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::About => about::about(&shell, &diagnostics::app_logs(&shell), out),
         Command::Servers { action } => servers::wired(&mut shell, action, keychain, out).await,
         Command::Offline { action } => offline::dispatch(&shell, action, out).await,
-        Command::Ollama { action } => ollama::wired(&shell, action, out).await,
+        Command::Ollama { action, server } => {
+            ollama::wired(&shell, action, server.as_deref(), out).await
+        }
         Command::Compare(asked) => compare::dispatch(&shell, asked, out).await,
         Command::Sample(asked) => sample::dispatch(&shell, asked, out).await,
         Command::Interview(asked) => starts::interview_of_job(&shell, *asked, out).await,

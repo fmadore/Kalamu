@@ -1,4 +1,6 @@
-//! The models Kalamu suggests downloading to Ollama on this computer (#374): a short list
+//! The models Kalamu suggests downloading to Ollama on this computer (#374), or to a server the
+//! researcher said leads to another computer, such as one reached through an SSH tunnel (#502):
+//! a short list
 //! shipped with the app in a file of its own (`ollama_suggested.json`), beside the catalogue
 //! and never part of it. The downloaded catalogue may not name a server of one's own, and this
 //! list names none: it names models by Ollama's names, each with the tasks it is suggested for,
@@ -49,6 +51,72 @@ pub struct SuggestedModel {
 #[derive(Deserialize)]
 struct List {
     models: Vec<SuggestedModel>,
+}
+
+/// A suggested model as the server it would go to is offered it: whether it fits the memory
+/// known of that server ([`fits_memory`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Suggestion {
+    pub model: SuggestedModel,
+    /// It is suggested for that much memory or less; none where the memory is not known (Kalamu
+    /// never reads this computer's, and Ollama's API does not report a server's) or the list
+    /// recommends nothing.
+    pub fits: Option<bool>,
+}
+
+/// What the server form and `kalamu-cli ollama` are told of the models to download: where they
+/// would go, the memory known there, and the suggestions not already on the server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct OllamaSuggestions {
+    /// The server is on another computer: the model goes to the server's disk, and its memory
+    /// is the researcher's figure or unknown.
+    pub another_computer: bool,
+    /// The memory the suggestions were chosen for, in GB: the figure typed for a server on
+    /// another computer, within [`super::SERVER_MEMORY_GB`]; none for this computer, whose
+    /// memory Kalamu does not read.
+    pub memory_gb: Option<u32>,
+    pub models: Vec<Suggestion>,
+}
+
+/// THE rule a suggested model is chosen by, for this computer or a server alike: it fits when
+/// the memory it is suggested for is no more than `memory_gb`. None when the memory is not known
+/// or the list recommends no memory for it.
+pub fn fits_memory(model: &SuggestedModel, memory_gb: Option<u32>) -> Option<bool> {
+    Some(model.for_memory_gb? <= memory_gb?)
+}
+
+/// The suggestions for a server holding `present`, chosen for `memory_gb` by [`fits_memory`]:
+/// those that fit first, each group in the list's order. `another_computer` is the server's
+/// box; a memory outside [`super::SERVER_MEMORY_GB`], or given for this computer, counts as
+/// unknown.
+pub fn ollama_suggestions(
+    present: &[String],
+    another_computer: bool,
+    memory_gb: Option<u32>,
+) -> OllamaSuggestions {
+    let memory_gb = memory_gb
+        .filter(|_| another_computer)
+        .filter(|gb| super::SERVER_MEMORY_GB.contains(gb));
+    let mut models: Vec<Suggestion> = ollama_suggested_without(present)
+        .into_iter()
+        .map(|model| Suggestion {
+            fits: fits_memory(&model, memory_gb),
+            model,
+        })
+        .collect();
+    // Stable: what fits first, then what is not known, then what does not.
+    models.sort_by_key(|s| match s.fits {
+        Some(true) => 0,
+        None => 1,
+        Some(false) => 2,
+    });
+    OllamaSuggestions {
+        another_computer,
+        memory_gb,
+        models,
+    }
 }
 
 /// The suggested models, in the list's order; none if the list shipped cannot be read, which
@@ -140,6 +208,47 @@ mod tests {
         assert_eq!(ollama_suggestion("gemma3:4b"), None);
         assert_eq!(ollama_suggestion("llama3.1:405b"), None);
         assert_eq!(ollama_suggestion(""), None);
+    }
+
+    #[test]
+    fn a_model_fits_a_memory_by_one_rule_and_an_unknown_memory_recommends_none() {
+        let list = ollama_suggested();
+        let small = list
+            .iter()
+            .find(|s| s.for_memory_gb == Some(8))
+            .unwrap_or_else(|| panic!("one for 8 GB"));
+        let large = list
+            .iter()
+            .find(|s| s.for_memory_gb == Some(64))
+            .unwrap_or_else(|| panic!("one for 64 GB"));
+        assert_eq!(fits_memory(small, Some(8)), Some(true));
+        assert_eq!(fits_memory(large, Some(32)), Some(false));
+        assert_eq!(fits_memory(large, Some(128)), Some(true));
+        assert_eq!(fits_memory(large, None), None);
+
+        // This computer: its memory is never read, whatever is handed in.
+        let here = ollama_suggestions(&[], false, Some(128));
+        assert_eq!(here.memory_gb, None);
+        assert!(here.models.iter().all(|s| s.fits.is_none()));
+        assert_eq!(here.models.len(), list.len());
+        // A server on another computer, its memory unknown: listed, nothing recommended.
+        let unknown = ollama_suggestions(&[], true, None);
+        assert!(unknown.another_computer && unknown.memory_gb.is_none());
+        assert!(unknown.models.iter().all(|s| s.fits.is_none()));
+        // Its memory typed: chosen for it, what fits first.
+        let known = ollama_suggestions(&[], true, Some(16));
+        assert_eq!(known.memory_gb, Some(16));
+        assert_eq!(known.models.len(), list.len());
+        assert!(known.models[0].fits == Some(true));
+        assert!(
+            known
+                .models
+                .iter()
+                .filter(|s| s.model.for_memory_gb.is_some_and(|gb| gb > 16))
+                .all(|s| s.fits == Some(false))
+        );
+        // A figure that is no computer's is no memory.
+        assert_eq!(ollama_suggestions(&[], true, Some(0)).memory_gb, None);
     }
 
     #[test]

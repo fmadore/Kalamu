@@ -37,6 +37,8 @@ fn draft(name: &str, address: &str, models: Vec<ModelDraft>) -> ServerDraft {
         asks_key: false,
         at_once: 1,
         models,
+        another_computer: false,
+        memory_gb: None,
     }
 }
 
@@ -376,6 +378,8 @@ fn the_list_takes_exactly_the_addresses_kalamu_keeps() {
             key: false,
             at_once: 1,
             models: Vec::new(),
+            another_computer: false,
+            memory_gb: None,
         }],
     };
     for typed in [
@@ -591,6 +595,8 @@ fn an_audio_model_on_an_openai_server_is_saved_and_offered_for_audio_transcripti
         asks_key: false,
         at_once: 1,
         models,
+        another_computer: false,
+        memory_gb: None,
     };
     let whisper = ModelDraft {
         context: 0,
@@ -650,6 +656,8 @@ fn an_embedding_model_is_saved_from_its_trial_alone() {
         asks_key: false,
         at_once: 1,
         models,
+        another_computer: false,
+        memory_gb: None,
     };
     let embedding = ModelDraft {
         max_output: 0,
@@ -704,4 +712,190 @@ fn model_draft_of(model: &OwnModel) -> ModelDraft {
         output_per_mtok: None,
         image_max_side: None,
     }
+}
+
+/// A server reached through an SSH tunnel (#502): its address is `localhost`, and only the
+/// researcher's word moves it off this computer.
+#[test]
+fn an_entry_saved_before_the_box_reads_as_this_computer_and_without_memory() {
+    let old = OwnServers::from_json(
+        r#"{"servers": [{"id": "own-0000abcd", "name": "Tunnel",
+            "address": "http://localhost:11435", "dialect": "ollama", "models": []}]}"#,
+    )
+    .unwrap_or_else(|e| panic!("{e}"));
+    let server = &old.servers[0];
+    assert!(!server.another_computer);
+    assert_eq!((server.memory_gb, server.memory()), (None, None));
+    assert!(server.on_this_computer());
+    assert!(server.provider_info().own.is_some_and(|o| o.this_computer));
+    // Written again, an entry that never ticked the box says no memory.
+    assert!(!old.to_json().unwrap_or_default().contains("memory_gb"));
+}
+
+#[test]
+fn a_server_said_to_lead_to_another_computer_is_not_this_computer_and_keeps_its_memory() {
+    let mut trials = Trials::default();
+    trials.record("http://localhost:11435", "gemma3:12b", trial(true, true));
+    let mut list = OwnServers::default();
+    let saved = list
+        .apply(
+            ServerDraft {
+                another_computer: true,
+                memory_gb: Some(128),
+                ..draft(
+                    "Mac mini",
+                    "http://localhost:11435",
+                    vec![model("gemma3:12b")],
+                )
+            },
+            &trials,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    let server = &saved.server;
+    assert!(server.another_computer);
+    assert!(!server.on_this_computer());
+    assert_eq!(server.memory(), Some(128));
+    assert!(server.provider_info().own.is_some_and(|o| !o.this_computer));
+    // Read back from the file as written.
+    let again = OwnServers::from_json(&list.to_json().unwrap_or_default())
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(again, list);
+
+    // Unticked, the memory is not kept: it meant the other computer's.
+    let back = list
+        .apply(
+            ServerDraft {
+                id: Some(server.id.clone()),
+                another_computer: false,
+                memory_gb: Some(128),
+                ..draft(
+                    "Mac mini",
+                    "http://localhost:11435",
+                    vec![model("gemma3:12b")],
+                )
+            },
+            &trials,
+        )
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(back.server.memory_gb, None);
+    assert!(back.server.on_this_computer());
+    assert!(
+        back.consent_lapses(),
+        "the box changed: consent is asked again"
+    );
+    assert!(
+        !back.address_changed(),
+        "the key stays with the same address"
+    );
+
+    // A file that holds a memory without the box: never used.
+    let odd = OwnServer {
+        memory_gb: Some(64),
+        ..back.server.clone()
+    };
+    assert_eq!(odd.memory(), None);
+}
+
+#[test]
+fn the_memory_alone_changing_withdraws_no_consent_but_the_box_does() {
+    let mut trials = Trials::default();
+    trials.record("http://localhost:11435", "gemma3:12b", trial(true, true));
+    let mut list = OwnServers::default();
+    let tunnel =
+        |id: Option<ProviderId>, another_computer: bool, memory_gb: Option<u32>| ServerDraft {
+            id,
+            another_computer,
+            memory_gb,
+            ..draft(
+                "Mac mini",
+                "http://localhost:11435",
+                vec![model("gemma3:12b")],
+            )
+        };
+    let first = list
+        .apply(tunnel(None, true, Some(64)), &trials)
+        .unwrap_or_else(|e| panic!("{e}"));
+    let id = Some(first.server.id.clone());
+    let memory = list
+        .apply(tunnel(id.clone(), true, Some(128)), &trials)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(!memory.consent_lapses());
+    assert!(!memory.changes_under(&["gemma3:12b".into()]));
+    let unticked = list
+        .apply(tunnel(id, false, None), &trials)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert!(unticked.consent_lapses());
+    // Running work on it would be sent elsewhere than it was promised: refused while it runs.
+    assert!(unticked.changes_under(&["gemma3:12b".into()]));
+}
+
+#[test]
+fn a_memory_that_is_no_computers_is_refused() {
+    let mut trials = Trials::default();
+    trials.record("http://localhost:11435", "gemma3:12b", trial(true, true));
+    for gb in [0, 4_097, u32::MAX] {
+        let mut list = OwnServers::default();
+        let refused = list
+            .apply(
+                ServerDraft {
+                    another_computer: true,
+                    memory_gb: Some(gb),
+                    ..draft(
+                        "Mac mini",
+                        "http://localhost:11435",
+                        vec![model("gemma3:12b")],
+                    )
+                },
+                &trials,
+            )
+            .err()
+            .unwrap_or_else(|| panic!("{gb} saved"));
+        assert_eq!(refused.code(), "server.memory", "{gb}");
+        assert_eq!(
+            refused.params(),
+            [
+                ("server", "Mac mini".to_string()),
+                ("least", "1".to_string()),
+                ("most", "4096".to_string())
+            ]
+        );
+    }
+    // Unticked, a figure typed is dropped, never refused.
+    let mut list = OwnServers::default();
+    assert!(
+        list.apply(
+            ServerDraft {
+                memory_gb: Some(0),
+                ..draft(
+                    "Mac mini",
+                    "http://localhost:11435",
+                    vec![model("gemma3:12b")]
+                )
+            },
+            &trials,
+        )
+        .is_ok()
+    );
+}
+
+#[test]
+fn a_server_found_through_a_tunnel_is_said_on_another_computer_only_when_ticked() {
+    let found = FoundServer::new(
+        Dialect::Ollama,
+        "http://localhost:11435".into(),
+        Some("0.40.22".into()),
+        Vec::new(),
+    );
+    assert!(found.this_computer && found.address_here && !found.another_computer);
+    let away = found.clone().leading_to(true);
+    assert!(!away.this_computer && away.address_here && away.another_computer);
+    // On the network, the box changes nothing.
+    let network = FoundServer::new(
+        Dialect::Ollama,
+        "http://192.168.1.20:11434".into(),
+        None,
+        Vec::new(),
+    )
+    .leading_to(false);
+    assert!(!network.this_computer && !network.address_here);
 }

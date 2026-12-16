@@ -188,6 +188,7 @@ fn bench(address: &str) -> Bench {
                 id: "pages-only".into(),
                 context: 16_384,
             }],
+            another_computer: false,
         },
     );
     let engine = Engine::new(

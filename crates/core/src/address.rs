@@ -133,6 +133,20 @@ pub fn on_this_computer(address: &str) -> bool {
     false
 }
 
+/// Whether a server the researcher added is on this computer: its address is this computer
+/// ([`on_this_computer`]) and the researcher has not said it leads to another computer
+/// (`elsewhere`, *This address leads to another computer*, for an SSH tunnel or the like). The
+/// one rule every question about a *server* asks: where its files go, what consent and a
+/// project kept on this computer ask, what the interface says of it. Kalamu cannot see a tunnel
+/// and never guesses one from the port: only the researcher's word moves a `localhost` server
+/// onto the network
+/// ([decision](../../../docs/decisions/2026-12-16-a-server-reached-through-a-tunnel.md)).
+/// What asks about the connection itself (no proxy for this computer, two spellings of one
+/// server) still reads the address alone.
+pub fn server_on_this_computer(address: &str, elsewhere: bool) -> bool {
+    !elsewhere && on_this_computer(address)
+}
+
 /// Whether two addresses lead to the same server: both taken by [`checked_address`], with the
 /// same scheme, port (the scheme's own where none is written) and path, and the same host, or
 /// hosts that are both this computer ([`on_this_computer`]), so that `http://127.0.0.1:11434`
@@ -317,5 +331,14 @@ mod tests {
         ] {
             assert!(!on_this_computer(network), "{network:?}");
         }
+    }
+
+    #[test]
+    fn a_server_said_to_lead_elsewhere_is_never_this_computer() {
+        assert!(server_on_this_computer("http://localhost:11435", false));
+        assert!(!server_on_this_computer("http://localhost:11435", true));
+        assert!(!server_on_this_computer("http://127.0.0.1:11434", true));
+        assert!(!server_on_this_computer("http://192.168.1.20:11434", false));
+        assert!(!server_on_this_computer("http://192.168.1.20:11434", true));
     }
 }

@@ -8,7 +8,7 @@ use std::sync::OnceLock;
 
 use kalamu_core::address::{AddressError, checked_address};
 
-use super::{Dialect, IMAGE_SIDES, MOST_AT_ONCE, OwnServers, is_own_id};
+use super::{Dialect, IMAGE_SIDES, MOST_AT_ONCE, OwnServers, SERVER_MEMORY_GB, is_own_id};
 use crate::{Catalog, checks};
 
 fn bundled_provider_ids() -> &'static BTreeSet<String> {
@@ -45,6 +45,10 @@ pub enum ServerProblem {
         reason: AddressError,
     },
     AtOnce {
+        server: String,
+    },
+    /// A server's memory outside [`SERVER_MEMORY_GB`].
+    Memory {
         server: String,
     },
     ModelNoName {
@@ -88,6 +92,7 @@ impl ServerProblem {
             Self::SameName { .. } => "server.same_name",
             Self::Address { reason, .. } => reason.code(),
             Self::AtOnce { .. } => "server.at_once",
+            Self::Memory { .. } => "server.memory",
             Self::ModelNoName { .. } => "server.model_no_name",
             Self::ModelTwice { .. } => "server.model_twice",
             Self::NoAnswer { .. } => "server.no_answer_room",
@@ -109,6 +114,11 @@ impl ServerProblem {
                 vec![("server", server.clone()), ("id", id.clone())]
             }
             Self::SameName { name } => vec![("name", name.clone())],
+            Self::Memory { server } => vec![
+                ("server", server.clone()),
+                ("least", SERVER_MEMORY_GB.start().to_string()),
+                ("most", SERVER_MEMORY_GB.end().to_string()),
+            ],
             Self::AtOnce { server } => vec![
                 ("server", server.clone()),
                 ("most", MOST_AT_ONCE.to_string()),
@@ -149,6 +159,12 @@ impl fmt::Display for ServerProblem {
             Self::AtOnce { server } => write!(
                 f,
                 "the server “{server}”: requests at the same time must be from 1 to {MOST_AT_ONCE}"
+            ),
+            Self::Memory { server } => write!(
+                f,
+                "the server “{server}”: its memory must be from {} to {} GB",
+                SERVER_MEMORY_GB.start(),
+                SERVER_MEMORY_GB.end()
             ),
             Self::ModelNoName { server } => {
                 write!(f, "the server “{server}” has a model without a name")
@@ -199,7 +215,7 @@ impl OwnServers {
     /// Every problem found in the list; empty when there is none. Ids of the right form,
     /// unique and never a bundled provider's; names given and unique; addresses as
     /// `kalamu_core::address::checked_address` takes them; 1 to [`MOST_AT_ONCE`] requests at
-    /// once; each server's models named once, with an answer shorter than what they read,
+    /// once; a memory, where one is given, within [`SERVER_MEMORY_GB`]; each server's models named once, with an answer shorter than what they read,
     /// prices not negative, a trial day written `YYYY-MM-DD`, and a largest side of a picture
     /// within [`IMAGE_SIDES`].
     pub fn problems(&self) -> Vec<ServerProblem> {
@@ -236,6 +252,12 @@ impl OwnServers {
             }
             if !(1..=MOST_AT_ONCE).contains(&server.at_once) {
                 problems.push(ServerProblem::AtOnce { server: shown() });
+            }
+            if server
+                .memory_gb
+                .is_some_and(|gb| !SERVER_MEMORY_GB.contains(&gb))
+            {
+                problems.push(ServerProblem::Memory { server: shown() });
             }
             let mut models = BTreeSet::new();
             for model in &server.models {

@@ -4,5 +4,9 @@
     "most": 7680,
     "suggested": 2048
   },
+  "memory_gb": {
+    "least": 1,
+    "most": 4096
+  },
   "most_at_once": 8
 }

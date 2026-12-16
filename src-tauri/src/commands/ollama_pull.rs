@@ -1,5 +1,6 @@
-//! A suggested model downloaded by Ollama on this computer, asked from Settings › *Other
-//! servers* (#374). Wiring only: the list is the catalogue's (`ollama_suggested.json`, shipped
+//! A suggested model downloaded by Ollama on this computer, or by a server marked as another
+//! computer through an address on this one (an SSH tunnel's, #502), asked from Settings ›
+//! *Ollama and other servers* (#374). Wiring only: the list is the catalogue's (`ollama_suggested.json`, shipped
 //! with the app), the download the providers' (`own::pull`, refused for any address but this
 //! computer); the checks before asking (suggested, this computer, room on the disk) are
 //! `headless::ollama`'s, which `kalamu-cli ollama pull` makes too; here one download at a time,
@@ -8,7 +9,7 @@
 
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
-use kalamu_catalog::{SuggestedModel, ollama_suggested_without};
+use kalamu_catalog::OllamaSuggestions;
 use kalamu_core::StopSignal;
 use kalamu_core::pull::PullEnd;
 use kalamu_providers::own::{self, PullError};
@@ -17,7 +18,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use super::AppState;
 use crate::OLLAMA_PULL_EVENT;
 use crate::errors::{AppError, CmdResult, id};
-use crate::headless::ollama::{PullRefused, checked_pull};
+use crate::headless::ollama::{self as shared, PullRefused, checked_pull};
 
 /// The download under way's stop; none while nothing downloads.
 fn pulling() -> MutexGuard<'static, Option<StopSignal>> {
@@ -35,23 +36,39 @@ impl Drop for Pulling {
 }
 
 /// A download refused or failed: the sentence names the model or the host; Ollama's own
-/// words, where it gave some, are the detail.
-fn pull_error(e: &PullError) -> AppError {
-    let mut error = AppError::with(e.code(), e.params());
+/// words, where it gave some, are the detail. Ollama unable to reach ollama.com is said to be on
+/// the server's side for a server on another computer (`another_computer`).
+fn pull_error(e: &PullError, another_computer: bool) -> AppError {
+    let code = match e {
+        PullError::RegistryLookup { .. } if another_computer => {
+            id::OLLAMA_PULL_SERVER_REGISTRY_LOOKUP
+        }
+        PullError::RegistryUnreachable { .. } if another_computer => {
+            id::OLLAMA_PULL_SERVER_REGISTRY_UNREACHABLE
+        }
+        _ => e.code(),
+    };
+    let mut error = AppError::with(code, e.params());
     error.detail = e.words().map(str::to_string);
     error
 }
 
-/// The suggested models not among `models`, the models Ollama on this computer lists now: a
-/// model already there is never offered again.
+/// The suggested models not among `models`, the models the server lists now (a model already
+/// there is never offered again), chosen for `memory_gb` when the server is on another computer
+/// (`another_computer`) and its memory is typed ([`shared::suggestions`]).
 #[tauri::command]
-pub fn ollama_suggestions(models: Vec<String>) -> Vec<SuggestedModel> {
-    ollama_suggested_without(&models)
+pub fn ollama_suggestions(
+    models: Vec<String>,
+    another_computer: bool,
+    memory_gb: Option<u32>,
+) -> OllamaSuggestions {
+    shared::suggestions(&models, another_computer, memory_gb)
 }
 
-/// Asks Ollama at `address`, which must be this computer, to download `model`, which must be
-/// on the suggested list, once the disk where Ollama keeps its models by default has room for
-/// it. Its progress goes to the interface as [`OLLAMA_PULL_EVENT`]; [`stop_ollama_pull`] ends
+/// Asks Ollama at `address`, which must be this computer's (an SSH tunnel's end included), to
+/// download `model`, which must be on the suggested list, once the disk where Ollama keeps its
+/// models by default has room for it; for a server on another computer (`another_computer`),
+/// whose disk nothing here can see, without that check. Its progress goes to the interface as [`OLLAMA_PULL_EVENT`]; [`stop_ollama_pull`] ends
 /// it, Ollama keeping what came down. Returns once Ollama says the model is there, or stopped.
 #[tauri::command]
 pub async fn pull_ollama_model(
@@ -59,14 +76,15 @@ pub async fn pull_ollama_model(
     state: State<'_, AppState>,
     address: String,
     model: String,
+    another_computer: bool,
 ) -> CmdResult<PullEnd> {
     let home = app.path().home_dir().ok();
-    let (address, suggested) =
-        checked_pull(&address, &model, home.as_deref()).map_err(|e| match e {
+    let (address, suggested) = checked_pull(&address, &model, home.as_deref(), another_computer)
+        .map_err(|e| match e {
             PullRefused::NotSuggested { model } => {
                 AppError::with(id::OLLAMA_PULL_NOT_SUGGESTED, [("model", model)])
             }
-            PullRefused::Pull(e) => pull_error(&e),
+            PullRefused::Pull(e) => pull_error(&e, another_computer),
             PullRefused::Room(e) => e.into(),
         })?;
     let stop = StopSignal::default();
@@ -93,7 +111,7 @@ pub async fn pull_ollama_model(
         Ok(end) => tracing::info!(model = %suggested.id, ?end, "a model pulled by Ollama here"),
         Err(e) => tracing::warn!(model = %suggested.id, error = %e, "a model not pulled"),
     }
-    ended.map_err(|e| pull_error(&e))
+    ended.map_err(|e| pull_error(&e, another_computer))
 }
 
 /// Stops the download under way: the connection is closed, Ollama stops and keeps what came
