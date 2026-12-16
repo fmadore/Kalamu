@@ -3,7 +3,9 @@
 //! (`kalamu_dictionary`, `headless/pseudonyms.rs`). The copy is made each time it is asked for
 //! and never stored: only the replacements and the names left as written are kept, in the job
 //! database's dictionary tables, which no project file carries. The replacement table and a
-//! copy are written to a file only when asked, the copy's file holding its text alone.
+//! copy are written to a file only when asked, the copy's file holding its text alone. A copy
+//! analysed (`analyse`) is frozen as a text of its own, as the app's *Analyse this
+//! pseudonymised copy…* freezes it, and read by the interview's analysis (`crate::starts`).
 //! Replacement is not anonymisation: only the spellings an entry holds are found.
 
 use std::path::PathBuf;
@@ -58,6 +60,25 @@ pub enum PseudonymsAction {
         /// --json`): refused if the text changed since.
         #[arg(long)]
         shown: Option<String>,
+    },
+    /// Analyse a document's pseudonymised copy as an interview, or check it for what could
+    /// still identify someone (--check-identifiers): the copy is frozen as a text of its own,
+    /// and only that text is sent.
+    Analyse {
+        document: String,
+        /// Look for what could still identify someone (the quasi_identifiers prompt) rather
+        /// than analyse the interview.
+        #[arg(long, conflicts_with = "prompt")]
+        check_identifiers: bool,
+        /// The fingerprint of the text the copy was shown from: refused if it changed since.
+        #[arg(long)]
+        shown: Option<String>,
+        /// The fingerprint of what made the copy shown: refused if the dictionary or the names
+        /// left as written changed since.
+        #[arg(long)]
+        made_with: Option<String>,
+        #[command(flatten)]
+        how: crate::starts::InterviewHow,
     },
     /// Write a document's pseudonymised copy to a text file, its text alone.
     Export {
@@ -244,6 +265,39 @@ pub fn dispatch(
                 );
             }
             Ok(Code::Done)
+        }
+        Some(PseudonymsAction::Analyse {
+            document,
+            check_identifiers,
+            shown,
+            made_with,
+            how,
+        }) => {
+            let id = document_id(ctx, &d, &document)?;
+            let (_, copy) = copy(ctx, &d, &document)?;
+            let source = shared::snapshot(
+                &ctx.projects,
+                &ctx.shell.engine,
+                &d.dictionary,
+                p,
+                id,
+                shown.as_deref().unwrap_or(&copy.sha256),
+                made_with.as_deref().unwrap_or(&copy.made_with),
+            )
+            .map_err(not_read)?;
+            let prompt = if check_identifiers {
+                kalamu_core::QUASI_IDENTIFIERS_PRESET
+            } else {
+                kalamu_core::INTERVIEW_PRESET
+            };
+            super::search::wait(crate::starts::interview(
+                ctx.shell,
+                vec![source],
+                how,
+                Some(p),
+                prompt,
+                out,
+            ))
         }
         Some(PseudonymsAction::Export {
             document,

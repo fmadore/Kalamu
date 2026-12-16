@@ -96,6 +96,9 @@ pub struct SetupOptions {
 pub const SCREENING_PRESET: &str = "analysis.screening";
 /// The ready-made prompt that reads an interview for its themes and quotations.
 pub const INTERVIEW_PRESET: &str = "analysis.interview";
+/// The ready-made prompt that looks in a pseudonymised copy for what could still identify
+/// someone (*Check for indirect identifiers*).
+pub const QUASI_IDENTIFIERS_PRESET: &str = "analysis.quasi_identifiers";
 /// Every ready-made prompt *Analyse this interview* offers, in the order it offers them.
 pub const INTERVIEW_PRESETS: [&str; 6] = [
     "analysis.interview",
@@ -103,7 +106,7 @@ pub const INTERVIEW_PRESETS: [&str; 6] = [
     "analysis.interview_interactional",
     "analysis.interview_life_history",
     "analysis.interview_focus_group",
-    "analysis.quasi_identifiers",
+    QUASI_IDENTIFIERS_PRESET,
 ];
 
 /// Introduces the researcher's question in the request.

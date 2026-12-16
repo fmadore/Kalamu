@@ -13,6 +13,7 @@ mod find;
 mod meaning;
 mod organise;
 mod pseudonyms;
+mod screen;
 mod search;
 pub(crate) mod selection;
 pub(crate) mod themes;
@@ -28,6 +29,8 @@ use kalamu_projects::Projects;
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
+
+pub(crate) use find::{project as find_project, refused};
 
 /// What `kalamu-cli projects` takes: an action, or none to list the projects.
 #[derive(Args)]
@@ -272,6 +275,9 @@ enum Action {
         #[command(subcommand)]
         action: Option<pseudonyms::PseudonymsAction>,
     },
+    /// Which of the project's documents speak of your question: one analysis of their texts,
+    /// each answered relevant, not relevant or unsure, with the passages that show it.
+    Screen(Box<screen::ScreenArgs>),
 }
 
 #[derive(Subcommand)]
@@ -494,5 +500,6 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         }
         Action::Dictionary { project, action } => dictionary::dispatch(c, &project, action, out),
         Action::Pseudonyms { project, action } => pseudonyms::dispatch(c, &project, action, out),
+        Action::Screen(asked) => screen::screen(c, *asked, out),
     }
 }

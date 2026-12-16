@@ -156,8 +156,8 @@ pub use result::{
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, SearchIndex};
 pub use setup::{
-    INTERVIEW_PRESET, INTERVIEW_PRESETS, MergeModel, MergeStep, PromptSnapshot, SCREENING_PRESET,
-    Setup, SetupOptions, SetupRequest, Step,
+    INTERVIEW_PRESET, INTERVIEW_PRESETS, MergeModel, MergeStep, PromptSnapshot,
+    QUASI_IDENTIFIERS_PRESET, SCREENING_PRESET, Setup, SetupOptions, SetupRequest, Step,
 };
 pub use snapshot::{
     Anchor, AnchorError, DerivedFrom, FrozenReference, Snapshot, SnapshotPart, Turn,

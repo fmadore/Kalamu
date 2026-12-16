@@ -23,9 +23,12 @@ use crate::shell::Shell;
 /// What `run` takes.
 #[derive(clap::Args)]
 pub struct RunArgs {
-    /// The saved pipeline, by name (any case) or id.
-    #[arg(long, short)]
-    pipeline: String,
+    /// The saved pipeline, by name (any case) or id. Without it, the set-up is made of
+    /// --task, --model, --prompt and the rest, as `pipelines new` takes them.
+    #[arg(long, short, conflicts_with_all = ["task", "models", "prompts", "reasoning", "languages", "pace", "formats"])]
+    pipeline: Option<String>,
+    #[command(flatten)]
+    choices: crate::pipelines::Choices,
     /// The files to read, folders of them (walked as New job walks a folder dropped on it), or
     /// public YouTube videos by their https:// link (results then need --out or a pipeline that
     /// names a folder).
@@ -72,8 +75,16 @@ pub struct RunArgs {
 
 impl RunArgs {
     pub fn asked(self) -> Result<RunAsked, CliError> {
+        if self.pipeline.is_none() && !self.choices.any() {
+            return Err(CliError::Usage(
+                "name a saved pipeline with --pipeline, or the task with --task (and the model \
+                 with --model)"
+                    .into(),
+            ));
+        }
         Ok(RunAsked {
-            pipeline: self.pipeline,
+            pipeline: self.pipeline.unwrap_or_default(),
+            choices: self.choices,
             files: self.files,
             text_of: self.text_of.map(|job| TextOf {
                 job,
@@ -116,8 +127,11 @@ impl ResumeArgs {
 /// What `run` was asked.
 #[derive(Default)]
 pub struct RunAsked {
-    /// The saved pipeline's name (any case) or id.
+    /// The saved pipeline's name (any case) or id; none (empty) for a set-up made of
+    /// `choices`.
     pub pipeline: String,
+    /// The set-up's choices when no pipeline is named, as `pipelines new` takes them.
+    pub choices: crate::pipelines::Choices,
     /// Files, folders and YouTube links; none with `text_of`.
     pub files: Vec<PathBuf>,
     /// A finished job's corrected text to read instead of files.
@@ -161,15 +175,33 @@ pub(crate) enum Begin {
     Retry,
 }
 
-/// A saved pipeline run on `files` (or on a finished job's text): a job made as New job makes
-/// one from a pipeline, refused as the app refuses it, started, and followed until it ends.
-/// With `dry_run`, only what New job shows before Start: each file's warnings and the estimate.
+/// A saved pipeline, or a set-up made of what was typed, run on `files` (or on a finished
+/// job's text): a job made as New job makes one, refused as the app refuses it, started, and
+/// followed until it ends. With `dry_run`, only what New job shows before Start: each file's
+/// warnings and the estimate.
 pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliError> {
-    let pipeline = crate::pipelines::find(shell, &asked.pipeline)?;
+    let saved = match asked.pipeline.trim() {
+        "" => None,
+        name => Some(crate::pipelines::find(shell, name)?),
+    };
+    let task = match &saved {
+        Some(pipeline) => pipeline.task,
+        None => crate::pipelines::task_of(shell, &asked.choices)?,
+    };
     let sources = match &asked.text_of {
         Some(of) => frozen(shell, of, out)?,
-        None => inspect(&shell.engine, &asked.files, pipeline.task, out)?,
+        None => inspect(&shell.engine, &asked.files, task, out)?,
     };
+    let pipeline = match saved {
+        Some(pipeline) => pipeline,
+        None => {
+            let needs = kalamu_catalog::needs_of(task, &sources);
+            let mut made = crate::pipelines::made(shell, &asked.choices, &needs)?;
+            made.name = suggested_name(&asked.files, &sources, asked.text_of.is_some());
+            made
+        }
+    };
+    let what = with_what(&pipeline);
     let mut new = NewJob::from_pipeline(&pipeline, sources);
     // The export choices New job takes from Settings › Export.
     new.output.options = shell.settings.export_options.clone();
@@ -183,8 +215,9 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
     crate::sample::apply(shell, &mut new, asked.sample)?;
     // A project kept on this computer first: its refusal says more than the consent's.
     shell.engine.check_kept_new(&new, None)?;
+    let pipeline_id = (!pipeline.id.is_empty()).then_some(pipeline.id.as_str());
     if asked.dry_run {
-        return estimate_only(shell, &new, &pipeline, out);
+        return estimate_only(shell, &new, (&what, pipeline_id), out);
     }
     agree(
         shell,
@@ -199,18 +232,17 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
     }
     out.say(
         format!(
-            "Job {} “{}”: {} file(s) with “{}”, estimated {}",
+            "Job {} “{}”: {} file(s) with {what}, estimated {}",
             short(job.id),
             job.name,
             job.sources.len(),
-            pipeline.name,
             usd(estimate_usd)
         ),
         json!({
             "event": "job_created",
             "job": job.id,
             "name": job.name,
-            "pipeline": pipeline.id,
+            "pipeline": pipeline_id,
             "files": job.sources.len(),
             "estimate_usd": estimate_usd,
         }),
@@ -218,8 +250,49 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
     follow(shell, &job, Begin::Start, out).await
 }
 
+/// What a job runs with, in words: a saved pipeline's name, or its models.
+fn with_what(pipeline: &kalamu_prompts::Pipeline) -> String {
+    if !pipeline.id.is_empty() {
+        return format!("“{}”", pipeline.name);
+    }
+    pipeline
+        .setups
+        .iter()
+        .map(|s| format!("{}/{}", s.provider.as_str(), s.model))
+        .collect::<Vec<_>>()
+        .join(" and ")
+}
+
+/// The name New job suggests for what was added: a folder's name when one folder gave several
+/// files, else the first file's (a video's title, a frozen text's name without its `.txt` or
+/// `.pdf`).
+fn suggested_name(added: &[PathBuf], sources: &[SourceFile], frozen: bool) -> String {
+    if let [folder] = added
+        && sources.len() > 1
+        && folder.is_dir()
+        && let Some(name) = folder.file_name()
+    {
+        return name.to_string_lossy().into_owned();
+    }
+    let Some(first) = sources.first() else {
+        return String::new();
+    };
+    if let Some(title) = first.title.as_deref().filter(|t| !t.is_empty()) {
+        return title.to_string();
+    }
+    let name = first.file_name.as_str();
+    if frozen {
+        for end in [".txt", ".pdf"] {
+            if let Some(stem) = name.strip_suffix(end) {
+                return stem.to_string();
+            }
+        }
+    }
+    name.to_string()
+}
+
 /// The estimate New job shows for `new`.
-fn estimate(shell: &Shell, new: &NewJob) -> kalamu_engine::Estimate {
+pub(crate) fn estimate(shell: &Shell, new: &NewJob) -> kalamu_engine::Estimate {
     shell.engine.estimate(&EstimateRequest {
         task: new.task,
         sources: new.sources.clone(),
@@ -237,16 +310,16 @@ fn at_pace(new: &NewJob, estimate: &kalamu_engine::Estimate) -> Option<f64> {
     }
 }
 
-fn estimate_usd(shell: &Shell, new: &NewJob) -> Option<f64> {
+pub(crate) fn estimate_usd(shell: &Shell, new: &NewJob) -> Option<f64> {
     at_pace(new, &estimate(shell, new))
 }
 
 /// `run --dry-run`: the estimate New job shows, set-up by set-up, and the providers that would
 /// still need the researcher's consent; no job made, nothing sent.
-fn estimate_only(
+pub(crate) fn estimate_only(
     shell: &Shell,
     new: &NewJob,
-    pipeline: &kalamu_prompts::Pipeline,
+    (what, pipeline): (&str, Option<&str>),
     out: Out,
 ) -> Result<Code, CliError> {
     let estimate = estimate(shell, new);
@@ -283,16 +356,15 @@ fn estimate_only(
     }
     out.say(
         format!(
-            "Would make “{}”: {} file(s) with “{}”, estimated {}. Nothing made, nothing sent.",
+            "Would make “{}”: {} file(s) with {what}, estimated {}. Nothing made, nothing sent.",
             new.name,
             new.sources.len(),
-            pipeline.name,
             usd(total)
         ),
         json!({
             "event": "estimate",
             "name": new.name,
-            "pipeline": pipeline.id,
+            "pipeline": pipeline,
             "files": new.sources.len(),
             "estimate_usd": total,
             "pace": new.settings.pace,
@@ -421,7 +493,7 @@ fn youtube_link(file: &std::path::Path) -> Option<&str> {
 
 /// A finished job's corrected text frozen as the app's *Use this text* freezes it
 /// ([`Engine::snapshot_sources`]), for a new job to read.
-fn frozen(shell: &Shell, of: &TextOf, out: Out) -> Result<Vec<SourceFile>, CliError> {
+pub(crate) fn frozen(shell: &Shell, of: &TextOf, out: Out) -> Result<Vec<SourceFile>, CliError> {
     let id = find_job(&shell.engine, &of.job)?;
     let job = shell.engine.job(id)?;
     let setup = find_setup(&job, of.setup.as_deref())?;

@@ -20,7 +20,7 @@ use crate::exit::{CliError, Code};
 use crate::jobs;
 use crate::keys::CliKeys;
 use crate::output::Out;
-use crate::pipelines::{self, NewPipeline};
+use crate::pipelines::{self, Choices, NewPipeline};
 use crate::prompts::{self, NewPrompt};
 use crate::shell::{Shell, Wiring};
 
@@ -31,6 +31,7 @@ mod diagnostics;
 mod dictionary;
 mod job_commands;
 mod keys;
+mod new_job;
 mod offline;
 mod ollama;
 mod project_search;
@@ -39,6 +40,7 @@ mod records;
 mod servers;
 mod settings;
 mod spending;
+mod starts;
 mod storage;
 mod workflow_steps;
 mod workflows;
@@ -461,13 +463,15 @@ fn diaries(f: &Folder, shell: &mut Shell, reasoning: Option<String>) -> Result<C
         shell,
         NewPipeline {
             name: "Diaries".into(),
-            model: MODEL.into(),
-            task: None,
-            prompt: Some("dupuis's HAND".into()),
-            reasoning,
-            languages: vec!["fr".into()],
-            pace: None,
-            formats: vec!["txt".into()],
+            choices: Choices {
+                task: None,
+                models: vec![MODEL.into()],
+                prompts: vec!["dupuis's HAND".into()],
+                reasoning: reasoning.into_iter().collect(),
+                languages: vec!["fr".into()],
+                pace: None,
+                formats: vec!["txt".into()],
+            },
             out: Some(f.results()),
             replace: false,
         },
@@ -568,16 +572,22 @@ async fn a_pipeline_is_refused_what_its_model_or_task_does_not_take() {
     assert!(pipelines::find(&shell, "Diaries").is_err(), "nothing saved");
     let mut asked = NewPipeline {
         name: "Diaries".into(),
-        model: MODEL.into(),
-        task: Some("text_extraction".into()),
-        formats: vec!["srt".into()],
+        choices: Choices {
+            models: vec![MODEL.into()],
+            task: Some("text_extraction".into()),
+            formats: vec!["srt".into()],
+            ..Choices::default()
+        },
         ..NewPipeline::default()
     };
     let refused = pipelines::new(&mut shell, asked, OUT);
     assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
     asked = NewPipeline {
         name: "Diaries".into(),
-        model: MODEL.into(),
+        choices: Choices {
+            models: vec![MODEL.into()],
+            ..Choices::default()
+        },
         ..NewPipeline::default()
     };
     let refused = pipelines::new(&mut shell, asked, OUT);
@@ -587,16 +597,22 @@ async fn a_pipeline_is_refused_what_its_model_or_task_does_not_take() {
     );
     let first = NewPipeline {
         name: "Diaries".into(),
-        model: MODEL.into(),
-        prompt: Some("text_extraction.printed".into()),
+        choices: Choices {
+            models: vec![MODEL.into()],
+            prompts: vec!["text_extraction.printed".into()],
+            ..Choices::default()
+        },
         ..NewPipeline::default()
     };
     pipelines::new(&mut shell, first, OUT).unwrap();
     let id = pipelines::find(&shell, "Diaries").unwrap().id;
     let again = || NewPipeline {
         name: "diaries".into(),
-        model: MODEL.into(),
-        prompt: Some("text_extraction.newspaper".into()),
+        choices: Choices {
+            models: vec![MODEL.into()],
+            prompts: vec!["text_extraction.newspaper".into()],
+            ..Choices::default()
+        },
         ..NewPipeline::default()
     };
     let refused = pipelines::new(&mut shell, again(), OUT);
@@ -654,9 +670,12 @@ fn economy_mode_is_saved_only_for_a_model_its_provider_batches() {
     let mut shell = f.shell();
     let asked = || NewPipeline {
         name: "Overnight".into(),
-        model: MODEL.into(),
-        prompt: Some("printed".into()),
-        pace: Some("batch".into()),
+        choices: Choices {
+            models: vec![MODEL.into()],
+            prompts: vec!["printed".into()],
+            pace: Some("batch".into()),
+            ..Choices::default()
+        },
         ..NewPipeline::default()
     };
     let refused = pipelines::new(&mut shell, asked(), OUT);
@@ -685,9 +704,12 @@ fn pipelines_new_enforces_layout_format_economy_and_prompt_stdin_rules() {
         &mut shell,
         NewPipeline {
             name: "BadAlto".into(),
-            model: MODEL.into(),
-            task: Some("text_extraction".into()),
-            formats: vec!["alto".into()],
+            choices: Choices {
+                models: vec![MODEL.into()],
+                task: Some("text_extraction".into()),
+                formats: vec!["alto".into()],
+                ..Choices::default()
+            },
             ..NewPipeline::default()
         },
         OUT,
@@ -702,10 +724,13 @@ fn pipelines_new_enforces_layout_format_economy_and_prompt_stdin_rules() {
         &mut shell,
         NewPipeline {
             name: "BadEconomy".into(),
-            model: MODEL.into(),
-            task: Some("text_correction".into()),
-            prompt: Some(kalamu_core::placed::KEEP_LAYOUT_PRESET.into()),
-            pace: Some("economy".into()),
+            choices: Choices {
+                models: vec![MODEL.into()],
+                task: Some("text_correction".into()),
+                prompts: vec![kalamu_core::placed::KEEP_LAYOUT_PRESET.into()],
+                pace: Some("economy".into()),
+                ..Choices::default()
+            },
             ..NewPipeline::default()
         },
         OUT,

@@ -32,6 +32,7 @@ mod servers;
 mod settings;
 mod shell;
 mod spending;
+mod starts;
 mod storage;
 #[cfg(test)]
 mod tests;
@@ -200,6 +201,9 @@ enum Command {
     /// After a sample: the rest of its pages, or another model on them; or a project's review
     /// pages drawn at random.
     Sample(sample::SampleArgs),
+    /// Analyse a finished job's interview transcript for its themes and quotations, with your
+    /// research question, as the app's *Analyse this interview* does.
+    Interview(Box<starts::InterviewArgs>),
 }
 
 /// The stack the command line runs on. The system's own for a program's first thread (1 MB on
@@ -321,6 +325,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Ollama { action } => ollama::wired(&shell, action, out).await,
         Command::Compare(asked) => compare::dispatch(&shell, asked, out).await,
         Command::Sample(asked) => sample::dispatch(&shell, asked, out).await,
+        Command::Interview(asked) => starts::interview_of_job(&shell, *asked, out).await,
     }
 }
 
