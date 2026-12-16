@@ -109,6 +109,10 @@ impl Meaning {
             self.log.consent(ready.project, &space, now)?;
             return self.current(ready.project);
         }
+        // Consent given for now moves with it, unrecorded as it was given.
+        if self.consented(current) && !self.consented(&moved) {
+            self.agree_for_now(ready.project, space);
+        }
         Ok(moved)
     }
 }

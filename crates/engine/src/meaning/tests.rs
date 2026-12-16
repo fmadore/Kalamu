@@ -524,3 +524,49 @@ async fn a_project_kept_on_this_computer_sends_neither_its_text_nor_a_question_e
         Err(MeaningError::KeptHere { .. })
     ));
 }
+
+#[tokio::test]
+async fn consent_for_now_lets_one_run_send_and_is_never_recorded() {
+    let f = fixture(3);
+    f.choose("cloud");
+    // Nothing chosen to agree to before a model.
+    let other = fixture(1);
+    assert!(matches!(
+        other.meaning.consent_for_now(other.project),
+        Err(MeaningError::NoModel)
+    ));
+
+    f.meaning.consent_for_now(f.project).unwrap();
+    let run = f.prepare().await.unwrap();
+    assert_eq!(run.state, EmbeddingRunState::Done);
+    assert!(f.meaning.search(f.project, ask("mosque")).await.is_ok());
+    assert!(!f.cloud.calls().is_empty());
+    // Recorded nowhere: the project's choice still says no consent was given.
+    let choice = f.meaning.status(f.project).unwrap().choice.unwrap();
+    assert!(choice.consented_at.is_none());
+
+    // The next run (another `Meaning` over the same database) is asked again.
+    let next = Meaning::new(
+        f.meaning.engine.clone(),
+        f.meaning.search.clone(),
+        f.meaning.vectors.clone(),
+        f.store.clone(),
+        vec![f.cloud.clone()],
+        vec![model("cloud", false)],
+    );
+    assert!(matches!(
+        next.check(f.project),
+        Err(MeaningError::NoConsent(_))
+    ));
+
+    let projects = kalamu_projects::Projects::new(f.store.clone(), f.store.clone());
+    f.meaning
+        .engine
+        .set_source_documents(Arc::new(projects.clone()));
+    // A project kept on this computer is refused whatever was agreed.
+    projects.set_kept_here(f.project, true).unwrap();
+    assert_eq!(
+        f.meaning.check(f.project).err().unwrap().code(),
+        "project.kept_here"
+    );
+}
