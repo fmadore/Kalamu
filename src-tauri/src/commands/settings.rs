@@ -98,16 +98,13 @@ pub async fn save_settings(state: State<'_, AppState>, settings: Settings) -> Cm
     let llama = state.llama.clone();
     let whisper = state.whisper.clone();
     super::off_thread(move || {
-        let mut settings = settings;
         // Held to the end, as `consent_providers` and a server's change hold it: consent is
         // given by `consent_providers` alone, and withdrawn only when a server of the
         // researcher's own changes address or is removed (`commands::servers`), so saving a
         // copy of the settings read before either never undoes the one nor brings back the
-        // other.
+        // other. What is saved is made what runs as the command line's `settings set` makes it.
         let mut current = crate::lock(&shared);
-        settings.ai_consent = current.ai_consent.clone();
-        // The field's bounds are only the browser's hint: a typed 50 is saved as what runs.
-        settings.concurrency = settings.pages_at_once();
+        let settings = settings.into_saved(&current);
         // The results folder, just picked, is needed again at later launches.
         let folders = [
             settings.last_folder.as_deref(),
@@ -180,40 +177,21 @@ pub fn catalog_refused() -> bool {
 /// dropped: the list in use stays, and Settings says so.
 #[tauri::command]
 pub async fn refresh_catalog(state: State<'_, AppState>) -> CmdResult<Catalog> {
-    let download = |e: &dyn std::fmt::Display| AppError::new(id::CATALOG_DOWNLOAD, e);
-    let too_large = || {
-        catalog_refused_now(true);
-        let detail = format!("larger than {} bytes", kalamu_catalog::MAX_BYTES);
-        tracing::warn!(detail, "the downloaded model list is set aside");
-        AppError::new(id::CATALOG_REFUSED, detail)
-    };
-    let mut response = state
-        .http
-        .get(kalamu_catalog::UPDATE_URL)
-        .send()
-        .await
-        .map_err(|e| download(&e))?;
-    if !response.status().is_success() {
-        return Err(download(&response.status()));
-    }
-    let limit = kalamu_catalog::MAX_BYTES;
-    if response.content_length().is_some_and(|n| n > limit as u64) {
-        return Err(too_large());
-    }
-    let mut body = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(|e| download(&e))? {
-        body.extend_from_slice(&chunk);
-        if body.len() > limit {
-            return Err(too_large());
+    use crate::headless::catalog::{self, RefreshError};
+    // Downloaded and checked as `kalamu-cli models --refresh` downloads and checks it.
+    let (text, downloaded) = match catalog::download(&state.http, kalamu_catalog::UPDATE_URL).await
+    {
+        Ok(fetched) => fetched,
+        Err(RefreshError::Download(e)) => return Err(AppError::new(id::CATALOG_DOWNLOAD, e)),
+        Err(RefreshError::TooLarge) => {
+            catalog_refused_now(true);
+            let detail = format!("larger than {} bytes", kalamu_catalog::MAX_BYTES);
+            tracing::warn!(detail, "the downloaded model list is set aside");
+            return Err(AppError::new(id::CATALOG_REFUSED, detail));
         }
-    }
-    let text = String::from_utf8(body)
-        .map_err(|e| AppError::from(CatalogError::Invalid(e.to_string())))?;
-    let downloaded = match Catalog::from_json(&text) {
-        Ok(downloaded) => downloaded,
         // A list for a newer version of Kalamu is not a bad one: nothing to say in Settings.
-        Err(e @ CatalogError::TooNew) => return Err(e.into()),
-        Err(e) => {
+        Err(RefreshError::TooNew(e)) => return Err(e.into()),
+        Err(RefreshError::Refused(e)) => {
             tracing::warn!(error = %e, "the downloaded model list is set aside");
             catalog_refused_now(true);
             return Err(e.into());
@@ -223,15 +201,9 @@ pub async fn refresh_catalog(state: State<'_, AppState>) -> CmdResult<Catalog> {
     let current = state.engine.catalog();
     if downloaded.is_newer_than(&current) {
         // Only the text downloaded is kept; the engine is handed it with the researcher's
-        // servers merged in, which no list on disk ever holds. Written whole through a file
-        // beside it; one that cannot be written is fetched again at the next launch.
-        let pending = state.paths.catalog_cache.with_extension("json.pending");
-        if let Err(e) = std::fs::write(&pending, &text)
-            .and_then(|()| std::fs::rename(&pending, &state.paths.catalog_cache))
-        {
-            let _ = std::fs::remove_file(&pending);
-            tracing::warn!(error = %e, "the model list downloaded could not be kept");
-        }
+        // servers merged in, which no list on disk ever holds. One that cannot be written is
+        // fetched again at the next launch.
+        catalog::keep(&state.paths.catalog_cache, &text);
         return Ok(super::servers::use_catalog(&state, &downloaded));
     }
     Ok(current)

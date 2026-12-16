@@ -16,7 +16,7 @@ use kalamu_engine::KeySource;
 
 use crate::errors::{AppError, id};
 
-use crate::headless::keychain::{self, LEGACY_SERVICE, SERVICE};
+use crate::headless::keychain;
 
 /// A keychain error as the interface tells it: no keychain at all is told apart, with what to do.
 fn keychain_error(error: keyring::Error) -> AppError {
@@ -32,18 +32,6 @@ fn env_var(provider: &ProviderId) -> String {
     match provider.as_str() {
         "anthropic" => "ANTHROPIC_API_KEY".into(),
         other => format!("{}_API_KEY", other.to_ascii_uppercase()),
-    }
-}
-
-/// The first character no provider issues in a key, with its 1-based position. The message
-/// names the character, never the key, since error lines get screenshotted.
-fn check_format(key: &str) -> Result<(), String> {
-    match key.chars().zip(1..).find(|(c, _)| !matches!(c, '!'..='~')) {
-        Some((c, pos)) => Err(format!(
-            "character U+{:04X} at position {pos}",
-            u32::from(c)
-        )),
-        None => Ok(()),
     }
 }
 
@@ -67,14 +55,6 @@ impl CredentialKeys {
         }
     }
 
-    fn entry(provider: &ProviderId) -> Result<keyring::Entry, AppError> {
-        Self::entry_in(SERVICE, provider)
-    }
-
-    fn entry_in(service: &str, provider: &ProviderId) -> Result<keyring::Entry, AppError> {
-        keychain::entry(service, provider).map_err(keychain_error)
-    }
-
     fn read(provider: &ProviderId) -> Result<Option<String>, keyring::Error> {
         if !KEYCHAIN {
             return Ok(None);
@@ -94,27 +74,19 @@ impl CredentialKeys {
     }
 
     pub fn set(&self, provider: &ProviderId, key: &str) -> Result<(), AppError> {
-        let key = key.trim();
-        if key.is_empty() {
-            return Err(AppError::new(id::KEY_FORMAT, "the key is empty"));
-        }
-        check_format(key).map_err(|detail| AppError::new(id::KEY_FORMAT, detail))?;
+        // Checked and saved as `kalamu-cli keys save` checks and saves it.
+        let key =
+            keychain::checked(key).map_err(|refused| AppError::new(id::KEY_FORMAT, refused))?;
         if KEYCHAIN {
-            Self::entry(provider)?
-                .set_password(key)
-                .map_err(keychain_error)?;
+            keychain::save(provider, key).map_err(keychain_error)?;
         }
         self.lock().insert(provider.clone(), Some(key.to_string()));
         Ok(())
     }
 
     pub fn clear(&self, provider: &ProviderId) -> Result<(), AppError> {
-        // The legacy entry too, so a key not yet moved does not come back.
-        for service in [SERVICE, LEGACY_SERVICE].iter().filter(|_| KEYCHAIN) {
-            match Self::entry_in(service, provider)?.delete_credential() {
-                Ok(()) | Err(keyring::Error::NoEntry) => {}
-                Err(e) => return Err(keychain_error(e)),
-            }
+        if KEYCHAIN {
+            keychain::remove(provider).map_err(keychain_error)?;
         }
         self.lock().insert(provider.clone(), None);
         Ok(())
@@ -159,28 +131,6 @@ impl KeySource for CredentialKeys {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn keys_as_providers_issue_them_pass() {
-        for key in [
-            // Joined at compile time so secret scanners do not flag a made-up key.
-            concat!("AIza", "SyA-1b2C3d4E5f6G7h8I9j0K_lMnOpQrStU"),
-            "sk-proj-Ab3dEf_gH1jK-lMn0pQ",
-            concat!("sk-ant-", "api03-abc_DEF-123"),
-        ] {
-            assert_eq!(check_format(key), Ok(()), "{key}");
-        }
-    }
-
-    #[test]
-    fn a_pasted_space_or_invisible_character_is_named_without_the_key() {
-        let err = check_format("sk-secret\u{200B}value")
-            .err()
-            .unwrap_or_default();
-        assert_eq!(err, "character U+200B at position 10");
-        assert!(!err.contains("secret"));
-        assert!(check_format("sk-abc def").is_err());
-    }
 
     #[test]
     fn accounts_and_variables_follow_the_provider_id() {

@@ -49,3 +49,89 @@ pub fn read(provider: &ProviderId) -> keyring::Result<Option<String>> {
     }
     Ok(None)
 }
+
+/// Why a key typed or pasted is refused before the keychain is asked.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum KeyRefused {
+    Empty,
+    /// The first character no provider issues in a key, as `U+200B at position 10`: the
+    /// character is named, never the key, since error lines get screenshotted.
+    Character(String),
+}
+
+impl std::fmt::Display for KeyRefused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Empty => f.write_str("the key is empty"),
+            Self::Character(detail) => f.write_str(detail),
+        }
+    }
+}
+
+/// The key as it is saved: without the spaces around it, refused when empty or when it holds
+/// a character no provider issues in a key (a space, an invisible character pasted with it).
+pub fn checked(key: &str) -> Result<&str, KeyRefused> {
+    let key = key.trim();
+    if key.is_empty() {
+        return Err(KeyRefused::Empty);
+    }
+    match key.chars().zip(1..).find(|(c, _)| !matches!(c, '!'..='~')) {
+        Some((c, pos)) => Err(KeyRefused::Character(format!(
+            "character U+{:04X} at position {pos}",
+            u32::from(c)
+        ))),
+        None => Ok(key),
+    }
+}
+
+/// Saves the provider's key, already [`checked`], in the keychain under [`SERVICE`].
+pub fn save(provider: &ProviderId, key: &str) -> keyring::Result<()> {
+    entry(SERVICE, provider)?.set_password(key)
+}
+
+/// Removes the provider's key from the keychain, the legacy entry too, so a key not yet moved
+/// does not come back; a key that is not there is no error.
+pub fn remove(provider: &ProviderId) -> keyring::Result<()> {
+    for service in [SERVICE, LEGACY_SERVICE] {
+        match entry(service, provider)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_as_providers_issue_them_pass() {
+        for key in [
+            // Joined at compile time so secret scanners do not flag a made-up key.
+            concat!("AIza", "SyA-1b2C3d4E5f6G7h8I9j0K_lMnOpQrStU"),
+            "sk-proj-Ab3dEf_gH1jK-lMn0pQ",
+            concat!("sk-ant-", "api03-abc_DEF-123"),
+        ] {
+            assert_eq!(checked(key), Ok(key), "{key}");
+        }
+        assert_eq!(checked("  sk-abc \n"), Ok("sk-abc"));
+    }
+
+    #[test]
+    fn a_pasted_space_or_invisible_character_is_named_without_the_key() {
+        let err = checked("sk-secret\u{200B}value")
+            .err()
+            .map(|e| e.to_string())
+            .unwrap_or_default();
+        assert_eq!(err, "character U+200B at position 10");
+        assert!(!err.contains("secret"));
+        assert!(checked("sk-abc def").is_err());
+        assert_eq!(checked("   "), Err(KeyRefused::Empty));
+    }
+
+    #[test]
+    fn accounts_follow_the_provider_id() {
+        assert_eq!(account(&ProviderId::new("gemini")), "gemini-api-key");
+    }
+}

@@ -31,3 +31,23 @@ pub const PROGRAM_FOLDERS: &[&str] = &[".", ".."];
 pub fn running_program() -> Option<PathBuf> {
     std::env::current_exe().ok()
 }
+
+/// Kalamu's logs: `logs` in the usual data folder, which the app hands Tauri as its root
+/// (`platform::data_folder`), even when Settings › Storage moved the data elsewhere.
+pub fn logs() -> Option<PathBuf> {
+    usual().map(|usual| usual.data.join("logs"))
+}
+
+/// The system's name and version for the diagnostics file (`Windows 11 (10.0.26100.2314)`),
+/// from what `ver` prints: the version Windows reports to programs that do not declare it is
+/// not to be trusted, and `ver` is in every Windows. No window shows while it runs.
+pub fn system_version() -> Option<String> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let output = std::process::Command::new("cmd")
+        .args(["/d", "/c", "ver"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .ok()?;
+    kalamu_diagnostics::windows_version(&String::from_utf8_lossy(&output.stdout))
+}

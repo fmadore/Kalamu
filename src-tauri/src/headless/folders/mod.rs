@@ -1,6 +1,6 @@
-//! Where Kalamu keeps its data on each system, and where its bundled programs are: one file per
-//! system with the same items, as in `platform/`, but without Tauri, so that `kalamu-cli` finds
-//! the very folder the app uses.
+//! Where Kalamu keeps its data and its logs on each system, where its bundled programs are, and
+//! the system's version for the diagnostics file: one file per system with the same items, as in
+//! `platform/`, but without Tauri, so that `kalamu-cli` finds the very folders the app uses.
 
 #[cfg(windows)]
 mod windows;

@@ -48,7 +48,7 @@ fn allowed(member: &str) -> Option<Vec<&'static str>> {
         "kalamu" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE]].concat(),
         // A second shell beside the app, wiring the engine as the app does; nothing depends on
         // it, as nothing depends on the app.
-        "kalamu-cli" => [LIBRARIES, &[ENGINE, STORAGE]].concat(),
+        "kalamu-cli" => [LIBRARIES, &[ENGINE, DIAGNOSTICS, STORAGE]].concat(),
         // Programs beside the crates: they include `offline`'s shared speech protocol/engine
         // files by path instead of depending on `offline`.
         "whisper-vulkan" | "transcribe-helper" => vec![],

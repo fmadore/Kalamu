@@ -7,7 +7,6 @@ mod command_names;
 mod commands;
 mod database;
 mod errors;
-mod exports;
 mod grants;
 mod headless;
 mod platform;
@@ -27,8 +26,9 @@ use {tauri_plugin_dialog as _, tauri_plugin_single_instance as _};
 use tauri::{Emitter, Manager};
 
 use crate::commands::AppState;
-// The settings file, shared with `kalamu-cli` (`headless`).
-use crate::headless::settings;
+// The settings file and the list of files exports wrote, shared with `kalamu-cli`
+// (`headless`).
+use crate::headless::{exports, settings};
 
 /// Locks `mutex`, taking the value back from a thread that panicked while holding it: what
 /// the shell keeps behind a lock (settings, lists, a stop signal) is whole after each write,

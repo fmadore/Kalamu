@@ -127,12 +127,8 @@ pub async fn show_folder(
 pub async fn clear_listening_copies(state: State<'_, AppState>) -> CmdResult<u64> {
     let folder = state.paths.data.join("listening");
     super::off_thread(move || {
-        let freed = kalamu_storage::measure(&folder, None).bytes;
-        match std::fs::remove_dir_all(&folder) {
-            Ok(()) => {}
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(AppError::new(id::FILE, e)),
-        }
+        let freed =
+            kalamu_storage::clear_listening(&folder).map_err(|e| AppError::new(id::FILE, e))?;
         tracing::info!(bytes = freed, "copies for listening cleared");
         Ok(freed)
     })

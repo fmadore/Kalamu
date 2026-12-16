@@ -122,3 +122,16 @@ pub fn measure(data: &Path, logs: Option<&Path>) -> Measured {
         unreadable,
     }
 }
+
+/// Removes `folder`, the copies of recording pieces converted for listening (`listening` in the
+/// data folder), made again on this computer, for nothing, the next time one is played; a
+/// folder already gone is nothing to remove. Returns the bytes freed. For Settings › Storage
+/// and `kalamu-cli storage clear-listening` alike.
+pub fn clear_listening(folder: &Path) -> std::io::Result<u64> {
+    let freed = measure(folder, None).bytes;
+    match std::fs::remove_dir_all(folder) {
+        Ok(()) => Ok(freed),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(0),
+        Err(e) => Err(e),
+    }
+}

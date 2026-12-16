@@ -24,6 +24,8 @@ kalamu-catalog.workspace = true
 kalamu-core.workspace = true
 # A project's dictionary, read when an export profile writes through its labels.
 kalamu-dictionary.workspace = true
+# The diagnostics file, cut down as the app cuts it (`headless/diagnostics.rs`).
+kalamu-diagnostics.workspace = true
 kalamu-engine.workspace = true
 kalamu-export.workspace = true
 kalamu-media.workspace = true
@@ -36,8 +38,12 @@ kalamu-store.workspace = true
 # The system keychain, the version the app reads it with.
 keyring = "4.2.0"
 reqwest.workspace = true
+# A key typed unseen at a terminal for `keys save` (Apache-2.0).
+rpassword = "7.5.5"
 serde.workspace = true
 serde_json.workspace = true
+# Exports written whole through a temporary file beside them (`headless/tables.rs`).
+tempfile.workspace = true
 thiserror.workspace = true
 # Ctrl+C pauses the job before the program ends (`signal`).
 tokio = { workspace = true, features = ["signal"] }

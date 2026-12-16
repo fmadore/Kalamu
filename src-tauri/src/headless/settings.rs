@@ -141,6 +141,27 @@ impl Settings {
 }
 
 impl Settings {
+    /// These settings as they are saved when a shell is asked to save them, `current` being
+    /// those in use: consent kept as it is (given by the shell's consent alone, and withdrawn
+    /// only when a server of the researcher's own changes, so a copy read before either never
+    /// undoes the one nor brings back the other), the pages at once and the limits a minute
+    /// bounded, and each ceiling made one Settings › Spending takes ([`ceiling`]). The fields'
+    /// bounds in the interface are only hints: a typed 50 is saved as what runs.
+    #[must_use]
+    pub fn into_saved(mut self, current: &Settings) -> Settings {
+        self.ai_consent = current.ai_consent.clone();
+        self.concurrency = self.pages_at_once();
+        self.requests_per_minute = self
+            .requests_per_minute
+            .into_iter()
+            .filter(|(_, n)| *n > 0)
+            .map(|(id, n)| (id, n.min(MOST_PER_MINUTE)))
+            .collect();
+        self.default_ceiling_usd = self.default_ceiling_usd.and_then(ceiling);
+        self.month_ceiling_usd = self.month_ceiling_usd.and_then(ceiling);
+        self
+    }
+
     /// The spending choices as the engine takes them: a ceiling above nothing, or none.
     pub fn spending_rules(&self) -> kalamu_engine::SpendingRules {
         kalamu_engine::SpendingRules {
@@ -158,6 +179,22 @@ pub const MOST_PER_MINUTE: u32 = 10_000;
 
 /// The most pages sent at the same time; Settings' field says the same.
 pub const MOST_AT_ONCE: u32 = 8;
+
+/// The themes Settings › General offers.
+pub const THEMES: [&str; 3] = ["system", "light", "dark"];
+
+/// The interface's languages, as `src/lib/i18n/index.ts` lists them (a test holds the two
+/// together), besides `system`.
+pub const INTERFACE_LANGUAGES: [&str; 2] = ["en", "fr"];
+
+/// A ceiling as Settings › Spending takes it (`parseCeiling` in `src/lib/spending.ts`): in
+/// whole cents, a cent at least; nothing, less or not a number is none.
+pub fn ceiling(typed: f64) -> Option<f64> {
+    if !typed.is_finite() || typed <= 0.0 {
+        return None;
+    }
+    Some(((typed * 100.0).round() / 100.0).max(0.01))
+}
 
 /// Where a settings file that cannot be read is moved: `settings.json.bad` beside it, or, when an
 /// earlier one is there (`taken`), the first free of `settings.json.2.bad`,
@@ -299,6 +336,58 @@ mod tests {
         );
         // Nothing is left in its place: the next launch starts from the defaults without a word.
         assert_eq!(Settings::load(&path), (Settings::default(), None));
+    }
+
+    /// What is saved is what runs, consent untouched by a save: the same in the app and the
+    /// command line.
+    #[test]
+    fn a_save_keeps_consent_and_bounds_what_was_typed() {
+        let current = Settings {
+            ai_consent: vec![ProviderId::new("gemini")],
+            ..Settings::default()
+        };
+        let asked = Settings {
+            ai_consent: vec![ProviderId::new("openai")],
+            concurrency: 50,
+            requests_per_minute: BTreeMap::from([
+                (ProviderId::new("mistral"), 0),
+                (ProviderId::new("openai"), 99_999),
+            ]),
+            default_ceiling_usd: Some(3.456),
+            month_ceiling_usd: Some(-1.0),
+            ..Settings::default()
+        };
+        let saved = asked.into_saved(&current);
+        assert_eq!(saved.ai_consent, current.ai_consent);
+        assert_eq!(saved.concurrency, MOST_AT_ONCE);
+        assert_eq!(
+            saved.requests_per_minute,
+            BTreeMap::from([(ProviderId::new("openai"), MOST_PER_MINUTE)])
+        );
+        assert_eq!(saved.default_ceiling_usd, Some(3.46));
+        assert_eq!(saved.month_ceiling_usd, None);
+    }
+
+    /// As `parseCeiling` in `src/lib/spending.test.ts`.
+    #[test]
+    fn a_ceiling_is_in_cents_above_nothing() {
+        assert_eq!(ceiling(0.0), None);
+        assert_eq!(ceiling(-2.0), None);
+        assert_eq!(ceiling(f64::NAN), None);
+        assert_eq!(ceiling(2.5), Some(2.5));
+        assert_eq!(ceiling(3.456), Some(3.46));
+        assert_eq!(ceiling(0.001), Some(0.01));
+    }
+
+    /// The languages a shell accepts for the interface are the interface's.
+    #[test]
+    fn the_interface_languages_are_the_interfaces() {
+        let index = include_str!("../../../src/lib/i18n/index.ts");
+        let listed = format!(
+            "export const LOCALES = [{}] as const;",
+            INTERFACE_LANGUAGES.map(|l| format!("'{l}'")).join(", ")
+        );
+        assert!(index.contains(&listed), "{listed} not in index.ts");
     }
 
     #[test]

@@ -1,7 +1,9 @@
 //! What a shell does that needs no window: at launch, where the data folder is, the researcher's
 //! settings and servers, the keychain's entries, the providers and the engine built from them;
-//! then what both do around a project's calls (`projects`), a table export written (`exports`)
-//! and the room on a disk asked (`disk`).
+//! then what both do alike: around a project's calls (`projects`), a table export written, with
+//! the list of files exports wrote (`exports`), the room on a disk asked (`disk`), a key checked
+//! and saved (`keychain`), the model list checked for an update (`catalog`), the diagnostics
+//! file gathered (`diagnostics`).
 //! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
 //! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
 //! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
@@ -11,6 +13,8 @@
 
 #![allow(dead_code, reason = "each shell uses its own part of what is shared")]
 
+pub mod catalog;
+pub mod diagnostics;
 pub mod disk;
 pub mod engine;
 pub mod exports;
