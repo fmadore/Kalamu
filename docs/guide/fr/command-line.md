@@ -103,9 +103,15 @@ kalamu-cli prompts --task text_extraction            # lister les prompts, prêt
 kalamu-cli prompts show handwritten                  # afficher un prompt en entier
 kalamu-cli prompts new --name … --from ma-main.md    # enregistrer votre propre prompt (voir plus bas)
 kalamu-cli run --pipeline Lettres scans/*.pdf        # en lancer une sur des fichiers et suivre le traitement
+kalamu-cli run --pipeline Lettres scans --dry-run    # avertissements et estimation d’un dossier, sans rien envoyer
+kalamu-cli run --pipeline Resume --text-of 3f2a91c0  # un nouveau traitement sur le texte corrigé d’un autre
 kalamu-cli jobs                                      # lister les traitements, les plus récents d’abord
 kalamu-cli status 3f2a91c0                           # consulter l’état d’un traitement
 kalamu-cli resume 3f2a91c0                           # reprendre un traitement en pause ou interrompu
+kalamu-cli retry 3f2a91c0                            # relire les pages en échec d’un traitement
+kalamu-cli rename 3f2a91c0 "Carton 12"               # renommer un traitement
+kalamu-cli delete 3f2a91c0                           # supprimer un traitement (ses fichiers restent)
+kalamu-cli text 3f2a91c0 > carton12.txt              # le texte d’un traitement, avec vos corrections
 kalamu-cli export 3f2a91c0 docx --to resultats       # exporter les résultats enregistrés dans un format
 kalamu-cli models --task text_extraction             # lister les modèles et leurs niveaux de réflexion
 ```
@@ -130,8 +136,13 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
 
 - `--pipeline <NOM|ID>` (`-p`) : la configuration enregistrée, désignée par son identifiant ou par
   son nom sans tenir compte des majuscules.
-- `<FICHIER>...` : un ou plusieurs fichiers d’entrée. Si un fichier ne peut pas être lu, `run`
-  s’arrête avant de créer le traitement ; les avertissements sur les fichiers (résolution trop
+- `<FICHIER>...` : un ou plusieurs fichiers ou dossiers d’entrée. Un dossier est lu comme
+  **Nouveau traitement** lit un dossier déposé : parcouru sur huit niveaux, les fichiers de chaque
+  dossier dans l’ordre (`page-2` avant `page-10`), sans les fichiers `._` que laisse macOS. Un
+  fichier, ou un dossier, qui ne donne rien à lire à la tâche de la configuration est mis de côté
+  et nommé, comme dans **Nouveau traitement**, et le traitement se fait avec le reste ; s’il ne
+  reste rien, rien n’est créé (code `2`). Si un chemin n’existe pas (code `8`) ou si un fichier ne
+  peut pas être lu, `run` s’arrête avant de créer le traitement ; les avertissements sur les fichiers (résolution trop
   faible, double page) s’affichent avant tout envoi. Un lien YouTube public
   (`https://www.youtube.com/watch?v=…`) peut remplacer un fichier quand la tâche de la
   configuration lit les vidéos (une transcription, ou une analyse comme *Description visuelle,
@@ -146,15 +157,30 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
   par défaut, le plafond fixé dans **Paramètres › Dépenses**).
 - `--allow-send` (`--yes`, `-y`) : accepter, pour cette exécution seulement, d’envoyer les fichiers
   aux fournisseurs que vous n’avez pas encore acceptés dans l’application.
+- `--dry-run` : lire les fichiers, afficher leurs avertissements, ce que coûterait le traitement,
+  modèle par modèle, et les fournisseurs qui attendent encore votre consentement, puis s’arrêter :
+  aucun traitement n’est créé et rien n’est envoyé. Un projet marqué **Garder sur cet ordinateur**
+  est refusé ici comme il le serait au lancement.
+- `--text-of <TRAITEMENT>` : au lieu de fichiers, lire le texte d’un traitement terminé tel que
+  vous l’avez corrigé, figé comme le fige **Utiliser ce texte dans un nouveau traitement** dans
+  l’application : les corrections faites ensuite ne parviennent pas au nouveau traitement, et les
+  fichiers ne sont pas relus. Pour une configuration dont la tâche lit du texte (une analyse, une
+  correction, une traduction). `--setup <LIBELLÉ>` désigne le modèle d’une comparaison dont lire
+  le texte, et `--source <FICHIER>` un seul fichier du traitement. Les résultats vont à côté des
+  fichiers d’origine, sauf si la configuration ou `--out` désigne un dossier.
 
-**Passer des fichiers selon le terminal.** `kalamu-cli` attend des chemins de fichiers et non de
-dossiers (les dossiers ne sont pas encore parcourus automatiquement). Sous macOS et Linux, bash et
-zsh développent les motifs comme `scans/*.pdf` avant de les transmettre à `kalamu-cli`. Sous
-Windows, PowerShell transmet le motif tel quel aux programmes natifs ; indiquez les fichiers
-explicitement ou développez-les d’abord :
+Une photo que vous avez tournée ou recadrée avec **Tourner ou recadrer…** dans **Nouveau
+traitement** est lue telle que vous l’avez préparée : `run` applique ce que Kalamu a gardé pour
+elle, comme l’application. Préparer une photo se fait dans l’application.
+
+**Passer des fichiers selon le terminal.** Sous macOS et Linux, bash et zsh développent les motifs
+comme `scans/*.pdf` avant de les transmettre à `kalamu-cli`. Sous Windows, PowerShell transmet le
+motif tel quel aux programmes natifs ; donnez le dossier lui-même, les fichiers un par un, ou
+développez-les d’abord :
 
 ```powershell
 # PowerShell sous Windows
+kalamu-cli run -p Lettres --out resultats scans
 kalamu-cli run -p Lettres --out resultats (Get-Item scans\*.pdf).FullName
 ```
 
@@ -184,6 +210,38 @@ caractères affichés par `jobs` suffisent en général).
   s’est arrêté. Les segments déjà terminés viennent du cache et ne sont ni renvoyés ni facturés une
   seconde fois. Ajoutez `--ceiling <USD>` pour relever le plafond, et `--allow-send` si le
   fournisseur attend encore votre consentement.
+- `kalamu-cli retry <TRAITEMENT>` fait ce que fait **Relancer les pages en échec** : les segments
+  en échec sont remis en file et le traitement est suivi jusqu’à sa fin, avec les options et les
+  refus de `resume` (consentement, projet gardé sur cet ordinateur). Un traitement sans segment en
+  échec est refusé (code `2`).
+
+### Renommer et supprimer des traitements (`rename`, `delete`)
+
+- `kalamu-cli rename <TRAITEMENT> <NOM>` donne un autre nom à un traitement, comme **Renommer**
+  sur sa page. Les fichiers qu’il a écrits gardent leur nom.
+- `kalamu-cli delete <TRAITEMENT>...` supprime un ou plusieurs traitements, tous ou aucun, comme
+  **Supprimer** : leurs résultats quittent Kalamu, et un lot qui attend encore chez un
+  fournisseur y est d’abord arrêté, pour ne pas être facturé. Les fichiers écrits restent sur le
+  disque. Dans un terminal, la commande demande d’abord ; dans un script, ou avec `--json`,
+  ajoutez `--yes` (`-y`), sinon rien n’est supprimé (code `2`).
+
+Il n’y a pas de `cancel` : un traitement ne tourne que tant que le `kalamu-cli` qui l’a lancé le
+suit, en tenant le dossier des données ; <kbd>Ctrl</kbd>+<kbd>C</kbd> sert donc à l’arrêter
+([plus bas](#mettre-en-pause-un-traitement-en-cours)), et `delete` à s’en débarrasser.
+
+### Le texte d’un traitement (`text`)
+
+`kalamu-cli text <TRAITEMENT>` écrit le texte d’un traitement sur la sortie standard, comme
+**Copier le texte** le copie dans la vérification : ce que contiennent ses fichiers `.txt`, vos
+corrections et les noms des intervenants compris, avec les repères de page dans un document de
+plusieurs pages. Rien n’est envoyé, aucun fichier n’est écrit. Avec plusieurs fichiers, chacun
+est précédé de `==> nom <==`.
+
+- `--source <FICHIER>` : un seul fichier du traitement, par son nom tel que `status` l’affiche.
+- `--setup <LIBELLÉ>` : le modèle dont écrire le texte, dans un traitement qui en compare
+  plusieurs (obligatoire alors).
+- `--original` : le texte du fichier lui-même tel que Kalamu l’a lu, pour un fichier texte,
+  Markdown, CSV ou Word, plutôt qu’un résultat.
 
 ### Mettre en pause un traitement en cours
 
@@ -200,7 +258,9 @@ reprise.
 
 `kalamu-cli export <TRAITEMENT> <FORMAT> [--to <DOSSIER>]` écrit les résultats à partir de ce qui
 est enregistré, vos corrections dans l’application comprises, et n’envoie rien. `--to` pointe par
-défaut sur le dossier courant (`.`).
+défaut sur le dossier courant (`.`). `--source <FICHIER>` n’écrit qu’un fichier du traitement,
+désigné par son nom tel que `status` l’affiche, sous le nom qu’il porte quand tout le traitement
+est écrit.
 
 Valeurs admises pour `<FORMAT>` : `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`,
 `searchable-pdf`, `alto` et `page-xml`. Les formats qui demandent la position des mots ou des blocs
@@ -372,8 +432,9 @@ Chaque fichier écrit par `kalamu-cli` indique qu’il provient de la ligne de c
 ## Pour les scripts
 
 Avec `--json`, `kalamu-cli` écrit un objet JSON par ligne sur la sortie standard (`stdout`) :
-`job_created`, `warning`, `progress`, `job_finished`, `job`, `written`, `model`, `pipeline`,
-`pipeline_saved`, `pipeline_deleted`, `prompt`, `prompt_saved` ou `error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
+`job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
+`renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
+`pipeline_deleted`, `prompt`, `prompt_saved` ou `error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
 sorte que les tubes et les analyseurs JSON reçoivent des lignes propres. Définissez `RUST_LOG=warn`
 (ou `RUST_LOG=info`) pour afficher davantage de diagnostics sur la sortie d’erreur.
 
@@ -387,6 +448,13 @@ Exemples de lignes sur la sortie standard :
 {"event":"job_created","job":"3f2a91c0-…","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42}
 {"event":"progress","progress":{"event":"PieceUpdated","job_id":"3f2a91c0-…","status":"done"}}
 {"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
+```
+
+`run --dry-run` se termine par une ligne `estimate`, `text` écrit une ligne `text` par fichier :
+
+```json
+{"event":"estimate","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
+{"event":"text","job":"3f2a91c0-…","file":"lettre.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
 Le code de sortie indique comment la commande s’est terminée :
@@ -407,6 +475,6 @@ Le code de sortie indique comment la commande s’est terminée :
 ## Pas dans cette version
 
 Les projets, les chaînes de traitement, les comparaisons de modèles (une configuration de
-plusieurs modèles), la vérification interactive,
-le parcours automatique des dossiers et la bascule d’un dossier des données déplacé restent dans
-l’application de bureau.
+plusieurs modèles), la vérification interactive, la préparation d’une photo, plusieurs images lues
+comme un seul document et la bascule d’un dossier des données déplacé restent dans l’application
+de bureau.

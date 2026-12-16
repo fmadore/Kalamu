@@ -1,0 +1,427 @@
+//! The jobs' own commands beside `run` and `resume`: a folder walked as New job walks it, an
+//! estimate that makes and sends nothing, failed pieces retried with the refusals of `resume`,
+//! a job renamed, deleted, its text read and one of its files exported, and a new job reading a
+//! finished one's corrected text, frozen. A provider of their own stands in, which fails while
+//! asked to.
+
+use super::*;
+
+/// Gemini, standing in: answers each page, or refuses it while `failing`, as a filter would.
+struct Flaky {
+    calls: AtomicU32,
+    failing: AtomicBool,
+}
+
+#[async_trait::async_trait]
+impl Provider for Flaky {
+    fn id(&self) -> ProviderId {
+        ProviderId::new("gemini")
+    }
+
+    fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
+        &["application/pdf", "text/plain", "image/png", "image/jpeg"]
+    }
+
+    async fn process(
+        &self,
+        _key: &ApiKey,
+        request: ProcessRequest<'_>,
+    ) -> Result<ProcessOutput, ProviderError> {
+        self.calls.fetch_add(1, Ordering::SeqCst);
+        if self.failing.load(Ordering::SeqCst) {
+            return Err(ProviderError::Blocked {
+                reason: "refused".into(),
+                usage: None,
+            });
+        }
+        Ok(ProcessOutput {
+            text: format!("{} read a page", request.model),
+            usage: Usage {
+                input_tokens: 1_000,
+                output_tokens: 100,
+                ..Usage::default()
+            },
+            ..ProcessOutput::default()
+        })
+    }
+
+    async fn list_models(&self, _key: &ApiKey) -> Result<Vec<String>, ProviderError> {
+        Ok(vec![MODEL.into()])
+    }
+}
+
+/// The data folder of [`Folder`], with a scans folder of two letters and a stray archive, and
+/// the provider that fails when asked.
+struct Desk {
+    f: Folder,
+    flaky: Arc<Flaky>,
+}
+
+impl Desk {
+    fn new() -> Self {
+        let f = Folder::new();
+        f.agree_in_settings();
+        let scans = f.dir.path().join("scans");
+        std::fs::create_dir_all(scans.join("inner")).unwrap();
+        // Of different lengths, so that neither is read from the other's answers.
+        let pdf = |pages: usize| kalamu_media::sample_pdf(&vec![(595.0, 842.0); pages], false);
+        std::fs::write(scans.join("b.pdf"), pdf(2)).unwrap();
+        std::fs::write(scans.join("inner").join("a.pdf"), pdf(3)).unwrap();
+        std::fs::write(scans.join("letters.zip"), b"zip").unwrap();
+        Self {
+            f,
+            flaky: Arc::new(Flaky {
+                calls: AtomicU32::new(0),
+                failing: AtomicBool::new(false),
+            }),
+        }
+    }
+
+    fn scans(&self) -> PathBuf {
+        self.f.dir.path().join("scans")
+    }
+
+    fn shell(&self) -> Shell {
+        Shell::assemble(
+            self.f.data(),
+            None,
+            Wiring {
+                providers: Some(vec![self.flaky.clone()]),
+                keys: Arc::new(CliKeys::given(&[("gemini", "test-key")])),
+            },
+        )
+        .unwrap()
+    }
+
+    fn calls(&self) -> u32 {
+        self.flaky.calls.load(Ordering::SeqCst)
+    }
+
+    /// *Letters* on `files`, results in the folder of results.
+    fn run(&self, files: Vec<PathBuf>) -> RunAsked {
+        RunAsked {
+            pipeline: "letters".into(),
+            files,
+            out: Some(self.f.results()),
+            ..RunAsked::default()
+        }
+    }
+
+    /// The one job there is.
+    fn job(&self, shell: &Shell) -> kalamu_core::Job {
+        let jobs = shell.engine.jobs().unwrap();
+        assert_eq!(jobs.len(), 1, "{jobs:?}");
+        shell.engine.job(jobs[0].id).unwrap()
+    }
+
+    /// `source` made a document of a project kept on this computer, as the app keeps one.
+    fn kept_here(
+        &self,
+        shell: &Shell,
+        source: kalamu_core::SourceFile,
+    ) -> kalamu_projects::Projects {
+        let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
+        let project = projects.create("Entretiens", "").unwrap().id;
+        projects.add_documents(project, vec![source], None).unwrap();
+        projects.set_kept_here(project, true).unwrap();
+        projects
+    }
+}
+
+fn resume_of(job: &kalamu_core::Job) -> ResumeAsked {
+    ResumeAsked {
+        job: job.id.to_string()[..8].into(),
+        ceiling: None,
+        allow_send: false,
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_folder_is_walked_as_new_job_walks_it_and_what_it_cannot_read_is_set_aside() {
+    let d = Desk::new();
+    let shell = d.shell();
+    let code = commands::run(&shell, d.run(vec![d.scans()]), OUT)
+        .await
+        .unwrap();
+    assert_eq!(code, Code::Done);
+    let job = d.job(&shell);
+    // Each folder's entries in order, the archive left out.
+    let names: Vec<&str> = job.sources.iter().map(|s| s.file_name.as_str()).collect();
+    assert_eq!(names, ["b.pdf", "a.pdf"]);
+    assert_eq!(d.calls(), 5);
+
+    // A folder with nothing the task reads, or a path that is not there, makes nothing.
+    let empty = d.f.dir.path().join("empty");
+    std::fs::create_dir_all(&empty).unwrap();
+    let refused = commands::run(&shell, d.run(vec![empty]), OUT).await;
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    let missing = d.f.dir.path().join("nowhere.pdf");
+    let refused = commands::run(&shell, d.run(vec![missing]), OUT).await;
+    assert!(
+        matches!(refused, Err(ref e) if e.code() == Code::NotFound),
+        "{refused:?}"
+    );
+    assert_eq!(shell.engine.jobs().unwrap().len(), 1);
+    assert_eq!(d.calls(), 5);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dry_run_makes_nothing_and_sends_nothing_but_is_refused_a_kept_project() {
+    let d = Desk::new();
+    // Without the consent saved in Settings: an estimate needs none.
+    std::fs::remove_file(d.f.data().join("settings.json")).unwrap();
+    let shell = d.shell();
+    let asked = || RunAsked {
+        dry_run: true,
+        ..d.run(vec![d.scans()])
+    };
+    assert_eq!(
+        commands::run(&shell, asked(), OUT).await.unwrap(),
+        Code::Done
+    );
+    assert!(shell.engine.jobs().unwrap().is_empty());
+    assert_eq!(d.calls(), 0);
+
+    let (source, _) = shell
+        .engine
+        .inspect(&[d.scans().join("b.pdf")])
+        .pop()
+        .unwrap()
+        .unwrap();
+    d.kept_here(&shell, source);
+    let refused = commands::run(&shell, asked(), OUT).await;
+    assert!(
+        matches!(refused, Err(ref e) if e.code() == Code::KeptHere),
+        "{refused:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn failed_pieces_are_retried_with_the_refusals_of_resume() {
+    let d = Desk::new();
+    let shell = d.shell();
+    d.flaky.failing.store(true, Ordering::SeqCst);
+    let code = commands::run(&shell, d.run(vec![d.f.letter()]), OUT)
+        .await
+        .unwrap();
+    assert_eq!(code, Code::Unfinished);
+    let job = d.job(&shell);
+    assert_eq!(
+        jobs::summary(&shell.engine, job.id).unwrap().pieces_failed,
+        3
+    );
+    let tried = d.calls();
+
+    // Its letter now a document of a project kept on this computer: refused, nothing put back.
+    let projects = d.kept_here(&shell, job.sources[0].clone());
+    let refused = commands::retry(&shell, resume_of(&job), OUT).await;
+    assert!(
+        matches!(refused, Err(ref e) if e.code() == Code::KeptHere),
+        "{refused:?}"
+    );
+    assert_eq!(d.calls(), tried);
+    assert_eq!(
+        jobs::summary(&shell.engine, job.id).unwrap().pieces_failed,
+        3
+    );
+    let kept = projects.list().unwrap().remove(0).project.id;
+    projects.set_kept_here(kept, false).unwrap();
+
+    d.flaky.failing.store(false, Ordering::SeqCst);
+    let code = commands::retry(&shell, resume_of(&job), OUT).await.unwrap();
+    assert_eq!(code, Code::Done);
+    assert_eq!(d.calls(), tried + 3);
+    let done = jobs::summary(&shell.engine, job.id).unwrap();
+    assert_eq!((done.status, done.pieces_failed), (JobStatus::Completed, 0));
+
+    // Nothing left to retry.
+    let refused = commands::retry(&shell, resume_of(&job), OUT).await;
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_job_is_renamed_its_text_read_one_file_exported_and_deleted_when_asked() {
+    let d = Desk::new();
+    let shell = d.shell();
+    commands::run(&shell, d.run(vec![d.scans()]), OUT)
+        .await
+        .unwrap();
+    let job = d.job(&shell);
+    let id = &job.id.to_string()[..8];
+
+    let refused = jobs::rename(&shell, id, "  ", OUT);
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    jobs::rename(&shell, id, "Lettres de 1907", OUT).unwrap();
+    assert_eq!(d.job(&shell).name, "Lettres de 1907");
+
+    // The text of the review's *Copy text*; a scan has no text of its own.
+    let text = |source: Option<&str>, original: bool| {
+        jobs::text(
+            &shell,
+            jobs::TextArgs {
+                job: id.into(),
+                source: source.map(Into::into),
+                setup: None,
+                original,
+            },
+            OUT,
+        )
+    };
+    assert_eq!(text(None, false).unwrap(), Code::Done);
+    assert_eq!(text(Some("A.PDF"), false).unwrap(), Code::Done);
+    let refused = text(Some("c.pdf"), false);
+    assert!(
+        matches!(refused, Err(ref e) if e.code() == Code::NotFound),
+        "{refused:?}"
+    );
+    let refused = text(Some("a.pdf"), true);
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    let a = job.sources.iter().find(|s| s.file_name == "a.pdf").unwrap();
+    assert_eq!(
+        shell
+            .engine
+            .plain_text(job.id, job.setups[0].id, a.id, None)
+            .unwrap(),
+        "--- Page 1 ---\n\ngemini-4-hydrogen read a page\n\n--- Page 2 ---\n\ngemini-4-hydrogen read a page\n\n--- Page 3 ---\n\ngemini-4-hydrogen read a page"
+    );
+
+    // One file of the job exported alone.
+    let exported = d.f.dir.path().join("exported");
+    jobs::export(&shell, id, "txt", &exported, Some("a.pdf"), OUT).unwrap();
+    let names: Vec<String> = std::fs::read_dir(&exported)
+        .unwrap()
+        .flatten()
+        .map(|e| e.file_name().to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(names, ["a.txt"]);
+
+    // Not deleted without --yes when no one can be asked; deleted with it.
+    let delete = |yes: bool| jobs::DeleteArgs {
+        jobs: vec![id.to_string()],
+        yes,
+    };
+    let refused = jobs::delete(&shell, delete(false), OUT).await;
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    assert_eq!(shell.engine.jobs().unwrap().len(), 1);
+    jobs::delete(&shell, delete(true), OUT).await.unwrap();
+    assert!(shell.engine.jobs().unwrap().is_empty());
+    // What it wrote stays.
+    assert!(read_all(&d.f.results()).contains("read a page"));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_job_reads_a_finished_ones_corrected_text_frozen() {
+    let d = Desk::new();
+    let shell = d.shell();
+    commands::run(&shell, d.run(vec![d.f.letter()]), OUT)
+        .await
+        .unwrap();
+    let first = d.job(&shell);
+    shell
+        .engine
+        .save_correction(kalamu_core::Correction {
+            job_id: first.id,
+            setup_id: first.setups[0].id,
+            source_id: first.sources[0].id,
+            index: 0,
+            text: Some("Mon cher ami, corrigé".into()),
+            fields: None,
+            reviewed: false,
+            updated_at: Timestamp::now(),
+        })
+        .unwrap();
+    let mut pipelines = PipelineLibrary::open(&d.f.data().join("pipelines")).unwrap();
+    pipelines
+        .save(Pipeline {
+            id: String::new(),
+            name: "Corrections".into(),
+            task: Task::TextCorrection,
+            setups: vec![SetupRequest {
+                provider: ProviderId::new("gemini"),
+                model: MODEL.into(),
+                preset_id: None,
+                label: None,
+                options: Default::default(),
+                merge: None,
+            }],
+            settings: Default::default(),
+            formats: vec![ExportFormat::Txt],
+            destination: OutputDestination::BesideSources,
+            updated_at: Timestamp::now(),
+        })
+        .unwrap();
+    // The shell reads the pipelines when it is made.
+    let shell = d.shell();
+    let asked = || RunAsked {
+        pipeline: "corrections".into(),
+        text_of: Some(commands::TextOf {
+            job: first.id.to_string()[..8].into(),
+            setup: None,
+            source: None,
+        }),
+        out: Some(d.f.dir.path().join("corrected")),
+        ..RunAsked::default()
+    };
+    let code = commands::run(&shell, asked(), OUT).await.unwrap();
+    assert_eq!(code, Code::Done);
+    let second = shell
+        .engine
+        .jobs()
+        .unwrap()
+        .into_iter()
+        .find(|j| j.id != first.id)
+        .unwrap();
+    let second = shell.engine.job(second.id).unwrap();
+    let source = &second.sources[0];
+    assert_eq!(
+        source.derived_from.as_ref().map(|d| d.job_id),
+        Some(first.id),
+        "read from the first job's text"
+    );
+    let frozen = std::fs::read_to_string(&source.path).unwrap();
+    assert!(frozen.contains("Mon cher ami, corrigé"), "{frozen}");
+
+    // The letter kept on this computer: its frozen text may not leave it either.
+    d.kept_here(&shell, first.sources[0].clone());
+    let calls = d.calls();
+    let refused = commands::run(&shell, asked(), OUT).await;
+    assert!(
+        matches!(refused, Err(ref e) if e.code() == Code::KeptHere),
+        "{refused:?}"
+    );
+    assert_eq!(d.calls(), calls);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_photographs_saved_preparation_is_read_into_the_job() {
+    let d = Desk::new();
+    let shell = d.shell();
+    let photo = d.f.dir.path().join("page.png");
+    let mut png = Vec::new();
+    image::DynamicImage::ImageRgb8(image::RgbImage::new(1200, 1600))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .unwrap();
+    std::fs::write(&photo, png).unwrap();
+    // Turned once in the app's *Turn or crop…*, kept for the next job.
+    let (source, _) = shell.engine.inspect(&[&photo]).pop().unwrap().unwrap();
+    let turned = kalamu_core::Preparation {
+        turns: 1,
+        ..Default::default()
+    };
+    shell.engine.save_preparation(&source, 1, turned).unwrap();
+    let asked = RunAsked {
+        dry_run: true,
+        ..d.run(vec![photo.clone()])
+    };
+    commands::run(&shell, asked, OUT).await.unwrap();
+    let code = commands::run(&shell, d.run(vec![photo]), OUT)
+        .await
+        .unwrap();
+    assert_eq!(code, Code::Done);
+    let job = d.job(&shell);
+    assert_eq!(
+        job.sources[0].preparation(1).copied(),
+        Some(turned),
+        "frozen into the job as kept"
+    );
+}

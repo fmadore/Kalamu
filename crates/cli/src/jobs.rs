@@ -1,9 +1,10 @@
-//! The jobs already made: listed, looked at, and exported again, each through the engine alone.
+//! The jobs already made: listed, looked at, renamed, deleted, their text read and their
+//! results exported again, each through the engine alone.
 
 use std::path::Path;
 use std::sync::Arc;
 
-use kalamu_core::{JobHold, JobId, JobStatus, JobSummary};
+use kalamu_core::{Job, JobHold, JobId, JobStatus, JobSummary, Setup, SourceFile};
 use kalamu_engine::Engine;
 use serde_json::json;
 
@@ -80,12 +81,14 @@ pub fn status(shell: &Shell, job: &str, out: Out) -> Result<Code, CliError> {
 
 /// A finished job's results written again in one format, into `to`, from what is stored: the
 /// researcher's corrections applied, nothing sent. The engine names and writes the files, as
-/// the app's own writes do ([`Engine::export_to`]).
+/// the app's own writes do ([`Engine::export_to`]); `source`, one of the job's files by name or
+/// id, writes that one alone.
 pub fn export(
     shell: &Shell,
     job: &str,
     format: &str,
     to: &Path,
+    source: Option<&str>,
     out: Out,
 ) -> Result<Code, CliError> {
     let id = find_job(&shell.engine, job)?;
@@ -100,9 +103,12 @@ pub fn export(
             format.extension()
         )));
     }
+    let only = source.map(|s| find_source(&job, s)).transpose()?;
     // Absolute, as `run --out` makes it, so that a file is never written over its source.
     let to = std::path::absolute(to).unwrap_or_else(|_| to.to_path_buf());
-    let exported = shell.engine.export_to(id, format, &to)?;
+    let exported = shell
+        .engine
+        .export_to(id, format, &to, only.map(|s| s.id))?;
     for path in &exported.files {
         out.say(
             format!("wrote {}", path.display()),
@@ -127,6 +133,214 @@ pub fn export(
         out.note("Nothing to write: the job has no results yet.");
     }
     Ok(Code::Done)
+}
+
+/// What `text` takes.
+#[derive(clap::Args)]
+pub struct TextArgs {
+    /// The job's id, or its first characters as `jobs` lists them.
+    pub job: String,
+    /// Only this file of the job, by its name as `status` lists it (or its source id).
+    #[arg(long, value_name = "FILE")]
+    pub source: Option<String>,
+    /// The set-up of a comparison, by its label as `status` lists it.
+    #[arg(long, value_name = "LABEL")]
+    pub setup: Option<String>,
+    /// The text of the file itself, as Kalamu read it (a text, Markdown, CSV or Word file),
+    /// rather than the result.
+    #[arg(long)]
+    pub original: bool,
+}
+
+/// What `delete` takes.
+#[derive(clap::Args)]
+pub struct DeleteArgs {
+    /// The jobs' ids, or their first characters as `jobs` lists them.
+    #[arg(required = true, value_name = "JOB")]
+    pub jobs: Vec<String>,
+    /// Delete without asking.
+    #[arg(long, short = 'y')]
+    pub yes: bool,
+}
+
+/// A job's name changed, as the app's job page renames it: only its label, the files it wrote
+/// keep theirs.
+pub fn rename(shell: &Shell, job: &str, name: &str, out: Out) -> Result<Code, CliError> {
+    let id = find_job(&shell.engine, job)?;
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(CliError::Usage("a job's name cannot be blank".into()));
+    }
+    shell.engine.rename_job(id, name)?;
+    out.say(
+        format!("Job {} renamed “{name}”", short(id)),
+        json!({ "event": "renamed", "job": id, "name": name }),
+    );
+    Ok(Code::Done)
+}
+
+/// Jobs deleted as the app's Jobs page deletes them, all or none: their batches still waiting
+/// at a provider stopped there first ([`Engine::delete_jobs_and_batches`]). What they wrote is
+/// left on the disk. Asked first at a terminal; refused without `--yes` elsewhere.
+pub async fn delete(shell: &Shell, asked: DeleteArgs, out: Out) -> Result<Code, CliError> {
+    let mut ids: Vec<JobId> = Vec::new();
+    for job in &asked.jobs {
+        let id = find_job(&shell.engine, job)?;
+        if !ids.contains(&id) {
+            ids.push(id);
+        }
+    }
+    let names: Vec<String> = ids
+        .iter()
+        .map(|id| Ok(format!("“{}”", summary(&shell.engine, *id)?.name)))
+        .collect::<Result<_, CliError>>()?;
+    let question = format!(
+        "Delete {}? Their results leave Kalamu; the files they wrote stay. [y/N] ",
+        names.join(", ")
+    );
+    if !asked.yes && !crate::commands::confirmed(out, &question) {
+        return Err(CliError::Usage(
+            "nothing deleted: run again with --yes to delete without being asked".into(),
+        ));
+    }
+    shell.engine.delete_jobs_and_batches(&ids).await?;
+    for id in &ids {
+        out.say(
+            format!("Job {} deleted", short(id)),
+            json!({ "event": "deleted", "job": id }),
+        );
+    }
+    Ok(Code::Done)
+}
+
+/// A job's text on the standard output, as the review's *Copy text* copies it: what the `.txt`
+/// export writes, the researcher's corrections and speakers' names applied
+/// ([`Engine::plain_text`]); or, `original`, a text file's own text as Kalamu read it. Several
+/// files are each headed by their name, as `head` heads them.
+pub fn text(shell: &Shell, asked: TextArgs, out: Out) -> Result<Code, CliError> {
+    let id = find_job(&shell.engine, &asked.job)?;
+    let job = shell.engine.job(id)?;
+    let sources: Vec<&SourceFile> = match asked.source.as_deref() {
+        Some(s) => vec![find_source(&job, s)?],
+        None => job.sources.iter().collect(),
+    };
+    let setup = if asked.original {
+        None
+    } else {
+        Some(find_setup(&job, asked.setup.as_deref())?)
+    };
+    let headed = sources.len() > 1;
+    for (n, source) in sources.iter().enumerate() {
+        let text = match setup {
+            None => shell
+                .engine
+                .source_text(id, source.id)
+                .map_err(|e| match e {
+                    kalamu_engine::EngineError::Media(_) => CliError::Usage(format!(
+                        "{} is not a text file Kalamu reads (a text, Markdown, CSV or Word \
+                         file): it has no text of its own",
+                        source.file_name
+                    )),
+                    e => e.into(),
+                })?,
+            Some(setup) => shell.engine.plain_text(id, setup.id, source.id, None)?,
+        };
+        if headed {
+            out.note(format!(
+                "{}==> {} <==",
+                if n > 0 { "\n" } else { "" },
+                source.file_name
+            ));
+        }
+        out.say(
+            &text,
+            json!({
+                "event": "text",
+                "job": id,
+                "file": source.file_name,
+                "source": source.id,
+                "setup": setup.map(|s| &s.label),
+                "original": asked.original,
+                "text": text,
+            }),
+        );
+    }
+    Ok(Code::Done)
+}
+
+/// One of a job's files: by its name (any case), as `status` lists it, or the start of its
+/// source id; refused when none or several answer.
+pub fn find_source<'a>(job: &'a Job, asked: &str) -> Result<&'a SourceFile, CliError> {
+    let wanted = asked.trim().to_lowercase();
+    let by_name: Vec<&SourceFile> = job
+        .sources
+        .iter()
+        .filter(|s| s.file_name.to_lowercase() == wanted)
+        .collect();
+    let found = if by_name.is_empty() && !wanted.is_empty() {
+        job.sources
+            .iter()
+            .filter(|s| s.id.to_string().starts_with(&wanted))
+            .collect()
+    } else {
+        by_name
+    };
+    match found.as_slice() {
+        [source] => Ok(source),
+        [] => Err(CliError::NotFound(format!(
+            "job {} has no file “{asked}”: `kalamu-cli status {}` lists them",
+            short(job.id),
+            short(job.id)
+        ))),
+        _ => Err(CliError::Usage(format!(
+            "several files of job {} answer to “{asked}”: give its source id",
+            short(job.id)
+        ))),
+    }
+}
+
+/// The set-up named `asked` by its label (any case) or the start of its id; the job's only one
+/// when none is named. A comparison's set-up must be named.
+pub fn find_setup<'a>(job: &'a Job, asked: Option<&str>) -> Result<&'a Setup, CliError> {
+    let labels = || {
+        job.setups
+            .iter()
+            .map(|s| format!("“{}”", s.label))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let Some(asked) = asked else {
+        return match job.setups.as_slice() {
+            [setup] => Ok(setup),
+            _ => Err(CliError::Usage(format!(
+                "job {} compares several set-ups: name one with --setup ({})",
+                short(job.id),
+                labels()
+            ))),
+        };
+    };
+    let wanted = asked.trim().to_lowercase();
+    job.setups
+        .iter()
+        .find(|s| s.label.to_lowercase() == wanted)
+        .or_else(|| {
+            let started: Vec<&Setup> = job
+                .setups
+                .iter()
+                .filter(|s| !wanted.is_empty() && s.id.to_string().starts_with(&wanted))
+                .collect();
+            match started.as_slice() {
+                [setup] => Some(*setup),
+                _ => None,
+            }
+        })
+        .ok_or_else(|| {
+            CliError::NotFound(format!(
+                "job {} has no set-up “{asked}”: {}",
+                short(job.id),
+                labels()
+            ))
+        })
 }
 
 /// The job whose id starts with `asked` (as `jobs` shows it, or whole); refused when none or

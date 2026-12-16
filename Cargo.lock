@@ -3053,6 +3053,7 @@ dependencies = [
  "async-trait",
  "clap",
  "fs4",
+ "image",
  "kalamu-catalog",
  "kalamu-core",
  "kalamu-engine",

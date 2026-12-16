@@ -28,18 +28,19 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | Pause a running job | `pause_job` | **Done**: Ctrl+C pauses (exit 130) |
 | Batch mode (Cheaper), collected later | `create_job` (pace), `start_job` | **Done**: `pipelines new --pace economy`, `resume` |
 | A YouTube link as a source | `inspect_links`, `create_job` | **Done** (#476): `run` takes `https://` links beside files, with `--out`; the video's title is not looked up |
-| A folder dropped as files (expanded as New job expands it) | `expand_paths`, `folders_to_ask` | Missing |
+| A folder dropped as files (expanded as New job expands it) | `expand_paths`, `folders_to_ask` | **Done**: `run` takes folders, walked by `kalamu_media::expand`; what the task cannot read is set aside and named, as New job does. `folders_to_ask` is Not applicable: it asks the Mac App Store's sandbox for a folder to write beside, and the command line runs outside any sandbox |
 | A job without a saved pipeline (model, prompt and settings as options) | `create_job` | Missing ([decision](decisions/2026-12-15-pipelines-and-prompts-from-the-command-line.md): open if asked) |
 | Several set-ups at once (a comparison) | `create_job` | Missing |
-| An estimate without running (`--dry-run`) | `estimate_cost` | Missing |
-| Retry a job's failed pieces | `retry_failed` | Missing |
-| Cancel, rename, delete jobs | `cancel_job`, `rename_job`, `delete_job`, `delete_jobs` | Missing |
+| An estimate without running (`--dry-run`) | `estimate_cost` | **Done**: `run --dry-run` |
+| Retry a job's failed pieces | `retry_failed` | **Done**: `retry` |
+| Rename, delete jobs | `rename_job`, `delete_job`, `delete_jobs` | **Done**: `rename`, `delete` (batches stopped first, `Engine::delete_jobs_and_batches`) |
+| Cancel a running job | `cancel_job` | Not applicable: a job runs only while the `kalamu-cli` that started it follows it, holding the data folder, so no second command reaches it; Ctrl+C pauses it (twice stops it at once) and `delete` removes it |
 | A sample of pages first, then the rest; compare a sample | `set_review_sample`, `rest_estimate`, `rest_of_sample`, `compare_sample`, `compare_estimate` | Missing |
 | Compare with finished work; its scores and agreement | `compare_job`, `job_scores`, `job_agreement`, `reviewed_sources` | Missing |
 | A volume from a library's IIIF manifest address | `read_library_address`, `fetch_library_pages`, `stop_library_fetch` | Missing |
-| A photograph's preparation (turn, crop, fold) saved and applied | `check_photos`, `page_to_prepare`, `save_preparations`, `stop_photo_checks` | Missing for applying saved ones and the checks; drawing a crop is a screen (`library_thumbnail` too) |
-| Page labels after a page | `labels_after` | Missing |
-| A job's snapshot (frozen corrected text) | `snapshot_job` | Missing |
+| A photograph's preparation (turn, crop, fold) saved and applied | `check_photos`, `page_to_prepare`, `save_preparations`, `stop_photo_checks` | **Done** for applying saved ones: `run` reads each photograph as its kept preparation says (the engine attaches it when the job is made). Missing: the photographs' checks against each other (`check_photos`). Drawing a crop is a screen (`library_thumbnail` too) |
+| Page labels after a page | `labels_after` | Missing: the labels number the pages of several images read as one document (`image_document`), which the command line does not make yet; both would come together |
+| A job's snapshot (frozen corrected text) | `snapshot_job` | **Done**: `run --text-of <job>` (`--setup`, `--source`), as *Use this text in a new job* |
 | Open a result or an original in another app | `open_output`, `open_original`, `job_text_outputs`, `job_outputs` | Not applicable: the files `export` writes are opened by the researcher's own tools |
 | Which providers' jobs wait ahead | `providers_ahead` | Not applicable while one Kalamu at a time runs a folder: the command line runs one job |
 | The interface's derived state, prompt fingerprints, access kept | `derived_state`, `prompt_fingerprints`, `keep_access`, `image_document` | Not applicable: the window's own bookkeeping |
@@ -61,10 +62,10 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | What | App command(s) | Command line |
 | --- | --- | --- |
 | Export a job's results in one format, corrections included | `job_outputs`, `export_source` | **Done**: `export <job> <format>` |
-| Export one source of a job | `export_source` | Missing |
+| Export one source of a job | `export_source` | **Done**: `export --source` |
 | Coded export for QDA software (REFI-QDA) of a job or project | `export_qda`, `export_project_qda` | Missing |
 | Export profiles: list, save, check, share, import | `list_export_profiles`, `save_export_profile`, `duplicate_export_profile`, `delete_export_profile`, `check_export_profile`, `project_answer_fields`, `profile_starter`, `share_export_profile`, `import_export_profile` | Missing |
-| A job's text as plain text | `plain_text`, `source_text` | Missing (`export … txt` writes it to a file) |
+| A job's text as plain text | `plain_text`, `source_text` | **Done**: `text` (`--source`, `--setup`, `--original`) |
 | Differences between two texts or set-ups | `diff_texts`, `compare_source` | Missing |
 | Correct a text, a table's rows, an answer's citations; name speakers; rename listed names | `save_correction`, `save_corrections`, `edit_rows`, `edit_cited`, `cited_source`, `save_speaker_names`, `rename_listed`, `add_listed` | Not applicable as typed: correcting is reading beside the source. Missing: corrections brought in from a file, should a researcher correct elsewhere |
 | Regions drawn on a page; a passage or region read again by a model | `page_regions`, `drawn_regions`, `save_region`, `remove_region`, `restore_region`, `passage_estimate`, `ask_passage`, `accept_passage`, `discard_passage`, `undo_passage`, `cancel_passage`, `region_reading_estimate`, `ask_region_reading`, `accept_region_reading`, `discard_region_reading`, `undo_region_reading`, `cancel_region_reading` | Not applicable: chosen on the page or in the text |

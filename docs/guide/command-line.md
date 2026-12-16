@@ -93,9 +93,15 @@ kalamu-cli prompts --task text_extraction            # list prompts, ready-made 
 kalamu-cli prompts show handwritten                  # print one prompt in full
 kalamu-cli prompts new --name … --from my-hand.md    # save your own prompt (see below)
 kalamu-cli run --pipeline Letters scans/*.pdf        # run one on files and follow the job
+kalamu-cli run --pipeline Letters scans --dry-run    # a folder's warnings and estimate, nothing sent
+kalamu-cli run --pipeline Summary --text-of 3f2a91c0 # a new job on a finished job's corrected text
 kalamu-cli jobs                                      # list jobs, newest first
 kalamu-cli status 3f2a91c0                           # inspect one job
 kalamu-cli resume 3f2a91c0                           # resume a paused or interrupted job
+kalamu-cli retry 3f2a91c0                            # read a job's failed pages again
+kalamu-cli rename 3f2a91c0 "Box 12"                  # rename a job
+kalamu-cli delete 3f2a91c0                           # delete a job (its files stay)
+kalamu-cli text 3f2a91c0 > box12.txt                 # a job's text, with your corrections
 kalamu-cli export 3f2a91c0 docx --to results         # export stored results in one format
 kalamu-cli models --task text_extraction             # list models and their Thinking levels
 ```
@@ -117,8 +123,12 @@ These work with any command:
 follows the job to completion.
 
 - `--pipeline <NAME|ID>` (`-p`): the saved pipeline, matched by id or by name in any case.
-- `<FILE>...`: one or more input files. If any file cannot be read, `run` stops before creating a
-  job; input warnings (such as a low-resolution scan or a two-page spread) are reported before
+- `<FILE>...`: one or more input files or folders. A folder is read as **New job** reads one
+  dropped on it: walked eight levels deep, each folder's files in order (so `page-2` comes before
+  `page-10`), macOS's `._` metadata files left out. A file, or a folder, that gives the
+  pipeline's task nothing to read is set aside and named, as **New job** sets it aside, and the
+  job goes on with the rest; when nothing is left, nothing is made (exit `2`). If a path does not
+  exist (exit `8`) or a file cannot be read, `run` stops before creating a job; input warnings (such as a low-resolution scan or a two-page spread) are reported before
   sending. A public YouTube link (`https://www.youtube.com/watch?v=…`) can stand in for a file
   when the pipeline's task reads videos (a transcript, or an analysis such as *Visual
   description, scene by scene*): Gemini reads the video from its link, as with *Read a YouTube
@@ -131,14 +141,27 @@ follows the job to completion.
   the limit in **Settings › Spending**).
 - `--allow-send` (`--yes`, `-y`): agree, for this run only, to send files to providers you have not
   yet consented to in the app.
+- `--dry-run`: read the files, say their warnings and what the job would cost, model by model,
+  and which providers would still need your consent, then stop: no job is made and nothing is
+  sent. A project marked **Keep on this computer** is refused here as it would be when run.
+- `--text-of <JOB>`: instead of files, read a finished job's text as you corrected it, frozen as
+  **Use this text in a new job** freezes it in the app: corrections made later do not reach the new
+  job, and the files are not read again. For a pipeline whose task reads text (an analysis, a
+  correction, a translation). `--setup <LABEL>` names the model of a comparison whose text to
+  read, and `--source <FILE>` one file of the job alone. The new job's results go beside the
+  original files unless the pipeline or `--out` names a folder.
 
-**Passing files across shells.** `kalamu-cli` expects file paths rather than folder paths (folders
-are not expanded automatically yet). On macOS and Linux, bash and zsh expand wildcards such as
+A photograph you turned or cropped in **New job**'s **Turn or crop…** is read as you prepared it:
+`run` applies the preparation Kalamu kept for it, as the app does. Preparing a photograph is done
+in the app.
+
+**Passing files across shells.** On macOS and Linux, bash and zsh expand wildcards such as
 `scans/*.pdf` before `kalamu-cli` sees them. On Windows, PowerShell passes literal wildcards to
-native programs, so pass explicit paths or expand them first:
+native programs, so pass the folder itself, explicit paths, or expand them first:
 
 ```powershell
 # PowerShell on Windows
+kalamu-cli run -p Letters --out results scans
 kalamu-cli run -p Letters --out results (Get-Item scans\*.pdf).FullName
 ```
 
@@ -165,6 +188,34 @@ A job is identified by its full id or by any unique leading characters (the 8-ch
 - `kalamu-cli resume <JOB>` continues a paused, interrupted or unfinished job where it stopped.
   Completed pieces come from the cache and are never sent or paid for twice. Pass `--ceiling <USD>`
   to raise a job's ceiling, and `--allow-send` if the job's provider still needs consent.
+- `kalamu-cli retry <JOB>` is **Retry failed pages**: the pieces that failed are put back and the
+  job is followed to its end, with `resume`'s options and refusals (consent, a project kept on this
+  computer). A job with no failed pieces is refused (exit `2`).
+
+### Renaming and deleting jobs (`rename`, `delete`)
+
+- `kalamu-cli rename <JOB> <NAME>` gives a job another name, as **Rename** does on its page. The
+  files it wrote keep their names.
+- `kalamu-cli delete <JOB>...` deletes one or more jobs, all or none, as **Delete** does: their
+  results leave Kalamu, and a batch still waiting at a provider is stopped there first so that it is
+  not billed. The files the jobs wrote stay on the disk. At a terminal it asks first; in a script,
+  or with `--json`, pass `--yes` (`-y`), or nothing is deleted (exit `2`).
+
+There is no `cancel`: a job runs only while the `kalamu-cli` that started it follows it, holding the
+data folder, so <kbd>Ctrl</kbd>+<kbd>C</kbd> is the way to stop it ([below](#pausing-a-running-job)),
+and `delete` the way to be rid of it.
+
+### A job's text (`text`)
+
+`kalamu-cli text <JOB>` writes a job's text on standard output, as **Copy text** copies it in the
+review: what its `.txt` files hold, your corrections and speakers' names included, with page
+markers in a document of several pages. Nothing is sent, and no file is written. With several
+files, each is headed `==> name <==`.
+
+- `--source <FILE>`: one file of the job, by its name as `status` lists it.
+- `--setup <LABEL>`: the model whose text to write, in a job that compares several (needed then).
+- `--original`: the text of the file itself as Kalamu read it, for a text, Markdown, CSV or Word
+  file, rather than a result.
 
 ### Pausing a running job
 
@@ -179,7 +230,8 @@ piece cut short on this computer is read again from its start when you resume.
 
 `kalamu-cli export <JOB> <FORMAT> [--to <FOLDER>]` writes a job's results from what is stored,
 including any corrections you made in the app, and sends nothing. `--to` defaults to the current
-folder (`.`).
+folder (`.`). `--source <FILE>` writes one file of the job alone, by its name as `status` lists
+it, under the name it has when the whole job is written.
 
 Supported `<FORMAT>` values: `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`,
 `searchable-pdf`, `alto` and `page-xml`. Formats that need word or block positions (`searchable-pdf`,
@@ -335,8 +387,9 @@ JSON exports carry `"interface": "command line"`.
 ## For scripts
 
 With `--json`, `kalamu-cli` writes one JSON object per line to standard output (`stdout`):
-`job_created`, `warning`, `progress`, `job_finished`, `job`, `written`, `model`, `pipeline`,
-`pipeline_saved`, `pipeline_deleted`, `prompt`, `prompt_saved` or `error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
+`job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
+`renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
+`pipeline_deleted`, `prompt`, `prompt_saved` or `error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
 receive clean lines. Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on
 standard error.
 
@@ -350,6 +403,13 @@ Typical lines on standard output:
 {"event":"job_created","job":"3f2a91c0-…","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42}
 {"event":"progress","progress":{"event":"PieceUpdated","job_id":"3f2a91c0-…","status":"done"}}
 {"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
+```
+
+`run --dry-run` ends with one `estimate` line, `text` writes one `text` line per file:
+
+```json
+{"event":"estimate","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
+{"event":"text","job":"3f2a91c0-…","file":"letter.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
 The exit code tells a script how the command ended:
@@ -370,4 +430,5 @@ The exit code tells a script how the command ended:
 ## Not in this version
 
 Projects, multi-step workflows, model comparisons (a pipeline of several models), interactive
-reviews, automatic folder expansion and switching a moved data folder stay in the desktop app.
+reviews, preparing a photograph, several images read as one document and switching a moved data
+folder stay in the desktop app.

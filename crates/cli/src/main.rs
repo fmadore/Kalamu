@@ -28,7 +28,6 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
 
-use crate::commands::{ResumeAsked, RunAsked};
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::pipelines::NewPipeline;
@@ -59,39 +58,25 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Run a saved pipeline on files, and follow the job until it ends.
-    Run {
-        /// The saved pipeline, by name (any case) or id.
-        #[arg(long, short)]
-        pipeline: String,
-        /// The files to read, or public YouTube videos by their https:// link (results then
-        /// need --out or a pipeline that names a folder).
-        #[arg(required = true, value_name = "FILE")]
-        files: Vec<PathBuf>,
-        /// The job's name; the pipeline's by default.
-        #[arg(long)]
-        name: Option<String>,
-        /// Write the results into this folder, rather than where the pipeline says.
-        #[arg(long, value_name = "FOLDER")]
-        out: Option<PathBuf>,
-        /// The most the job may spend, in US dollars; Settings' default ceiling otherwise.
-        #[arg(long, value_name = "USD")]
-        ceiling: Option<f64>,
-        /// Agree, for this run, to send the files to the providers the pipeline names.
-        #[arg(long, visible_alias = "yes", short = 'y')]
-        allow_send: bool,
-    },
+    /// Run a saved pipeline on files, folders or a finished job's text, and follow the job
+    /// until it ends; or, with --dry-run, only say what it would cost.
+    Run(commands::RunArgs),
     /// Go on with a paused or interrupted job where it stopped.
-    Resume {
+    Resume(commands::ResumeArgs),
+    /// Put a job's failed pieces back and follow it until it ends.
+    Retry(commands::ResumeArgs),
+    /// Give a job another name; the files it wrote keep theirs.
+    Rename {
         /// The job's id, or its first characters as `jobs` lists them.
         job: String,
-        /// A new ceiling for the job, in US dollars.
-        #[arg(long, value_name = "USD")]
-        ceiling: Option<f64>,
-        /// Agree, for this run, to send the files to the job's providers.
-        #[arg(long, visible_alias = "yes", short = 'y')]
-        allow_send: bool,
+        /// Its new name.
+        name: String,
     },
+    /// Delete jobs and their results from Kalamu; the files they wrote stay on the disk.
+    Delete(jobs::DeleteArgs),
+    /// Write a job's text on the standard output, corrections included: what its .txt files
+    /// hold.
+    Text(jobs::TextArgs),
     /// List the jobs, newest first.
     Jobs,
     /// Say where one job stands.
@@ -108,6 +93,9 @@ enum Command {
         /// The folder to write into; the current folder by default.
         #[arg(long, value_name = "FOLDER", default_value = ".")]
         to: PathBuf,
+        /// Only this file of the job, by its name as `status` lists it.
+        #[arg(long, value_name = "FILE")]
+        source: Option<String>,
     },
     /// List the models Kalamu offers, your servers' among them, with their reasoning levels.
     Models {
@@ -286,47 +274,20 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         keychain: !cli.no_keychain,
     })?;
     match cli.command {
-        Command::Run {
-            pipeline,
-            files,
-            name,
-            out: folder,
-            ceiling,
-            allow_send,
-        } => {
-            commands::run(
-                &shell,
-                RunAsked {
-                    pipeline,
-                    files,
-                    name,
-                    out: folder,
-                    ceiling: checked_ceiling(ceiling)?,
-                    allow_send,
-                },
-                out,
-            )
-            .await
-        }
-        Command::Resume {
-            job,
-            ceiling,
-            allow_send,
-        } => {
-            commands::resume(
-                &shell,
-                ResumeAsked {
-                    job,
-                    ceiling: checked_ceiling(ceiling)?,
-                    allow_send,
-                },
-                out,
-            )
-            .await
-        }
+        Command::Run(args) => commands::run(&shell, args.asked()?, out).await,
+        Command::Resume(args) => commands::resume(&shell, args.asked()?, out).await,
+        Command::Retry(args) => commands::retry(&shell, args.asked()?, out).await,
+        Command::Rename { job, name } => jobs::rename(&shell, &job, &name, out),
+        Command::Delete(args) => jobs::delete(&shell, args, out).await,
+        Command::Text(args) => jobs::text(&shell, args, out),
         Command::Jobs => jobs::jobs(&shell, out),
         Command::Status { job } => jobs::status(&shell, &job, out),
-        Command::Export { job, format, to } => jobs::export(&shell, &job, &format, &to, out),
+        Command::Export {
+            job,
+            format,
+            to,
+            source,
+        } => jobs::export(&shell, &job, &format, &to, source.as_deref(), out),
         Command::Models { task } => commands::models(&shell, task.as_deref(), out),
         Command::Pipelines { action } => match action {
             None => pipelines::list(&shell, out),

@@ -50,6 +50,8 @@ kalamu-offline = { workspace = true, features = ["metal"] }
 
 [dev-dependencies]
 async-trait.workspace = true
+# A photograph for the tests to prepare.
+image.workspace = true
 # A PDF of a few pages for the tests to read.
 kalamu-media = { workspace = true, features = ["test-support"] }
 tempfile.workspace = true
