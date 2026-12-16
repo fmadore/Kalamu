@@ -9,8 +9,9 @@ adds its line here unless the command line does it in the same pull request.
 
 Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_names.rs`,
 `src-tauri/src/commands/`) against `kalamu-cli`'s subcommands (`crates/cli/src/main.rs`) at
-1.16.0; brought up to date on 16 December 2026 with the first wave of gaps closed (jobs,
-projects, Settings and keys). The app's command names are given so a gap can be traced to the code that does it.
+1.16.0; brought up to date on 16 December 2026 with the first two waves of gaps closed (jobs,
+projects, Settings and keys; then pipelines, prompts, workflows and runs, a project's search
+and themes, servers and offline models). The app's command names are given so a gap can be traced to the code that does it.
 
 - **Done**: `kalamu-cli` does it.
 - **Missing**: a researcher can do it in the app and not yet on the command line. Order within
@@ -52,11 +53,11 @@ projects, Settings and keys). The app's command names are given so a gap can be 
 | --- | --- | --- |
 | List, show, make, replace, delete pipelines | `list_pipelines`, `save_pipeline`, `delete_pipeline` | **Done**: `pipelines`, `pipelines show/new/delete` |
 | List and show prompts; make one's own from a file | `list_presets`, `save_preset` | **Done**: `prompts`, `prompts show/new` |
-| Export a pipeline to cite or share; import one | `export_pipeline`, `import_pipeline` | Missing (`run` taking an exported file is an open question in #345) |
-| Delete, duplicate a prompt; edit a ready-made one; an analysis's fields | `delete_preset`, `duplicate_preset`, `save_preset` | Missing |
-| Export and import prompts | `export_presets`, `import_presets` | Missing |
-| Workflows: list, save, duplicate, delete, export, import | `list_workflows`, `save_workflow`, `duplicate_workflow`, `delete_workflow`, `export_workflow`, `import_workflow` | Missing |
-| Workflow runs: start, follow, approve a step, cancel, delete | `start_run`, `list_runs`, `get_run`, `job_step`, `approve_step`, `cancel_run`, `delete_run`, `run_providers_ahead` | Missing |
+| Export a pipeline to cite or share; import one | `export_pipeline`, `import_pipeline` | **Done**: `pipelines export`, `pipelines import`, the record written by the app's code (`headless/exports.rs`'s `write_record`). Missing: `run` taking an exported file without importing it, an open question in #345 |
+| Delete, duplicate a prompt; edit a ready-made one; an analysis's fields | `delete_preset`, `duplicate_preset`, `save_preset` | **Done**: `prompts delete` (a ready-made one reset), `prompts duplicate`, `prompts edit` (`--fields`, `--combine`, `--question`, `--themes`), `prompts show --fields` |
+| Export and import prompts | `export_presets`, `import_presets` | **Done**: `prompts export`, `prompts import` |
+| Workflows: list, save, duplicate, delete, export, import | `list_workflows`, `save_workflow`, `duplicate_workflow`, `delete_workflow`, `export_workflow`, `import_workflow` | **Done**: `workflows`, `workflows show/save/duplicate/delete/export/import`; a workflow is saved from a JSON file (`workflows show --json` writes one). Missing: building one step by step from saved pipelines, as the editor does, whose rules for what a step reads live in the front end (`src/lib/workflows.ts`) and would move to `prompts` first |
+| Workflow runs: start, follow, approve a step, cancel, delete | `start_run`, `list_runs`, `get_run`, `job_step`, `approve_step`, `cancel_run`, `delete_run`, `run_providers_ahead` | **Done**: `runs start` (followed until it finishes or waits), `runs`, `runs show` (`--job`), `runs approve`, `runs resume`, `runs cancel`, `runs delete`; consent for `run_providers_ahead` asked before `approve` and `resume`. Missing: a run started on a project's documents (`StartRun::project`), with `run --project` |
 
 ## Results: review, corrections and export
 
@@ -85,14 +86,14 @@ projects, Settings and keys). The app's command names are given so a gap can be 
 | A review queue, a sample, results set aside, a review manifest | `review_queue`, `set_result_aside`, `keep_aside`, `export_review_manifest` | **Done** for the manifest: `projects export review` (`--collection`, `--document`); the queue is the review's screen |
 | A project saved as one file, opened, checked; originals found again | `plan_project_file`, `save_project_file`, `open_project_file`, `check_project_file`, `find_originals`, `stop_finding_originals`, `relink_originals` | **Done**: `projects save` (`--plan`, `--with-originals`), `open` (`--check`), `find-originals` (`--relink`); stopping a search is Ctrl+C |
 | Memos | `list_memos`, `save_memo`, `delete_memo`, `export_memos_markdown` | **Done**: `projects memos` (`new`, `delete`, `export`); a memo on a quotation is written in the app |
-| Themes, quotations, a synthesis across interviews, the next interview's brief | `project_theme_matrix`, `export_theme_matrix_csv`, `export_theme_quotations_csv`, `estimate_theme_synthesis`, `synthesise_theme`, `estimate_next_interview`, `next_interview_brief` | Missing |
+| Themes, quotations, a synthesis across interviews, the next interview's brief | `project_theme_matrix`, `export_theme_matrix_csv`, `export_theme_quotations_csv`, `estimate_theme_synthesis`, `synthesise_theme`, `estimate_next_interview`, `next_interview_brief` | **Done**: `projects themes` (`export-matrix`, `export-quotations --theme`, `synthesise --counter-reading`, `next-interview --question --guide --lead`), each call with its estimate first (`--estimate` stops there), refused for a kept project, sent only with consent (`--allow-send` for the run). Stopping the wait (`cancel_cross_interview`) is Ctrl+C, which ends the command; an answer that still comes is kept |
 
 ## Search and the dictionary
 
 | What | App command(s) | Command line |
 | --- | --- | --- |
-| Search a project's text; its index rebuilt | `project_search`, `rebuild_search_index`, `prepare_project_search` | Missing |
-| Search by meaning: model, consent, preparation, questions, map, neighbours, an answer from passages | `meaning_status`, `choose_meaning_model`, `consent_meaning`, `prepare_meaning`, `pause_meaning`, `cancel_meaning`, `remove_meaning_space`, `meaning_search`, `meaning_neighbours`, `meaning_answer_estimate`, `meaning_answer`, `cancel_meaning_answer` | Missing; the map (`meaning_map`) is a screen |
+| Search a project's text; its index rebuilt | `project_search`, `rebuild_search_index`, `prepare_project_search` | **Done**: `projects search` (`--mode phrase/all-words/near`, `--near`, `--collection`, `--tag`, `--task`, `--review`, `--all-results`, `--generated`), `projects prepare-search`, `projects rebuild-search-index` |
+| Search by meaning: model, consent, preparation, questions, map, neighbours, an answer from passages | `meaning_status`, `choose_meaning_model`, `consent_meaning`, `prepare_meaning`, `pause_meaning`, `cancel_meaning`, `remove_meaning_space`, `meaning_search`, `meaning_neighbours`, `meaning_answer_estimate`, `meaning_answer`, `cancel_meaning_answer` | **Done**: `projects meaning` (status), `choose`, `prepare` (followed to its end; Ctrl+C pauses, twice cancels), `ask` (the filters of `search`; `--answer-with MODEL`, `--estimate`), `neighbours`, `remove` (asks, or `--yes`). Consent is for the run only (`--allow-send`, held by the engine's `Meaning::consent_for_now` and never recorded), as the decision of 12 December keeps it; recording it stays the app's. `cancel_meaning_answer` is Ctrl+C. Not applicable: the map (`meaning_map`), a screen |
 | The dictionary: names gathered, merged, split, kept apart, exported | `dictionary_plan`, `dictionary_propose`, `dictionary_proposals`, `dictionary_dismiss`, `dictionary_forget_request`, `dictionary_view`, `dictionary_evidence`, `dictionary_merge`, `dictionary_split`, `dictionary_relabel`, `dictionary_set_reviewed`, `dictionary_keep_apart`, `dictionary_undo_apart`, `export_dictionary` | Missing |
 | A pseudonymised copy and its replacements | `dictionary_set_replacement`, `dictionary_suggest_replacement`, `dictionary_replacement_count`, `export_replacement_table`, `pseudonymised_document`, `pseudonym_leave_as_written`, `export_pseudonymised`, `create_pseudonymised_snapshot` | Missing |
 
@@ -105,9 +106,9 @@ projects, Settings and keys). The app's command names are given so a gap can be 
 | Consent to send to a provider | `providers_to_consent`, `consent_providers` | **Done** for one run: `--allow-send`, or the prompt at a terminal. Not applicable to save: kept as the app's choice by design ([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)) |
 | A key saved in, tested, removed from the keychain; where each key comes from | `set_api_key`, `test_api_key`, `clear_api_key`, `key_status` | **Done**: `keys`, `keys save` (read from the standard input or typed unseen, refused with `--no-keychain`), `keys test`, `keys remove`; a server's key stays with the server |
 | The model list checked for an update | `refresh_catalog`, `catalog_refused` | **Done**: `models --refresh`; `models` says when the list kept fails its checks |
-| A server of one's own: found, models tried, saved, removed | `list_servers`, `find_server`, `try_server_model`, `cancel_server_trial`, `save_server`, `remove_server` | Missing (its models are listed by `models` and run once added in the app) |
-| Ollama on this computer; a suggested model downloaded | `ollama_here`, `ollama_suggestions`, `pull_ollama_model`, `stop_ollama_pull` | Missing |
-| Offline models: status, download, remove | `offline_status`, `download_model`, `cancel_model_download`, `remove_model` | Missing: a machine without a screen cannot download an offline model yet |
+| A server of one's own: found, models tried, saved, removed | `list_servers`, `find_server`, `try_server_model`, `cancel_server_trial`, `save_server`, `remove_server` | **Done**: `servers`, `servers find`, `servers add`, `servers try` (models tried again, a new address, name or key), `servers remove`; found, tried and saved in one command, since trials live in memory; Ctrl+C stops a trial, nothing saved. A model's limits and prices set under *More choices* stay in the app |
+| Ollama on this computer; a suggested model downloaded | `ollama_here`, `ollama_suggestions`, `pull_ollama_model`, `stop_ollama_pull` | **Done**: `ollama`, `ollama pull MODEL`; Ctrl+C stops the download |
+| Offline models: status, download, remove | `offline_status`, `download_model`, `cancel_model_download`, `remove_model` | **Done**: `offline`, `offline download MODEL`, `offline remove MODEL`; Ctrl+C stops a download, what came down kept. The graphics processor is chosen with `settings set` |
 
 ## Settings, spending, storage and diagnostics
 
@@ -118,7 +119,7 @@ projects, Settings and keys). The app's command names are given so a gap can be 
 | The spending ledger, and its export | `spending_report`, `export_spending` | **Done**: `spending [--year]`, `spending export [FILE]` |
 | The data folder: what it takes; answers no job uses cleared; listening copies cleared | `storage_report`, `unused_results`, `clear_unused_results`, `clear_listening_copies` | **Done**: `storage`, `storage unused`, `storage clear-unused` (asks, or `--yes`), `storage clear-listening` |
 | The data folder moved | `check_data_move`, `move_data_folder`, `cancel_data_move`, `restart_to_move` | Not applicable as it stands: the command line never switches folders ([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)); a copy made by it, switched at the app's next launch, would be the way |
-| The job database's copies, their second place, a copy brought in or opened | `database_copies`, `check_second_place`, `set_second_place`, `bring_in_database_copy`, `open_database_copy` | **Done** for the copies and the second place listed and a copy brought in: `copies`, `copies bring-in`. Missing: a second place checked and chosen, which needs what `platform/` knows of synced folders moved to `headless/folders/` and the kept-here refusal before a copy is sent. Opening a copy is left to the app, which restarts on it |
+| The job database's copies, their second place, a copy brought in or opened | `database_copies`, `check_second_place`, `set_second_place`, `bring_in_database_copy`, `open_database_copy` | **Done**: `copies`, `copies bring-in`, `copies second-place FOLDER` (`--check` only checks, `--none` gives it up), refused while a project is kept on this computer. Opening a copy is left to the app, which restarts on it |
 | The diagnostics file saved | `diagnostics_contents`, `save_diagnostics` | **Done**: `diagnostics`, `diagnostics save [FILE]`, gathered and cut down by the app's code; without what only the window knows (its webview, the offline engines it found, what the servers hold in memory) |
 | A newer release | `newer_release`, `app_info` | **Done**: `about`, from the model list in use (`models --refresh` brings the newest); the command line is in no store's package |
 | Settings' *Command line* itself | `command_line`, `put_command_line_on_path`, `take_command_line_off_path` | Not applicable: the window's way to put the command line on the `PATH` |

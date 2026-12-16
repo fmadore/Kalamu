@@ -11,6 +11,7 @@ pub mod analysis;
 pub mod attention;
 pub mod batch;
 pub mod citation;
+pub mod collate;
 pub mod contents;
 pub mod correction;
 pub mod cut_off;

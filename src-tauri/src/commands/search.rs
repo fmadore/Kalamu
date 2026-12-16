@@ -5,8 +5,7 @@
 
 use std::sync::atomic::Ordering;
 
-use kalamu_core::{JobId, ProjectId, Task};
-use kalamu_engine::{Engine, Freshness};
+use kalamu_core::ProjectId;
 use kalamu_search::{SearchError, SearchProgress, SearchRequest, SearchView};
 use tauri::{AppHandle, Emitter, State};
 
@@ -29,23 +28,6 @@ fn tell(app: &AppHandle, project_id: ProjectId) -> impl Fn(u32, u32) {
     }
 }
 
-/// Marks the analyses that read text corrected since, as the job's page does.
-fn mark_stale(engine: &Engine, view: &mut SearchView) {
-    let mut checked: std::collections::HashMap<JobId, Vec<kalamu_engine::DerivedState>> =
-        std::collections::HashMap::new();
-    for result in view.documents.iter_mut().flat_map(|d| d.results.iter_mut()) {
-        if result.task != Task::Analysis {
-            continue;
-        }
-        let states = checked
-            .entry(result.job_id)
-            .or_insert_with(|| engine.derived_states(result.job_id).unwrap_or_default());
-        result.stale = states
-            .iter()
-            .any(|s| s.source_id == result.source_id && s.freshness != Freshness::Current);
-    }
-}
-
 /// Searches a project. A search begun while another is still indexing stops the older one,
 /// which answers `search.stopped`.
 #[tauri::command]
@@ -62,7 +44,7 @@ pub async fn project_search(
     off_thread(move || {
         let stop = || generation.load(Ordering::SeqCst) != mine;
         let mut view = search.search(project, &request, &stop, &tell(&app, project))?;
-        mark_stale(&engine, &mut view);
+        crate::headless::search::mark_stale(&engine, &mut view);
         Ok(view)
     })
     .await

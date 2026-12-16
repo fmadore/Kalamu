@@ -360,7 +360,7 @@ pub(crate) fn confirmed(out: Out, question: &str) -> bool {
 /// or that names a provider the engine does not know (a server since removed). Consent given in
 /// the app's Settings counts here too; consent given here is for this run only, and never
 /// written.
-fn agree(
+pub(crate) fn agree(
     shell: &Shell,
     providers: Vec<ProviderId>,
     allow_send: bool,
@@ -450,7 +450,7 @@ fn frozen(shell: &Shell, of: &TextOf, out: Out) -> Result<Vec<SourceFile>, CliEr
 /// first; one that cannot be found or read stops the command before any job is made. What a
 /// folder or a file gave the pipeline's task nothing to read is set aside and said, as New job
 /// sets it aside; each file's warnings (a page too small, a recording too quiet) are said.
-fn inspect(
+pub(crate) fn inspect(
     engine: &Engine,
     files: &[PathBuf],
     task: Task,

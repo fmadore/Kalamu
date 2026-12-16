@@ -29,10 +29,16 @@ mod copies;
 mod diagnostics;
 mod job_commands;
 mod keys;
+mod offline;
+mod ollama;
+mod project_search;
 mod projects;
+mod records;
+mod servers;
 mod settings;
 mod spending;
 mod storage;
+mod workflows;
 mod youtube;
 
 /// The model the stand-in answers as: a priced one, so that a ceiling can be reached.

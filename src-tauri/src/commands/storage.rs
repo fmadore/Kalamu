@@ -143,9 +143,9 @@ fn checked(data: &Path, chosen: &Path) -> Result<Plan, Refusal> {
         .or_else(|| data.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| "Kalamu Data".into());
-    let synced = platform::synced_folders();
-    let maybe: Vec<(PathBuf, String)> = platform::maybe_synced();
-    let refused: Vec<PathBuf> = platform::redirected();
+    let synced = crate::headless::folders::synced_folders();
+    let maybe: Vec<(PathBuf, String)> = crate::headless::folders::maybe_synced();
+    let refused: Vec<PathBuf> = crate::headless::folders::redirected();
     let left: Vec<String> = platform::WEBVIEW_DATA
         .iter()
         .map(|s| (*s).to_string())

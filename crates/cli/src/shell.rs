@@ -2,15 +2,16 @@
 //! app uses (or `--data-dir`), held against the app and another command line, the job database
 //! opened through the store's protection, the researcher's settings, libraries and servers, the
 //! providers and the engine, each from the same code the app runs (`headless`). Nothing the app
-//! does only for its window is done here: no tray, no search index, no day's copy of the
-//! database, no workflow run resumed, no batch collected at launch.
+//! does only for its window is done here: no tray, no day's copy of the database, no workflow
+//! run resumed, no batch collected at launch. The search index and the vectors are opened only
+//! by the commands that search (`projects/search.rs`), through the same `headless` code.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use kalamu_catalog::Catalog;
-use kalamu_core::Provider;
+use kalamu_core::{Embedder, Provider};
 use kalamu_engine::{Engine, KeySource};
 use kalamu_prompts::{PipelineLibrary, PromptLibrary};
 use kalamu_storage::lock::{Held, InUse};
@@ -40,6 +41,9 @@ pub struct Shell {
     pub data: PathBuf,
     /// The app's logs, when the data folder is the app's (not `--data-dir`); `None` in tests.
     pub logs: Option<PathBuf>,
+    /// The search by meaning's embedders: the cloud providers', Kalamu's own, then the
+    /// servers'; none in tests, which give their stand-ins.
+    pub embedders: Vec<Arc<dyn Embedder>>,
     /// Kept for as long as the command runs; `None` in tests that hold nothing.
     _held: Option<Held>,
 }
@@ -108,6 +112,7 @@ impl Shell {
         let catalog = Catalog::newest(kept.as_deref()).with_servers(&servers);
         let programs = headless::folders::program_folders();
         let ffmpeg = kalamu_media::Ffmpeg::locate(&programs);
+        let mut embedders = Vec::new();
         let providers = match wiring.providers {
             Some(providers) => providers,
             None => {
@@ -123,6 +128,12 @@ impl Shell {
                     &kalamu_providers::Addresses::default(),
                     &offline,
                 );
+                embedders = headless::search::embedders(
+                    &http,
+                    &kalamu_providers::Addresses::default(),
+                    &offline.embedder,
+                );
+                embedders.extend(headless::servers::embedders(&http, &servers));
                 headless::servers::providers(&fixed, &http, &servers)
             }
         };
@@ -153,6 +164,7 @@ impl Shell {
             pipelines,
             data,
             logs: None,
+            embedders,
             _held: held,
         })
     }

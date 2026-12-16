@@ -1,0 +1,278 @@
+//! The offline engines' models (`offline`), as Settings › *Offline* lists them: each engine's
+//! files, downloaded or not, with what an unfinished download kept; one downloaded
+//! (`offline download`) from its pinned source, its size and SHA-256 checked before it is
+//! installed, by the app's own code (`kalamu_offline`'s `ModelManager`, the engine found by
+//! `headless::offline`); one removed (`offline remove`). A machine without a screen can make
+//! its offline engines ready this way. Ctrl+C stops a download, and what came down is kept for
+//! the next one to continue.
+
+use std::future::Future;
+use std::time::{Duration, Instant};
+
+use clap::Subcommand;
+use kalamu_offline::{ModelManager, OfflineError};
+use serde_json::json;
+
+use crate::exit::{CliError, Code};
+use crate::headless::offline::{engines, manager};
+use crate::headless::providers::Offline;
+use crate::output::Out;
+use crate::shell::Shell;
+use crate::storage::size;
+
+#[derive(Subcommand)]
+pub enum OfflineAction {
+    /// Download a model from its pinned source, checked against its size and SHA-256 before it
+    /// is used. Ctrl+C stops it; what came down is kept, and the next download goes on from
+    /// there.
+    Download {
+        /// The model, as `offline` lists it (whisper-large-v3-turbo, fra, …).
+        model: String,
+    },
+    /// Remove a downloaded model, and what an unfinished download of it kept.
+    Remove {
+        /// The model, as `offline` lists it.
+        model: String,
+        /// Remove it without asking.
+        #[arg(long, short = 'y')]
+        yes: bool,
+    },
+}
+
+/// `offline`, or one of its actions.
+pub async fn dispatch(
+    shell: &Shell,
+    action: Option<OfflineAction>,
+    out: Out,
+) -> Result<Code, CliError> {
+    let offline = crate::headless::providers::offline(
+        &shell.data,
+        &crate::headless::folders::program_folders(),
+        shell.settings.ocr_graphics_processor,
+        shell.settings.graphics_processor.clone(),
+    );
+    match action {
+        None => status(&offline, out),
+        Some(OfflineAction::Download { model }) => {
+            download(&offline, &model, interrupted(), out).await
+        }
+        Some(OfflineAction::Remove { model, yes }) => remove(&offline, &model, yes, out),
+    }
+}
+
+/// Ctrl+C pressed; never, where the signal cannot be listened to.
+async fn interrupted() {
+    if tokio::signal::ctrl_c().await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
+/// Each engine's files, as Settings › Offline lists them, and whether this copy of Kalamu
+/// carries the program each runs with.
+pub fn status(offline: &Offline, out: Out) -> Result<Code, CliError> {
+    let programs = [
+        ("cohere", offline.cohere.available()),
+        ("ocr", offline.vision.available()),
+        ("language", offline.llm.available()),
+        ("embedding", offline.embedder.available()),
+    ];
+    for (engine, models) in engines(offline) {
+        let program = programs.iter().find(|(e, _)| *e == engine).map(|(_, a)| *a);
+        if program == Some(false) {
+            out.say(
+                format!("{engine}: this copy of Kalamu does not carry the program it runs with"),
+                json!({ "event": "offline_engine", "engine": engine, "available": false }),
+            );
+        }
+        for model in models.list() {
+            let state = if model.installed {
+                "downloaded".to_string()
+            } else if model.downloaded_bytes > 0 {
+                format!("not downloaded ({} kept)", size(model.downloaded_bytes))
+            } else {
+                "not downloaded".to_string()
+            };
+            out.say(
+                format!(
+                    "{engine:<12} {:<32} {:>10}  {state}{}",
+                    model.id,
+                    size(model.bytes),
+                    if model.languages.is_empty() {
+                        String::new()
+                    } else {
+                        format!("  ({})", model.languages.join(", "))
+                    }
+                ),
+                json!({
+                    "event": "offline_model",
+                    "engine": engine,
+                    "id": model.id,
+                    "bytes": model.bytes,
+                    "installed": model.installed,
+                    "downloaded_bytes": model.downloaded_bytes,
+                    "languages": model.languages,
+                }),
+            );
+        }
+    }
+    let missing = kalamu_offline::missing_features();
+    if !missing.is_empty() {
+        out.say(
+            format!(
+                "This processor lacks {}: Whisper cannot run here",
+                missing.join(", ")
+            ),
+            json!({ "event": "offline_processor", "missing": missing }),
+        );
+    }
+    Ok(Code::Done)
+}
+
+/// The engine's files `id` is one of, or not found.
+fn engine_of<'a>(offline: &'a Offline, id: &str) -> Result<&'a ModelManager, CliError> {
+    let models = manager(offline, id.trim());
+    if models.find(id.trim()).is_none() {
+        return Err(CliError::NotFound(format!(
+            "no offline model is named {id}: `kalamu-cli offline` lists them"
+        )));
+    }
+    Ok(models)
+}
+
+/// `offline download`: from the pinned source, followed to its end or until `stop`.
+pub async fn download(
+    offline: &Offline,
+    id: &str,
+    stop: impl Future<Output = ()>,
+    out: Out,
+) -> Result<Code, CliError> {
+    let id = id.trim();
+    let models = engine_of(offline, id)?.clone();
+    if models.list().iter().any(|m| m.id == id && m.installed) {
+        out.say(
+            format!("{id} is already downloaded"),
+            json!({ "event": "model_downloaded", "model": id, "already": true }),
+        );
+        return Ok(Code::Done);
+    }
+    let running = models.clone();
+    let asked = id.to_string();
+    follow(
+        &models,
+        id,
+        async move { running.download(&asked).await },
+        stop,
+        out,
+    )
+    .await
+}
+
+/// A download followed: its progress a line at a time, Ctrl+C (`stop`) stopping it cleanly,
+/// what came down kept.
+pub async fn follow(
+    models: &ModelManager,
+    id: &str,
+    download: impl Future<Output = Result<(), OfflineError>>,
+    stop: impl Future<Output = ()>,
+    out: Out,
+) -> Result<Code, CliError> {
+    tokio::pin!(download);
+    tokio::pin!(stop);
+    let mut tick = tokio::time::interval(Duration::from_millis(500));
+    let mut stopping = false;
+    let mut said: Option<(u64, Instant)> = None;
+    let ended = loop {
+        tokio::select! {
+            ended = &mut download => break ended,
+            () = &mut stop, if !stopping => {
+                stopping = true;
+                out.note("Stopping the download: what came down is kept…");
+                models.cancel_download();
+            }
+            _ = tick.tick() => {
+                // A stop that came while the download was still being set up.
+                if stopping {
+                    models.cancel_download();
+                }
+                progress(models, id, &mut said, out);
+            }
+        }
+    };
+    match ended {
+        Ok(()) => {
+            tracing::info!(model = id, "an offline model downloaded");
+            out.say(
+                format!("{id} downloaded and checked"),
+                json!({ "event": "model_downloaded", "model": id, "already": false }),
+            );
+            Ok(Code::Done)
+        }
+        Err(OfflineError::Cancelled) => {
+            let kept = models
+                .list()
+                .into_iter()
+                .find(|m| m.id == id)
+                .map_or(0, |m| m.downloaded_bytes);
+            out.say(
+                format!(
+                    "Download of {id} stopped, {} kept: `kalamu-cli offline download {id}` goes \
+                     on from there",
+                    size(kept)
+                ),
+                json!({ "event": "download_stopped", "model": id, "kept_bytes": kept }),
+            );
+            Ok(Code::Interrupted)
+        }
+        Err(e) => Err(CliError::Other(format!("{id} was not downloaded: {e}"))),
+    }
+}
+
+/// The bytes come so far, said at most once a second and when they change.
+fn progress(models: &ModelManager, id: &str, said: &mut Option<(u64, Instant)>, out: Out) {
+    let Some(status) = models.list().into_iter().find(|m| m.id == id) else {
+        return;
+    };
+    let bytes = status.downloaded_bytes;
+    if said.is_some_and(|(b, at)| b == bytes || at.elapsed() < Duration::from_secs(1)) {
+        return;
+    }
+    *said = Some((bytes, Instant::now()));
+    let percent = bytes
+        .saturating_mul(100)
+        .checked_div(status.bytes)
+        .unwrap_or(0);
+    out.say(
+        format!(
+            "  {id}: {} of {} ({percent} %)",
+            size(bytes),
+            size(status.bytes)
+        ),
+        json!({ "event": "download_progress", "model": id, "bytes": bytes, "total": status.bytes }),
+    );
+}
+
+/// `offline remove`: asked at a terminal, `--yes` in a script.
+pub fn remove(offline: &Offline, id: &str, yes: bool, out: Out) -> Result<Code, CliError> {
+    let id = id.trim();
+    let models = engine_of(offline, id)?;
+    if !yes
+        && !crate::commands::confirmed(
+            out,
+            &format!("Remove {id}? It can be downloaded again. [y/N] "),
+        )
+    {
+        return Err(CliError::Usage(format!(
+            "{id} not removed: run again with --yes to remove it"
+        )));
+    }
+    models.remove(id).map_err(|e| match e {
+        OfflineError::UnknownModel(_) => CliError::NotFound(e.to_string()),
+        e => CliError::Other(format!("{id} could not be removed: {e}")),
+    })?;
+    tracing::info!(model = id, "an offline model removed");
+    out.say(
+        format!("Removed {id}"),
+        json!({ "event": "model_removed", "model": id }),
+    );
+    Ok(Code::Done)
+}

@@ -106,7 +106,7 @@ impl Meaning {
         }
         // Consent is asked wherever the text leaves this computer: a company's service, or a
         // server of the researcher's own on the network.
-        if embedder.reach() != kalamu_core::Reach::ThisComputer && choice.consented_at.is_none() {
+        if embedder.reach() != kalamu_core::Reach::ThisComputer && !self.consented(&choice) {
             return Err(MeaningError::NoConsent(model.provider.to_string()));
         }
         let max_chars = self.max_chars(&model);

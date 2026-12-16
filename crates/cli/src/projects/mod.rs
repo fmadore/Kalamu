@@ -3,11 +3,15 @@
 //! commands do around each call): listed, made, renamed, archived, kept on this computer and
 //! deleted; their documents added, renamed, merged and deleted; jobs tied to them; collections,
 //! tags, memos; a project saved as one file and opened; its descriptions, answers and review
-//! list exported. Organising never calls a model, so nothing here sends anything anywhere.
+//! list exported. Organising never calls a model; the search, the search by meaning and the
+//! themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
 mod files;
 mod find;
+mod meaning;
 mod organise;
+mod search;
+pub(crate) mod themes;
 mod ties;
 
 use std::path::PathBuf;
@@ -215,6 +219,26 @@ enum Action {
     Export {
         #[command(subcommand)]
         what: ExportAction,
+    },
+    /// Search a project's text, as the review shows it corrected; nothing is sent.
+    Search(Box<search::SearchArgs>),
+    /// Prepare a project's text for searching ahead of its first search.
+    PrepareSearch { project: String },
+    /// Empty the search index; the next search makes again what it needs.
+    RebuildSearchIndex,
+    /// The project's search by meaning: its model and what preparing would cost; or a model
+    /// chosen, the text prepared, a question asked, a document's neighbours, vectors removed.
+    Meaning {
+        project: String,
+        #[command(subcommand)]
+        action: Option<meaning::MeaningAction>,
+    },
+    /// The project's themes across its interviews; or the matrix or its quotations written, a
+    /// theme synthesised, the next interview's brief.
+    Themes {
+        project: String,
+        #[command(subcommand)]
+        action: Option<themes::ThemesAction>,
     },
 }
 
@@ -426,5 +450,10 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         } => files::find_originals(c, &project, &folder, relink, out),
         Action::Memos { project, action } => files::memos(c, &project, action, out),
         Action::Export { what } => files::export(c, what, out),
+        Action::Search(asked) => search::search(c, *asked, out),
+        Action::PrepareSearch { project } => search::prepare(c, &project, out),
+        Action::RebuildSearchIndex => search::rebuild(c, out),
+        Action::Meaning { project, action } => meaning::dispatch(c, &project, action, out),
+        Action::Themes { project, action } => themes::dispatch(c, &project, action, out),
     }
 }

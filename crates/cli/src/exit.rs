@@ -13,6 +13,7 @@
 //! | 6 | The job ended unfinished: some pieces failed, or it was cancelled. |
 //! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). |
 //! | 8 | Not found: the pipeline, the job or the format named. |
+//! | 9 | A workflow run waits for you: a step to review, then `kalamu-cli runs approve`. |
 //! | 130 | Stopped with Ctrl+C: the job is paused, and `kalamu-cli resume` goes on with it. |
 
 use kalamu_engine::EngineError;
@@ -29,6 +30,8 @@ pub enum Code {
     Unfinished = 6,
     Paused = 7,
     NotFound = 8,
+    /// A workflow run stopped at a step that waits for the researcher's review.
+    Waiting = 9,
     Interrupted = 130,
 }
 
@@ -50,8 +53,15 @@ pub enum CliError {
          with --allow-send to agree for this run"
     )]
     Consent(String),
+    /// Text other than a job's files (a project's passages, its quotations) that would be sent
+    /// without the researcher's consent: the sentence saying what, to whom, and how to agree.
+    #[error("{0}")]
+    SendRefused(String),
     #[error("{0}")]
     NotFound(String),
+    /// Refused while a project is kept on this computer: what would have left it.
+    #[error("{0}")]
+    KeptHere(String),
     #[error("{0}")]
     Usage(String),
     #[error(transparent)]
@@ -64,8 +74,9 @@ impl CliError {
     pub fn code(&self) -> Code {
         match self {
             Self::InUse(_) => Code::InUse,
-            Self::Consent(_) => Code::Consent,
+            Self::Consent(_) | Self::SendRefused(_) => Code::Consent,
             Self::NotFound(_) => Code::NotFound,
+            Self::KeptHere(_) => Code::KeptHere,
             Self::Usage(_) => Code::Usage,
             Self::Engine(e) => engine_code(e),
             Self::Other(_) => Code::Error,

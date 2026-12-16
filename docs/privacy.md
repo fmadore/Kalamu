@@ -652,8 +652,24 @@ typed unseen or read from the standard input, never shown or logged; `keys test`
 to that provider only, which answers with the list of its models; `models --refresh` downloads
 the model list from Kalamu's repository on GitHub and sends nothing of yours; `diagnostics save`
 writes the diagnostics file on your computer, cut down as the app cuts it, and sends it nowhere;
-`about` makes no connection. The `projects`, `settings`, `spending`, `storage` and `copies`
-commands read and change only what is on your computer.
+`about` makes no connection. The `settings`, `spending`, `storage` and `copies` commands, and
+`projects` when it organises, read and change only what is on your computer.
+
+Some commands send what the app's own pages send, to the same recipients and under the same
+rules. `projects … meaning` sends a project's text, and then your questions, to the provider of
+the embedding model you chose, and `projects … themes synthesise`, `next-interview` and
+`meaning ask --answer-with` send the quotations or passages concerned to the provider of the
+model you name: only with your consent, given in the app or for that one run with
+`--allow-send` and never recorded from the command line, and never from a project marked *Keep
+on this computer*. `servers find`, `add` and `try` contact the server whose address you give,
+with its key if it has one, and send it Kalamu's own short trial texts and bundled picture,
+never your documents. `offline download` downloads a model from the same pinned sources as the
+app (Hugging Face, GitHub), checked by size and SHA-256. `ollama pull` asks Ollama on this
+computer to download a model from ollama.com, sending only the model's name. `copies
+second-place` copies the job database, which holds every project, into the folder you name; a
+cloud service that syncs that folder will upload it, and the command is refused while a project
+is marked *Keep on this computer*. Workflow runs (`runs`) send what the same workflow sends
+from the app.
 
 ## Other connections
 
@@ -838,7 +854,10 @@ given release is the one dated for it in the repository.
 - **16 December 2026 (more of the app from the command line)**: `kalamu-cli` can now save, test
   and remove a provider's key in the system keychain, check for an updated model list, write the
   diagnostics file, and organise projects, settings, spending and storage on your computer, each
-  as the app's Settings and Projects pages already did. No new recipient and nothing new sent.
+  as the app's Settings and Projects pages already did; and it can run a project's search by
+  meaning, its theme synthesis and next-interview brief, workflow runs, add a server of your
+  own, download offline models and Ollama's suggested models, and choose a second place for
+  safety copies. No new recipient and nothing sent that the app's own pages do not send.
 - **14 December 2026 (Cohere Transcribe 2)**: adds Cohere Transcribe 2 (Nano and 2B, downloaded
   from pinned `handy-computer` repositories on Hugging Face into `cohere-models` alongside
   Silero VAD, verified by size and SHA-256) as a second offline transcription engine running

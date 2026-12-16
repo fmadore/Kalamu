@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use kalamu_store::SqliteStore;
-use kalamu_store::protect::{Checked, Daily, Note, Protection, Sending};
+use kalamu_store::protect::{Checked, Daily, Note, Protection};
 use tauri::{Emitter, Manager};
 
 use crate::start_failure::{self, StartError};
@@ -39,13 +39,7 @@ pub struct Launch {
     pub second: Option<Second>,
 }
 
-/// What became of the newest copy, sent to the second place: what the store did, or the
-/// projects kept on this computer that held it back.
-#[derive(Debug, Clone, PartialEq)]
-pub enum Second {
-    Sending(Sending),
-    KeptHere(Vec<String>),
-}
+pub use crate::headless::second_place::Second;
 
 /// Opens the job database at launch: what the store's protection does, the researcher asked
 /// in a native message when the file cannot be read. What was done is logged.
@@ -124,9 +118,7 @@ pub fn kept_projects(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
     let state = app
         .try_state::<crate::commands::AppState>()
         .ok_or("the projects are not open yet")?;
-    kalamu_core::SourceDocuments::kept_here(&state.projects)
-        .map(|kept| kept.projects().iter().map(|p| p.name.clone()).collect())
-        .map_err(|e| e.to_string())
+    crate::headless::second_place::kept_projects(&state.projects)
 }
 
 /// Sends the newest daily copy to the second place, unless a project is kept on this
@@ -134,36 +126,7 @@ pub fn kept_projects(app: &tauri::AppHandle) -> Result<Vec<String>, String> {
 pub fn send_second(app: &tauri::AppHandle) -> Option<Second> {
     let database = app.state::<Database>();
     database.protection.second_place()?;
-    let second = match kept_projects(app) {
-        Ok(kept) if kept.is_empty() => Second::Sending(database.protection.send_to_second_place()?),
-        Ok(kept) => Second::KeptHere(kept),
-        // Unread, a project may be kept: nothing is sent.
-        Err(reason) => Second::Sending(Sending::Failed(reason)),
-    };
-    match &second {
-        Second::Sending(Sending::Sent(sent)) => {
-            tracing::info!(copy = %sent.name, bytes = sent.bytes, "job database copied to the second place");
-        }
-        Second::Sending(Sending::AlreadyThere | Sending::NoCopy) => {}
-        Second::Sending(Sending::Skipped { needed, free }) => tracing::warn!(
-            needed,
-            free,
-            "no copy sent to the second place: its disk would be too full"
-        ),
-        Second::Sending(Sending::Unreachable(reason)) => {
-            tracing::warn!(%reason, "the second place for copies cannot be reached");
-        }
-        Second::Sending(Sending::Failed(reason)) => {
-            tracing::warn!(%reason, "no copy sent to the second place");
-        }
-        Second::Sending(Sending::EarlierLeft(reason)) => {
-            tracing::warn!(%reason, "an earlier copy is left in the second place");
-        }
-        Second::KeptHere(projects) => tracing::info!(
-            projects = projects.len(),
-            "no copy sent to the second place: a project is kept on this computer"
-        ),
-    }
+    let second = crate::headless::second_place::send(&database.protection, kept_projects(app))?;
     crate::lock(&database.launch).second = Some(second.clone());
     Some(second)
 }

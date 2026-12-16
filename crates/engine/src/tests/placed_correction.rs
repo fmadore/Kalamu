@@ -389,10 +389,18 @@ async fn a_corrected_tesseract_page_keeps_word_boxes_in_alto_page_xml_and_search
         .unwrap();
     assert!(exported.problems.is_empty(), "{:?}", exported.problems);
     assert_eq!(exported.files, [chosen.join("letter.corrected.alto.xml")]);
-    let copied = std::fs::read_to_string(&exported.files[0]).unwrap();
+    // The same file but for the second each was written in.
+    let undated = |path: &std::path::Path| -> String {
+        std::fs::read_to_string(path)
+            .unwrap()
+            .lines()
+            .filter(|line| !line.contains("<processingDateTime>"))
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
     assert_eq!(
-        copied,
-        std::fs::read_to_string(out_dir.join("letter.corrected.alto.xml")).unwrap()
+        undated(&exported.files[0]),
+        undated(&out_dir.join("letter.corrected.alto.xml"))
     );
 }
 

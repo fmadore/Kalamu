@@ -58,25 +58,10 @@
 		estimate = null;
 	}
 
-	function buildRequest(row: ThemeRow) {
-		const passages = Object.values(row.cells)
-			.flatMap((c) => c.quotations)
-			.map((qt) => ({
-				document_name: qt.document_name,
-				speaker: qt.speakers?.length ? qt.speakers.join(', ') : qt.speaker,
-				turn: qt.turn,
-				quote: qt.words,
-				description: qt.description
-			}));
-		return {
-			project_id: projectId,
-			theme: row.name,
-			passages,
-			language: m.locale.name,
-			provider,
-			model,
-			counter_reading: counterReading
-		};
+	/** What the shell builds the request from: the theme's passages, read from the project's
+	 * matrix there, and the interface's language. */
+	function asked(row: ThemeRow) {
+		return [projectId, row.name, provider, model, counterReading] as const;
 	}
 
 	let ticket = 0;
@@ -86,12 +71,12 @@
 			estimating = false;
 			return;
 		}
-		const request = buildRequest(theme);
+		const request = asked(theme);
 		const mine = ++ticket;
 		let cancelled = false;
 		estimating = true;
 		citedApi
-			.estimateThemeSynthesis(request)
+			.estimateThemeSynthesis(...request)
 			.then((est) => {
 				if (!cancelled && mine === ticket) estimate = est;
 			})
@@ -111,7 +96,7 @@
 		running = true;
 		try {
 			if (!(await askConsent([provider], catalog))) return;
-			result = await citedApi.synthesiseTheme(buildRequest(theme));
+			result = await citedApi.synthesiseTheme(...asked(theme));
 		} catch (e) {
 			action.fail(e);
 		} finally {

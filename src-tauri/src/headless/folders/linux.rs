@@ -57,3 +57,18 @@ pub fn system_version() -> Option<String> {
     let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").ok();
     kalamu_diagnostics::linux_version(&os_release, kernel.as_deref())
 }
+
+/// Folders a cloud service syncs, known for certain: none.
+pub fn synced_folders() -> Vec<PathBuf> {
+    Vec::new()
+}
+
+/// Folders a cloud service may sync though their path does not say so: none known.
+pub fn maybe_synced() -> Vec<(PathBuf, String)> {
+    Vec::new()
+}
+
+/// Folders the data folder may not be moved into, nor the safety copies sent to: none.
+pub fn redirected() -> Vec<PathBuf> {
+    Vec::new()
+}

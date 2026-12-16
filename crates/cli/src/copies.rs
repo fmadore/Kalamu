@@ -1,16 +1,20 @@
 //! The job database's safety copies (`copies`): listed, with the second place the newest also
 //! goes to, as Settings › Storage › *Safety copies* lists them; and a copy brought in from
 //! another folder (`copies bring-in`), checked before it is listed, through the store's
-//! protection as the app brings one in. Opening a copy in place of the database stays the
-//! app's, which restarts on it; choosing or checking a second place is not here yet.
+//! protection as the app brings one in; a second place checked and chosen, or given up
+//! (`copies second-place`), through `headless::second_place` as Settings does, never while a
+//! project is kept on this computer. Opening a copy in place of the database stays the app's,
+//! which restarts on it.
 
 use std::path::{Path, PathBuf};
 
 use clap::Subcommand;
-use kalamu_store::protect::{Brought, Copy, CopyKind, Protection};
+use kalamu_storage::second_place::SyncedBy;
+use kalamu_store::protect::{Brought, Copy, CopyKind, Protection, Sending};
 use serde_json::{Value, json};
 
 use crate::exit::{CliError, Code};
+use crate::headless::second_place::{self, Second};
 use crate::output::Out;
 use crate::shell::Shell;
 use crate::storage::size;
@@ -22,6 +26,24 @@ pub enum CopiesAction {
     BringIn {
         /// The copy, a jobs-….sqlite file.
         file: PathBuf,
+    },
+    /// Check a folder as a second place for the copies (a USB disk, a network folder, a folder
+    /// a cloud service syncs), then keep the newest copy there from now, sent at once; or give
+    /// it up with --none (the copy there stays). Refused while a project is kept on this
+    /// computer.
+    SecondPlace {
+        /// The folder; Kalamu keeps its copy in a folder of its own inside it.
+        #[arg(required_unless_present = "none", conflicts_with = "none")]
+        folder: Option<PathBuf>,
+        /// Only check the folder: nothing is written.
+        #[arg(long, conflicts_with = "none")]
+        check: bool,
+        /// No second place any more.
+        #[arg(long)]
+        none: bool,
+        /// Choose it without asking.
+        #[arg(long, short = 'y')]
+        yes: bool,
     },
 }
 
@@ -90,7 +112,122 @@ pub fn dispatch(shell: &Shell, action: Option<CopiesAction>, out: Out) -> Result
                 ))),
             }
         }
+        Some(CopiesAction::SecondPlace {
+            folder,
+            check,
+            none,
+            yes,
+        }) => match folder {
+            Some(folder) if !none => second(shell, &protection, &folder, check, yes, out),
+            _ => {
+                protection
+                    .forget_second_place()
+                    .map_err(|e| CliError::Other(e.to_string()))?;
+                tracing::info!("no second place for the copies any more");
+                out.say(
+                    "No second place for the copies any more: the copy there stays",
+                    json!({ "event": "second_place_given_up" }),
+                );
+                Ok(Code::Done)
+            }
+        },
     }
+}
+
+/// `copies second-place FOLDER`: checked as Settings checks it, then, unless only checked,
+/// chosen and the newest copy sent there.
+fn second(
+    shell: &Shell,
+    protection: &Protection,
+    folder: &Path,
+    check: bool,
+    yes: bool,
+    out: Out,
+) -> Result<Code, CliError> {
+    let chosen = std::path::absolute(folder).unwrap_or_else(|_| folder.to_path_buf());
+    let synced = second_place::checked(&shell.data, &chosen).map_err(|r| {
+        CliError::Usage(format!(
+            "not a second place: {}",
+            second_place::refusal_words(&r)
+        ))
+    })?;
+    let projects = kalamu_projects::Projects::new(shell.store.clone(), shell.store.clone());
+    let kept = second_place::kept_projects(&projects).map_err(CliError::Other)?;
+    let goes_to = kalamu_store::protect::copies_folder(&chosen);
+    let by = match &synced {
+        SyncedBy::Service { name } => format!("{name} syncs it"),
+        SyncedBy::Unnamed => "a cloud service syncs it".to_string(),
+        SyncedBy::Maybe { name } => format!("{name} may sync it"),
+        SyncedBy::Unknown => "nothing in its path says who syncs it".to_string(),
+    };
+    out.say(
+        format!("The copies would go to {}: {by}", goes_to.display()),
+        json!({
+            "event": "second_place_checked",
+            "folder": goes_to,
+            "synced": synced,
+            "kept_here": kept,
+        }),
+    );
+    if let Some(project) = kept.first() {
+        let refused = format!(
+            "{project} is kept on this computer: no copy of the job database leaves it while a \
+             project is"
+        );
+        return if check {
+            out.note(refused);
+            Ok(Code::Done)
+        } else {
+            Err(CliError::KeptHere(refused))
+        };
+    }
+    if check {
+        return Ok(Code::Done);
+    }
+    if !yes
+        && !crate::commands::confirmed(
+            out,
+            "Keep a copy of the job database, every project in it, there from now? [y/N] ",
+        )
+    {
+        return Err(CliError::Usage(
+            "no second place chosen: run again with --yes to choose it".into(),
+        ));
+    }
+    protection
+        .set_second_place(&chosen)
+        .map_err(|e| CliError::Other(e.to_string()))?;
+    tracing::info!("a second place chosen for the copies");
+    // Read again just before sending, as the app does.
+    let kept = second_place::kept_projects(&projects);
+    match second_place::send(protection, kept) {
+        Some(Second::Sending(Sending::Sent(sent))) => out.say(
+            format!("Second place chosen; {} sent there ({})", sent.name, size(sent.bytes)),
+            json!({ "event": "second_place_set", "sent": sent.name, "bytes": sent.bytes }),
+        ),
+        Some(Second::Sending(Sending::NoCopy)) => out.say(
+            "Second place chosen; no daily copy is made yet: the app sends the first after it makes it",
+            json!({ "event": "second_place_set", "sent": null }),
+        ),
+        Some(Second::Sending(Sending::AlreadyThere | Sending::EarlierLeft(_))) | None => out.say(
+            "Second place chosen; the newest copy is already there",
+            json!({ "event": "second_place_set", "sent": null }),
+        ),
+        Some(Second::KeptHere(_)) => {
+            return Err(CliError::KeptHere(
+                "a project is now kept on this computer: no copy was sent".into(),
+            ));
+        }
+        Some(Second::Sending(
+            Sending::Skipped { .. } | Sending::Unreachable(_) | Sending::Failed(_),
+        )) => {
+            return Err(CliError::Other(
+                "the second place is chosen, but no copy could be sent there now: see the log"
+                    .into(),
+            ));
+        }
+    }
+    Ok(Code::Done)
 }
 
 fn say(folder: &Path, copy: &Copy, event: &str, out: Out) {

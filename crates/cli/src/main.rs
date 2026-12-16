@@ -20,30 +20,32 @@ mod diagnostics;
 mod exit;
 mod jobs;
 mod keys;
+mod offline;
+mod ollama;
 mod output;
 mod pipelines;
 mod projects;
 mod prompts;
+mod servers;
 mod settings;
 mod shell;
 mod spending;
 mod storage;
 #[cfg(test)]
 mod tests;
+mod workflows;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::{Args, Parser, Subcommand};
+use clap::{Parser, Subcommand};
 
 use crate::exit::{CliError, Code};
 use crate::output::Out;
-use crate::pipelines::NewPipeline;
-use crate::prompts::NewPrompt;
 use crate::shell::{Choices, Shell};
 
-/// Kalamu's command line: make pipelines and prompts, run a pipeline on files, list jobs, export
-/// results.
+/// Kalamu's command line: make pipelines and prompts, run a pipeline or a workflow on files, list
+/// jobs, export results.
 ///
 /// It uses the app's data folder and job database, and refuses to start while Kalamu (or another
 /// kalamu-cli) is using them. Keys come from KALAMU_<PROVIDER>_API_KEY, then the system keychain
@@ -115,19 +117,28 @@ enum Command {
         #[arg(long)]
         refresh: bool,
     },
-    /// List the saved pipelines, or show, make or delete one.
+    /// List the saved pipelines, or show, make, delete, export or import one.
     Pipelines {
         #[command(subcommand)]
-        action: Option<PipelinesAction>,
+        action: Option<pipelines::PipelinesAction>,
     },
-    /// List the prompts, or show one, or make your own from a file.
+    /// List the prompts, show one, make your own from a file, edit, copy, delete, export or
+    /// import them.
     Prompts {
         #[command(subcommand)]
-        action: Option<PromptsAction>,
+        action: Option<prompts::PromptsAction>,
         /// Only those for this task.
         #[arg(long)]
         task: Option<String>,
     },
+    /// List the saved workflows, or show, save from a file, copy, delete, export or import one.
+    Workflows {
+        #[command(subcommand)]
+        action: Option<workflows::WorkflowsAction>,
+    },
+    /// Workflow runs: start one on files and follow it, list them, show one, approve a step
+    /// that waits, resume, cancel or delete one.
+    Runs(workflows::runs::RunsArgs),
     /// List the projects, or show, make, change or delete one; its documents, collections,
     /// tags, memos, ties to jobs, project file and exports.
     Projects(projects::ProjectsArgs),
@@ -166,120 +177,21 @@ enum Command {
     },
     /// This version, its folders, and a newer release when the model list names one.
     About,
-}
-
-#[derive(Subcommand)]
-enum PipelinesAction {
-    /// Show one pipeline: its model, prompt, reasoning, languages, formats and folder.
-    Show {
-        /// The pipeline, by name (any case) or id.
-        pipeline: String,
+    /// Your own servers (Ollama, or any OpenAI-style server): listed, or one found, its models
+    /// tried and saved, or removed.
+    Servers {
+        #[command(subcommand)]
+        action: Option<servers::ServersAction>,
     },
-    /// Save a pipeline made of a model, a prompt and their settings, for `run`.
-    New(Box<NewPipelineArgs>),
-    /// Delete a saved pipeline; the jobs made with it keep what they ran.
-    Delete {
-        /// The pipeline, by name (any case) or id.
-        pipeline: String,
+    /// The offline engines' models: listed, or one downloaded or removed.
+    Offline {
+        #[command(subcommand)]
+        action: Option<offline::OfflineAction>,
     },
-}
-
-/// What `pipelines new` takes; boxed in [`PipelinesAction`], which is otherwise small.
-#[derive(Args)]
-struct NewPipelineArgs {
-    /// The pipeline's name, as `run --pipeline` takes it.
-    #[arg(long)]
-    name: String,
-    /// The model, as `models` lists it: its id, or provider/id.
-    #[arg(long)]
-    model: String,
-    /// The task (text_extraction for OCR and HTR); the prompt's, or the model's only one,
-    /// by default.
-    #[arg(long)]
-    task: Option<String>,
-    /// The prompt, as `prompts` lists it: its id or name, or the end of a ready-made one's
-    /// id (handwritten, printed, newspaper); the task's default otherwise.
-    #[arg(long)]
-    prompt: Option<String>,
-    /// How much the model thinks, among the levels `models` lists for it; the task's
-    /// suggestion otherwise.
-    #[arg(long, value_name = "LEVEL")]
-    reasoning: Option<String>,
-    /// The document's languages (fr, ar…), repeated or separated by commas; detected
-    /// otherwise.
-    #[arg(long = "language", value_name = "CODE", value_delimiter = ',')]
-    languages: Vec<String>,
-    /// fast, or economy (batch) for the provider's batch service: about half the price,
-    /// results within a day. Fast otherwise.
-    #[arg(long, value_name = "PACE")]
-    pace: Option<String>,
-    /// The formats to write (txt, docx, alto, page-xml…), repeated or separated by commas;
-    /// those New job ticks for the task otherwise.
-    #[arg(long = "format", value_name = "FORMAT", value_delimiter = ',')]
-    formats: Vec<String>,
-    /// Write the results into this folder; beside the files read otherwise.
-    #[arg(long, value_name = "FOLDER")]
-    out: Option<PathBuf>,
-    /// Replace the pipeline already saved under this name.
-    #[arg(long)]
-    replace: bool,
-}
-
-impl From<NewPipelineArgs> for NewPipeline {
-    fn from(a: NewPipelineArgs) -> Self {
-        Self {
-            name: a.name,
-            model: a.model,
-            task: a.task,
-            prompt: a.prompt,
-            reasoning: a.reasoning,
-            languages: a.languages,
-            pace: a.pace,
-            formats: a.formats,
-            out: a.out,
-            replace: a.replace,
-        }
-    }
-}
-
-#[derive(Subcommand)]
-enum PromptsAction {
-    /// Show a prompt's instructions and the message sent with each page.
-    Show {
-        /// The prompt: its id or name, or the end of a ready-made one's id.
-        prompt: String,
-        /// The task, when a name answers for several.
-        #[arg(long)]
-        task: Option<String>,
-        /// Only the instructions, as `prompts new --from` reads them back.
-        #[arg(long)]
-        instructions: bool,
-    },
-    /// Save a prompt of your own, its instructions read from a text or Markdown file.
-    New {
-        /// The prompt's name, as `pipelines new --prompt` takes it.
-        #[arg(long)]
-        name: String,
-        /// The task it is for (text_extraction for OCR and HTR).
-        #[arg(long)]
-        task: String,
-        /// The file of instructions, sent as the system prompt; - for the standard input.
-        #[arg(long, value_name = "FILE")]
-        from: PathBuf,
-        /// The prompt to start from, for the message sent with each page and an analysis's
-        /// fields (handwritten for HTR); the task's default otherwise.
-        #[arg(long, value_name = "PROMPT")]
-        like: Option<String>,
-        /// A file with the message sent with each page or segment; the starting prompt's
-        /// otherwise.
-        #[arg(long, value_name = "FILE")]
-        request: Option<PathBuf>,
-        /// A line saying what it is for, shown in the app's list.
-        #[arg(long)]
-        description: Option<String>,
-        /// Replace your prompt already saved under this name.
-        #[arg(long)]
-        replace: bool,
+    /// Ollama on this computer and the models Kalamu suggests for it; or one downloaded by it.
+    Ollama {
+        #[command(subcommand)]
+        action: Option<ollama::OllamaAction>,
     },
 }
 
@@ -371,49 +283,12 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
             }
             commands::models(&shell, task.as_deref(), out)
         }
-        Command::Pipelines { action } => match action {
-            None => pipelines::list(&shell, out),
-            Some(PipelinesAction::Show { pipeline }) => pipelines::show(&shell, &pipeline, out),
-            Some(PipelinesAction::New(asked)) => pipelines::new(&mut shell, (*asked).into(), out),
-            Some(PipelinesAction::Delete { pipeline }) => {
-                pipelines::delete(&mut shell, &pipeline, out)
-            }
-        },
-        Command::Prompts { action, task } => match action {
-            None => prompts::list(&shell, task.as_deref(), out),
-            Some(PromptsAction::Show {
-                prompt,
-                task: t,
-                instructions,
-            }) => prompts::show(
-                &shell,
-                &prompt,
-                t.as_deref().or(task.as_deref()),
-                instructions,
-                out,
-            ),
-            Some(PromptsAction::New {
-                name,
-                task,
-                from,
-                like,
-                request,
-                description,
-                replace,
-            }) => prompts::new(
-                &shell,
-                NewPrompt {
-                    name,
-                    task,
-                    from,
-                    like,
-                    request,
-                    description,
-                    replace,
-                },
-                out,
-            ),
-        },
+        Command::Pipelines { action } => pipelines::dispatch(&mut shell, action, out),
+        Command::Prompts { action, task } => {
+            prompts::dispatch(&shell, action, task.as_deref(), out)
+        }
+        Command::Workflows { action } => workflows::dispatch(&shell, action, out),
+        Command::Runs(asked) => workflows::runs::dispatch(&shell, asked, out).await,
         Command::Projects(asked) => projects::dispatch(&shell, asked, out),
         Command::Settings { action } => settings::dispatch(&mut shell, action, out),
         Command::Spending { action, year } => spending::dispatch(&shell, action, year, out),
@@ -434,6 +309,9 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         }
         Command::Copies { action } => copies::dispatch(&shell, action, out),
         Command::About => about::about(&shell, &diagnostics::app_logs(&shell), out),
+        Command::Servers { action } => servers::wired(&mut shell, action, keychain, out).await,
+        Command::Offline { action } => offline::dispatch(&shell, action, out).await,
+        Command::Ollama { action } => ollama::wired(&shell, action, out).await,
     }
 }
 

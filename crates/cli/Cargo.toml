@@ -33,6 +33,9 @@ kalamu-offline.workspace = true
 kalamu-projects.workspace = true
 kalamu-prompts.workspace = true
 kalamu-providers.workspace = true
+# A project's search and its search by meaning, opened as the app opens them
+# (`src-tauri/src/headless/search.rs`).
+kalamu-search.workspace = true
 kalamu-storage.workspace = true
 kalamu-store.workspace = true
 # The system keychain, the version the app reads it with.
@@ -42,6 +45,9 @@ reqwest.workspace = true
 rpassword = "7.5.5"
 serde.workspace = true
 serde_json.workspace = true
+# The system's languages, for the interface language a synthesis is written in when none is
+# asked, as the app reads them (`src-tauri/src/headless/settings.rs`; MIT OR Apache-2.0).
+sys-locale = "0.3.2"
 thiserror.workspace = true
 # Ctrl+C pauses the job before the program ends (`signal`).
 tokio = { workspace = true, features = ["signal"] }
@@ -59,10 +65,14 @@ kalamu-offline = { workspace = true, features = ["metal"] }
 
 [dev-dependencies]
 async-trait.workspace = true
+# The stand-in embedder, for the search by meaning's tests.
+kalamu-core = { workspace = true, features = ["test-support"] }
 # A photograph for the tests to prepare.
 image.workspace = true
 # A PDF of a few pages for the tests to read.
 kalamu-media = { workspace = true, features = ["test-support"] }
+# A stand-in for a server of the researcher's own on 127.0.0.1, as the providers' tests use.
+wiremock.workspace = true
 
 [lints]
 workspace = true

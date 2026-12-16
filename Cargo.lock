@@ -3065,6 +3065,7 @@ dependencies = [
  "kalamu-projects",
  "kalamu-prompts",
  "kalamu-providers",
+ "kalamu-search",
  "kalamu-storage",
  "kalamu-store",
  "keyring",
@@ -3072,12 +3073,14 @@ dependencies = [
  "rpassword",
  "serde",
  "serde_json",
+ "sys-locale",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
  "tracing-subscriber",
  "ts-rs",
+ "wiremock",
 ]
 
 [[package]]

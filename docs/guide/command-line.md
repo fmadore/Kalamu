@@ -89,9 +89,14 @@ kalamu-cli pipelines                                 # list saved pipelines
 kalamu-cli pipelines show Letters                    # what one sends, to which model, with which prompt
 kalamu-cli pipelines new --name Letters --model …    # make one (see below)
 kalamu-cli pipelines delete Letters                  # delete one
+kalamu-cli pipelines export Letters letters          # its record to cite or share; pipelines import
 kalamu-cli prompts --task text_extraction            # list prompts, ready-made and yours
 kalamu-cli prompts show handwritten                  # print one prompt in full
 kalamu-cli prompts new --name … --from my-hand.md    # save your own prompt (see below)
+kalamu-cli prompts edit handwritten --from my-hand.md # change one; duplicate, delete, export, import
+kalamu-cli workflows                                 # list saved workflows; show, save, export one
+kalamu-cli runs start "Read and list" scans          # run a workflow on files and follow it
+kalamu-cli runs approve 7c41e2d9 1                   # go on after checking step 1
 kalamu-cli run --pipeline Letters scans/*.pdf        # run one on files and follow the job
 kalamu-cli run --pipeline Letters scans --dry-run    # a folder's warnings and estimate, nothing sent
 kalamu-cli run --pipeline Summary --text-of 3f2a91c0 # a new job on a finished job's corrected text
@@ -105,11 +110,17 @@ kalamu-cli text 3f2a91c0 > box12.txt                 # a job's text, with your c
 kalamu-cli export 3f2a91c0 docx --to results         # export stored results in one format
 kalamu-cli models --task text_extraction             # list models and their Thinking levels
 kalamu-cli projects                                  # list projects; show, organise, export one (see below)
+kalamu-cli projects search interviews "prayer"        # search a project's text, nothing sent
+kalamu-cli projects meaning interviews               # its search by meaning; choose, prepare, ask
+kalamu-cli projects themes interviews                # its themes across interviews; export, synthesise
 kalamu-cli settings                                  # list Settings; settings set <name> <value>
 kalamu-cli keys                                      # which providers have a key; keys save/test/remove
+kalamu-cli servers                                   # your own servers; find, add, try, remove one
+kalamu-cli ollama                                    # Ollama on this computer; ollama pull a suggested model
+kalamu-cli offline                                   # the offline engines' models; download, remove one
 kalamu-cli spending --year 2026                      # what your work cost; spending export
 kalamu-cli storage                                   # what the data folder takes; clear unused answers
-kalamu-cli copies                                    # the job database's safety copies
+kalamu-cli copies                                    # the job database's safety copies; second-place
 kalamu-cli diagnostics save                          # a diagnostics file for a bug report
 kalamu-cli about                                     # this version, and a newer release if there is one
 ```
@@ -311,6 +322,27 @@ task does not write) is refused with what would be accepted, and nothing is save
 `kalamu-cli pipelines delete <NAME>` deletes a saved pipeline; the jobs made with it keep what they
 ran.
 
+### Sharing a pipeline (`pipelines export`, `pipelines import`)
+
+`pipelines export` writes what **Export “…”: models, settings and full prompts, to cite or share**
+writes in **New job**: a JSON file that another Kalamu imports, and the same record as Markdown
+beside it, for a methods section. Nothing is sent.
+
+```bash
+kalamu-cli pipelines export "Letters (HTR)" methods/letters-htr
+kalamu-cli pipelines import letters-htr.json
+```
+
+- `pipelines export <PIPELINE> <FILE>`: `.json` is added to the file's name, and the Markdown goes
+  beside it as `<name>.md`. A Markdown file of yours already there is kept, and the record goes
+  under `<name> (2).md`; a record Kalamu wrote there before is replaced. A JSON file already there
+  is replaced only with `--replace`, as the app's save dialog asks first.
+- `pipelines import <FILE>` adds the pipeline as **Import a pipeline** does: under a name not yet
+  taken (`Letters (2)`), its results written beside the files read rather than in the sharer's
+  folder, and with the prompts it brings. A prompt identical to one you have is used as it is; any
+  other becomes a prompt of your own, so an import never changes your prompts or the ready-made
+  ones.
+
 ### Your own prompts (`prompts`)
 
 `kalamu-cli prompts` lists the prompts for every task, or for one with `--task`, each marked
@@ -336,8 +368,115 @@ kalamu-cli pipelines new --name Diaries --model gemini-4-hydrogen --prompt "Dupu
 - `--request <FILE>`: a file with the message sent with each page, instead of the starting
   prompt's.
 - `--description <TEXT>`: a line saying what it is for, shown in **Prompts**.
+- `--fields <FILE>`: for an analysis or a table of contents, its fields, as a JSON file
+  `prompts show --fields` writes; the starting prompt's otherwise.
 - `--replace`: replace your prompt of that name, to improve it and run the pipeline again. A
-  ready-made prompt is never replaced here: edit it in **Prompts**, in the app.
+  ready-made prompt is not replaced by `prompts new`: change it with `prompts edit`.
+
+`prompts edit <PROMPT>` changes a prompt as **Prompts** does, keeping what you do not name. A
+ready-made prompt you change becomes your version of it, marked `edited`, until you reset it:
+
+```bash
+kalamu-cli prompts edit handwritten --from my-hand.md
+kalamu-cli prompts show "People and places" --fields > fields.json
+# edit fields.json, then:
+kalamu-cli prompts edit "People and places" --fields fields.json --question "Trade in Kankan"
+```
+
+- `--name <NAME>`, `--description <TEXT>`: a new name, a new line saying what it is for.
+- `--from <FILE>`, `--request <FILE>`: new instructions, a new message sent with each page.
+- `--fields <FILE>`: an analysis's or a table of contents' fields, as `prompts show --fields` writes
+  them (each field's label, instructions and kind). They are checked as **Prompts** checks them: an
+  analysis needs at least one field, each with a name, and nothing is saved otherwise (exit `2`).
+- `--combine <FILE>`: for a table of contents, the instructions that combine the pages' readings
+  into entries.
+- `--question <TEXT>`, `--themes <FILE>`: for an analysis, what your research is about and your
+  themes or interview guide, one per line, sent with every document; `""` or an empty file for
+  none.
+
+The other changes **Prompts** offers:
+
+- `prompts duplicate <PROMPT> --name <NAME>`: **Duplicate**, a copy of any prompt that is yours to
+  change.
+- `prompts delete <PROMPT>`: **Delete** for a prompt of yours, which cannot be undone, or **Reset
+  to default** for a ready-made one you changed. Asked first at a terminal; in a script, pass
+  `--yes`. A saved pipeline that named a prompt you delete is named, as it cannot run until it names
+  another. Jobs already run keep the prompt they used.
+- `prompts export <PROMPT>... --to <FILE>`: **Export…**, the prompts named in one JSON file to
+  share (`--replace` to replace a file already there).
+- `prompts import <FILE>`: **Import…**, each prompt of the file added as one of yours, never
+  replacing one you have.
+
+A name that answers for several tasks (`handwritten`) takes `--task`.
+
+### Workflows (`workflows`)
+
+A workflow runs pipelines one after another on the same files, as **Workflows** in the app does:
+extract the text, check it, then analyse it. `kalamu-cli workflows` lists the saved ones, each
+with its version and its steps; `workflows show <WORKFLOW>` shows each step's model and prompt,
+what it reads (the files, or an earlier step's corrected text) and whether it waits for your
+review.
+
+A workflow is built in the app, or written as a file: `workflows show --json` writes one, which
+`workflows save` reads back.
+
+```bash
+kalamu-cli --json workflows show "Read and list" > read-and-list.json
+# edit read-and-list.json (a step's model, prompt, input or review), then:
+kalamu-cli workflows save read-and-list.json --replace
+```
+
+- `workflows save <FILE>` saves a workflow from a JSON file (`-` for standard input): checked as
+  the app checks it (a name, a model for each step, a step that reads text reads an earlier step,
+  a translation has its language), and its models and prompts must be ones Kalamu has. Saving under
+  the name of a saved workflow makes its next version, only with `--replace`; runs already started
+  keep the steps and prompts they started with.
+- `workflows duplicate <WORKFLOW> --name <NAME>`: **Duplicate**, a copy as its own first version,
+  numbered when the name is taken.
+- `workflows delete <WORKFLOW>`: **Delete**; its runs and their jobs are kept. Asked first at a
+  terminal; in a script, pass `--yes`.
+- `workflows export <WORKFLOW> <FILE>`: **Export**, the JSON another Kalamu imports and the Markdown
+  beside it, written as `pipelines export` writes them.
+- `workflows import <FILE>`: **Import a workflow**, under a name not yet taken, with its prompts,
+  without the sharer's output folders.
+
+### Workflow runs (`runs`)
+
+`runs start` runs a saved workflow on files, as **Run on files** and **Start** do, and follows it
+until nothing more runs on its own: every step done, or a step that waits for you.
+
+```bash
+kalamu-cli runs start "Read and list" scans --name "Box 12" --out results
+kalamu-cli runs                                   # the runs, newest first
+kalamu-cli runs show 7c41e2d9                     # each step's state and job
+kalamu-cli text 5d0b9e13 > step1.txt              # check step 1's text (or in the app's review)
+kalamu-cli runs approve 7c41e2d9 1                # Continue: the next steps read it
+```
+
+- `runs start <WORKFLOW> <FILE>...`: the files or folders, read as `run` reads them, for the first
+  step that reads the files. `--name` names the run and each step's job (`Box 12 · Extract`);
+  `--out <FOLDER>` writes every step's results there. Each step is a job like any other: `jobs`
+  lists it, `text` and `export` read it.
+- A step that waits for **Let me check the results before going on** stops the run (exit `9`):
+  check and correct its results, in the app or with `text`, then `runs approve <RUN> <STEP>`
+  (**Continue**). A step with pages that could not be read stops it too (exit `6`): `retry <JOB>`
+  reads them again, or `runs approve` goes on with what was read (**Continue with what was read**).
+  Steps are numbered from 1, as `runs show` numbers them.
+- `runs resume <RUN>`: goes on with a run where it stopped, a step paused at its ceiling (exit
+  `7`) or by <kbd>Ctrl</kbd>+<kbd>C</kbd>, or a run whose terminal was closed: the jobs of steps
+  whose input is ready are made, as the app makes them when it opens, and every step's job that is
+  paused, interrupted or not started is started again, without sending again what was read.
+  `--ceiling <USD>` gives those jobs a new ceiling.
+- `runs show --job <JOB>`: the run and step a job belongs to.
+- `runs cancel <RUN>`: **Stop the run**, no further step starts and what was read is kept;
+  `runs delete <RUN>`: **Remove from this list**, its jobs and their results are kept. Both ask
+  first at a terminal; in a script, pass `--yes`.
+
+A step's job runs only while `kalamu-cli` follows the run, so `runs start`, `runs approve` and
+`runs resume` stay until the run finishes or waits for you. Consent is asked for every provider the
+steps send to before the run starts, and before `approve` or `resume` for the steps they may start;
+a project marked **Keep on this computer** is refused (exit `5`); **Settings › Spending**'s limits
+apply to each step's job; <kbd>Ctrl</kbd>+<kbd>C</kbd> pauses the running steps (exit `130`).
 
 ### Projects (`projects`)
 
@@ -448,6 +587,101 @@ kalamu-cli projects export review interviews review.json
   (`--document`, repeated): what needs you, the sample, and what you set aside, with your
   decisions.
 
+### Searching a project (`projects search`, `meaning`, `themes`)
+
+These do what a project's **Search** and **Themes** tabs do, with the same code, on the same
+index and vectors: a search made here shows the same passages in the app.
+
+**Search by words.** `projects search` finds every passage that holds your words, in the text as
+you corrected it; capitals, accents and Arabic vowel marks are ignored. Nothing is sent: the search
+runs on this computer.
+
+```bash
+kalamu-cli projects search interviews "Friday prayer"
+kalamu-cli projects search interviews Kankan market --mode near --near 5
+kalamu-cli projects search interviews "mission catholique" OR "mission protestante" --collection "First visit"
+kalamu-cli projects search interviews imam --task analysis --generated --review not-reviewed --all-results
+kalamu-cli projects prepare-search interviews        # prepare the text before the first search
+kalamu-cli projects rebuild-search-index             # Prepare the text again: start from your results
+```
+
+- `--mode` is **Find**: `phrase` (**The exact phrase**, the default), `all-words` (**All these
+  words**) or `near` (**These words near each other**, `--near` words apart at most).
+- `--collection`, `--tag`, `--task` and `--review` (`any`, `reviewed`, `not-reviewed`) narrow what
+  is searched; `--all-results` searches **Every reading** rather than **The preferred one, where
+  chosen**; `--generated` is **Also search what models wrote about them: analyses and tables of
+  contents**.
+- Each match is listed under its document and result; a summary line says how many documents were
+  searched and how many have nothing read yet, so finding nothing is not taken for absence.
+- `rebuild-search-index` is **Prepare the text again**: the search's copy of your text is emptied
+  and made again from your results and corrections at the next search; nothing is lost.
+
+**Search by meaning.** `projects meaning` is the **Search by** › **Meaning** set-up and search.
+A model turns each passage of the project into numbers once, when you prepare it, and each question
+you ask with it. With a model of a company or a server on the network, the project's text, then
+each question, are sent there: see *Sending your files* below.
+
+```bash
+kalamu-cli projects meaning interviews                                   # models, the one chosen, what preparing costs
+kalamu-cli projects meaning interviews choose openai/text-embedding-3-small   # nothing sent
+kalamu-cli projects meaning interviews prepare --allow-send              # Prepare the text, followed to the end
+kalamu-cli projects meaning interviews ask "quarrels over who leads the prayer" --allow-send
+kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with gemini/gemini-4-hydrogen --estimate
+kalamu-cli projects meaning interviews ask "who leads the prayer" --answer-with gemini/gemini-4-hydrogen --allow-send
+kalamu-cli projects meaning interviews neighbours "Interview 3"           # the documents nearest to one
+kalamu-cli projects meaning interviews remove openai/text-embedding-3-small --yes
+```
+
+- `prepare` is **Prepare the text** (or **Update**, **Continue**): it embeds what is not prepared
+  yet and follows the preparation to its end. <kbd>Ctrl</kbd>+<kbd>C</kbd> is **Pause** after the
+  batch in flight (exit `130`), pressed again **Cancel**; what was embedded is kept either way, and
+  `prepare` goes on from there.
+- `ask` takes the filters of `search` (`--collection`, `--tag`, `--task`, `--review`,
+  `--all-results`). `--answer-with MODEL` then does **Write an answer from these passages** with
+  that model: its estimate first, then the answer, each sentence with the passages it rests on;
+  only what Kalamu could check word for word is shown. `--estimate` stops after the estimate.
+- `remove` is **Remove**: the numbers one model made of the project are deleted; preparing the text
+  again with it would send it again. It asks first, or takes `--yes`.
+- The map of the documents is a screen, in the app only.
+
+**Consent for the search by meaning.** The app asks once per project before sending its text
+(**Agree to send it**) and keeps your answer. `kalamu-cli` never keeps it: `--allow-send` (or a
+`y` at a terminal) agrees for that run only, and the next run asks again unless you agreed in the
+app. A model on this computer needs no consent. A project kept on this computer is refused any
+model that would send its text, whatever you agreed (exit `5`).
+
+**Themes across interviews.** `projects themes` lists the **Themes** tab's matrix: each theme with
+the interviews that raise it and its quotations, then the guide's themes absent from some
+interviews.
+
+```bash
+kalamu-cli projects themes interviews
+kalamu-cli projects themes interviews export-matrix matrix.xlsx          # Export matrix…
+kalamu-cli projects themes interviews export-quotations trade.xlsx --theme "Trade networks"
+kalamu-cli projects themes interviews synthesise "Trade networks" --model gemini/gemini-4-hydrogen --estimate
+kalamu-cli projects themes interviews synthesise "Trade networks" --model gemini/gemini-4-hydrogen --counter-reading --allow-send
+kalamu-cli projects themes interviews next-interview --model gemini/gemini-4-hydrogen \
+    --question "How did trade change?" --guide guide.txt --lead "the caravans" --allow-send
+```
+
+- `export-matrix` and `export-quotations` write a workbook with a CSV beside it, as **Export
+  matrix…** and **Export quotations…** do (`--theme` for one theme's).
+- `synthesise` is **Synthesise across interviews…** then **Generate verified synthesis**: every
+  quotation of the theme is sent to the model, which writes a synthesis whose quotations Kalamu
+  checks word for word. `--counter-reading` is **Contrast and check tensions (counter-reading)**.
+- `next-interview` is **Prepare next interview…** then **Generate preparation brief**: the themes
+  covered, the guide's themes no interview raised, and what you add (`--question`, **Research
+  question (optional)**; `--guide FILE`, **Interview guide (one theme per line)**, `-` for standard
+  input; `--lead`, repeated, **Unexplored leads or field notes (one per line)**).
+- Both print their estimate first (`--estimate` stops there), are refused for a project kept on
+  this computer unless the model is on it (exit `5`), need your consent to send to the model's
+  provider (`--allow-send` for the run, exit `4` otherwise), stop at **Stop all work in a month at
+  (USD)**, and are kept: asking the same again shows the same answer at no cost. `--language`
+  names the language to write in. Without it, the answer is written in the language the app
+  writes it in, its **Language of the interface** (**Settings › General**): English or Français,
+  and for **Same as the system**, the first of this computer's languages that Kalamu has, else
+  English. So the same synthesis or brief asked in the app and here is paid for once.
+
 ### Settings (`settings`)
 
 `kalamu-cli settings` lists every setting the app keeps, with its value, its label in the app and
@@ -464,7 +698,8 @@ kalamu-cli settings set pause_past_estimate on
 Values are kept as the app keeps them: pages at once between 1 and 8, a limit a minute of at most
 10,000 (`0` or `none` for no limit), an amount in whole cents (`none`, `0` or less for no ceiling).
 `theme` and `language` (**Theme** and **Language of the interface** in **Settings › General**) can
-be changed too, but only for the window: messages from `kalamu-cli` stay in English. Consent to send
+be changed too, but only for the window: messages from `kalamu-cli` stay in English, though `language` also
+chooses the language a synthesis or a next interview's brief is written in without `--language`. Consent to send
 your files to a provider is given in the app only; `run --allow-send` agrees for one run. A few
 listed settings have no control in the app (the formats and folder New job starts from, the export
 choices) and are not changed here either.
@@ -487,8 +722,71 @@ would keep. The key is checked as the app checks it (a space or an invisible cha
 it is refused) and saved where the app reads it: Credential Manager on Windows, the Keychain on
 macOS, your desktop's keyring on Linux. `keys test` sends the key to that provider only, which
 answers with the models it opens; nothing else is sent and nothing is paid. `--no-keychain`
-refuses `keys save` and `keys remove`. The key of a server of your own is saved with the server,
-in **Settings › Ollama and other servers**.
+refuses `keys save` and `keys remove`. The key of a server of your own is saved with the server
+(see below).
+
+### Your own servers (`servers`)
+
+`kalamu-cli servers` lists the servers you added, in the app or here, with each model and what its
+trial showed it can do. The other actions do what **Settings › Ollama and other servers** does:
+
+```bash
+kalamu-cli servers find http://192.168.1.20:11434              # what answers there, and its models
+kalamu-cli servers add http://192.168.1.20:11434 --name "Lab"  # find, try every model, save
+kalamu-cli servers add http://localhost:11434 --name Ollama --model glm-ocr
+kalamu-cli servers try Lab                                     # try its models again
+kalamu-cli servers try Lab --address http://192.168.1.30:11434 # a new address, tried again
+kalamu-cli servers remove Lab
+```
+
+`servers find` asks the server for its models and tries nothing. `servers add` finds the server,
+tries each model (or those named with `--model`), and saves the server with the models that earned
+a task: as in the app, a model is offered only for what its trial showed, never for what you
+declare. The trial sends each model Kalamu's own short texts and bundled picture, nothing of yours.
+A model that earns nothing is not saved, and a server with no such model is not saved at all.
+Trials last only while the command runs, so finding, trying and saving are one command; <kbd>Ctrl</kbd>+<kbd>C</kbd>
+stops a trial, and nothing is saved.
+
+`servers try` tries a saved server's models again (`--model` for some, `--drop` to leave one out),
+and changes its name (`--name`), address (`--address`), how many pages it reads at once
+(`--at-once`) or its key. A new address tries every model again and, as in the app, withdraws the
+consent you gave a project's search by meaning to send its text to that server. A model's limits
+and prices, under **More choices**, are set in the app.
+
+A server that asks for a key: add `--asks-key`, and `kalamu-cli` reads the key as `keys save`
+does, typed unseen or from standard input, never as an argument; it goes with that server only,
+saved in the system keychain. `servers try --new-key` replaces it, `--no-key` removes it.
+`servers remove` asks first (`--yes` in a script), removes the server's key, and withdraws the same
+consent.
+
+### Ollama on this computer (`ollama`)
+
+`kalamu-cli ollama` says whether Ollama answers at its usual address on this computer
+(`http://localhost:11434`) and whether it is among your servers, then lists the models Kalamu
+suggests for it that it does not have yet, with what each is for and its download size, as
+**Settings › Ollama and other servers** does. `kalamu-cli ollama pull <MODEL>` asks Ollama to
+download one of them, after checking the disk where Ollama keeps its models has room, and shows its
+progress. The download is Ollama's, from ollama.com: Kalamu sends Ollama only the model's name.
+<kbd>Ctrl</kbd>+<kbd>C</kbd> stops it; Ollama keeps what came down, and pulling again goes on from there. Then add
+the model with `servers add` (or `servers try` if Ollama is already added).
+
+### Offline models (`offline`)
+
+`kalamu-cli offline` lists the files of each offline engine, as **Settings › Offline models** does:
+Whisper and Cohere Transcribe for speech, speaker detection, Tesseract and the OCR models for
+pages, the small language models and the search by meaning's model, each downloaded or not, with
+its size.
+
+```bash
+kalamu-cli offline download whisper-large-v3-turbo
+kalamu-cli offline remove whisper-large-v3-turbo
+```
+
+`offline download` downloads a model from the same pinned source as the app (Hugging Face or
+GitHub), checks its size and SHA-256 before it is used, and shows its progress. <kbd>Ctrl</kbd>+<kbd>C</kbd> stops
+it; what came down is kept, and the next `offline download` goes on from there. `offline remove`
+asks first (`--yes` in a script). Whether the engines use the graphics processor is a setting:
+`kalamu-cli settings set ocr_graphics_processor on`.
 
 ### Spending (`spending`)
 
@@ -514,8 +812,14 @@ takes and what its disk has free. Its actions:
 also goes to. `kalamu-cli copies bring-in <FILE>` brings in a copy from another folder, as **Open a
 copy from another folder…** does: it is checked first, and a file that is not a job database, was
 made by a newer Kalamu or is damaged is refused. Opening it in place of your job database is done
-in the app, which restarts on it. Moving the data folder, and choosing a second place, stay in the
-app.
+in the app, which restarts on it. Moving the data folder stays in the app.
+
+`kalamu-cli copies second-place <FOLDER>` does what **Also keep a copy in another folder…**
+does: it checks the folder (refusing one inside the data folder, or one the system removes with
+the app), says who syncs it as its path tells, asks you (`--yes` in a script), then keeps the
+newest copy there from now and sends it at once. `--check` only checks; `--none` gives the second place up (the copy there
+stays). While a project is marked **Keep on this computer**, no copy leaves it: the command is
+refused.
 
 ### Diagnostics and version (`diagnostics`, `about`)
 
@@ -593,11 +897,26 @@ JSON exports carry `"interface": "command line"`.
 With `--json`, `kalamu-cli` writes one JSON object per line to standard output (`stdout`):
 `job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
-`pipeline_deleted`, `prompt`, `prompt_saved`, the events of `projects` (`project`,
-`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …), `catalog`, `setting`,
+`pipeline_deleted`, `pipeline_exported`, `pipeline_imported`, `prompt`, `prompt_saved`,
+`prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported`, `workflow`,
+`workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported`, the events of
+`runs` (`run`, `run_started`, `step_started`, `progress` with the run and step, `step_approved`,
+`run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step`),
+the events of `projects` (`project`,
+`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …),
+those of a project's search (`search_document`, `search_done`, `search_prepared`,
+`search_index_rebuilt`), search by meaning (`meaning_status`, `meaning_model_chosen`,
+`meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`,
+`answer`, `neighbour`, `meaning_space_removed`) and themes (`theme`, `absent_guide_theme`,
+`theme_matrix`, `theme_synthesis`, `next_interview_brief`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
 `storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
-`copy_brought_in`, `second_place`, `diagnostics_entry`, `about` or
+`copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`,
+`second_place_given_up`, `server`, `server_found`, `found_model`, `model_tried`, `model_gone`,
+`model_left_out`, `server_saved`, `server_removed`, `ollama_here`, `ollama_suggestion`,
+`pull_progress`, `pull_done`, `pull_stopped`, `offline_engine`, `offline_model`,
+`offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`,
+`model_removed`, `diagnostics_entry`, `about` or
 `error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
 receive clean lines. Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on
 standard error.
@@ -621,6 +940,14 @@ Typical lines on standard output:
 {"event":"text","job":"3f2a91c0-…","file":"letter.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
+`runs start`, `runs approve` and `runs resume` say each step's start, its job's `progress` with the
+run and the step, and end with one `run_ended` line:
+
+```json
+{"event":"step_started","run":"7c41e2d9-…","step":1,"job":"5d0b9e13-…"}
+{"event":"run_ended","run":"7c41e2d9-…","name":"Box 12","status":"needs_you","cost_usd":0.12,"steps":[{"step":1,"name":"Extract","state":"review","needs_you":true,"job":"5d0b9e13-…","error":null},{"step":2,"name":"People and places","state":"waiting","needs_you":false,"job":null,"error":null}]}
+```
+
 The exit code tells a script how the command ended:
 
 | Code | Meaning |
@@ -634,11 +961,14 @@ The exit code tells a script how the command ended:
 | `6` | The job ended unfinished: some pieces failed, or it was cancelled. |
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it. |
 | `8` | Not found: the pipeline, job, model, prompt, task or export format does not exist. |
-| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed. |
+| `9` | A workflow run waits for you: check a step's results, then `runs approve`. |
+| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download is stopped, what came down kept. |
 
 ## Not in this version
 
-A project's themes, search and dictionary, multi-step workflows, model comparisons (a pipeline
-of several models), interactive reviews, preparing a photograph, several images read as one
-document, adding a server of your own or an offline model, and switching a moved data folder
-stay in the desktop app.
+A project's dictionary and pseudonymised copies, the map of its documents, building a workflow
+step by step (save one from a file instead), running a pipeline or a workflow straight from an
+exported file, a job without a saved pipeline, a workflow run on a project's documents, model
+comparisons (a pipeline of several models), interactive reviews, preparing a photograph, several
+images read as one document, a server model's limits and prices, and switching a moved data
+folder stay in the desktop app.

@@ -1965,13 +1965,14 @@ same engine, never a second way of doing the work:
   `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
   on the standard output), `export <job> <format>` (`--source` for one file), `models` (with the
   reasoning levels each takes; `--refresh` checks for an updated model list), `pipelines`, and
-  `pipelines show|new|delete`, `prompts`, `prompts show|new`; `projects` (projects, documents,
+  `pipelines show|new|delete|export|import`, `prompts`, `prompts show|new|edit|duplicate|delete|export|import`; `workflows` and `workflows show|save|duplicate|delete|export|import` (a workflow saved from its JSON); `runs start|show|approve|resume|cancel|delete`, a run followed until it finishes or a step waits; `servers` and `servers find|add|try|remove` (each model earning its tasks in a trial, as in the app), `ollama` and `ollama pull`, `offline` and `offline download|remove`; `projects` (projects, documents,
   collections, tags, jobs tied to documents, preferred results, a project saved as one file and
-  opened, originals found again, memos, and the exports of descriptions, answers and the review
-  list); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
+  opened, originals found again, memos, the exports of descriptions, answers and the review
+  list, a project's search, its search by meaning with an answer written from the passages, and
+  its themes with a synthesis and the next interview's brief); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
   or read from the standard input, never an argument), `spending` and `spending export`,
   `storage` (what the folder takes, unused answers and listening copies cleared), `copies` and
-  `copies bring-in`, `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
+  `copies bring-in` and `copies second-place`, `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
   typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format`,
   `--out`; `--pace economy` only where the provider batches the task with the model) and a
   prompt of the researcher's own from a text or Markdown file, each written where the app writes
@@ -1987,7 +1988,9 @@ same engine, never a second way of doing the work:
   where it stopped.
 - **Consent as a flag.** A provider agreed to in the app's Settings counts; otherwise
   `--allow-send` (or `--yes`) agrees for this run only and is never saved. At a terminal it asks;
-  in a script without the flag it refuses before anything is made or sent.
+  in a script without the flag it refuses before anything is made or sent. The same holds for a
+  project's text sent for its search by meaning: the engine holds that agreement for the run
+  beside the recorded one and records nothing.
 - **Keys** from `KALAMU_<PROVIDER>_API_KEY` (for example `KALAMU_GEMINI_API_KEY`), then the
   keychain's entry Settings saved; never printed, logged or written.
 - **One Kalamu at a time on a data folder.** The command line refuses to start while the app or
@@ -2002,13 +2005,13 @@ same engine, never a second way of doing the work:
 - **Stable exit codes:** 0 finished, 1 an error, 2 a command not understood, 3 the data folder in
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
   failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
-  not found, 130 interrupted.
-- **Not in this version:** workflows, comparisons and reviews; a project's search, dictionary
-  and themes; servers of one's own and offline models added; a pipeline of several set-ups (a
-  comparison) or with a page sample made on the command line; a pipeline from a file; a daemon
-  or a socket. Consent to send is never saved from the command line, and the data folder is
-  never moved by it. The app's own launch duties
-  (the day's copy of the database, batches collected, the catalogue refreshed) stay the app's.
+  not found, 9 a workflow run waiting for the researcher to approve a step, 130 interrupted.
+- **Not in this version:** comparisons, page samples and reviews; a project's dictionary and
+  pseudonymised copies; a workflow built step by step or run on a project's documents; a
+  pipeline from a file; a job without a saved pipeline; a daemon or a socket. Consent to send is
+  never saved from the command line, and the data folder is never moved by it. The app's own
+  launch duties (the day's copy of the database, batches collected, the catalogue refreshed)
+  stay the app's.
 - **Settings › General › Command line** says where the program is and copies its path, and makes
   it reachable from a terminal, then undoes it: on Windows its folder added to or removed from the
   user's `Path` (never the machine's, no administrator), on macOS one symbolic link,
