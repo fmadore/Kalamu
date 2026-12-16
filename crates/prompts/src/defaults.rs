@@ -25,6 +25,12 @@
 //! answer language is. The directory and the register are records analyses (#171), new: one row
 //! per entry, read page by page, every cell as written ([`records`]).
 //!
+//! The video presets (#476) are new: the transcript with visual notes takes the interview
+//! transcript's rules and adds notes of what is seen, each a timed line of its own marked
+//! `[Visual: …]`; the description and the summary take the image description's and the summary's
+//! rules (only what the source shows or says, no face named, the first sentence on its own) to
+//! a video, with timestamps ([`video`]).
+//!
 //! The list below keeps the order New job shows; the analyses' schemas live in [`analysis`]
 //! and [`records`], the tables of contents' in [`contents`].
 
@@ -33,6 +39,7 @@ use kalamu_core::{AnalysisSchema, Field, FieldKind, InputKind, Task};
 mod analysis;
 mod contents;
 mod records;
+mod video;
 
 pub(crate) struct Default {
     pub id: &'static str,
@@ -48,7 +55,8 @@ pub(crate) struct Default {
     /// Pages full of text (a newspaper's), of which fewer go together in one call.
     pub dense: bool,
     /// The kind of source it is made for, which New job suggests it for: the image description's
-    /// images. Most are made for whatever their task reads.
+    /// images, a YouTube video's transcript with visual notes, description and summary. Most are
+    /// made for whatever their task reads.
     pub made_for: Option<InputKind>,
 }
 
@@ -199,6 +207,18 @@ pub(crate) const DEFAULTS: &[Default] = &[
         made_for: None,
     },
     Default {
+        id: "audio_transcription.video_visual_notes",
+        task: Task::AudioTranscription,
+        name: "Transcript with visual notes",
+        description: "For a YouTube video: what is said, with timestamps and speakers, and timestamped notes of what is seen where it matters (text on screen, slides, a change of scene, what is shown). Subtitles leave the notes out.",
+        instructions: include_str!("../defaults/video-transcription-visual-notes.md"),
+        user_prompt: video::VISUAL_NOTES_REQUEST,
+        schema: None,
+        merge: None,
+        dense: false,
+        made_for: Some(InputKind::YouTube),
+    },
+    Default {
         id: "analysis.summary_research",
         task: Task::Analysis,
         name: "Summary and keywords",
@@ -257,6 +277,30 @@ pub(crate) const DEFAULTS: &[Default] = &[
         merge: None,
         dense: false,
         made_for: Some(InputKind::Image),
+    },
+    Default {
+        id: "analysis.video_description",
+        task: Task::Analysis,
+        name: "Visual description, scene by scene",
+        description: "For a YouTube video whose picture is the source: an overview, then what it shows scene by scene with timestamps, the text on screen, keywords and the names the video gives.",
+        instructions: include_str!("../defaults/analysis-video-description.md"),
+        user_prompt: video::VIDEO_REQUEST,
+        schema: Some(video::video_description),
+        merge: None,
+        dense: false,
+        made_for: Some(InputKind::YouTube),
+    },
+    Default {
+        id: "analysis.video_summary",
+        task: Task::Analysis,
+        name: "Video summary, with its main parts",
+        description: "For a YouTube video: a summary of what is said and shown, its main parts with timestamps so each point can be checked against the video, and keywords.",
+        instructions: include_str!("../defaults/analysis-video-summary.md"),
+        user_prompt: video::VIDEO_REQUEST,
+        schema: Some(video::video_summary),
+        merge: None,
+        dense: false,
+        made_for: Some(InputKind::YouTube),
     },
     Default {
         id: "analysis.directory",

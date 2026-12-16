@@ -44,6 +44,15 @@ change ships to both. The maintainer works on Windows, so the Mac is the side to
   (one file per part of the app, the same names in each language). When a screenshot in the
   guide no longer matches the app, say so in the pull request, so the next screenshot session
   retakes it.
+- **Everything a researcher can do, the command line can do too.** A change that adds or
+  changes something a researcher can do in the app also makes it doable with `kalamu-cli`, in
+  the same pull request: through the engine, the library crates and `src-tauri/src/headless/`,
+  as the app's command does, never a second implementation (see *Architecture*). The guide's
+  [command-line page](docs/guide/command-line.md) says how, in both languages. What cannot be
+  done there (a screen by nature, such as the review's player or a region drawn on a page) is
+  listed with why in [docs/command-line-parity.md](docs/command-line-parity.md), which also
+  lists what existing features the command line still lacks; a pull request that closes one of
+  them moves its line, and one that adds an app command adds its line.
 - A change to what the app sends, to whom, or what it keeps also updates
   [docs/privacy.md](docs/privacy.md), the published privacy policy, with a new effective date;
   a change to what it advertises updates [docs/store-listing.md](docs/store-listing.md).
@@ -90,8 +99,8 @@ depends on one it may not; a new crate goes into both.
 | `diagnostics` | The diagnostics file a researcher saves to attach to a report: what it holds, every log line cut down (paths, keys, text, addresses, the user name), the zip's layout, the size limits of `panic.log`; and reading the system's version from what each system says. No I/O beyond the writer it is handed. | nothing internal |
 | `storage` | The data folder on the disk: what each part takes (read from the folders' listings), and moving it: the destination checked, the copy with its sizes and fingerprints, the switch at the next launch with the databases copied whole through a trait the shell gives (`VACUUM INTO`, in `store`), and the pointer beside the usual folder, written last; a second place for the safety copies checked (`second_place`). Never matches on the system. | `core` |
 | `engine` | Job orchestration: queue, splitting, calls, retries (one policy for every call that waits on its answer, `retry`), caching, resume, progress events, cost; one pace per provider for every call to it (`gate`), a records document's pages read in order, each with the page before's last entry and keyed by it (`page_before`), and a job paused by Kalamu with its reason (`held`); workflow runs, each step a job; the search by meaning's calls (preparation runs and questions), consented to, retried, resumable and costed; an answer written from a search's passages, checked, cached and costed (`meaning/answer.rs`); one path for a project's single calls, that answer and a cross-interview synthesis or brief alike: kept-here check, cache, ceiling, key, one call per cache key however many ask, retries, ledger line (`project_call.rs`); its servers' embedders and its models replaced while the app runs, a server's model pulled again told apart by its version (`meaning/servers.rs`); its providers and catalogue replaced while the app runs; what is spent (`spending.rs`): a ledger line where it pays, a job paused at its ceiling or past its estimate; a comparison made from finished work (`compare_with.rs`), its reference frozen from the earlier job's corrections (`reference.rs`) and its scores measured against it (`scores.rs`); the exact model each set-up's provider serves, asked at each run's start and kept with each result (`identity.rs`). One format of a job's stored results copied into a chosen folder through the names and writes of the job's own files (`Engine::export_to`, `output.rs`), for the command line's export. How a model is running asked once a run after its first answer (`loaded.rs`), and a job on a provider for which changing model is costly run model by model, in passes (`run/passes.rs`). | all of the above through their traits, except `diagnostics` and `storage` |
-| `app` | Tauri shell: commands, events, settings, the system keychain, the researcher's servers (`servers.json`, `commands/servers.rs`), what differs between Windows and macOS (`platform/`), packaging; the test build's overrides (`test_overrides.rs`, debug builds only, never released); the logs, `panic.log` and gathering the diagnostics file (`commands/diagnostics.rs`, `commands/servers_running.rs`); the data folder settled at launch and Settings' *Storage* (`storage.rs`, `commands/storage.rs`). What a shell without Tauri does at launch too, shared with `cli` and using no Tauri (`headless/`: the data folder's place on each system, settings, the keychain's entries, the servers, the providers built, the engine's configuration). Ollama found on this computer and a suggested model's download (`commands/ollama_here.rs`, `commands/ollama_pull.rs`), outside the engine as the offline engines' downloads are. | `engine`, `projects`, `dictionary`, `search`, `diagnostics`, `storage`, and others only to wire them up |
-| `cli` | `kalamu-cli`, a second shell beside the app with no window: a saved pipeline run on files, jobs listed, followed, resumed and exported (`jobs.rs`, the export written by the engine), the catalogue's models listed, in English lines or JSON lines with stable exit codes (`exit.rs`); keys from `KALAMU_<PROVIDER>_API_KEY` then the keychain (`keys.rs`); the data folder held against the app (`shell.rs`). What both shells do at launch it compiles by path from the app's `src-tauri/src/headless/`, never a copy. Nothing depends on it. | `engine`, `storage`, and others only to wire them up |
+| `app` | Tauri shell: commands, events, settings, the system keychain, the researcher's servers (`servers.json`, `commands/servers.rs`), what differs between Windows and macOS (`platform/`), packaging; the test build's overrides (`test_overrides.rs`, debug builds only, never released); the logs, `panic.log` and gathering the diagnostics file (`commands/diagnostics.rs`, `commands/servers_running.rs`); the data folder settled at launch and Settings' *Storage* (`storage.rs`, `commands/storage.rs`); Settings' *Command line*, the one change the app makes outside its folders, the command line put on the `PATH` and taken off (`platform/command_line/`, one file per system, `commands/command_line.rs`, `nsis/` for the uninstaller's part). What a shell without Tauri does at launch too, shared with `cli` and using no Tauri (`headless/`: the data folder's place on each system, settings, the keychain's entries, the servers, the providers built, the engine's configuration). Ollama found on this computer and a suggested model's download (`commands/ollama_here.rs`, `commands/ollama_pull.rs`), outside the engine as the offline engines' downloads are. | `engine`, `projects`, `dictionary`, `search`, `diagnostics`, `storage`, and others only to wire them up |
+| `cli` | `kalamu-cli`, a second shell beside the app with no window: a saved pipeline run on files or on public YouTube links (`https://`, read as New job reads them, with `--out`), jobs listed, followed, resumed and exported (`jobs.rs`, the export written by the engine), the catalogue's models listed, in English lines or JSON lines with stable exit codes (`exit.rs`); keys from `KALAMU_<PROVIDER>_API_KEY` then the keychain (`keys.rs`); the data folder held against the app (`shell.rs`). What both shells do at launch it compiles by path from the app's `src-tauri/src/headless/`, never a copy. Shipped beside the app in the Windows installer, the macOS disk image and the `.deb` (`scripts/build-kalamu-cli.mjs`, `tauri.cli.*.conf.json`). Every feature of the app is to be reachable here too, or listed with why not in `docs/command-line-parity.md`. Nothing depends on it. | `engine`, `storage`, and others only to wire them up |
 
 Beside the crates, two helper programs live under `helpers/` (neither is a library nor depends
 on any internal crate):
@@ -176,8 +185,8 @@ Rules that keep this modular:
   work asks it too, with a test in `tests/kept.rs`
   ([decision](docs/decisions/2026-11-28-a-project-kept-on-this-computer.md)).
 - **What differs between operating systems lives in one place per layer.** In the shell,
-  `src-tauri/src/platform/` (and, for what the command line shares, `headless/folders/`),
-  one file per system with the same items; in the interface,
+  `src-tauri/src/platform/` (and, for what the command line shares, `headless/folders/`; for
+  Settings' *Command line*, `platform/command_line/`), one file per system with the same items; in the interface,
   `src/lib/platform.ts`; in Tauri's configuration, `tauri.<system>.conf.json`. The crates below
   `app` never match on the system: they receive what they need as values (the player's formats
   through `EngineConfig`), and `cfg` stays only where the C runtime or the system's own API
@@ -190,10 +199,17 @@ Rules that keep this modular:
   from Rust so both sides cannot drift. No business logic in the front end. A command has four
   places, held together by tests: its handler, `COMMANDS`, its capability, and the bridge's
   call in `src/lib/tauri.ts` or a bridge module beside it (`tauriCited`, `tauriProjects`,
-  `tauriServers`, `tauriStorage`, each in the test's `BRIDGE` list) with its argument names
+  `tauriServers`, `tauriStorage`, `tauriCommandLine`, each in the test's `BRIDGE` list) with its argument names
   (`src/lib/commands.test.ts`). A command that reads the database or the disk is `async` and
   does so through `commands::off_thread`; the shell locks through `crate::lock`, which recovers
   a poisoned lock, and names an error by an `errors::id` constant.
+- **The command line reaches what the app does, by the same code.** `kalamu-cli` calls the
+  engine, the library crates and `headless/` that the app's commands call. Work that lives in an
+  app command (`src-tauri/src/commands/`) and that the command line needs moves down first: into
+  the crate whose job it is, or into `headless/` when it is the shell's wiring and uses no Tauri,
+  so both shells call one implementation. A subcommand that copied it would drift from the app.
+  Its output is English lines or `--json` lines, its exit codes in `crates/cli/src/exit.rs`, and
+  its tests run a stand-in provider on a temporary data folder (`crates/cli/src/tests.rs`).
 - **A job runs one or more set-ups** (provider, model, prompt, settings) over the same sources,
   from the first version of `core` and `store`. A normal job is simply a job with one set-up, so
   comparison mode is not bolted on later. Results are keyed by source piece and set-up.

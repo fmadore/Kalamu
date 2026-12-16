@@ -48,6 +48,7 @@ import { diagnosticsCommand } from './mockDiagnostics.js';
 import { databaseCommand, unreadableJobs } from './mockDatabase.js';
 import { spendingCommand } from './mockSpending.js';
 import { storageCommand } from './mockStorage.js';
+import { commandLineCommand } from './mockCommandLine.js';
 import { paceOf } from './mockLoads.js';
 import { ollamaCommand } from './mockOllama.js';
 import {
@@ -191,6 +192,8 @@ export function installMock(): void {
 		if (spent !== undefined) return spent;
 		const stored = storageCommand(cmd, a);
 		if (stored !== undefined) return stored;
+		const commandLine = commandLineCommand(cmd);
+		if (commandLine !== undefined) return commandLine;
 		const ollama = ollamaCommand(cmd, a, () => serverCommand('list_servers', {}) as OwnServer[]);
 		if (ollama !== undefined) return ollama;
 		const server = serverCommand(cmd, a);

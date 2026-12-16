@@ -117,13 +117,24 @@ pub fn write_frame(output: &mut impl Write, bytes: &[u8]) -> io::Result<()> {
     output.flush()
 }
 
-/// The next frame, or `None` once the other side has closed the stream between frames.
+/// The next frame, or `None` once the other side has closed the stream between frames. A
+/// stream closed inside a frame's length, as inside its bytes, is an error, not a clean end.
 pub fn read_frame(input: &mut impl Read) -> io::Result<Option<Vec<u8>>> {
     let mut length = [0u8; 4];
-    match input.read_exact(&mut length) {
-        Ok(()) => {}
-        Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
-        Err(error) => return Err(error),
+    let mut read = 0;
+    while read < length.len() {
+        match input.read(&mut length[read..]) {
+            Ok(0) if read == 0 => return Ok(None),
+            Ok(0) => {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "the stream ended inside a frame's length",
+                ));
+            }
+            Ok(n) => read += n,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(error) => return Err(error),
+        }
     }
     let length = usize::try_from(u32::from_le_bytes(length)).unwrap_or(usize::MAX);
     if length > MAX_FRAME {
@@ -147,7 +158,12 @@ pub fn receive<T: for<'de> Deserialize<'de>>(input: &mut impl Read) -> io::Resul
 }
 
 pub fn samples_to_bytes(samples: &[f32]) -> Vec<u8> {
-    samples.iter().flat_map(|s| s.to_le_bytes()).collect()
+    // Sized at once: a two-minute window is 7.7 MB, which growing by doubling would copy over.
+    let mut bytes = Vec::with_capacity(samples.len().saturating_mul(4));
+    for sample in samples {
+        bytes.extend_from_slice(&sample.to_le_bytes());
+    }
+    bytes
 }
 
 pub fn bytes_to_samples(bytes: &[u8]) -> io::Result<Vec<f32>> {
@@ -189,6 +205,43 @@ mod tests {
         cut.truncate(7);
         assert!(read_frame(&mut cut.as_slice()).is_err());
         assert!(bytes_to_samples(&[0, 0, 0]).is_err());
+    }
+
+    /// One to three bytes of a length and then the end: a helper that died mid-write, not one
+    /// that closed its output between answers.
+    #[test]
+    fn a_stream_ended_inside_a_length_is_an_error_not_a_clean_end() {
+        assert_eq!(read_frame(&mut [].as_slice()).unwrap(), None);
+        for cut in 1..4 {
+            let error = read_frame(&mut &[6u8, 0, 0, 0][..cut]).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::UnexpectedEof, "{cut} bytes");
+        }
+        // A length that arrives a byte at a time is still read whole.
+        struct Trickle<'a>(&'a [u8]);
+        impl Read for Trickle<'_> {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                let Some((first, rest)) = self.0.split_first() else {
+                    return Ok(0);
+                };
+                buf[0] = *first;
+                self.0 = rest;
+                Ok(1)
+            }
+        }
+        let mut frame = Vec::new();
+        write_frame(&mut frame, b"abc").unwrap();
+        assert_eq!(
+            read_frame(&mut Trickle(&frame)).unwrap().as_deref(),
+            Some(&b"abc"[..])
+        );
+    }
+
+    #[test]
+    fn samples_are_written_as_four_bytes_each_in_one_allocation() {
+        let bytes = samples_to_bytes(&[1.0, -0.5, 0.0]);
+        assert_eq!(bytes.len(), 12);
+        assert_eq!(bytes.capacity(), 12);
+        assert_eq!(bytes_to_samples(&bytes).unwrap(), [1.0, -0.5, 0.0]);
     }
 
     #[test]

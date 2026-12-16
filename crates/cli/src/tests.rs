@@ -24,6 +24,8 @@ use crate::pipelines::{self, NewPipeline};
 use crate::prompts::{self, NewPrompt};
 use crate::shell::{Shell, Wiring};
 
+mod youtube;
+
 /// The model the stand-in answers as: a priced one, so that a ceiling can be reached.
 const MODEL: &str = "gemini-4-hydrogen";
 /// A script reads JSON lines, and a test is never asked at a terminal.
@@ -49,7 +51,7 @@ impl Provider for StandIn {
     }
 
     fn accepted_inputs(&self, _task: Task) -> &'static [&'static str] {
-        &["application/pdf"]
+        &["application/pdf", kalamu_core::YOUTUBE_LINK]
     }
 
     async fn process(
@@ -63,8 +65,16 @@ impl Provider for StandIn {
         } else {
             1
         };
+        // A YouTube video, transcribed with a note of what is seen (#476).
+        let text = if request.input.mime == kalamu_core::YOUTUBE_LINK {
+            "[00:00:01] Speaker 1: Bonjour.\n\n[00:00:04] [Visual: a slide titled \"Kankan\"]\n\n\
+             [00:00:09] Speaker 1: Merci."
+                .to_string()
+        } else {
+            format!("{} read a page", request.model)
+        };
         Ok(ProcessOutput {
-            text: format!("{} read a page", request.model),
+            text,
             usage: Usage {
                 input_tokens: 1_000 * heavy,
                 output_tokens: 100 * heavy,

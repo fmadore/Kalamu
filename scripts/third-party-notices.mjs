@@ -52,11 +52,11 @@ function rustCrates() {
 			{ maxBuffer: 256 * 1024 * 1024, encoding: 'utf8' }
 		)
 	);
-	// Every crate reachable from the app or its shipped helpers (`transcribe-helper`) through
-	// normal dependencies: build scripts and tests are not shipped.
+	// Every crate reachable from the app or the programs shipped beside it (`transcribe-helper`,
+	// `kalamu-cli`) through normal dependencies: build scripts and tests are not shipped.
 	const nodes = new Map(metadata.resolve.nodes.map((n) => [n.id, n]));
 	const packages = new Map(metadata.packages.map((p) => [p.id, p]));
-	const roots = ['kalamu', 'transcribe-helper']
+	const roots = ['kalamu', 'transcribe-helper', 'kalamu-cli']
 		.map((name) => metadata.packages.find((p) => p.name === name)?.id)
 		.filter(Boolean);
 	const seen = new Set();

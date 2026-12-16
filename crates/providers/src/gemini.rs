@@ -9,7 +9,10 @@
 //! carries one piece.
 //!
 //! A YouTube video is sent as its link (`fileData.fileUri`), which Google fetches itself, at
-//! low media resolution: the words are in the sound track. On Gemini 3 and 4, low (as medium,
+//! low media resolution, for a transcription or an analysis (a visual description, a summary,
+//! #476) alike: the words are in the sound track, and a video read for its picture is kept at
+//! the same resolution and price, a frame a second (decision of 15 December 2026; whether small
+//! text on screen is read well enough at low resolution is for a live run to show). On Gemini 3 and 4, low (as medium,
 //! and as the default) reads 70 tokens a frame, one frame a second, against 280 at high, beside
 //! the 25 tokens a second of its sound at every resolution: about 95 tokens a second of video
 //! instead of 305. YouTube links are in preview.
@@ -273,7 +276,19 @@ impl Provider for Gemini {
                 "audio/webm",
                 YOUTUBE_LINK,
             ],
-            Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => &[
+            // A YouTube video is analysed as it is transcribed, from its link: its description
+            // or summary reads the picture as well as the sound (#476).
+            Task::Analysis => &[
+                "text/plain",
+                "application/pdf",
+                "image/png",
+                "image/jpeg",
+                "image/webp",
+                "image/heic",
+                "image/heif",
+                YOUTUBE_LINK,
+            ],
+            Task::Contents | Task::TextCorrection | Task::Translation => &[
                 "text/plain",
                 "application/pdf",
                 "image/png",
@@ -365,10 +380,14 @@ impl Provider for Gemini {
         let response = response.map_err(|e| if youtube { youtube_error(e) } else { e })?;
         let output = Self::parse(&response)?;
         if youtube && truncated(&response) {
-            return Err(ProviderError::InvalidRequest(
-                "the transcript filled the longest answer Gemini can write before the video ended: this video is too long to transcribe in one go"
-                    .into(),
-            ));
+            let (answer, read) = if request.task == Task::AudioTranscription {
+                ("the transcript", "transcribe")
+            } else {
+                ("the answer", "read")
+            };
+            return Err(ProviderError::InvalidRequest(format!(
+                "{answer} filled the longest answer Gemini can write before the video ended: this video is too long to {read} in one go"
+            )));
         }
         if request.task.request_task() == Task::Analysis {
             analysis::finish(output, analysis::fields(&request)?)

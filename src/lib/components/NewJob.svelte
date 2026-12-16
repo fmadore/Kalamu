@@ -4,6 +4,7 @@
 	import FileList from './FileList.svelte';
 	import LanguageStep from './LanguageStep.svelte';
 	import LinkList from './LinkList.svelte';
+	import VideoAskStep from './VideoAskStep.svelte';
 	import OutputStep from './OutputStep.svelte';
 	import PaceStep from './PaceStep.svelte';
 	import PageOrder from './PageOrder.svelte';
@@ -263,6 +264,7 @@
 	$effect(() => {
 		const form = {
 			mode: choices.mode,
+			youtubeAsk: choices.youtubeAsk,
 			files: $state.snapshot(files.list),
 			frozen: from.frozen,
 			project: from.project,
@@ -383,6 +385,7 @@
 
 		<TaskStep
 			mode={choices.mode}
+			ask={choices.youtubeAsk}
 			files={files.list}
 			{sources}
 			presets={choices.presets}
@@ -409,6 +412,13 @@
 					if (titled) files.suggest(titled);
 				}}
 				onerror={(e) => (error = e)}
+			/>
+			<VideoAskStep
+				ask={choices.youtubeAsk}
+				onask={(next) => {
+					picked++;
+					choices.askVideo(next).catch((e: unknown) => (error = describeError(e, m)));
+				}}
 			/>
 		{:else}
 			<FileList

@@ -23,6 +23,36 @@ pub fn close_ends(segments: &mut [Segment]) {
     }
 }
 
+/// The mark that opens a visual note in a transcript of a video: what is seen rather than said
+/// (text on screen, a slide, a change of scene), written by the model on a timed line of its own,
+/// as `[00:01:23] [Visual: a slide titled "Les écoles coloniales"]`. Left in English as the
+/// other marks a prompt asks for are, so the exports find it whatever the transcript's language.
+pub const VISUAL_NOTE: &str = "[Visual:";
+
+/// Whether a timed line is a visual note rather than speech: its text, the time and any
+/// speaker's label taken off, is one note in its brackets. A note written inside a speaker's
+/// words is part of them.
+pub fn is_visual_note(text: &str) -> bool {
+    let text = text.trim();
+    text.len() > VISUAL_NOTE.len()
+        && text
+            .get(..VISUAL_NOTE.len())
+            .is_some_and(|start| start.eq_ignore_ascii_case(VISUAL_NOTE))
+        && text.ends_with(']')
+}
+
+/// The spoken lines of a timeline, its visual notes left out, each closed where the next spoken
+/// line begins: what subtitles show, since the viewer sees the picture for themselves.
+pub fn spoken(segments: &[Segment]) -> Vec<Segment> {
+    let mut out: Vec<Segment> = segments
+        .iter()
+        .filter(|s| !is_visual_note(&s.text))
+        .cloned()
+        .collect();
+    close_ends(&mut out);
+    out
+}
+
 /// Reads lines like `[00:01:05] Speaker 2: text`. Lines without a timestamp continue the
 /// previous segment. Times are shifted by `offset_ms`.
 pub fn segments_from_text(text: &str, offset_ms: u64) -> Vec<Segment> {
@@ -209,6 +239,30 @@ mod tests {
         assert_eq!(lines.len(), 2);
         assert_eq!((lines[0].start_ms, lines[0].end_ms), (2_000, 7_000));
         assert_eq!((lines[1].start_ms, lines[1].end_ms), (7_000, 11_000));
+    }
+
+    #[test]
+    fn visual_notes_are_their_own_lines_and_subtitles_leave_them_out() {
+        let text = "[00:00:02] Speaker 1: Bonjour.\n\
+                    [00:00:05] [Visual: a slide titled \"Écoles\"]\n\
+                    [00:00:09] Speaker 2: Oui, [Visual: he points] là.";
+        let segs = segments_from_text(text, 0);
+        assert_eq!(segs.len(), 3);
+        // A note has no speaker: its brackets are not a label.
+        assert_eq!(segs[1].speaker, None);
+        assert!(is_visual_note(&segs[1].text));
+        assert!(!is_visual_note(&segs[0].text));
+        // A note inside a speaker's words is part of them.
+        assert!(!is_visual_note(&segs[2].text));
+        assert!(is_visual_note("[visual: titre à l'écran]"));
+        assert!(!is_visual_note("[Visual:"));
+        assert!(!is_visual_note("[laughter]"));
+        // Without the note, the first line runs on until the second speaker.
+        let mut timed = segs.clone();
+        timed.iter_mut().for_each(|s| s.end_ms = 0);
+        let spoken = spoken(&timed);
+        assert_eq!(spoken.len(), 2);
+        assert_eq!((spoken[0].start_ms, spoken[0].end_ms), (2_000, 9_000));
     }
 
     #[test]

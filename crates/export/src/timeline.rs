@@ -1,7 +1,7 @@
 //! Turning transcription parts into one continuous timeline, and the timeline into subtitle
 //! cues.
 
-use kalamu_core::timed::{close_ends, segments_from_text};
+use kalamu_core::timed::{close_ends, segments_from_text, spoken};
 use kalamu_core::{ExportDocument, PieceRef, Segment};
 
 /// Longest subtitle line pair, as in zmo-ai-pipelines' subtitle export.
@@ -17,6 +17,19 @@ const MIN_CUE_MS: u64 = 1_000;
 /// without timed segments are read for `[hh:mm:ss]` markers, as written by the interview
 /// prompts.
 pub fn timeline(doc: &ExportDocument) -> Vec<Segment> {
+    let mut out = open_timeline(doc);
+    close_ends(&mut out);
+    out
+}
+
+/// [`timeline`] without a video's visual notes, each spoken line running on to the next: what
+/// subtitles show (`kalamu_core::timed::spoken`).
+pub fn spoken_timeline(doc: &ExportDocument) -> Vec<Segment> {
+    spoken(&open_timeline(doc))
+}
+
+/// The document's segments on the recording's clock, the ends the model gave none still open.
+fn open_timeline(doc: &ExportDocument) -> Vec<Segment> {
     let mut out = Vec::new();
     for part in &doc.parts {
         let offset = match part.piece {
@@ -32,7 +45,6 @@ pub fn timeline(doc: &ExportDocument) -> Vec<Segment> {
             out.extend(part.segments.iter().cloned());
         }
     }
-    close_ends(&mut out);
     out
 }
 

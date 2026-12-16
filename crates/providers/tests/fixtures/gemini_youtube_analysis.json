@@ -1,0 +1,24 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "{\"summary\":\"[00:00:00] A lecture on colonial schools, its slides shown in turn.\",\"keywords\":[\"Kankan\",\"écoles coloniales\"]}"
+          }
+        ]
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 171000,
+    "candidatesTokenCount": 220,
+    "thoughtsTokenCount": 90,
+    "totalTokenCount": 171310
+  },
+  "modelVersion": "gemini-4-hydrogen-001",
+  "responseId": "fixture"
+}

@@ -166,19 +166,41 @@ fn provider_names(engine: &Engine, ids: &[ProviderId]) -> String {
         .join(", ")
 }
 
-/// The files read as New job reads them; one that cannot be read stops the command before any
-/// job is made. Each file's warnings (a page too small, a recording too quiet) are said.
+/// A YouTube link named among the files (`https://…`), read as New job reads a pasted link: the
+/// video is not fetched, and its title is not asked of YouTube (#476).
+fn youtube_link(file: &std::path::Path) -> Option<&str> {
+    file.to_str()
+        .map(str::trim)
+        .filter(|s| s.starts_with("https://") || s.starts_with("http://"))
+}
+
+/// The files read as New job reads them, and YouTube links as its *Read a YouTube video* does,
+/// the videos first; one that cannot be read stops the command before any job is made. Each
+/// file's warnings (a page too small, a recording too quiet) are said.
 fn inspect(engine: &Engine, files: &[PathBuf], out: Out) -> Result<Vec<SourceFile>, CliError> {
     if files.is_empty() {
         return Err(CliError::Usage("name at least one file to read".into()));
+    }
+    let (links, files): (Vec<&PathBuf>, Vec<&PathBuf>) =
+        files.iter().partition(|f| youtube_link(f).is_some());
+    let mut sources = Vec::new();
+    for link in links.iter().filter_map(|l| youtube_link(l)) {
+        let video = engine
+            .inspect_links(&[link])
+            .pop()
+            .ok_or_else(|| CliError::Other(format!("{link} cannot be read")))?
+            .map_err(|e| CliError::Other(format!("{link} cannot be read: {e}")))?;
+        sources.push(video);
+    }
+    if files.is_empty() {
+        return Ok(sources);
     }
     // Resolve relative paths to absolute before storing in SQLite so `resume` from another
     // working directory, `BesideSources`, and the desktop app always find the files.
     let absolute: Vec<PathBuf> = files
         .iter()
-        .map(|p| std::path::absolute(p).unwrap_or_else(|_| p.clone()))
+        .map(|p| std::path::absolute(p).unwrap_or_else(|_| (*p).clone()))
         .collect();
-    let mut sources = Vec::new();
     for (path, inspected) in absolute.iter().zip(engine.inspect(&absolute)) {
         let (source, warnings) = inspected
             .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", path.display())))?;

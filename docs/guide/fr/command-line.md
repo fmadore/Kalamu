@@ -8,12 +8,12 @@ description: "kalamu-cli, la ligne de commande de Kalamu, pour créer et lancer 
 
 [English](../command-line.md)
 
-> **Pas encore dans les installateurs.** `kalamu-cli` est compilé et testé à chaque modification,
-> mais le paquet du Microsoft Store, l’installateur Windows, l’image disque macOS et les paquets
-> Linux ne le contiennent pas encore. Pour l’instant, il se compile depuis le code source
-> ([notes de développement, en anglais](https://github.com/fmadore/Kalamu/blob/main/docs/development.md#the-command-line)).
-> Tout ce qui suit s’adresse aux chercheurs à l’aise dans un terminal ; l’application de bureau
-> fait tout cela aussi.
+> **D’où elle vient.** L’installateur Windows, l’image disque macOS et le paquet `.deb` pour
+> Linux contiennent `kalamu-cli`, à côté de l’application ([L’installer](#linstaller)). Les
+> versions du Microsoft Store et du Mac App Store et l’AppImage ne la contiennent pas encore :
+> installez Kalamu depuis son site pour l’avoir, ou compilez-la depuis le code source. Tout ce qui
+> suit s’adresse aux chercheurs à l’aise dans un terminal ; l’application de bureau fait tout cela
+> aussi.
 
 ## À quoi elle sert
 
@@ -34,18 +34,9 @@ l’application enverrait pour le même traitement, au même fournisseur, et rie
 
 ## Avant votre premier lancement
 
-1. **Compiler `kalamu-cli`** depuis la racine du dépôt :
-
-   ```bash
-   cargo build -p kalamu-cli --release
-   ```
-
-   Cette commande produit `target/release/kalamu-cli.exe` sous Windows et `target/release/kalamu-cli`
-   sous macOS et Linux. Placez l’exécutable dans votre `PATH` ou appelez-le par son chemin complet.
-   Pour les modèles hors ligne qui s’appuient sur FFmpeg ou llama.cpp, placez ces programmes
-   auxiliaires à côté du binaire release (une compilation de développement cherche aussi dans
-   `KALAMU_FFMPEG_DIR`, `KALAMU_LLAMA_DIR` et le `PATH` ; Tesseract et Whisper sur processeur sont
-   intégrés).
+1. **Rendre `kalamu-cli` accessible depuis un terminal** ([L’installer](#linstaller)) : dans
+   Kalamu, **Paramètres › Général › Ligne de commande** indique où il se trouve et, sous Windows
+   et macOS, l’ajoute au `PATH` en un clic. Ou appelez-le par son chemin complet.
 2. **Enregistrer une configuration dans l’application**, ou en créer une avec
    `kalamu-cli pipelines new` ([plus bas](#creer-une-configuration-pipelines-new)). Dans
    l’application, allez dans **Nouveau traitement**, choisissez la tâche, le modèle, le prompt et
@@ -58,6 +49,48 @@ l’application enverrait pour le même traitement, au même fournisseur, et rie
    ```bash
    kalamu-cli pipelines
    ```
+
+## L’installer
+
+`kalamu-cli` s’installe avec Kalamu et se retire avec lui. **Paramètres › Général › Ligne de
+commande** indique où il se trouve (**Copier son chemin** place le chemin dans le presse-papiers) et
+comment un terminal le trouve. Rien ne change sur votre ordinateur avant que vous appuyiez sur son
+bouton, et la même section l’annule.
+
+- **Windows (installateur) :** le programme est `kalamu-cli.exe`, dans un dossier à lui,
+  `%LOCALAPPDATA%\Kalamu\cli`. **Ajouter au PATH** ajoute ce dossier à la fin du `PATH` de votre
+  propre compte (pas de celui de l’ordinateur : aucun administrateur n’est nécessaire), et rien
+  d’autre : les autres programmes de Kalamu, comme FFmpeg, n’y sont pas ajoutés. Les terminaux
+  ouverts ensuite trouvent `kalamu-cli` ; un terminal déjà ouvert, non : ouvrez-en un nouveau.
+  **Retirer du PATH** retire ce dossier, et la désinstallation de Kalamu aussi (une mise à jour le
+  garde).
+- **macOS (image disque) :** le programme est dans l’application, à
+  `Kalamu.app/Contents/MacOS/kalamu-cli`, signé et notarié avec elle. **Créer le lien** crée un
+  lien, `/usr/local/bin/kalamu-cli`, que le `PATH` de tout terminal comprend. Sur la plupart des Mac
+  ce dossier appartient au système : macOS demande alors le nom et le mot de passe d’un
+  administrateur dans sa propre fenêtre ; Kalamu ne les voit jamais. **Retirer le lien** le retire.
+  Si vous mettez d’abord Kalamu à la Corbeille, le lien ne mène plus nulle part : retirez-le avec
+  `sudo rm /usr/local/bin/kalamu-cli`. Si un autre programme porte déjà ce nom à cet endroit,
+  Kalamu n’y touche pas et le dit. La première fois que `kalamu-cli` lit une clé enregistrée par
+  Kalamu, macOS peut demander s’il peut utiliser l’élément du trousseau : choisissez **Toujours
+  autoriser**.
+- **Linux (`.deb`) :** le paquet installe `/usr/bin/kalamu-cli`, déjà dans le `PATH`, et le retirer
+  le retire. Rien à faire dans les paramètres. L’AppImage ne le contient pas.
+- **Depuis le code source** (tout système, ou une version des stores) :
+
+  ```bash
+  cargo build -p kalamu-cli --release
+  ```
+
+  Cette commande produit `target/release/kalamu-cli.exe` sous Windows et
+  `target/release/kalamu-cli` sous macOS et Linux. Placez-le dans votre `PATH` ou appelez-le par son
+  chemin complet. Pour les modèles hors ligne qui s’appuient sur FFmpeg ou llama.cpp, placez ces
+  programmes auxiliaires à côté (une compilation de développement cherche aussi dans
+  `KALAMU_FFMPEG_DIR`, `KALAMU_LLAMA_DIR` et le `PATH` ; Tesseract et Whisper sur processeur sont
+  intégrés)
+  ([notes de développement, en anglais](https://github.com/fmadore/Kalamu/blob/main/docs/development.md#the-command-line)).
+
+Vérifiez qu’il fonctionne avec `kalamu-cli --version`.
 
 ## Les commandes
 
@@ -99,7 +132,13 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
   son nom sans tenir compte des majuscules.
 - `<FICHIER>...` : un ou plusieurs fichiers d’entrée. Si un fichier ne peut pas être lu, `run`
   s’arrête avant de créer le traitement ; les avertissements sur les fichiers (résolution trop
-  faible, double page) s’affichent avant tout envoi.
+  faible, double page) s’affichent avant tout envoi. Un lien YouTube public
+  (`https://www.youtube.com/watch?v=…`) peut remplacer un fichier quand la tâche de la
+  configuration lit les vidéos (une transcription, ou une analyse comme *Description visuelle,
+  scène par scène*) : Gemini lit la vidéo à partir de son lien, comme avec *Lire une vidéo
+  YouTube* dans l’application. Une vidéo n’a pas de dossier à elle : donnez `--out` ou une
+  configuration qui enregistre dans un dossier choisi ; son titre n’est pas demandé, et la vidéo
+  porte le nom de son identifiant.
 - `--name <NOM>` : un nom personnalisé pour le traitement (par défaut, le nom de la configuration).
 - `--out <DOSSIER>` : écrire les fichiers exportés dans ce dossier plutôt qu’à l’emplacement prévu
   par la configuration (à côté des sources, ou son dossier de sortie).

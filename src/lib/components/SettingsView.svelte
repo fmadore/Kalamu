@@ -27,6 +27,7 @@
 		toast,
 		type SettingsTab
 	} from '#lib/state.svelte.js';
+	import CommandLineSection from './CommandLineSection.svelte';
 	import DatabaseCopies from './DatabaseCopies.svelte';
 	import DiagnosticsDialog from './DiagnosticsDialog.svelte';
 	import ExternalLink from './ExternalLink.svelte';
@@ -391,6 +392,8 @@
 				<p class="muted small">{m.settings.languageHint}</p>
 				<TextSizeSettings />
 			</section>
+
+			<CommandLineSection />
 		{:else if tab === 'storage'}
 			<StorageSection refresh={storageRefresh} />
 			<StoredAnswers oncleared={() => storageRefresh++} />

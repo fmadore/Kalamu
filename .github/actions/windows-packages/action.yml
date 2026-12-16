@@ -2,7 +2,7 @@ name: Windows packages
 description: >-
   Builds the app once for one Windows architecture and makes both of its packages from that
   build: the Store package (.msix) and the NSIS installer, each with FFmpeg, llama.cpp, Whisper's
-  Vulkan helper and the licences. Neither is signed and nothing is uploaded: release.yml attaches
+  Vulkan helper and the licences, the installer also with kalamu-cli. Neither is signed and nothing is uploaded: release.yml attaches
   what this makes, and packaging.yml runs it on pull requests that touch the packaging. Run it
   after actions/checkout, in a job whose token is read-only.
 
@@ -187,6 +187,21 @@ runs:
         node node_modules/@tauri-apps/cli/tauri.js build --target $env:KALAMU_TARGET --no-bundle @debug --config "src-tauri/tauri.ffmpeg.windows-$env:ARCH.conf.json"
         if ($LASTEXITCODE -ne 0) { throw "tauri build failed with exit code $LASTEXITCODE" }
 
+    # kalamu-cli, which the installer alone carries, in a folder of its own (cli\), so that only
+    # it goes on the PATH Settings may change; the Store package has none yet
+    # (docs/decisions/2026-12-15-the-command-line-in-the-app.md). Built after the app with the
+    # same profile settings, so the crates they share are not built twice.
+    - name: Build the command line
+      shell: pwsh
+      env:
+        PROFILE: ${{ inputs.profile }}
+        CARGO_PROFILE_RELEASE_STRIP: none
+        CARGO_PROFILE_RELEASE_DEBUG: line-tables-only
+      run: |
+        $debug = @(if ($env:PROFILE -eq 'debug') { '--debug' })
+        node scripts/build-kalamu-cli.mjs $env:KALAMU_TARGET @debug
+        if ($LASTEXITCODE -ne 0) { throw "build-kalamu-cli.mjs failed with exit code $LASTEXITCODE" }
+
     - name: Make the MSIX package
       shell: pwsh
       env:
@@ -204,7 +219,7 @@ runs:
         PROFILE: ${{ inputs.profile }}
       run: |
         $debug = @(if ($env:PROFILE -eq 'debug') { '--debug' })
-        node node_modules/@tauri-apps/cli/tauri.js bundle --target $env:KALAMU_TARGET --bundles nsis --no-sign @debug --config "src-tauri/tauri.ffmpeg.windows-$env:ARCH.conf.json"
+        node node_modules/@tauri-apps/cli/tauri.js bundle --target $env:KALAMU_TARGET --bundles nsis --no-sign @debug --config "src-tauri/tauri.ffmpeg.windows-$env:ARCH.conf.json" --config src-tauri/tauri.cli.windows.conf.json
         if ($LASTEXITCODE -ne 0) { throw "tauri bundle failed with exit code $LASTEXITCODE" }
 
     # The bundler names the package after the manifest's DisplayName; the release assets follow
@@ -261,4 +276,17 @@ runs:
         if (-not ($entries | Where-Object { $_ -like 'licenses/*' })) {
           throw 'The package lacks third-party notices under licenses/.'
         }
+        # The command line is the installer's alone until the package has an execution alias.
+        if ($entries | Where-Object { $_ -like '*kalamu-cli*' }) {
+          throw 'The Store package carries kalamu-cli, which it cannot put on the PATH.'
+        }
         Write-Output "The package carries every required file."
+
+    # The installer is NSIS's own archive, which nothing on the runner lists; what it carries is
+    # what the bundler copied from the configuration, so the program it copied is checked: it
+    # runs, and says its version.
+    - name: Check the command line
+      shell: pwsh
+      run: |
+        & src-tauri/binaries/cli/kalamu-cli.exe --version
+        if ($LASTEXITCODE -ne 0) { throw "kalamu-cli --version failed with exit code $LASTEXITCODE" }

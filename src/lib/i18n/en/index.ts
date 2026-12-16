@@ -32,7 +32,7 @@ import { library, newJob, pageBefore, prepare, tips, warning } from './newJob.js
 import { allJobs, jobs, modelLoad, queue } from './jobs.js';
 import { passage, regionReading, review } from './review.js';
 import { fields, prompts } from './prompts.js';
-import { database, secondPlace, settings, spending, storage } from './settings.js';
+import { commandLine, database, secondPlace, settings, spending, storage } from './settings.js';
 import { ollamaHere, servers } from './servers.js';
 import { diagnostics, glossary, report, support, unexpected } from './help.js';
 import { error } from './errors.js';
@@ -85,6 +85,7 @@ export const en = {
 	database,
 	secondPlace,
 	storage,
+	commandLine,
 	report,
 	diagnostics,
 	unexpected,

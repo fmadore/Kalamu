@@ -6,7 +6,7 @@ import type { InspectedFile } from './bindings/InspectedFile.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import { listNames, type Messages } from './i18n/index.js';
 import { duration } from './fileNotes.js';
-import type { Mode } from './newJob.js';
+import type { Mode, YoutubeAsk } from './newJob.js';
 
 /** The drawing a step is shown by. */
 export type Art =
@@ -47,6 +47,8 @@ export type DiagramSource = SourceFile & { pieces: number | null };
 /** What the diagram is drawn for: the task, the files and the choices made. */
 export interface Diagram {
 	mode: Mode;
+	/** What a YouTube video is asked for; a transcript when absent. */
+	ask?: YoutubeAsk;
 	files: InspectedFile[];
 	/** The chosen prompt's fields, for an analysis or a table of contents' entries; for records,
 	 * the columns of their repeating group. */
@@ -117,6 +119,7 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 			].filter(Boolean)
 		: undefined;
 	const pieces = pieceCount(first);
+	const ask = d.ask ?? 'transcript';
 
 	switch (d.mode) {
 		case 'text_extraction':
@@ -218,7 +221,10 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 				},
 				{ art: 'send', caption: m.pipeline.youtubeSend },
 				{ art: 'watch', caption: m.pipeline.youtubeRead(model) },
-				{ art: 'transcript', caption: m.pipeline.youtubeJoin, note: more }
+				// A transcript is drawn as one; a description or a summary as an analysis's fields.
+				ask === 'description' || ask === 'summary'
+					? { art: 'fields', caption: m.pipeline.youtubeAnswer[ask], note: more }
+					: { art: 'transcript', caption: m.pipeline.youtubeAnswer[ask], note: more }
 			];
 	}
 }

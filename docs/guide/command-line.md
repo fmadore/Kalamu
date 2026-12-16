@@ -8,11 +8,11 @@ description: kalamu-cli, Kalamu's command line, to make and run pipelines and pr
 
 [Français](fr/command-line.md)
 
-> **Not in the installers yet.** `kalamu-cli` is built and tested with each change, but the
-> Microsoft Store package, the Windows installer, the macOS disk image and the Linux packages do
-> not carry it yet. For now, build it from the source code
-> ([development notes](https://github.com/fmadore/Kalamu/blob/main/docs/development.md#the-command-line)).
-> Everything below is for researchers at ease in a terminal; the desktop app does all of it too.
+> **Where it comes from.** The Windows installer, the macOS disk image and the Linux `.deb`
+> package include `kalamu-cli`, beside the app ([Installing it](#installing-it)). The Microsoft
+> Store and Mac App Store versions and the AppImage do not include it yet: install Kalamu from its
+> website to have it, or build it from the source code. Everything below is for researchers at
+> ease in a terminal; the desktop app does all of it too.
 
 ## What it is for
 
@@ -31,17 +31,9 @@ anyone else.
 
 ## Before your first run
 
-1. **Build `kalamu-cli`** from the repository root:
-
-   ```bash
-   cargo build -p kalamu-cli --release
-   ```
-
-   This writes `target/release/kalamu-cli.exe` on Windows and `target/release/kalamu-cli` on macOS
-   and Linux. Put it on your `PATH`, or call it by its full path. For offline models that rely on
-   FFmpeg or llama.cpp, place those helper programs beside the release binary (a debug build also
-   checks `KALAMU_FFMPEG_DIR`, `KALAMU_LLAMA_DIR` and `PATH`; Tesseract and CPU Whisper are built
-   in).
+1. **Make `kalamu-cli` reachable from a terminal** ([Installing it](#installing-it)): in Kalamu,
+   **Settings › General › Command line** shows where it is, and on Windows and macOS adds it to
+   the `PATH` in one click. Or call it by its full path.
 2. **Save a pipeline in the app**, or make one with `kalamu-cli pipelines new`
    ([below](#making-a-pipeline-pipelines-new)). In the app, go to **New job**, choose the task,
    model, prompt and export formats you want, and press **Save as a pipeline** (for example,
@@ -52,6 +44,43 @@ anyone else.
    ```bash
    kalamu-cli pipelines
    ```
+
+## Installing it
+
+`kalamu-cli` is installed with Kalamu, and removed with it. **Settings › General › Command line**
+says where it is (**Copy its path** puts the path on the clipboard) and how a terminal finds it.
+It changes nothing on your computer until you press its button, and the same section undoes it.
+
+- **Windows (installer):** the program is `kalamu-cli.exe` in a folder of its own,
+  `%LOCALAPPDATA%\Kalamu\cli`. **Add to the PATH** adds that folder at the end of your own
+  account's `PATH` (not the computer's, so no administrator is needed), and nothing else: Kalamu's
+  other programs, such as FFmpeg, stay off it. Terminals opened afterwards find `kalamu-cli`; one
+  already open does not, so open a new one. **Remove from the PATH** takes that folder out again,
+  and uninstalling Kalamu does too (an update keeps it).
+- **macOS (disk image):** the program is inside the app, at
+  `Kalamu.app/Contents/MacOS/kalamu-cli`, signed and notarised with it. **Make the link** creates
+  one link, `/usr/local/bin/kalamu-cli`, which every terminal's `PATH` includes. On most Macs that
+  folder belongs to the system, so macOS asks for an administrator's name and password in its own
+  window; Kalamu never sees them. **Remove the link** removes it. If you move Kalamu to the Bin
+  first, the link is left leading nowhere: remove it with `sudo rm /usr/local/bin/kalamu-cli`. If
+  another program already uses that name there, Kalamu leaves it alone and says so. The first time
+  `kalamu-cli` reads a key that Kalamu saved, macOS may ask whether it may use the Keychain's item:
+  choose **Always Allow**.
+- **Linux (`.deb`):** the package installs `/usr/bin/kalamu-cli`, already on the `PATH`, and
+  removing the package removes it. Nothing to do in Settings. The AppImage does not include it.
+- **From the source code** (any system, or a store version):
+
+  ```bash
+  cargo build -p kalamu-cli --release
+  ```
+
+  This writes `target/release/kalamu-cli.exe` on Windows and `target/release/kalamu-cli` on macOS
+  and Linux. Put it on your `PATH`, or call it by its full path. For offline models that rely on
+  FFmpeg or llama.cpp, place those helper programs beside it (a debug build also checks
+  `KALAMU_FFMPEG_DIR`, `KALAMU_LLAMA_DIR` and `PATH`; Tesseract and CPU Whisper are built in)
+  ([development notes](https://github.com/fmadore/Kalamu/blob/main/docs/development.md#the-command-line)).
+
+Check it works with `kalamu-cli --version`.
 
 ## The commands
 
@@ -90,7 +119,11 @@ follows the job to completion.
 - `--pipeline <NAME|ID>` (`-p`): the saved pipeline, matched by id or by name in any case.
 - `<FILE>...`: one or more input files. If any file cannot be read, `run` stops before creating a
   job; input warnings (such as a low-resolution scan or a two-page spread) are reported before
-  sending.
+  sending. A public YouTube link (`https://www.youtube.com/watch?v=…`) can stand in for a file
+  when the pipeline's task reads videos (a transcript, or an analysis such as *Visual
+  description, scene by scene*): Gemini reads the video from its link, as with *Read a YouTube
+  video* in the app. A video has no folder of its own, so give `--out` or a pipeline that saves
+  to a chosen folder; its title is not looked up, so the video is named after its id.
 - `--name <NAME>`: a custom name for the job (defaults to the pipeline's name).
 - `--out <FOLDER>`: write exported files into this folder rather than where the pipeline specifies
   (beside the sources, or its saved output folder).

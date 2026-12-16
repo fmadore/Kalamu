@@ -31,16 +31,20 @@ fn running() -> MutexGuard<'static, BTreeSet<u32>> {
     RUNNING.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Ends every program the app started that still runs, as `Child::kill` does.
+/// Ends every program the app started that still runs, as `Child::kill` does. No program is
+/// reaped meanwhile (`holding_reaps`), and each is released before it is reaped, so every id
+/// still held is a program running or ended but not yet reaped: never another process's.
 // The crate denies unsafe code; `kill` is the exception, since every call to the C library is
 // unsafe.
 #[allow(unsafe_code)]
 pub(super) fn end_children() {
-    for id in std::mem::take(&mut *running()) {
-        if let Ok(pid) = libc::pid_t::try_from(id) {
-            // SAFETY: `kill` takes plain numbers; the id is a child of this process not yet
-            // reaped, so it names no other process.
-            unsafe { libc::kill(pid, libc::SIGKILL) };
+    kalamu_media::program::holding_reaps(|| {
+        for id in std::mem::take(&mut *running()) {
+            if let Ok(pid) = libc::pid_t::try_from(id) {
+                // SAFETY: `kill` takes plain numbers; the id is a child of this process not yet
+                // reaped, and none is reaped until this ends, so it names no other process.
+                unsafe { libc::kill(pid, libc::SIGKILL) };
+            }
         }
-    }
+    });
 }

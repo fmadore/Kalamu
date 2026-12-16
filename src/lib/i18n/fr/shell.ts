@@ -64,8 +64,9 @@ export const task: Messages['task'] = {
 	audio_transcription: 'Transcrire un enregistrement',
 	audio_transcriptionHint:
 		'Enregistrements et fichiers vidéo sur cet ordinateur : MP3, M4A, WAV, MP4',
-	youtube: 'Transcrire une vidéo YouTube',
-	youtubeHint: 'Vidéos YouTube publiques, à partir de leur lien. Rien n’est téléchargé',
+	youtube: 'Lire une vidéo YouTube',
+	youtubeHint:
+		'Vidéos publiques à partir de leur lien, son et image : transcription, description ou résumé. Rien n’est téléchargé',
 	analysis: 'Analyser des textes',
 	analysisHint:
 		'Résumés, personnes et lieux, tonalité : vous choisissez ce qu’il faut relever. Textes, fichiers Word, PDF et résultats antérieurs',

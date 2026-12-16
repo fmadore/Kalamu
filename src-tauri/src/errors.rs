@@ -306,6 +306,11 @@ pub mod id {
     pub const MOVE_BUSY: &str = "storage.busy";
     /// The Mac App Store's build, whose data folder the sandbox keeps in its container.
     pub const MOVE_STORE_BUILD: &str = "storage.store_build";
+    /// The command line cannot be made reachable, or unreachable, here: a store's build, a name
+    /// taken by another program, a system where the package decides.
+    pub const COMMAND_LINE_UNAVAILABLE: &str = "command_line.unavailable";
+    /// The system refused to change the `PATH` or the link; the detail is its own words.
+    pub const COMMAND_LINE_REFUSED: &str = "command_line.refused";
 }
 
 pub type CmdResult<T> = Result<T, AppError>;

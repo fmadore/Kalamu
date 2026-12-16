@@ -497,6 +497,73 @@ Monsieur le Gouverneur,"
     }
 }
 
+/// A YouTube video analysed (a visual description, a summary, #476): sent as its link at low
+/// resolution, as for a transcript, under the fields' schema, and its answer read into them; a
+/// video too long for one answer says so in the words of an analysis.
+#[tokio::test]
+async fn gemini_analyses_a_youtube_video_from_its_link() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/models/gemini-4-hydrogen:streamGenerateContent"))
+        .and(body_partial_json(serde_json::json!({
+            "contents": [{ "parts": [
+                { "fileData": { "fileUri": "https://www.youtube.com/watch?v=dQw4w9WgXcQ" } },
+                { "text": "Transcribe this page." }
+            ]}],
+            "generationConfig": {
+                "mediaResolution": "MEDIA_RESOLUTION_LOW",
+                "responseMimeType": "application/json",
+            },
+            "store": false,
+        })))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(fixture("gemini_youtube_analysis.json")),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/models/long:streamGenerateContent"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
+            "candidates": [{ "finishReason": "MAX_TOKENS",
+                "content": { "parts": [{ "text": "{\"summary\": \"[00:00:00] A lec" }] } }]
+        })))
+        .mount(&server)
+        .await;
+    let gemini = Gemini::with_base_url(client(), &server.uri());
+    assert!(
+        gemini
+            .accepted_inputs(Task::Analysis)
+            .contains(&YOUTUBE_LINK)
+    );
+    // Only an analysis reads a video among the tasks that answer in fields.
+    for task in [Task::Contents, Task::TextCorrection, Task::Translation] {
+        assert!(!gemini.accepted_inputs(task).contains(&YOUTUBE_LINK));
+    }
+    let (input, langs, opts) = (youtube(), LanguageChoice::Auto, SetupOptions::default());
+    let key = ApiKey::new("k");
+    let out = gemini
+        .process(
+            &key,
+            request(Task::Analysis, "gemini-4-hydrogen", &input, &langs, &opts),
+        )
+        .await
+        .unwrap_or_else(|e| panic!("{e}"));
+    let summary = out.fields.iter().find(|f| f.key == "summary");
+    assert!(
+        matches!(summary.map(|f| &f.value), Some(FieldValue::Text(t)) if t.starts_with("[00:00:00] A lecture")),
+        "{:?}",
+        out.fields
+    );
+    assert_eq!(out.usage.input_tokens, 171_000);
+    let long = gemini
+        .process(&key, request(Task::Analysis, "long", &input, &langs, &opts))
+        .await;
+    assert!(
+        matches!(&long, Err(ProviderError::InvalidRequest(m)) if m.contains("too long to read") && m.starts_with("the answer")),
+        "{long:?}"
+    );
+}
+
 #[tokio::test]
 async fn claude_uses_the_current_api_version_and_skips_thinking_blocks() {
     let server = MockServer::start().await;
@@ -1478,6 +1545,7 @@ async fn the_settings_a_provider_reports_are_the_ones_it_sends() {
                 (Task::Analysis, whole.clone()),
                 (Task::Analysis, document()),
                 (Task::AudioTranscription, youtube()),
+                (Task::Analysis, youtube()),
             ] {
                 if !provider
                     .accepted_inputs(task)

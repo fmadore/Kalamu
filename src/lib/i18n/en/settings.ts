@@ -506,3 +506,71 @@ export const storage = {
 	missing: (folder: string) =>
 		`The moved data folder, ${folder}, was not found when Kalamu opened, so Kalamu opened with the folder on this computer. Connect its disk and restart Kalamu to use it again.`
 };
+
+/** Settings › General › Command line: where `kalamu-cli` is and how a terminal reaches it
+ * (docs/decisions/2026-12-15-the-command-line-in-the-app.md). */
+export const commandLine = {
+	title: 'Command line',
+	intro:
+		'kalamu-cli runs saved pipelines on files, follows jobs and exports results from a terminal, without the window. It uses this data folder, but never while Kalamu is open.',
+	guide: 'The command line, in the guide',
+	program: 'Program',
+	copyPath: 'Copy its path',
+	copied: 'The path of kalamu-cli is copied.',
+	/** Why this copy of Kalamu has none, by system where the words differ. */
+	absent: {
+		store: {
+			windows:
+				'The Microsoft Store’s Kalamu does not include the command line yet. It comes with the installer from Kalamu’s website.',
+			macos:
+				'The Mac App Store’s Kalamu does not include the command line yet. It comes with the disk image from Kalamu’s website.',
+			linux: 'This copy of Kalamu does not include the command line.'
+		},
+		app_image:
+			'The AppImage does not include the command line: a program inside it cannot be called from a terminal. Install the .deb package instead, or build kalamu-cli from the source code.',
+		development:
+			'This copy of Kalamu has no command line beside it, as when it is built from the source code. Build it with cargo build -p kalamu-cli.'
+	},
+	/** Whether a terminal finds it by name, by system where the words differ. */
+	onPath: 'The package put it on the PATH: type kalamu-cli in a terminal.',
+	added: {
+		windows: (at: string) =>
+			`Its folder, ${at}, is on your PATH: terminals opened from now on find kalamu-cli by name. A terminal already open does not.`,
+		macos: (at: string) => `A link, ${at}, lets every terminal find kalamu-cli by name.`,
+		linux: (at: string) => `It is reachable from a terminal through ${at}.`
+	},
+	addable: {
+		windows: (at: string) =>
+			`Add its folder, ${at}, to your PATH so a terminal finds kalamu-cli by name. Only your account’s PATH changes, and you can remove it here.`,
+		macos: (at: string) =>
+			`Make a link, ${at}, so every terminal finds kalamu-cli by name. You can remove it here.`,
+		linux: (at: string) => `It can be reached through ${at}.`
+	},
+	elsewhere: (at: string) =>
+		`The link ${at} leads to another copy of Kalamu, or to one that was moved or deleted.`,
+	taken: (at: string) =>
+		`${at} belongs to another program, so Kalamu leaves it alone. Call kalamu-cli by the path above.`,
+	manual:
+		'It is not on the PATH: call it by the path above, or add its folder to your PATH yourself.',
+	password: 'macOS asks for an administrator’s name and password first.',
+	put: { windows: 'Add to the PATH', macos: 'Make the link', linux: 'Add to the PATH' },
+	putAgain: 'Make it lead here',
+	take: {
+		windows: 'Remove from the PATH',
+		macos: 'Remove the link',
+		linux: 'Remove from the PATH'
+	},
+	/** What macOS's own password dialog says, after its own first line. */
+	promptPut: 'Kalamu wants to link kalamu-cli into /usr/local/bin, so a terminal finds it.',
+	promptTake: 'Kalamu wants to remove its kalamu-cli link from /usr/local/bin.',
+	putDone: {
+		windows: 'Added. Open a new terminal and type kalamu-cli --help.',
+		macos: 'Linked. Type kalamu-cli --help in a terminal.',
+		linux: 'Added.'
+	},
+	takeDone: {
+		windows: 'Removed from your PATH.',
+		macos: 'The link is removed.',
+		linux: 'Removed.'
+	}
+};

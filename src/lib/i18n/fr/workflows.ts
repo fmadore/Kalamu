@@ -215,8 +215,13 @@ export const pipeline: Messages['pipeline'] = {
 	audioSpeakers: 'L’identification des locuteurs peut varier d’un segment à l’autre',
 	youtubeSource: 'Un lien YouTube public',
 	youtubeSend: 'Seul le lien quitte cet ordinateur : rien n’est téléchargé',
-	youtubeRead: (model: string) => `${model} regarde toute la vidéo d’un seul tenant`,
-	youtubeJoin: 'Une transcription horodatée',
+	youtubeRead: (model: string) => `${model} regarde toute la vidéo, son et image, d’un seul tenant`,
+	youtubeAnswer: {
+		transcript: 'Une transcription horodatée',
+		visual_notes: 'Une transcription horodatée, avec des notes de ce qui se voit',
+		description: 'Une description scène par scène, horodatée',
+		summary: 'Un résumé, ses grandes parties horodatées'
+	},
 	thisPc: 'Cet ordinateur',
 	google: 'Google',
 	contentsSource: 'Un long document : un numéro, un dossier d’archives, un volume',

@@ -350,6 +350,9 @@ export const error: Messages['error'] = {
 		'Ce dossier ne peut pas recevoir les données de Kalamu : choisissez-en un autre.',
 	'storage.busy': 'Un déplacement du dossier des données est déjà en cours.',
 	'storage.store_build': 'Le Kalamu du Mac App Store ne peut pas déplacer son dossier des données.',
+	'command_line.unavailable':
+		'Kalamu ne peut pas changer la façon dont un terminal trouve la ligne de commande dans cette copie.',
+	'command_line.refused': 'Le système a refusé la modification : rien n’a été changé.',
 	'keys.keychain': 'Le trousseau du système a refusé la demande.',
 	'keys.no_keychain':
 		'Aucun trousseau n’est ouvert sur ce bureau : la clé n’a pas été enregistrée. Créez ou déverrouillez-en un dans le gestionnaire de mots de passe du bureau (Mots de passe et clés sur GNOME, KWallet sur KDE), puis enregistrez de nouveau la clé. Kalamu ne garde jamais de clé dans un simple fichier.',

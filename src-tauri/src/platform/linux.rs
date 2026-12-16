@@ -177,24 +177,36 @@ pub fn system_version() -> Option<String> {
 
 /// Keeps the computer from going to sleep while `on` (a job runs at once), and lets it sleep
 /// again when off, through a systemd inhibitor lock that names Kalamu (`systemd-inhibit --list`
-/// lists it). The lock is held by `systemd-inhibit` running `tail --pid`, which ends with the
-/// app however it ends, so a crash never leaves the computer awake. Without systemd, the lock
-/// is refused, which is logged and changes nothing else.
+/// lists it). The lock is held by `systemd-inhibit` running `cat` on a pipe from the app: when
+/// the app closes the pipe, or ends however it ends, `cat` reads its end and exits, and
+/// `systemd-inhibit` with it, so a crash never leaves the computer awake and stopping leaves no
+/// process behind (killing `systemd-inhibit` would leave its child running). Without systemd,
+/// the lock is refused, which is logged and changes nothing else.
 pub fn keep_awake(on: bool) {
     static INHIBITOR: Mutex<Option<Child>> = Mutex::new(None);
     let mut held = INHIBITOR.lock().unwrap_or_else(PoisonError::into_inner);
-    if on && held.is_none() {
-        match inhibit() {
-            Ok(child) => *held = Some(child),
-            Err(error) => tracing::warn!(%error, "the computer may sleep while a job runs"),
+    if on {
+        if held.is_none() {
+            match inhibit() {
+                Ok(child) => *held = Some(child),
+                Err(error) => tracing::warn!(%error, "the computer may sleep while a job runs"),
+            }
         }
-    } else if !on && let Some(mut child) = held.take() {
-        let _ = child.kill();
-        let _ = child.wait();
+        return;
+    }
+    let released = held.take();
+    drop(held);
+    if let Some(mut child) = released {
+        // Its input closed, `cat` ends and the lock goes; reaped on a thread of its own, so
+        // the caller never waits for it.
+        drop(child.stdin.take());
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
     }
 }
 
-/// A new inhibitor of idle and sleep, held until its program is ended or the app ends.
+/// A new inhibitor of idle and sleep, held until its input is closed or the app ends.
 fn inhibit() -> std::io::Result<Child> {
     Command::new("systemd-inhibit")
         .args([
@@ -202,12 +214,9 @@ fn inhibit() -> std::io::Result<Child> {
             "--who=Kalamu",
             "--why=Kalamu is running a job",
             "--mode=block",
-            "tail",
-            &format!("--pid={}", std::process::id()),
-            "-f",
-            "/dev/null",
+            "cat",
         ])
-        .stdin(Stdio::null())
+        .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()

@@ -68,6 +68,7 @@ mod subtitles;
 mod turns;
 mod unread;
 mod workflow;
+mod youtube;
 
 /// Answers with the page label; can be told to fail some pages a number of times.
 struct Fake {
@@ -151,7 +152,7 @@ impl Provider for Fake {
 
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
         match task {
-            Task::Analysis => &["application/pdf", "text/plain"],
+            Task::Analysis => &["application/pdf", "text/plain", kalamu_core::YOUTUBE_LINK],
             Task::AudioTranscription if self.takes_audio.load(Ordering::SeqCst) => {
                 &[kalamu_core::YOUTUBE_LINK, "audio/ogg"]
             }
@@ -177,8 +178,9 @@ impl Provider for Fake {
         let PreparedInput {
             piece, bytes, mime, ..
         } = request.input;
-        // A YouTube video arrives as its link, and is transcribed with times in the text.
-        if mime == kalamu_core::YOUTUBE_LINK {
+        // A YouTube video arrives as its link, and is transcribed with times in the text (or,
+        // for an analysis, answered below).
+        if mime == kalamu_core::YOUTUBE_LINK && request.analysis.is_none() {
             assert_eq!(bytes, b"https://www.youtube.com/watch?v=dQw4w9WgXcQ");
             return Ok(ProcessOutput {
                 text: "[00:00:05] Speaker 1: Bonjour.
@@ -190,7 +192,7 @@ impl Provider for Fake {
         // An analysis reads the whole document, a PDF or a text, and answers each field.
         if let Some(schema) = request.analysis {
             assert_eq!(piece, &kalamu_core::PieceRef::Whole);
-            if mime == "text/plain" {
+            if mime == "text/plain" || mime == kalamu_core::YOUTUBE_LINK {
                 self.read
                     .lock()
                     .unwrap_or_else(|p| p.into_inner())

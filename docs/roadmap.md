@@ -16,6 +16,27 @@ with an architecture review (see [AGENTS.md](../AGENTS.md)).
 | [Microsoft Store](https://apps.microsoft.com/detail/9MXT5555BZ1H) | 1.12.0 live; 1.15.0 to follow | 8 December 2026 |
 | Mac App Store | 1.10.1 (build 41) in App Review | 24 November 2026 |
 
+**In progress for 1.17.0** (on a branch, 15 December 2026; not yet built by CI or tried on
+Windows or a Mac):
+
+- **Local transcription faults**: a line's end no longer stretched across removed silence
+  ([#488](https://github.com/fmadore/Kalamu/issues/488)); idle models released off the async
+  workers and before their files are deleted, download checks off them too
+  ([#490](https://github.com/fmadore/Kalamu/issues/490)); a helper's process id released before
+  it is reaped, helper errors that are not UTF-8 kept, a cut frame header told from a clean end
+  ([#491](https://github.com/fmadore/Kalamu/issues/491)); the Linux keep-awake lock ended
+  without an orphan ([#489](https://github.com/fmadore/Kalamu/issues/489)).
+- **Read a YouTube video** ([#476](https://github.com/fmadore/Kalamu/issues/476),
+  [decision](decisions/2026-12-15-youtube-read-the-picture.md)): a transcript, a transcript
+  with visual notes (left out of subtitles), a visual description or a summary, in one call
+  with the picture; `kalamu-cli run` takes YouTube links; the diagram's send step fixed. A live
+  Gemini run on real videos is owed.
+- **`kalamu-cli` in the app** ([#345](https://github.com/fmadore/Kalamu/issues/345),
+  [decision](decisions/2026-12-15-the-command-line-in-the-app.md)): carried in the Windows
+  installers, the macOS disk image and the Linux `.deb`; Settings › General › *Command line*
+  puts it on the PATH and takes it off; the guide says how. From now on what the app can do the
+  command line can do too ([what is missing](command-line-parity.md)).
+
 **In 1.15.0 (release candidate):**
 
 - **Anthropological interview analysis workflow**
@@ -146,10 +167,12 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 ### 3. Command line and distribution
 
-- **`kalamu-cli`** ([#345](https://github.com/fmadore/Kalamu/issues/345)): maintainer batch use
-  from source first; then bundle in direct installers with a Settings *Command line* section
-  (PATH / symlink), IPC handoff when the desktop app is open on the same data folder, and store
-  execution aliases last.
+- **`kalamu-cli`** ([#345](https://github.com/fmadore/Kalamu/issues/345)): carried in the direct
+  installers with Settings › General › *Command line* (see above, to try on a real Windows PC
+  and Mac). Still open: closing the gaps listed in
+  [command-line-parity.md](command-line-parity.md), the AppImage, the handoff to the app when it
+  is open on the same data folder, and the store packages last (an MSIX execution alias; a
+  sandboxed program for the Mac App Store).
 - **Windows signing, winget and Homebrew** ([#290](https://github.com/fmadore/Kalamu/issues/290),
   [decision](decisions/2026-11-28-windows-signing.md)): apply to SignPath Foundation for signed
   GitHub installers and publish the Homebrew cask tap.
@@ -187,7 +210,8 @@ already shipped.
 
 ### 5. Smaller open items
 
-- **YouTube**: live run on long/multilingual videos, `countTokens` pre-run estimates, and clipped
+- **YouTube**: live run on long/multilingual videos and of the visual notes, description and
+  summary (whether notes keep the `[Visual:` mark, small text at low resolution), `countTokens` pre-run estimates, and clipped
   segments once Gemini supports audio clipping on YouTube links again.
 - **Native French review**: proofread the translated default prompts added in `#435`.
 - **UI polish**: job-page collation table (pieces × set-ups) and progress-bar red contrast in both

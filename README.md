@@ -52,8 +52,9 @@ runs, so try a small job first. See the [roadmap](docs/roadmap.md) and [Install]
   **Whisper** (GPU-accelerated via Metal on macOS and Vulkan on Windows and Linux) or **Cohere
   Transcribe 2** (CPU, fourteen languages), paired with optional offline speaker diarisation
   (`pyannote` + `WeSpeaker`) and automatic silence/music skipping. Rename speakers with their real
-  names, or transcribe public YouTube videos directly from their URL with Gemini without downloading
-  them.
+  names. Read public YouTube videos from their link with Gemini, sound and picture, without
+  downloading them: a transcript (with notes of what is seen, if wanted), a description scene by
+  scene, or a summary.
 - **Analyse texts and interviews** with structured fields you define: summaries, named people,
   places and organisations, tone with justifications, or themes from your own controlled list.
   Built-in presets cover common research tasks, including extracting a scholarly publication's

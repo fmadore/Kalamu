@@ -80,6 +80,7 @@ export function notBatchedOf(
 		[named('timed_lines'), m.newJob.paceTimedLines],
 		[named('keep_layout'), m.newJob.paceKeepLayout],
 		[named('with_page'), m.newJob.paceWithPage],
+		[named('link'), m.newJob.paceLink],
 		[named('page_before'), m.pageBefore.pace]
 	];
 	return sentences.filter(([names]) => names.length > 0).map(([names, say]) => say(list(names)));

@@ -107,6 +107,23 @@ describe('New job’s diagram', () => {
 		expect(arts(diagram({ mode: 'youtube' }))).toEqual(['link', 'send', 'watch', 'transcript']);
 	});
 
+	it('ends a video’s reading with what it was asked for (#476)', () => {
+		const last = (ask: Diagram['ask']) => stagesFor(diagram({ mode: 'youtube', ask }), en).at(-1);
+		expect(last('visual_notes')).toMatchObject({
+			art: 'transcript',
+			caption: en.pipeline.youtubeAnswer.visual_notes
+		});
+		expect(last('description')).toMatchObject({
+			art: 'fields',
+			caption: en.pipeline.youtubeAnswer.description
+		});
+		expect(last('summary')?.art).toBe('fields');
+		// Whatever is asked, the whole video is watched, its picture with its sound.
+		const watch = stagesFor(diagram({ mode: 'youtube', ask: 'summary', models: ['Gemini'] }), en);
+		expect(watch[2].caption).toBe(en.pipeline.youtubeRead('Gemini'));
+		expect(watch[2].caption).toContain('picture');
+	});
+
 	it('reads records page by page and gives a row per entry with its page', () => {
 		const records = stagesFor(
 			diagram({

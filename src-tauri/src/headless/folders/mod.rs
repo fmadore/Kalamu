@@ -34,11 +34,10 @@ pub struct Usual {
 }
 
 /// The folders the bundled programs are looked for in, in order: each system's
-/// `PROGRAM_FOLDERS`, relative to the folder of the running executable.
+/// `PROGRAM_FOLDERS`, relative to the folder of the running executable (each system's
+/// `running_program`, through any link it was started by).
 pub fn program_folders() -> Vec<PathBuf> {
-    let Some(exe_dir) = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+    let Some(exe_dir) = running_program().and_then(|exe| exe.parent().map(Path::to_path_buf))
     else {
         return Vec::new();
     };

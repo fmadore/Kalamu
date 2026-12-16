@@ -4,7 +4,7 @@
 use std::collections::VecDeque;
 use std::io::{self, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::Child;
+use std::process::{Child, ExitStatus};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -36,6 +36,8 @@ struct Outgoing {
 pub(crate) struct Worker {
     /// The helper's process; `None` for the tests' helper, which talks over in-memory streams.
     child: Option<Child>,
+    /// How it ended, once it was reaped: it is reaped, and its id released, once only.
+    exited: Option<ExitStatus>,
     program: PathBuf,
     timeouts: HelperTimeouts,
     /// Requests for the thread that owns the helper's input. Writing there rather than in `ask`
@@ -85,9 +87,7 @@ impl Worker {
             .map_err(|e| Failure::failed(format!("Could not start {}: {e}", program.display())))?;
         let pipes = (child.stdin.take(), child.stdout.take(), child.stderr.take());
         let (Some(stdin), Some(stdout), Some(stderr)) = pipes else {
-            let _ = child.kill();
-            let _ = child.wait();
-            program::reaped(&child);
+            let _ = program::kill_and_reap(&mut child);
             return Err(Failure::failed("The helper started without its pipes"));
         };
         let mut worker = Self::attach(
@@ -169,6 +169,7 @@ impl Worker {
         let stderr = keep_last_lines(stderr);
         Self {
             child,
+            exited: None,
             program,
             timeouts,
             outgoing: Some(outgoing),
@@ -275,13 +276,24 @@ impl Worker {
     /// Give a helper whose pipes have closed a brief moment to end so its exit status can be
     /// logged. On Windows a dying process closes its pipes slightly before its handle signals.
     fn settle(&mut self) {
-        let Some(child) = self.child.as_mut() else {
+        if self.child.is_none() {
             return;
-        };
+        }
         let deadline = Instant::now() + SETTLE_TIMEOUT;
-        while matches!(child.try_wait(), Ok(None)) && Instant::now() < deadline {
+        while self.reap().is_none() && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
         }
+    }
+
+    /// How the helper ended, when it has: reaped and its id released from the shell's keeper the
+    /// first time it is seen, remembered after.
+    fn reap(&mut self) -> Option<ExitStatus> {
+        if self.exited.is_none()
+            && let Some(child) = self.child.as_mut()
+        {
+            self.exited = program::try_reap(child).ok().flatten();
+        }
+        self.exited
     }
 
     /// `text` as the model's tokens; `Ok(None)` when the tokenizer refuses it, `Err` when the
@@ -357,22 +369,22 @@ impl Worker {
 
     fn stop(&mut self) {
         self.outgoing = None;
-        if let Some(child) = self.child.as_mut() {
-            let _ = child.kill();
-            let _ = child.wait();
-            program::reaped(child);
+        if self.exited.is_none()
+            && let Some(child) = self.child.as_mut()
+        {
+            self.exited = program::kill_and_reap(child).ok();
         }
     }
 
     /// How the helper ended, for the log, once it has; translates common Windows NTSTATUS exit
     /// codes (missing DLL, illegal instruction, access violation) into plain words.
     fn status(&mut self) -> String {
-        match self.child.as_mut().map(Child::try_wait) {
-            Some(Ok(Some(status))) => status
+        match self.reap() {
+            Some(status) => status
                 .code()
                 .and_then(windows_status)
                 .unwrap_or_else(|| status.to_string()),
-            _ => "still running".into(),
+            None => "still running".into(),
         }
     }
 }
