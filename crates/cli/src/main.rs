@@ -283,8 +283,35 @@ enum PromptsAction {
     },
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+/// The stack the command line runs on. The system's own for a program's first thread (1 MB on
+/// Windows) is too small for reading the arguments of this many subcommands and for the future
+/// that holds each of them: `kalamu-cli --version` ended there with a stack overflow.
+const STACK: usize = 16 * 1024 * 1024;
+
+fn main() -> ExitCode {
+    let ran = std::thread::Builder::new()
+        .name("kalamu-cli".into())
+        .stack_size(STACK)
+        .spawn(|| {
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .thread_stack_size(STACK)
+                .build()?;
+            Ok::<_, std::io::Error>(runtime.block_on(Box::pin(run())))
+        })
+        .map(std::thread::JoinHandle::join);
+    match ran {
+        Ok(Ok(Ok(code))) => code,
+        Ok(Ok(Err(e))) | Err(e) => {
+            eprintln!("kalamu-cli could not start: {e}");
+            ExitCode::from(Code::Error.number())
+        }
+        // A panic has already said what it was.
+        Ok(Err(_)) => ExitCode::from(Code::Error.number()),
+    }
+}
+
+async fn run() -> ExitCode {
     // Errors on the standard error, never in the output a script reads; `RUST_LOG=warn` (or
     // `info`) says more, as the app's log does. What a command must say it says itself.
     let filter =
