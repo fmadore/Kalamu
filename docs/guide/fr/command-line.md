@@ -126,6 +126,9 @@ kalamu-cli projects                                  # lister les projets ; en a
 kalamu-cli projects search entretiens "prière"      # chercher dans le texte d’un projet, rien n’est envoyé
 kalamu-cli projects meaning entretiens               # sa recherche par le sens ; choisir, préparer, demander
 kalamu-cli projects themes entretiens                # ses thèmes entre entretiens ; exporter, synthétiser
+kalamu-cli projects describe entretiens "Entretien 3" # une description ; references en remplit depuis Zotero
+kalamu-cli projects dictionary entretiens            # son dictionnaire des noms ; fusionner, proposer, exporter
+kalamu-cli projects pseudonyms entretiens            # remplacements ; la copie pseudonymisée d’un document
 kalamu-cli settings                                  # lister les paramètres ; settings set <nom> <valeur>
 kalamu-cli keys                                      # quels fournisseurs ont une clé ; keys save/test/remove
 kalamu-cli servers                                   # vos serveurs ; en trouver, ajouter, essayer, retirer un
@@ -835,6 +838,166 @@ kalamu-cli projects themes entretiens next-interview --model gemini/gemini-4-hyd
   système**, la première des langues de cet ordinateur que Kalamu connaît, sinon l’anglais. La
   même synthèse ou la même note demandée dans l’application et ici n’est donc payée qu’une fois.
 
+### Descriptions, dictionnaire et pseudonymes (`projects describe`, `references`, `dictionary`, `pseudonyms`)
+
+Ces commandes font ce que font dans l’application la **Description archivistique et de terrain**
+d’un document, **Remplir les descriptions depuis Zotero**, le **Dictionnaire** d’un projet et ses
+**Pseudonymes**, avec le même code. Seule `dictionary propose` envoie quelque chose ; tout le reste
+reste sur cet ordinateur et ne coûte rien.
+
+**La description d’un document.** `projects describe` affiche la description d’un document, ou,
+avec `--shared`, les parties que partagent les documents du projet (**Commune à ses documents**).
+`--set PARTIE=VALEUR` écrit une partie et `--clear PARTIE` en vide une, chacune répétable ; les
+autres parties restent telles quelles. Le `provenance.json` des résultats déjà écrits est réécrit,
+comme le fait **Enregistrer la description**.
+
+```bash
+kalamu-cli projects describe entretiens "Entretien 3"                          # l’afficher
+kalamu-cli projects describe entretiens "Entretien 3" --set site=Kankan --set interview_number=3
+kalamu-cli projects describe entretiens "Entretien 3" --clear interpreter
+kalamu-cli projects describe entretiens --shared --set repository="Archives nationales"
+```
+
+Les parties portent des noms anglais, dans l’ordre de l’application : `repository` (**Dépôt**),
+`fonds` (**Fonds ou collection**), `series` (**Série**), `file` (**Carton ou dossier**),
+`shelfmark` (**Cote**), `creator` (**Auteur ou producteur**), `date` (**Date**), `url` (**Adresse
+web**), `citation` (**Référence à citer**), `rights` (**Droits**), `interlocutor` (**Interlocuteur
+(ou pseudonyme)**), `interlocutor_role` (**Position sociale ou rôle**), `site` (**Lieu
+d’enquête**), `setting` (**Cadre et conditions**), `interview_languages` (**Langues parlées**),
+`interpreter` (**Interprète**), `consent` (**Consentement et accès**) et `interview_number`
+(**Numéro d’entretien**).
+
+**Des descriptions depuis une bibliographie.** `projects references` correspond à **Remplir les
+descriptions depuis Zotero** : un fichier BibTeX, RIS ou CSL JSON exporté de Zotero est lu sur cet
+ordinateur et rapproché des documents du projet, par le nom de fichier d’une pièce jointe, puis par
+le titre. Rien n’est envoyé.
+
+```bash
+kalamu-cli projects references entretiens read zotero.bib                       # ce qui changerait ; rien n’est écrit
+kalamu-cli projects references entretiens fill zotero.bib --undo-file rempli.json
+kalamu-cli projects references entretiens fill zotero.bib --undo-file rempli.json --document "Entretien 3"
+kalamu-cli projects references entretiens unfill rempli.json                    # Revenir en arrière
+```
+
+- `read` liste chaque correspondance avec ce qu’elle remplirait, partie par partie (une partie que
+  vous avez déjà écrite est **Gardé, c’est le vôtre**), puis les documents qui vont avec plusieurs
+  références (décrivez-les un par un), les documents et les références restés seuls, et les entrées
+  illisibles. Rien n’est écrit.
+- `fill` remplit chaque correspondance qui change quelque chose, ou seulement celles des documents
+  nommés avec `--document`, comme les correspondances cochées de **Remplir N descriptions** : une
+  partie qu’un document a déjà n’est jamais remplacée, et son titre seulement tant qu’il est encore
+  le nom que Kalamu lui a donné. Ce qui a été écrit est gardé dans le fichier nommé par
+  `--undo-file` (une liste JSON des documents et des parties écrites, rien d’autre), pour que
+  `unfill` puisse le reprendre.
+- `unfill` correspond à **Revenir en arrière**, à tout moment : il retire ce que ce remplissage a
+  écrit, sauf ce que vous avez changé depuis.
+
+**Le dictionnaire.** `projects dictionary` liste les noms qu’ont relevés les analyses du projet,
+champ par champ (un champ de liste comme *Personnes*), chaque ligne avec les documents qui la
+nomment, combien des résultats qui les ont lus l’ont relevée (**Relevé par**), et si elle est
+vérifiée, gardée distincte, semblable à une autre ou dotée d’un remplacement. Une ligne se désigne
+par son libellé (majuscules indifférentes), l’une de ses graphies, ou les premiers caractères de
+l’identifiant de son entrée ; un champ par sa clé ou son libellé, avec `--field` quand le projet en
+a plusieurs.
+
+```bash
+kalamu-cli projects dictionary entretiens                                       # tous les champs et lignes
+kalamu-cli projects dictionary entretiens list --field people --to-review --collection "Première visite"
+kalamu-cli projects dictionary entretiens evidence "Moussa Traoré"              # Où elle a été relevée
+kalamu-cli projects dictionary entretiens merge "Moussa Traoré" "M. Traoré" --label "Moussa Traoré"
+kalamu-cli projects dictionary entretiens relabel "Moussa Traoré" "Moussa Traoré (imam)"
+kalamu-cli projects dictionary entretiens split "Moussa Traoré (imam)" "M. Traoré"
+kalamu-cli projects dictionary entretiens reviewed "Fatou Sow" "Kankan"         # --undo : Marquer à vérifier
+kalamu-cli projects dictionary entretiens apart "Oumar Tall" "Omar Tall"        # --undo pour revenir dessus
+kalamu-cli projects dictionary entretiens export "Entretiens dictionnaire.json"
+```
+
+- `merge` correspond à **Fusionner en une entrée** : les lignes deviennent une seule entrée sous
+  `--label` (**Libellé de l’entrée** ; celui de la première ligne s’il manque), marquée comme
+  vérifiée. Des lignes que vous avez gardées distinctes sont refusées.
+- `split` retire des graphies d’une entrée (**Retirer « … » de cette entrée**) ; les retirer toutes
+  défait une fusion. `relabel` correspond à **Renommer**. `reviewed` correspond à **Marquer comme
+  vérifiée**, `--undo` à **Marquer à vérifier**. `apart` correspond à **Garder distinctes**,
+  `--undo` à **Ne plus garder distincte de …**.
+- `export` correspond à **Exporter** : les entrées en JSON, avec chaque graphie et son entrée dans
+  un classeur et un CSV à côté. Les remplacements n’y sont pas.
+
+**Les regroupements proposés.** `dictionary propose` correspond à **Demander à un modèle de
+proposer des regroupements** : les lignes d’un champ, avec leurs graphies, les titres de trois
+documents au plus qui nomment chacune et les paires que vous avez gardées distinctes, sont envoyées
+au modèle dans un traitement d’analyse à part, nommé en anglais *Dictionary: merges in …*, dont le
+coût et les réponses figurent parmi les traitements. Rien n’est fusionné tant que vous n’acceptez
+pas une proposition.
+
+```bash
+kalamu-cli projects dictionary entretiens propose --field people --model gemini/gemini-4-hydrogen --estimate
+kalamu-cli projects dictionary entretiens propose --field people --model gemini/gemini-4-hydrogen --allow-send --ceiling 1
+kalamu-cli projects dictionary entretiens proposals                             # demandes et propositions
+kalamu-cli projects dictionary entretiens proposals accept 3e9a0c1f --label "Moussa Traoré" --leave-out "Traoré"
+kalamu-cli projects dictionary entretiens proposals dismiss 3e9a0c1f            # Écarter ; --undo : Rétablir
+kalamu-cli projects dictionary entretiens proposals forget 6b2d                 # Oublier : le traitement reste
+```
+
+- `propose` affiche d’abord son estimation, et `--estimate` s’arrête là. La commande est refusée
+  pour un projet gardé sur cet ordinateur sauf si le modèle s’y trouve (code `5`), demande votre
+  consentement pour envoyer au fournisseur du modèle (`--allow-send` pour ce lancement, sinon code
+  `4`), et suit le traitement jusqu’au bout comme `run` : `--ceiling` est le plafond du traitement,
+  **Arrêter tout travail dans un mois à ($US)** s’applique, et <kbd>Ctrl</kbd>+<kbd>C</kbd> le met
+  en pause (`resume` le reprend). `--pace economy` correspond au **Mode économique**, là où le
+  fournisseur a un service par lots. `--collection` ne compare que les lignes que relèvent les
+  documents d’une collection.
+- `proposals` liste les demandes (combien de groupes ont reçu une réponse, combien de propositions
+  restent ouvertes) et chaque proposition avec une courte référence, son libellé, la certitude que
+  donne le modèle (**Certain**, **Probable**, **Possible** : ce n’est pas une probabilité) et sa
+  raison. `accept` fusionne ses lignes, comme **Fusionner**, sous son libellé ou `--label`, sans
+  les lignes nommées avec `--leave-out`.
+
+**Les pseudonymes.** `projects pseudonyms` liste les lignes dotées d’un remplacement (**Remplacé
+par**).
+
+```bash
+kalamu-cli projects pseudonyms entretiens                                       # les remplacements
+kalamu-cli projects pseudonyms entretiens suggest Personne                      # Proposer : « Personne 3 »
+kalamu-cli projects pseudonyms entretiens set "Moussa Traoré" "Personne 3"      # --none : Retirer le remplacement
+kalamu-cli projects pseudonyms entretiens copy "Entretien 3"                    # le texte de la copie
+kalamu-cli projects pseudonyms entretiens copy "Entretien 3" --names            # chaque nom trouvé, numéroté
+kalamu-cli projects pseudonyms entretiens leave "Entretien 3" 4                 # le nom 4 laissé tel quel ; --undo
+kalamu-cli projects pseudonyms entretiens export "Entretien 3" "Entretien 3 (pseudonymisé).txt"
+kalamu-cli projects pseudonyms entretiens table "Entretiens table des remplacements.xlsx"
+```
+
+- `set` donne à une ligne son **Remplacement** ; chaque graphie réunie dans l’entrée est remplacée,
+  et son libellé aussi. Un remplacement qui est l’une de ces graphies est refusé. `suggest` donne
+  le type nommé et le prochain numéro libre ; rien n’est envoyé.
+- `copy` correspond à **Afficher la copie pseudonymisée** : la copie est faite à partir du texte
+  dans lequel le projet lit le document (la lecture que vous avez retenue, vos corrections et les
+  noms des intervenants compris), affichée, et jamais enregistrée. Un document lu plusieurs fois
+  sans lecture retenue est refusé tant que vous n’en avez pas choisi une (`projects prefer`).
+  `--names` liste chaque nom trouvé avec son numéro, sa place et ce qui le remplace.
+- `leave` revient à cliquer sur un nom marqué : les noms aux numéros donnés sont laissés tels quels
+  à cet endroit (`--undo` les remplace à nouveau). Kalamu garde ce choix pour ce texte seulement,
+  comme l’application.
+- `export` correspond à **Exporter la copie pseudonymisée…** : un fichier texte UTF-8 qui contient
+  le texte de la copie et rien d’autre (pas de `provenance.json`, qui nommerait l’original). La
+  copie écrite est celle faite à ce moment-là ; pour être sûr que c’est celle que vous avez lue,
+  donnez-lui les empreintes affichées par `copy --json` (`--shown` pour `text_sha256`,
+  `--made-with` pour `made_with`) : elle est alors refusée, comme dans l’application, dès que le
+  texte ou le dictionnaire a changé depuis.
+- `table` correspond à **Enregistrer la table des remplacements…** : un classeur avec un CSV à côté,
+  qui relie chaque pseudonyme au vrai nom. Gardez-le à part des copies que vous partagez.
+
+Où chaque chose est gardée : les remplacements et les noms laissés tels quels sont dans la base des
+traitements du dossier des données de Kalamu, sur cet ordinateur, à côté des entrées du
+dictionnaire, mais jamais dans l’export du dictionnaire, dans un projet enregistré dans un fichier
+(`projects save`) ni dans une copie pseudonymisée. Ils n’en sortent que dans les fichiers qu’écrit
+`table`. La copie elle-même n’est écrite que là où `export` l’indique. **Une copie pseudonymisée
+n’est pas anonyme** : Kalamu ne remplace que les noms auxquels vous avez donné un remplacement, là
+où le texte les écrit comme le dictionnaire ; relisez la copie en entier avant de la partager.
+
+Analyser une copie pseudonymisée (**Analyser cette copie pseudonymisée…**, **Vérifier les
+identifiants indirects…**) reste pour l’instant dans l’application : cela fait un nouveau
+traitement à partir de la copie, ce que `run` n’accepte pas encore.
+
 ### Les paramètres (`settings`)
 
 `kalamu-cli settings` liste tous les paramètres que l’application garde, avec leur valeur, leur
@@ -1079,7 +1242,11 @@ ceux de la recherche d’un projet (`search_document`, `search_done`, `search_pr
 `search_index_rebuilt`), de la recherche par le sens (`meaning_status`, `meaning_model_chosen`,
 `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`,
 `answer`, `neighbour`, `meaning_space_removed`) et des thèmes (`theme`, `absent_guide_theme`,
-`theme_matrix`, `theme_synthesis`, `next_interview_brief`), ceux des comparaisons et des essais
+`theme_matrix`, `theme_synthesis`, `next_interview_brief`), des descriptions (`description`,
+`match`, `several`, `document_alone`, `reference_alone`, `references`, `filled`, `unfilled`), du
+dictionnaire (`field`, `row`, `dictionary`, `evidence`, `entry`, `split`, `reviewed`, `apart`,
+`request`, `proposal`, `forgotten`) et des pseudonymes (`replacement`, `replacements`,
+`suggested`, `pseudonymised_copy`, `left_as_written`), ceux des comparaisons et des essais
 (`compare_estimate`, `rest_estimate`, `reviewed`, `scores`, `comparison`, `agreement`, `diff`,
 `selection_comparison`, `review_sample`, `review_sample_removed`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
@@ -1149,7 +1316,7 @@ Le code de sortie indique comment la commande s’est terminée :
 
 ## Pas dans cette version
 
-Le dictionnaire d’un projet et ses copies pseudonymisées, la carte de ses documents, la
+L’analyse d’une copie pseudonymisée, la carte des documents d’un projet, la
 construction d’une chaîne de traitement étape par étape (enregistrez-en une à partir d’un fichier
 à la place), le lancement d’une configuration ou d’une chaîne directement depuis un fichier
 exporté, un traitement sans configuration enregistrée, une chaîne exécutée sur les documents d’un
