@@ -1,7 +1,7 @@
 //! What the researcher's work cost (`spending`, `spending export`): Settings › Spending's report,
 //! read from the ledger in the job database as the app reads it, and its export, the ledger's
 //! lines as a workbook and a CSV beside it, written by the code the app's export writes with
-//! (`headless::tables`), so the files are the same and an export never replaces a file of the
+//! (`headless::exports`), so the files are the same and an export never replaces a file of the
 //! researcher's. Nothing is sent.
 
 use std::path::{Path, PathBuf};
@@ -10,8 +10,7 @@ use clap::Subcommand;
 use serde_json::json;
 
 use crate::exit::{CliError, Code};
-use crate::headless::exports::ExportLedger;
-use crate::headless::tables::{self, Asked};
+use crate::headless::exports::{Asked, ExportLedger, TableNotWritten, write_table};
 use crate::output::{Out, usd};
 use crate::shell::Shell;
 
@@ -154,7 +153,16 @@ fn write(
     table: &kalamu_core::Table,
     ledger: &ExportLedger,
 ) -> Result<Vec<PathBuf>, CliError> {
-    tables::write_table(file, Asked::Workbook, table, ledger)
-        .map(|w| w.files)
-        .map_err(|e| CliError::Other(format!("the spending could not be exported: {e}")))
+    write_table(file, Asked::Workbook, table, ledger)
+        .map(|written| written.into_iter().map(|(path, _)| path).collect())
+        .map_err(|e| {
+            let why = match e {
+                TableNotWritten::Made(m) => m,
+                TableNotWritten::NoName(chosen) => {
+                    format!("no free name is left beside {}", chosen.display())
+                }
+                TableNotWritten::File(e) => e.to_string(),
+            };
+            CliError::Other(format!("the spending could not be exported: {why}"))
+        })
 }
