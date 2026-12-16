@@ -443,8 +443,6 @@ impl Engine {
     }
 }
 
-/// Safe in a file name on Windows and macOS, and short in characters (Windows) and in UTF-8
-/// bytes (macOS).
 /// A quick decision's questions as a set-up freezes them: each question given a key from its
 /// text where it has none, the set checked ([`kalamu_core::QuestionSet::validate`]), and held
 /// to the most questions one request to the model takes, as the catalogue says. A set-up with
@@ -466,6 +464,8 @@ fn questions_for(
     Ok(questions)
 }
 
+/// Safe in a file name on Windows and macOS, and short in characters (Windows) and in UTF-8
+/// bytes (macOS).
 fn sanitize_label(label: &str) -> String {
     let cleaned: String = label
         .chars()
