@@ -23,7 +23,7 @@ pub enum DiagnosticsAction {
         /// Where to write it; kalamu-diagnostics.zip in the current folder by default.
         #[arg(value_name = "FILE", default_value = "kalamu-diagnostics.zip")]
         file: PathBuf,
-        /// Replace the file if it is already there.
+        /// Replace the file when one is already there.
         #[arg(long)]
         replace: bool,
     },

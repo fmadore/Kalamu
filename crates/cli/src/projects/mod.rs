@@ -65,27 +65,47 @@ enum Action {
     },
     /// Rename a project or change its description.
     Update {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// Its new name.
         #[arg(long)]
         name: Option<String>,
+        /// A new line saying what it holds; "" for none.
         #[arg(long)]
         description: Option<String>,
     },
     /// Put a project away, out of the list; nothing in it changes.
-    Archive { project: String },
+    Archive {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+    },
     /// Bring an archived project back to the list.
-    Restore { project: String },
+    Restore {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+    },
     /// Keep a project on this computer: its documents are then read only by engines on this
     /// computer, and work that would send them elsewhere is refused.
-    Keep { project: String },
+    Keep {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+    },
     /// Lift the lock that keeps a project on this computer.
-    LiftLock { project: String },
+    LiftLock {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+    },
     /// Delete a project and how it organised its documents; the jobs, their results and your
     /// files stay. Originals Kalamu copied in when it was opened from a file are removed.
-    Delete { project: String },
+    Delete {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+    },
     /// Add files to a project as documents.
     Add {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The files to add, each a document of its own.
         #[arg(required = true, value_name = "FILE")]
         files: Vec<PathBuf>,
         /// Put them in this collection too.
@@ -94,36 +114,50 @@ enum Action {
     },
     /// Show one document: its description, collections and every result read from it.
     Document {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
     },
     /// Give a document another title.
     RenameDocument {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
+        /// Its new title.
         title: String,
     },
     /// Take documents out of a project; their jobs, results and files stay.
     DeleteDocuments {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
-        #[arg(required = true)]
+        /// The documents, by title or file name (any case) or the first characters of their ids.
+        #[arg(required = true, value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
     /// Merge a document into another, its results and ties with it.
     MergeDocuments {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The document merged into the other, which then goes: by title or file name (any
+        /// case) or the first characters of its id.
         from: String,
+        /// The document that stays, by title or file name (any case) or the first characters of
+        /// its id.
         into: String,
     },
     /// Choose the result a document is read through for a task, or none.
     Prefer {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
         /// The task (text_extraction, analysis…).
         #[arg(long)]
         task: String,
-        /// The job whose result is preferred.
+        /// The job whose result is preferred, by its id or its first characters as `jobs` lists
+        /// them.
         #[arg(long, required_unless_present = "none", conflicts_with = "none")]
         job: Option<String>,
         /// The job's set-up, by label or id, when it ran several.
@@ -136,7 +170,9 @@ enum Action {
     /// Tie an existing job's files to a project's documents, as *Add to project* proposes;
     /// with --plan, only show what would be tied.
     Attach {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
         /// Show the proposal and tie nothing.
         #[arg(long)]
@@ -151,8 +187,10 @@ enum Action {
     },
     /// Tie jobs to a project, each file to the document it is, or a new one, all or none.
     Link {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
-        #[arg(required = true)]
+        /// The jobs, each by its id or its first characters as `jobs` lists them.
+        #[arg(required = true, value_name = "JOB")]
         jobs: Vec<String>,
         /// Put the new documents in this collection.
         #[arg(long)]
@@ -160,67 +198,90 @@ enum Action {
     },
     /// Untie a job from a document; the job and its results stay.
     Detach {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
-        /// The job's file, when several of its files are tied to the document.
+        /// The job's file, by its name as `status` lists it, when several of its files are tied
+        /// to the document.
         #[arg(long)]
         file: Option<String>,
     },
     /// List a project's collections, or make, rename or delete one, or put documents in it.
     Collections {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         #[command(subcommand)]
         action: Option<CollectionAction>,
     },
     /// Tag documents.
     Tag {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The tag to put on them.
         tag: String,
-        #[arg(required = true)]
+        /// The documents, by title or file name (any case) or the first characters of their ids.
+        #[arg(required = true, value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
     /// Take a tag off documents.
     Untag {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The tag to take off.
         tag: String,
-        #[arg(required = true)]
+        /// The documents, by title or file name (any case) or the first characters of their ids.
+        #[arg(required = true, value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
     /// Rename a tag on every document of a project.
     RenameTag {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The tag's current name.
         from: String,
+        /// Its new name.
         to: String,
     },
     /// Save a project as one file, to open on another computer; with --plan, only say what it
     /// would hold.
     Save {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         /// The file to write (.kalamu).
         file: PathBuf,
         /// Put the original files in it too.
         #[arg(long)]
         with_originals: bool,
+        /// Only say what the file would hold and how large it would be; nothing is written.
         #[arg(long)]
         plan: bool,
     },
     /// Open a project file as a new project; with --check, only check it.
     Open {
+        /// The project file (.kalamu).
         file: PathBuf,
+        /// Only check the file and say what it holds; no project is made.
         #[arg(long)]
         check: bool,
     },
     /// Look in a folder for a project's original files that are not where they were; with
     /// --relink, point its documents and jobs at the files found.
     FindOriginals {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The folder to look in, its subfolders included.
         folder: PathBuf,
+        /// Point the project's documents and jobs at the files found; without it, nothing
+        /// changes.
         #[arg(long)]
         relink: bool,
     },
     /// List a project's memos, or write, delete or export them.
     Memos {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         #[command(subcommand)]
         action: Option<MemoAction>,
@@ -234,12 +295,16 @@ enum Action {
     /// Search a project's text, as the review shows it corrected; nothing is sent.
     Search(Box<search::SearchArgs>),
     /// Prepare a project's text for searching ahead of its first search.
-    PrepareSearch { project: String },
+    PrepareSearch {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+    },
     /// Empty the search index; the next search makes again what it needs.
     RebuildSearchIndex,
     /// The project's search by meaning: its model and what preparing would cost; or a model
     /// chosen, the text prepared, a question asked, a document's neighbours, vectors removed.
     Meaning {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         #[command(subcommand)]
         action: Option<meaning::MeaningAction>,
@@ -247,6 +312,7 @@ enum Action {
     /// The project's themes across its interviews; or the matrix or its quotations written, a
     /// theme synthesised, the next interview's brief.
     Themes {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         #[command(subcommand)]
         action: Option<themes::ThemesAction>,
@@ -260,6 +326,7 @@ enum Action {
     /// Fill documents' descriptions from a bibliography file: read it first, nothing written;
     /// then fill, and take back.
     References {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         #[command(subcommand)]
         action: descriptions::ReferencesAction,
@@ -268,6 +335,7 @@ enum Action {
     /// merged, split, renamed, reviewed, kept apart; a model's proposals; the dictionary
     /// written as files.
     Dictionary {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         #[command(subcommand)]
         action: Option<dictionary::DictionaryAction>,
@@ -275,6 +343,7 @@ enum Action {
     /// The replacements set in the project's dictionary; or one set, a document's
     /// pseudonymised copy shown or written, names in it left as written, the replacement table.
     Pseudonyms {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
         #[command(subcommand)]
         action: Option<pseudonyms::PseudonymsAction>,
@@ -287,21 +356,36 @@ enum Action {
 #[derive(Subcommand)]
 enum CollectionAction {
     /// Make a collection.
-    New { name: String },
+    New {
+        /// Its name.
+        name: String,
+    },
     /// Rename a collection.
-    Rename { collection: String, name: String },
+    Rename {
+        /// The collection, by name (any case) or the first characters of its id.
+        collection: String,
+        /// Its new name.
+        name: String,
+    },
     /// Delete a collection; its documents stay in the project.
-    Delete { collection: String },
+    Delete {
+        /// The collection, by name (any case) or the first characters of its id.
+        collection: String,
+    },
     /// Put documents in a collection.
     Add {
+        /// The collection, by name (any case) or the first characters of its id.
         collection: String,
-        #[arg(required = true)]
+        /// The documents, by title or file name (any case) or the first characters of their ids.
+        #[arg(required = true, value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
     /// Take documents out of a collection; they stay in the project.
     Remove {
+        /// The collection, by name (any case) or the first characters of its id.
         collection: String,
-        #[arg(required = true)]
+        /// The documents, by title or file name (any case) or the first characters of their ids.
+        #[arg(required = true, value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
 }
@@ -311,31 +395,42 @@ enum MemoAction {
     /// Write a memo on a document or a theme, its text read from a file (- for the standard
     /// input); with --memo, replace that memo's title and text.
     New {
+        /// Its title; none by default.
         #[arg(long, default_value = "")]
         title: String,
+        /// The file holding its text; - for the standard input.
         #[arg(long, value_name = "FILE")]
         from: PathBuf,
-        /// The document it is about.
+        /// The document it is about, by title or file name (any case) or the first characters of
+        /// its id.
         #[arg(long, conflicts_with = "theme", required_unless_present_any = ["theme", "memo"])]
         document: Option<String>,
         /// The theme it is about.
         #[arg(long)]
         theme: Option<String>,
-        /// The memo to change, by the first characters of its id.
+        /// The memo to change, by its title (any case) or the first characters of its id.
         #[arg(long)]
         memo: Option<String>,
     },
     /// Delete a memo.
-    Delete { memo: String },
+    Delete {
+        /// The memo, by its title (any case) or the first characters of its id.
+        memo: String,
+    },
     /// Write every memo as Markdown.
-    Export { file: PathBuf },
+    Export {
+        /// The Markdown file to write.
+        file: PathBuf,
+    },
 }
 
 #[derive(Subcommand)]
 enum ExportAction {
     /// The documents' descriptions, as JSON with a workbook and a CSV beside it.
     Descriptions {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The JSON file to write (.json is added); the workbook and the CSV go beside it.
         file: PathBuf,
         /// Only this collection's documents.
         #[arg(long)]
@@ -346,9 +441,11 @@ enum ExportAction {
     },
     /// One analysis's answers, a row per document, as a workbook with a CSV beside it.
     Answers {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
-        /// The analysis job.
+        /// The analysis job, by its id or its first characters as `jobs` lists them.
         job: String,
+        /// The workbook to write (.xlsx is added); the CSV goes beside it.
         file: PathBuf,
         /// The job's set-up, by label or id, when it ran several.
         #[arg(long)]
@@ -357,17 +454,25 @@ enum ExportAction {
     /// The review list (what needs you, the sample, what was set aside), as JSON with a
     /// workbook and a CSV beside it.
     Review {
+        /// The project, by name (any case) or the first characters of its id.
         project: String,
+        /// The JSON file to write (.json is added); the workbook and the CSV go beside it.
         file: PathBuf,
         /// Only this collection's documents.
         #[arg(long, conflicts_with = "documents")]
         collection: Option<String>,
-        /// Only these documents.
+        /// Only this document, by title or file name (any case) or the first characters of its
+        /// id; repeated for several.
         #[arg(long = "document", value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
     /// The whole project for QDA software (NVivo, MAXQDA, ATLAS.ti), as a REFI-QDA .qdpx file.
-    Qda { project: String, file: PathBuf },
+    Qda {
+        /// The project, by name (any case) or the first characters of its id.
+        project: String,
+        /// The file to write (.qdpx is added when it has another extension).
+        file: PathBuf,
+    },
 }
 
 /// What every action reaches: the shell, and the project calls the app's commands make.

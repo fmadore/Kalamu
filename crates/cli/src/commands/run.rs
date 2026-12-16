@@ -41,10 +41,10 @@ pub struct RunArgs {
     project: crate::projects::chosen::FromProject,
     #[command(flatten)]
     library: crate::library::FromLibrary,
-    /// With --text-of: the set-up of a comparison whose text to read, by its label.
-    #[arg(long, value_name = "LABEL", requires = "text_of")]
+    /// With --text-of: the set-up of a comparison whose text to read, by label or id.
+    #[arg(long, value_name = "SETUP", requires = "text_of")]
     setup: Option<String>,
-    /// With --text-of: only this file of the job, by its name.
+    /// With --text-of: only this file of the job, by its name as `status` lists it.
     #[arg(long, value_name = "FILE", requires = "text_of")]
     source: Option<String>,
     /// The job's name; the pipeline's by default.
@@ -56,7 +56,8 @@ pub struct RunArgs {
     /// The most the job may spend, in US dollars; Settings' default ceiling otherwise.
     #[arg(long, value_name = "USD")]
     ceiling: Option<f64>,
-    /// Agree, for this run, to send the files to the providers the pipeline names.
+    /// Agree, for this run only, to send to providers you have not agreed to in the app. It sends
+    /// the files to the providers the pipeline names.
     #[arg(long, visible_alias = "yes", short = 'y')]
     allow_send: bool,
     /// Read the files and say their warnings and the estimate, then stop: no job is made and

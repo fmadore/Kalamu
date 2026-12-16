@@ -29,26 +29,29 @@ pub struct ProposeArgs {
     /// Only the rows this collection's documents list.
     #[arg(long)]
     collection: Option<String>,
-    /// The model, as `kalamu-cli models --task analysis` lists it: its id, or provider/id.
+    /// The model, as `models --task analysis` lists it: its id, or provider/id.
     #[arg(long)]
     model: String,
-    /// fast, or economy for the provider's batch service where it has one.
+    /// fast, or economy (batch) for the provider's batch service where it has one: about half
+    /// the price, results within a day.
     #[arg(long, default_value = "fast")]
     pace: String,
     /// Only say what it would send and cost; nothing is made or sent.
     #[arg(long)]
     estimate: bool,
-    /// Agree, for this run only, to send the rows to the model's provider.
-    #[arg(long)]
+    /// Agree, for this run only, to send to providers you have not agreed to in the app. It sends
+    /// the rows to the model's provider.
+    #[arg(long, visible_alias = "yes", short = 'y')]
     allow_send: bool,
-    /// Pause the job once it has cost this much (US dollars).
-    #[arg(long)]
+    /// The most the job may spend, in US dollars; Settings' default ceiling otherwise.
+    #[arg(long, value_name = "USD")]
     ceiling: Option<f64>,
 }
 
 #[derive(Subcommand)]
 pub enum ProposalAction {
     /// Merge a proposal's rows under its label, as the tab's *Merge* does.
+    #[command(override_usage = usage("accept [OPTIONS] <PROPOSAL>"))]
     Accept {
         /// The proposal, by the first characters of its reference as `proposals` lists it.
         proposal: String,
@@ -60,13 +63,37 @@ pub enum ProposalAction {
         leave_out: Vec<String>,
     },
     /// Turn a proposal down; with --undo, take that back.
+    #[command(override_usage = usage("dismiss [OPTIONS] <PROPOSAL>"))]
     Dismiss {
+        /// The proposal, by the first characters of its reference as `proposals` lists it.
         proposal: String,
+        /// Take back a proposal turned down: it is open again.
         #[arg(long)]
         undo: bool,
     },
     /// Forget a request and its proposals; its job stays among the jobs.
-    Forget { request: String },
+    #[command(override_usage = usage("forget [OPTIONS] <REQUEST>"))]
+    Forget {
+        /// The request, by the first characters of its id as `proposals` lists it.
+        request: String,
+    },
+}
+
+/// The usage line of one of `proposals`' commands, `rest` being the command and what it takes
+/// as clap writes them. Clap puts a parent's arguments in a command's usage line but not a
+/// grandparent's, so these would leave out the project the dictionary takes, which every other
+/// nested command's line names; the program's name is the one it was started by, as clap
+/// writes it.
+fn usage(rest: &str) -> String {
+    let program = std::env::args_os()
+        .next()
+        .and_then(|first| {
+            std::path::Path::new(&first)
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+        })
+        .unwrap_or_else(|| "kalamu-cli".into());
+    format!("{program} projects dictionary <PROJECT> proposals {rest}")
 }
 
 fn not_proposed(e: NotProposed) -> CliError {

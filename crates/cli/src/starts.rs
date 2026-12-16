@@ -21,16 +21,17 @@ use crate::shell::Shell;
 /// What `interview` takes.
 #[derive(Args)]
 pub struct InterviewArgs {
-    /// The finished job whose transcript to analyse, by its id or first characters.
+    /// The finished job whose transcript to analyse, by its id or its first characters as
+    /// `jobs` lists them.
     job: String,
-    /// The set-up of a comparison whose text to read, by its label.
-    #[arg(long, value_name = "LABEL")]
+    /// The set-up of a comparison whose text to read, by label or id.
+    #[arg(long, value_name = "SETUP")]
     setup: Option<String>,
-    /// Only this file of the job, by its name.
+    /// Only this file of the job, by its name as `status` lists it.
     #[arg(long, value_name = "FILE")]
     source: Option<String>,
-    /// The project the analysis is made for and tied to, by name or id, as when the app's
-    /// dialog is opened from it.
+    /// The project the analysis is made for and tied to, as when the app's dialog is opened
+    /// from it: by name (any case) or the first characters of its id.
     #[arg(long, value_name = "PROJECT")]
     project: Option<String>,
     #[command(flatten)]
@@ -75,7 +76,8 @@ pub struct Go {
     /// The most the job may spend, in US dollars; Settings' default ceiling otherwise.
     #[arg(long, value_name = "USD")]
     pub ceiling: Option<f64>,
-    /// Agree, for this run, to send the text to the model's provider.
+    /// Agree, for this run only, to send to providers you have not agreed to in the app. It sends
+    /// the text to the model's provider.
     #[arg(long, visible_alias = "yes", short = 'y')]
     pub allow_send: bool,
     /// Say the estimate, then stop: no job is made and nothing is sent.

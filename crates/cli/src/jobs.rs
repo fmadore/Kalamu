@@ -138,13 +138,13 @@ pub fn export(
 /// What `text` takes.
 #[derive(clap::Args)]
 pub struct TextArgs {
-    /// The job's id, or its first characters as `jobs` lists them.
+    /// The job, by its id or its first characters as `jobs` lists them.
     pub job: String,
-    /// Only this file of the job, by its name as `status` lists it (or its source id).
+    /// Only this file of the job, by its name as `status` lists it.
     #[arg(long, value_name = "FILE")]
     pub source: Option<String>,
-    /// The set-up of a comparison, by its label as `status` lists it.
-    #[arg(long, value_name = "LABEL")]
+    /// The set-up of a comparison, by label or id, as `status` lists it.
+    #[arg(long, value_name = "SETUP")]
     pub setup: Option<String>,
     /// The text of the file itself, as Kalamu read it (a text, Markdown, CSV or Word file),
     /// rather than the result.
@@ -155,10 +155,10 @@ pub struct TextArgs {
 /// What `delete` takes.
 #[derive(clap::Args)]
 pub struct DeleteArgs {
-    /// The jobs' ids, or their first characters as `jobs` lists them.
+    /// The jobs, each by its id or its first characters as `jobs` lists them.
     #[arg(required = true, value_name = "JOB")]
     pub jobs: Vec<String>,
-    /// Delete without asking.
+    /// Do not ask for confirmation first.
     #[arg(long, short = 'y')]
     pub yes: bool,
 }

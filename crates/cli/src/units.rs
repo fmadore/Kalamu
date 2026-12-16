@@ -40,6 +40,7 @@ pub enum UnitsAction {
     Seed,
     /// Add an item at the end of the list.
     Add {
+        /// Its title; none by default.
         #[arg(long, default_value = "")]
         title: String,
         /// Its pages: `1, 3-5, 8 (left)`.
@@ -50,6 +51,7 @@ pub enum UnitsAction {
     Edit {
         /// The item, by its number in the list or the first characters of its id.
         unit: String,
+        /// Its new title.
         #[arg(long)]
         title: Option<String>,
         /// Its pages: `1, 3-5, 8 (left)`.
@@ -57,11 +59,19 @@ pub enum UnitsAction {
         pages: Option<String>,
     },
     /// Remove an item; the table of contents stays as it is.
-    Delete { unit: String },
+    Delete {
+        /// The item, by its number in the list or the first characters of its id.
+        unit: String,
+    },
     /// Join an item and the one after it: an article and its continuation.
-    Join { unit: String },
+    Join {
+        /// The first of the two items, by its number in the list or the first characters of its
+        /// id.
+        unit: String,
+    },
     /// Split an item in two, its first pages kept and the rest a new item after it.
     Split {
+        /// The item, by its number in the list or the first characters of its id.
         unit: String,
         /// How many of its pages the first item keeps.
         #[arg(long)]
@@ -70,8 +80,10 @@ pub enum UnitsAction {
     /// Write each item's pages as a PDF into a folder, with the list of them as a workbook, a
     /// CSV and JSON; files already there are kept and the new ones numbered.
     Export {
+        /// The folder to write into.
         folder: PathBuf,
-        /// Only this item, repeated; every item when none is named.
+        /// Only this item, by its number in the list or the first characters of its id;
+        /// repeated for several. Every item otherwise.
         #[arg(long = "unit", value_name = "UNIT")]
         units: Vec<String>,
     },

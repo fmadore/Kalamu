@@ -34,9 +34,9 @@ enum SampleAction {
     Rest {
         /// The sample's job, by its id or its first characters as `jobs` lists them.
         job: String,
-        /// The set-up to read the rest with, by its label as `status` lists it; the sample's
+        /// The set-up to read the rest with, by label or id, as `status` lists it; the sample's
         /// only one by default.
-        #[arg(long, value_name = "LABEL")]
+        #[arg(long, value_name = "SETUP")]
         setup: Option<String>,
         #[command(flatten)]
         go: Go,
@@ -47,7 +47,7 @@ enum SampleAction {
     Compare {
         /// The sample's job, by its id or its first characters as `jobs` lists them.
         job: String,
-        /// The model, as `kalamu-cli models` lists it: its id, or provider/id.
+        /// The model, as `models` lists it: its id, or provider/id.
         #[arg(long)]
         model: String,
         /// Every file of the sample, even when some were corrected or reviewed: by default only

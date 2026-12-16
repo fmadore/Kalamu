@@ -28,9 +28,13 @@ use crate::shell::Shell;
 #[derive(Subcommand)]
 pub enum ThemesAction {
     /// Write the Case × Theme matrix as a workbook with a CSV beside it.
-    ExportMatrix { file: PathBuf },
+    ExportMatrix {
+        /// The workbook to write (.xlsx is added); the CSV goes beside it.
+        file: PathBuf,
+    },
     /// Write the quotations of every theme, or of one, as a workbook with a CSV beside it.
     ExportQuotations {
+        /// The workbook to write (.xlsx is added); the CSV goes beside it.
         file: PathBuf,
         /// Only this theme's quotations, by its name as the matrix lists it.
         #[arg(long)]
@@ -67,7 +71,7 @@ pub enum ThemesAction {
 /// The model a synthesis or a brief is written by, and what the run may send.
 #[derive(clap::Args)]
 pub struct ModelArgs {
-    /// The model, as `kalamu-cli models --task analysis` lists it: its id, or provider/id.
+    /// The model, as `models --task analysis` lists it: its id, or provider/id.
     #[arg(long)]
     pub(crate) model: String,
     /// The language to write in (a name or a code); otherwise the interface language set in
@@ -77,8 +81,9 @@ pub struct ModelArgs {
     /// Only say what it would send and cost; nothing is sent.
     #[arg(long)]
     pub(crate) estimate: bool,
-    /// Agree, for this run only, to send the quotations to the model's provider.
-    #[arg(long)]
+    /// Agree, for this run only, to send to providers you have not agreed to in the app. It sends
+    /// the quotations to the model's provider.
+    #[arg(long, visible_alias = "yes", short = 'y')]
     pub(crate) allow_send: bool,
 }
 

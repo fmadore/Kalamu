@@ -21,7 +21,7 @@ pub enum StorageAction {
     /// Remove the stored answers no job uses any more, and give their space back to the disk.
     /// Asking for those pages again would be paid for again.
     ClearUnused {
-        /// Remove them without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },

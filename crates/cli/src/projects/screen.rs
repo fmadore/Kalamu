@@ -16,10 +16,10 @@ use crate::starts::Go;
 /// What `projects screen` takes.
 #[derive(Args)]
 pub struct ScreenArgs {
-    /// The project, by name or id.
+    /// The project, by name (any case) or the first characters of its id.
     project: String,
-    /// The documents to screen, by title, file name or id; every document of the project
-    /// otherwise.
+    /// The documents to screen, by title or file name (any case) or the first characters of
+    /// their ids; every document of the project otherwise.
     #[arg(value_name = "DOCUMENT")]
     documents: Vec<String>,
     /// What you are looking for: each document is answered relevant, not relevant or unsure,

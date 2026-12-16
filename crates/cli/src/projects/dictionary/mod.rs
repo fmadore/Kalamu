@@ -40,57 +40,80 @@ pub enum DictionaryAction {
     },
     /// The results that listed a row's forms, document by document.
     Evidence {
+        /// The row: an entry by its label, one of its forms, or the first characters of its id.
         row: String,
+        /// The field, by its key or its label; needed only when the analyses list several.
         #[arg(long)]
         field: Option<String>,
     },
     /// Make rows of one field one entry under a label, marked reviewed.
     Merge {
-        #[arg(required = true, num_args = 2..)]
+        /// The rows to merge, two or more, each an entry by its label, one of its forms, or
+        /// the first characters of its id.
+        #[arg(required = true, num_args = 2.., value_name = "ROW")]
         rows: Vec<String>,
         /// The entry's label; the first row's when not given.
         #[arg(long)]
         label: Option<String>,
+        /// The field, by its key or its label; needed only when the analyses list several.
         #[arg(long)]
         field: Option<String>,
     },
     /// Take forms out of an entry: each is its own row again. All of them undoes a merge.
     Split {
+        /// The entry, by its label, one of its forms, or the first characters of its id.
         entry: String,
-        #[arg(required = true)]
+        /// The forms to take out, as `list` shows them (any case).
+        #[arg(required = true, value_name = "FORM")]
         forms: Vec<String>,
+        /// The field, by its key or its label; needed only when the analyses list several.
         #[arg(long)]
         field: Option<String>,
     },
     /// Give an entry the label you prefer.
     Relabel {
+        /// The entry, by its label, one of its forms, or the first characters of its id.
         entry: String,
+        /// Its new label.
         label: String,
+        /// The field, by its key or its label; needed only when the analyses list several.
         #[arg(long)]
         field: Option<String>,
     },
     /// Mark rows reviewed; with --undo, not reviewed.
     Reviewed {
-        #[arg(required = true)]
+        /// The rows, each an entry by its label, one of its forms, or the first characters of its id.
+        #[arg(required = true, value_name = "ROW")]
         rows: Vec<String>,
+        /// Mark them not reviewed.
         #[arg(long)]
         undo: bool,
+        /// The field, by its key or its label; needed only when the analyses list several.
         #[arg(long)]
         field: Option<String>,
     },
     /// Record that two rows are not the same, however alike they look; with --undo, withdraw
     /// that decision.
     Apart {
+        /// One row: an entry by its label, one of its forms, or the first characters of its id.
+        #[arg(value_name = "ROW")]
         a: String,
+        /// The other row, named the same way.
+        #[arg(value_name = "ROW")]
         b: String,
+        /// Withdraw the decision that they are not the same.
         #[arg(long)]
         undo: bool,
+        /// The field, by its key or its label; needed only when the analyses list several.
         #[arg(long)]
         field: Option<String>,
     },
     /// Write the entries as JSON, with every listed form and its entry as a workbook and a CSV
     /// beside it. The replacements are not in it.
-    Export { file: PathBuf },
+    Export {
+        /// The JSON file to write (.json is added); the workbook and the CSV go beside it.
+        file: PathBuf,
+    },
     /// Ask a model to propose merges among a field's rows: a job of its own, with its estimate
     /// first; with --estimate, only say what it would send and cost.
     Propose(Box<ProposeArgs>),

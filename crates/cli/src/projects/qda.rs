@@ -20,7 +20,7 @@ use crate::shell::Shell;
 /// What `kalamu-cli qda` takes.
 #[derive(clap::Args)]
 pub struct QdaArgs {
-    /// The analysis job's id, or its first characters as `jobs` lists them.
+    /// The analysis job, by its id or its first characters as `jobs` lists them.
     job: String,
     /// The file to write (.qdpx is added when it has another extension).
     file: PathBuf,

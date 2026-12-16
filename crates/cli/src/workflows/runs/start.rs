@@ -17,7 +17,7 @@ use crate::shell::Shell;
 /// What `runs start` takes.
 #[derive(Args)]
 pub struct StartArgs {
-    /// The saved workflow, by name (any case) or id.
+    /// The workflow, by name (any case) or id.
     workflow: String,
     /// The files to read, or folders of them (walked as New job walks a folder dropped on it).
     #[arg(
@@ -34,7 +34,8 @@ pub struct StartArgs {
     /// Write every step's results into this folder, rather than where each step says.
     #[arg(long, value_name = "FOLDER")]
     out: Option<PathBuf>,
-    /// Agree, for this run, to send the files to the providers the steps name.
+    /// Agree, for this run only, to send to providers you have not agreed to in the app. It sends
+    /// the files to the providers the steps name.
     #[arg(long, visible_alias = "yes", short = 'y')]
     allow_send: bool,
 }

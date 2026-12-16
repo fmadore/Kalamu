@@ -23,7 +23,8 @@ pub struct FromProject {
     /// --collection or --tag choose), and tie the work to the project.
     #[arg(long, value_name = "PROJECT")]
     pub project: Option<String>,
-    /// With --project: this document, by title, file name or id; repeated for several.
+    /// With --project: this document, by title or file name (any case) or the first characters
+    /// of its id; repeated for several.
     #[arg(
         long = "document",
         value_name = "DOCUMENT",

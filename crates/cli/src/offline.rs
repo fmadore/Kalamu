@@ -33,7 +33,7 @@ pub enum OfflineAction {
     Remove {
         /// The model, as `offline` lists it.
         model: String,
-        /// Remove it without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },

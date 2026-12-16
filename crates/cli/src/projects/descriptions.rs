@@ -23,8 +23,10 @@ use crate::output::Out;
 /// What `projects describe` takes.
 #[derive(clap::Args)]
 pub struct DescribeArgs {
+    /// The project, by name (any case) or the first characters of its id.
     project: String,
-    /// The document; none with --shared.
+    /// The document, by title or file name (any case) or the first characters of its id; none
+    /// with --shared.
     #[arg(required_unless_present = "shared", conflicts_with = "shared")]
     document: Option<String>,
     /// The parts every document of the project shares, which a document's own replace.
@@ -44,21 +46,29 @@ pub struct DescribeArgs {
 pub enum ReferencesAction {
     /// Read a bibliography file (BibTeX, RIS or CSL JSON, as Zotero exports them) against the
     /// project's documents and show what filling would change; nothing is written.
-    Read { file: PathBuf },
+    Read {
+        /// The bibliography file (BibTeX, RIS or CSL JSON).
+        file: PathBuf,
+    },
     /// Fill the descriptions of the documents the file matches, keeping every part a document
     /// already has; the record of what was written goes to --undo-file, for `unfill`.
     Fill {
+        /// The bibliography file (BibTeX, RIS or CSL JSON).
         file: PathBuf,
         /// Where to keep what was written, to take it back with `unfill`.
         #[arg(long, value_name = "FILE")]
         undo_file: PathBuf,
-        /// Only this document's match, repeated; every match that changes something when not
-        /// given.
+        /// Only this document's match, by title or file name (any case) or the first characters
+        /// of its id; repeated for several. Every match that changes something otherwise.
         #[arg(long = "document", value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
     /// Take back what `fill` wrote, from its record, where it is still as written.
-    Unfill { undo_file: PathBuf },
+    Unfill {
+        /// The record `fill --undo-file` wrote.
+        #[arg(value_name = "FILE")]
+        undo_file: PathBuf,
+    },
 }
 
 /// A part named on the command line: its key, with `-` for `_` and any case.

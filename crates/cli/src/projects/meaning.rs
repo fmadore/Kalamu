@@ -39,8 +39,9 @@ pub enum MeaningAction {
     /// Prepare the project's text with its model, followed to the end; Ctrl+C pauses it after
     /// the batch in flight (again: cancels it), and what was embedded is kept.
     Prepare {
-        /// Agree, for this run only, to send the project's text to the model's provider.
-        #[arg(long)]
+        /// Agree, for this run only, to send to providers you have not agreed to in the app. It
+        /// sends the project's text to the provider of the project's model.
+        #[arg(long, visible_alias = "yes", short = 'y')]
         allow_send: bool,
     },
     /// Search the project by meaning; with --answer-with, an answer written from the passages
@@ -51,16 +52,17 @@ pub enum MeaningAction {
         question: Vec<String>,
         #[command(flatten)]
         filters: Filters,
-        /// Write an answer from the passages found with this model, as `kalamu-cli models
+        /// Write an answer from the passages found with this model, as `models
         /// --task analysis` lists it.
         #[arg(long, value_name = "MODEL")]
         answer_with: Option<String>,
         /// Only say what the answer would send and cost (the question is still searched).
         #[arg(long, requires = "answer_with")]
         estimate: bool,
-        /// Agree, for this run only, to send the question, and the passages to the answer's
-        /// model, to their providers.
-        #[arg(long)]
+        /// Agree, for this run only, to send to providers you have not agreed to in the app. It
+        /// sends the question to the provider of the project's model and, with --answer-with,
+        /// the passages to the answer model's provider.
+        #[arg(long, visible_alias = "yes", short = 'y')]
         allow_send: bool,
     },
     /// The documents most like one of the project's.
@@ -75,7 +77,7 @@ pub enum MeaningAction {
         /// The length of vector, when the index holds the model at several.
         #[arg(long)]
         dimensions: Option<u32>,
-        /// Remove them without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },

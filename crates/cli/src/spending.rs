@@ -25,7 +25,7 @@ pub enum SpendingAction {
         /// Only this year's lines.
         #[arg(long)]
         year: Option<i32>,
-        /// Replace the workbook if it is already there.
+        /// Replace the workbook when one is already there.
         #[arg(long)]
         replace: bool,
     },

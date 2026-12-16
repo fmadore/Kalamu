@@ -63,7 +63,7 @@ pub enum WorkflowsAction {
     Delete {
         /// The workflow, by name (any case) or id.
         workflow: String,
-        /// Delete without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },
