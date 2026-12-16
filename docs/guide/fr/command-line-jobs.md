@@ -1,0 +1,460 @@
+---
+layout: guide
+lang: fr
+title: Lancer et suivre des traitements
+nav: "Ligne de commande : traitements"
+order: 12
+lede: "Lancer une configuration sur des fichiers, des dossiers, les documents d’un projet ou le volume d’une bibliothèque, suivre et reprendre le traitement, puis emporter son texte et ses résultats là où vous en avez besoin, depuis un terminal."
+description: "kalamu-cli run, jobs, status, resume, retry, text, export, compare, sample, interview, units et qda."
+---
+
+[English](../command-line-jobs.md)
+
+Ce que [la ligne de commande](command-line.md) dit une fois pour toutes vaut ici : comment se
+désignent les traitements et les configurations, le consentement et les clés, ce que coûte un
+traitement et comment <kbd>Ctrl</kbd>+<kbd>C</kbd> le met en pause.
+
+## Lancer un traitement (`run`) {#lancer-un-traitement-run}
+
+`run` fait ce que fait **Lancer** dans **Nouveau traitement** : il lit les fichiers que vous lui
+donnez, affiche leurs avertissements et l’estimation, demande le consentement s’il le faut, puis
+suit le traitement jusqu’à sa fin.
+
+```bash
+kalamu-cli run --pipeline Lettres scans
+kalamu-cli run -p Lettres --name "Carton 12" --out resultats --ceiling 2.50 scans
+```
+
+- `--pipeline <PIPELINE>` (`-p`) : une configuration enregistrée, par son nom (sans tenir compte des
+  majuscules) ou son identifiant
+  ([Modèles, configurations et chaînes](command-line-pipelines.md#configurations)). Sans elle, le
+  traitement se fait avec les choix que vous tapez ([plus bas](#sans-configuration)).
+- `--name <NAME>` : le nom du traitement ; celui de la configuration par défaut.
+- `--out <FOLDER>` : écrire les résultats dans ce dossier, plutôt que là où le prévoit la
+  configuration (à côté des fichiers lus, ou dans son propre dossier).
+- `--ceiling <USD>` : la dépense maximale du traitement, en dollars américains, supérieure à zéro ;
+  sinon **Arrêter un traitement à ($US)** dans **Paramètres › Dépenses**.
+- `--allow-send` (`--yes`, `-y`) : accepter, pour cette exécution seulement, d’envoyer les fichiers
+  aux fournisseurs que vous n’avez pas acceptés dans l’application.
+
+Une configuration enregistrée avec plusieurs modèles (une comparaison, faite dans **Nouveau
+traitement** avec **Comparer avec un autre modèle** puis enregistrée, ou créée avec
+`pipelines new --model … --model …`) les fait tous lire les mêmes fichiers : l’estimation donne le
+prix de chacun, le consentement est demandé une fois pour tous les fournisseurs qu’elle nomme, et le
+plafond vaut pour tout le traitement. Les fichiers de chaque modèle portent son libellé.
+
+### Fichiers et dossiers {#fichiers-et-dossiers}
+
+Donnez des fichiers, des dossiers, ou les deux. Un dossier est lu comme **Nouveau traitement** lit
+un dossier déposé : parcouru sur huit niveaux, les fichiers de chaque dossier dans l’ordre
+(`page-2` avant `page-10`), sans les fichiers `._` que laisse macOS. Un fichier ou un dossier qui
+ne donne rien à lire à la tâche est mis de côté et nommé, et le traitement se fait avec le reste ;
+s’il ne reste rien, rien n’est créé (code `2`). Un chemin qui n’existe pas (code `8`) ou un fichier
+illisible arrête `run` avant qu’aucun traitement ne soit créé.
+
+Une photo que vous avez tournée ou recadrée dans **Tourner ou recadrer…** de **Nouveau traitement**
+est lue telle que vous l’avez préparée : `run` applique la préparation que Kalamu a gardée. Préparer
+une photo se fait dans l’application.
+
+Sous macOS et Linux, bash et zsh développent les jokers comme `scans/*.pdf` avant que `kalamu-cli`
+ne les voie. Sous Windows, PowerShell passe un joker à un programme tel qu’il est écrit : donnez le
+dossier lui-même, les fichiers un par un, ou développez-les d’abord :
+
+```powershell
+# PowerShell sous Windows
+kalamu-cli run -p Lettres --out resultats scans
+kalamu-cli run -p Lettres --out resultats (Get-Item scans\*.pdf).FullName
+```
+
+```bash
+# bash ou zsh sous macOS et Linux
+kalamu-cli run -p Lettres --out resultats scans/*.pdf
+```
+
+### Des liens YouTube {#liens-youtube}
+
+Un lien YouTube public (`https://www.youtube.com/watch?v=…`) peut remplacer un fichier quand la
+tâche de la configuration lit les vidéos : une transcription, ou une analyse comme *Description
+visuelle, scène par scène*. Gemini lit la vidéo à partir de son lien, comme avec **Lire une vidéo
+YouTube** dans l’application. Une vidéo n’a pas de dossier à elle : donnez `--out` ou une
+configuration qui enregistre dans un dossier choisi. Son titre n’est pas demandé : la vidéo porte
+le nom de son identifiant.
+
+### Un traitement sans configuration {#sans-configuration}
+
+`run` prend aussi directement les choix de **Nouveau traitement** : `--task`, `--model`,
+`--prompt`, `--reasoning`, `--language`, `--pace` et `--format`, comme
+[`pipelines new`](command-line-pipelines.md#creer-une-configuration) les prend, et vérifiés de la
+même façon. Sans `--model`, le traitement part du modèle que **Nouveau traitement** choisirait pour
+la tâche et ces fichiers, parmi ceux que vous pouvez employer (une clé enregistrée, un modèle hors
+ligne téléchargé). Le traitement porte le nom du dossier, ou du premier fichier, comme dans
+**Nouveau traitement** ; `--name` le change. `--model` répété fait lire les mêmes fichiers par
+plusieurs modèles, comme **Comparer avec un autre modèle**. `--pipeline` et ces choix ne se donnent
+pas ensemble.
+
+```bash
+kalamu-cli run --task text_extraction --prompt handwritten --language fr --dry-run scans
+kalamu-cli run --model gemini-4-hydrogen --model gemini-4-carbon --prompt printed --out resultats scans
+```
+
+### Le mode moins cher {#le-mode-moins-cher}
+
+Avec une configuration dont le rythme est `economy` (**Rapidité et prix › Moins cher** dans
+**Nouveau traitement**), `run` affiche l’estimation au prix du traitement par lots, envoie les pages
+au service de traitement par lots du fournisseur, dit combien de pages ou parties il a envoyées, et attend
+les réponses, ce qui peut prendre jusqu’à une journée. Inutile de garder le terminal ouvert :
+<kbd>Ctrl</kbd>+<kbd>C</kbd>, et le lot reste chez le fournisseur. `kalamu-cli resume <JOB>`
+récupère plus tard les réponses sans renvoyer ces pages, et ouvrir Kalamu aussi.
+
+### L’estimation seule (`--dry-run`) {#estimation-seule}
+
+`--dry-run` lit les fichiers, affiche leurs avertissements, ce que coûterait le traitement, modèle
+par modèle, et les fournisseurs qui attendent encore votre consentement, puis s’arrête : aucun
+traitement n’est créé et rien n’est envoyé. Un projet gardé sur cet ordinateur est refusé ici comme
+il le serait au lancement.
+
+### Les documents d’un projet (`--project`) {#documents-dun-projet}
+
+`run --project <PROJECT>` lit les documents d’un projet au lieu de fichiers, comme **Nouveau
+traitement avec ceux-ci** le fait avec les documents choisis dans la page **Projets**. Le traitement
+est créé pour le projet et lié à lui avant de démarrer, si bien que ses résultats apparaissent dans
+la page de chaque document. Sans rien de plus, tous les documents du projet sont lus ; choisissez-en
+comme le permet cette page :
+
+- `--document <DOCUMENT>` : un document, par son titre, le nom de son fichier ou les premiers
+  caractères de son identifiant ; répété pour plusieurs.
+- `--collection <COLLECTION>` : les documents d’une collection. Le traitement est alors lié au
+  projet dans cette collection, comme quand vous le lancez depuis la page de la collection.
+- `--tag <TAG>` : les documents qui portent cette étiquette, sans tenir compte des majuscules ;
+  avec `--collection`, ceux de la collection qui la portent. Ne se donne pas avec `--document`.
+
+```bash
+kalamu-cli run -p Lettres --project entretiens --collection "Carton 12" --dry-run
+kalamu-cli run -p Lettres --project entretiens --document "Entretien 3" --document "Entretien 7" --out resultats
+```
+
+Chaque document est lu depuis son original, là où il a été ajouté. Un document dont le fichier n’est
+plus là ([`projects find-originals`](command-line-projects.md#projet-en-fichier) le cherche) et une
+vidéo YouTube (lancez-la par son lien) sont laissés de côté et nommés. `--project` remplace les
+fichiers, `--text-of` et `--library`.
+
+### Le volume d’une bibliothèque numérique (`library`, `--library`) {#bibliotheque-numerique}
+
+`kalamu-cli library <ADDRESS>` lit un manifeste IIIF, comme **Ajouter depuis une bibliothèque
+numérique (IIIF)** dans **Nouveau traitement**, et dit ce qu’il contient : le titre du volume, ses
+pages et leurs dimensions, ses droits et la description qu’il donne (une cote, une date) ; pour une
+collection, ses volumes et leurs adresses. Rien n’est téléchargé.
+
+`run --library <ADDRESS>` lit le volume. Ses pages sont téléchargées dans le dossier des données de
+Kalamu (`libraries/`), quelques-unes à la fois et à environ 3 000 pixels sur leur grand côté dans
+la limite de ce que la bibliothèque permet, réunies en un document dans l’ordre du manifeste, chaque
+page gardant son libellé, puis lues par le traitement.
+
+```bash
+kalamu-cli library https://iiif.example.org/manifest/ms-12.json
+kalamu-cli run -p Lettres --library https://iiif.example.org/manifest/ms-12.json --pages 1-20 --out resultats
+```
+
+- `--pages <LIST>` : seulement ces pages, par leur place dans le manifeste (`1-20,25`).
+- `--many-pages` : plus de 300 pages ne se téléchargent qu’avec cette option, ou avec votre réponse
+  dans un terminal.
+- Le document porte le titre du volume, ou `--name`.
+- Les pages restent dans le dossier des données de Kalamu : les résultats ont donc besoin d’un
+  dossier de votre choix, `--out` ou une configuration qui enregistre dans un dossier.
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> arrête le téléchargement (code `130`) : les pages en cours se
+  terminent, toutes celles arrivées sont gardées, et la même commande reprend à partir d’elles sans
+  les redemander à la bibliothèque. `--dry-run` télécharge les pages aussi, puisque l’estimation les
+  compte.
+
+Seules des adresses publiques en `https://` sont demandées, jamais cet ordinateur ni le réseau
+local. La bibliothèque voit l’adresse de votre ordinateur et ce que vous lisez, comme quand vous
+visitez son site ; aucun de vos fichiers ne lui est envoyé. L’usage des images dans le respect des
+conditions de la bibliothèque reste votre responsabilité.
+
+### D’abord un essai (`--sample`) {#essai}
+
+`--sample <PAGES>` fait ce que fait **Faire d’abord un essai** : seulement ce nombre de pages de
+chaque document, les premières, ou avec `--spread` des pages prises ici et là dans chaque document,
+comme les choisit **Essayer d’abord sur quelques pages**. C’est pour une tâche qui lit page par
+page, et refusé pour un enregistrement. Une fois l’essai relu, [`sample rest`](#essais-sample) lit le
+reste sans payer une seconde fois ces pages.
+
+```bash
+kalamu-cli run -p Lettres --sample 3 --spread scans
+```
+
+### Le texte d’un traitement terminé (`--text-of`) {#texte-dun-traitement-termine}
+
+`--text-of <JOB>` lit, au lieu de fichiers, le texte d’un traitement terminé tel que vous l’avez
+corrigé, figé comme le fige **Utiliser ce texte dans un nouveau traitement** : les corrections
+faites ensuite ne parviennent pas au nouveau traitement, et les fichiers ne sont pas relus. C’est
+pour une configuration dont la tâche lit du texte : une analyse, une correction, une traduction.
+`--setup <LABEL>` désigne le modèle d’une comparaison dont lire le texte, et `--source <FILE>` un
+seul fichier du traitement. Les résultats vont à côté des fichiers d’origine, sauf si la
+configuration ou `--out` désigne un dossier.
+
+```bash
+kalamu-cli run -p Resume --text-of 3f2a91c0
+```
+
+## Suivre les traitements (`jobs`, `status`, `resume`, `retry`) {#suivre-les-traitements}
+
+Ces commandes font ce que montrent et proposent **Traitements** et la page d’un traitement.
+
+```bash
+kalamu-cli jobs                    # tous les traitements, les plus récents d’abord
+kalamu-cli status 3f2a91c0         # un traitement en détail
+kalamu-cli resume 3f2a91c0 --ceiling 5
+kalamu-cli retry 3f2a91c0
+```
+
+- `jobs` liste tous les traitements, les plus récents d’abord, avec leur identifiant court, leur
+  état (et pourquoi Kalamu l’a mis en pause, le cas échéant), leurs pages ou parties lues et leur total,
+  leur coût et leur nom.
+- `status <JOB>` donne d’un traitement son identifiant complet, sa tâche, son état, ses pages ou parties,
+  son coût et son plafond, ses modèles et ses fichiers. Les noms de fichiers et les libellés de
+  modèles qu’il liste sont ceux que prennent `text`, `export` et `compare`.
+- `resume <JOB>` fait ce que fait **Reprendre** : un traitement en pause, interrompu ou inachevé
+  repart là où il s’est arrêté. Ce qui a été lu vient de ce que Kalamu a gardé, et n’est jamais
+  envoyé ni payé deux fois. `--ceiling <USD>` donne au traitement un nouveau plafond, et
+  `--allow-send` accepte ses fournisseurs pour cette exécution.
+- `retry <JOB>` fait ce que fait **Relancer les pages en échec** : les pages ou parties en échec sont remises
+  en file et le traitement est suivi jusqu’à sa fin, avec les options et les refus de `resume`. Un
+  traitement sans page ni partie en échec est refusé (code `2`).
+
+Un traitement mis en pause par <kbd>Ctrl</kbd>+<kbd>C</kbd> (code `130`), à son plafond ou au-delà
+de son estimation (code `7`) se reprend avec `resume`, ou avec **Reprendre** dans l’application.
+
+## Renommer et supprimer des traitements {#renommer-et-supprimer}
+
+- `rename <JOB> <NAME>` fait ce que fait **Renommer** dans la page du traitement. Les fichiers que
+  le traitement a écrits gardent leur nom.
+- `delete <JOB>...` fait ce que fait **Supprimer**, pour un ou plusieurs traitements, tous ou
+  aucun : leurs résultats quittent Kalamu, et un lot qui attend encore chez un fournisseur y est
+  d’abord arrêté pour ne pas être facturé. Les fichiers que les traitements ont écrits restent sur
+  le disque. La commande demande d’abord, ou prend `--yes`.
+
+```bash
+kalamu-cli rename 3f2a91c0 "Carton 12"
+kalamu-cli delete 3f2a91c0 7b1e0d44 --yes
+```
+
+## Le texte d’un traitement (`text`) {#le-texte-dun-traitement}
+
+`text <JOB>` écrit le texte d’un traitement sur la sortie standard, comme **Copier le texte** le
+copie dans la relecture : ce que contiennent ses fichiers `.txt`, vos corrections et les noms des
+locuteurs compris, avec des repères de page pour un document de plusieurs pages. Rien n’est envoyé
+et aucun fichier n’est écrit. Avec plusieurs fichiers, chacun commence par `==> nom <==`.
+
+```bash
+kalamu-cli text 3f2a91c0 > carton12.txt
+kalamu-cli text 9b1c22e4 --setup "Gemini 4 Carbon" --source lettre.pdf
+```
+
+- `--source <FILE>` : un seul fichier du traitement, par son nom tel que `status` le liste.
+- `--setup <LABEL>` : le modèle dont écrire le texte, dans un traitement qui en compare plusieurs
+  (nécessaire alors).
+- `--original` : le texte du fichier lui-même tel que Kalamu l’a lu, pour un fichier texte,
+  Markdown, CSV ou Word, plutôt qu’un résultat.
+
+## Exporter les résultats (`export`) {#exporter}
+
+`export <JOB> <FORMAT>` écrit les résultats d’un traitement à partir de ce qui est enregistré, avec
+les corrections faites dans l’application, comme la page du traitement écrit ses fichiers
+([Exporter et citer](export.md)). Rien n’est envoyé.
+
+```bash
+kalamu-cli export 3f2a91c0 docx --to resultats
+kalamu-cli export 3f2a91c0 alto --to resultats --source lettre.pdf
+```
+
+- `<FORMAT>` : `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`, `searchable-pdf`,
+  `alto` ou `page-xml`. Les formats qui ont besoin de la place des mots ou des blocs
+  (`searchable-pdf`, `alto`, `page-xml`) ne s’écrivent que si le modèle du traitement l’a donnée, ou
+  si le traitement corrige une extraction qui l’a donnée. Un format qui ne convient pas à la tâche du
+  traitement (des sous-titres pour une extraction de texte) est refusé.
+- `--to <FOLDER>` : le dossier où écrire ; le dossier courant par défaut.
+- `--source <FILE>` : un seul fichier du traitement, par son nom tel que `status` le liste, sous le
+  nom qu’il a quand tout le traitement est écrit.
+
+Les fichiers prennent les noms que l’application donne aux fichiers du traitement : le nom de la
+source, le libellé du modèle quand le traitement en compare plusieurs, et la terminaison de la
+tâche, comme `lettre.corrected.txt`, `lettre.analysis.csv` ou `lettre.translated.fr.docx`. Deux
+sources dont les noms se rencontrent dans le dossier y sont numérotées, `scan` puis `scan (2)`, et
+un fichier n’est jamais écrit par-dessus sa source. `export` n’écrit que le format demandé : pas de
+`provenance.json` à côté, et les fichiers du traitement lui-même restent tels quels.
+
+## Comparer des modèles (`compare`) {#comparer}
+
+Ces commandes font ce que propose la page d’un traitement terminé : **Comparer avec un autre
+modèle**, ses taux d’erreur et la lecture côte à côte de la relecture
+([Vérifier les résultats](review.md#comparer-des-modeles)).
+
+### Un autre modèle sur un traitement terminé (`compare with`) {#un-autre-modele}
+
+`compare with <JOB> --model <MODEL>` fait ce que fait **Comparer avec un autre modèle** dans la page
+d’un traitement : un nouveau traitement qui lit les fichiers du traitement avec un autre modèle, ou
+avec le même modèle interrogé autrement (`--prompt` pour un autre prompt, `--reasoning` pour un
+autre niveau de **Réflexion**). Le même modèle interrogé de la même façon est refusé.
+
+```bash
+kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon --estimate
+kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon --reasoning low
+```
+
+- Par défaut, comme la fenêtre de l’application le propose d’abord, seuls les fichiers que vous avez
+  corrigés ou marqués comme relus sont comparés (**Seulement les documents corrigés ou relus**).
+  `--all` les prend tous, et `--file <FILE>`, répété, ceux que vous nommez.
+- Les modèles du traitement précédent sont repris tels qu’ils ont tourné, et ce qu’ils ont lu vient
+  de ce que Kalamu a gardé : seul le nouveau modèle est payé. `--estimate` affiche le prix et
+  s’arrête, sans rien créer ni envoyer.
+- Les corrections du traitement précédent sont figées comme référence de la comparaison au moment
+  où elle est créée : ses taux d’erreur se mesurent par rapport à elles.
+- Le nouveau traitement rejoint les projets où sont les documents du traitement précédent, puis
+  tourne et est suivi comme `run` suit un traitement. `--name` et `--ceiling` fonctionnent comme
+  pour `run` ; un fournisseur que vous n’avez pas accepté demande `--allow-send`, et un projet gardé
+  sur cet ordinateur est refusé avant toute chose.
+
+Des documents choisis ensemble dans la page d’un projet se comparent avec
+[`projects compare`](command-line-projects.md#comparer-des-documents).
+
+### Taux d’erreur, accord et différences {#taux-derreur}
+
+```bash
+kalamu-cli compare reviewed 9b1c22e4
+kalamu-cli compare scores 9b1c22e4
+kalamu-cli compare scores 9b1c22e4 --file lettre.pdf
+kalamu-cli compare agreement 7b1e0d44
+kalamu-cli compare diff 9b1c22e4 --file lettre.pdf --setup "Gemini 4 Hydrogen" --with "Gemini 4 Carbon"
+kalamu-cli compare diff-files lecture-a.txt lecture-b.txt
+```
+
+Aucune de ces commandes n’envoie quoi que ce soit.
+
+- `compare reviewed <JOB>` : les fichiers d’un traitement que vous avez corrigés ou marqués comme
+  relus, et combien de pages : ce par rapport à quoi une comparaison faite à partir de lui est
+  notée.
+- `compare scores <JOB>` : les taux d’erreur par caractère et par mot (CER, WER), modèle par modèle,
+  sur tout le traitement et fichier par fichier, comme la page du traitement les montre, par rapport
+  aux pages que vous avez corrigées ou marquées comme relues (pour une comparaison faite à partir
+  d’un travail terminé, par rapport à la référence figée à sa création). `--file <FILE>` donne ceux
+  d’un fichier, avec l’écart entre les modèles page par page, comme les **Scores** de la relecture.
+  Pour du texte lu sur des pages et dans des enregistrements.
+- `compare agreement <JOB>` : à quel point les modèles d’une analyse s’accordent, champ par champ :
+  pour un choix, la part des documents qui reçoivent la même réponse et le kappa de Cohen ; pour une
+  liste, le recouvrement des éléments. Rien pour un traitement d’un seul modèle.
+- `compare diff <JOB> --setup <LABEL> --with <LABEL>` : là où deux modèles d’un traitement lisent un
+  fichier différemment, leurs textes tels que vous les avez corrigés comparés mot à mot, comme la
+  relecture les met côte à côte. `--file` désigne le fichier quand le traitement en a lu plusieurs.
+  Ce que seul le premier lit est marqué `[-…-]`, ce que seul le second lit `{+…+}` ; guillemets
+  courbes et droits comptent pour les mêmes.
+- `compare diff-files <LEFT> <RIGHT>` fait de même pour deux fichiers texte à vous.
+
+## Après un essai (`sample`) {#essais-sample}
+
+Après un traitement lancé avec [`--sample`](#essai), ces commandes font ce que propose sa page.
+Chacune dit d’abord son prix ; `--estimate` s’arrête là, sans rien créer ni envoyer. Les pages lues
+par l’essai viennent de ce que Kalamu a gardé, sans frais. Le nouveau traitement rejoint les projets
+de l’essai et est suivi comme `run` suit un traitement ; `--name`, `--ceiling` et `--allow-send`
+fonctionnent comme pour `run`, et un projet gardé sur cet ordinateur est refusé avant toute chose.
+
+```bash
+kalamu-cli sample rest 3f2a91c0 --estimate
+kalamu-cli sample rest 3f2a91c0
+kalamu-cli sample compare 3f2a91c0 --model gemini-4-carbon
+```
+
+- `sample rest <JOB>` fait ce que fait **Lancer le reste avec** l’un des modèles de l’essai : toutes
+  les pages de ses documents, celles qu’il a lues prises dans ce que Kalamu a gardé.
+  `--setup <LABEL>` choisit le modèle quand l’essai en a fait tourner plusieurs. Le nouveau
+  traitement s’appelle « … (every page) ». Un traitement qui n’est pas un essai est refusé.
+- `sample compare <JOB> --model <MODEL>` relit les pages de l’essai avec un autre modèle, à côté des
+  siens et interrogé de la même façon. Comme la fenêtre de l’application le propose d’abord, seuls
+  les fichiers corrigés ou marqués comme relus sont comparés s’il y en a ; `--all` les prend tous.
+  Le nouveau traitement s’appelle « … (compared) ».
+
+Tirer au hasard des pages à relire dans un projet, c’est
+[`sample review`](command-line-projects.md#liste-de-relecture).
+
+## Analyser un entretien (`interview`) {#entretien}
+
+`interview <JOB>` fait ce que fait **Analyser cet entretien** sur la transcription d’un traitement
+terminé, telle que vous l’avez corrigée, figée comme la fenêtre la fige
+([Ce que Kalamu sait faire](tasks.md#un-entretien)). Les réglages, la question, les formats et le
+nom viennent du même code que la fenêtre de l’application.
+
+```bash
+kalamu-cli interview 3f2a91c0 --question "Comment les jeunes commerçants trouvent leurs premiers clients" --theme "Tontines" --theme "Aide de la famille"
+kalamu-cli interview 3f2a91c0 --prompt interview_life_history --project entretiens --counter-reading --dry-run
+```
+
+- `--question` correspond à **Sur quoi porte votre recherche ?** ; `--theme`, répété, à **Vos
+  propres thèmes ou votre guide d’entretien** ; `--counter-reading` à **Inclure une
+  contre-lecture**.
+- `--prompt` est l’**Approche d’analyse** : `interview` (par défaut), `interview_emic`,
+  `interview_interactional`, `interview_life_history`, `interview_focus_group` ou
+  `quasi_identifiers`, ou une description gardée dans l’application, qui porte sa propre question.
+- `--project` lie le traitement à un projet, comme quand la fenêtre est ouverte depuis lui.
+- `--setup <LABEL>` lit le texte d’un modèle dans une comparaison, `--source <FILE>` un seul fichier
+  du traitement.
+- `--model` choisit le modèle (sinon le premier choix de la fenêtre), et `--language` les langues
+  dans lesquelles répondre (sinon celle du texte).
+
+Le texte est envoyé au fournisseur du modèle. `--dry-run` affiche l’estimation et s’arrête ;
+`--name`, `--ceiling` et `--allow-send` fonctionnent comme pour `run`. Une transcription trop longue
+pour le modèle est refusée avant tout envoi : choisissez-en un autre avec `--model`. Le traitement
+est suivi jusqu’à sa fin comme `run` en suit un.
+
+Trier les documents d’un projet selon une question, c’est
+[`projects screen`](command-line-projects.md#tri) ; analyser une copie pseudonymisée,
+[`projects pseudonyms analyse`](command-line-projects.md#pseudonymes).
+
+## Les pièces d’une table des matières (`units`) {#pieces}
+
+`units <JOB>` liste les **Pièces** d’une table des matières, chaque article, lettre ou pièce sous la
+forme de pages de son document, numérotées comme la liste de la relecture les numérote, et fait ce
+que fait cette liste. Les pages s’écrivent comme Kalamu les lit, dans l’ordre de lecture :
+`1, 3-5, 8 (left)`. Rien n’est envoyé.
+
+```bash
+kalamu-cli units 5d0b9e13                       # les pièces, leurs pages, les pages partagées
+kalamu-cli units 5d0b9e13 seed                  # Créer les pièces à partir des entrées, une fois
+kalamu-cli units 5d0b9e13 edit 3 --title "Lettre de Kankan" --pages "4-5"
+kalamu-cli units 5d0b9e13 add --title "Avis" --pages 9
+kalamu-cli units 5d0b9e13 join 4                # la pièce 4 et la suivante
+kalamu-cli units 5d0b9e13 split 6 --at 2        # la pièce 6 garde ses deux premières pages
+kalamu-cli units 5d0b9e13 delete 7
+kalamu-cli units 5d0b9e13 export pieces --unit 3 --unit 4
+```
+
+- `--source <FILE>` désigne le fichier du traitement quand il en a lu plusieurs, `--setup <LABEL>`
+  le modèle quand il en a comparé plusieurs.
+- `seed` fait ce que fait **Créer les pièces à partir des entrées** : une pièce par entrée de la
+  table des matières corrigée, avec son titre, ses pages et ses champs ; les entrées qu’il n’a pas
+  pu placer sont nommées. Il ne sert qu’une fois : ensuite les pièces sont à vous, et corriger les
+  entrées ne les change pas.
+- `edit` correspond à **Corriger** (le titre, les pages, ou les deux), `add` à **Ajouter une pièce**
+  en fin de liste, `join` à **Joindre à la suivante**, `split` à **Scinder** (la seconde pièce
+  commence après les pages que la première garde, `--at`), et `delete` à **Retirer**. Une pièce se
+  désigne par son numéro dans la liste ou par les premiers caractères de son identifiant.
+- `export <FOLDER>` correspond à **Exporter** : les pages de chaque pièce en PDF dans le dossier,
+  avec leur liste en classeur Excel, en CSV et en JSON (`<document> units.xlsx`…) ; toutes les
+  pièces sans `--unit`. Les fichiers déjà présents sont gardés et les nouveaux numérotés. Seules
+  les pièces d’un PDF se découpent pour l’instant.
+
+## Pour les logiciels d’analyse qualitative (`qda`) {#qda}
+
+`qda <JOB> <FILE>` écrit une analyse dont les champs citent le texte, pour NVivo, MAXQDA ou
+ATLAS.ti, comme **Exporter comme projet REFI-QDA…** sous **Pour NVivo, MAXQDA ou ATLAS.ti** dans la
+page du traitement ([Exporter et citer](export.md#pour-nvivo-maxqda-ou-atlasti)). Il écrit un seul
+fichier `.qdpx` (l’extension s’ajoute quand le nom en a une autre), avec le texte de chaque document
+et chaque citation sous forme de passage codé sous l’analyse, son champ et son thème, en disant que
+le modèle l’a proposée et si vous l’avez vérifiée. Rien n’est envoyé.
+
+```bash
+kalamu-cli qda 7b1e0d44 entretiens-themes.qdpx
+```
+
+`--setup <LABEL>` désigne le modèle d’une comparaison quand plusieurs citent. Un traitement d’une
+autre tâche, ou un modèle dont les champs ne citent rien, est refusé (code `2`). Le fichier de tout
+un projet s’écrit avec [`projects export qda`](command-line-projects.md#exports).

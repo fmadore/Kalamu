@@ -1,0 +1,233 @@
+---
+layout: guide
+lang: fr
+title: La ligne de commande dans des scripts
+nav: "Ligne de commande : scripts"
+order: 16
+lede: "Des lignes JSON qu’un script peut lire, des codes de sortie sur lesquels compter, des exemples en PowerShell et dans un shell POSIX, et ce que la ligne de commande ne fait pas encore."
+description: "kalamu-cli dans des scripts : --json et ses événements, les codes de sortie, des exemples, et ce qui reste dans l’application de bureau."
+---
+
+[English](../command-line-scripts.md)
+
+## Les lignes JSON (`--json`) {#lignes-json}
+
+Avec `--json`, `kalamu-cli` écrit sur la sortie standard un objet JSON par ligne, chacun avec un
+`event` qui dit de quoi il s’agit, au lieu de phrases. Rien d’autre n’y est écrit : un tube ou un
+lecteur JSON reçoit des lignes propres. Avec `--json`, une commande ne pose jamais de question : là
+où elle demanderait dans un terminal, elle refuse, alors passez `--allow-send` ou `--yes` là où vous
+le voulez ([Ce que partagent toutes les commandes](command-line.md#ce-que-partagent-les-commandes)).
+
+```bash
+kalamu-cli --json run -p Lettres --allow-send --ceiling 5.00 --out resultats scans
+```
+
+Des lignes typiques sur la sortie standard :
+
+```json
+{"event":"job_created","job":"3f2a91c0-…","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42}
+{"event":"progress","progress":{"event":"PieceUpdated","job_id":"3f2a91c0-…","status":"done"}}
+{"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
+```
+
+Le `status` d’un traitement vaut `pending`, `running`, `paused`, `interrupted`, `completed`,
+`completed_with_errors` ou `cancelled`. Un traitement lancé sans configuration porte
+`"pipeline":null` ; celui que créent `interview`, `projects screen` ou `pseudonyms analyse` nomme
+son `project` à la place.
+
+**Les erreurs.** Une commande qui échoue écrit sa raison en une phrase sur la sortie d’erreur,
+commençant par `kalamu-cli:`. Avec `--json`, elle écrit aussi une ligne `error` sur la sortie
+standard, avec le même `message` et le `exit_code` sur lequel elle s’arrête :
+
+```json
+{"event":"error","message":"this job sends your files to Google Gemini, which you have not agreed to in Kalamu: run again with --allow-send to agree for this run","exit_code":4}
+```
+
+Donnez `RUST_LOG=warn` (ou `RUST_LOG=info`) pour afficher plus de diagnostics sur la sortie d’erreur.
+
+### D’autres exemples {#autres-exemples}
+
+`run --project` dit chaque document laissé de côté et le traitement lié ; `run --library` dit le
+volume, l’avancement du téléchargement et les pages gardées :
+
+```json
+{"event":"left_out","document":"Entretien 9","why":"missing"}
+{"event":"tied","job":"3f2a91c0-…","project":"…","collection":null,"documents":["…","…"]}
+{"event":"library_progress","progress":{"done":12,"failed":0,"total":20}}
+{"event":"library_fetched","folder":"…/libraries/5be1c0d2a9e3f417","pages":20,"failed":0,"stopped":false}
+```
+
+`run --dry-run` finit par une ligne `estimate`, et `text` écrit une ligne `text` par fichier :
+
+```json
+{"event":"estimate","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
+{"event":"text","job":"3f2a91c0-…","file":"lettre.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
+```
+
+`compare with`, `sample rest` et `sample compare` disent d’abord le prix, puis créent le traitement
+comme `run` ; `compare diff` écrit une ligne avec les différences :
+
+```json
+{"event":"compare_estimate","job":"3f2a91c0-…","provider":"gemini","model":"gemini-4-carbon","files":1,"estimate_usd":0.02,"cached_pieces":3,"read_again_pieces":0,"retired":[],"needs_consent":[],"estimate":{"rows":[…],"total_usd":0.02,"total_economy_usd":0.01}}
+{"event":"job_created","job":"9b1c22e4-…","name":"Lettres (compared)","from_job":"3f2a91c0-…","setups":["Gemini 4 Hydrogen","Gemini 4 Carbon"],"files":1,"estimate_usd":0.02}
+{"event":"diff","job":"9b1c22e4-…","file":"lettre.pdf","setup":"Gemini 4 Hydrogen","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
+```
+
+`runs start`, `runs approve` et `runs resume` disent le démarrage de chaque étape, le `progress` de
+son traitement avec l’exécution et l’étape, et finissent par une ligne `run_ended` :
+
+```json
+{"event":"step_started","run":"7c41e2d9-…","step":1,"job":"5d0b9e13-…"}
+{"event":"run_ended","run":"7c41e2d9-…","name":"Carton 12","status":"needs_you","cost_usd":0.12,"steps":[{"step":1,"name":"Extract","state":"review","needs_you":true,"job":"5d0b9e13-…","error":null},{"step":2,"name":"Personnes et lieux","state":"waiting","needs_you":false,"job":null,"error":null}]}
+```
+
+Chaque changement des étapes d’une chaîne écrit `workflow_saved`, avec la chaîne et, pour chaque
+étape, ce qu’elle peut lire (`inputs`) et si une étape suivante la lit (`read`) :
+
+```json
+{"event":"workflow_saved","workflow":{"id":"workflow-…","name":"Lire et lister","version":2,"steps":[…],"updated_at":1797434084},"steps":[{"inputs":[{"kind":"sources"}],"read":true},{"inputs":[{"kind":"sources"},{"kind":"step","step":0}],"read":false}]}
+```
+
+### Tous les événements, par commande {#evenements}
+
+Plusieurs commandes partagent un événement : `progress` et `job_finished` viennent de toute commande
+qui suit un traitement, `written` de toute commande qui écrit un fichier, et `error` de toute
+commande qui échoue.
+
+| Commande | Événements |
+| --- | --- |
+| `run`, `resume`, `retry` | `warning`, `set_aside`, `frozen`, `left_out`, `tied`, `estimate`, `job_created`, `progress`, `job_finished` ; avec `--library`, `library_volume`, `library_progress`, `library_failed`, `library_fetched`, `library_unread` |
+| `library` | `library_volume`, `library_collection`, `warning` |
+| `jobs`, `status` | `job` |
+| `rename`, `delete` | `renamed`, `deleted` |
+| `text` | `text` |
+| `export`, `qda` | `written` |
+| `compare with`, `projects compare` | `compare_estimate`, `selection_comparison`, `job_created`, `progress`, `job_finished` |
+| `compare reviewed`, `scores`, `agreement`, `diff`, `diff-files` | `reviewed`, `scores`, `comparison`, `agreement`, `diff` |
+| `sample rest`, `sample compare` | `rest_estimate`, `compare_estimate`, `job_created`, `progress`, `job_finished` |
+| `sample review` | `review_sample`, `review_sample_removed` |
+| `interview`, `projects screen`, `projects pseudonyms analyse` | `left_out`, `estimate`, `job_created`, `progress`, `job_finished` |
+| `units` | `unit`, `units`, `units_made`, `seed_problem`, `unit_removed`, `written` |
+| `models` | `model`, `catalog` |
+| `pipelines` | `pipeline`, `pipeline_saved`, `pipeline_deleted`, `pipeline_exported`, `pipeline_imported` |
+| `prompts` | `prompt`, `prompt_saved`, `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported` |
+| `workflows` | `workflow`, `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported` |
+| `runs` | `run`, `run_started`, `step_started`, `progress`, `step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step` |
+| `projects` (ranger) | `project`, `project_view`, `document`, `collection`, `collected`, `uncollected`, `merged`, `renamed`, `deleted`, `tagged`, `untagged`, `tag_renamed`, `warning` |
+| `projects link`, `attach`, `detach`, `prefer` | `match`, `tied`, `untied`, `preferred` |
+| `projects save`, `open`, `find-originals`, `memos`, `export` | `project_file_plan`, `project_file_check`, `project_opened`, `original_found`, `original_missing`, `relinked`, `memo`, `deleted`, `written` |
+| `projects search`, `prepare-search`, `rebuild-search-index` | `search_document`, `search_done`, `search_prepared`, `search_index_rebuilt` |
+| `projects meaning` | `meaning_status`, `meaning_model_chosen`, `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`, `answer`, `neighbour`, `meaning_space_removed` |
+| `projects themes` | `theme`, `absent_guide_theme`, `theme_matrix`, `estimate`, `theme_synthesis`, `next_interview_brief`, `written` |
+| `projects describe`, `references` | `description`, `match`, `several`, `document_alone`, `reference_alone`, `set_aside`, `references`, `filled`, `unfilled` |
+| `projects dictionary` | `field`, `row`, `dictionary`, `evidence`, `entry`, `split`, `reviewed`, `apart`, `written` ; `propose` et `proposals` : `estimate`, `job_created`, `request`, `proposal`, `entry`, `forgotten` |
+| `projects pseudonyms` | `replacement`, `replacements`, `suggested`, `pseudonymised_copy`, `left_as_written`, `written` |
+| `profiles` | `profile`, `profile_saved`, `profile_problem`, `profile_checked`, `profile_deleted`, `profile_shared`, `profile_imported`, `answer_field` |
+| `settings` | `setting`, `setting_saved` |
+| `keys` | `key`, `key_saved`, `key_works`, `key_removed` |
+| `servers` | `server`, `server_found`, `found_model`, `model_tried`, `model_gone`, `model_left_out`, `server_saved`, `server_removed` |
+| `ollama` | `ollama_here`, `ollama_suggestion`, `pull_progress`, `pull_done`, `pull_stopped` |
+| `offline` | `offline_engine`, `offline_model`, `offline_processor`, `download_progress`, `model_downloaded`, `download_stopped`, `model_removed` |
+| `spending` | `spending`, `spending_total`, `written` |
+| `storage` | `storage`, `storage_part`, `storage_previous`, `storage_move_waiting`, `storage_move_failed`, `unused_results`, `unused_cleared`, `listening_cleared` |
+| `copies` | `copy`, `copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`, `second_place_given_up` |
+| `diagnostics` | `diagnostics_entry`, `written` |
+| `about` | `about` |
+| toute commande | `error` |
+
+## Les codes de sortie {#codes-de-sortie}
+
+Le code de sortie dit à un script comment la commande s’est terminée :
+
+| Code | Signification |
+| --- | --- |
+| `0` | Terminé : le traitement est fini, ou la liste ou l’export a réussi. |
+| `1` | Une erreur : la base de données, un fichier d’entrée, un traitement arrêté par une erreur (une clé d’API manquante, par exemple), un export qui n’a pas pu être écrit, ou un fichier de projet abîmé (`projects open --check`). |
+| `2` | La commande ou ses arguments n’ont pas été compris, ou ce qu’elle demande ne peut pas se faire : un format qui ne produit aucun fichier pour ce traitement, un choix qu’un modèle n’accepte pas, rien à supprimer sans `--yes`. |
+| `3` | Le dossier des données est occupé (par Kalamu ou une autre commande `kalamu-cli`), attend un déplacement, ou est introuvable. |
+| `4` | L’envoi demande votre consentement : relancez avec `--allow-send` (ou `--yes`). |
+| `5` | Refusé : un projet marqué **Garder sur cet ordinateur**. |
+| `6` | Le traitement s’est terminé inachevé : des pages ou parties ont échoué, ou il a été annulé. |
+| `7` | Le traitement est en pause : un plafond de dépense, son estimation, ou Kalamu l’a mis en pause (une connexion perdue, un disque trop plein). |
+| `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche, le fichier ou le format d’export n’existe pas. |
+| `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |
+| `130` | Arrêté par <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut reprendre ; un téléchargement ou la récupération des pages d’une bibliothèque est arrêté, ce qui est arrivé étant gardé. |
+
+## Exemples {#exemples}
+
+### Un dossier de cartons, un traitement par carton {#un-traitement-par-carton}
+
+Chaque sous-dossier de `cartons` est lu comme un traitement, qui porte son nom, avec ses résultats
+dans un dossier du même nom. La boucle s’arrête au premier traitement qui ne se termine pas, et dit
+pourquoi.
+
+En PowerShell sous Windows :
+
+```powershell
+foreach ($carton in Get-ChildItem D:\cartons -Directory) {
+    kalamu-cli run -p Lettres --name $carton.Name --out "D:\resultats\$($carton.Name)" --allow-send $carton.FullName
+    switch ($LASTEXITCODE) {
+        0 { continue }
+        7 { Write-Host "$($carton.Name) : en pause à son plafond ; reprenez-le avec un plafond plus élevé"; return }
+        default { Write-Host "$($carton.Name) : terminé avec le code $LASTEXITCODE"; return }
+    }
+}
+```
+
+En bash ou zsh sous macOS et Linux :
+
+```bash
+for carton in cartons/*/; do
+  nom=$(basename "$carton")
+  kalamu-cli run -p Lettres --name "$nom" --out "resultats/$nom" --allow-send "$carton"
+  code=$?
+  case $code in
+    0) ;;
+    7) echo "$nom : en pause à son plafond ; reprenez-le avec un plafond plus élevé"; break ;;
+    *) echo "$nom : terminé avec le code $code"; break ;;
+  esac
+done
+```
+
+### Lire les lignes JSON {#lire-les-lignes-json}
+
+Les traitements arrêtés avant la fin, d’après `jobs --json`, en PowerShell :
+
+```powershell
+kalamu-cli --json jobs | ConvertFrom-Json |
+    Where-Object { $_.event -eq 'job' -and $_.job.status -in 'paused', 'interrupted', 'completed_with_errors' } |
+    ForEach-Object { "{0}  {1}  {2}" -f $_.job.id, $_.job.status, $_.job.name }
+```
+
+Et dans un shell POSIX avec [jq](https://jqlang.org/) : l’identifiant du traitement qu’a créé une
+exécution, pour l’exporter ensuite.
+
+```bash
+job=$(kalamu-cli --json run -p Lettres --allow-send --out resultats scans \
+      | jq -r 'select(.event == "job_created") | .job')
+kalamu-cli export "$job" page-xml --to resultats
+```
+
+## Pas dans cette version {#pas-dans-cette-version}
+
+Ceci reste dans l’application de bureau :
+
+- Ce qui est par nature un écran : la relecture et son lecteur, les zones tracées sur une page, la
+  correction d’un texte, la carte des documents d’un projet.
+- La préparation d’une photo (la tourner, la recadrer, la pliure), et plusieurs images à vous lues
+  comme un seul document avec les libellés de leurs pages (le volume d’une bibliothèque se lit comme
+  un seul).
+- Le libellé propre d’un modèle et les autres options de **Nouveau traitement** : les noms à
+  orthographier, la traduction, la page précédente.
+- Une étape de chaîne faite d’un prompt seul (faites-en d’abord une configuration avec
+  `pipelines new`).
+- Lancer une configuration ou une chaîne directement depuis un fichier exporté (importez-la, puis
+  lancez-la).
+- Les pièces d’une table des matières lues dans un nouveau traitement (**Extraire le texte** et
+  **Analyser** sous **Pièces**).
+- Les limites et les prix d’un modèle de serveur, réglés sous **Plus de choix**.
+- Déplacer le dossier des données, et ouvrir une copie de sécurité à la place de la base des
+  traitements.
+
+[Ce que la ligne de commande sait faire](https://github.com/fmadore/Kalamu/blob/main/docs/command-line-parity.md),
+à côté de l’application, est listé fonctionnalité par fonctionnalité dans le dépôt (en anglais).
