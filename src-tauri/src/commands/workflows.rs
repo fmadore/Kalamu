@@ -3,7 +3,7 @@
 
 use kalamu_core::{JobId, ProviderId, RunId};
 use kalamu_engine::{JobStep, RunView, StartRun};
-use kalamu_prompts::Workflow;
+use kalamu_prompts::{EditedWorkflow, PromptError, StepEdit, Workflow};
 use tauri::State;
 
 use super::AppState;
@@ -17,6 +17,26 @@ pub fn list_workflows(state: State<'_, AppState>) -> Vec<Workflow> {
 #[tauri::command]
 pub fn save_workflow(state: State<'_, AppState>, workflow: Workflow) -> CmdResult<Workflow> {
     Ok(crate::lock(&state.workflows).save(workflow)?)
+}
+
+/// The workflow with one edit of its steps made (none: as it is), and what each step is then
+/// offered to read: the editor's rules, in `prompts`, which `kalamu-cli workflows step` follows
+/// too. Called once a click (a step added, moved or removed, an input or a prompt chosen),
+/// never as the researcher types.
+#[tauri::command]
+pub fn edit_workflow(
+    state: State<'_, AppState>,
+    workflow: Workflow,
+    edit: Option<StepEdit>,
+) -> CmdResult<EditedWorkflow> {
+    let workflow = match edit {
+        Some(edit) => state
+            .engine
+            .with_prompts(|prompts| workflow.edit(edit, prompts))
+            .map_err(PromptError::from)?,
+        None => workflow,
+    };
+    Ok(workflow.offered())
 }
 
 #[tauri::command]

@@ -30,19 +30,9 @@
 	import { baseName } from '#lib/paths.js';
 	import { ask, askForFolders, pickJsonSave } from '#lib/dialogs.js';
 	import { api } from '#lib/tauri.js';
-	import {
-		blankWorkflow,
-		type Example,
-		exampleWorkflow,
-		inputChoices,
-		isRead,
-		moveStep,
-		presetPipeline,
-		removeStep,
-		sameInput,
-		stepFrom,
-		withPreset
-	} from '#lib/workflows.js';
+	import type { StepEdit } from '#lib/bindings/StepEdit.js';
+	import type { StepOffer } from '#lib/bindings/StepOffer.js';
+	import { blankWorkflow, type Example, exampleWorkflow, presetPipeline } from '#lib/workflows.js';
 
 	let {
 		workflowId,
@@ -61,6 +51,11 @@
 	const m = messages();
 	const w = m.workflows;
 	let workflow = $state<Workflow>(blankWorkflow());
+	/** What each step may read and whether a later step reads it, as the app's rules say
+	 * (`edit_workflow`): asked again after each change to the steps, never as one types. */
+	let offers = $state<StepOffer[]>([]);
+	/** The edits sent, one after another, each to the workflow the one before made. */
+	let editing: Promise<void> = Promise.resolve();
 	/** The workflow as last saved, to tell whether the form holds changes. */
 	let saved = $state<string>('');
 	/** The workflow as it was opened or last saved, to tell whether leaving would lose
@@ -134,13 +129,14 @@
 			pipelines = list;
 			presets = offered.flat();
 			const found = all.find((x) => x.id === workflowId);
+			let opened = blankWorkflow();
 			if (!found && example) {
 				const installedLanguages =
 					app.offline?.language_data.filter((d) => d.installed).flatMap((d) => d.languages) ?? [];
 				const uiLang = m.locale.tag.slice(0, 2);
 				const defaultLanguage =
 					installedLanguages.find((code) => code === uiLang) ?? installedLanguages[0] ?? uiLang;
-				workflow = exampleWorkflow(
+				opened = exampleWorkflow(
 					example,
 					m.workflows.examples[example],
 					catalog,
@@ -153,9 +149,12 @@
 			if (found) {
 				// A name Kalamu wrote (an example's, made in another language) is shown, and
 				// saved if the workflow is, in the interface language.
-				workflow = { ...found, name: shownName(found.name) };
-				saved = JSON.stringify(workflow);
+				opened = { ...found, name: shownName(found.name) };
 			}
+			const edited = await api.editWorkflow(opened, null);
+			workflow = edited.workflow;
+			offers = edited.steps;
+			if (found) saved = JSON.stringify(workflow);
 		} catch (e) {
 			error = describeError(e, m);
 		} finally {
@@ -174,6 +173,21 @@
 		})
 	);
 
+	/** One change to the steps, made by the app's rules: what each step reads follows the step
+	 * it read, and a step added reads the latest text it can. */
+	function change(edit: StepEdit): Promise<void> {
+		editing = editing.then(async () => {
+			try {
+				const edited = await api.editWorkflow($state.snapshot(workflow), edit);
+				workflow = edited.workflow;
+				offers = edited.steps;
+			} catch (e) {
+				error = describeError(e, m);
+			}
+		});
+		return editing;
+	}
+
 	function add() {
 		const at = adding.indexOf(':');
 		const [kind, id] = [adding.slice(0, at), adding.slice(at + 1)];
@@ -182,9 +196,9 @@
 			? presetPipeline(preset.task, preset.id, preset.name, catalog, app.rules, canRun, formatsFor)
 			: pipelines.find((p) => kind === 'pipeline' && p.id === id);
 		if (!pipeline) return;
-		workflow.steps = [...workflow.steps, stepFrom(pipeline, workflow.steps, app.rules)];
-		if (!workflow.name.trim()) workflow.name = pipeline.name;
 		adding = '';
+		// A workflow not yet named takes its first step's name.
+		void change({ kind: 'add', pipeline });
 	}
 
 	/** The prompt of a step of one set-up on a model that takes one, to change; else none. */
@@ -198,11 +212,8 @@
 	}
 
 	function setPrompt(i: number, id: string) {
-		const step = workflow.steps[i];
-		const preset = presets.find((p) => p.id === id);
-		if (!preset) return;
-		const previous = presets.find((p) => p.id === step.pipeline.setups[0]?.preset_id);
-		workflow.steps[i] = withPreset(step, preset, previous);
+		if (!presets.some((p) => p.id === id)) return;
+		void change({ kind: 'prompt', step: i, preset_id: id });
 	}
 
 	/** Whether a step needs an explicit language chosen: a translation, or a model that cannot
@@ -256,11 +267,12 @@
 	}
 
 	function setInput(index: number, value: string) {
-		const choice = inputChoices(workflow.steps, index, app.rules).find(
-			(c) => JSON.stringify(c) === value
-		);
-		if (choice) workflow.steps[index].input = choice;
+		const choice = offers[index]?.inputs.find((c) => JSON.stringify(c) === value);
+		if (choice) void change({ kind: 'input', step: index, input: choice });
 	}
+
+	/** Whether a later step reads step `i`, so a review after it holds something. */
+	const isRead = (i: number) => offers[i]?.read ?? false;
 
 	async function save() {
 		error = null;
@@ -360,7 +372,7 @@
 				steps={workflow.steps.map((s, i) => ({
 					task: s.pipeline.task,
 					name: s.pipeline.name,
-					review: s.review && isRead(workflow.steps, i)
+					review: s.review && isRead(i)
 				}))}
 			/>
 		{/if}
@@ -369,7 +381,7 @@
 		{/if}
 		<ol class="steps">
 			{#each workflow.steps as step, i (i)}
-				{@const choices = inputChoices(workflow.steps, i, app.rules)}
+				{@const choices = offers[i]?.inputs ?? []}
 				{@const prompt = promptOf(i)}
 				{@const offered = presetsOf(step.pipeline.task)}
 				<li class="card step">
@@ -385,7 +397,7 @@
 								aria-label={w.moveUp(i + 1)}
 								title={w.moveUp(i + 1)}
 								disabled={i === 0}
-								onclick={() => (workflow.steps = moveStep(workflow.steps, i, i - 1))}
+								onclick={() => change({ kind: 'move', from: i, to: i - 1 })}
 							>
 								<Icon name="up" />
 							</button>
@@ -394,7 +406,7 @@
 								aria-label={w.moveDown(i + 1)}
 								title={w.moveDown(i + 1)}
 								disabled={i === workflow.steps.length - 1}
-								onclick={() => (workflow.steps = moveStep(workflow.steps, i, i + 1))}
+								onclick={() => change({ kind: 'move', from: i, to: i + 1 })}
 							>
 								<Icon name="down" />
 							</button>
@@ -402,7 +414,7 @@
 								class="btn ghost sm icon danger"
 								aria-label={w.remove(i + 1)}
 								title={w.remove(i + 1)}
-								onclick={() => (workflow.steps = removeStep(workflow.steps, i))}
+								onclick={() => change({ kind: 'remove', step: i })}
 							>
 								<Icon name="close" />
 							</button>
@@ -477,14 +489,17 @@
 								onchange={(e) => setInput(i, e.currentTarget.value)}
 							>
 								{#each choices as choice (JSON.stringify(choice))}
-									<option value={JSON.stringify(choice)} selected={sameInput(choice, step.input)}>
+									<option
+										value={JSON.stringify(choice)}
+										selected={JSON.stringify(choice) === JSON.stringify(step.input)}
+									>
 										{inputLabel(choice)}
 									</option>
 								{/each}
 							</select>
 						</label>
 					{/if}
-					{#if isRead(workflow.steps, i)}
+					{#if isRead(i)}
 						<label class="check">
 							<input type="checkbox" bind:checked={workflow.steps[i].review} />
 							<span>{w.review}<span class="hint">{w.reviewHint}</span></span>

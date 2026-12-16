@@ -8,6 +8,8 @@ import type { RunStep } from '../bindings/RunStep.js';
 import type { RunView } from '../bindings/RunView.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import type { StartRun } from '../bindings/StartRun.js';
+import type { StepEdit } from '../bindings/StepEdit.js';
+import type { StepInput } from '../bindings/StepInput.js';
 import type { Workflow } from '../bindings/Workflow.js';
 
 export const WORKFLOW_ID = 'workflow-00000000-0000-0000-0000-0000000000w1';
@@ -78,6 +80,53 @@ export function seedWorkflows(
 	];
 }
 
+/**
+ * A stand-in for the app's step rules (`prompts`), good enough to click through the editor: a
+ * step added or moved reads the files, one removed is no longer read, and every step is offered
+ * the files and each step before it. The app's own rules are tested in Rust.
+ */
+function edited(workflow: Workflow, edit: StepEdit | null) {
+	const files: StepInput = { kind: 'sources' };
+	let steps = [...workflow.steps];
+	let name = workflow.name;
+	switch (edit?.kind) {
+		case 'add':
+			steps.push({ pipeline: edit.pipeline, input: files, review: false });
+			name = name.trim() ? name : edit.pipeline.name;
+			break;
+		case 'input':
+			steps[edit.step] = { ...steps[edit.step], input: edit.input };
+			break;
+		case 'move': {
+			const [moved] = steps.splice(edit.from, 1);
+			steps.splice(edit.to, 0, moved);
+			steps = steps.map((s) => ({ ...s, input: files }));
+			break;
+		}
+		case 'remove':
+			steps = steps.filter((_, i) => i !== edit.step).map((s) => ({ ...s, input: files }));
+			break;
+		case 'prompt':
+			steps[edit.step] = {
+				...steps[edit.step],
+				pipeline: {
+					...steps[edit.step].pipeline,
+					setups: steps[edit.step].pipeline.setups.map((x) => ({ ...x, preset_id: edit.preset_id }))
+				}
+			};
+			break;
+		case undefined:
+			break;
+	}
+	return {
+		workflow: { ...workflow, name, steps },
+		steps: steps.map((_, i) => ({
+			inputs: [files, ...steps.slice(0, i).map((_, j): StepInput => ({ kind: 'step', step: j }))],
+			read: steps.some((s) => s.input.kind === 'step' && s.input.step === i)
+		}))
+	};
+}
+
 /** Answers a workflow command, or `undefined` for any other. */
 export function workflowCommand(cmd: string, a: Record<string, unknown>): unknown {
 	switch (cmd) {
@@ -90,6 +139,8 @@ export function workflowCommand(cmd: string, a: Record<string, unknown>): unknow
 			workflows = [...workflows.filter((x) => x.id !== id), saved];
 			return saved;
 		}
+		case 'edit_workflow':
+			return edited(a.workflow as Workflow, (a.edit ?? null) as StepEdit | null);
 		case 'duplicate_workflow': {
 			const original = workflows.find((x) => x.id === a.id);
 			if (!original) return null;

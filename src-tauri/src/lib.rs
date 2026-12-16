@@ -206,6 +206,7 @@ pub fn run() {
             commands::pipelines::import_pipeline,
             commands::workflows::list_workflows,
             commands::workflows::save_workflow,
+            commands::workflows::edit_workflow,
             commands::workflows::duplicate_workflow,
             commands::workflows::delete_workflow,
             commands::workflows::export_workflow,

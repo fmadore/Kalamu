@@ -15,6 +15,7 @@ mod record;
 mod render;
 mod snapshot;
 mod workflow_file;
+mod workflow_steps;
 mod workflows;
 
 pub use beside::{beside, markdown_beside};
@@ -26,6 +27,10 @@ pub use record::{PipelineFile, SetupRecord};
 pub use render::{RenderContext, describe, render};
 pub use snapshot::MERGE_REQUEST;
 pub use workflow_file::WorkflowFile;
+pub use workflow_steps::{
+    EditedWorkflow, StepEdit, StepEditError, StepOffer, describe_inputs, input_choices, is_read,
+    move_step, offers, remove_step, step_from, text_inputs, with_preset,
+};
 pub use workflows::{Workflow, WorkflowLibrary, WorkflowStep};
 
 use std::collections::BTreeMap;
@@ -115,6 +120,9 @@ pub enum PromptError {
     Workflow(#[from] kalamu_core::WorkflowError),
     #[error(transparent)]
     Profile(#[from] kalamu_core::ProfileError),
+    /// An edit of a workflow's steps the editor would not offer.
+    #[error(transparent)]
+    Step(#[from] StepEditError),
 }
 
 impl PromptError {

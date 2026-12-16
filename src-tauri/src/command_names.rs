@@ -69,6 +69,7 @@ pub const COMMANDS: &[&str] = &[
     "import_pipeline",
     "list_workflows",
     "save_workflow",
+    "edit_workflow",
     "duplicate_workflow",
     "delete_workflow",
     "export_workflow",

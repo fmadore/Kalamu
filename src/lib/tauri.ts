@@ -31,6 +31,8 @@ import type { JobStep } from './bindings/JobStep.js';
 import type { RunView } from './bindings/RunView.js';
 import type { StartRun } from './bindings/StartRun.js';
 import type { Workflow } from './bindings/Workflow.js';
+import type { EditedWorkflow } from './bindings/EditedWorkflow.js';
+import type { StepEdit } from './bindings/StepEdit.js';
 import type { DerivedState } from './bindings/DerivedState.js';
 import type { DocumentUnit } from './bindings/DocumentUnit.js';
 import type { SeedReport } from './bindings/SeedReport.js';
@@ -145,6 +147,10 @@ export const api = {
 	importPipeline: (path: string) => invoke<Pipeline>('import_pipeline', { path }),
 	listWorkflows: () => invoke<Workflow[]>('list_workflows'),
 	saveWorkflow: (workflow: Workflow) => invoke<Workflow>('save_workflow', { workflow }),
+	/** The workflow with one edit of its steps made (`null`: as it is), and what each step is
+	 * then offered to read. */
+	editWorkflow: (workflow: Workflow, edit: StepEdit | null) =>
+		invoke<EditedWorkflow>('edit_workflow', { workflow, edit }),
 	duplicateWorkflow: (id: string, name: string) =>
 		invoke<Workflow>('duplicate_workflow', { id, name }),
 	deleteWorkflow: (id: string) => invoke<void>('delete_workflow', { id }),

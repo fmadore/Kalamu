@@ -6,6 +6,7 @@ mod default_order;
 mod interface_fields;
 mod question;
 mod records;
+mod workflow_edits;
 
 #[test]
 fn every_task_has_defaults_and_ids_are_unique() {
