@@ -99,9 +99,14 @@ kalamu-cli pipelines                                 # lister les configurations
 kalamu-cli pipelines show Lettres                    # ce qu’elle envoie, à quel modèle, avec quel prompt
 kalamu-cli pipelines new --name Lettres --model …    # en créer une (voir plus bas)
 kalamu-cli pipelines delete Lettres                  # en supprimer une
+kalamu-cli pipelines export Lettres lettres          # sa fiche, pour la citer ou la partager ; pipelines import
 kalamu-cli prompts --task text_extraction            # lister les prompts, prêts à l’emploi et les vôtres
 kalamu-cli prompts show handwritten                  # afficher un prompt en entier
 kalamu-cli prompts new --name … --from ma-main.md    # enregistrer votre propre prompt (voir plus bas)
+kalamu-cli prompts edit handwritten --from ma-main.md # en modifier un ; duplicate, delete, export, import
+kalamu-cli workflows                                 # lister les chaînes de traitement ; en afficher, enregistrer, exporter une
+kalamu-cli runs start "Lire et lister" scans         # exécuter une chaîne sur des fichiers et la suivre
+kalamu-cli runs approve 7c41e2d9 1                   # continuer après avoir vérifié l’étape 1
 kalamu-cli run --pipeline Lettres scans/*.pdf        # en lancer une sur des fichiers et suivre le traitement
 kalamu-cli run --pipeline Lettres scans --dry-run    # avertissements et estimation d’un dossier, sans rien envoyer
 kalamu-cli run --pipeline Resume --text-of 3f2a91c0  # un nouveau traitement sur le texte corrigé d’un autre
@@ -352,6 +357,28 @@ un format que la tâche n’écrit pas) est refusé avec ce qui serait accepté,
 (code `2`). `kalamu-cli pipelines delete <NOM>` supprime une configuration enregistrée ; les
 traitements faits avec elle gardent ce qu’ils ont lancé.
 
+### Partager une configuration (`pipelines export`, `pipelines import`)
+
+`pipelines export` écrit ce qu’écrit **Exporter « … » : modèles, réglages et prompts complets, pour
+les citer ou les partager** dans **Nouveau traitement** : un fichier JSON qu’un autre Kalamu
+importe, et la même fiche en Markdown à côté, pour une section méthodologique. Rien n’est envoyé.
+
+```bash
+kalamu-cli pipelines export "Lettres (HTR)" methodes/lettres-htr
+kalamu-cli pipelines import lettres-htr.json
+```
+
+- `pipelines export <CONFIGURATION> <FICHIER>` : `.json` est ajouté au nom du fichier, et le
+  Markdown va à côté sous le nom `<nom>.md`. Un fichier Markdown à vous qui s’y trouve déjà est
+  gardé, et la fiche va dans `<nom> (2).md` ; une fiche que Kalamu y a écrite auparavant est
+  remplacée. Un fichier JSON qui s’y trouve déjà n’est remplacé qu’avec `--replace`, comme la
+  fenêtre d’enregistrement de l’application le demande d’abord.
+- `pipelines import <FICHIER>` ajoute la configuration comme **Importer une configuration** : sous
+  un nom encore libre (`Lettres (2)`), ses résultats écrits à côté des fichiers lus plutôt que dans
+  le dossier de la personne qui l’a partagée, et avec les prompts qu’elle apporte. Un prompt
+  identique à l’un des vôtres est repris tel quel ; tout autre devient un prompt à vous, de sorte
+  qu’une importation ne change jamais vos prompts ni ceux prêts à l’emploi.
+
 ### Vos propres prompts (`prompts`)
 
 `kalamu-cli prompts` liste les prompts de toutes les tâches, ou d’une seule avec `--task`, chacun
@@ -379,9 +406,129 @@ kalamu-cli pipelines new --name Journaux --model gemini-4-hydrogen --prompt "Mai
 - `--request <FICHIER>` : un fichier avec le message envoyé avec chaque page, à la place de celui
   du prompt de départ.
 - `--description <TEXTE>` : une ligne qui dit à quoi il sert, affichée dans **Prompts**.
-- `--replace` : remplacer votre prompt de ce nom, pour l’améliorer et relancer la configuration. Un
-  prompt prêt à l’emploi n’est jamais remplacé ici : modifiez-le dans **Prompts**, dans
-  l’application.
+- `--fields <FICHIER>` : pour une analyse ou une table des matières, ses champs, dans un fichier
+  JSON tel que `prompts show --fields` l’écrit ; sinon ceux du prompt de départ.
+- `--replace` : remplacer votre prompt de ce nom, pour l’améliorer et relancer la configuration.
+  `prompts new` ne remplace pas un prompt prêt à l’emploi : modifiez-le avec `prompts edit`.
+
+`prompts edit <PROMPT>` modifie un prompt comme **Prompts**, en gardant ce que vous ne nommez pas.
+Un prompt prêt à l’emploi que vous modifiez devient votre version de celui-ci, marquée `edited`,
+jusqu’à ce que vous le rétablissiez :
+
+```bash
+kalamu-cli prompts edit handwritten --from ma-main.md
+kalamu-cli prompts show "Personnes et lieux" --fields > champs.json
+# modifiez champs.json, puis :
+kalamu-cli prompts edit "Personnes et lieux" --fields champs.json --question "Le commerce à Kankan"
+```
+
+- `--name <NOM>`, `--description <TEXTE>` : un nouveau nom, une nouvelle ligne qui dit à quoi il
+  sert.
+- `--from <FICHIER>`, `--request <FICHIER>` : de nouvelles instructions, un nouveau message envoyé
+  avec chaque page.
+- `--fields <FICHIER>` : les champs d’une analyse ou d’une table des matières, tels que
+  `prompts show --fields` les écrit (le libellé, les instructions et le genre de chaque champ). Ils
+  sont vérifiés comme **Prompts** les vérifie : une analyse demande au moins un champ, chacun avec
+  un nom, et rien n’est enregistré sinon (code `2`).
+- `--combine <FICHIER>` : pour une table des matières, les instructions qui rassemblent en entrées
+  ce qui a été lu sur chaque page.
+- `--question <TEXTE>`, `--themes <FICHIER>` : pour une analyse, le sujet de votre recherche et vos
+  thèmes ou votre guide d’entretien, un par ligne, envoyés avec chaque document ; `""` ou un
+  fichier vide pour aucun.
+
+Les autres changements que **Prompts** propose :
+
+- `prompts duplicate <PROMPT> --name <NOM>` : **Dupliquer**, une copie de n’importe quel prompt,
+  que vous pouvez modifier.
+- `prompts delete <PROMPT>` : **Supprimer** pour un prompt à vous, ce qui ne peut pas être annulé,
+  ou **Rétablir la version par défaut** pour un prompt prêt à l’emploi que vous avez modifié. La
+  question est posée d’abord dans un terminal ; dans un script, passez `--yes`. Une configuration
+  enregistrée qui nommait un prompt que vous supprimez est signalée, car elle ne peut plus être
+  lancée tant qu’elle n’en nomme pas un autre. Les traitements déjà lancés gardent le prompt
+  qu’ils ont utilisé.
+- `prompts export <PROMPT>... --to <FICHIER>` : **Exporter…**, les prompts nommés dans un fichier
+  JSON à partager (`--replace` pour remplacer un fichier qui s’y trouve déjà).
+- `prompts import <FICHIER>` : **Importer…**, chaque prompt du fichier ajouté comme l’un des vôtres,
+  sans jamais en remplacer un que vous avez.
+
+Un nom qui répond pour plusieurs tâches (`handwritten`) demande `--task`.
+
+### Les chaînes de traitement (`workflows`)
+
+Une chaîne de traitement lance des configurations l’une après l’autre sur les mêmes fichiers,
+comme **Chaînes de traitement** dans l’application : extraire le texte, le vérifier, puis
+l’analyser. `kalamu-cli workflows` liste celles qui sont enregistrées, chacune avec sa version et
+ses étapes ; `workflows show <CHAÎNE>` affiche le modèle et le prompt de chaque étape, ce qu’elle
+lit (les fichiers, ou le texte corrigé d’une étape précédente) et si elle attend votre
+vérification.
+
+Une chaîne se construit dans l’application, ou s’écrit dans un fichier : `workflows show --json`
+en écrit un, que `workflows save` relit.
+
+```bash
+kalamu-cli --json workflows show "Lire et lister" > lire-et-lister.json
+# modifiez lire-et-lister.json (le modèle, le prompt, l’entrée ou la vérification d’une étape), puis :
+kalamu-cli workflows save lire-et-lister.json --replace
+```
+
+- `workflows save <FICHIER>` enregistre une chaîne à partir d’un fichier JSON (`-` pour l’entrée
+  standard) : vérifiée comme l’application la vérifie (un nom, un modèle pour chaque étape, une
+  étape qui lit du texte lit une étape précédente, une traduction a sa langue), et ses modèles et
+  ses prompts doivent être de ceux que Kalamu connaît. L’enregistrer sous le nom d’une chaîne déjà
+  enregistrée en fait la version suivante, seulement avec `--replace` ; les exécutions déjà lancées
+  gardent les étapes et les prompts de leur lancement.
+- `workflows duplicate <CHAÎNE> --name <NOM>` : **Dupliquer**, une copie qui est sa propre première
+  version, numérotée quand le nom est déjà pris.
+- `workflows delete <CHAÎNE>` : **Supprimer** ; ses exécutions et leurs traitements sont gardés. La
+  question est posée d’abord dans un terminal ; dans un script, passez `--yes`.
+- `workflows export <CHAÎNE> <FICHIER>` : **Exporter**, le JSON qu’un autre Kalamu importe et le
+  Markdown à côté, écrits comme `pipelines export` les écrit.
+- `workflows import <FICHIER>` : **Importer une chaîne**, sous un nom encore libre, avec ses
+  prompts, sans les dossiers de résultats de la personne qui l’a partagée.
+
+### Les exécutions d’une chaîne (`runs`)
+
+`runs start` exécute une chaîne enregistrée sur des fichiers, comme **Exécuter sur des fichiers**
+puis **Lancer**, et la suit jusqu’à ce que plus rien ne tourne seul : toutes les étapes terminées,
+ou une étape qui vous attend.
+
+```bash
+kalamu-cli runs start "Lire et lister" scans --name "Carton 12" --out resultats
+kalamu-cli runs                                   # les exécutions, les plus récentes d’abord
+kalamu-cli runs show 7c41e2d9                     # l’état et le traitement de chaque étape
+kalamu-cli text 5d0b9e13 > etape1.txt             # vérifier le texte de l’étape 1 (ou dans l’application)
+kalamu-cli runs approve 7c41e2d9 1                # Continuer : les étapes suivantes le lisent
+```
+
+- `runs start <CHAÎNE> <FICHIER>...` : les fichiers ou dossiers, lus comme `run` les lit, pour la
+  première étape qui lit les fichiers. `--name` nomme l’exécution et le traitement de chaque étape
+  (`Carton 12 · Extraire`) ; `--out <DOSSIER>` y écrit les résultats de toutes les étapes. Chaque
+  étape est un traitement comme un autre : `jobs` le liste, `text` et `export` le lisent.
+- Une étape réglée sur **Me laisser vérifier les résultats avant de continuer** arrête l’exécution
+  (code `9`) : vérifiez et corrigez ses résultats, dans l’application ou avec `text`, puis
+  `runs approve <EXÉCUTION> <ÉTAPE>` (**Continuer**). Une étape dont des pages n’ont pas pu être
+  lues l’arrête aussi (code `6`) : `retry <TRAITEMENT>` les relit, ou `runs approve` continue avec
+  ce qui a été lu (**Continuer avec ce qui a été lu**). Les étapes sont numérotées à partir de 1,
+  comme `runs show` les numérote.
+- `runs resume <EXÉCUTION>` : reprend une exécution là où elle s’est arrêtée, une étape mise en
+  pause à son plafond (code `7`) ou par <kbd>Ctrl</kbd>+<kbd>C</kbd>, ou une exécution dont le
+  terminal a été fermé : les traitements des étapes dont l’entrée est prête sont créés, comme
+  l’application les crée à son ouverture, et chaque traitement d’étape en pause, interrompu ou pas
+  encore lancé repart, sans renvoyer ce qui a déjà été lu. `--ceiling <USD>` donne à ces
+  traitements un nouveau plafond.
+- `runs show --job <TRAITEMENT>` : l’exécution et l’étape dont fait partie un traitement.
+- `runs cancel <EXÉCUTION>` : **Arrêter l’exécution**, aucune autre étape ne démarre et ce qui a été
+  lu est gardé ; `runs delete <EXÉCUTION>` : **Retirer de cette liste**, ses traitements et leurs
+  résultats sont gardés. Les deux posent la question d’abord dans un terminal ; dans un script,
+  passez `--yes`.
+
+Le traitement d’une étape ne tourne que tant que `kalamu-cli` suit l’exécution : `runs start`,
+`runs approve` et `runs resume` restent donc jusqu’à ce que l’exécution se termine ou vous attende.
+Le consentement est demandé pour chaque fournisseur auquel les étapes envoient avant le lancement,
+et avant `approve` ou `resume` pour les étapes qu’ils peuvent lancer ; un projet marqué **Garder
+sur cet ordinateur** est refusé (code `5`) ; les limites de **Paramètres › Dépenses** s’appliquent
+au traitement de chaque étape ; <kbd>Ctrl</kbd>+<kbd>C</kbd> met en pause les étapes en cours
+(code `130`).
 
 ### Les projets (`projects`)
 
@@ -758,7 +905,12 @@ Chaque fichier écrit par `kalamu-cli` indique qu’il provient de la ligne de c
 Avec `--json`, `kalamu-cli` écrit un objet JSON par ligne sur la sortie standard (`stdout`) :
 `job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
-`pipeline_deleted`, `prompt`, `prompt_saved`, les évènements de `projects` (`project`,
+`pipeline_deleted`, `pipeline_exported`, `pipeline_imported`, `prompt`, `prompt_saved`,
+`prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported`, `workflow`,
+`workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported`, les évènements de
+`runs` (`run`, `run_started`, `step_started`, `progress` avec l’exécution et l’étape,
+`step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step`),
+les évènements de `projects` (`project`,
 `project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`…),
 ceux de la recherche d’un projet (`search_document`, `search_done`, `search_prepared`,
 `search_index_rebuilt`), de la recherche par le sens (`meaning_status`, `meaning_model_chosen`,
@@ -791,6 +943,15 @@ Exemples de lignes sur la sortie standard :
 {"event":"text","job":"3f2a91c0-…","file":"lettre.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
+`runs start`, `runs approve` et `runs resume` signalent le démarrage de chaque étape et le
+`progress` de son traitement, avec l’exécution et l’étape, et se terminent par une ligne
+`run_ended` :
+
+```json
+{"event":"step_started","run":"7c41e2d9-…","step":1,"job":"5d0b9e13-…"}
+{"event":"run_ended","run":"7c41e2d9-…","name":"Carton 12","status":"needs_you","cost_usd":0.12,"steps":[{"step":1,"name":"Extraire","state":"review","needs_you":true,"job":"5d0b9e13-…","error":null},{"step":2,"name":"Personnes et lieux","state":"waiting","needs_you":false,"job":null,"error":null}]}
+```
+
 Le code de sortie indique comment la commande s’est terminée :
 
 | Code | Sens |
@@ -804,12 +965,17 @@ Le code de sortie indique comment la commande s’est terminée :
 | `6` | Le traitement s’est terminé inachevé : des segments ont échoué, ou il a été annulé. |
 | `7` | Le traitement est en pause : un plafond de dépenses, son estimation, ou Kalamu l’a mis en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche ou le format d’export n’existe pas. |
+| `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |
 | `130` | Arrêté avec <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut être repris. |
 
 ## Pas dans cette version
 
-Le dictionnaire d’un projet et ses copies pseudonymisées, la carte de ses documents, les chaînes de traitement, les
-comparaisons de modèles (une configuration de plusieurs modèles), la vérification interactive, la
+Le dictionnaire d’un projet et ses copies pseudonymisées, la carte de ses documents, la
+construction d’une chaîne de traitement étape par étape (enregistrez-en une à partir d’un fichier
+à la place), le lancement d’une configuration ou d’une chaîne directement depuis un fichier
+exporté, un traitement sans configuration enregistrée, une chaîne exécutée sur les documents d’un
+projet, les comparaisons de modèles (une configuration de plusieurs modèles), la vérification
+interactive, la
 préparation d’une photo, plusieurs images lues comme un seul document, l’ajout d’un serveur à
 vous ou d’un modèle hors ligne et la bascule d’un dossier des données déplacé restent dans
 l’application de bureau.

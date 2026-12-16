@@ -52,11 +52,11 @@ projects, Settings and keys). The app's command names are given so a gap can be 
 | --- | --- | --- |
 | List, show, make, replace, delete pipelines | `list_pipelines`, `save_pipeline`, `delete_pipeline` | **Done**: `pipelines`, `pipelines show/new/delete` |
 | List and show prompts; make one's own from a file | `list_presets`, `save_preset` | **Done**: `prompts`, `prompts show/new` |
-| Export a pipeline to cite or share; import one | `export_pipeline`, `import_pipeline` | Missing (`run` taking an exported file is an open question in #345) |
-| Delete, duplicate a prompt; edit a ready-made one; an analysis's fields | `delete_preset`, `duplicate_preset`, `save_preset` | Missing |
-| Export and import prompts | `export_presets`, `import_presets` | Missing |
-| Workflows: list, save, duplicate, delete, export, import | `list_workflows`, `save_workflow`, `duplicate_workflow`, `delete_workflow`, `export_workflow`, `import_workflow` | Missing |
-| Workflow runs: start, follow, approve a step, cancel, delete | `start_run`, `list_runs`, `get_run`, `job_step`, `approve_step`, `cancel_run`, `delete_run`, `run_providers_ahead` | Missing |
+| Export a pipeline to cite or share; import one | `export_pipeline`, `import_pipeline` | **Done**: `pipelines export`, `pipelines import`, the record written by the app's code (`headless/exports.rs`'s `write_record`). Missing: `run` taking an exported file without importing it, an open question in #345 |
+| Delete, duplicate a prompt; edit a ready-made one; an analysis's fields | `delete_preset`, `duplicate_preset`, `save_preset` | **Done**: `prompts delete` (a ready-made one reset), `prompts duplicate`, `prompts edit` (`--fields`, `--combine`, `--question`, `--themes`), `prompts show --fields` |
+| Export and import prompts | `export_presets`, `import_presets` | **Done**: `prompts export`, `prompts import` |
+| Workflows: list, save, duplicate, delete, export, import | `list_workflows`, `save_workflow`, `duplicate_workflow`, `delete_workflow`, `export_workflow`, `import_workflow` | **Done**: `workflows`, `workflows show/save/duplicate/delete/export/import`; a workflow is saved from a JSON file (`workflows show --json` writes one). Missing: building one step by step from saved pipelines, as the editor does, whose rules for what a step reads live in the front end (`src/lib/workflows.ts`) and would move to `prompts` first |
+| Workflow runs: start, follow, approve a step, cancel, delete | `start_run`, `list_runs`, `get_run`, `job_step`, `approve_step`, `cancel_run`, `delete_run`, `run_providers_ahead` | **Done**: `runs start` (followed until it finishes or waits), `runs`, `runs show` (`--job`), `runs approve`, `runs resume`, `runs cancel`, `runs delete`; consent for `run_providers_ahead` asked before `approve` and `resume`. Missing: a run started on a project's documents (`StartRun::project`), with `run --project` |
 
 ## Results: review, corrections and export
 
