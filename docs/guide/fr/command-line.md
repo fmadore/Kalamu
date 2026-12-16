@@ -103,11 +103,25 @@ kalamu-cli prompts --task text_extraction            # lister les prompts, prêt
 kalamu-cli prompts show handwritten                  # afficher un prompt en entier
 kalamu-cli prompts new --name … --from ma-main.md    # enregistrer votre propre prompt (voir plus bas)
 kalamu-cli run --pipeline Lettres scans/*.pdf        # en lancer une sur des fichiers et suivre le traitement
+kalamu-cli run --pipeline Lettres scans --dry-run    # avertissements et estimation d’un dossier, sans rien envoyer
+kalamu-cli run --pipeline Resume --text-of 3f2a91c0  # un nouveau traitement sur le texte corrigé d’un autre
 kalamu-cli jobs                                      # lister les traitements, les plus récents d’abord
 kalamu-cli status 3f2a91c0                           # consulter l’état d’un traitement
 kalamu-cli resume 3f2a91c0                           # reprendre un traitement en pause ou interrompu
+kalamu-cli retry 3f2a91c0                            # relire les pages en échec d’un traitement
+kalamu-cli rename 3f2a91c0 "Carton 12"               # renommer un traitement
+kalamu-cli delete 3f2a91c0                           # supprimer un traitement (ses fichiers restent)
+kalamu-cli text 3f2a91c0 > carton12.txt              # le texte d’un traitement, avec vos corrections
 kalamu-cli export 3f2a91c0 docx --to resultats       # exporter les résultats enregistrés dans un format
 kalamu-cli models --task text_extraction             # lister les modèles et leurs niveaux de réflexion
+kalamu-cli projects                                  # lister les projets ; en afficher, ranger, exporter un (voir plus bas)
+kalamu-cli settings                                  # lister les paramètres ; settings set <nom> <valeur>
+kalamu-cli keys                                      # quels fournisseurs ont une clé ; keys save/test/remove
+kalamu-cli spending --year 2026                      # ce que votre travail a coûté ; spending export
+kalamu-cli storage                                   # la place prise par le dossier des données
+kalamu-cli copies                                    # les copies de sécurité de la base des traitements
+kalamu-cli diagnostics save                          # un fichier de diagnostic pour signaler un problème
+kalamu-cli about                                     # cette version, et une plus récente s’il y en a une
 ```
 
 Exécutez `kalamu-cli --help`, ou `kalamu-cli <commande> --help`, pour afficher toutes les options.
@@ -130,8 +144,13 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
 
 - `--pipeline <NOM|ID>` (`-p`) : la configuration enregistrée, désignée par son identifiant ou par
   son nom sans tenir compte des majuscules.
-- `<FICHIER>...` : un ou plusieurs fichiers d’entrée. Si un fichier ne peut pas être lu, `run`
-  s’arrête avant de créer le traitement ; les avertissements sur les fichiers (résolution trop
+- `<FICHIER>...` : un ou plusieurs fichiers ou dossiers d’entrée. Un dossier est lu comme
+  **Nouveau traitement** lit un dossier déposé : parcouru sur huit niveaux, les fichiers de chaque
+  dossier dans l’ordre (`page-2` avant `page-10`), sans les fichiers `._` que laisse macOS. Un
+  fichier, ou un dossier, qui ne donne rien à lire à la tâche de la configuration est mis de côté
+  et nommé, comme dans **Nouveau traitement**, et le traitement se fait avec le reste ; s’il ne
+  reste rien, rien n’est créé (code `2`). Si un chemin n’existe pas (code `8`) ou si un fichier ne
+  peut pas être lu, `run` s’arrête avant de créer le traitement ; les avertissements sur les fichiers (résolution trop
   faible, double page) s’affichent avant tout envoi. Un lien YouTube public
   (`https://www.youtube.com/watch?v=…`) peut remplacer un fichier quand la tâche de la
   configuration lit les vidéos (une transcription, ou une analyse comme *Description visuelle,
@@ -146,15 +165,30 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
   par défaut, le plafond fixé dans **Paramètres › Dépenses**).
 - `--allow-send` (`--yes`, `-y`) : accepter, pour cette exécution seulement, d’envoyer les fichiers
   aux fournisseurs que vous n’avez pas encore acceptés dans l’application.
+- `--dry-run` : lire les fichiers, afficher leurs avertissements, ce que coûterait le traitement,
+  modèle par modèle, et les fournisseurs qui attendent encore votre consentement, puis s’arrêter :
+  aucun traitement n’est créé et rien n’est envoyé. Un projet marqué **Garder sur cet ordinateur**
+  est refusé ici comme il le serait au lancement.
+- `--text-of <TRAITEMENT>` : au lieu de fichiers, lire le texte d’un traitement terminé tel que
+  vous l’avez corrigé, figé comme le fige **Utiliser ce texte dans un nouveau traitement** dans
+  l’application : les corrections faites ensuite ne parviennent pas au nouveau traitement, et les
+  fichiers ne sont pas relus. Pour une configuration dont la tâche lit du texte (une analyse, une
+  correction, une traduction). `--setup <LIBELLÉ>` désigne le modèle d’une comparaison dont lire
+  le texte, et `--source <FICHIER>` un seul fichier du traitement. Les résultats vont à côté des
+  fichiers d’origine, sauf si la configuration ou `--out` désigne un dossier.
 
-**Passer des fichiers selon le terminal.** `kalamu-cli` attend des chemins de fichiers et non de
-dossiers (les dossiers ne sont pas encore parcourus automatiquement). Sous macOS et Linux, bash et
-zsh développent les motifs comme `scans/*.pdf` avant de les transmettre à `kalamu-cli`. Sous
-Windows, PowerShell transmet le motif tel quel aux programmes natifs ; indiquez les fichiers
-explicitement ou développez-les d’abord :
+Une photo que vous avez tournée ou recadrée avec **Tourner ou recadrer…** dans **Nouveau
+traitement** est lue telle que vous l’avez préparée : `run` applique ce que Kalamu a gardé pour
+elle, comme l’application. Préparer une photo se fait dans l’application.
+
+**Passer des fichiers selon le terminal.** Sous macOS et Linux, bash et zsh développent les motifs
+comme `scans/*.pdf` avant de les transmettre à `kalamu-cli`. Sous Windows, PowerShell transmet le
+motif tel quel aux programmes natifs ; donnez le dossier lui-même, les fichiers un par un, ou
+développez-les d’abord :
 
 ```powershell
 # PowerShell sous Windows
+kalamu-cli run -p Lettres --out resultats scans
 kalamu-cli run -p Lettres --out resultats (Get-Item scans\*.pdf).FullName
 ```
 
@@ -184,6 +218,38 @@ caractères affichés par `jobs` suffisent en général).
   s’est arrêté. Les segments déjà terminés viennent du cache et ne sont ni renvoyés ni facturés une
   seconde fois. Ajoutez `--ceiling <USD>` pour relever le plafond, et `--allow-send` si le
   fournisseur attend encore votre consentement.
+- `kalamu-cli retry <TRAITEMENT>` fait ce que fait **Relancer les pages en échec** : les segments
+  en échec sont remis en file et le traitement est suivi jusqu’à sa fin, avec les options et les
+  refus de `resume` (consentement, projet gardé sur cet ordinateur). Un traitement sans segment en
+  échec est refusé (code `2`).
+
+### Renommer et supprimer des traitements (`rename`, `delete`)
+
+- `kalamu-cli rename <TRAITEMENT> <NOM>` donne un autre nom à un traitement, comme **Renommer**
+  sur sa page. Les fichiers qu’il a écrits gardent leur nom.
+- `kalamu-cli delete <TRAITEMENT>...` supprime un ou plusieurs traitements, tous ou aucun, comme
+  **Supprimer** : leurs résultats quittent Kalamu, et un lot qui attend encore chez un
+  fournisseur y est d’abord arrêté, pour ne pas être facturé. Les fichiers écrits restent sur le
+  disque. Dans un terminal, la commande demande d’abord ; dans un script, ou avec `--json`,
+  ajoutez `--yes` (`-y`), sinon rien n’est supprimé (code `2`).
+
+Il n’y a pas de `cancel` : un traitement ne tourne que tant que le `kalamu-cli` qui l’a lancé le
+suit, en tenant le dossier des données ; <kbd>Ctrl</kbd>+<kbd>C</kbd> sert donc à l’arrêter
+([plus bas](#mettre-en-pause-un-traitement-en-cours)), et `delete` à s’en débarrasser.
+
+### Le texte d’un traitement (`text`)
+
+`kalamu-cli text <TRAITEMENT>` écrit le texte d’un traitement sur la sortie standard, comme
+**Copier le texte** le copie dans la vérification : ce que contiennent ses fichiers `.txt`, vos
+corrections et les noms des intervenants compris, avec les repères de page dans un document de
+plusieurs pages. Rien n’est envoyé, aucun fichier n’est écrit. Avec plusieurs fichiers, chacun
+est précédé de `==> nom <==`.
+
+- `--source <FICHIER>` : un seul fichier du traitement, par son nom tel que `status` l’affiche.
+- `--setup <LIBELLÉ>` : le modèle dont écrire le texte, dans un traitement qui en compare
+  plusieurs (obligatoire alors).
+- `--original` : le texte du fichier lui-même tel que Kalamu l’a lu, pour un fichier texte,
+  Markdown, CSV ou Word, plutôt qu’un résultat.
 
 ### Mettre en pause un traitement en cours
 
@@ -200,7 +266,9 @@ reprise.
 
 `kalamu-cli export <TRAITEMENT> <FORMAT> [--to <DOSSIER>]` écrit les résultats à partir de ce qui
 est enregistré, vos corrections dans l’application comprises, et n’envoie rien. `--to` pointe par
-défaut sur le dossier courant (`.`).
+défaut sur le dossier courant (`.`). `--source <FICHIER>` n’écrit qu’un fichier du traitement,
+désigné par son nom tel que `status` l’affiche, sous le nom qu’il porte quand tout le traitement
+est écrit.
 
 Valeurs admises pour `<FORMAT>` : `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`,
 `searchable-pdf`, `alto` et `page-xml`. Les formats qui demandent la position des mots ou des blocs
@@ -226,6 +294,12 @@ qu’il accepte (`reasoning: low medium high`). Filtrez par tâche avec `--task`
 `audio_transcription`, `analysis`, `contents`, `text_correction` ou `translation` (les traits
 d’union comme `text-extraction` sont aussi acceptés) ; une étoile marque alors le niveau dont part
 un traitement de cette tâche.
+
+`--refresh` fait d’abord ce que fait **Chercher une liste de modèles à jour** dans
+**Paramètres › Général** : il télécharge la liste des modèles depuis le dépôt de Kalamu sur GitHub,
+la vérifie et la garde si elle est plus récente que celle en usage, pour l’application aussi. Rien
+de ce qui est à vous n’est envoyé. Une liste qui ne passe pas les vérifications de Kalamu n’est
+pas utilisée, et `models` le dit.
 
 ### Créer une configuration (`pipelines new`)
 
@@ -306,6 +380,210 @@ kalamu-cli pipelines new --name Journaux --model gemini-4-hydrogen --prompt "Mai
   prompt prêt à l’emploi n’est jamais remplacé ici : modifiez-le dans **Prompts**, dans
   l’application.
 
+### Les projets (`projects`)
+
+`kalamu-cli projects` organise les projets de la page **Projets**, avec le même code : ce que vous
+faites ici apparaît dans l’application, et inversement. Organiser n’appelle jamais un modèle :
+aucune de ces commandes n’envoie quoi que ce soit ni ne coûte quoi que ce soit. Un projet, un
+document, une collection ou un mémo se désigne par son nom (majuscules ou non), un document aussi
+par le nom de son fichier, ou par les premiers caractères de son identifiant, tels que
+`projects show` les affiche.
+
+```bash
+kalamu-cli projects                                  # lister les projets (--archived pour tous)
+kalamu-cli projects new "Entretiens" --description "Bamako, 2024"
+kalamu-cli projects show entretiens                  # collections, étiquettes, documents, traitements
+kalamu-cli projects update entretiens --name "Entretiens de Bamako"
+kalamu-cli projects archive entretiens               # et `restore` pour le lister à nouveau
+kalamu-cli projects keep entretiens                  # Garder sur cet ordinateur ; `lift-lock` lève le verrou
+kalamu-cli projects delete entretiens                # les traitements, les résultats et vos fichiers restent
+```
+
+- `keep` fait ce que fait **Garder sur cet ordinateur** : dès lors, les documents du projet ne sont
+  lus que par des moteurs installés sur cet ordinateur, et `run` comme `resume` refusent tout
+  travail qui les enverrait ailleurs (code de sortie `5`), y compris pour les traitements déjà
+  rattachés au projet. Rien n’est envoyé ni relu ; le fichier `provenance.json` des résultats déjà
+  écrits est réécrit pour le dire. `lift-lock` correspond à **Lever le verrou**.
+- `delete` supprime le projet et la façon dont il rangeait ses documents. Les fichiers d’origine
+  que Kalamu avait copiés dans son dossier des données à l’ouverture d’un fichier de projet sont
+  supprimés avec lui ; les fichiers gardés ailleurs ne sont jamais touchés.
+
+**Documents, collections et étiquettes.**
+
+```bash
+kalamu-cli projects add entretiens enregistrements/*.m4a --collection "Première visite"
+kalamu-cli projects document entretiens "Entretien 3"    # sa description et tous ses résultats
+kalamu-cli projects rename-document entretiens ent3.m4a "Entretien 3"
+kalamu-cli projects merge-documents entretiens ent3-copie.m4a "Entretien 3"
+kalamu-cli projects delete-documents entretiens ent3-copie.m4a
+kalamu-cli projects collections entretiens new "Première visite"   # aussi rename, delete, add, remove
+kalamu-cli projects tag entretiens "Kankan" "Entretien 3" "Entretien 4"
+kalamu-cli projects untag entretiens "Kankan" "Entretien 4"
+kalamu-cli projects rename-tag entretiens kankan "Kankan (Guinée)"
+```
+
+**Rattacher des traitements à des documents.** Un traitement lancé avec `run` n’est dans aucun
+projet tant qu’il n’y est pas rattaché, comme le fait **Ajouter un traitement existant** dans
+l’application :
+
+```bash
+kalamu-cli projects link entretiens 3f2a91c0 7b1e0d44     # chaque fichier à son document, ou à un nouveau
+kalamu-cli projects attach entretiens 3f2a91c0 --plan     # montrer ce qui serait rattaché, sans rien rattacher
+kalamu-cli projects attach entretiens 3f2a91c0 --choose ent3.m4a="Entretien 3" --choose ent9.m4a=skip
+kalamu-cli projects detach entretiens "Entretien 3" 3f2a91c0
+kalamu-cli projects prefer entretiens "Entretien 3" --task audio_transcription --job 3f2a91c0
+kalamu-cli projects prefer entretiens "Entretien 3" --task audio_transcription --none
+```
+
+`link` rattache tous les traitements nommés, ou aucun. `attach` suit, pour chaque fichier, ce que
+Kalamu propose (le document ajouté avec ce même fichier, celui dont vient son texte, ou le même
+fichier au même endroit, sinon un nouveau document) ; `--choose FICHIER=DOCUMENT`, `FICHIER=new`
+ou `FICHIER=skip` change le choix pour un fichier. `prefer` choisit le résultat par lequel un
+document est lu pour une tâche, avec `--setup` quand le traitement a fait tourner plusieurs
+modèles.
+
+**Un projet en un seul fichier.** `save` écrit le projet dans un fichier, comme **Enregistrer dans
+un fichier…**, avec `--with-originals` pour y mettre les numérisations et les enregistrements ;
+`--plan` dit seulement ce qu’il contiendrait. `open` ouvre un tel fichier comme un nouveau projet,
+comme **Ouvrir un fichier de projet…** ; `open --check` se contente de le vérifier, et se termine
+avec le code de sortie `1` si le fichier est abîmé. Les deux sont refusés, avant toute écriture,
+quand le disque manque de place.
+
+```bash
+kalamu-cli projects save entretiens entretiens.kalamu --with-originals
+kalamu-cli projects open entretiens.kalamu --check
+kalamu-cli projects open entretiens.kalamu
+kalamu-cli projects find-originals entretiens D:/terrain --relink
+```
+
+`find-originals` fait ce que fait **Retrouver les fichiers…** : il cherche dans un dossier et ses
+sous-dossiers les fichiers d’origine manquants d’après leur contenu, quel que soit leur nom, et
+liste ce qu’il a trouvé ; `--relink` fait ensuite pointer les documents et les traitements du
+projet vers eux. Rien n’est déplacé, copié ni modifié dans le dossier.
+
+**Mémos.**
+
+```bash
+kalamu-cli projects memos entretiens                                      # les lister
+kalamu-cli projects memos entretiens new --title "Cadre" --from note.md --document "Entretien 3"
+kalamu-cli projects memos entretiens new --from note.md --theme "Réseaux marchands"
+kalamu-cli projects memos entretiens new --memo 5c0a --from note.md       # remplacer le texte d’un mémo
+kalamu-cli projects memos entretiens delete cadre
+kalamu-cli projects memos entretiens export memos.md                      # comme Exporter les mémos (.md)…
+```
+
+`--from -` lit le mémo sur l’entrée standard. Un mémo sur une citation s’écrit dans l’application.
+
+**Exports.** Chacun écrit le fichier nommé et, à côté, le même tableau en `.xlsx` et en `.csv`,
+comme le fait l’application : un classeur ou un CSV à vous qui s’y trouve déjà n’est jamais
+remplacé, et le tableau prend alors le premier nom libre (`nom (2).csv`).
+
+```bash
+kalamu-cli projects export descriptions entretiens inventaire.json --collection "Première visite"
+kalamu-cli projects export descriptions entretiens inventaire.json --profile "Liste d’archives"
+kalamu-cli projects export answers entretiens 7b1e0d44 tri.xlsx
+kalamu-cli projects export review entretiens verification.json
+```
+
+- `descriptions` : **Exporter les descriptions**, chaque élément avec sa provenance, ou les
+  colonnes d’un profil d’export enregistré dans l’application (`--profile`).
+- `answers` : les réponses d’une analyse, une ligne par document, avec vos étiquettes (`--setup`
+  quand le traitement a fait tourner plusieurs modèles).
+- `review` : la liste de vérification du projet, d’une collection (`--collection`) ou de documents
+  (`--document`, répété) : ce qui vous attend, l’échantillon et ce que vous avez écarté, avec vos
+  décisions.
+
+### Les paramètres (`settings`)
+
+`kalamu-cli settings` liste tous les paramètres que l’application garde, avec leur valeur, leur
+libellé dans l’application et ce qu’ils acceptent. `kalamu-cli settings set <nom> <valeur>` en
+change un, comme le ferait la commande de l’application :
+
+```bash
+kalamu-cli settings set concurrency 4                    # Pages envoyées simultanément
+kalamu-cli settings set requests_per_minute.gemini 15    # Requêtes par minute, au plus
+kalamu-cli settings set default_ceiling_usd 2.50         # Arrêter un traitement à ($US)
+kalamu-cli settings set month_ceiling_usd none           # Arrêter tout travail dans un mois à ($US)
+kalamu-cli settings set pause_past_estimate on
+```
+
+Les valeurs sont gardées comme l’application les garde : de 1 à 8 pages à la fois, une limite par
+minute de 10 000 au plus (`0` ou `none` pour aucune limite), un montant au centime près (`none`,
+`0` ou moins pour aucun plafond). `theme` et `language` (**Thème** et **Langue de l’interface**
+dans **Paramètres › Général**) se changent aussi, mais seulement pour la fenêtre : les messages de
+`kalamu-cli` restent en anglais. Le consentement à envoyer vos fichiers à un fournisseur ne se
+donne que dans l’application ; `run --allow-send` l’accorde pour un seul lancement. Quelques
+paramètres listés n’ont pas de commande dans l’application (les formats et le dossier dont part un
+nouveau traitement, les choix d’export) et ne se changent pas ici non plus.
+
+### Les clés (`keys`)
+
+`kalamu-cli keys` liste chaque fournisseur avec la provenance de sa clé : une variable
+d’environnement, le trousseau du système, aucune, ou aucune nécessaire (un moteur hors ligne). Les
+autres actions font ce que font **Enregistrer**, **Tester** et **Retirer** dans
+**Paramètres › Clés d’API** :
+
+```bash
+kalamu-cli keys save gemini      # demande la clé sans l’afficher
+kalamu-cli keys test gemini      # demande à Gemini quels modèles la clé ouvre
+kalamu-cli keys remove gemini
+```
+
+`keys save` lit la clé tapée à l’invite, qui ne s’affiche pas, ou sur l’entrée standard dans un
+script (`kalamu-cli keys save gemini < cle.txt`) : jamais en argument, que l’historique de votre
+terminal garderait. La clé est vérifiée comme l’application la vérifie (une espace ou un caractère
+invisible collé avec elle est refusé) et enregistrée là où l’application la lit : le Gestionnaire
+d’identification sous Windows, le Trousseau sous macOS, le trousseau de votre bureau sous Linux.
+`keys test` envoie la clé à ce seul fournisseur, qui répond par les modèles qu’elle ouvre ; rien
+d’autre n’est envoyé et rien n’est payé. `--no-keychain` refuse `keys save` et `keys remove`. La
+clé d’un serveur à vous s’enregistre avec le serveur, dans
+**Paramètres › Ollama et autres serveurs**.
+
+### Les dépenses (`spending`)
+
+`kalamu-cli spending` additionne ce que votre travail a coûté, comme **Paramètres › Dépenses**,
+par mois, fournisseur, modèle et projet, à partir du registre que Kalamu tient sur cet ordinateur
+de chaque appel payé ; `--year 2026` ne garde qu’une année. `kalamu-cli spending export` écrit
+chaque ligne de ce registre dans un classeur, `Kalamu spending.xlsx` dans le dossier courant (ou le
+fichier que vous nommez), avec un CSV à côté, comme **Exporter en tableur…**. Un classeur déjà
+présent n’est remplacé qu’avec `--replace`, et un fichier à vous à côté n’est jamais remplacé : le
+CSV prend alors le premier nom libre.
+
+### Le dossier des données (`storage`, `copies`)
+
+`kalamu-cli storage` montre ce que montre **Paramètres › Stockage** : le dossier des données, la
+place que prend chacune de ses parties et ce qui reste libre sur son disque. Ses actions :
+
+- `storage unused` compte les réponses enregistrées dont plus aucun traitement ne se sert (celles
+  des traitements supprimés) ; `storage clear-unused` les supprime, comme **Supprimer les résultats
+  inutilisés**, après avoir demandé (`--yes` dans un script). Redemander ces pages se paierait à
+  nouveau.
+- `storage clear-listening` supprime les copies d’enregistrements converties pour l’écoute, comme
+  **Vider les copies pour l’écoute** ; elles sont refaites, sans frais, au besoin.
+
+`kalamu-cli copies` liste les **Copies de sécurité** de la base des traitements et le second
+endroit où va aussi la plus récente. `kalamu-cli copies bring-in <FICHIER>` fait entrer une
+copie venue d’un autre dossier, comme **Ouvrir une copie venue d’un autre dossier…** : elle est
+d’abord vérifiée, et un fichier qui n’est pas une base des traitements, qui vient d’un Kalamu plus
+récent ou qui est abîmé est refusé. L’ouvrir à la place de votre base des traitements se fait dans
+l’application, qui redémarre dessus. Déplacer le dossier des données et choisir un second
+endroit restent dans l’application.
+
+### Diagnostic et version (`diagnostics`, `about`)
+
+`kalamu-cli diagnostics` liste ce que contiendrait un fichier de diagnostic, et
+`kalamu-cli diagnostics save [FICHIER]` l’écrit (`kalamu-diagnostics.zip` par défaut), comme
+**Enregistrer un fichier de diagnostic…** dans **Paramètres › À propos** : les journaux récents de
+l’application, chaque ligne réduite de la même façon, les versions et vos paramètres. Il ne
+contient jamais vos documents, vos prompts, les réponses, vos clés, votre nom d’utilisateur, ni les
+noms et adresses de vos serveurs, et Kalamu n’envoie rien : joignez vous-même le fichier à votre
+signalement. Il lui manque ce que seule la fenêtre connaît (sa vue web, les moteurs hors ligne
+qu’elle a trouvés).
+
+`kalamu-cli about` affiche cette version, le dossier des données et le dossier des journaux, et
+nomme une version plus récente quand la liste des modèles en usage en nomme une (lancez d’abord
+`models --refresh` pour avoir la liste la plus récente).
+
 ## Envoyer vos fichiers : consentement et clés
 
 L’application demande une fois, pour chaque fournisseur, avant de lui envoyer vos fichiers. Un
@@ -372,8 +650,14 @@ Chaque fichier écrit par `kalamu-cli` indique qu’il provient de la ligne de c
 ## Pour les scripts
 
 Avec `--json`, `kalamu-cli` écrit un objet JSON par ligne sur la sortie standard (`stdout`) :
-`job_created`, `warning`, `progress`, `job_finished`, `job`, `written`, `model`, `pipeline`,
-`pipeline_saved`, `pipeline_deleted`, `prompt`, `prompt_saved` ou `error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
+`job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
+`renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
+`pipeline_deleted`, `prompt`, `prompt_saved`, les évènements de `projects` (`project`,
+`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`…), `catalog`, `setting`,
+`setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
+`storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
+`copy_brought_in`, `second_place`, `diagnostics_entry`, `about` ou
+`error`. Les messages de diagnostic et les erreurs partent sur la sortie d’erreur (`stderr`), de
 sorte que les tubes et les analyseurs JSON reçoivent des lignes propres. Définissez `RUST_LOG=warn`
 (ou `RUST_LOG=info`) pour afficher davantage de diagnostics sur la sortie d’erreur.
 
@@ -387,6 +671,13 @@ Exemples de lignes sur la sortie standard :
 {"event":"job_created","job":"3f2a91c0-…","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42}
 {"event":"progress","progress":{"event":"PieceUpdated","job_id":"3f2a91c0-…","status":"done"}}
 {"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
+```
+
+`run --dry-run` se termine par une ligne `estimate`, `text` écrit une ligne `text` par fichier :
+
+```json
+{"event":"estimate","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
+{"event":"text","job":"3f2a91c0-…","file":"lettre.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
 Le code de sortie indique comment la commande s’est terminée :
@@ -406,7 +697,8 @@ Le code de sortie indique comment la commande s’est terminée :
 
 ## Pas dans cette version
 
-Les projets, les chaînes de traitement, les comparaisons de modèles (une configuration de
-plusieurs modèles), la vérification interactive,
-le parcours automatique des dossiers et la bascule d’un dossier des données déplacé restent dans
+Les thèmes, la recherche et le dictionnaire d’un projet, les chaînes de traitement, les
+comparaisons de modèles (une configuration de plusieurs modèles), la vérification interactive, la
+préparation d’une photo, plusieurs images lues comme un seul document, l’ajout d’un serveur à
+vous ou d’un modèle hors ligne et la bascule d’un dossier des données déplacé restent dans
 l’application de bureau.

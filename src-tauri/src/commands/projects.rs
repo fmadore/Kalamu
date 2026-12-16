@@ -19,19 +19,15 @@ use super::AppState;
 use crate::errors::CmdResult;
 
 /// Writes again, away from the command, the provenance of these job sources' results, so that
-/// it names their documents as they now stand. Only files already written are; a failure is
-/// logged, the change it follows kept.
+/// it names their documents as they now stand
+/// ([`crate::headless::projects::rewrite_provenance`], which the command line runs too).
 pub(super) fn refresh_provenance(state: &AppState, sources: Vec<(JobId, SourceId)>) {
     if sources.is_empty() {
         return;
     }
     let engine = state.engine.clone();
     tauri::async_runtime::spawn_blocking(move || {
-        for (job, source) in sources {
-            if let Err(e) = engine.rewrite_provenance(job, source) {
-                tracing::warn!(job = %job, error = %e, "provenance not written again");
-            }
-        }
+        crate::headless::projects::rewrite_provenance(&engine, &sources);
     });
 }
 
@@ -40,13 +36,7 @@ fn refresh_job(state: &AppState, job: JobId) {
     refresh_provenance(state, sources_of_job(&state.engine, job));
 }
 
-/// Every source of a job, as [`refresh_provenance`] takes them; none when the job is gone.
-fn sources_of_job(engine: &kalamu_engine::Engine, job: JobId) -> Vec<(JobId, SourceId)> {
-    match engine.job(job) {
-        Ok(job) => job.sources.iter().map(|s| (job.id, s.id)).collect(),
-        Err(_) => Vec::new(),
-    }
-}
+use crate::headless::projects::sources_of_job;
 
 #[tauri::command]
 pub async fn list_projects(state: State<'_, AppState>) -> CmdResult<Vec<ProjectSummary>> {
@@ -152,21 +142,9 @@ pub async fn delete_project(
     })
     .await?;
     let archive = state.archive.clone();
-    let places = super::project_file::places(&state.paths.data);
+    let places = crate::headless::projects::places(&state.paths.data);
     tauri::async_runtime::spawn_blocking(move || {
-        match archive.remove_copied_originals(id, &places) {
-            Ok(done) if done.failed > 0 => tracing::warn!(
-                project = %id,
-                failed = done.failed,
-                "copied-in originals not all removed: tried again at the next launch"
-            ),
-            Ok(_) => {}
-            Err(e) => tracing::warn!(
-                project = %id,
-                error = %e,
-                "copied-in originals not removed: tried again at the next launch"
-            ),
-        }
+        crate::headless::projects::remove_copied_originals(archive.as_ref(), id, &places);
     });
     refresh_provenance(&state, sources);
     crate::database::kept_changed(&app);
@@ -178,13 +156,11 @@ pub async fn delete_project(
 pub async fn project_view(state: State<'_, AppState>, id: ProjectId) -> CmdResult<ProjectView> {
     let projects = state.projects.clone();
     let archive = state.archive.clone();
-    let places = super::project_file::places(&state.paths.data);
+    let places = crate::headless::projects::places(&state.paths.data);
     super::off_thread(move || {
         let mut view = projects.view(id)?;
-        view.copied_originals = archive.copied_originals(id, &places).unwrap_or_else(|e| {
-            tracing::warn!(project = %id, error = %e, "copied-in originals not counted");
-            0
-        });
+        view.copied_originals =
+            crate::headless::projects::copied_originals(archive.as_ref(), id, &places);
         Ok(view)
     })
     .await
@@ -354,23 +330,14 @@ pub async fn export_descriptions(
     let ledger = state.exports.clone();
     super::off_thread(move || {
         let path = std::path::Path::new(&path);
-        let (json, table) = if let Some(profile) = profile {
-            // The dictionary is read only when a column writes through its labels.
-            let labels = if profile.columns.iter().any(|c| c.value.reads_labels()) {
-                dictionary.labels(project)?
-            } else {
-                kalamu_core::Labels::default()
-            };
-            (
-                projects.export_profiled_json(project, collection, &profile, &labels)?,
-                projects.profiled_table(project, collection, &profile, &labels)?,
-            )
-        } else {
-            (
-                projects.export_descriptions_json(project, collection)?,
-                projects.descriptions_table(project, collection)?,
-            )
-        };
+        let (json, table) = crate::headless::projects::descriptions(
+            &projects,
+            &dictionary,
+            project,
+            collection,
+            profile.as_ref(),
+        )
+        .map_err(not_read)?;
         write_descriptions(path, json, &table, &ledger)
     })
     .await
@@ -607,6 +574,16 @@ pub fn detach_job(
     Ok(())
 }
 
+/// A queue, a manifest or descriptions not read, as the interface says it.
+fn not_read(e: crate::headless::projects::NotRead) -> crate::errors::AppError {
+    use crate::headless::projects::NotRead;
+    match e {
+        NotRead::Project(e) => e.into(),
+        NotRead::Engine(e) => e.into(),
+        NotRead::Dictionary(e) => e.into(),
+    }
+}
+
 /// The review queue of a project, a collection or a selection, with the results it reads.
 #[derive(Debug, Clone, Serialize, TS)]
 #[ts(export)]
@@ -639,8 +616,9 @@ async fn queue_view(
     let engine = state.engine.clone();
     let selection = selection.clone();
     super::off_thread(move || {
-        let plan = projects.queue_plan(project, &selection)?;
-        let queue = engine.review_queue(&plan.scope)?;
+        let (plan, queue) =
+            crate::headless::projects::review_queue(&projects, &engine, project, &selection)
+                .map_err(not_read)?;
         Ok(QueueView {
             queue,
             choices: plan.choices,
@@ -715,11 +693,13 @@ pub async fn export_review_manifest(
     selection: QueueSelection,
     path: String,
 ) -> CmdResult<Vec<String>> {
-    let view = queue_view(&state, project, &selection).await?;
     let projects = state.projects.clone();
+    let engine = state.engine.clone();
     let ledger = state.exports.clone();
     super::off_thread(move || {
-        let manifest = projects.review_manifest(project, &selection, &view.queue, &view.choices)?;
+        let manifest =
+            crate::headless::projects::review_manifest(&projects, &engine, project, &selection)
+                .map_err(not_read)?;
         write_manifest(
             std::path::Path::new(&path),
             manifest.json()?,

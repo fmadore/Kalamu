@@ -5,26 +5,25 @@
 
 use std::path::Path;
 
-use kalamu_core::disk::{room_to_take_in, room_to_write};
 use kalamu_core::{
-    ArchivePlaces, ProjectFileCheck, ProjectFileOpened, ProjectFilePlan, ProjectFileProgress,
-    ProjectFileSaved, ProjectId,
+    ProjectFileCheck, ProjectFileOpened, ProjectFilePlan, ProjectFileProgress, ProjectFileSaved,
+    ProjectId,
 };
 use tauri::{AppHandle, Emitter, State};
 
 use super::AppState;
 use crate::PROJECT_FILE_PROGRESS_EVENT;
-use crate::errors::CmdResult;
+use crate::errors::{AppError, CmdResult};
+use crate::headless::projects::FileRefused;
 
-/// The frozen texts' folder (the engine's, set up beside the job database), the folder the
-/// originals a file carries are written to, and the one an older file is brought up to date
-/// in, emptied at launch (#274).
-pub(crate) fn places(data: &Path) -> ArchivePlaces {
-    ArchivePlaces {
-        snapshots: data.join("snapshots"),
-        originals: data.join("originals"),
-        working: data.join("project-file-scratch"),
-        app_version: env!("CARGO_PKG_VERSION").into(),
+/// The data folder's places for a project file, shared with the command line.
+pub(crate) use crate::headless::projects::places;
+
+/// A save or an open refused, as the interface says it.
+fn refused(refused: FileRefused) -> AppError {
+    match refused {
+        FileRefused::Room(room) => room.into(),
+        FileRefused::File(e) => e.into(),
     }
 }
 
@@ -61,23 +60,15 @@ pub async fn save_project_file(
     let places = places(&state.paths.data);
     let tell = tell(&app);
     super::off_thread(move || {
-        // A plan that cannot be made leaves the save to say why.
-        if let Ok(plan) = archive.plan_project_file(project, &places) {
-            let originals = if with_originals {
-                plan.originals_bytes
-            } else {
-                0
-            };
-            let bytes = plan.results_bytes.saturating_add(originals);
-            crate::storage::room_at(Path::new(&path), room_to_write(bytes))?;
-        }
-        Ok(archive.save_project_file(
+        crate::headless::projects::save_project_file(
+            archive.as_ref(),
             project,
-            std::path::Path::new(&path),
+            Path::new(&path),
             with_originals,
             &places,
             &tell,
-        )?)
+        )
+        .map_err(refused)
     })
     .await
 }
@@ -96,11 +87,14 @@ pub async fn open_project_file(
     let tell = tell(&app);
     let data = state.paths.data.clone();
     super::off_thread(move || {
-        let path = Path::new(&path);
-        if let Ok(meta) = std::fs::metadata(path) {
-            crate::storage::room_at(&data, room_to_take_in(meta.len()))?;
-        }
-        Ok(archive.open_project_file(path, &places, &tell)?)
+        crate::headless::projects::open_project_file(
+            archive.as_ref(),
+            Path::new(&path),
+            &data,
+            &places,
+            &tell,
+        )
+        .map_err(refused)
     })
     .await
 }

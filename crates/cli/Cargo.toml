@@ -22,6 +22,10 @@ clap = { version = "4.6.10", default-features = false, features = ["std", "deriv
 fs4.workspace = true
 kalamu-catalog.workspace = true
 kalamu-core.workspace = true
+# A project's dictionary, read when an export profile writes through its labels.
+kalamu-dictionary.workspace = true
+# The diagnostics file, cut down as the app cuts it (`headless/diagnostics.rs`).
+kalamu-diagnostics.workspace = true
 kalamu-engine.workspace = true
 kalamu-export.workspace = true
 kalamu-media.workspace = true
@@ -34,11 +38,16 @@ kalamu-store.workspace = true
 # The system keychain, the version the app reads it with.
 keyring = "4.2.0"
 reqwest.workspace = true
+# A key typed unseen at a terminal for `keys save` (Apache-2.0).
+rpassword = "7.5.5"
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 # Ctrl+C pauses the job before the program ends (`signal`).
 tokio = { workspace = true, features = ["signal"] }
+# A table export written whole through a temporary file beside it, as the app writes it
+# (`src-tauri/src/headless/exports.rs`).
+tempfile.workspace = true
 tracing.workspace = true
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 # The settings file the app shares (`src-tauri/src/headless/settings.rs`) derives its bindings.
@@ -50,9 +59,10 @@ kalamu-offline = { workspace = true, features = ["metal"] }
 
 [dev-dependencies]
 async-trait.workspace = true
+# A photograph for the tests to prepare.
+image.workspace = true
 # A PDF of a few pages for the tests to read.
 kalamu-media = { workspace = true, features = ["test-support"] }
-tempfile.workspace = true
 
 [lints]
 workspace = true

@@ -1,0 +1,499 @@
+//! A project and its documents organised: each action the call the app's command makes
+//! (`src-tauri/src/commands/projects.rs`), then what it does around it, from
+//! `headless/projects.rs`: the provenance of results already written made to name their
+//! documents as they now stand, and a deleted project's copied-in originals removed.
+
+use std::path::PathBuf;
+
+use kalamu_core::{JobId, Project, SourceId};
+use serde_json::json;
+
+use super::find::{self, refused};
+use super::{CollectionAction, Ctx};
+use crate::exit::{CliError, Code};
+use crate::headless::projects as shared;
+use crate::output::{Out, short};
+
+/// The provenance of these results written again, as the app writes it after the same change.
+fn rewrite(ctx: &Ctx, sources: &[(JobId, SourceId)]) {
+    shared::rewrite_provenance(&ctx.shell.engine, sources);
+}
+
+/// A project in a line: what it holds, and whether it is kept here or archived.
+fn project_line(p: &Project, documents: u32, jobs: u32) -> String {
+    let mut marks = String::new();
+    if p.kept_here.is_some() {
+        marks.push_str("  [kept on this computer]");
+    }
+    if p.archived {
+        marks.push_str("  [archived]");
+    }
+    format!(
+        "{}  {:<28}  {:>4} documents  {:>3} jobs{marks}",
+        short(p.id),
+        p.name,
+        documents,
+        jobs
+    )
+}
+
+/// The projects, newest changed first, as the *Projects* page lists them.
+pub fn list(ctx: &Ctx, archived: bool, out: Out) -> Result<Code, CliError> {
+    let mut all = ctx.projects.list().map_err(refused)?;
+    all.retain(|s| archived || !s.project.archived);
+    all.sort_by_key(|s| std::cmp::Reverse(s.project.updated_at));
+    if all.is_empty() {
+        out.note("No projects yet: `kalamu-cli projects new <NAME>` makes one.");
+    }
+    for s in all {
+        out.say(
+            project_line(&s.project, s.documents, s.jobs),
+            json!({ "event": "project", "project": s.project, "documents": s.documents,
+                    "collections": s.collections, "jobs": s.jobs }),
+        );
+    }
+    Ok(Code::Done)
+}
+
+/// A project as its page shows it, with how many originals deleting it would remove.
+pub fn show(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
+    let mut view = find::view(ctx, asked)?;
+    let places = shared::places(&ctx.shell.data);
+    view.copied_originals =
+        shared::copied_originals(ctx.archive.as_ref(), view.project.id, &places);
+    if out.json {
+        out.say("", json!({ "event": "project_view", "view": view }));
+        return Ok(Code::Done);
+    }
+    let p = &view.project;
+    out.note(format!("Project {} “{}”", p.id, p.name));
+    if !p.description.is_empty() {
+        out.note(format!("  {}", p.description));
+    }
+    if let Some(since) = &p.kept_here {
+        out.note(format!(
+            "  kept on this computer since {}",
+            since.utc_date()
+        ));
+    }
+    if p.archived {
+        out.note("  archived");
+    }
+    for c in &view.collections {
+        out.note(format!(
+            "  collection {}  {} ({} documents)",
+            short(c.collection.id),
+            c.collection.name,
+            c.documents
+        ));
+    }
+    if !view.tags.is_empty() {
+        let tags: Vec<String> = view
+            .tags
+            .iter()
+            .map(|t| format!("{} ({})", t.name, t.documents))
+            .collect();
+        out.note(format!("  tags       {}", tags.join(", ")));
+    }
+    for d in &view.documents {
+        let tasks: Vec<String> = d
+            .tasks
+            .iter()
+            .map(|t| format!("{} {}/{}", t.task.as_str(), t.finished, t.results))
+            .collect();
+        let missing = if d.missing { "  [file missing]" } else { "" };
+        out.note(format!(
+            "  document   {}  {}  {}{missing}",
+            short(d.document.id),
+            d.document.title,
+            tasks.join(", ")
+        ));
+    }
+    out.note(format!("  jobs       {}", view.jobs.len()));
+    if view.copied_originals > 0 {
+        out.note(format!(
+            "  {} original files copied in when it was opened, removed if it is deleted",
+            view.copied_originals
+        ));
+    }
+    Ok(Code::Done)
+}
+
+fn said(out: Out, verb: &str, p: &Project) {
+    out.say(
+        format!("{verb} project {} “{}”", short(p.id), p.name),
+        json!({ "event": "project", "project": p }),
+    );
+}
+
+pub fn new(ctx: &Ctx, name: &str, description: &str, out: Out) -> Result<Code, CliError> {
+    let project = ctx.projects.create(name, description).map_err(refused)?;
+    said(out, "made", &project);
+    Ok(Code::Done)
+}
+
+/// Renames or describes a project; what is not given stays.
+pub fn update(
+    ctx: &Ctx,
+    asked: &str,
+    name: Option<String>,
+    description: Option<String>,
+    out: Out,
+) -> Result<Code, CliError> {
+    if name.is_none() && description.is_none() {
+        return Err(CliError::Usage(
+            "give a new --name, a new --description, or both".into(),
+        ));
+    }
+    let p = find::project(ctx, asked)?;
+    let project = ctx
+        .projects
+        .update(
+            p.id,
+            name.as_deref().unwrap_or(&p.name),
+            description.as_deref().unwrap_or(&p.description),
+        )
+        .map_err(refused)?;
+    rewrite(ctx, &ctx.projects.sources_of(p.id, None).map_err(refused)?);
+    said(out, "updated", &project);
+    Ok(Code::Done)
+}
+
+pub fn archive(ctx: &Ctx, asked: &str, archived: bool, out: Out) -> Result<Code, CliError> {
+    let p = find::project(ctx, asked)?;
+    let project = ctx.projects.set_archived(p.id, archived).map_err(refused)?;
+    said(
+        out,
+        if archived { "archived" } else { "brought back" },
+        &project,
+    );
+    Ok(Code::Done)
+}
+
+/// Keeps a project on this computer, or lifts that, as its page's switch does (#282): nothing
+/// is sent or read again, and the provenance of its results already written says it. The
+/// engine then refuses work on its documents that would leave the computer, for jobs already
+/// tied to it too (`run`, `resume`: exit 5).
+pub fn keep(ctx: &Ctx, asked: &str, kept: bool, out: Out) -> Result<Code, CliError> {
+    let p = find::project(ctx, asked)?;
+    let project = ctx.projects.set_kept_here(p.id, kept).map_err(refused)?;
+    rewrite(ctx, &ctx.projects.sources_of(p.id, None).map_err(refused)?);
+    said(
+        out,
+        if kept {
+            "keeping on this computer"
+        } else {
+            "no longer keeping on this computer"
+        },
+        &project,
+    );
+    Ok(Code::Done)
+}
+
+/// Deletes a project's rows, then the originals Kalamu copied into its data folder when it was
+/// opened from a file: only its own folder there.
+pub fn delete(ctx: &Ctx, asked: &str, out: Out) -> Result<Code, CliError> {
+    let p = find::project(ctx, asked)?;
+    let sources = ctx.projects.sources_of(p.id, None).map_err(refused)?;
+    ctx.projects.delete(p.id).map_err(refused)?;
+    let places = shared::places(&ctx.shell.data);
+    let left = shared::remove_copied_originals(ctx.archive.as_ref(), p.id, &places);
+    rewrite(ctx, &sources);
+    out.say(
+        format!("deleted project {} “{}”", short(p.id), p.name),
+        json!({ "event": "deleted", "project": p.id, "originals_left": left }),
+    );
+    if left > 0 {
+        out.note(
+            "Some copied-in originals could not be removed: Kalamu tries again at its next launch.",
+        );
+    }
+    Ok(Code::Done)
+}
+
+/// Files read as New job reads them, and added as documents; one that cannot be read stops the
+/// command before any is added. Each file's warnings are said.
+pub fn add(
+    ctx: &Ctx,
+    asked: &str,
+    files: &[PathBuf],
+    collection: Option<&str>,
+    out: Out,
+) -> Result<Code, CliError> {
+    let view = find::view(ctx, asked)?;
+    let collection = collection.map(|c| find::collection(&view, c)).transpose()?;
+    // Absolute, as `run` stores them, so that the app and a later command find them.
+    let absolute: Vec<PathBuf> = files
+        .iter()
+        .map(|p| std::path::absolute(p).unwrap_or_else(|_| p.clone()))
+        .collect();
+    let mut sources = Vec::new();
+    for (path, inspected) in absolute.iter().zip(ctx.shell.engine.inspect(&absolute)) {
+        let (source, warnings) = inspected
+            .map_err(|e| CliError::Other(format!("{} cannot be read: {e}", path.display())))?;
+        for warning in warnings {
+            out.say(
+                format!("{}: warning", source.file_name),
+                json!({ "event": "warning", "file": source.file_name, "warning": warning }),
+            );
+        }
+        sources.push(source);
+    }
+    let names: Vec<String> = sources.iter().map(|s| s.file_name.clone()).collect();
+    let ids = ctx
+        .projects
+        .add_documents(view.project.id, sources, collection)
+        .map_err(refused)?;
+    for (id, name) in ids.iter().zip(names) {
+        out.say(
+            format!("added {}  {name}", short(id)),
+            json!({ "event": "document", "document": id, "file": name }),
+        );
+    }
+    Ok(Code::Done)
+}
+
+/// One document: its description, collections and every result read from it.
+pub fn document(ctx: &Ctx, asked: &str, doc: &str, out: Out) -> Result<Code, CliError> {
+    let view = find::view(ctx, asked)?;
+    let id = find::document(&view, doc)?;
+    let detail = ctx
+        .projects
+        .document(view.project.id, id)
+        .map_err(refused)?;
+    if out.json {
+        out.say("", json!({ "event": "document", "detail": detail }));
+        return Ok(Code::Done);
+    }
+    let d = &detail.document;
+    out.note(format!("Document {} “{}”", d.id, d.title));
+    out.note(format!("  file       {}", d.source.path));
+    if detail.missing {
+        out.note("  the file is no longer where it was added");
+    }
+    if !d.tags.is_empty() {
+        out.note(format!("  tags       {}", d.tags.join(", ")));
+    }
+    for part in &detail.described {
+        let field = serde_json::to_value(part.field).unwrap_or_default();
+        out.note(format!(
+            "  {:<10} {}",
+            field.as_str().unwrap_or("described"),
+            part.value
+        ));
+    }
+    for r in &detail.results {
+        let preferred = if r.preferred { "  [preferred]" } else { "" };
+        out.note(format!(
+            "  result     job {} “{}”, {} ({}), {}/{} pieces{preferred}",
+            short(r.job_id),
+            r.job_name,
+            r.task.as_str(),
+            r.setup_label,
+            r.finished,
+            r.pieces
+        ));
+    }
+    Ok(Code::Done)
+}
+
+pub fn rename_document(
+    ctx: &Ctx,
+    asked: &str,
+    doc: &str,
+    title: &str,
+    out: Out,
+) -> Result<Code, CliError> {
+    let view = find::view(ctx, asked)?;
+    let id = find::document(&view, doc)?;
+    let project = view.project.id;
+    ctx.projects
+        .rename_document(project, id, title)
+        .map_err(refused)?;
+    rewrite(
+        ctx,
+        &ctx.projects
+            .sources_of(project, Some(&[id]))
+            .map_err(refused)?,
+    );
+    out.say(
+        format!("renamed {} “{}”", short(id), title.trim()),
+        json!({ "event": "renamed", "document": id, "title": title.trim() }),
+    );
+    Ok(Code::Done)
+}
+
+pub fn delete_documents(
+    ctx: &Ctx,
+    asked: &str,
+    docs: &[String],
+    out: Out,
+) -> Result<Code, CliError> {
+    let view = find::view(ctx, asked)?;
+    let ids = find::documents(&view, docs)?;
+    let project = view.project.id;
+    let sources = ctx
+        .projects
+        .sources_of(project, Some(&ids))
+        .map_err(refused)?;
+    ctx.projects
+        .delete_documents(project, &ids)
+        .map_err(refused)?;
+    rewrite(ctx, &sources);
+    for id in ids {
+        out.say(
+            format!("deleted document {}", short(id)),
+            json!({ "event": "deleted", "document": id }),
+        );
+    }
+    Ok(Code::Done)
+}
+
+pub fn merge(ctx: &Ctx, asked: &str, from: &str, into: &str, out: Out) -> Result<Code, CliError> {
+    let view = find::view(ctx, asked)?;
+    let (from, into) = (find::document(&view, from)?, find::document(&view, into)?);
+    let project = view.project.id;
+    ctx.projects
+        .merge_documents(project, from, into)
+        .map_err(refused)?;
+    rewrite(
+        ctx,
+        &ctx.projects
+            .sources_of(project, Some(&[into]))
+            .map_err(refused)?,
+    );
+    out.say(
+        format!("merged {} into {}", short(from), short(into)),
+        json!({ "event": "merged", "from": from, "into": into }),
+    );
+    Ok(Code::Done)
+}
+
+/// A project's collections listed, or one made, renamed, deleted, filled or emptied.
+pub fn collections(
+    ctx: &Ctx,
+    asked: &str,
+    action: Option<CollectionAction>,
+    out: Out,
+) -> Result<Code, CliError> {
+    let view = find::view(ctx, asked)?;
+    let project = view.project.id;
+    let p = &ctx.projects;
+    match action {
+        None => {
+            if view.collections.is_empty() {
+                out.note("No collections.");
+            }
+            for c in &view.collections {
+                out.say(
+                    format!(
+                        "{}  {}  ({} documents)",
+                        short(c.collection.id),
+                        c.collection.name,
+                        c.documents
+                    ),
+                    json!({ "event": "collection", "collection": c.collection,
+                            "documents": c.documents }),
+                );
+            }
+        }
+        Some(CollectionAction::New { name }) => {
+            let c = p.create_collection(project, &name).map_err(refused)?;
+            out.say(
+                format!("made collection {} “{}”", short(c.id), c.name),
+                json!({ "event": "collection", "collection": c }),
+            );
+        }
+        Some(CollectionAction::Rename { collection, name }) => {
+            let id = find::collection(&view, &collection)?;
+            p.rename_collection(project, id, &name).map_err(refused)?;
+            out.say(
+                format!("renamed collection {} “{}”", short(id), name.trim()),
+                json!({ "event": "renamed", "collection": id, "name": name.trim() }),
+            );
+        }
+        Some(CollectionAction::Delete { collection }) => {
+            let id = find::collection(&view, &collection)?;
+            p.delete_collection(project, id).map_err(refused)?;
+            out.say(
+                format!("deleted collection {}", short(id)),
+                json!({ "event": "deleted", "collection": id }),
+            );
+        }
+        Some(CollectionAction::Add {
+            collection,
+            documents,
+        }) => {
+            let id = find::collection(&view, &collection)?;
+            let docs = find::documents(&view, &documents)?;
+            p.add_to_collection(project, id, &docs).map_err(refused)?;
+            out.say(
+                format!("put {} documents in {}", docs.len(), short(id)),
+                json!({ "event": "collected", "collection": id, "documents": docs }),
+            );
+        }
+        Some(CollectionAction::Remove {
+            collection,
+            documents,
+        }) => {
+            let id = find::collection(&view, &collection)?;
+            let docs = find::documents(&view, &documents)?;
+            p.remove_from_collection(project, id, &docs)
+                .map_err(refused)?;
+            out.say(
+                format!("took {} documents out of {}", docs.len(), short(id)),
+                json!({ "event": "uncollected", "collection": id, "documents": docs }),
+            );
+        }
+    }
+    Ok(Code::Done)
+}
+
+pub fn tag(
+    ctx: &Ctx,
+    asked: &str,
+    tag: &str,
+    docs: &[String],
+    on: bool,
+    out: Out,
+) -> Result<Code, CliError> {
+    let view = find::view(ctx, asked)?;
+    let ids = find::documents(&view, docs)?;
+    let project = view.project.id;
+    if on {
+        ctx.projects.tag_documents(project, &ids, tag)
+    } else {
+        ctx.projects.untag_documents(project, &ids, tag)
+    }
+    .map_err(refused)?;
+    let (verb, event) = if on {
+        ("tagged", "tagged")
+    } else {
+        ("untagged", "untagged")
+    };
+    out.say(
+        format!("{verb} {} documents “{}”", ids.len(), tag.trim()),
+        json!({ "event": event, "tag": tag.trim(), "documents": ids }),
+    );
+    Ok(Code::Done)
+}
+
+pub fn rename_tag(
+    ctx: &Ctx,
+    asked: &str,
+    from: &str,
+    to: &str,
+    out: Out,
+) -> Result<Code, CliError> {
+    let p = find::project(ctx, asked)?;
+    let renamed = ctx.projects.rename_tag(p.id, from, to).map_err(refused)?;
+    out.say(
+        format!(
+            "renamed the tag on {} documents: “{}”",
+            renamed.changed, renamed.name
+        ),
+        json!({ "event": "tag_renamed", "from": from, "to": renamed.name,
+                "documents": renamed.changed }),
+    );
+    Ok(Code::Done)
+}

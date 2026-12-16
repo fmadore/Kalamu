@@ -175,20 +175,27 @@ impl Engine {
     /// needs positions the set-up's model does not give, writes nothing either. A file that
     /// cannot be made from its results is reported in [`Exported::problems`], the others written
     /// all the same; a file that cannot be written to the disk fails the call.
+    ///
+    /// `only` writes one source's files alone, as the app's export of one source does, named as
+    /// they are when the whole job is written.
     pub fn export_to(
         &self,
         job_id: JobId,
         format: ExportFormat,
         folder: &Path,
+        only: Option<SourceId>,
     ) -> Result<Exported, EngineError> {
         let mut job = self.store.job(job_id)?;
+        if only.is_some_and(|id| !job.sources.iter().any(|s| s.id == id)) {
+            return Err(EngineError::Store(kalamu_core::StoreError::NotFound));
+        }
         job.output.destination = OutputDestination::Folder(folder.display().to_string());
         let names = OutputNames::of(&job);
         let mut exported = Exported::default();
         let mut seen = std::collections::HashSet::new();
         for source in &job.sources {
             // A source listed twice is written once.
-            if !seen.insert(source.id) {
+            if only.is_some_and(|id| id != source.id) || !seen.insert(source.id) {
                 continue;
             }
             for setup in &job.setups {

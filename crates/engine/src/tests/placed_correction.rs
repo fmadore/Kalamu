@@ -385,7 +385,7 @@ async fn a_corrected_tesseract_page_keeps_word_boxes_in_alto_page_xml_and_search
     // the same rule, though its model gives no positions of its own, under the same name.
     let chosen = dir.path().join("chosen");
     let exported = engine
-        .export_to(correction.id, ExportFormat::Alto, &chosen)
+        .export_to(correction.id, ExportFormat::Alto, &chosen, None)
         .unwrap();
     assert!(exported.problems.is_empty(), "{:?}", exported.problems);
     assert_eq!(exported.files, [chosen.join("letter.corrected.alto.xml")]);

@@ -34,3 +34,18 @@ pub fn running_program() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     Some(std::fs::canonicalize(&exe).unwrap_or(exe))
 }
+
+/// Kalamu's logs, `~/Library/Logs/Kalamu`, where the app has Tauri keep them
+/// (`platform::data_folder`); `None` when `$HOME` is not set.
+pub fn logs() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .map(|home| home.join("Library/Logs").join(FOLDER))
+}
+
+/// The system's name and version for the diagnostics file (`macOS 15.2 (24C101)`), read from
+/// the file every Mac keeps it in, which the App Sandbox lets the app read.
+pub fn system_version() -> Option<String> {
+    let plist = std::fs::read_to_string("/System/Library/CoreServices/SystemVersion.plist").ok()?;
+    kalamu_diagnostics::macos_version(&plist)
+}

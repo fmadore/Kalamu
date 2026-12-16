@@ -440,6 +440,21 @@ impl Engine {
         Ok(self.store.delete_jobs(ids)?)
     }
 
+    /// Deletes jobs as the researcher deletes them, from the app's Jobs page or `kalamu-cli
+    /// delete`: each stopped, then its batches still waiting at the provider stopped there, so a
+    /// deleted job is not billed for answers nobody will read (a failure to reach the provider
+    /// only logged: the job goes all the same), then all deleted or none. The files the jobs
+    /// wrote are left where they are.
+    pub async fn delete_jobs_and_batches(&self, ids: &[JobId]) -> Result<(), EngineError> {
+        for &id in ids {
+            self.cancel(id);
+            if let Err(e) = self.cancel_batches(id).await {
+                tracing::warn!(job = %id, error = %e, "batches not cancelled");
+            }
+        }
+        self.delete_jobs(ids)
+    }
+
     /// Inspects files for a new job: hash, kind, page count or length, and the input checks.
     pub fn inspect(
         &self,

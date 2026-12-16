@@ -9,7 +9,8 @@ adds its line here unless the command line does it in the same pull request.
 
 Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_names.rs`,
 `src-tauri/src/commands/`) against `kalamu-cli`'s subcommands (`crates/cli/src/main.rs`) at
-1.16.0. The app's command names are given so a gap can be traced to the code that does it.
+1.16.0; brought up to date on 16 December 2026 with the first wave of gaps closed (jobs,
+projects, Settings and keys). The app's command names are given so a gap can be traced to the code that does it.
 
 - **Done**: `kalamu-cli` does it.
 - **Missing**: a researcher can do it in the app and not yet on the command line. Order within
@@ -28,18 +29,19 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | Pause a running job | `pause_job` | **Done**: Ctrl+C pauses (exit 130) |
 | Batch mode (Cheaper), collected later | `create_job` (pace), `start_job` | **Done**: `pipelines new --pace economy`, `resume` |
 | A YouTube link as a source | `inspect_links`, `create_job` | **Done** (#476): `run` takes `https://` links beside files, with `--out`; the video's title is not looked up |
-| A folder dropped as files (expanded as New job expands it) | `expand_paths`, `folders_to_ask` | Missing |
+| A folder dropped as files (expanded as New job expands it) | `expand_paths`, `folders_to_ask` | **Done**: `run` takes folders, walked by `kalamu_media::expand`; what the task cannot read is set aside and named, as New job does. `folders_to_ask` is Not applicable: it asks the Mac App Store's sandbox for a folder to write beside, and the command line runs outside any sandbox |
 | A job without a saved pipeline (model, prompt and settings as options) | `create_job` | Missing ([decision](decisions/2026-12-15-pipelines-and-prompts-from-the-command-line.md): open if asked) |
 | Several set-ups at once (a comparison) | `create_job` | Missing |
-| An estimate without running (`--dry-run`) | `estimate_cost` | Missing |
-| Retry a job's failed pieces | `retry_failed` | Missing |
-| Cancel, rename, delete jobs | `cancel_job`, `rename_job`, `delete_job`, `delete_jobs` | Missing |
+| An estimate without running (`--dry-run`) | `estimate_cost` | **Done**: `run --dry-run` |
+| Retry a job's failed pieces | `retry_failed` | **Done**: `retry` |
+| Rename, delete jobs | `rename_job`, `delete_job`, `delete_jobs` | **Done**: `rename`, `delete` (batches stopped first, `Engine::delete_jobs_and_batches`) |
+| Cancel a running job | `cancel_job` | Not applicable: a job runs only while the `kalamu-cli` that started it follows it, holding the data folder, so no second command reaches it; Ctrl+C pauses it (twice stops it at once) and `delete` removes it |
 | A sample of pages first, then the rest; compare a sample | `set_review_sample`, `rest_estimate`, `rest_of_sample`, `compare_sample`, `compare_estimate` | Missing |
 | Compare with finished work; its scores and agreement | `compare_job`, `job_scores`, `job_agreement`, `reviewed_sources` | Missing |
 | A volume from a library's IIIF manifest address | `read_library_address`, `fetch_library_pages`, `stop_library_fetch` | Missing |
-| A photograph's preparation (turn, crop, fold) saved and applied | `check_photos`, `page_to_prepare`, `save_preparations`, `stop_photo_checks` | Missing for applying saved ones and the checks; drawing a crop is a screen (`library_thumbnail` too) |
-| Page labels after a page | `labels_after` | Missing |
-| A job's snapshot (frozen corrected text) | `snapshot_job` | Missing |
+| A photograph's preparation (turn, crop, fold) saved and applied | `check_photos`, `page_to_prepare`, `save_preparations`, `stop_photo_checks` | **Done** for applying saved ones: `run` reads each photograph as its kept preparation says (the engine attaches it when the job is made). Missing: the photographs' checks against each other (`check_photos`). Drawing a crop is a screen (`library_thumbnail` too) |
+| Page labels after a page | `labels_after` | Missing: the labels number the pages of several images read as one document (`image_document`), which the command line does not make yet; both would come together |
+| A job's snapshot (frozen corrected text) | `snapshot_job` | **Done**: `run --text-of <job>` (`--setup`, `--source`), as *Use this text in a new job* |
 | Open a result or an original in another app | `open_output`, `open_original`, `job_text_outputs`, `job_outputs` | Not applicable: the files `export` writes are opened by the researcher's own tools |
 | Which providers' jobs wait ahead | `providers_ahead` | Not applicable while one Kalamu at a time runs a folder: the command line runs one job |
 | The interface's derived state, prompt fingerprints, access kept | `derived_state`, `prompt_fingerprints`, `keep_access`, `image_document` | Not applicable: the window's own bookkeeping |
@@ -61,10 +63,10 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | What | App command(s) | Command line |
 | --- | --- | --- |
 | Export a job's results in one format, corrections included | `job_outputs`, `export_source` | **Done**: `export <job> <format>` |
-| Export one source of a job | `export_source` | Missing |
+| Export one source of a job | `export_source` | **Done**: `export --source` |
 | Coded export for QDA software (REFI-QDA) of a job or project | `export_qda`, `export_project_qda` | Missing |
 | Export profiles: list, save, check, share, import | `list_export_profiles`, `save_export_profile`, `duplicate_export_profile`, `delete_export_profile`, `check_export_profile`, `project_answer_fields`, `profile_starter`, `share_export_profile`, `import_export_profile` | Missing |
-| A job's text as plain text | `plain_text`, `source_text` | Missing (`export … txt` writes it to a file) |
+| A job's text as plain text | `plain_text`, `source_text` | **Done**: `text` (`--source`, `--setup`, `--original`) |
 | Differences between two texts or set-ups | `diff_texts`, `compare_source` | Missing |
 | Correct a text, a table's rows, an answer's citations; name speakers; rename listed names | `save_correction`, `save_corrections`, `edit_rows`, `edit_cited`, `cited_source`, `save_speaker_names`, `rename_listed`, `add_listed` | Not applicable as typed: correcting is reading beside the source. Missing: corrections brought in from a file, should a researcher correct elsewhere |
 | Regions drawn on a page; a passage or region read again by a model | `page_regions`, `drawn_regions`, `save_region`, `remove_region`, `restore_region`, `passage_estimate`, `ask_passage`, `accept_passage`, `discard_passage`, `undo_passage`, `cancel_passage`, `region_reading_estimate`, `ask_region_reading`, `accept_region_reading`, `discard_region_reading`, `undo_region_reading`, `cancel_region_reading` | Not applicable: chosen on the page or in the text |
@@ -76,13 +78,13 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | What | App command(s) | Command line |
 | --- | --- | --- |
 | A project kept on this computer refused work that leaves it | (engine, `kept.rs`) | **Done**: refused from `run` and `resume` (exit 5) |
-| List, create, update, archive, delete projects; keep one on this computer | `list_projects`, `create_project`, `update_project`, `archive_project`, `delete_project`, `set_project_kept_here`, `job_kept_here`, `sources_kept_here`, `project_view` | Missing |
-| Documents, collections, tags; jobs linked, preferred results | `add_documents`, `rename_document`, `delete_documents`, `create_collection`, `rename_collection`, `delete_collection`, `add_to_collection`, `remove_from_collection`, `tag_documents`, `untag_documents`, `rename_tag`, `merge_documents`, `document_detail`, `document_sources`, `set_preferred`, `attach_plan`, `attach_job`, `link_job`, `link_jobs`, `detach_job`, `set_source_defaults` | Missing (a `run --project` adding its documents would be the first) |
-| Descriptions: one, many from a bibliography, exported | `describe_document`, `read_references`, `fill_references`, `unfill_references`, `export_descriptions` | Missing |
-| A project's answers and comparisons exported | `export_answers`, `selection_comparison` | Missing |
-| A review queue, a sample, results set aside, a review manifest | `review_queue`, `set_result_aside`, `keep_aside`, `export_review_manifest` | Missing for the manifest; the queue is the review's screen |
-| A project saved as one file, opened, checked; originals found again | `plan_project_file`, `save_project_file`, `open_project_file`, `check_project_file`, `find_originals`, `stop_finding_originals`, `relink_originals` | Missing |
-| Memos | `list_memos`, `save_memo`, `delete_memo`, `export_memos_markdown` | Missing |
+| List, create, update, archive, delete projects; keep one on this computer | `list_projects`, `create_project`, `update_project`, `archive_project`, `delete_project`, `set_project_kept_here`, `job_kept_here`, `sources_kept_here`, `project_view` | **Done**: `projects` (`list`, `show`, `new`, `update`, `archive`, `restore`, `keep`, `lift-lock`, `delete`); `job_kept_here` and `sources_kept_here` are the window's way to offer only local engines, which `run` and `resume` enforce through the engine |
+| Documents, collections, tags; jobs linked, preferred results | `add_documents`, `rename_document`, `delete_documents`, `create_collection`, `rename_collection`, `delete_collection`, `add_to_collection`, `remove_from_collection`, `tag_documents`, `untag_documents`, `rename_tag`, `merge_documents`, `document_detail`, `document_sources`, `set_preferred`, `attach_plan`, `attach_job`, `link_job`, `link_jobs`, `detach_job`, `set_source_defaults` | **Done**: `projects add`, `document`, `rename-document`, `delete-documents`, `merge-documents`, `collections`, `tag`, `untag`, `rename-tag`, `prefer`, `attach` (`--plan`), `link`, `detach`. Missing: `run --project` (a job made from a project's documents, `document_sources`, linked at once) and the project's shared description (`set_source_defaults`, with `describe_document` below) |
+| Descriptions: one, many from a bibliography, exported | `describe_document`, `read_references`, `fill_references`, `unfill_references`, `export_descriptions` | **Done** for the export: `projects export descriptions` (`--collection`, `--profile`). Missing: a description written, and filled from a bibliography file and undone (the preview's matching lives in the app's command and moves to `headless/` first) |
+| A project's answers and comparisons exported | `export_answers`, `selection_comparison` | **Done** for the answers: `projects export answers`. Missing: `selection_comparison`, which goes with a comparison made from finished work |
+| A review queue, a sample, results set aside, a review manifest | `review_queue`, `set_result_aside`, `keep_aside`, `export_review_manifest` | **Done** for the manifest: `projects export review` (`--collection`, `--document`); the queue is the review's screen |
+| A project saved as one file, opened, checked; originals found again | `plan_project_file`, `save_project_file`, `open_project_file`, `check_project_file`, `find_originals`, `stop_finding_originals`, `relink_originals` | **Done**: `projects save` (`--plan`, `--with-originals`), `open` (`--check`), `find-originals` (`--relink`); stopping a search is Ctrl+C |
+| Memos | `list_memos`, `save_memo`, `delete_memo`, `export_memos_markdown` | **Done**: `projects memos` (`new`, `delete`, `export`); a memo on a quotation is written in the app |
 | Themes, quotations, a synthesis across interviews, the next interview's brief | `project_theme_matrix`, `export_theme_matrix_csv`, `export_theme_quotations_csv`, `estimate_theme_synthesis`, `synthesise_theme`, `estimate_next_interview`, `next_interview_brief` | Missing |
 
 ## Search and the dictionary
@@ -101,8 +103,8 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | The catalogue's models, by task, with their reasoning levels | `get_catalog`, `task_rules` | **Done**: `models` |
 | Keys read: the environment, then the keychain | `key_status` | **Done**: `KALAMU_<PROVIDER>_API_KEY`, then the keychain; `--no-keychain` |
 | Consent to send to a provider | `providers_to_consent`, `consent_providers` | **Done** for one run: `--allow-send`, or the prompt at a terminal. Not applicable to save: kept as the app's choice by design ([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)) |
-| A key saved in, tested, removed from the keychain | `set_api_key`, `test_api_key`, `clear_api_key` | Missing |
-| The model list checked for an update | `refresh_catalog`, `catalog_refused` | Missing |
+| A key saved in, tested, removed from the keychain; where each key comes from | `set_api_key`, `test_api_key`, `clear_api_key`, `key_status` | **Done**: `keys`, `keys save` (read from the standard input or typed unseen, refused with `--no-keychain`), `keys test`, `keys remove`; a server's key stays with the server |
+| The model list checked for an update | `refresh_catalog`, `catalog_refused` | **Done**: `models --refresh`; `models` says when the list kept fails its checks |
 | A server of one's own: found, models tried, saved, removed | `list_servers`, `find_server`, `try_server_model`, `cancel_server_trial`, `save_server`, `remove_server` | Missing (its models are listed by `models` and run once added in the app) |
 | Ollama on this computer; a suggested model downloaded | `ollama_here`, `ollama_suggestions`, `pull_ollama_model`, `stop_ollama_pull` | Missing |
 | Offline models: status, download, remove | `offline_status`, `download_model`, `cancel_model_download`, `remove_model` | Missing: a machine without a screen cannot download an offline model yet |
@@ -112,12 +114,12 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | What | App command(s) | Command line |
 | --- | --- | --- |
 | A job's ceiling; Settings' limits applied | `set_job_ceiling` | **Done**: `--ceiling`; Settings' limits apply |
-| Settings read and changed (pages at once, pace, language, …) | `get_settings`, `save_settings` | Missing (read, not changed, by the command line) |
-| The spending ledger, and its export | `spending_report`, `export_spending` | Missing |
-| The data folder: what it takes; answers no job uses cleared; listening copies cleared | `storage_report`, `unused_results`, `clear_unused_results`, `clear_listening_copies` | Missing |
+| Settings read and changed (pages at once, pace, language, …) | `get_settings`, `save_settings` | **Done**: `settings`, `settings set <name> <value>`, kept as the app keeps them; the theme and the interface's language are the window's own, marked so; consent stays the app's by design; the formats, folder and export choices New job starts from have no control in the app and are listed only |
+| The spending ledger, and its export | `spending_report`, `export_spending` | **Done**: `spending [--year]`, `spending export [FILE]` |
+| The data folder: what it takes; answers no job uses cleared; listening copies cleared | `storage_report`, `unused_results`, `clear_unused_results`, `clear_listening_copies` | **Done**: `storage`, `storage unused`, `storage clear-unused` (asks, or `--yes`), `storage clear-listening` |
 | The data folder moved | `check_data_move`, `move_data_folder`, `cancel_data_move`, `restart_to_move` | Not applicable as it stands: the command line never switches folders ([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)); a copy made by it, switched at the app's next launch, would be the way |
-| The job database's copies, their second place, a copy brought in or opened | `database_copies`, `check_second_place`, `set_second_place`, `bring_in_database_copy`, `open_database_copy` | Missing; opening a copy is left to the app, which restarts on it |
-| The diagnostics file saved | `diagnostics_contents`, `save_diagnostics` | Missing |
-| A newer release | `newer_release`, `app_info` | Missing (`--version` says which one this is) |
+| The job database's copies, their second place, a copy brought in or opened | `database_copies`, `check_second_place`, `set_second_place`, `bring_in_database_copy`, `open_database_copy` | **Done** for the copies and the second place listed and a copy brought in: `copies`, `copies bring-in`. Missing: a second place checked and chosen, which needs what `platform/` knows of synced folders moved to `headless/folders/` and the kept-here refusal before a copy is sent. Opening a copy is left to the app, which restarts on it |
+| The diagnostics file saved | `diagnostics_contents`, `save_diagnostics` | **Done**: `diagnostics`, `diagnostics save [FILE]`, gathered and cut down by the app's code; without what only the window knows (its webview, the offline engines it found, what the servers hold in memory) |
+| A newer release | `newer_release`, `app_info` | **Done**: `about`, from the model list in use (`models --refresh` brings the newest); the command line is in no store's package |
 | Settings' *Command line* itself | `command_line`, `put_command_line_on_path`, `take_command_line_off_path` | Not applicable: the window's way to put the command line on the `PATH` |
 | The window, the tray, the interface's errors and labels, a folder shown | `set_shell_labels`, `hide_window`, `set_draft_open`, `quit_app`, `log_interface_error`, `show_folder` | Not applicable: the window's own |

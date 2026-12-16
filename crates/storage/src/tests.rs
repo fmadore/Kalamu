@@ -569,3 +569,17 @@ fn a_full_disk_during_the_copy_is_told_by_its_kind() {
     );
     assert!(matches!(full, MoveError::DiskFull));
 }
+
+/// The copies for listening are removed with what they took, and nothing else; a second clear
+/// finds nothing.
+#[test]
+fn the_copies_for_listening_are_cleared_alone() {
+    let root = tempfile::tempdir().unwrap();
+    let listening = root.path().join("listening");
+    write(&listening.join("job").join("piece.wav"), &[0; 300]);
+    write(&root.path().join("jobs.sqlite"), b"db");
+    assert_eq!(clear_listening(&listening).unwrap(), 300);
+    assert!(!listening.exists());
+    assert!(root.path().join("jobs.sqlite").exists());
+    assert_eq!(clear_listening(&listening).unwrap(), 0);
+}

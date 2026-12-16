@@ -36,6 +36,13 @@ Windows or a Mac):
   installers, the macOS disk image and the Linux `.deb`; Settings › General › *Command line*
   puts it on the PATH and takes it off; the guide says how. From now on what the app can do the
   command line can do too ([what is missing](command-line-parity.md)).
+- **Command-line gaps, first wave** ([parity list](command-line-parity.md),
+  [decision](decisions/2026-12-16-command-line-parity-first-wave.md)): `run` on folders, with
+  `--dry-run` and `--text-of`; `retry`, `rename`, `delete`, `text`, `export --source`;
+  `projects` (documents, collections, tags, jobs tied, a project file, memos, exports);
+  `settings`, `keys`, `spending`, `storage`, `copies`, `diagnostics`, `about`,
+  `models --refresh`. What the app's commands did around those calls moved into the engine and
+  `headless/`, so both shells run it.
 
 **In 1.15.0 (release candidate):**
 
@@ -169,8 +176,10 @@ In priority order: keeping shipped workflows reliable comes before new features.
 
 - **`kalamu-cli`** ([#345](https://github.com/fmadore/Kalamu/issues/345)): carried in the direct
   installers with Settings › General › *Command line* (see above, to try on a real Windows PC
-  and Mac). Still open: closing the gaps listed in
-  [command-line-parity.md](command-line-parity.md), the AppImage, the handoff to the app when it
+  and Mac). Still open: the gaps left in
+  [command-line-parity.md](command-line-parity.md) after the first wave (pipelines and prompts
+  exported and imported, workflows and their runs, a project's search, dictionary and themes,
+  servers and offline models, samples and comparisons, IIIF, `run --project`), the AppImage, the handoff to the app when it
   is open on the same data folder, and the store packages last (an MSIX execution alias; a
   sandboxed program for the Mac App Store).
 - **Windows signing, winget and Homebrew** ([#290](https://github.com/fmadore/Kalamu/issues/290),

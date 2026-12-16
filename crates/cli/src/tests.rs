@@ -24,6 +24,15 @@ use crate::pipelines::{self, NewPipeline};
 use crate::prompts::{self, NewPrompt};
 use crate::shell::{Shell, Wiring};
 
+mod catalog;
+mod copies;
+mod diagnostics;
+mod job_commands;
+mod keys;
+mod projects;
+mod settings;
+mod spending;
+mod storage;
 mod youtube;
 
 /// The model the stand-in answers as: a priced one, so that a ceiling can be reached.
@@ -174,6 +183,7 @@ impl Folder {
             out: Some(self.results()),
             ceiling,
             allow_send,
+            ..RunAsked::default()
         }
     }
 
@@ -229,7 +239,7 @@ async fn a_job_runs_headlessly_and_says_it_came_from_the_command_line() {
     // The job is in the app's database, and exported again from it without a call.
     let exported = f.dir.path().join("exported");
     let id = jobs[0].id.to_string();
-    jobs::export(&shell, &id[..8], "markdown", &exported, OUT).unwrap();
+    jobs::export(&shell, &id[..8], "markdown", &exported, None, OUT).unwrap();
     assert!(read_all(&exported).contains("read a page"));
     assert_eq!(f.calls(), 3);
     // Named as the job's own files are, written whole, and a copy without `provenance.json`.
@@ -240,7 +250,7 @@ async fn a_job_runs_headlessly_and_says_it_came_from_the_command_line() {
         .collect();
     assert_eq!(names, ["letter.md"]);
     // A format the task does not have is refused before anything is written.
-    let refused = jobs::export(&shell, &id[..8], "srt", &exported, OUT);
+    let refused = jobs::export(&shell, &id[..8], "srt", &exported, None, OUT);
     assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
 }
 
@@ -494,6 +504,7 @@ async fn a_pipeline_made_here_runs_its_model_prompt_and_reasoning_under_the_name
             out: None,
             ceiling: None,
             allow_send: false,
+            ..RunAsked::default()
         },
         OUT,
     )

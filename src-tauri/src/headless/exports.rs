@@ -1,5 +1,5 @@
 //! The files Kalamu's table exports wrote, so that exporting again to the same name replaces
-//! them and nothing else.
+//! them and nothing else; and the writing of a table export itself, shared by both shells.
 //!
 //! A table export writes a workbook and a CSV beside the file the researcher chose, files the
 //! save dialog never asked about. A CSV has no place for a mark saying who wrote it, and a
@@ -10,7 +10,7 @@
 //! nothing but recognition: the next export writes beside the files under a numbered name.
 
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use kalamu_core::fingerprint::sha256_hex;
 use serde::{Deserialize, Serialize};
@@ -68,14 +68,95 @@ impl ExportLedger {
         });
         let over = written.len().saturating_sub(KEPT);
         written.drain(..over);
-        if let Err(e) = crate::settings::write_json(&self.file, &*written) {
+        if let Err(e) = super::settings::write_json(&self.file, &*written) {
             tracing::warn!(error = %e, "could not save the list of exported files");
         }
     }
 
-    fn lock(&self) -> std::sync::MutexGuard<'_, Vec<Written>> {
-        crate::lock(&self.written)
+    fn lock(&self) -> MutexGuard<'_, Vec<Written>> {
+        self.written.lock().unwrap_or_else(PoisonError::into_inner)
     }
+}
+
+/// The file of a table export the researcher named; the table goes beside it.
+pub enum Asked {
+    /// A JSON file, holding this text: the workbook and the CSV go beside it.
+    Json(String),
+    /// The workbook itself: the CSV goes beside it.
+    Workbook,
+}
+
+/// Why a table export was not written.
+#[derive(Debug)]
+pub enum TableNotWritten {
+    /// The table could not be made into a workbook or a CSV: the export's own failure.
+    Made(String),
+    /// No free name was left beside the file chosen.
+    NoName(PathBuf),
+    /// A file could not be written.
+    File(std::io::Error),
+}
+
+/// Writes a table export where the researcher chose: the file asked about (`asked`, at `path`
+/// with its extension), and beside it the table as `.xlsx`, which opens by double-click in
+/// Excel set to any language, and as `.csv` for R, Python and other tools.
+///
+/// The chosen file is the researcher's to replace, but not the files beside it: before
+/// anything is written, those are named so that none replaces a file an export did not write
+/// ([`kalamu_prompts::beside`], with the files an export wrote recognised by `ledger`). When one
+/// is the researcher's, the files beside all go under the next free name, `name (2).csv`…, and
+/// exporting again to the same name replaces Kalamu's own earlier files. Each file is written
+/// whole through a temporary file beside it. Returns every file written, the chosen one first,
+/// each with whether it went under another name than the chosen one's.
+pub fn write_table(
+    path: &Path,
+    asked: Asked,
+    table: &kalamu_core::Table,
+    ledger: &ExportLedger,
+) -> Result<Vec<(PathBuf, bool)>, TableNotWritten> {
+    let made = |e: &dyn std::fmt::Display| TableNotWritten::Made(e.to_string());
+    let xlsx = kalamu_export::table_xlsx(table).map_err(|e| made(&e))?;
+    let csv = kalamu_export::table_csv(table)
+        .map_err(|e| made(&e))?
+        .into_bytes();
+    let (chosen, chosen_bytes, beside) = match asked {
+        Asked::Json(json) => (
+            path.with_extension("json"),
+            json.into_bytes(),
+            vec![("xlsx", xlsx), ("csv", csv)],
+        ),
+        Asked::Workbook => (path.with_extension("xlsx"), xlsx, vec![("csv", csv)]),
+    };
+    let extensions: Vec<&str> = beside.iter().map(|(ext, _)| *ext).collect();
+    let names = kalamu_prompts::beside(&chosen, &extensions, |p| ledger.wrote(p))
+        .ok_or_else(|| TableNotWritten::NoName(chosen.clone()))?;
+    write_whole(&chosen, &chosen_bytes).map_err(TableNotWritten::File)?;
+    ledger.record(&chosen, &chosen_bytes);
+    let mut written = vec![(chosen.clone(), false)];
+    for ((ext, bytes), name) in beside.into_iter().zip(names) {
+        write_whole(&name, &bytes).map_err(TableNotWritten::File)?;
+        ledger.record(&name, &bytes);
+        let renamed = name != chosen.with_extension(ext);
+        written.push((name, renamed));
+    }
+    Ok(written)
+}
+
+/// Writes `bytes` at `path` through a temporary file in the same folder, renamed at the end, so
+/// a failure leaves whatever stood there whole.
+pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let folder = match path.parent() {
+        Some(folder) if !folder.as_os_str().is_empty() => folder,
+        _ => Path::new("."),
+    };
+    let mut tmp = tempfile::Builder::new()
+        .prefix(".kalamu-")
+        .suffix(".pending")
+        .tempfile_in(folder)?;
+    std::io::Write::write_all(&mut tmp, bytes)?;
+    tmp.as_file().sync_all()?;
+    tmp.persist(path).map_err(|e| e.error)?;
+    Ok(())
 }
 
 #[cfg(test)]

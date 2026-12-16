@@ -39,6 +39,7 @@ fn asked(out: Option<PathBuf>) -> RunAsked {
         out,
         ceiling: None,
         allow_send: true,
+        ..RunAsked::default()
     }
 }
 

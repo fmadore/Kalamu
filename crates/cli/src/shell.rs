@@ -36,6 +36,10 @@ pub struct Shell {
     pub store: Arc<SqliteStore>,
     pub settings: Settings,
     pub pipelines: PipelineLibrary,
+    /// The data folder in use, for the commands that read or write its files.
+    pub data: PathBuf,
+    /// The app's logs, when the data folder is the app's (not `--data-dir`); `None` in tests.
+    pub logs: Option<PathBuf>,
     /// Kept for as long as the command runs; `None` in tests that hold nothing.
     _held: Option<Held>,
 }
@@ -62,14 +66,20 @@ impl Shell {
         let held = kalamu_storage::lock::hold_for_command_line(&data, LOCK_TRIES, LOCK_WAIT)
             .map_err(in_use)?;
         let keys = Arc::new(crate::keys::CliKeys::new(choices.keychain));
-        Self::assemble(
+        let mut shell = Self::assemble(
             data,
             Some(held),
             Wiring {
                 providers: None,
                 keys,
             },
-        )
+        )?;
+        shell.logs = choices
+            .data_dir
+            .is_none()
+            .then(headless::folders::logs)
+            .flatten();
+        Ok(shell)
     }
 
     /// The shell on `data`, its locks already held (or none, in tests).
@@ -92,7 +102,7 @@ impl Shell {
         };
         let prompts = PromptLibrary::open(&data.join("presets")).map_err(library)?;
         let pipelines = PipelineLibrary::open(&data.join("pipelines")).map_err(library)?;
-        // The model list in use, never written here: the app keeps it current.
+        // The model list in use, kept current by the app and by `models --refresh`.
         let servers = headless::servers::load(&data.join("servers.json"));
         let kept = std::fs::read_to_string(data.join("catalog.json")).ok();
         let catalog = Catalog::newest(kept.as_deref()).with_servers(&servers);
@@ -141,6 +151,8 @@ impl Shell {
             store,
             settings,
             pipelines,
+            data,
+            logs: None,
             _held: held,
         })
     }

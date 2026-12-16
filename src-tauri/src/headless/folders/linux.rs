@@ -42,3 +42,18 @@ pub const PROGRAM_FOLDERS: &[&str] = &["../lib/Kalamu/bin", "."];
 pub fn running_program() -> Option<PathBuf> {
     std::env::current_exe().ok()
 }
+
+/// Kalamu's logs, `$XDG_STATE_HOME/kalamu` (by default `~/.local/state/kalamu`), where the app
+/// has Tauri keep them (`platform::data_folder`).
+pub fn logs() -> Option<PathBuf> {
+    xdg("XDG_STATE_HOME", ".local/state").map(|state| state.join(FOLDER))
+}
+
+/// The distribution and kernel for the diagnostics file (`Ubuntu 24.04.1 LTS (Linux 6.8.0)`).
+pub fn system_version() -> Option<String> {
+    let os_release = std::fs::read_to_string("/etc/os-release")
+        .or_else(|_| std::fs::read_to_string("/usr/lib/os-release"))
+        .ok()?;
+    let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").ok();
+    kalamu_diagnostics::linux_version(&os_release, kernel.as_deref())
+}

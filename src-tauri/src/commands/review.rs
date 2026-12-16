@@ -73,16 +73,13 @@ pub async fn source_text(
 ) -> CmdResult<String> {
     let engine = state.engine.clone();
     off_thread(move || {
-        let job = engine.job(job_id)?;
-        let source = job
-            .sources
-            .into_iter()
-            .find(|s| s.id == source_id)
-            .ok_or_else(|| AppError::new(id::JOB_NOT_FOUND, source_id))?;
-        match OpenSource::open(&source, None).map_err(media_read)? {
-            OpenSource::Text(text) => text.text().map_err(media_read),
-            _ => Err(media_read(kalamu_media::MediaError::UnsupportedKind)),
-        }
+        engine.source_text(job_id, source_id).map_err(|e| match e {
+            kalamu_engine::EngineError::Store(kalamu_core::StoreError::NotFound) => {
+                AppError::new(id::JOB_NOT_FOUND, source_id)
+            }
+            kalamu_engine::EngineError::Media(e) => media_read(e),
+            e => e.into(),
+        })
     })
     .await
 }

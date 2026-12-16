@@ -298,25 +298,13 @@ fn write_text(path: PathBuf, text: String) -> Result<(), AppError> {
 
 /// The file of a table export the save dialog asked about, the one whose name the researcher
 /// chose; the table goes beside it.
-pub(crate) enum Asked {
-    /// A JSON file, holding this text: the workbook and the CSV go beside it.
-    Json(String),
-    /// The workbook itself: the CSV goes beside it.
-    Workbook,
-}
+pub(crate) use crate::headless::exports::Asked;
 
-/// Writes a table export where the researcher chose: the file the dialog asked about (`asked`,
-/// at `path` with its extension), and beside it the table as `.xlsx`, which opens by
-/// double-click in Excel set to any language, and as `.csv` for R, Python and other tools.
-///
-/// The dialog asked before replacing the chosen file, but not the files beside it: before
-/// anything is written, those are named so that none replaces a file an export did not write
-/// ([`kalamu_prompts::beside`], with the files an export wrote recognised by `ledger`). When one
-/// is the researcher's, the files beside all go under the next free name, `name (2).csv`…, and
-/// exporting again to the same name replaces Kalamu's own earlier files. Each file is written
-/// whole through a temporary file beside it. Returns the files written under another name than
-/// the chosen one's, for the interface to name. `failed` says a table that could not be made
-/// as the export's own failure.
+/// Writes a table export where the researcher chose ([`crate::headless::exports::write_table`],
+/// shared with the command line): the file the dialog asked about, and the table beside it as
+/// `.xlsx` and `.csv`, none of them replacing a file an export did not write. Returns the files
+/// written under another name than the chosen one's, for the interface to name. `failed` says a
+/// table that could not be made as the export's own failure.
 fn write_table(
     path: &Path,
     asked: Asked,
@@ -324,51 +312,26 @@ fn write_table(
     failed: impl Fn(String) -> AppError,
     ledger: &crate::exports::ExportLedger,
 ) -> Result<Vec<String>, AppError> {
-    let xlsx = kalamu_export::table_xlsx(table).map_err(|e| failed(e.to_string()))?;
-    let csv = kalamu_export::table_csv(table)
-        .map_err(|e| failed(e.to_string()))?
-        .into_bytes();
-    let (chosen, chosen_bytes, beside) = match asked {
-        Asked::Json(json) => (
-            path.with_extension("json"),
-            json.into_bytes(),
-            vec![("xlsx", xlsx), ("csv", csv)],
-        ),
-        Asked::Workbook => (path.with_extension("xlsx"), xlsx, vec![("csv", csv)]),
-    };
-    let extensions: Vec<&str> = beside.iter().map(|(ext, _)| *ext).collect();
-    let names = kalamu_prompts::beside(&chosen, &extensions, |p| ledger.wrote(p))
-        .ok_or_else(|| AppError::new(crate::errors::id::FILE, chosen.display()))?;
-    write_whole(&chosen, &chosen_bytes)?;
-    ledger.record(&chosen, &chosen_bytes);
-    let mut renamed = Vec::new();
-    for ((ext, bytes), name) in beside.into_iter().zip(names) {
-        write_whole(&name, &bytes)?;
-        ledger.record(&name, &bytes);
-        if name != chosen.with_extension(ext) {
-            renamed.push(name.display().to_string());
-        }
-    }
-    Ok(renamed)
+    use crate::headless::exports::TableNotWritten;
+    let written =
+        crate::headless::exports::write_table(path, asked, table, ledger).map_err(|e| match e {
+            TableNotWritten::Made(message) => failed(message),
+            TableNotWritten::NoName(chosen) => {
+                AppError::new(crate::errors::id::FILE, chosen.display())
+            }
+            TableNotWritten::File(e) => crate::errors::file_error(e),
+        })?;
+    Ok(written
+        .into_iter()
+        .filter(|(_, renamed)| *renamed)
+        .map(|(path, _)| path.display().to_string())
+        .collect())
 }
 
-/// Writes `bytes` at `path` through a temporary file in the same folder, renamed at the end, so
-/// a failure leaves whatever stood there whole.
+/// Writes `bytes` at `path` whole, through a temporary file beside it: a failure leaves
+/// whatever stood there.
 fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
-    let file_error = crate::errors::file_error;
-    let folder = match path.parent() {
-        Some(folder) if !folder.as_os_str().is_empty() => folder,
-        _ => Path::new("."),
-    };
-    let mut tmp = tempfile::Builder::new()
-        .prefix(".kalamu-")
-        .suffix(".pending")
-        .tempfile_in(folder)
-        .map_err(file_error)?;
-    std::io::Write::write_all(&mut tmp, bytes).map_err(file_error)?;
-    tmp.as_file().sync_all().map_err(file_error)?;
-    tmp.persist(path).map_err(|e| file_error(e.error))?;
-    Ok(())
+    crate::headless::exports::write_whole(path, bytes).map_err(crate::errors::file_error)
 }
 
 /// Writes a pipeline's or a workflow's record: the JSON at `path`, whose name the researcher

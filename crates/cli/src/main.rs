@@ -11,15 +11,23 @@
 #[path = "../../../src-tauri/src/headless/mod.rs"]
 mod headless;
 
+mod about;
+mod catalog;
 mod choose;
 mod commands;
+mod copies;
+mod diagnostics;
 mod exit;
 mod jobs;
 mod keys;
 mod output;
 mod pipelines;
+mod projects;
 mod prompts;
+mod settings;
 mod shell;
+mod spending;
+mod storage;
 #[cfg(test)]
 mod tests;
 
@@ -28,7 +36,6 @@ use std::process::ExitCode;
 
 use clap::{Args, Parser, Subcommand};
 
-use crate::commands::{ResumeAsked, RunAsked};
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::pipelines::NewPipeline;
@@ -59,39 +66,25 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Run a saved pipeline on files, and follow the job until it ends.
-    Run {
-        /// The saved pipeline, by name (any case) or id.
-        #[arg(long, short)]
-        pipeline: String,
-        /// The files to read, or public YouTube videos by their https:// link (results then
-        /// need --out or a pipeline that names a folder).
-        #[arg(required = true, value_name = "FILE")]
-        files: Vec<PathBuf>,
-        /// The job's name; the pipeline's by default.
-        #[arg(long)]
-        name: Option<String>,
-        /// Write the results into this folder, rather than where the pipeline says.
-        #[arg(long, value_name = "FOLDER")]
-        out: Option<PathBuf>,
-        /// The most the job may spend, in US dollars; Settings' default ceiling otherwise.
-        #[arg(long, value_name = "USD")]
-        ceiling: Option<f64>,
-        /// Agree, for this run, to send the files to the providers the pipeline names.
-        #[arg(long, visible_alias = "yes", short = 'y')]
-        allow_send: bool,
-    },
+    /// Run a saved pipeline on files, folders or a finished job's text, and follow the job
+    /// until it ends; or, with --dry-run, only say what it would cost.
+    Run(commands::RunArgs),
     /// Go on with a paused or interrupted job where it stopped.
-    Resume {
+    Resume(commands::ResumeArgs),
+    /// Put a job's failed pieces back and follow it until it ends.
+    Retry(commands::ResumeArgs),
+    /// Give a job another name; the files it wrote keep theirs.
+    Rename {
         /// The job's id, or its first characters as `jobs` lists them.
         job: String,
-        /// A new ceiling for the job, in US dollars.
-        #[arg(long, value_name = "USD")]
-        ceiling: Option<f64>,
-        /// Agree, for this run, to send the files to the job's providers.
-        #[arg(long, visible_alias = "yes", short = 'y')]
-        allow_send: bool,
+        /// Its new name.
+        name: String,
     },
+    /// Delete jobs and their results from Kalamu; the files they wrote stay on the disk.
+    Delete(jobs::DeleteArgs),
+    /// Write a job's text on the standard output, corrections included: what its .txt files
+    /// hold.
+    Text(jobs::TextArgs),
     /// List the jobs, newest first.
     Jobs,
     /// Say where one job stands.
@@ -108,6 +101,9 @@ enum Command {
         /// The folder to write into; the current folder by default.
         #[arg(long, value_name = "FOLDER", default_value = ".")]
         to: PathBuf,
+        /// Only this file of the job, by its name as `status` lists it.
+        #[arg(long, value_name = "FILE")]
+        source: Option<String>,
     },
     /// List the models Kalamu offers, your servers' among them, with their reasoning levels.
     Models {
@@ -115,6 +111,9 @@ enum Command {
         /// level a job of it starts at is starred.
         #[arg(long)]
         task: Option<String>,
+        /// Check Kalamu's repository for an updated model list first, and keep it when newer.
+        #[arg(long)]
+        refresh: bool,
     },
     /// List the saved pipelines, or show, make or delete one.
     Pipelines {
@@ -129,6 +128,44 @@ enum Command {
         #[arg(long)]
         task: Option<String>,
     },
+    /// List the projects, or show, make, change or delete one; its documents, collections,
+    /// tags, memos, ties to jobs, project file and exports.
+    Projects(projects::ProjectsArgs),
+    /// List the settings, the app's, or change one.
+    Settings {
+        #[command(subcommand)]
+        action: Option<settings::SettingsAction>,
+    },
+    /// What your work cost, by month, provider, model and project; or the ledger exported.
+    Spending {
+        #[command(subcommand)]
+        action: Option<spending::SpendingAction>,
+        /// Only this year.
+        #[arg(long)]
+        year: Option<i32>,
+    },
+    /// Which providers have a key, and where it comes from; or save, test or remove one.
+    Keys {
+        #[command(subcommand)]
+        action: Option<keys::KeysAction>,
+    },
+    /// What the data folder takes, part by part; or unused answers and listening copies cleared.
+    Storage {
+        #[command(subcommand)]
+        action: Option<storage::StorageAction>,
+    },
+    /// What a diagnostics file for a bug report holds; or the file saved.
+    Diagnostics {
+        #[command(subcommand)]
+        action: Option<diagnostics::DiagnosticsAction>,
+    },
+    /// The job database's safety copies and their second place; or a copy brought in.
+    Copies {
+        #[command(subcommand)]
+        action: Option<copies::CopiesAction>,
+    },
+    /// This version, its folders, and a newer release when the model list names one.
+    About,
 }
 
 #[derive(Subcommand)]
@@ -246,8 +283,35 @@ enum PromptsAction {
     },
 }
 
-#[tokio::main]
-async fn main() -> ExitCode {
+/// The stack the command line runs on. The system's own for a program's first thread (1 MB on
+/// Windows) is too small for reading the arguments of this many subcommands and for the future
+/// that holds each of them: `kalamu-cli --version` ended there with a stack overflow.
+const STACK: usize = 16 * 1024 * 1024;
+
+fn main() -> ExitCode {
+    let ran = std::thread::Builder::new()
+        .name("kalamu-cli".into())
+        .stack_size(STACK)
+        .spawn(|| {
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .thread_stack_size(STACK)
+                .build()?;
+            Ok::<_, std::io::Error>(runtime.block_on(Box::pin(run())))
+        })
+        .map(std::thread::JoinHandle::join);
+    match ran {
+        Ok(Ok(Ok(code))) => code,
+        Ok(Ok(Err(e))) | Err(e) => {
+            eprintln!("kalamu-cli could not start: {e}");
+            ExitCode::from(Code::Error.number())
+        }
+        // A panic has already said what it was.
+        Ok(Err(_)) => ExitCode::from(Code::Error.number()),
+    }
+}
+
+async fn run() -> ExitCode {
     // Errors on the standard error, never in the output a script reads; `RUST_LOG=warn` (or
     // `info`) says more, as the app's log does. What a command must say it says itself.
     let filter =
@@ -281,53 +345,32 @@ async fn main() -> ExitCode {
 }
 
 async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
+    let keychain = !cli.no_keychain;
     let mut shell = Shell::open(&Choices {
         data_dir: cli.data_dir,
         keychain: !cli.no_keychain,
     })?;
     match cli.command {
-        Command::Run {
-            pipeline,
-            files,
-            name,
-            out: folder,
-            ceiling,
-            allow_send,
-        } => {
-            commands::run(
-                &shell,
-                RunAsked {
-                    pipeline,
-                    files,
-                    name,
-                    out: folder,
-                    ceiling: checked_ceiling(ceiling)?,
-                    allow_send,
-                },
-                out,
-            )
-            .await
-        }
-        Command::Resume {
-            job,
-            ceiling,
-            allow_send,
-        } => {
-            commands::resume(
-                &shell,
-                ResumeAsked {
-                    job,
-                    ceiling: checked_ceiling(ceiling)?,
-                    allow_send,
-                },
-                out,
-            )
-            .await
-        }
+        Command::Run(args) => commands::run(&shell, args.asked()?, out).await,
+        Command::Resume(args) => commands::resume(&shell, args.asked()?, out).await,
+        Command::Retry(args) => commands::retry(&shell, args.asked()?, out).await,
+        Command::Rename { job, name } => jobs::rename(&shell, &job, &name, out),
+        Command::Delete(args) => jobs::delete(&shell, args, out).await,
+        Command::Text(args) => jobs::text(&shell, args, out),
         Command::Jobs => jobs::jobs(&shell, out),
         Command::Status { job } => jobs::status(&shell, &job, out),
-        Command::Export { job, format, to } => jobs::export(&shell, &job, &format, &to, out),
-        Command::Models { task } => commands::models(&shell, task.as_deref(), out),
+        Command::Export {
+            job,
+            format,
+            to,
+            source,
+        } => jobs::export(&shell, &job, &format, &to, source.as_deref(), out),
+        Command::Models { task, refresh } => {
+            if refresh {
+                catalog::refresh(&shell, kalamu_catalog::UPDATE_URL, out).await?;
+            }
+            commands::models(&shell, task.as_deref(), out)
+        }
         Command::Pipelines { action } => match action {
             None => pipelines::list(&shell, out),
             Some(PipelinesAction::Show { pipeline }) => pipelines::show(&shell, &pipeline, out),
@@ -371,6 +414,26 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
                 out,
             ),
         },
+        Command::Projects(asked) => projects::dispatch(&shell, asked, out),
+        Command::Settings { action } => settings::dispatch(&mut shell, action, out),
+        Command::Spending { action, year } => spending::dispatch(&shell, action, year, out),
+        Command::Keys { action } => {
+            let system = keys::SystemKeychain;
+            let env = |name: &str| std::env::var(name).ok();
+            let read = keys::CliKeys::new(keychain);
+            let places = keys::KeyPlaces {
+                keychain: keychain.then_some(&system as &dyn keys::Keychain),
+                env: &env,
+                keys: &read,
+            };
+            keys::dispatch(&shell, action, &places, &keys::read_typed, out).await
+        }
+        Command::Storage { action } => storage::dispatch(&shell, action, out),
+        Command::Diagnostics { action } => {
+            diagnostics::dispatch(&shell, action, &diagnostics::app_logs(&shell), out)
+        }
+        Command::Copies { action } => copies::dispatch(&shell, action, out),
+        Command::About => about::about(&shell, &diagnostics::app_logs(&shell), out),
     }
 }
 

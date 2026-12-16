@@ -4,18 +4,17 @@
 //! at the files found. What is missing is `kalamu_projects`'; the folder is read by
 //! `kalamu_media` (never written); pointing is the job database's (`ProjectArchive`).
 
-use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
-use kalamu_core::originals::set_against;
 use kalamu_core::{FoundOriginal, OriginalsProgress, OriginalsSearch, ProjectId, StopSignal};
 use tauri::{AppHandle, Emitter, State};
 
 use super::AppState;
 use crate::ORIGINALS_PROGRESS_EVENT;
 use crate::errors::{AppError, CmdResult, id};
+use crate::headless::projects::NotLookedFor;
 
 /// The search under way, by its number, to stop it: one at a time, a new one stopping the one
 /// before.
@@ -40,10 +39,6 @@ pub async fn find_originals(
     }
     let signal = stop;
     let searched = super::off_thread(move || {
-        let missing = projects.missing_originals(project)?;
-        if missing.is_empty() {
-            return Ok(set_against(&folder, missing, Default::default()));
-        }
         let mut last = Instant::now();
         let mut tell = |p: OriginalsProgress| {
             // A few times a second: a folder of small files is looked through fast.
@@ -52,21 +47,11 @@ pub async fn find_originals(
                 let _ = app.emit(ORIGINALS_PROGRESS_EVENT, p);
             }
         };
-        let looked = kalamu_media::look_for(
-            Path::new(&folder),
-            &missing,
-            kalamu_media::Bounds::default(),
-            &signal,
-            &mut tell,
-        )
-        .map_err(|e| AppError::new(id::FILE, e))?;
-        tracing::info!(
-            looked_at = looked.looked_at,
-            stopped = looked.stopped,
-            cut_short = looked.cut_short,
-            "looked for a project's originals"
-        );
-        Ok(set_against(&folder, missing, looked))
+        crate::headless::projects::find_originals(&projects, project, &folder, &signal, &mut tell)
+            .map_err(|e| match e {
+                NotLookedFor::Project(e) => e.into(),
+                NotLookedFor::Folder(e) => AppError::new(id::FILE, e),
+            })
     })
     .await;
     let mut searching = crate::lock(&SEARCHING);

@@ -166,15 +166,6 @@ pub fn copy_source() -> &'static str {
     }
 }
 
-/// The distribution and kernel for the diagnostics file (`Ubuntu 24.04.1 LTS (Linux 6.8.0)`).
-pub fn system_version() -> Option<String> {
-    let os_release = std::fs::read_to_string("/etc/os-release")
-        .or_else(|_| std::fs::read_to_string("/usr/lib/os-release"))
-        .ok()?;
-    let kernel = std::fs::read_to_string("/proc/sys/kernel/osrelease").ok();
-    kalamu_diagnostics::linux_version(&os_release, kernel.as_deref())
-}
-
 /// Keeps the computer from going to sleep while `on` (a job runs at once), and lets it sleep
 /// again when off, through a systemd inhibitor lock that names Kalamu (`systemd-inhibit --list`
 /// lists it). The lock is held by `systemd-inhibit` running `cat` on a pipe from the app: when

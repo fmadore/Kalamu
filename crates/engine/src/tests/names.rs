@@ -528,7 +528,7 @@ async fn a_job_exported_into_a_chosen_folder_is_named_there_as_its_own_files_are
     let chosen = f.dir.path().join("chosen");
     let exported = f
         .engine
-        .export_to(job.id, ExportFormat::Markdown, &chosen)
+        .export_to(job.id, ExportFormat::Markdown, &chosen, None)
         .unwrap_or_else(|e| panic!("{e}"));
     assert!(exported.problems.is_empty(), "{:?}", exported.problems);
     let expected: Vec<String> = CLASHING

@@ -256,13 +256,6 @@ pub fn copy_source() -> &'static str {
     }
 }
 
-/// The system's name and version for the diagnostics file (`macOS 15.2 (24C101)`), read from
-/// the file every Mac keeps it in, which the App Sandbox lets the app read.
-pub fn system_version() -> Option<String> {
-    let plist = std::fs::read_to_string("/System/Library/CoreServices/SystemVersion.plist").ok()?;
-    kalamu_diagnostics::macos_version(&plist)
-}
-
 /// A security-scoped bookmark of a path the app can reach now.
 fn bookmark(path: &Path) -> Option<Vec<u8>> {
     let url = NSURL::fileURLWithPath(&NSString::from_str(path.to_str()?));

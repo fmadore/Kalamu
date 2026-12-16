@@ -93,11 +93,25 @@ kalamu-cli prompts --task text_extraction            # list prompts, ready-made 
 kalamu-cli prompts show handwritten                  # print one prompt in full
 kalamu-cli prompts new --name … --from my-hand.md    # save your own prompt (see below)
 kalamu-cli run --pipeline Letters scans/*.pdf        # run one on files and follow the job
+kalamu-cli run --pipeline Letters scans --dry-run    # a folder's warnings and estimate, nothing sent
+kalamu-cli run --pipeline Summary --text-of 3f2a91c0 # a new job on a finished job's corrected text
 kalamu-cli jobs                                      # list jobs, newest first
 kalamu-cli status 3f2a91c0                           # inspect one job
 kalamu-cli resume 3f2a91c0                           # resume a paused or interrupted job
+kalamu-cli retry 3f2a91c0                            # read a job's failed pages again
+kalamu-cli rename 3f2a91c0 "Box 12"                  # rename a job
+kalamu-cli delete 3f2a91c0                           # delete a job (its files stay)
+kalamu-cli text 3f2a91c0 > box12.txt                 # a job's text, with your corrections
 kalamu-cli export 3f2a91c0 docx --to results         # export stored results in one format
 kalamu-cli models --task text_extraction             # list models and their Thinking levels
+kalamu-cli projects                                  # list projects; show, organise, export one (see below)
+kalamu-cli settings                                  # list Settings; settings set <name> <value>
+kalamu-cli keys                                      # which providers have a key; keys save/test/remove
+kalamu-cli spending --year 2026                      # what your work cost; spending export
+kalamu-cli storage                                   # what the data folder takes; clear unused answers
+kalamu-cli copies                                    # the job database's safety copies
+kalamu-cli diagnostics save                          # a diagnostics file for a bug report
+kalamu-cli about                                     # this version, and a newer release if there is one
 ```
 
 Run `kalamu-cli --help`, or `kalamu-cli <command> --help`, to see every option. All messages from
@@ -117,8 +131,12 @@ These work with any command:
 follows the job to completion.
 
 - `--pipeline <NAME|ID>` (`-p`): the saved pipeline, matched by id or by name in any case.
-- `<FILE>...`: one or more input files. If any file cannot be read, `run` stops before creating a
-  job; input warnings (such as a low-resolution scan or a two-page spread) are reported before
+- `<FILE>...`: one or more input files or folders. A folder is read as **New job** reads one
+  dropped on it: walked eight levels deep, each folder's files in order (so `page-2` comes before
+  `page-10`), macOS's `._` metadata files left out. A file, or a folder, that gives the
+  pipeline's task nothing to read is set aside and named, as **New job** sets it aside, and the
+  job goes on with the rest; when nothing is left, nothing is made (exit `2`). If a path does not
+  exist (exit `8`) or a file cannot be read, `run` stops before creating a job; input warnings (such as a low-resolution scan or a two-page spread) are reported before
   sending. A public YouTube link (`https://www.youtube.com/watch?v=…`) can stand in for a file
   when the pipeline's task reads videos (a transcript, or an analysis such as *Visual
   description, scene by scene*): Gemini reads the video from its link, as with *Read a YouTube
@@ -131,14 +149,27 @@ follows the job to completion.
   the limit in **Settings › Spending**).
 - `--allow-send` (`--yes`, `-y`): agree, for this run only, to send files to providers you have not
   yet consented to in the app.
+- `--dry-run`: read the files, say their warnings and what the job would cost, model by model,
+  and which providers would still need your consent, then stop: no job is made and nothing is
+  sent. A project marked **Keep on this computer** is refused here as it would be when run.
+- `--text-of <JOB>`: instead of files, read a finished job's text as you corrected it, frozen as
+  **Use this text in a new job** freezes it in the app: corrections made later do not reach the new
+  job, and the files are not read again. For a pipeline whose task reads text (an analysis, a
+  correction, a translation). `--setup <LABEL>` names the model of a comparison whose text to
+  read, and `--source <FILE>` one file of the job alone. The new job's results go beside the
+  original files unless the pipeline or `--out` names a folder.
 
-**Passing files across shells.** `kalamu-cli` expects file paths rather than folder paths (folders
-are not expanded automatically yet). On macOS and Linux, bash and zsh expand wildcards such as
+A photograph you turned or cropped in **New job**'s **Turn or crop…** is read as you prepared it:
+`run` applies the preparation Kalamu kept for it, as the app does. Preparing a photograph is done
+in the app.
+
+**Passing files across shells.** On macOS and Linux, bash and zsh expand wildcards such as
 `scans/*.pdf` before `kalamu-cli` sees them. On Windows, PowerShell passes literal wildcards to
-native programs, so pass explicit paths or expand them first:
+native programs, so pass the folder itself, explicit paths, or expand them first:
 
 ```powershell
 # PowerShell on Windows
+kalamu-cli run -p Letters --out results scans
 kalamu-cli run -p Letters --out results (Get-Item scans\*.pdf).FullName
 ```
 
@@ -165,6 +196,34 @@ A job is identified by its full id or by any unique leading characters (the 8-ch
 - `kalamu-cli resume <JOB>` continues a paused, interrupted or unfinished job where it stopped.
   Completed pieces come from the cache and are never sent or paid for twice. Pass `--ceiling <USD>`
   to raise a job's ceiling, and `--allow-send` if the job's provider still needs consent.
+- `kalamu-cli retry <JOB>` is **Retry failed pages**: the pieces that failed are put back and the
+  job is followed to its end, with `resume`'s options and refusals (consent, a project kept on this
+  computer). A job with no failed pieces is refused (exit `2`).
+
+### Renaming and deleting jobs (`rename`, `delete`)
+
+- `kalamu-cli rename <JOB> <NAME>` gives a job another name, as **Rename** does on its page. The
+  files it wrote keep their names.
+- `kalamu-cli delete <JOB>...` deletes one or more jobs, all or none, as **Delete** does: their
+  results leave Kalamu, and a batch still waiting at a provider is stopped there first so that it is
+  not billed. The files the jobs wrote stay on the disk. At a terminal it asks first; in a script,
+  or with `--json`, pass `--yes` (`-y`), or nothing is deleted (exit `2`).
+
+There is no `cancel`: a job runs only while the `kalamu-cli` that started it follows it, holding the
+data folder, so <kbd>Ctrl</kbd>+<kbd>C</kbd> is the way to stop it ([below](#pausing-a-running-job)),
+and `delete` the way to be rid of it.
+
+### A job's text (`text`)
+
+`kalamu-cli text <JOB>` writes a job's text on standard output, as **Copy text** copies it in the
+review: what its `.txt` files hold, your corrections and speakers' names included, with page
+markers in a document of several pages. Nothing is sent, and no file is written. With several
+files, each is headed `==> name <==`.
+
+- `--source <FILE>`: one file of the job, by its name as `status` lists it.
+- `--setup <LABEL>`: the model whose text to write, in a job that compares several (needed then).
+- `--original`: the text of the file itself as Kalamu read it, for a text, Markdown, CSV or Word
+  file, rather than a result.
 
 ### Pausing a running job
 
@@ -179,7 +238,8 @@ piece cut short on this computer is read again from its start when you resume.
 
 `kalamu-cli export <JOB> <FORMAT> [--to <FOLDER>]` writes a job's results from what is stored,
 including any corrections you made in the app, and sends nothing. `--to` defaults to the current
-folder (`.`).
+folder (`.`). `--source <FILE>` writes one file of the job alone, by its name as `status` lists
+it, under the name it has when the whole job is written.
 
 Supported `<FORMAT>` values: `txt`, `markdown`, `docx`, `json`, `srt`, `vtt`, `csv`, `xlsx`,
 `searchable-pdf`, `alto` and `page-xml`. Formats that need word or block positions (`searchable-pdf`,
@@ -202,6 +262,11 @@ supported tasks and the **Thinking** levels it takes (`reasoning: low medium hig
 with `--task`: `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction`
 or `translation` (hyphens such as `text-extraction` are accepted too); a star then marks the level
 a job of that task starts at.
+
+`--refresh` first does what **Check for an updated model list** does in **Settings › General**: it
+downloads the model list from Kalamu's repository on GitHub, checks it, and keeps it when it is
+newer than the one in use, for the app too. Nothing of yours is sent. A list that fails Kalamu's
+checks is not used, and `models` says so.
 
 ### Making a pipeline (`pipelines new`)
 
@@ -274,6 +339,197 @@ kalamu-cli pipelines new --name Diaries --model gemini-4-hydrogen --prompt "Dupu
 - `--replace`: replace your prompt of that name, to improve it and run the pipeline again. A
   ready-made prompt is never replaced here: edit it in **Prompts**, in the app.
 
+### Projects (`projects`)
+
+`kalamu-cli projects` organises the projects of the **Projects** page, with the same code: what
+you do here shows in the app, and the other way round. Organising never calls a model, so none
+of these commands sends anything anywhere or costs anything. A project, a document, a collection
+or a memo is named by its name (any case), a document also by its file's name, or by the first
+characters of its id as `projects show` lists them.
+
+```bash
+kalamu-cli projects                                  # list the projects (--archived for all)
+kalamu-cli projects new "Interviews" --description "Bamako, 2024"
+kalamu-cli projects show interviews                  # collections, tags, documents, jobs
+kalamu-cli projects update interviews --name "Bamako interviews"
+kalamu-cli projects archive interviews               # and `restore` to list it again
+kalamu-cli projects keep interviews                  # Keep on this computer; `lift-lock` lifts it
+kalamu-cli projects delete interviews                # the jobs, results and your files stay
+```
+
+- `keep` does what **Keep on this computer** does: from then on the project's documents are read
+  only by engines on this computer, and `run` and `resume` refuse work that would send them
+  elsewhere (exit code `5`), for jobs already tied to it too. Nothing is sent or read again; the
+  `provenance.json` of its results already written is written again to say so. `lift-lock` is
+  **Lift the lock**.
+- `delete` removes the project and how it organised its documents. The original files Kalamu
+  copied into its data folder when the project was opened from a file are removed with it; files
+  kept elsewhere are never touched.
+
+**Documents, collections and tags.**
+
+```bash
+kalamu-cli projects add interviews recordings/*.m4a --collection "First visit"
+kalamu-cli projects document interviews "Interview 3"    # its description and every result
+kalamu-cli projects rename-document interviews int3.m4a "Interview 3"
+kalamu-cli projects merge-documents interviews int3-copy.m4a "Interview 3"
+kalamu-cli projects delete-documents interviews int3-copy.m4a
+kalamu-cli projects collections interviews new "First visit"   # also rename, delete, add, remove
+kalamu-cli projects tag interviews "Kankan" "Interview 3" "Interview 4"
+kalamu-cli projects untag interviews "Kankan" "Interview 4"
+kalamu-cli projects rename-tag interviews kankan "Kankan (Guinea)"
+```
+
+**Jobs tied to documents.** A job made with `run` is not in a project until it is tied to one,
+as **Add an existing job** ties it in the app:
+
+```bash
+kalamu-cli projects link interviews 3f2a91c0 7b1e0d44     # each file to its document, or a new one
+kalamu-cli projects attach interviews 3f2a91c0 --plan     # show what would be tied, tie nothing
+kalamu-cli projects attach interviews 3f2a91c0 --choose int3.m4a="Interview 3" --choose int9.m4a=skip
+kalamu-cli projects detach interviews "Interview 3" 3f2a91c0
+kalamu-cli projects prefer interviews "Interview 3" --task audio_transcription --job 3f2a91c0
+kalamu-cli projects prefer interviews "Interview 3" --task audio_transcription --none
+```
+
+`link` ties all the jobs named or none. `attach` follows Kalamu's proposal for each file (the
+document added with that very file, the one its text came from, or the same file at the same
+place, otherwise a new document); `--choose FILE=DOCUMENT`, `FILE=new` or `FILE=skip` changes one
+file's. `prefer` chooses the result a document is read through for a task, with `--setup` when the
+job ran several models.
+
+**A project as one file.** `save` writes the project to one file, as **Save to a file…** does,
+with `--with-originals` to put the scans and recordings in it; `--plan` only says what it would
+hold. `open` opens such a file as a new project, as **Open a project file…** does; `open --check`
+only checks it, and ends with exit code `1` when the file is damaged. Both are refused, before
+anything is written, when the disk has too little room.
+
+```bash
+kalamu-cli projects save interviews interviews.kalamu --with-originals
+kalamu-cli projects open interviews.kalamu --check
+kalamu-cli projects open interviews.kalamu
+kalamu-cli projects find-originals interviews D:/fieldwork --relink
+```
+
+`find-originals` does what **Find the files…** does: it looks through a folder and its sub-folders
+for the missing originals by their content, whatever their names, and lists what it found;
+`--relink` then points the project's documents and jobs at them. Nothing is moved, copied or
+changed in the folder.
+
+**Memos.**
+
+```bash
+kalamu-cli projects memos interviews                                      # list them
+kalamu-cli projects memos interviews new --title "Setting" --from note.md --document "Interview 3"
+kalamu-cli projects memos interviews new --from note.md --theme "Trade networks"
+kalamu-cli projects memos interviews new --memo 5c0a --from note.md       # replace one's text
+kalamu-cli projects memos interviews delete setting
+kalamu-cli projects memos interviews export memos.md                      # as Export memos (.md)…
+```
+
+`--from -` reads the memo from standard input. A memo on a quotation is written in the app.
+
+**Exports.** Each writes the file named and, beside it, the same table as `.xlsx` and `.csv`, as
+the app does: a workbook or CSV of yours already there is never replaced, and the table then goes
+under the next free name (`name (2).csv`).
+
+```bash
+kalamu-cli projects export descriptions interviews inventory.json --collection "First visit"
+kalamu-cli projects export descriptions interviews inventory.json --profile "Archive list"
+kalamu-cli projects export answers interviews 7b1e0d44 screening.xlsx
+kalamu-cli projects export review interviews review.json
+```
+
+- `descriptions`: **Export descriptions**, every part with where it came from, or the columns of
+  an export profile saved in the app (`--profile`).
+- `answers`: one analysis's answers, a row per document, with your tags (`--setup` when the job
+  ran several models).
+- `review`: the review list of the project, a collection (`--collection`) or documents
+  (`--document`, repeated): what needs you, the sample, and what you set aside, with your
+  decisions.
+
+### Settings (`settings`)
+
+`kalamu-cli settings` lists every setting the app keeps, with its value, its label in the app and
+what it takes. `kalamu-cli settings set <name> <value>` changes one, as the app's control would:
+
+```bash
+kalamu-cli settings set concurrency 4                    # Pages sent at the same time
+kalamu-cli settings set requests_per_minute.gemini 15    # Requests a minute, at most
+kalamu-cli settings set default_ceiling_usd 2.50         # Stop a job at (USD)
+kalamu-cli settings set month_ceiling_usd none           # Stop all work in a month at (USD)
+kalamu-cli settings set pause_past_estimate on
+```
+
+Values are kept as the app keeps them: pages at once between 1 and 8, a limit a minute of at most
+10,000 (`0` or `none` for no limit), an amount in whole cents (`none`, `0` or less for no ceiling).
+`theme` and `language` (**Theme** and **Language of the interface** in **Settings › General**) can
+be changed too, but only for the window: messages from `kalamu-cli` stay in English. Consent to send
+your files to a provider is given in the app only; `run --allow-send` agrees for one run. A few
+listed settings have no control in the app (the formats and folder New job starts from, the export
+choices) and are not changed here either.
+
+### Keys (`keys`)
+
+`kalamu-cli keys` lists each provider with where its key comes from: an environment variable, the
+system keychain, none, or none needed (an offline engine). The other actions do what **Save**,
+**Test** and **Remove** do in **Settings › API keys**:
+
+```bash
+kalamu-cli keys save gemini      # asks for the key without showing it
+kalamu-cli keys test gemini      # asks Gemini which models the key opens
+kalamu-cli keys remove gemini
+```
+
+`keys save` reads the key typed at the prompt, which is not shown, or from standard input in a
+script (`kalamu-cli keys save gemini < key.txt`): never as an argument, which your shell's history
+would keep. The key is checked as the app checks it (a space or an invisible character pasted with
+it is refused) and saved where the app reads it: Credential Manager on Windows, the Keychain on
+macOS, your desktop's keyring on Linux. `keys test` sends the key to that provider only, which
+answers with the models it opens; nothing else is sent and nothing is paid. `--no-keychain`
+refuses `keys save` and `keys remove`. The key of a server of your own is saved with the server,
+in **Settings › Ollama and other servers**.
+
+### Spending (`spending`)
+
+`kalamu-cli spending` adds up what your work cost, as **Settings › Spending** does, by month,
+provider, model and project, from the record Kalamu keeps on this computer of every paid call;
+`--year 2026` keeps one year. `kalamu-cli spending export` writes each line of that record as a
+workbook, `Kalamu spending.xlsx` in the current folder (or the file you name), and a CSV beside it,
+as **Export as a spreadsheet…** does. A workbook already there is replaced only with `--replace`,
+and a file of yours beside it is never replaced: the CSV then takes the next free name.
+
+### The data folder (`storage`, `copies`)
+
+`kalamu-cli storage` shows what **Settings › Storage** shows: the data folder, what each part of it
+takes and what its disk has free. Its actions:
+
+- `storage unused` counts the stored answers no job uses any more (those of deleted jobs);
+  `storage clear-unused` removes them, as **Clear unused results** does, after asking (`--yes` in a
+  script). Asking for those pages again would be paid for again.
+- `storage clear-listening` removes the copies of recordings converted for listening, as **Clear
+  the copies for listening** does; they are made again, for nothing, when needed.
+
+`kalamu-cli copies` lists the **Safety copies** of the job database and the second place the newest
+also goes to. `kalamu-cli copies bring-in <FILE>` brings in a copy from another folder, as **Open a
+copy from another folder…** does: it is checked first, and a file that is not a job database, was
+made by a newer Kalamu or is damaged is refused. Opening it in place of your job database is done
+in the app, which restarts on it. Moving the data folder, and choosing a second place, stay in the
+app.
+
+### Diagnostics and version (`diagnostics`, `about`)
+
+`kalamu-cli diagnostics` lists what a diagnostics file would hold, and `kalamu-cli diagnostics save
+[FILE]` writes it (`kalamu-diagnostics.zip` by default), as **Save a diagnostics file…** does in
+**Settings › About**: the app's recent logs, every line cut down the same way, the versions and
+your settings. It never holds your documents, prompts, answers, keys, user name, or your servers'
+names and addresses, and Kalamu sends nothing: attach the file to your report yourself. It lacks
+what only the window knows (its webview, the offline engines it found).
+
+`kalamu-cli about` shows this version, the data folder and the logs folder, and names a newer
+release when the model list in use names one (run `models --refresh` first to have the newest
+list).
+
 ## Sending your files: consent and keys
 
 The app asks once, for each provider, before sending your files to it. Consent you gave in the app
@@ -335,8 +591,14 @@ JSON exports carry `"interface": "command line"`.
 ## For scripts
 
 With `--json`, `kalamu-cli` writes one JSON object per line to standard output (`stdout`):
-`job_created`, `warning`, `progress`, `job_finished`, `job`, `written`, `model`, `pipeline`,
-`pipeline_saved`, `pipeline_deleted`, `prompt`, `prompt_saved` or `error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
+`job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
+`renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
+`pipeline_deleted`, `prompt`, `prompt_saved`, the events of `projects` (`project`,
+`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …), `catalog`, `setting`,
+`setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
+`storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
+`copy_brought_in`, `second_place`, `diagnostics_entry`, `about` or
+`error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
 receive clean lines. Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on
 standard error.
 
@@ -350,6 +612,13 @@ Typical lines on standard output:
 {"event":"job_created","job":"3f2a91c0-…","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42}
 {"event":"progress","progress":{"event":"PieceUpdated","job_id":"3f2a91c0-…","status":"done"}}
 {"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
+```
+
+`run --dry-run` ends with one `estimate` line, `text` writes one `text` line per file:
+
+```json
+{"event":"estimate","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
+{"event":"text","job":"3f2a91c0-…","file":"letter.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
 The exit code tells a script how the command ended:
@@ -369,5 +638,7 @@ The exit code tells a script how the command ended:
 
 ## Not in this version
 
-Projects, multi-step workflows, model comparisons (a pipeline of several models), interactive
-reviews, automatic folder expansion and switching a moved data folder stay in the desktop app.
+A project's themes, search and dictionary, multi-step workflows, model comparisons (a pipeline
+of several models), interactive reviews, preparing a photograph, several images read as one
+document, adding a server of your own or an offline model, and switching a moved data folder
+stay in the desktop app.
