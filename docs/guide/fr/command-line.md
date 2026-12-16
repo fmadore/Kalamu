@@ -113,6 +113,8 @@ kalamu-cli run --pipeline Lettres scans/*.pdf        # en lancer une sur des fic
 kalamu-cli run --pipeline Lettres scans --dry-run    # avertissements et estimation d’un dossier, sans rien envoyer
 kalamu-cli run --pipeline Resume --text-of 3f2a91c0  # un nouveau traitement sur le texte corrigé d’un autre
 kalamu-cli run --pipeline Lettres --sample 3 scans   # faire d’abord un essai ; sample rest lit le reste
+kalamu-cli run --task text_extraction scans          # sans configuration : le modèle que choisirait Nouveau traitement
+kalamu-cli interview 3f2a91c0 --question "…"         # Analyser cet entretien, sur la transcription d’un traitement
 kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon # un autre modèle sur un traitement terminé
 kalamu-cli compare scores 9b1c22e4                   # taux d’erreur par rapport à vos corrections
 kalamu-cli jobs                                      # lister les traitements, les plus récents d’abord
@@ -131,6 +133,7 @@ kalamu-cli projects themes entretiens                # ses thèmes entre entreti
 kalamu-cli projects describe entretiens "Entretien 3" # une description ; references en remplit depuis Zotero
 kalamu-cli projects dictionary entretiens            # son dictionnaire des noms ; fusionner, proposer, exporter
 kalamu-cli projects pseudonyms entretiens            # remplacements ; la copie pseudonymisée d’un document
+kalamu-cli projects screen entretiens --question "…" # Lesquels parlent de ma question ?
 kalamu-cli settings                                  # lister les paramètres ; settings set <nom> <valeur>
 kalamu-cli keys                                      # quels fournisseurs ont une clé ; keys save/test/remove
 kalamu-cli servers                                   # vos serveurs ; en trouver, ajouter, essayer, retirer un
@@ -162,7 +165,8 @@ Ces options s’appliquent à toutes les commandes :
 affiche le coût estimé et suit le traitement jusqu’à sa fin.
 
 - `--pipeline <NOM|ID>` (`-p`) : la configuration enregistrée, désignée par son identifiant ou par
-  son nom sans tenir compte des majuscules.
+  son nom sans tenir compte des majuscules. Ou, sans configuration, les choix que prend
+  `pipelines new` ([plus bas](#un-traitement-sans-configuration)).
 - `<FICHIER>...` : un ou plusieurs fichiers ou dossiers d’entrée. Un dossier est lu comme
   **Nouveau traitement** lit un dossier déposé : parcouru sur huit niveaux, les fichiers de chaque
   dossier dans l’ordre (`page-2` avant `page-10`), sans les fichiers `._` que laisse macOS. Un
@@ -206,6 +210,23 @@ traitement** avec **Comparer avec un autre modèle** puis enregistrée, ou impor
 `pipelines import`) les fait tous lire les mêmes fichiers : `--dry-run` donne le prix de chacun, le
 consentement est demandé une fois pour tous les fournisseurs qu’elle nomme, et le plafond vaut pour
 tout le traitement. Les fichiers de chaque modèle portent son libellé.
+
+#### Un traitement sans configuration
+
+`run` prend aussi directement les choix de **Nouveau traitement**, sans enregistrer d’abord de
+configuration : `--task`, `--model`, `--prompt`, `--reasoning`, `--language`, `--pace` et
+`--format`, comme `pipelines new` les prend ([plus bas](#creer-une-configuration-pipelines-new)), et
+vérifiés de la même façon. Sans `--model`, le traitement part du modèle que **Nouveau traitement**
+choisirait pour la tâche et ces fichiers, parmi ceux que vous pouvez employer (une clé enregistrée,
+un modèle hors ligne téléchargé). Le traitement porte le nom du dossier, ou du premier fichier,
+comme dans **Nouveau traitement** ; `--name` le change. `--model` répété fait lire les mêmes
+fichiers à plusieurs modèles, comme **Comparer avec un autre modèle**. `--pipeline` et ces choix ne
+se donnent pas ensemble.
+
+```bash
+kalamu-cli run --task text_extraction --prompt handwritten --language fr --dry-run scans
+kalamu-cli run --model gemini-4-hydrogen --model gemini-4-carbon --prompt printed --out resultats scans
+```
 
 Une photo que vous avez tournée ou recadrée avec **Tourner ou recadrer…** dans **Nouveau
 traitement** est lue telle que vous l’avez préparée : `run` applique ce que Kalamu a gardé pour
@@ -386,6 +407,41 @@ kalamu-cli compare diff 9b1c22e4 --file lettre.pdf --setup "Gemini 4 Hydrogen" -
   documents : notez-le pour citer l’échantillon, ou donnez un numéro lu dans un manifeste pour les
   tirer de nouveau (six chiffres au plus). `--remove` retire le tirage (**Retirer le tirage**).
 
+### Analyser un entretien, passer un projet au crible (`interview`, `projects screen`)
+
+**Analyser cet entretien** et **Lesquels parlent de ma question ?** font leur traitement comme les
+fenêtres de l’application le font : la configuration, la question, les formats et le nom viennent
+du même code. Avec `--dry-run`, chacune ne donne que son prix, sans rien créer ; un projet marqué
+**Garder sur cet ordinateur** est refusé avant tout (code `5`), un fournisseur que vous n’avez pas
+accepté demande `--allow-send` (sinon code `4`), et `--ceiling`, `--name`, `--model` et
+`--language` s’emploient comme pour `run`. Le traitement est suivi jusqu’à sa fin comme `run` le
+suit.
+
+```bash
+kalamu-cli interview 3f2a91c0 --question "Comment les jeunes commerçants trouvent leurs premiers clients" --theme "Les tontines" --theme "L’aide de la famille"
+kalamu-cli interview 3f2a91c0 --prompt interview_life_history --project entretiens --counter-reading
+kalamu-cli projects screen entretiens --question "Ce que les commerçantes du marché ont demandé au conseil municipal"
+kalamu-cli projects screen entretiens "Entretien 3" "Entretien 7" --question "Les conflits fonciers" --dry-run
+```
+
+- `interview <TRAITEMENT>` est **Analyser cet entretien** sur la transcription d’un traitement
+  terminé, telle que vous l’avez corrigée, figée comme la fenêtre la fige (`--setup <LIBELLÉ>` pour
+  un modèle d’une comparaison, `--source <FICHIER>` pour un seul fichier). `--question` est **Sur
+  quoi porte votre recherche ?** ; `--theme`, répété, est **Vos propres thèmes ou votre guide
+  d’entretien** ; `--counter-reading` est **Inclure une contre-lecture**. `--prompt` est
+  l’**Approche d’analyse** (`interview`, `interview_emic`, `interview_interactional`,
+  `interview_life_history`, `interview_focus_group`, `quasi_identifiers`) ou une description que
+  vous avez gardée dans l’application, qui porte sa propre question. `--project` rattache le
+  traitement à un projet, comme quand la fenêtre est ouverte depuis lui. Une transcription trop
+  longue pour le modèle est refusée avant tout envoi : choisissez-en un autre avec `--model`.
+- `projects screen <PROJET> [DOCUMENT]...` est **Lesquels de ces documents parlent de ma
+  question ?** sur les documents nommés, ou sur tous ceux du projet : chacun est lu dans son texte
+  tel que vous l’avez corrigé (la lecture que vous avez préférée). Un document sans texte encore,
+  lu plusieurs fois sans lecture préférée, ou trop long pour le modèle est laissé de côté et nommé,
+  comme la fenêtre le laisse de côté. `--question` est **Votre question de recherche**. Le
+  traitement est rattaché au projet, et ses réponses filtrent les documents du projet dans
+  l’application.
+
 ### Lister les modèles (`models`)
 
 `kalamu-cli models` liste les modèles que Kalamu propose pour un nouveau travail, ceux du
@@ -422,15 +478,20 @@ kalamu-cli run -p "Lettres (manuscrit)" --name "Carton 12" scans/*.pdf
   des majuscules).
 - `--model <MODÈLE>` : un modèle tel que `models` le liste, par son identifiant seul, ou sous la
   forme `fournisseur/identifiant` quand deux fournisseurs ont le même. Un modèle que Kalamu ne
-  propose plus est refusé, avec celui qui l’a remplacé.
+  propose plus est refusé, avec celui qui l’a remplacé. Redonnez `--model` pour chaque modèle à
+  comparer, comme **Comparer avec un autre modèle** les ajoute dans **Nouveau traitement** : chacun
+  lit les mêmes fichiers et écrit ses propres fichiers. Sans lui, la configuration part du modèle
+  que **Nouveau traitement** choisirait pour la tâche.
 - `--task <TÂCHE>` : nécessaire seulement quand le modèle fait plusieurs tâches et qu’aucun prompt
   ne dit laquelle.
 - `--prompt <PROMPT>` : un prompt tel que `prompts` le liste, par son identifiant, son nom ou le
   dernier mot d’un prompt prêt à l’emploi (`handwritten` désigne celui de l’extraction de texte,
-  avant celui de la correction) ; sinon celui de la tâche par défaut.
+  avant celui de la correction) ; sinon celui de la tâche par défaut. Avec plusieurs modèles,
+  donnez-le une fois pour tous, ou une fois par `--model`, dans le même ordre.
 - `--reasoning <NIVEAU>` : la **Réflexion** de **Nouveau traitement**, parmi les niveaux que
   `models` liste pour ce modèle. Sans lui, le traitement part du niveau suggéré, comme dans
-  l’application. Plus de réflexion coûte plus cher et prend plus de temps.
+  l’application. Plus de réflexion coûte plus cher et prend plus de temps. Une fois pour tous les
+  modèles, ou une fois par `--model`, comme `--prompt`.
 - `--language <CODE>` : les langues des documents (`fr`, `ar`), répétées ou séparées par des
   virgules ; détectées sinon.
 - `--pace <RYTHME>` : `fast`, ou `economy` (aussi `batch`) pour **Rapidité et prix › Moins cher**
@@ -445,9 +506,16 @@ kalamu-cli run -p "Lettres (manuscrit)" --name "Carton 12" scans/*.pdf
 - `--replace` : remplacer la configuration déjà enregistrée sous ce nom ; sans lui, un nom déjà pris
   est refusé.
 
-Un choix que le modèle ou la tâche n’accepte pas (un niveau de **Réflexion** que le modèle n’a pas,
-un format que la tâche n’écrit pas) est refusé avec ce qui serait accepté, et rien n’est enregistré
-(code `2`). `kalamu-cli pipelines delete <NOM>` supprime une configuration enregistrée ; les
+```bash
+kalamu-cli pipelines new --name "Deux mains" --model gemini-4-hydrogen --model gemini-4-carbon --prompt handwritten --reasoning low --reasoning high
+```
+
+La configuration de chaque modèle est celle que **Nouveau traitement** ouvre pour lui : une
+transcription demande les intervenants et leurs temps quand le modèle les donne, et une table des
+matières est assemblée par le modèle le moins cher de son fournisseur. Un choix que le modèle ou la
+tâche n’accepte pas (un niveau de **Réflexion** que le modèle n’a pas, un format que la tâche
+n’écrit pas, le même modèle à qui l’on demande deux fois la même chose) est refusé avec ce qui
+serait accepté, et rien n’est enregistré (code `2`). `kalamu-cli pipelines delete <NOM>` supprime une configuration enregistrée ; les
 traitements faits avec elle gardent ce qu’ils ont lancé.
 
 ### Partager une configuration (`pipelines export`, `pipelines import`)
@@ -1043,9 +1111,17 @@ dictionnaire, mais jamais dans l’export du dictionnaire, dans un projet enregi
 n’est pas anonyme** : Kalamu ne remplace que les noms auxquels vous avez donné un remplacement, là
 où le texte les écrit comme le dictionnaire ; relisez la copie en entier avant de la partager.
 
-Analyser une copie pseudonymisée (**Analyser cette copie pseudonymisée…**, **Vérifier les
-identifiants indirects…**) reste pour l’instant dans l’application : cela fait un nouveau
-traitement à partir de la copie, ce que `run` n’accepte pas encore.
+`analyse` est **Analyser cette copie pseudonymisée…** : la copie, telle que `copy` l’affiche, est
+figée comme un texte à part, et seul ce texte est envoyé, puis analysée comme `interview` analyse
+une transcription ([plus haut](#analyser-un-entretien-passer-un-projet-au-crible-interview-projects-screen)),
+avec ses options (`--question`, `--theme`, `--prompt`, `--model`, `--dry-run`, `--allow-send`,
+`--ceiling`). `--check-identifiers` est **Vérifier les identifiants indirects…**. `--shown` et
+`--made-with` s’emploient comme pour `export`. Le traitement est rattaché au projet.
+
+```bash
+kalamu-cli projects pseudonyms entretiens analyse "Entretien 3" --question "Le crédit entre commerçants"
+kalamu-cli projects pseudonyms entretiens analyse "Entretien 3" --check-identifiers --dry-run
+```
 
 ### Les paramètres (`settings`)
 
@@ -1278,7 +1354,7 @@ Chaque fichier écrit par `kalamu-cli` indique qu’il provient de la ligne de c
 ## Pour les scripts
 
 Avec `--json`, `kalamu-cli` écrit un objet JSON par ligne sur la sortie standard (`stdout`) :
-`job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
+`job_created`, `warning`, `set_aside`, `frozen`, `left_out`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
 `pipeline_deleted`, `pipeline_exported`, `pipeline_imported`, `prompt`, `prompt_saved`,
 `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported`, `workflow`,
@@ -1322,7 +1398,9 @@ Exemples de lignes sur la sortie standard :
 {"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
 ```
 
-`run --dry-run` se termine par une ligne `estimate`, `text` écrit une ligne `text` par fichier :
+Un traitement lancé sans configuration indique `"pipeline":null` ; celui que font `interview`,
+`projects screen` ou `pseudonyms analyse` nomme son projet (`project`) à la place. `run --dry-run`
+se termine par une ligne `estimate`, `text` écrit une ligne `text` par fichier :
 
 ```json
 {"event":"estimate","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
@@ -1365,12 +1443,11 @@ Le code de sortie indique comment la commande s’est terminée :
 
 ## Pas dans cette version
 
-L’analyse d’une copie pseudonymisée, la carte des documents d’un projet, une étape de
-chaîne faite d’un prompt seul (faites-en d’abord une configuration avec `pipelines new`), le
-lancement d’une configuration ou d’une chaîne directement depuis un fichier exporté (importez-le,
-puis lancez-le), un traitement sans configuration enregistrée, une chaîne exécutée sur les documents d’un
-projet, la création d’une configuration de plusieurs modèles (enregistrez-en une depuis
-**Nouveau traitement**, ou importez-en une, puis lancez-la avec `run`), la vérification
+La carte des documents d’un projet, une étape de chaîne faite d’un prompt seul (faites-en
+d’abord une configuration avec `pipelines new`), le lancement d’une configuration ou d’une chaîne
+directement depuis un fichier exporté (importez-le, puis lancez-le), une chaîne exécutée sur les
+documents d’un projet, le libellé propre d’une configuration et ses autres options de
+**Nouveau traitement** (noms à orthographier, traduction, page précédente), la vérification
 interactive, la préparation d’une photo, plusieurs images lues comme un seul document, les limites
 et les prix d’un modèle de serveur et la bascule d’un dossier des données déplacé restent dans
 l’application de bureau.

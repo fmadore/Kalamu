@@ -103,6 +103,8 @@ kalamu-cli run --pipeline Letters scans/*.pdf        # run one on files and foll
 kalamu-cli run --pipeline Letters scans --dry-run    # a folder's warnings and estimate, nothing sent
 kalamu-cli run --pipeline Summary --text-of 3f2a91c0 # a new job on a finished job's corrected text
 kalamu-cli run --pipeline Letters --sample 3 scans   # try a sample first; sample rest reads the rest
+kalamu-cli run --task text_extraction scans          # no pipeline: the model New job starts with
+kalamu-cli interview 3f2a91c0 --question "…"         # Analyse this interview, on a job's transcript
 kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon # another model on a finished job
 kalamu-cli compare scores 9b1c22e4                   # error rates against your corrections
 kalamu-cli jobs                                      # list jobs, newest first
@@ -121,6 +123,7 @@ kalamu-cli projects themes interviews                # its themes across intervi
 kalamu-cli projects describe interviews "Interview 3" # a description; references fills many from Zotero
 kalamu-cli projects dictionary interviews            # its dictionary of names; merge, propose, export
 kalamu-cli projects pseudonyms interviews            # replacements; a document's pseudonymised copy
+kalamu-cli projects screen interviews --question "…" # Which of these speak of my question?
 kalamu-cli settings                                  # list Settings; settings set <name> <value>
 kalamu-cli keys                                      # which providers have a key; keys save/test/remove
 kalamu-cli servers                                   # your own servers; find, add, try, remove one
@@ -149,7 +152,8 @@ These work with any command:
 `run` creates a job from a saved pipeline, inspects every input file, prints the estimated cost and
 follows the job to completion.
 
-- `--pipeline <NAME|ID>` (`-p`): the saved pipeline, matched by id or by name in any case.
+- `--pipeline <NAME|ID>` (`-p`): the saved pipeline, matched by id or by name in any case. Or,
+  without a pipeline, the choices `pipelines new` takes ([below](#a-job-without-a-pipeline)).
 - `<FILE>...`: one or more input files or folders. A folder is read as **New job** reads one
   dropped on it: walked eight levels deep, each folder's files in order (so `page-2` comes before
   `page-10`), macOS's `._` metadata files left out. A file, or a folder, that gives the
@@ -186,6 +190,22 @@ A pipeline saved with several models (a comparison, made in **New job** with **C
 another model** and saved, or imported with `pipelines import`) runs every one of them on the same
 files: `--dry-run` prices each, consent is asked once for every provider it names, and the ceiling
 holds for the whole job. Each model's files are named after its label.
+
+#### A job without a pipeline
+
+`run` also takes the choices of **New job** directly, without saving a pipeline first: `--task`,
+`--model`, `--prompt`, `--reasoning`, `--language`, `--pace` and `--format`, as `pipelines new`
+takes them ([below](#making-a-pipeline-pipelines-new)) and checked the same way. Without
+`--model`, the job starts with the model **New job** would choose for the task and these files,
+among those you can use (a key saved, an offline model downloaded). The job is named after the
+folder, or the first file, as **New job** names it; `--name` changes it. `--model` repeated runs
+several models on the same files, as **Compare with another model** does. `--pipeline` and these
+choices cannot be given together.
+
+```bash
+kalamu-cli run --task text_extraction --prompt handwritten --language fr --dry-run scans
+kalamu-cli run --model gemini-4-hydrogen --model gemini-4-carbon --prompt printed --out results scans
+```
 
 A photograph you turned or cropped in **New job**'s **Turn or crop…** is read as you prepared it:
 `run` applies the preparation Kalamu kept for it, as the app does. Preparing a photograph is done
@@ -344,6 +364,38 @@ kalamu-cli compare diff 9b1c22e4 --file letter.pdf --setup "Gemini 4 Hydrogen" -
   sample, or give a seed read in a manifest to draw them again (six digits at most). `--remove`
   removes the sample (**Remove the sample**).
 
+### Analysing an interview, screening a project (`interview`, `projects screen`)
+
+**Analyse this interview** and **Which of these speak of my question?** make their jobs as the app's
+dialogs make them: the set-up, the question, the formats and the name come from the same code.
+Each says nothing is made with `--dry-run` but its price; a project marked **Keep on this
+computer** is refused before anything else (exit `5`), a provider you have not agreed to needs
+`--allow-send` (exit `4` otherwise), and `--ceiling`, `--name`, `--model` and `--language` work as
+for `run`. The job is followed to its end as `run` follows it.
+
+```bash
+kalamu-cli interview 3f2a91c0 --question "How young traders find their first customers" --theme "Savings groups" --theme "Help from the family"
+kalamu-cli interview 3f2a91c0 --prompt interview_life_history --project interviews --counter-reading
+kalamu-cli projects screen interviews --question "What the market women asked of the town council"
+kalamu-cli projects screen interviews "Interview 3" "Interview 7" --question "Land disputes" --dry-run
+```
+
+- `interview <JOB>` is **Analyse this interview** on a finished job's transcript, as you corrected
+  it, frozen as the dialog freezes it (`--setup <LABEL>` for one model of a comparison,
+  `--source <FILE>` for one file). `--question` is **What is your research about?**; `--theme`,
+  repeated, is **Your own themes or interview guide**; `--counter-reading` is **Include a
+  counter-reading pass**. `--prompt` is the **Analysis approach** (`interview`, `interview_emic`,
+  `interview_interactional`, `interview_life_history`, `interview_focus_group`,
+  `quasi_identifiers`) or a description you kept in the app, which holds its own question.
+  `--project` ties the job to a project, as when the dialog is opened from it. A transcript too
+  long for the model is refused before anything is sent: choose another with `--model`.
+- `projects screen <PROJECT> [DOCUMENT]...` is **Which of these documents speak of my question?**
+  on the documents named, or on all of the project's: each is read in its text as you corrected it
+  (your preferred reading). A document with no text yet, read more than once with no reading
+  preferred, or too long for the model is left out and named, as the dialog leaves it out.
+  `--question` is **Your research question**. The job is tied to the project, and its answers
+  filter the project's documents in the app.
+
 ### Listing models (`models`)
 
 `kalamu-cli models` lists the models Kalamu offers for new work, from the catalogue and from
@@ -376,13 +428,17 @@ kalamu-cli run -p "Letters (HTR)" --name "Box 12" scans/*.pdf
 - `--name <NAME>`: the pipeline's name, as `run --pipeline` takes it (any case).
 - `--model <MODEL>`: a model as `models` lists it, by its id alone, or as `provider/id` when two
   providers share an id. A model Kalamu no longer offers is refused, with the one that replaced it.
+  Give `--model` again for each model to compare, as **Compare with another model** adds them in
+  **New job**: each runs on the same files and writes its own files. Left out, the pipeline starts
+  with the model **New job** would choose for the task.
 - `--task <TASK>`: needed only when the model does several tasks and no prompt says which.
 - `--prompt <PROMPT>`: a prompt as `prompts` lists it, by its id, its name or a ready-made one's
   last word (`handwritten` is the text extraction's, before the correction's); the task's default
-  otherwise.
+  otherwise. With several models, give it once for all of them, or once per `--model` in the same
+  order.
 - `--reasoning <LEVEL>`: **Thinking** in **New job**, among the levels `models` lists for that
   model. Left out, the job starts at the suggested level, as in the app. More thinking costs more
-  and takes longer.
+  and takes longer. Once for all models, or once per `--model`, as `--prompt`.
 - `--language <CODE>`: the documents' languages (`fr`, `ar`), repeated or separated by commas;
   detected otherwise.
 - `--pace <PACE>`: `fast`, or `economy` (also `batch`) for **Speed and price › Cheaper** in
@@ -396,8 +452,15 @@ kalamu-cli run -p "Letters (HTR)" --name "Box 12" scans/*.pdf
 - `--replace`: replace the pipeline already saved under that name; without it, a name in use is
   refused.
 
-A choice the model or the task does not take (a **Thinking** level the model lacks, a format the
-task does not write) is refused with what would be accepted, and nothing is saved (exit `2`).
+```bash
+kalamu-cli pipelines new --name "Two hands" --model gemini-4-hydrogen --model gemini-4-carbon --prompt handwritten --reasoning low --reasoning high
+```
+
+Each model's set-up is the one **New job** opens for it: a transcription asks for the speakers and
+their times when the model gives them, and a table of contents is combined by its provider's
+cheapest model. A choice the model or the task does not take (a **Thinking** level the model lacks,
+a format the task does not write, the same model asked the same thing twice) is refused with what
+would be accepted, and nothing is saved (exit `2`).
 `kalamu-cli pipelines delete <NAME>` deletes a saved pipeline; the jobs made with it keep what they
 ran.
 
@@ -947,9 +1010,17 @@ to. **A pseudonymised copy is not anonymous**: Kalamu replaces only the names yo
 replacement, where the text writes them as the dictionary does; read the whole copy before you
 share it.
 
-Analysing a pseudonymised copy (**Analyse this pseudonymised copy…**, **Check for indirect
-identifiers…**) stays in the app for now: it makes a new job from the copy, which `run` does not
-yet take.
+`analyse` is **Analyse this pseudonymised copy…**: the copy, as `copy` shows it, is frozen as a
+text of its own and only that text is sent, then analysed as `interview` analyses a transcript
+([above](#analysing-an-interview-screening-a-project-interview-projects-screen)), with its options
+(`--question`, `--theme`, `--prompt`, `--model`, `--dry-run`, `--allow-send`, `--ceiling`).
+`--check-identifiers` is **Check for indirect identifiers…**. `--shown` and `--made-with` work as
+for `export`. The job is tied to the project.
+
+```bash
+kalamu-cli projects pseudonyms interviews analyse "Interview 3" --question "Credit between traders"
+kalamu-cli projects pseudonyms interviews analyse "Interview 3" --check-identifiers --dry-run
+```
 
 ### Settings (`settings`)
 
@@ -1164,7 +1235,7 @@ JSON exports carry `"interface": "command line"`.
 ## For scripts
 
 With `--json`, `kalamu-cli` writes one JSON object per line to standard output (`stdout`):
-`job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
+`job_created`, `warning`, `set_aside`, `frozen`, `left_out`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
 `pipeline_deleted`, `pipeline_exported`, `pipeline_imported`, `prompt`, `prompt_saved`,
 `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported`, `workflow`,
@@ -1208,7 +1279,9 @@ Typical lines on standard output:
 {"event":"job_finished","job":{"id":"3f2a91c0-…","status":"completed","pieces_finished":48,"pieces_total":48,"pieces_failed":0,"cost_usd":0.39}}
 ```
 
-`run --dry-run` ends with one `estimate` line, `text` writes one `text` line per file:
+A job run without a pipeline says `"pipeline":null`; one made by `interview`, `projects screen`
+or `pseudonyms analyse` names its `project` instead. `run --dry-run` ends with one `estimate`
+line, `text` writes one `text` line per file:
 
 ```json
 {"event":"estimate","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
@@ -1250,10 +1323,10 @@ The exit code tells a script how the command ended:
 
 ## Not in this version
 
-Analysing a pseudonymised copy, the map of a project's documents, a workflow step made from a
-prompt alone (make it a pipeline with `pipelines new` first), running a pipeline or a workflow
-straight from an exported file (import it, then run it), a job without a saved pipeline, a workflow run on a project's documents, making a
-pipeline of several models (save one from **New job**, or import one, then `run` it), interactive
+The map of a project's documents, a workflow step made from a prompt alone (make it a pipeline
+with `pipelines new` first), running a pipeline or a workflow straight from an exported file
+(import it, then run it), a workflow run on a project's documents, a set-up's own label and its
+other **New job** options (names to spell, translation, the page before), interactive
 reviews, preparing a photograph, several
 images read as one document, a server model's limits and prices, and switching a moved data
 folder stay in the desktop app.
