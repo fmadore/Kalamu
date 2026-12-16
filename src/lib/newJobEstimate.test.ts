@@ -64,6 +64,7 @@ describe('a text too long for a model chosen in New job', () => {
 						address: 'http://localhost:11434',
 						host: 'localhost',
 						this_computer: true,
+						another_computer: false,
 						key: false,
 						dialect: 'ollama'
 					}

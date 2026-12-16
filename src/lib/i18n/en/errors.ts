@@ -326,6 +326,14 @@ export const error = {
 	'ollama.pull_not_suggested': (p: Record<string, string>) =>
 		`${p.model} is not among the models Kalamu suggests: download it with Ollama itself.`,
 	'ollama.pull_busy': 'A model is already being downloaded: wait for it, or stop it.',
+	'ollama.pull_registry_lookup': (p: Record<string, string>) =>
+		`This computer could not reach ollama.com to download ${p.model}: its name lookup failed. Check this computer’s connection to the internet, then try again.`,
+	'ollama.pull_registry_unreachable': (p: Record<string, string>) =>
+		`This computer could not reach ollama.com to download ${p.model}. Check this computer’s connection to the internet, then try again.`,
+	'ollama.pull_server_registry_lookup':
+		'The server could not reach ollama.com: its name lookup failed. This is on the server’s side.',
+	'ollama.pull_server_registry_unreachable':
+		'The server could not reach ollama.com. This is on the server’s side.',
 	'storage.refused': 'This folder cannot take Kalamu’s data: choose another.',
 	'storage.busy': 'A move of the data folder is already under way.',
 	'storage.store_build': 'The Mac App Store’s Kalamu cannot move its data folder.',
@@ -421,6 +429,8 @@ export const error = {
 		`A price of ${p.model} on “${p.server}” is not a number of 0 or more.`,
 	'server.trial_day': (p: Record<string, string>) =>
 		`The day ${p.model} on “${p.server}” was tried cannot be read. Try it again.`,
+	'server.memory': (p: Record<string, string>) =>
+		`The memory of “${p.server}” must be from ${p.least} to ${p.most} GB.`,
 	'server.picture_side': (p: Record<string, string>) =>
 		`The largest side of a picture sent to ${p.model} on “${p.server}” must be from ${p.least} to ${p.most} pixels.`,
 	'server.write': 'The list of your servers could not be saved.',

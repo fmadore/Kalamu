@@ -34,8 +34,12 @@ import {
 	sideProblem,
 	sizeWords,
 	trainedWords,
+	typedHere,
 	typedUnencrypted,
-	unencrypted
+	unencrypted,
+	MEMORY_GB,
+	memoryProblem,
+	whereWords
 } from './servers.js';
 
 const bundled = JSON.parse(readFileSync('crates/catalog/catalog.json', 'utf8')) as Catalog;
@@ -51,6 +55,7 @@ function server(id: string, name: string, host: string, here: boolean): Provider
 			address: `http://${host}:11434`,
 			host,
 			this_computer: here,
+			another_computer: false,
 			key: false,
 			dialect: 'ollama'
 		}
@@ -72,6 +77,8 @@ const found: FoundServer = {
 	version: '0.40.18',
 	host: '192.168.1.20',
 	this_computer: false,
+	address_here: false,
+	another_computer: false,
 	models: []
 };
 
@@ -105,7 +112,8 @@ const saved: OwnServer = {
 			think: false,
 			image_max_side: 2048
 		}
-	]
+	],
+	another_computer: false
 };
 
 afterEach(() => setLocale('en'));
@@ -123,7 +131,13 @@ describe('where a provider’s files go', () => {
 	it('names what a server is and where it is', () => {
 		expect(foundWords(en, found)).toBe('Ollama 0.40.18, on the network at 192.168.1.20.');
 		expect(
-			foundWords(en, { ...found, dialect: 'open_ai', version: null, this_computer: true })
+			foundWords(en, {
+				...found,
+				dialect: 'open_ai',
+				version: null,
+				this_computer: true,
+				address_here: true
+			})
 		).toBe('An OpenAI-style server, on this computer.');
 		expect(serverSummary(en, catalog.providers.at(-2)!.own!)).toBe('Ollama on this computer');
 		expect(serverSummary(fr, catalog.providers.at(-1)!.own!)).toContain('sur le réseau');
@@ -132,7 +146,23 @@ describe('where a provider’s files go', () => {
 	it('warns of plain http only for another computer', () => {
 		expect(unencrypted(found)).toBe(true);
 		expect(unencrypted({ ...found, address: 'https://uni.example/v1' })).toBe(false);
-		expect(unencrypted({ address: 'http://localhost:11434', this_computer: true })).toBe(false);
+		expect(unencrypted({ address: 'http://localhost:11434', address_here: true })).toBe(false);
+	});
+
+	it('offers the box only for an address on this computer by its host, whatever its port', () => {
+		expect(typedHere('http://localhost:11435')).toBe(true);
+		expect(typedHere(' http://127.0.0.1:11434/ ')).toBe(true);
+		expect(typedHere('http://[::1]:11434')).toBe(true);
+		expect(typedHere('http://192.168.1.20:11434')).toBe(false);
+		expect(typedHere('https://uni.example/v1')).toBe(false);
+		expect(typedHere('localhost:11434')).toBe(false);
+	});
+
+	it('says a server through a tunnel is on another computer, never at its localhost host', () => {
+		const tunnel = { this_computer: false, host: 'localhost', another_computer: true };
+		expect(whereWords(en, tunnel)).toBe(en.servers.anotherComputerWhere);
+		expect(whereWords(en, { ...tunnel, another_computer: false })).toContain('network');
+		expect(serverSummary(en, { ...tunnel, dialect: 'ollama' })).toBe('Ollama on another computer');
 	});
 
 	it('warns of plain http as the address is typed, before anything is sent', () => {
@@ -433,6 +463,30 @@ describe('a server saved', () => {
 			dialect: 'ollama'
 		});
 		expect(draft.address).toBe(found.address);
+	});
+
+	it('drafts a server said to lead to another computer with its memory, and drops the memory without the box', () => {
+		const base = { editing: null, name: 'Mac mini', found, asksKey: false, atOnce: 1, models: [] };
+		expect(serverDraft({ ...base, anotherComputer: true, memoryGb: 64 })).toMatchObject({
+			another_computer: true,
+			memory_gb: 64
+		});
+		const unticked = serverDraft({ ...base, anotherComputer: false, memoryGb: 64 });
+		expect(unticked.another_computer).toBe(false);
+		expect(unticked.memory_gb).toBeUndefined();
+		// Saved again as it is: where it leads and its memory kept.
+		const kept = draftOfSaved({ ...saved, another_computer: true, memory_gb: 128 });
+		expect(kept).toMatchObject({ another_computer: true, memory_gb: 128 });
+	});
+
+	it('takes a memory only from the least to the most the catalogue allows, empty included', () => {
+		expect(memoryProblem(null)).toBe(false);
+		expect(memoryProblem(MEMORY_GB.least)).toBe(false);
+		expect(memoryProblem(MEMORY_GB.most)).toBe(false);
+		expect(memoryProblem(0)).toBe(true);
+		expect(memoryProblem(-8)).toBe(true);
+		expect(memoryProblem(12.5)).toBe(true);
+		expect(memoryProblem(MEMORY_GB.most + 1)).toBe(true);
 	});
 
 	it('saves a server again as it is, leaving out a model that now does nothing', () => {

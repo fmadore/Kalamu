@@ -149,7 +149,7 @@ export const glossary: Messages['glossary'] = {
 		},
 		ownServer: {
 			word: 'Serveur à vous (Ollama)',
-			text: 'Un ordinateur qui exécute des modèles pour vous ou votre établissement plutôt que pour une entreprise : Ollama sur cet ordinateur ou sur un autre de votre bureau, ou un service que votre université ou votre centre de calcul offre à ses membres, à une adresse qui parle comme celle d’OpenAI. Ajoutez-en un dans Paramètres › Ollama et autres serveurs. Kalamu essaie chacun de ses modèles par trois petites requêtes (une réponse, une image lue, un formulaire rempli) et ne le propose que pour ce qu’il a su faire. Vos fichiers ne vont qu’à ce serveur, et aucun fournisseur ne facture le travail ; une clé, quand le serveur en demande une, est gardée dans le trousseau du système. Un serveur ailleurs sur le réseau n’est pas cet ordinateur : un projet gardé sur cet ordinateur n’utilise qu’un serveur à une adresse de cet ordinateur.'
+			text: 'Un ordinateur qui exécute des modèles pour vous ou votre établissement plutôt que pour une entreprise : Ollama sur cet ordinateur ou sur un autre de votre bureau, ou un service que votre université ou votre centre de calcul offre à ses membres, à une adresse qui parle comme celle d’OpenAI. Ajoutez-en un dans Paramètres › Ollama et autres serveurs. Kalamu essaie chacun de ses modèles par trois petites requêtes (une réponse, une image lue, un formulaire rempli) et ne le propose que pour ce qu’il a su faire. Vos fichiers ne vont qu’à ce serveur, et aucun fournisseur ne facture le travail ; une clé, quand le serveur en demande une, est gardée dans le trousseau du système. Un serveur ailleurs sur le réseau n’est pas cet ordinateur : un projet gardé sur cet ordinateur n’utilise qu’un serveur à une adresse de cet ordinateur, jamais un serveur dont vous avez dit qu’il mène à un autre ordinateur.'
 		},
 		iiif: {
 			word: 'IIIF (bibliothèques numériques)',
@@ -165,7 +165,7 @@ export const glossary: Messages['glossary'] = {
 		},
 		keptHere: {
 			word: 'Gardé sur cet ordinateur',
-			text: 'Un projet verrouillé pour que ses documents ne soient lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur. Activez-le par Garder sur cet ordinateur, sur la page du projet. Nouveau traitement, les chaînes de traitement, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent alors rien d’autre, et Kalamu refuse tout autre moteur : un modèle en ligne ne peut pas être choisi par erreur. Levez le verrou pour que les documents puissent de nouveau être envoyés, dès qu’un modèle ailleurs est choisi.'
+			text: 'Un projet verrouillé pour que ses documents ne soient lus que par des moteurs sur cet ordinateur : Tesseract, Whisper, les modèles que Kalamu télécharge, et un serveur à vous à une adresse de cet ordinateur, sauf si vous avez dit que cette adresse mène à un autre ordinateur. Activez-le par Garder sur cet ordinateur, sur la page du projet. Nouveau traitement, les chaînes de traitement, les propositions du dictionnaire, la relecture et la recherche par le sens ne proposent alors rien d’autre, et Kalamu refuse tout autre moteur : un modèle en ligne ne peut pas être choisi par erreur. Levez le verrou pour que les documents puissent de nouveau être envoyés, dès qu’un modèle ailleurs est choisi.'
 		}
 	},
 	formats: {

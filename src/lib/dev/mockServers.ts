@@ -18,7 +18,7 @@
 
 import { emit } from '@tauri-apps/api/event';
 import { pulledHere, suggestedBytes } from './mockOllama.js';
-import { IMAGE_SIDES } from '../servers.js';
+import { IMAGE_SIDES, MEMORY_GB } from '../servers.js';
 import type { Catalog } from '../bindings/Catalog.js';
 import type { EmbeddingModel } from '../bindings/EmbeddingModel.js';
 import type { FoundServer } from '../bindings/FoundServer.js';
@@ -64,7 +64,8 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).has(
 				embeds: 768,
 				think: null
 			}
-		]
+		],
+		another_computer: false
 	});
 /** Trials made, by address and model. */
 const trials = new Map<
@@ -105,7 +106,12 @@ const hostOf = (address: string) => new URL(address).hostname.replace(/^\[|\]$/g
 const thisComputer = (host: string) =>
 	host === 'localhost' || host.startsWith('127.') || host === '::1';
 
-function found(address: string, key: string | null, editing: string | null): FoundServer {
+function found(
+	address: string,
+	key: string | null,
+	editing: string | null,
+	anotherComputer = false
+): FoundServer {
 	const host = hostOf(address);
 	const shown = new URL(address).host;
 	if (host.includes('nowhere')) refuse('server.nothing_answers', { host: shown });
@@ -195,7 +201,10 @@ function found(address: string, key: string | null, editing: string | null): Fou
 		address,
 		version: '0.40.18',
 		host,
-		this_computer: thisComputer(host),
+		// As the shell's one rule: the address, and the researcher's word (#502).
+		this_computer: thisComputer(host) && !anotherComputer,
+		address_here: thisComputer(host),
+		another_computer: anotherComputer,
 		models
 	};
 }
@@ -275,6 +284,7 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 		earlier &&
 		inUse.length > 0 &&
 		(earlier.address !== address ||
+			earlier.another_computer !== (draft.another_computer ?? false) ||
 			earlier.dialect !== draft.dialect ||
 			inUse.some((model) => !draft.models.some((m) => m.id === model)))
 	)
@@ -338,12 +348,26 @@ function save(draft: ServerDraft, key: string | null): OwnServer {
 		dialect: draft.dialect,
 		key: draft.asks_key,
 		at_once: draft.at_once,
-		models
+		models,
+		another_computer: draft.another_computer ?? false,
+		// Kept only for a server on another computer, as the shell keeps it.
+		...(draft.another_computer && draft.memory_gb != null ? { memory_gb: draft.memory_gb } : {})
 	};
+	const memory = server.memory_gb;
+	if (memory !== undefined && (memory < MEMORY_GB.least || memory > MEMORY_GB.most))
+		refuse('server.memory', {
+			server: name,
+			least: String(MEMORY_GB.least),
+			most: String(MEMORY_GB.most)
+		});
 	if (earlier) servers.splice(servers.indexOf(earlier), 1, server);
 	else servers.push(server);
-	// Moved: asked consent for again.
-	if (earlier && earlier.address !== address) withdraw(server.id);
+	// Moved, or said to lead elsewhere or no longer: asked consent for again.
+	if (
+		earlier &&
+		(earlier.address !== address || earlier.another_computer !== server.another_computer)
+	)
+		withdraw(server.id);
 	return server;
 }
 
@@ -363,7 +387,7 @@ export function serverCommand(cmd: string, a: Record<string, unknown>): unknown 
 				: null;
 			// Asked for and left empty: refused before anything is sent (#388).
 			if (a.asksKey && !key?.trim()) refuse('server.key_empty');
-			return found(address, key, id);
+			return found(address, key, id, a.anotherComputer === true);
 		}
 		case 'try_server_model':
 			return tryModel(String(a.trial), a.server as TrialServer, a.model as TrialModel);
@@ -395,7 +419,7 @@ export function serverCommand(cmd: string, a: Record<string, unknown>): unknown 
 /** Whether the server `provider` is on this computer. */
 export function serverHere(provider: string): boolean {
 	const server = servers.find((s) => s.id === provider);
-	return server !== undefined && thisComputer(hostOf(server.address));
+	return server !== undefined && thisComputer(hostOf(server.address)) && !server.another_computer;
 }
 
 /** `catalog` with the servers added, as `Catalog::with_servers` adds them: each server a
@@ -414,7 +438,8 @@ export function withServers(catalog: Catalog): Catalog {
 			own: {
 				address: s.address,
 				host,
-				this_computer: thisComputer(host),
+				this_computer: thisComputer(host) && !s.another_computer,
+				another_computer: thisComputer(host) && s.another_computer,
 				key: s.key,
 				dialect: s.dialect
 			}

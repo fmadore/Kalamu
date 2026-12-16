@@ -81,7 +81,7 @@
 	function lookAgain() {
 		for (const server of servers) {
 			void api
-				.findServer(server.address, null, server.id, server.key)
+				.findServer(server.address, null, server.id, server.key, server.another_computer)
 				.then((found) => {
 					now[server.id] = found.models;
 				})
@@ -145,7 +145,13 @@
 		again[at] = { stage: 'trying', trial };
 		wasChanged[at] = false;
 		try {
-			const found = await api.findServer(server.address, null, server.id, server.key);
+			const found = await api.findServer(
+				server.address,
+				null,
+				server.id,
+				server.key,
+				server.another_computer
+			);
 			now[server.id] = found.models;
 			const there = found.models.find((x) => x.id === model.id);
 			if (!there) {
@@ -232,7 +238,13 @@
 						<div class="head">
 							<h4 id="server-{server.id}">{server.name}</h4>
 							{#if own}
-								<span class="chip">{own.this_computer ? s.onThisComputer : s.onNetwork}</span>
+								<span class="chip">
+									{own.this_computer
+										? s.onThisComputer
+										: own.another_computer
+											? s.onAnotherComputer
+											: s.onNetwork}
+								</span>
 							{/if}
 							{#if server.key}<span class="chip ok">{s.keySaved}</span>{/if}
 						</div>

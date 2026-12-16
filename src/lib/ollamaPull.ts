@@ -7,13 +7,19 @@ import type { SuggestedModel } from './bindings/SuggestedModel.js';
 import { listNames, type Messages } from './i18n/index.js';
 
 /** What a suggested model is for, its download size, the memory of a computer it is suggested
- *  for, and whether it thinks: one line beside its name. */
-export function suggestionWords(m: Messages, s: SuggestedModel): string {
+ *  for, whether it fits the server's memory where the shell knows it (`fits`, #502), and whether
+ *  it thinks: one line beside its name. */
+export function suggestionWords(
+	m: Messages,
+	s: SuggestedModel,
+	fits: boolean | null = null
+): string {
 	const o = m.ollamaHere;
 	return [
 		o.forTasks(listNames(s.tasks.map((task) => o.tasks[task]))),
 		s.download_bytes !== null ? o.downloadSize(m.settings.size(s.download_bytes)) : null,
 		s.for_memory_gb !== null ? o.forMemory(s.for_memory_gb) : null,
+		fits === true ? o.fits : fits === false ? o.tooBig : null,
 		s.thinks ? o.thinks : null
 	]
 		.filter((part): part is string => !!part)

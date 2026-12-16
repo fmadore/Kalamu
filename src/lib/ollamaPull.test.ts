@@ -29,6 +29,21 @@ describe('a model suggested for Ollama on this computer', () => {
 		);
 	});
 
+	it('says whether it fits a server’s memory, when the shell knows it', () => {
+		const model = {
+			id: 'gemma4:26b',
+			tasks: ['read_pages' as const],
+			download_bytes: null,
+			for_memory_gb: 32,
+			thinks: false
+		};
+		expect(suggestionWords(en, model, true)).toContain(en.ollamaHere.fits);
+		expect(suggestionWords(en, model, false)).toContain(en.ollamaHere.tooBig);
+		const unknown = suggestionWords(en, model, null);
+		expect(unknown).not.toContain(en.ollamaHere.fits);
+		expect(unknown).not.toContain(en.ollamaHere.tooBig);
+	});
+
 	it('names every task it is suggested for, and leaves out what is not known', () => {
 		const words = suggestionWords(en, {
 			id: 'gemma4:e2b',
