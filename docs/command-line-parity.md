@@ -102,8 +102,8 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | The catalogue's models, by task, with their reasoning levels | `get_catalog`, `task_rules` | **Done**: `models` |
 | Keys read: the environment, then the keychain | `key_status` | **Done**: `KALAMU_<PROVIDER>_API_KEY`, then the keychain; `--no-keychain` |
 | Consent to send to a provider | `providers_to_consent`, `consent_providers` | **Done** for one run: `--allow-send`, or the prompt at a terminal. Not applicable to save: kept as the app's choice by design ([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)) |
-| A key saved in, tested, removed from the keychain | `set_api_key`, `test_api_key`, `clear_api_key` | Missing |
-| The model list checked for an update | `refresh_catalog`, `catalog_refused` | Missing |
+| A key saved in, tested, removed from the keychain; where each key comes from | `set_api_key`, `test_api_key`, `clear_api_key`, `key_status` | **Done**: `keys`, `keys save` (read from the standard input or typed unseen, refused with `--no-keychain`), `keys test`, `keys remove`; a server's key stays with the server |
+| The model list checked for an update | `refresh_catalog`, `catalog_refused` | **Done**: `models --refresh`; `models` says when the list kept fails its checks |
 | A server of one's own: found, models tried, saved, removed | `list_servers`, `find_server`, `try_server_model`, `cancel_server_trial`, `save_server`, `remove_server` | Missing (its models are listed by `models` and run once added in the app) |
 | Ollama on this computer; a suggested model downloaded | `ollama_here`, `ollama_suggestions`, `pull_ollama_model`, `stop_ollama_pull` | Missing |
 | Offline models: status, download, remove | `offline_status`, `download_model`, `cancel_model_download`, `remove_model` | Missing: a machine without a screen cannot download an offline model yet |
@@ -113,12 +113,12 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 | What | App command(s) | Command line |
 | --- | --- | --- |
 | A job's ceiling; Settings' limits applied | `set_job_ceiling` | **Done**: `--ceiling`; Settings' limits apply |
-| Settings read and changed (pages at once, pace, language, …) | `get_settings`, `save_settings` | Missing (read, not changed, by the command line) |
-| The spending ledger, and its export | `spending_report`, `export_spending` | Missing |
-| The data folder: what it takes; answers no job uses cleared; listening copies cleared | `storage_report`, `unused_results`, `clear_unused_results`, `clear_listening_copies` | Missing |
+| Settings read and changed (pages at once, pace, language, …) | `get_settings`, `save_settings` | **Done**: `settings`, `settings set <name> <value>`, kept as the app keeps them; the theme and the interface's language are the window's own, marked so; consent stays the app's by design; the formats, folder and export choices New job starts from have no control in the app and are listed only |
+| The spending ledger, and its export | `spending_report`, `export_spending` | **Done**: `spending [--year]`, `spending export [FILE]` |
+| The data folder: what it takes; answers no job uses cleared; listening copies cleared | `storage_report`, `unused_results`, `clear_unused_results`, `clear_listening_copies` | **Done**: `storage`, `storage unused`, `storage clear-unused` (asks, or `--yes`), `storage clear-listening` |
 | The data folder moved | `check_data_move`, `move_data_folder`, `cancel_data_move`, `restart_to_move` | Not applicable as it stands: the command line never switches folders ([decision](decisions/2026-12-12-a-command-line-beside-the-app.md)); a copy made by it, switched at the app's next launch, would be the way |
-| The job database's copies, their second place, a copy brought in or opened | `database_copies`, `check_second_place`, `set_second_place`, `bring_in_database_copy`, `open_database_copy` | Missing; opening a copy is left to the app, which restarts on it |
-| The diagnostics file saved | `diagnostics_contents`, `save_diagnostics` | Missing |
-| A newer release | `newer_release`, `app_info` | Missing (`--version` says which one this is) |
+| The job database's copies, their second place, a copy brought in or opened | `database_copies`, `check_second_place`, `set_second_place`, `bring_in_database_copy`, `open_database_copy` | **Done** for the copies and the second place listed and a copy brought in: `copies`, `copies bring-in`. Missing: a second place checked and chosen, which needs what `platform/` knows of synced folders moved to `headless/folders/` and the kept-here refusal before a copy is sent. Opening a copy is left to the app, which restarts on it |
+| The diagnostics file saved | `diagnostics_contents`, `save_diagnostics` | **Done**: `diagnostics`, `diagnostics save [FILE]`, gathered and cut down by the app's code; without what only the window knows (its webview, the offline engines it found, what the servers hold in memory) |
+| A newer release | `newer_release`, `app_info` | **Done**: `about`, from the model list in use (`models --refresh` brings the newest); the command line is in no store's package |
 | Settings' *Command line* itself | `command_line`, `put_command_line_on_path`, `take_command_line_off_path` | Not applicable: the window's way to put the command line on the `PATH` |
 | The window, the tray, the interface's errors and labels, a folder shown | `set_shell_labels`, `hide_window`, `set_draft_open`, `quit_app`, `log_interface_error`, `show_folder` | Not applicable: the window's own |

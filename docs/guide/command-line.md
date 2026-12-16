@@ -105,6 +105,13 @@ kalamu-cli text 3f2a91c0 > box12.txt                 # a job's text, with your c
 kalamu-cli export 3f2a91c0 docx --to results         # export stored results in one format
 kalamu-cli models --task text_extraction             # list models and their Thinking levels
 kalamu-cli projects                                  # list projects; show, organise, export one (see below)
+kalamu-cli settings                                  # list Settings; settings set <name> <value>
+kalamu-cli keys                                      # which providers have a key; keys save/test/remove
+kalamu-cli spending --year 2026                      # what your work cost; spending export
+kalamu-cli storage                                   # what the data folder takes; clear unused answers
+kalamu-cli copies                                    # the job database's safety copies
+kalamu-cli diagnostics save                          # a diagnostics file for a bug report
+kalamu-cli about                                     # this version, and a newer release if there is one
 ```
 
 Run `kalamu-cli --help`, or `kalamu-cli <command> --help`, to see every option. All messages from
@@ -255,6 +262,11 @@ supported tasks and the **Thinking** levels it takes (`reasoning: low medium hig
 with `--task`: `text_extraction`, `audio_transcription`, `analysis`, `contents`, `text_correction`
 or `translation` (hyphens such as `text-extraction` are accepted too); a star then marks the level
 a job of that task starts at.
+
+`--refresh` first does what **Check for an updated model list** does in **Settings › General**: it
+downloads the model list from Kalamu's repository on GitHub, checks it, and keeps it when it is
+newer than the one in use, for the app too. Nothing of yours is sent. A list that fails Kalamu's
+checks is not used, and `models` says so.
 
 ### Making a pipeline (`pipelines new`)
 
@@ -436,6 +448,88 @@ kalamu-cli projects export review interviews review.json
   (`--document`, repeated): what needs you, the sample, and what you set aside, with your
   decisions.
 
+### Settings (`settings`)
+
+`kalamu-cli settings` lists every setting the app keeps, with its value, its label in the app and
+what it takes. `kalamu-cli settings set <name> <value>` changes one, as the app's control would:
+
+```bash
+kalamu-cli settings set concurrency 4                    # Pages sent at the same time
+kalamu-cli settings set requests_per_minute.gemini 15    # Requests a minute, at most
+kalamu-cli settings set default_ceiling_usd 2.50         # Stop a job at (USD)
+kalamu-cli settings set month_ceiling_usd none           # Stop all work in a month at (USD)
+kalamu-cli settings set pause_past_estimate on
+```
+
+Values are kept as the app keeps them: pages at once between 1 and 8, a limit a minute of at most
+10,000 (`0` or `none` for no limit), an amount in whole cents (`none`, `0` or less for no ceiling).
+`theme` and `language` (**Theme** and **Language of the interface** in **Settings › General**) can
+be changed too, but only for the window: messages from `kalamu-cli` stay in English. Consent to send
+your files to a provider is given in the app only; `run --allow-send` agrees for one run. A few
+listed settings have no control in the app (the formats and folder New job starts from, the export
+choices) and are not changed here either.
+
+### Keys (`keys`)
+
+`kalamu-cli keys` lists each provider with where its key comes from: an environment variable, the
+system keychain, none, or none needed (an offline engine). The other actions do what **Save**,
+**Test** and **Remove** do in **Settings › API keys**:
+
+```bash
+kalamu-cli keys save gemini      # asks for the key without showing it
+kalamu-cli keys test gemini      # asks Gemini which models the key opens
+kalamu-cli keys remove gemini
+```
+
+`keys save` reads the key typed at the prompt, which is not shown, or from standard input in a
+script (`kalamu-cli keys save gemini < key.txt`): never as an argument, which your shell's history
+would keep. The key is checked as the app checks it (a space or an invisible character pasted with
+it is refused) and saved where the app reads it: Credential Manager on Windows, the Keychain on
+macOS, your desktop's keyring on Linux. `keys test` sends the key to that provider only, which
+answers with the models it opens; nothing else is sent and nothing is paid. `--no-keychain`
+refuses `keys save` and `keys remove`. The key of a server of your own is saved with the server,
+in **Settings › Ollama and other servers**.
+
+### Spending (`spending`)
+
+`kalamu-cli spending` adds up what your work cost, as **Settings › Spending** does, by month,
+provider, model and project, from the record Kalamu keeps on this computer of every paid call;
+`--year 2026` keeps one year. `kalamu-cli spending export` writes each line of that record as a
+workbook, `Kalamu spending.xlsx` in the current folder (or the file you name), and a CSV beside it,
+as **Export as a spreadsheet…** does. A workbook already there is replaced only with `--replace`,
+and a file of yours beside it is never replaced: the CSV then takes the next free name.
+
+### The data folder (`storage`, `copies`)
+
+`kalamu-cli storage` shows what **Settings › Storage** shows: the data folder, what each part of it
+takes and what its disk has free. Its actions:
+
+- `storage unused` counts the stored answers no job uses any more (those of deleted jobs);
+  `storage clear-unused` removes them, as **Clear unused results** does, after asking (`--yes` in a
+  script). Asking for those pages again would be paid for again.
+- `storage clear-listening` removes the copies of recordings converted for listening, as **Clear
+  the copies for listening** does; they are made again, for nothing, when needed.
+
+`kalamu-cli copies` lists the **Safety copies** of the job database and the second place the newest
+also goes to. `kalamu-cli copies bring-in <FILE>` brings in a copy from another folder, as **Open a
+copy from another folder…** does: it is checked first, and a file that is not a job database, was
+made by a newer Kalamu or is damaged is refused. Opening it in place of your job database is done
+in the app, which restarts on it. Moving the data folder, and choosing a second place, stay in the
+app.
+
+### Diagnostics and version (`diagnostics`, `about`)
+
+`kalamu-cli diagnostics` lists what a diagnostics file would hold, and `kalamu-cli diagnostics save
+[FILE]` writes it (`kalamu-diagnostics.zip` by default), as **Save a diagnostics file…** does in
+**Settings › About**: the app's recent logs, every line cut down the same way, the versions and
+your settings. It never holds your documents, prompts, answers, keys, user name, or your servers'
+names and addresses, and Kalamu sends nothing: attach the file to your report yourself. It lacks
+what only the window knows (its webview, the offline engines it found).
+
+`kalamu-cli about` shows this version, the data folder and the logs folder, and names a newer
+release when the model list in use names one (run `models --refresh` first to have the newest
+list).
+
 ## Sending your files: consent and keys
 
 The app asks once, for each provider, before sending your files to it. Consent you gave in the app
@@ -500,7 +594,10 @@ With `--json`, `kalamu-cli` writes one JSON object per line to standard output (
 `job_created`, `warning`, `set_aside`, `frozen`, `estimate`, `progress`, `job_finished`, `job`,
 `renamed`, `deleted`, `text`, `written`, `model`, `pipeline`, `pipeline_saved`,
 `pipeline_deleted`, `prompt`, `prompt_saved`, the events of `projects` (`project`,
-`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …) or
+`project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …), `catalog`, `setting`,
+`setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
+`storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
+`copy_brought_in`, `second_place`, `diagnostics_entry`, `about` or
 `error`. Diagnostic messages and errors go to standard error (`stderr`), so pipes and JSON parsers
 receive clean lines. Set `RUST_LOG=warn` (or `RUST_LOG=info`) to print more diagnostics on
 standard error.
