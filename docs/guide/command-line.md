@@ -98,12 +98,16 @@ kalamu-cli workflows                                 # list saved workflows; sho
 kalamu-cli workflows new "Read and list" --step Letters --step "People and places"
 kalamu-cli workflows step move "Read and list" 2 --to 1   # add, move, remove or set a step
 kalamu-cli runs start "Read and list" scans          # run a workflow on files and follow it
+kalamu-cli runs start "Read and list" --project interviews # or on a project's documents
 kalamu-cli runs approve 7c41e2d9 1                   # go on after checking step 1
 kalamu-cli run --pipeline Letters scans/*.pdf        # run one on files and follow the job
 kalamu-cli run --pipeline Letters scans --dry-run    # a folder's warnings and estimate, nothing sent
 kalamu-cli run --pipeline Summary --text-of 3f2a91c0 # a new job on a finished job's corrected text
 kalamu-cli run --pipeline Letters --sample 3 scans   # try a sample first; sample rest reads the rest
 kalamu-cli run --task text_extraction scans          # no pipeline: the model New job starts with
+kalamu-cli run -p Letters --project interviews --tag Bamako --out results  # a project's documents
+kalamu-cli library https://…/manifest.json            # what a library's IIIF volume holds
+kalamu-cli run -p Letters --library https://…/manifest.json --out results  # fetch its pages, read them
 kalamu-cli interview 3f2a91c0 --question "…"         # Analyse this interview, on a job's transcript
 kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon # another model on a finished job
 kalamu-cli compare scores 9b1c22e4                   # error rates against your corrections
@@ -157,7 +161,9 @@ follows the job to completion.
 
 - `--pipeline <NAME|ID>` (`-p`): the saved pipeline, matched by id or by name in any case. Or,
   without a pipeline, the choices `pipelines new` takes ([below](#a-job-without-a-pipeline)).
-- `<FILE>...`: one or more input files or folders. A folder is read as **New job** reads one
+- `<FILE>...`: one or more input files or folders, or instead a project's documents
+  (`--project`, [below](#a-projects-documents-run---project)) or a digital library's volume
+  (`--library`, [below](#a-volume-from-a-digital-library-library-run---library)). A folder is read as **New job** reads one
   dropped on it: walked eight levels deep, each folder's files in order (so `page-2` comes before
   `page-10`), macOS's `._` metadata files left out. A file, or a folder, that gives the
   pipeline's task nothing to read is set aside and named, as **New job** sets it aside, and the
@@ -234,6 +240,61 @@ provider's batch service, says how many pieces it sent, and waits for the answer
 keep the terminal open for up to a day: press <kbd>Ctrl</kbd>+<kbd>C</kbd> to pause, and the batch
 stays with the provider. `kalamu-cli resume <JOB>` later collects its answers without sending
 those pages again (or open Kalamu, which collects them when it opens).
+
+#### A project's documents (`run --project`)
+
+`run --project <PROJECT>` reads a project's documents instead of files, as **New job with these**
+does with the documents chosen on the **Projects** page: the job is made for the project and tied
+to it before it starts, so its results show on each document's page. Without more, every document
+of the project is read; choose some as the page lets you:
+
+- `--document <DOCUMENT>`: one document, by its title, its file's name or the first characters of
+  its id; repeat it for several.
+- `--collection <COLLECTION>`: the documents of a collection. The job is then tied to the project
+  in that collection, as when you start it from the collection's page.
+- `--tag <TAG>`: the documents with this tag, in any case; with `--collection`, those of the
+  collection with the tag. It cannot be given with `--document`.
+
+Each document is read from its original, where it was added, as **New job** reads files. A
+document whose file is no longer there (`projects find-originals` looks for it) and a YouTube video
+(run it by its link) are left out and named. A project marked **Keep on this computer** is refused
+work that would send its documents elsewhere (exit `5`), whatever the consent, `--dry-run`
+included. `--project` takes the place of files, `--text-of` and `--library`.
+
+```bash
+kalamu-cli run -p Letters --project interviews --collection "Box 12" --dry-run
+kalamu-cli run -p Letters --project interviews --document "Interview 3" --document "Interview 7" --out results
+```
+
+#### A volume from a digital library (`library`, `run --library`)
+
+`kalamu-cli library <ADDRESS>` reads a IIIF manifest, as **Add from a digital library (IIIF)** does
+in **New job**, and says what it holds: the volume's title, its pages and their sizes, its rights,
+and the description it offers (a shelfmark, a date…); for a collection, its volumes and their
+addresses. Nothing is fetched.
+
+`run --library <ADDRESS>` reads the volume: its pages are fetched into Kalamu's data folder
+(`libraries/`), a few at a time and at about 3,000 pixels on their long side within what the library
+allows, made one document in the manifest's order, each page knowing its canvas and its label, and
+read by the job.
+
+- `--pages <LIST>`: only these pages, by their place in the manifest (`1-20,25`).
+- `--many-pages`: more than 300 pages are fetched only with it, or with your answer at a terminal.
+- The document is named after the volume's title, or `--name`.
+- The pages lie in Kalamu's data folder, so the results need a folder of your choice: `--out`, or
+  a pipeline that saves to one.
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> stops the fetch (exit `130`): the pages being fetched finish, every
+  page that came is kept, and the same command goes on from them without asking the library for
+  them again. `--dry-run` fetches the pages too, since the estimate counts them.
+
+Only public `https://` addresses are asked, never this computer or the local network. The library
+sees your computer's address and what you read, as when you visit its site; none of your files is
+sent. Using the images within the library's terms remains your responsibility.
+
+```bash
+kalamu-cli library https://iiif.example.org/manifest/ms-12.json
+kalamu-cli run -p Letters --library https://iiif.example.org/manifest/ms-12.json --pages 1-20 --out results
+```
 
 ### Checking and resuming jobs (`jobs`, `status`, `resume`)
 
@@ -687,6 +748,10 @@ kalamu-cli runs approve 7c41e2d9 1                # Continue: the next steps rea
   step that reads the files. `--name` names the run and each step's job (`Box 12 · Extract`);
   `--out <FOLDER>` writes every step's results there. Each step is a job like any other: `jobs`
   lists it, `text` and `export` read it.
+- `runs start <WORKFLOW> --project <PROJECT>`: a project's documents instead of files, chosen with
+  `--document`, `--collection` and `--tag` as for [`run --project`](#a-projects-documents-run---project),
+  as **Run a workflow** starts it from the **Projects** page: each step's job is tied to the project
+  (in the collection chosen) as it starts, also when `runs approve` or `runs resume` starts it.
 - A step that waits for **Let me check the results before going on** stops the run (exit `9`):
   check and correct its results, in the app or with `text`, then `runs approve <RUN> <STEP>`
   (**Continue**). A step with pages that could not be read stops it too (exit `6`): `retry <JOB>`
@@ -1339,7 +1404,9 @@ With `--json`, `kalamu-cli` writes one JSON object per line to standard output (
 `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported`, `workflow`,
 `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported`, the events of
 `runs` (`run`, `run_started`, `step_started`, `progress` with the run and step, `step_approved`,
-`run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step`),
+`run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step`), those of a digital
+library (`library_volume`, `library_collection`, `library_progress`, `library_failed`,
+`library_fetched`, `library_unread`),
 the events of `projects` (`project`,
 `project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`, …),
 those of a project's search (`search_document`, `search_done`, `search_prepared`,
@@ -1381,8 +1448,17 @@ Typical lines on standard output:
 ```
 
 A job run without a pipeline says `"pipeline":null`; one made by `interview`, `projects screen`
-or `pseudonyms analyse` names its `project` instead. `run --dry-run` ends with one `estimate`
-line, `text` writes one `text` line per file:
+or `pseudonyms analyse` names its `project` instead. `run --project` says each document left out
+and the job tied; `run --library` says the volume, the fetch's progress and the pages kept:
+
+```json
+{"event":"left_out","document":"Interview 9","why":"missing"}
+{"event":"tied","job":"3f2a91c0-…","project":"…","collection":null,"documents":["…","…"]}
+{"event":"library_progress","progress":{"done":12,"failed":0,"total":20}}
+{"event":"library_fetched","folder":"…/libraries/5be1c0d2a9e3f417","pages":20,"failed":0,"stopped":false}
+```
+
+`run --dry-run` ends with one `estimate` line, `text` writes one `text` line per file:
 
 ```json
 {"event":"estimate","name":"Letters","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
@@ -1420,15 +1496,15 @@ The exit code tells a script how the command ended:
 | `7` | The job is paused: a spending ceiling, its estimate, or Kalamu paused it. |
 | `8` | Not found: the pipeline, job, model, prompt, task or export format does not exist. |
 | `9` | A workflow run waits for you: check a step's results, then `runs approve`. |
-| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download is stopped, what came down kept. |
+| `130` | Stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>: the job is paused and can be resumed; a download or a library's fetch is stopped, what came down kept. |
 
 ## Not in this version
 
 The map of a project's documents, a workflow step made from a prompt alone (make it a pipeline
 with `pipelines new` first), running a pipeline or a workflow straight from an exported file
-(import it, then run it), a workflow run on a project's documents, a set-up's own label and its
+(import it, then run it), a set-up's own label and its
 other **New job** options (names to spell, translation, the page before), interactive
 reviews, a table of contents' items read in a new job (**Extract the text** and **Analyse** under
-**Items**), preparing a photograph, several
-images read as one document, a server model's limits and prices, and switching a moved data
+**Items**), preparing a photograph, several images of your own read as one document with their
+pages' labels (a library's volume is), a server model's limits and prices, and switching a moved data
 folder stay in the desktop app.

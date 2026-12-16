@@ -108,12 +108,16 @@ kalamu-cli workflows                                 # lister les chaînes de tr
 kalamu-cli workflows new "Lire et lister" --step Lettres --step "Personnes et lieux"
 kalamu-cli workflows step move "Lire et lister" 2 --to 1  # ajouter, déplacer, retirer ou changer une étape
 kalamu-cli runs start "Lire et lister" scans         # exécuter une chaîne sur des fichiers et la suivre
+kalamu-cli runs start "Lire et lister" --project entretiens # ou sur les documents d’un projet
 kalamu-cli runs approve 7c41e2d9 1                   # continuer après avoir vérifié l’étape 1
 kalamu-cli run --pipeline Lettres scans/*.pdf        # en lancer une sur des fichiers et suivre le traitement
 kalamu-cli run --pipeline Lettres scans --dry-run    # avertissements et estimation d’un dossier, sans rien envoyer
 kalamu-cli run --pipeline Resume --text-of 3f2a91c0  # un nouveau traitement sur le texte corrigé d’un autre
 kalamu-cli run --pipeline Lettres --sample 3 scans   # faire d’abord un essai ; sample rest lit le reste
-kalamu-cli run --task text_extraction scans          # sans configuration : le modèle que choisirait Nouveau traitement
+kalamu-cli run --task text_extraction scans          # sans configuration : le modèle que choisirait Nouveau traitement
+kalamu-cli run -p Lettres --project entretiens --tag Bamako --out resultats  # les documents d’un projet
+kalamu-cli library https://…/manifest.json            # ce que contient un volume IIIF d’une bibliothèque
+kalamu-cli run -p Lettres --library https://…/manifest.json --out resultats  # télécharger ses pages, les lire
 kalamu-cli interview 3f2a91c0 --question "…"         # Analyser cet entretien, sur la transcription d’un traitement
 kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon # un autre modèle sur un traitement terminé
 kalamu-cli compare scores 9b1c22e4                   # taux d’erreur par rapport à vos corrections
@@ -170,7 +174,10 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
 - `--pipeline <NOM|ID>` (`-p`) : la configuration enregistrée, désignée par son identifiant ou par
   son nom sans tenir compte des majuscules. Ou, sans configuration, les choix que prend
   `pipelines new` ([plus bas](#un-traitement-sans-configuration)).
-- `<FICHIER>...` : un ou plusieurs fichiers ou dossiers d’entrée. Un dossier est lu comme
+- `<FICHIER>...` : un ou plusieurs fichiers ou dossiers d’entrée, ou à leur place les documents
+  d’un projet (`--project`, [plus bas](#les-documents-dun-projet-run---project)) ou un volume
+  d’une bibliothèque numérique (`--library`,
+  [plus bas](#un-volume-dune-bibliotheque-numerique-library-run---library)). Un dossier est lu comme
   **Nouveau traitement** lit un dossier déposé : parcouru sur huit niveaux, les fichiers de chaque
   dossier dans l’ordre (`page-2` avant `page-10`), sans les fichiers `._` que laisse macOS. Un
   fichier, ou un dossier, qui ne donne rien à lire à la tâche de la configuration est mis de côté
@@ -257,6 +264,67 @@ envoyés, et attend les réponses. Inutile de garder le terminal ouvert jusqu’
 <kbd>Ctrl</kbd>+<kbd>C</kbd> met en pause, et le lot reste chez le fournisseur.
 `kalamu-cli resume <TRAITEMENT>` récupère ensuite ses réponses sans renvoyer ces pages (ou ouvrez
 Kalamu, qui les récupère à son ouverture).
+
+#### Les documents d’un projet (`run --project`)
+
+`run --project <PROJET>` lit les documents d’un projet au lieu de fichiers, comme **Nouveau
+traitement avec ceux-ci** avec les documents choisis sur la page **Projets** : le traitement est
+créé pour le projet et lui est rattaché avant de démarrer, si bien que ses résultats apparaissent
+sur la page de chaque document. Sans rien d’autre, tous les documents du projet sont lus ;
+choisissez-en comme la page le permet :
+
+- `--document <DOCUMENT>` : un document, par son titre, le nom de son fichier ou les premiers
+  caractères de son identifiant ; répétez-le pour en donner plusieurs.
+- `--collection <COLLECTION>` : les documents d’une collection. Le traitement est alors rattaché
+  au projet dans cette collection, comme quand vous le lancez depuis la page de la collection.
+- `--tag <ÉTIQUETTE>` : les documents qui portent cette étiquette, sans tenir compte des
+  majuscules ; avec `--collection`, ceux de la collection qui la portent. Il ne se donne pas avec
+  `--document`.
+
+Chaque document est lu depuis son original, là où il a été ajouté, comme **Nouveau traitement**
+lit des fichiers. Un document dont le fichier n’est plus là (`projects find-originals` le cherche)
+et une vidéo YouTube (lancez-la par son lien) sont laissés de côté et nommés. Un projet marqué
+**Garder sur cet ordinateur** est refusé pour tout travail qui enverrait ses documents ailleurs
+(code `5`), quel que soit le consentement, `--dry-run` compris. `--project` remplace les fichiers,
+`--text-of` et `--library`.
+
+```bash
+kalamu-cli run -p Lettres --project entretiens --collection "Carton 12" --dry-run
+kalamu-cli run -p Lettres --project entretiens --document "Entretien 3" --document "Entretien 7" --out resultats
+```
+
+#### Un volume d’une bibliothèque numérique (`library`, `run --library`)
+
+`kalamu-cli library <ADRESSE>` lit un manifeste IIIF, comme **Ajouter depuis une bibliothèque
+numérique (IIIF)** dans **Nouveau traitement**, et dit ce qu’il contient : le titre du volume, ses
+pages et leurs dimensions, ses droits et la description qu’il propose (une cote, une date…) ; pour
+une collection, ses volumes et leurs adresses. Rien n’est téléchargé.
+
+`run --library <ADRESSE>` lit le volume : ses pages sont téléchargées dans le dossier des données
+de Kalamu (`libraries/`), quelques-unes à la fois et à environ 3 000 pixels sur leur grand côté,
+dans ce que la bibliothèque permet, réunies en un seul document dans l’ordre du manifeste, chaque
+page gardant sa vue et son libellé, puis lues par le traitement.
+
+- `--pages <LISTE>` : seulement ces pages, par leur place dans le manifeste (`1-20,25`).
+- `--many-pages` : plus de 300 pages ne sont téléchargées qu’avec cette option, ou avec votre
+  réponse dans un terminal.
+- Le document porte le titre du volume, ou `--name`.
+- Les pages sont gardées dans le dossier des données de Kalamu : leurs résultats demandent un
+  dossier de votre choix, `--out` ou une configuration qui enregistre dans un dossier.
+- <kbd>Ctrl</kbd>+<kbd>C</kbd> arrête le téléchargement (code `130`) : les pages en cours se
+  terminent, chaque page arrivée est gardée, et la même commande reprend à partir d’elles sans les
+  redemander à la bibliothèque. `--dry-run` télécharge aussi les pages, puisque l’estimation les
+  compte.
+
+Seules des adresses publiques en `https://` sont demandées, jamais cet ordinateur ni le réseau
+local. La bibliothèque voit l’adresse de votre ordinateur et ce que vous lisez, comme quand vous
+visitez son site ; aucun de vos fichiers n’est envoyé. Vous restez responsable de l’usage de ces
+images dans le respect des conditions de la bibliothèque.
+
+```bash
+kalamu-cli library https://iiif.example.org/manifest/ms-12.json
+kalamu-cli run -p Lettres --library https://iiif.example.org/manifest/ms-12.json --pages 1-20 --out resultats
+```
 
 ### Suivre et reprendre des traitements (`jobs`, `status`, `resume`)
 
@@ -760,6 +828,12 @@ kalamu-cli runs approve 7c41e2d9 1                # Continuer : les étapes sui
   première étape qui lit les fichiers. `--name` nomme l’exécution et le traitement de chaque étape
   (`Carton 12 · Extraire`) ; `--out <DOSSIER>` y écrit les résultats de toutes les étapes. Chaque
   étape est un traitement comme un autre : `jobs` le liste, `text` et `export` le lisent.
+- `runs start <CHAÎNE> --project <PROJET>` : les documents d’un projet au lieu de fichiers, choisis
+  avec `--document`, `--collection` et `--tag` comme pour
+  [`run --project`](#les-documents-dun-projet-run---project), comme les lance **Exécuter une
+  chaîne** depuis la page **Projets** : le traitement de chaque étape est rattaché au projet (dans
+  la collection choisie) quand il démarre, y compris quand `runs approve` ou `runs resume` le
+  lance.
 - Une étape réglée sur **Me laisser vérifier les résultats avant de continuer** arrête l’exécution
   (code `9`) : vérifiez et corrigez ses résultats, dans l’application ou avec `text`, puis
   `runs approve <EXÉCUTION> <ÉTAPE>` (**Continuer**). Une étape dont des pages n’ont pas pu être
@@ -1467,7 +1541,9 @@ Avec `--json`, `kalamu-cli` écrit un objet JSON par ligne sur la sortie standar
 `prompt_deleted`, `prompt_reset`, `prompts_exported`, `prompt_imported`, `workflow`,
 `workflow_saved`, `workflow_deleted`, `workflow_exported`, `workflow_imported`, les évènements de
 `runs` (`run`, `run_started`, `step_started`, `progress` avec l’exécution et l’étape,
-`step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step`),
+`step_approved`, `run_resumed`, `run_ended`, `run_cancelled`, `run_deleted`, `job_step`), ceux
+d’une bibliothèque numérique (`library_volume`, `library_collection`, `library_progress`,
+`library_failed`, `library_fetched`, `library_unread`),
 les évènements de `projects` (`project`,
 `project_view`, `document`, `collection`, `memo`, `tied`, `untied`, `match`, `preferred`…),
 ceux de la recherche d’un projet (`search_document`, `search_done`, `search_prepared`,
@@ -1509,8 +1585,18 @@ Exemples de lignes sur la sortie standard :
 ```
 
 Un traitement lancé sans configuration indique `"pipeline":null` ; celui que font `interview`,
-`projects screen` ou `pseudonyms analyse` nomme son projet (`project`) à la place. `run --dry-run`
-se termine par une ligne `estimate`, `text` écrit une ligne `text` par fichier :
+`projects screen` ou `pseudonyms analyse` nomme son projet (`project`) à la place. `run --project`
+dit chaque document laissé de côté et le traitement rattaché ; `run --library` dit le volume,
+l’avancée du téléchargement et les pages gardées :
+
+```json
+{"event":"left_out","document":"Entretien 9","why":"missing"}
+{"event":"tied","job":"3f2a91c0-…","project":"…","collection":null,"documents":["…","…"]}
+{"event":"library_progress","progress":{"done":12,"failed":0,"total":20}}
+{"event":"library_fetched","folder":"…/libraries/5be1c0d2a9e3f417","pages":20,"failed":0,"stopped":false}
+```
+
+`run --dry-run` se termine par une ligne `estimate`, `text` écrit une ligne `text` par fichier :
 
 ```json
 {"event":"estimate","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
@@ -1549,17 +1635,17 @@ Le code de sortie indique comment la commande s’est terminée :
 | `7` | Le traitement est en pause : un plafond de dépenses, son estimation, ou Kalamu l’a mis en pause. |
 | `8` | Introuvable : la configuration, le traitement, le modèle, le prompt, la tâche ou le format d’export n’existe pas. |
 | `9` | Une exécution de chaîne vous attend : vérifiez les résultats d’une étape, puis `runs approve`. |
-| `130` | Arrêté avec <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut être repris ; un téléchargement est arrêté, ce qui est arrivé est gardé. |
+| `130` | Arrêté avec <kbd>Ctrl</kbd>+<kbd>C</kbd> : le traitement est en pause et peut être repris ; un téléchargement, d’un modèle ou des pages d’une bibliothèque, est arrêté, ce qui est arrivé est gardé. |
 
 ## Pas dans cette version
 
 La carte des documents d’un projet, une étape de chaîne faite d’un prompt seul (faites-en
 d’abord une configuration avec `pipelines new`), le lancement d’une configuration ou d’une chaîne
-directement depuis un fichier exporté (importez-le, puis lancez-le), une chaîne exécutée sur les
-documents d’un projet, le libellé propre d’une configuration et ses autres options de
-**Nouveau traitement** (noms à orthographier, traduction, page précédente), la vérification
-interactive, la lecture des pièces d’une table des matières dans un nouveau traitement
-(**Extraire le texte** et **Analyser** sous **Pièces**), la préparation d’une photo, plusieurs
-images lues comme un seul document, les limites
+directement depuis un fichier exporté (importez-le, puis lancez-le), le libellé propre d’une
+configuration et ses autres options de **Nouveau traitement** (noms à orthographier, traduction,
+page précédente), la vérification interactive, la lecture des pièces d’une table des matières dans
+un nouveau traitement (**Extraire le texte** et **Analyser** sous **Pièces**), la préparation d’une
+photo, plusieurs de vos images lues comme un seul document avec les libellés de leurs pages (un
+volume d’une bibliothèque l’est), les limites
 et les prix d’un modèle de serveur et la bascule d’un dossier des données déplacé restent dans
 l’application de bureau.
