@@ -12,9 +12,9 @@ description: "kalamu-cli, la ligne de commande de Kalamu : l’installer sous W
 
 ## À quoi elle sert {#a-quoi-elle-sert}
 
-Un corpus de numérisations à lire pendant la nuit, un script qui envoie chaque nouveau lot
-d’enregistrements avec les mêmes réglages, des résultats exportés sur une machine sans écran :
-`kalamu-cli`, c’est Kalamu sans sa fenêtre. Elle lance une **configuration** (un modèle, un prompt
+`kalamu-cli`, c’est Kalamu sans sa fenêtre. Elle sert par exemple à lire un corpus de
+numérisations pendant la nuit, à envoyer chaque nouveau lot d’enregistrements avec les mêmes
+réglages depuis un script, ou à exporter des résultats sur une machine sans écran. Elle lance une **configuration** (un modèle, un prompt
 et leurs réglages, enregistrés sous un nom) sur les fichiers que vous lui donnez, suit le traitement
 jusqu’à sa fin, puis liste, reprend et exporte les traitements. Elle range aussi les projets, y
 cherche, gère les prompts, les chaînes de traitement, les serveurs et les Paramètres : presque tout
@@ -38,8 +38,8 @@ l’AppImage ne la contiennent pas encore : installez Kalamu depuis son site po
 compilez-la depuis le code source.
 
 `kalamu-cli` s’installe avec Kalamu et se retire avec lui. Dans l’application, **Paramètres ›
-Général › Ligne de commande** indique où il se trouve (**Copier son chemin** place le chemin dans le
-presse-papiers) et comment un terminal le trouve. Rien ne change sur votre ordinateur avant que vous
+Général › Ligne de commande** indique où elle se trouve (**Copier son chemin** place le chemin dans le
+presse-papiers) et comment un terminal la trouve. Rien ne change sur votre ordinateur avant que vous
 appuyiez sur son bouton, et la même section défait ce qu’elle a fait.
 
 - **Windows (installateur) :** le programme est `kalamu-cli.exe`, dans un dossier à lui,

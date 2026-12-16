@@ -11,9 +11,9 @@ description: kalamu-cli, Kalamu's command line, installed on Windows, macOS and 
 
 ## What it is for
 
-A corpus of scans to read overnight, a script that sends each new batch of recordings through the
-same settings, results exported on a machine without a screen: `kalamu-cli` is Kalamu without its
-window. It runs a **pipeline** (a model, a prompt and their settings, saved under a name) on the
+`kalamu-cli` is Kalamu without its window. It is for work such as a corpus of scans to read
+overnight, a script that sends each new batch of recordings through the same settings, or results
+exported on a machine without a screen. It runs a **pipeline** (a model, a prompt and their settings, saved under a name) on the
 files you give it, follows the job until it ends, and lists, resumes and exports jobs. It also
 organises projects, searches them, manages prompts, workflows, servers and Settings: almost
 everything the app does, by the same code.

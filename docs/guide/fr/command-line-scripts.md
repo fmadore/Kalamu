@@ -199,8 +199,8 @@ kalamu-cli --json jobs | ConvertFrom-Json |
     ForEach-Object { "{0}  {1}  {2}" -f $_.job.id, $_.job.status, $_.job.name }
 ```
 
-Et dans un shell POSIX avec [jq](https://jqlang.org/) : l’identifiant du traitement qu’a créé une
-exécution, pour l’exporter ensuite.
+Dans un shell POSIX avec [jq](https://jqlang.org/), ceci garde l’identifiant du traitement qu’a
+créé une exécution, pour l’exporter ensuite :
 
 ```bash
 job=$(kalamu-cli --json run -p Lettres --allow-send --out resultats scans \
