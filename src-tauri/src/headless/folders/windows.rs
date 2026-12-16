@@ -1,6 +1,7 @@
-//! Windows: the data folder in `%LOCALAPPDATA%`; the bundled programs beside the executable.
+//! Windows: the data folder in `%LOCALAPPDATA%`; the bundled programs beside the executable;
+//! the folders OneDrive syncs and those the Microsoft Store's package redirects.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::Usual;
 
@@ -50,4 +51,53 @@ pub fn system_version() -> Option<String> {
         .output()
         .ok()?;
     kalamu_diagnostics::windows_version(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// Folders a cloud service syncs: OneDrive's, as Windows names them in the environment
+/// (`OneDrive`, `OneDriveConsumer`, `OneDriveCommercial`).
+pub fn synced_folders() -> Vec<PathBuf> {
+    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
+        .iter()
+        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
+        .collect()
+}
+
+/// Folders a cloud service may sync though their path does not say so: none on Windows, where
+/// OneDrive's own Desktop and Documents lie under its folder, which the move refuses.
+pub fn maybe_synced() -> Vec<(PathBuf, String)> {
+    Vec::new()
+}
+
+/// Folders the data folder may not be moved into, nor the safety copies sent to: in the
+/// Microsoft Store's package, `%LOCALAPPDATA%` and `%APPDATA%`, whose writes the package
+/// redirects into its own folder, removed with it. Anywhere else the package writes where it is
+/// told, as the installer's app.
+pub fn redirected() -> Vec<PathBuf> {
+    let in_package = running_program()
+        .and_then(|exe| package_family(&exe))
+        .is_some();
+    if !in_package {
+        return Vec::new();
+    }
+    ["LOCALAPPDATA", "APPDATA"]
+        .iter()
+        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
+        .collect()
+}
+
+/// The Store package the program runs from, if any: it is installed in
+/// `WindowsApps\<name>_<version>_<architecture>_<resource>_<publisher>`, a package of the family
+/// `<name>_<publisher>`.
+pub fn package_family(exe: &Path) -> Option<String> {
+    exe.ancestors().find_map(|dir| {
+        let parent = dir.parent()?.file_name()?.to_str()?;
+        if !parent.eq_ignore_ascii_case("WindowsApps") {
+            return None;
+        }
+        let parts: Vec<&str> = dir.file_name()?.to_str()?.split('_').collect();
+        match parts.as_slice() {
+            [name, _, _, _, publisher] => Some(format!("{name}_{publisher}")),
+            _ => None,
+        }
+    })
 }

@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use kalamu_core::Timestamp;
-use kalamu_storage::second_place::{SecondPlaces, SecondRefusal, SyncedBy};
+use kalamu_storage::second_place::{SecondRefusal, SyncedBy};
 use kalamu_store::protect::{Brought, Checked, Copy, CopyKind, Daily, Note, Sending};
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
@@ -306,18 +306,7 @@ pub async fn open_database_copy(
 
 /// `folder` checked as a second place against the places this system knows.
 fn second_checked(data: &Path, folder: &Path) -> Result<SyncedBy, SecondRefusal> {
-    let synced = platform::synced_folders();
-    let maybe = platform::maybe_synced();
-    let refused = platform::redirected();
-    kalamu_storage::second_place::check(
-        &SecondPlaces {
-            data,
-            synced: &synced,
-            maybe_synced: &maybe,
-            refused: &refused,
-        },
-        folder,
-    )
+    crate::headless::second_place::checked(data, folder)
 }
 
 /// The projects kept on this computer, by name, which refuse a second place.

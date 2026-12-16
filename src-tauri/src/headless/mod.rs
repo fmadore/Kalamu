@@ -5,7 +5,9 @@
 //! room on a disk asked (`disk`), a key checked and saved (`keychain`), the model list checked
 //! for an update (`catalog`), the diagnostics file gathered (`diagnostics`); a project's search
 //! index, vectors and embedders opened (`search`); its theme matrix and what a synthesis or a
-//! brief sends (`themes`).
+//! brief sends (`themes`); a server of the researcher's own found, tried, saved and removed
+//! (`servers`), the offline engines' model files (`offline`), Ollama on this computer and a
+//! suggested model downloaded (`ollama`), the second place of the safety copies (`second_place`).
 //! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
 //! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
 //! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
@@ -22,9 +24,12 @@ pub mod engine;
 pub mod exports;
 pub mod folders;
 pub mod keychain;
+pub mod offline;
+pub mod ollama;
 pub mod projects;
 pub mod providers;
 pub mod search;
+pub mod second_place;
 pub mod servers;
 pub mod settings;
 pub mod themes;

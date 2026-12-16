@@ -20,10 +20,13 @@ mod diagnostics;
 mod exit;
 mod jobs;
 mod keys;
+mod offline;
+mod ollama;
 mod output;
 mod pipelines;
 mod projects;
 mod prompts;
+mod servers;
 mod settings;
 mod shell;
 mod spending;
@@ -174,6 +177,22 @@ enum Command {
     },
     /// This version, its folders, and a newer release when the model list names one.
     About,
+    /// Your own servers (Ollama, or any OpenAI-style server): listed, or one found, its models
+    /// tried and saved, or removed.
+    Servers {
+        #[command(subcommand)]
+        action: Option<servers::ServersAction>,
+    },
+    /// The offline engines' models: listed, or one downloaded or removed.
+    Offline {
+        #[command(subcommand)]
+        action: Option<offline::OfflineAction>,
+    },
+    /// Ollama on this computer and the models Kalamu suggests for it; or one downloaded by it.
+    Ollama {
+        #[command(subcommand)]
+        action: Option<ollama::OllamaAction>,
+    },
 }
 
 /// The stack the command line runs on. The system's own for a program's first thread (1 MB on
@@ -290,6 +309,9 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         }
         Command::Copies { action } => copies::dispatch(&shell, action, out),
         Command::About => about::about(&shell, &diagnostics::app_logs(&shell), out),
+        Command::Servers { action } => servers::wired(&mut shell, action, keychain, out).await,
+        Command::Offline { action } => offline::dispatch(&shell, action, out).await,
+        Command::Ollama { action } => ollama::wired(&shell, action, out).await,
     }
 }
 

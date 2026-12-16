@@ -1,15 +1,15 @@
 //! A suggested model downloaded by Ollama on this computer, asked from Settings › *Other
 //! servers* (#374). Wiring only: the list is the catalogue's (`ollama_suggested.json`, shipped
 //! with the app), the download the providers' (`own::pull`, refused for any address but this
-//! computer); here the free space checked first, one download at a time, its progress sent to
-//! the interface and its stop. The download is Ollama's, from ollama.com
+//! computer); the checks before asking (suggested, this computer, room on the disk) are
+//! `headless::ollama`'s, which `kalamu-cli ollama pull` makes too; here one download at a time,
+//! its progress sent to the interface and its stop. The download is Ollama's, from ollama.com
 //! ([decision](../../../docs/decisions/2026-11-26-a-server-of-the-researchers-own.md)).
 
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
-use kalamu_catalog::{SuggestedModel, ollama_suggested_without, ollama_suggestion};
+use kalamu_catalog::{SuggestedModel, ollama_suggested_without};
 use kalamu_core::StopSignal;
-use kalamu_core::address::{checked_address, on_this_computer};
 use kalamu_core::pull::PullEnd;
 use kalamu_providers::own::{self, PullError};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -17,6 +17,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 use super::AppState;
 use crate::OLLAMA_PULL_EVENT;
 use crate::errors::{AppError, CmdResult, id};
+use crate::headless::ollama::{PullRefused, checked_pull};
 
 /// The download under way's stop; none while nothing downloads.
 fn pulling() -> MutexGuard<'static, Option<StopSignal>> {
@@ -59,30 +60,15 @@ pub async fn pull_ollama_model(
     address: String,
     model: String,
 ) -> CmdResult<PullEnd> {
-    let Some(suggested) = ollama_suggestion(&model) else {
-        return Err(AppError::with(
-            id::OLLAMA_PULL_NOT_SUGGESTED,
-            [("model", model)],
-        ));
-    };
-    // Refused before the disk is looked at; `own::pull` refuses again.
-    let Some(address) = checked_address(&address)
-        .ok()
-        .filter(|a| on_this_computer(a))
-    else {
-        let host = own::host_of(&address);
-        return Err(pull_error(&PullError::NotThisComputer { host }));
-    };
-    // Where Ollama keeps its models by default, or where `OLLAMA_MODELS` in Kalamu's own
-    // environment says: Ollama may have been started with another, which no check here can
-    // know, and then its own failure says the disk is full.
-    if let Some(bytes) = suggested.download_bytes {
-        let home = app.path().home_dir().ok();
-        let setting = std::env::var_os("OLLAMA_MODELS");
-        if let Some(folder) = own::ollama_models_folder(home.as_deref(), setting.as_deref()) {
-            crate::storage::room_at(&folder, kalamu_core::disk::room_to_write(bytes))?;
-        }
-    }
+    let home = app.path().home_dir().ok();
+    let (address, suggested) =
+        checked_pull(&address, &model, home.as_deref()).map_err(|e| match e {
+            PullRefused::NotSuggested { model } => {
+                AppError::with(id::OLLAMA_PULL_NOT_SUGGESTED, [("model", model)])
+            }
+            PullRefused::Pull(e) => pull_error(&e),
+            PullRefused::Room(e) => e.into(),
+        })?;
     let stop = StopSignal::default();
     {
         let mut current = pulling();

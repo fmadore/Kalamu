@@ -86,7 +86,7 @@ pub fn data_folder() -> (AppDirectoriesOverride, Moved) {
 pub fn shown_path(path: &Path) -> PathBuf {
     let family = std::env::current_exe()
         .ok()
-        .and_then(|exe| package_family(&exe));
+        .and_then(|exe| folders::package_family(&exe));
     let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
     match (family, local) {
         (Some(family), Some(local)) => path.strip_prefix(&local).map_or_else(
@@ -104,29 +104,12 @@ pub fn shown_path(path: &Path) -> PathBuf {
     }
 }
 
-/// The Store package the program runs from, if any: it is installed in
-/// `WindowsApps\<name>_<version>_<architecture>_<resource>_<publisher>`, a package of the family
-/// `<name>_<publisher>`.
-fn package_family(exe: &Path) -> Option<String> {
-    exe.ancestors().find_map(|dir| {
-        let parent = dir.parent()?.file_name()?.to_str()?;
-        if !parent.eq_ignore_ascii_case("WindowsApps") {
-            return None;
-        }
-        let parts: Vec<&str> = dir.file_name()?.to_str()?.split('_').collect();
-        match parts.as_slice() {
-            [name, _, _, _, publisher] => Some(format!("{name}_{publisher}")),
-            _ => None,
-        }
-    })
-}
-
 /// Whether a store keeps this copy up to date: the Microsoft Store's package, known by where it
 /// runs. It must not offer updates of its own; the installer's copy is told of a new release.
 pub fn updated_by_store() -> bool {
     std::env::current_exe()
         .ok()
-        .and_then(|exe| package_family(&exe))
+        .and_then(|exe| folders::package_family(&exe))
         .is_some()
 }
 
@@ -261,34 +244,6 @@ pub fn show_app(_app: &AppHandle) {}
 /// conveniences kept there (panes, sorting) start afresh in the new folder.
 pub const WEBVIEW_DATA: &[&str] = &["EBWebView"];
 
-/// Folders a cloud service syncs: OneDrive's, as Windows names them in the environment
-/// (`OneDrive`, `OneDriveConsumer`, `OneDriveCommercial`).
-pub fn synced_folders() -> Vec<PathBuf> {
-    ["OneDrive", "OneDriveConsumer", "OneDriveCommercial"]
-        .iter()
-        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
-        .collect()
-}
-
-/// Folders a cloud service may sync though their path does not say so: none on Windows, where
-/// OneDrive's own Desktop and Documents lie under its folder, which the move refuses.
-pub fn maybe_synced() -> Vec<(PathBuf, String)> {
-    Vec::new()
-}
-
-/// Folders the data folder may not be moved into: in the Microsoft Store's package,
-/// `%LOCALAPPDATA%` and `%APPDATA%`, whose writes the package redirects into its own folder,
-/// removed with it. Anywhere else the package writes where it is told, as the installer's app.
-pub fn redirected() -> Vec<PathBuf> {
-    if !updated_by_store() {
-        return Vec::new();
-    }
-    ["LOCALAPPDATA", "APPDATA"]
-        .iter()
-        .filter_map(|name| std::env::var_os(name).map(PathBuf::from))
-        .collect()
-}
-
 /// No sandbox: every path stays reachable, so nothing is kept. The Microsoft Store's package
 /// is a full-trust app, which may read and write wherever the researcher can.
 pub fn access() -> Access {
@@ -373,8 +328,8 @@ mod tests {
     use std::process::{Command, Stdio};
     use std::time::{Duration, Instant};
 
-    use super::{Job, missing, package_family, webview_missing};
-    use crate::headless::folders::EARLIER_FOLDERS;
+    use super::{Job, missing, webview_missing};
+    use crate::headless::folders::{EARLIER_FOLDERS, package_family};
 
     /// The variable WebView2's loader reads for a folder of its own; one that does not exist
     /// stands for WebView2 missing.

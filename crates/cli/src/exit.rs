@@ -59,6 +59,9 @@ pub enum CliError {
     SendRefused(String),
     #[error("{0}")]
     NotFound(String),
+    /// Refused while a project is kept on this computer: what would have left it.
+    #[error("{0}")]
+    KeptHere(String),
     #[error("{0}")]
     Usage(String),
     #[error(transparent)]
@@ -73,6 +76,7 @@ impl CliError {
             Self::InUse(_) => Code::InUse,
             Self::Consent(_) | Self::SendRefused(_) => Code::Consent,
             Self::NotFound(_) => Code::NotFound,
+            Self::KeptHere(_) => Code::KeptHere,
             Self::Usage(_) => Code::Usage,
             Self::Engine(e) => engine_code(e),
             Self::Other(_) => Code::Error,

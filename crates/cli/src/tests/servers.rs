@@ -1,0 +1,325 @@
+//! `servers`: a stand-in for Ollama on 127.0.0.1 (never a real server) found, its model tried
+//! and the server saved with what the trial showed, never what is declared; tried again at
+//! another address, which withdraws the consent given to it; its key read as typed and kept in
+//! a keychain in memory; removed with its key and consent.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use serde_json::json;
+use wiremock::matchers::{method, path};
+use wiremock::{Mock, MockServer, ResponseTemplate};
+
+use super::*;
+use crate::keys::{KeyPlaces, Keychain};
+use crate::servers::{self, AddArgs, Reach, ServersAction, TryArgs};
+
+const READER: &str = "glm-ocr:latest";
+
+#[derive(Default)]
+struct InMemory {
+    keys: Mutex<HashMap<ProviderId, String>>,
+}
+
+impl Keychain for InMemory {
+    fn read(&self, provider: &ProviderId) -> Result<Option<String>, String> {
+        Ok(self.keys.lock().unwrap().get(provider).cloned())
+    }
+
+    fn save(&self, provider: &ProviderId, key: &str) -> Result<(), String> {
+        self.keys
+            .lock()
+            .unwrap()
+            .insert(provider.clone(), key.to_string());
+        Ok(())
+    }
+
+    fn remove(&self, provider: &ProviderId) -> Result<(), String> {
+        self.keys.lock().unwrap().remove(provider);
+        Ok(())
+    }
+}
+
+/// A streamed answer of one line, as Ollama sends one.
+fn says(content: &str) -> ResponseTemplate {
+    let line = json!({
+        "model": READER,
+        "message": { "role": "assistant", "content": content },
+        "done": false,
+    });
+    let last = json!({
+        "model": READER,
+        "message": { "role": "assistant", "content": "" },
+        "done": true, "done_reason": "stop",
+        "prompt_eval_count": 40, "eval_count": 5,
+    });
+    ResponseTemplate::new(200).set_body_raw(format!("{line}\n{last}\n"), "application/x-ndjson")
+}
+
+/// Ollama on this computer with one model that says it reads pictures; every question it is
+/// asked is answered with what the trial's picture holds, so it reads pages and fills no form.
+/// `answers` false: it answers nothing at all.
+async fn ollama(answers: bool) -> MockServer {
+    let mock = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/version"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "version": "0.40.21" })))
+        .mount(&mock)
+        .await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "models": [{
+            "name": READER, "model": READER, "size": 2_200_000_000_u64,
+            "digest": "68ceab7e468a31c988b44d5a4984a0e21f58c4f7158c6ce29c1804babac38df7",
+            "details": { "family": "glm", "parameter_size": "1.1B", "quantization_level": "Q8_0" },
+            "capabilities": ["completion", "vision"],
+        }]})))
+        .mount(&mock)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/api/show"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "capabilities": ["completion", "vision"],
+            "model_info": { "general.architecture": "glm", "glm.context_length": 16_384 },
+        })))
+        .mount(&mock)
+        .await;
+    let chat = if answers {
+        says("4729\nKALAMU")
+    } else {
+        ResponseTemplate::new(400).set_body_json(json!({ "error": "model failed to load" }))
+    };
+    Mock::given(method("POST"))
+        .and(path("/api/chat"))
+        .respond_with(chat)
+        .mount(&mock)
+        .await;
+    mock
+}
+
+fn no_env(_: &str) -> Option<String> {
+    None
+}
+
+/// `servers` with `keychain` (none: `--no-keychain`), the key typed being `typed`.
+async fn run(
+    shell: &mut Shell,
+    action: Option<ServersAction>,
+    keychain: Option<&dyn Keychain>,
+    typed: &str,
+) -> Result<Code, CliError> {
+    let given = CliKeys::given(&[]);
+    let places = KeyPlaces {
+        keychain,
+        env: &no_env,
+        keys: &given,
+    };
+    let typed = typed.to_string();
+    let read = move |_: &str| Ok(typed.clone());
+    let http = kalamu_providers::client();
+    let reach = Reach {
+        places: &places,
+        typed: &read,
+        http: &http,
+    };
+    servers::dispatch(shell, action, &reach, OUT).await
+}
+
+fn add(address: &str, asks_key: bool) -> Option<ServersAction> {
+    Some(ServersAction::Add(AddArgs::new(
+        address,
+        "Office Mac",
+        asks_key,
+    )))
+}
+
+/// The questions a model was asked: each trial asks some, finding none.
+async fn chats(mock: &MockServer) -> usize {
+    mock.received_requests()
+        .await
+        .unwrap_or_default()
+        .iter()
+        .filter(|r| r.url.path() == "/api/chat")
+        .count()
+}
+
+fn saved(f: &Folder) -> kalamu_catalog::OwnServers {
+    crate::headless::servers::load(&f.data().join("servers.json"))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_is_saved_with_what_its_model_s_trial_showed() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let mock = ollama(true).await;
+    assert_eq!(
+        run(&mut shell, add(&mock.uri(), false), None, "")
+            .await
+            .unwrap(),
+        Code::Done
+    );
+    let servers = saved(&f);
+    let [server] = servers.servers.as_slice() else {
+        panic!("{servers:?}");
+    };
+    assert_eq!(server.name, "Office Mac");
+    assert_eq!(server.dialect, kalamu_core::Dialect::Ollama);
+    assert!(!server.key);
+    let [model] = server.models.as_slice() else {
+        panic!("{:?}", server.models);
+    };
+    assert_eq!(model.id, READER);
+    // Read the picture's number, filled no form: offered for reading pages only.
+    assert!(model.reads_pages && !model.fills_forms, "{model:?}");
+    assert!(model.tried_at.is_some());
+    // Listed, and found again without anything tried: only the server's listing is asked.
+    assert_eq!(run(&mut shell, None, None, "").await.unwrap(), Code::Done);
+    let before = chats(&mock).await;
+    let find = Some(ServersAction::Find(servers::FindArgs::new(&mock.uri())));
+    assert_eq!(run(&mut shell, find, None, "").await.unwrap(), Code::Done);
+    assert_eq!(chats(&mock).await, before, "finding tries nothing");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_model_that_earns_no_task_is_not_saved() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let mock = ollama(false).await;
+    let refused = run(&mut shell, add(&mock.uri(), false), None, "").await;
+    assert!(
+        matches!(&refused, Err(CliError::Other(why)) if why.contains("no model earned")),
+        "{refused:?}"
+    );
+    assert!(!f.data().join("servers.json").exists(), "nothing saved");
+    // A model the server does not list cannot be named.
+    let mock = ollama(true).await;
+    let mut asked = AddArgs::new(&mock.uri(), "Office Mac", false);
+    asked.models = vec!["gemma3:27b".into()];
+    let refused = run(&mut shell, Some(ServersAction::Add(asked)), None, "").await;
+    assert!(
+        matches!(&refused, Err(e) if e.code() == Code::NotFound),
+        "{refused:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_new_address_is_tried_again_and_withdraws_the_consent_given() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let first = ollama(true).await;
+    run(&mut shell, add(&first.uri(), false), None, "")
+        .await
+        .unwrap();
+    let id = saved(&f).servers[0].id.clone();
+    // The researcher agreed in the app to send files there.
+    let mut settings = crate::headless::settings::Settings::load(&f.data().join("settings.json")).0;
+    settings.ai_consent.push(id.clone());
+    settings.save(&f.data().join("settings.json")).unwrap();
+    let mut shell = f.shell();
+
+    let second = ollama(true).await;
+    let mut asked = TryArgs::new("office mac");
+    asked.address = Some(second.uri());
+    asked.name = Some("Office Mac Studio".into());
+    let code = run(&mut shell, Some(ServersAction::Try(asked)), None, "")
+        .await
+        .unwrap();
+    assert_eq!(code, Code::Done);
+    let server = saved(&f).servers.remove(0);
+    assert_eq!(server.id, id, "the same server, under its id");
+    assert_eq!(server.name, "Office Mac Studio");
+    assert_eq!(
+        kalamu_core::address::checked_address(&server.address).unwrap(),
+        kalamu_core::address::checked_address(&second.uri()).unwrap()
+    );
+    assert!(
+        second
+            .received_requests()
+            .await
+            .unwrap_or_default()
+            .iter()
+            .any(|r| r.url.path() == "/api/chat"),
+        "its model tried at the new address"
+    );
+    let settings = crate::headless::settings::Settings::load(&f.data().join("settings.json")).0;
+    assert!(
+        !settings.ai_consent.contains(&id),
+        "asked again before sending there"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_s_key_is_read_as_typed_and_goes_with_the_server() {
+    let f = Folder::new();
+    let mut shell = f.shell();
+    let mock = ollama(true).await;
+    // Without the keychain, a key cannot be kept: refused before anything is sent.
+    let refused = run(&mut shell, add(&mock.uri(), true), None, "server-key-1").await;
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    assert!(
+        mock.received_requests()
+            .await
+            .unwrap_or_default()
+            .is_empty()
+    );
+
+    let keychain = InMemory::default();
+    let refused = run(
+        &mut shell,
+        add(&mock.uri(), true),
+        Some(&keychain),
+        "a key\u{200B}",
+    )
+    .await;
+    assert!(
+        matches!(&refused, Err(CliError::Usage(why)) if !why.contains("a key")),
+        "a pasted invisible character is named, never the key: {refused:?}"
+    );
+    run(
+        &mut shell,
+        add(&mock.uri(), true),
+        Some(&keychain),
+        " server-key-1\n",
+    )
+    .await
+    .unwrap();
+    let server = saved(&f).servers.remove(0);
+    assert!(server.key);
+    assert_eq!(
+        keychain.read(&server.id).unwrap().as_deref(),
+        Some("server-key-1")
+    );
+    // The key went with each request, and is written nowhere in the data folder.
+    assert!(
+        mock.received_requests()
+            .await
+            .unwrap_or_default()
+            .iter()
+            .any(|r| r
+                .headers
+                .get("authorization")
+                .is_some_and(|v| v.to_str().unwrap_or_default().contains("server-key-1")))
+    );
+    assert!(!read_all(&f.data()).contains("server-key-1"));
+
+    // Removed: asked first, so a script says --yes; then the key goes with it.
+    let remove = |yes| {
+        Some(ServersAction::Remove {
+            server: "OFFICE MAC".into(),
+            yes,
+        })
+    };
+    let refused = run(&mut shell, remove(false), Some(&keychain), "").await;
+    assert!(matches!(refused, Err(CliError::Usage(_))), "{refused:?}");
+    assert_eq!(saved(&f).servers.len(), 1);
+    run(&mut shell, remove(true), Some(&keychain), "")
+        .await
+        .unwrap();
+    assert!(saved(&f).servers.is_empty());
+    assert!(keychain.read(&server.id).unwrap().is_none());
+    let refused = run(&mut shell, remove(true), Some(&keychain), "").await;
+    assert!(
+        matches!(&refused, Err(e) if e.code() == Code::NotFound),
+        "{refused:?}"
+    );
+}

@@ -25,6 +25,12 @@ pub async fn ollama_here(client: &Client) -> Option<String> {
     version_at(client, OLLAMA_HERE).await
 }
 
+/// Ollama's version at `address`, asked as [`ollama_here`] asks it at its usual address: for a
+/// shell told another address on this computer (`kalamu-cli`'s tests give a stand-in's).
+pub async fn ollama_version_at(client: &Client, address: &str) -> Option<String> {
+    version_at(client, address).await
+}
+
 /// The version Ollama at `address` gives, asked once and briefly.
 pub(super) async fn version_at(client: &Client, address: &str) -> Option<String> {
     let client = client_for(client, address);

@@ -5,26 +5,46 @@
 //!
 //! What a model does comes from its trial, kept here until the server is saved
 //! ([`kalamu_catalog::Trials`]); the checks and the merging are the catalogue's, the finding and
-//! the trial the providers'. Only the downloaded model list is ever written to its cache: the
-//! catalogue with the servers merged in is never stored as one.
+//! the trial the providers', and what a shell does around them (the key a request carries, a
+//! trial's outcome kept, a save or removal prepared, consent withdrawn) is `headless::servers`'s,
+//! which `kalamu-cli servers` runs too. Here: the window's thread, its stop of a trial, the
+//! keychain written, the engine handed the servers and every open screen told. Only the
+//! downloaded model list is ever written to its cache: the catalogue with the servers merged in
+//! is never stored as one.
 
-use kalamu_catalog::{
-    Catalog, DraftError, FoundServer, KeyFrom, ModelTrial, OwnServer, OwnServers, OwnTrial,
-    ServerDraft, TrialModel, TrialReason, TrialServer,
-};
+use kalamu_catalog::{Catalog, FoundServer, ModelTrial, OwnServer, OwnServers, ServerDraft};
+use kalamu_catalog::{TrialModel, TrialServer};
+use kalamu_core::ApiKey;
+use kalamu_core::ProviderId;
 use kalamu_core::address::checked_address;
-use kalamu_core::{ApiKey, ProviderId, Timestamp};
 use kalamu_engine::KeySource;
-use kalamu_providers::own::{self, ServerConfig};
+use kalamu_providers::own;
 use tauri::{AppHandle, Emitter, State};
 
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
+use crate::headless::servers::{self as shared, ConsentKept, KeyStep, ServerRefused};
 use crate::{CATALOG_CHANGED_EVENT, lock};
 
 // Read at launch by both shells (`headless`): the file, and the entries as the providers take
 // them.
 pub(crate) use crate::headless::servers::{configs, embedders, load, providers};
+
+/// A server refused, by the id the interface words it with and the values it names.
+impl From<ServerRefused> for AppError {
+    fn from(e: ServerRefused) -> Self {
+        match e {
+            ServerRefused::Address(e) => e.into(),
+            ServerRefused::Discover(e) => e.into(),
+            ServerRefused::Draft(e) => e.into(),
+            ServerRefused::KeyEmpty => Self::with(id::SERVER_KEY_EMPTY, []),
+            ServerRefused::KeyMissing { server } => {
+                Self::with(id::SERVER_KEY_MISSING, [("server", server)])
+            }
+            ServerRefused::InUse { server } => Self::with(id::SERVER_IN_USE, [("server", server)]),
+        }
+    }
+}
 
 /// The catalogue the engine is handed: `list`, the model list in use (bundled, kept or
 /// downloaded), with the researcher's servers merged in.
@@ -59,15 +79,11 @@ fn hand_over(app: &AppHandle, state: &AppState) {
 }
 
 fn write(state: &AppState, servers: &OwnServers) -> CmdResult<()> {
-    crate::settings::write_json(&state.paths.servers, servers)
-        .map_err(|e| AppError::new(id::SERVERS_WRITE, e))
+    shared::write(&state.paths.servers, servers).map_err(|e| AppError::new(id::SERVERS_WRITE, e))
 }
 
-/// The key a request to `address` carries: none when *This server asks for a key* is off;
-/// else the one typed, or the one saved for the server `id` names when it was saved for this
-/// very address ([`OwnServers::key_from`]): a key never follows a server to another address.
-/// Ticked with no key typed and none saved here, the request is refused before anything is
-/// sent (`server.key_empty`), as saving is (#388).
+/// The key a request to `address` carries ([`shared::key_for`]), the keychain read off the
+/// window's thread.
 async fn key_for(
     state: &AppState,
     asks_key: bool,
@@ -75,34 +91,37 @@ async fn key_for(
     id: Option<&ProviderId>,
     address: &str,
 ) -> CmdResult<Option<ApiKey>> {
-    let from = lock(&state.servers).key_from(asks_key, typed.as_deref(), id, address);
-    match from {
-        KeyFrom::NotAsked => Ok(None),
-        KeyFrom::Typed(typed) => Ok(Some(ApiKey::new(typed))),
-        KeyFrom::Saved(server) => {
-            let keys = state.keys.clone();
-            let saved = super::off_thread(move || Ok(keys.key(&server))).await?;
-            saved
-                .map(Some)
-                .ok_or_else(|| AppError::with(id::SERVER_KEY_EMPTY, []))
-        }
-        KeyFrom::Missing => Err(AppError::with(id::SERVER_KEY_EMPTY, [])),
-    }
+    let servers = lock(&state.servers).clone();
+    let keys = state.keys.clone();
+    let (id, address) = (id.cloned(), address.to_string());
+    super::off_thread(move || {
+        Ok(shared::key_for(
+            &servers,
+            asks_key,
+            typed.as_deref(),
+            id.as_ref(),
+            &address,
+            |server| keys.key(server),
+        )?)
+    })
+    .await
 }
 
 /// Withdraws the consent given to send files to `provider`, a server whose address changed or
-/// that was removed: it is asked again before anything is sent there.
+/// that was removed ([`shared::forget_consent`]): it is asked again before anything is sent
+/// there.
 fn forget_consent(state: &AppState, provider: &ProviderId) -> CmdResult<()> {
-    // Each project's consent to send its text there for the search by meaning, too.
-    state.meaning.forget_consent(provider)?;
     let mut settings = lock(&state.settings);
-    if settings.ai_consent.contains(provider) {
-        settings.ai_consent.retain(|p| p != provider);
-        settings
-            .save(&state.paths.settings)
-            .map_err(|e| AppError::new(id::SETTINGS, e))?;
-    }
-    Ok(())
+    shared::forget_consent(
+        provider,
+        |p| state.meaning.forget_consent(p).map(|_| ()),
+        &mut settings,
+        &state.paths.settings,
+    )
+    .map_err(|e| match e {
+        ConsentKept::Meaning(e) => e.into(),
+        ConsentKept::Settings(e) => AppError::new(id::SETTINGS, e),
+    })
 }
 
 /// The models of `provider` running work uses: a job's or workflow run's, and a preparation
@@ -111,12 +130,6 @@ fn models_in_use(state: &AppState, provider: &ProviderId) -> CmdResult<Vec<Strin
     let mut models = state.engine.models_in_use(provider)?;
     models.extend(state.meaning.models_in_use(provider));
     Ok(models)
-}
-
-/// A server changed or removed under running work: refused, naming it by the researcher's name
-/// as it stood.
-fn in_use(server: &OwnServer) -> AppError {
-    AppError::with(id::SERVER_IN_USE, [("server", server.name.clone())])
 }
 
 /// The researcher's servers, in the order they were added.
@@ -140,8 +153,7 @@ pub async fn find_server(
 ) -> CmdResult<FoundServer> {
     let address = checked_address(&address)?;
     let key = key_for(&state, asks_key, key, id.as_ref(), &address).await?;
-    let found = own::discover(&state.http, &address, key.as_ref()).await?;
-    let found = FoundServer::from_found(found, own::suggested_limits);
+    let found = shared::find(&state.http, &address, key.as_ref()).await?;
     Ok(lock(&state.servers).found(id.as_ref(), found))
 }
 
@@ -159,40 +171,18 @@ pub async fn try_server_model(
 ) -> CmdResult<ModelTrial> {
     let address = checked_address(&server.address)?;
     let key = key_for(&state, server.asks_key, key, server.id.as_ref(), &address).await?;
-    let config = ServerConfig {
-        // A draft not saved has no id yet; the provider tried is never handed to the engine.
-        id: server
-            .id
-            .clone()
-            .unwrap_or_else(|| ProviderId::new("own-trial")),
-        name: server.name.trim().to_string(),
-        address: address.clone(),
-        dialect: server.dialect,
-        key: key.is_some(),
-        at_once: 1,
-        models: Vec::new(),
-    };
-    // Tried at the trial's own context, whatever *Reads up to* will be.
-    let tried = model.id.trim().to_string();
-    let http = state.http.clone();
-    let (vision, audio, think) = (model.vision, model.audio, model.think);
-    let (embeds, said, context) = (model.embeds, model.vector_length, model.context);
-    let running = tokio::spawn(async move {
-        if embeds {
-            // An embedding model earns the search by meaning alone: one vector (#373).
-            let trial =
-                own::try_embedding(&http, &config, &tried, said, context, key.as_ref()).await;
-            return Tried::Embeds(trial.embeds);
-        }
-        Tried::Answers(
-            own::try_model(&http, &config, &tried, vision, audio, think, key.as_ref()).await,
-        )
-    });
+    let config = shared::trial_config(&server, &address, key.is_some());
+    let running = tokio::spawn(shared::run_trial(
+        state.http.clone(),
+        config,
+        model.clone(),
+        key,
+    ));
     lock(&state.trials_running).insert(trial.clone(), running.abort_handle());
     let outcome = running.await;
     lock(&state.trials_running).remove(&trial);
-    let result = match outcome {
-        Ok(result) => result,
+    let tried = match outcome {
+        Ok(tried) => tried,
         Err(e) if e.is_cancelled() => {
             return Err(AppError::with(
                 id::TRIAL_STOPPED,
@@ -201,109 +191,12 @@ pub async fn try_server_model(
         }
         Err(e) => return Err(AppError::new(id::INTERNAL, e)),
     };
-    let tried_at = Timestamp::now().utc_date();
-    let result = match result {
-        Tried::Answers(result) => result,
-        Tried::Embeds(embeds) => {
-            return Ok(embedding_trial(&state, &address, &model, embeds, tried_at));
-        }
-    };
-    // What went wrong in the picture or the form goes to the log, for a report, and to
-    // Settings by its reasons' codes, which the interface words (#372).
-    if let Some(note) = &result.note {
-        tracing::info!(model = %model.id, "model trial: {note}");
-    }
-    let (failure, words) = match result.answers {
-        Ok(()) => {
-            // A model that did not answer leaves its earlier trial as it was: a server that
-            // was down for a moment takes nothing from it.
-            lock(&state.trials).record(
-                &address,
-                &model.id,
-                OwnTrial {
-                    reads_pages: result.reads_pages,
-                    fills_forms: result.fills_forms,
-                    transcribes_audio: result.transcribes_audio,
-                    embeds: None,
-                    digest: model.digest.clone(),
-                    think: model.think,
-                    think_values: Some(model.think_values.clone()),
-                    tried_at: tried_at.clone(),
-                },
-            );
-            (None, None)
-        }
-        Err(failed) => (Some(failed.code), Some(failed.words)),
-    };
-    Ok(ModelTrial {
-        load: result.load,
-        reads_pages: result.reads_pages,
-        fills_forms: result.fills_forms,
-        transcribes_audio: result.transcribes_audio,
-        embeds: None,
-        failure,
-        words,
-        tried_at,
-        reasons: result
-            .reasons
-            .into_iter()
-            .map(|r| TrialReason {
-                code: r.code,
-                words: r.words,
-            })
-            .collect(),
-    })
-}
-
-/// What a trial did: a model that writes answers, or one that embeds.
-enum Tried {
-    Answers(own::TrialResult),
-    Embeds(Result<u32, own::TrialFailure>),
-}
-
-/// An embedding model's trial: the length of the vector it gave, kept until the server is
-/// saved; one that gave none leaves its earlier trial as it was, as for a model that answers.
-fn embedding_trial(
-    state: &AppState,
-    address: &str,
-    model: &TrialModel,
-    embeds: Result<u32, own::TrialFailure>,
-    tried_at: String,
-) -> ModelTrial {
-    let (embeds, failure, words) = match embeds {
-        Ok(length) => {
-            lock(&state.trials).record(
-                address,
-                &model.id,
-                OwnTrial {
-                    reads_pages: false,
-                    fills_forms: false,
-                    transcribes_audio: false,
-                    embeds: Some(length),
-                    digest: model.digest.clone(),
-                    // An embedding model has no reasoning to choose: none sent, none kept.
-                    think: None,
-                    think_values: None,
-                    tried_at: tried_at.clone(),
-                },
-            );
-            (Some(length), None, None)
-        }
-        Err(failed) => (None, Some(failed.code), Some(failed.words)),
-    };
-    ModelTrial {
-        load: None,
-        reads_pages: false,
-        fills_forms: false,
-        transcribes_audio: false,
-        embeds,
-        failure,
-        words,
-        tried_at,
-        // An embedding model is tried for one thing: where it gives no vector, `failure` and
-        // `words` say why, as for a model that does not answer at all.
-        reasons: Vec::new(),
-    }
+    Ok(shared::trial_outcome(
+        &mut lock(&state.trials),
+        &address,
+        &model,
+        tried,
+    ))
 }
 
 /// Stops the trial `trial`; the trial's command then fails as stopped.
@@ -329,54 +222,35 @@ pub async fn save_server(
     key: Option<String>,
 ) -> CmdResult<OwnServer> {
     let _edit = state.server_edits.lock().await;
-    let typed = key.map(|k| k.trim().to_string()).filter(|k| !k.is_empty());
-    let asks_key = server.asks_key;
-    let mut next = lock(&state.servers).clone();
-    let saved = {
-        let trials = lock(&state.trials);
-        next.apply(server, &trials)?
-    };
-    let provider = saved.server.id.clone();
+    let current = lock(&state.servers).clone();
     // A job running on the server keeps sending to it page after page: its address, its way
     // of speaking and the models it uses stay until the job is paused or ends.
-    if let Some(previous) = &saved.previous
-        && saved.changes_under(&models_in_use(&state, &provider)?)
-    {
-        return Err(in_use(previous));
+    let mut in_use = Ok(Vec::new());
+    let prepared = {
+        let trials = lock(&state.trials);
+        shared::prepare_save(&current, server, key, &trials, |id| {
+            in_use = models_in_use(&state, id);
+            in_use.as_ref().cloned().unwrap_or_default()
+        })
+    };
+    in_use?;
+    let prepared = prepared?;
+    let provider = prepared.saved.server.id.clone();
+    if let KeyStep::Save(typed) = &prepared.key {
+        let keys = state.keys.clone();
+        let (provider, typed) = (provider.clone(), typed.clone());
+        super::off_thread(move || keys.set(&provider, &typed)).await?;
     }
-    let had_key = saved.previous.as_ref().is_some_and(|p| p.key);
-    // The key saved was given for the address as it stood: at another address it is asked for
-    // again, never sent on there.
-    let key_stays = had_key && !saved.address_changed();
-    let mut clear_old_key = false;
-    match (asks_key, typed) {
-        (true, Some(typed)) => {
-            let keys = state.keys.clone();
-            let provider = provider.clone();
-            super::off_thread(move || keys.set(&provider, &typed)).await?;
-        }
-        (true, None) if key_stays => {}
-        (true, None) => {
-            return Err(AppError::with(
-                id::SERVER_KEY_MISSING,
-                [("server", saved.server.name.clone())],
-            ));
-        }
-        (false, _) if had_key => {
-            clear_old_key = true;
-        }
-        (false, _) => {}
-    }
-    write(&state, &next)?;
-    *lock(&state.servers) = next;
-    if clear_old_key {
+    write(&state, &prepared.next)?;
+    *lock(&state.servers) = prepared.next;
+    if prepared.key == KeyStep::Clear {
         let keys = state.keys.clone();
         let target = provider.clone();
         if let Err(e) = super::off_thread(move || keys.clear(&target)).await {
             tracing::warn!(server = %provider, error = %e, "an old server key was left in the keychain");
         }
     }
-    let consent = if saved.address_changed() {
+    let consent = if prepared.saved.address_changed() {
         forget_consent(&state, &provider)
     } else {
         Ok(())
@@ -384,7 +258,7 @@ pub async fn save_server(
     hand_over(&app, &state);
     consent?;
     tracing::info!(server = %provider, "a server of the researcher's own saved");
-    Ok(saved.server)
+    Ok(prepared.saved.server)
 }
 
 /// Removes a server, its key and the consent given to it; refused while a job or workflow run
@@ -397,13 +271,14 @@ pub async fn remove_server(
     id: ProviderId,
 ) -> CmdResult<()> {
     let _edit = state.server_edits.lock().await;
-    let mut next = lock(&state.servers).clone();
-    let Some(removed) = next.remove(&id) else {
-        return Err(DraftError::NotFound { id: id.to_string() }.into());
-    };
-    if !models_in_use(&state, &id)?.is_empty() {
-        return Err(in_use(&removed));
-    }
+    let current = lock(&state.servers).clone();
+    let mut in_use = Ok(Vec::new());
+    let removed = shared::prepare_remove(&current, &id, |id| {
+        in_use = models_in_use(&state, id);
+        in_use.as_ref().cloned().unwrap_or_default()
+    });
+    in_use?;
+    let (next, removed) = removed?;
     write(&state, &next)?;
     *lock(&state.servers) = next;
     if removed.key {
@@ -423,7 +298,7 @@ pub async fn remove_server(
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use kalamu_providers::own::ModelConfig;
+    use kalamu_providers::own::{ModelConfig, ServerConfig};
 
     use super::*;
 

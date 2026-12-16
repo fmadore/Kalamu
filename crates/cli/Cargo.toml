@@ -68,6 +68,8 @@ kalamu-core = { workspace = true, features = ["test-support"] }
 image.workspace = true
 # A PDF of a few pages for the tests to read.
 kalamu-media = { workspace = true, features = ["test-support"] }
+# A stand-in for a server of the researcher's own on 127.0.0.1, as the providers' tests use.
+wiremock.workspace = true
 
 [lints]
 workspace = true

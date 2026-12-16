@@ -206,31 +206,6 @@ pub fn show_app(app: &AppHandle) {
 /// moved: none, WebKit keeping the window's data in `~/Library/WebKit`.
 pub const WEBVIEW_DATA: &[&str] = &[];
 
-/// Folders a cloud service syncs, known for certain: none; iCloud Drive's Desktop and
-/// Documents are [`maybe_synced`].
-pub fn synced_folders() -> Vec<PathBuf> {
-    Vec::new()
-}
-
-/// Folders a cloud service may sync though their path does not say so: the Desktop and
-/// Documents, which iCloud Drive syncs when *Desktop & Documents Folders* is on. A data folder
-/// moved there is allowed, with a warning.
-pub fn maybe_synced() -> Vec<(PathBuf, String)> {
-    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
-        return Vec::new();
-    };
-    ["Desktop", "Documents"]
-        .iter()
-        .map(|name| (home.join(name), "iCloud Drive".to_string()))
-        .collect()
-}
-
-/// Folders the data folder may not be moved into: none. The Mac App Store's build, whose
-/// container the sandbox keeps, does not move it at all.
-pub fn redirected() -> Vec<PathBuf> {
-    Vec::new()
-}
-
 /// The App Sandbox's grants, kept as security-scoped bookmarks. Only the Mac App Store's build
 /// is sandboxed: macOS then sets `APP_SANDBOX_CONTAINER_ID` for the app.
 pub fn access() -> Access {
