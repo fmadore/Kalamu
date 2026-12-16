@@ -95,6 +95,8 @@ kalamu-cli prompts show handwritten                  # print one prompt in full
 kalamu-cli prompts new --name … --from my-hand.md    # save your own prompt (see below)
 kalamu-cli prompts edit handwritten --from my-hand.md # change one; duplicate, delete, export, import
 kalamu-cli workflows                                 # list saved workflows; show, save, export one
+kalamu-cli workflows new "Read and list" --step Letters --step "People and places"
+kalamu-cli workflows step move "Read and list" 2 --to 1   # add, move, remove or set a step
 kalamu-cli runs start "Read and list" scans          # run a workflow on files and follow it
 kalamu-cli runs approve 7c41e2d9 1                   # go on after checking step 1
 kalamu-cli run --pipeline Letters scans/*.pdf        # run one on files and follow the job
@@ -494,8 +496,50 @@ with its version and its steps; `workflows show <WORKFLOW>` shows each step's mo
 what it reads (the files, or an earlier step's corrected text) and whether it waits for your
 review.
 
-A workflow is built in the app, or written as a file: `workflows show --json` writes one, which
-`workflows save` reads back.
+A workflow is built from saved pipelines, step by step, as the app's workflow editor builds one,
+or written as a file: `workflows show --json` writes one, which `workflows save` reads back.
+
+```bash
+kalamu-cli workflows new "Read and list" --step "Letters" --step "People and places"
+kalamu-cli workflows step set "Read and list" 1 --review
+kalamu-cli workflows show "Read and list"
+```
+
+Each step is a saved pipeline (`pipelines new` makes one, from a prompt and a model). The editor's
+rules hold here, the same code deciding: a step added reads the latest text before it that it can
+read (an analysis reads the extraction's text, a translation the correction), and any other reads
+the files. Each change is checked as **Save** checks it and saved as the workflow's next version;
+runs already started keep the steps they started with.
+
+- `workflows new <NAME> --step <PIPELINE>...`: **New workflow**, one `--step` for each step, in
+  order. A name already used is refused: change that workflow's steps instead.
+- `workflows step add <WORKFLOW> <PIPELINE>`: **Add a step**, as the last one.
+- `workflows step move <WORKFLOW> <STEP> --to <N>`: **Move step *n* up** and **Move step *n* down**, to
+  any place. What each step reads follows the step it read; a step that would then read one after it
+  reads the files.
+- `workflows step remove <WORKFLOW> <STEP>`: **Remove step *n***; a step that read it reads the files.
+  A workflow keeps at least one step: delete it with `workflows delete`.
+- `workflows step set <WORKFLOW> <STEP>` changes one step:
+  - `--reads files` or `--reads <N>`: **Works on**, the files or the text of an earlier step,
+    among those the editor offers (an analysis's fields are not a text another step reads, and a
+    table of contents reads only scans).
+  - `--review` or `--no-review`: **Let me check the results before going on**, for a step a later
+    step reads.
+  - `--prompt <PROMPT>`: **Prompt**, another prompt of the step's task, for a step of one model
+    that takes one. A step still named after its prompt takes the new prompt's name.
+  - `--language <CODE>`: **Translate into** for a translation, or the documents' language for a
+    model that does not detect it (Tesseract).
+
+Steps are numbered from 1, as `workflows show` numbers them. What the editor would not offer is
+refused with the reason, and nothing is saved. With `--json`, each change writes
+`workflow_saved` with the workflow and, for each step, what it may read (`inputs`) and whether a
+later step reads it (`read`):
+
+```json
+{"event":"workflow_saved","workflow":{"id":"workflow-…","name":"Read and list","version":2,"steps":[…],"updated_at":1797434084},"steps":[{"inputs":[{"kind":"sources"}],"read":true},{"inputs":[{"kind":"sources"},{"kind":"step","step":0}],"read":false}]}
+```
+
+A workflow written as a file:
 
 ```bash
 kalamu-cli --json workflows show "Read and list" > read-and-list.json
@@ -1206,9 +1250,9 @@ The exit code tells a script how the command ended:
 
 ## Not in this version
 
-Analysing a pseudonymised copy, the map of a project's documents, building a workflow
-step by step (save one from a file instead), running a pipeline or a workflow straight from an
-exported file, a job without a saved pipeline, a workflow run on a project's documents, making a
+Analysing a pseudonymised copy, the map of a project's documents, a workflow step made from a
+prompt alone (make it a pipeline with `pipelines new` first), running a pipeline or a workflow
+straight from an exported file (import it, then run it), a job without a saved pipeline, a workflow run on a project's documents, making a
 pipeline of several models (save one from **New job**, or import one, then `run` it), interactive
 reviews, preparing a photograph, several
 images read as one document, a server model's limits and prices, and switching a moved data

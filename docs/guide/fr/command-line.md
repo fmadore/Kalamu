@@ -105,6 +105,8 @@ kalamu-cli prompts show handwritten                  # afficher un prompt en ent
 kalamu-cli prompts new --name … --from ma-main.md    # enregistrer votre propre prompt (voir plus bas)
 kalamu-cli prompts edit handwritten --from ma-main.md # en modifier un ; duplicate, delete, export, import
 kalamu-cli workflows                                 # lister les chaînes de traitement ; en afficher, enregistrer, exporter une
+kalamu-cli workflows new "Lire et lister" --step Lettres --step "Personnes et lieux"
+kalamu-cli workflows step move "Lire et lister" 2 --to 1  # ajouter, déplacer, retirer ou changer une étape
 kalamu-cli runs start "Lire et lister" scans         # exécuter une chaîne sur des fichiers et la suivre
 kalamu-cli runs approve 7c41e2d9 1                   # continuer après avoir vérifié l’étape 1
 kalamu-cli run --pipeline Lettres scans/*.pdf        # en lancer une sur des fichiers et suivre le traitement
@@ -553,8 +555,53 @@ ses étapes ; `workflows show <CHAÎNE>` affiche le modèle et le prompt de cha
 lit (les fichiers, ou le texte corrigé d’une étape précédente) et si elle attend votre
 vérification.
 
-Une chaîne se construit dans l’application, ou s’écrit dans un fichier : `workflows show --json`
-en écrit un, que `workflows save` relit.
+Une chaîne se construit étape par étape à partir de configurations enregistrées, comme
+l’éditeur de chaînes de l’application la construit, ou s’écrit dans un fichier : `workflows show
+--json` en écrit un, que `workflows save` relit.
+
+```bash
+kalamu-cli workflows new "Lire et lister" --step "Lettres" --step "Personnes et lieux"
+kalamu-cli workflows step set "Lire et lister" 1 --review
+kalamu-cli workflows show "Lire et lister"
+```
+
+Chaque étape est une configuration enregistrée (`pipelines new` en crée une, à partir d’un prompt
+et d’un modèle). Les règles de l’éditeur valent ici, décidées par le même code : une étape ajoutée
+lit le dernier texte avant elle qu’elle sait lire (une analyse lit le texte de l’extraction, une
+traduction la correction), et toute autre lit les fichiers. Chaque changement est vérifié comme
+**Enregistrer** le vérifie et enregistré comme version suivante de la chaîne ; les exécutions déjà
+lancées gardent les étapes de leur lancement.
+
+- `workflows new <NOM> --step <CONFIGURATION>...` : **Nouvelle chaîne**, un `--step` par étape,
+  dans l’ordre. Un nom déjà pris est refusé : changez plutôt les étapes de cette chaîne.
+- `workflows step add <CHAÎNE> <CONFIGURATION>` : **Ajouter une étape**, en dernier.
+- `workflows step move <CHAÎNE> <ÉTAPE> --to <N>` : **Monter l’étape *n*** et **Descendre l’étape
+  *n***, à n’importe quelle place. Ce que lit chaque étape suit l’étape qu’elle lisait ; une étape
+  qui lirait alors une étape placée après elle lit les fichiers.
+- `workflows step remove <CHAÎNE> <ÉTAPE>` : **Retirer l’étape *n*** ; une étape qui la lisait lit
+  les fichiers. Une chaîne garde au moins une étape : supprimez-la avec `workflows delete`.
+- `workflows step set <CHAÎNE> <ÉTAPE>` change une étape :
+  - `--reads files` ou `--reads <N>` : **Porte sur**, les fichiers ou le texte d’une étape
+    précédente, parmi ce que l’éditeur propose (les champs d’une analyse ne sont pas un texte
+    qu’une autre étape lit, et une table des matières ne lit que des numérisations).
+  - `--review` ou `--no-review` : **Me laisser vérifier les résultats avant de continuer**, pour
+    une étape qu’une étape suivante lit.
+  - `--prompt <PROMPT>` : **Prompt**, un autre prompt de la tâche de l’étape, pour une étape d’un
+    seul modèle qui en prend un. Une étape qui porte encore le nom de son prompt prend le nom du
+    nouveau.
+  - `--language <CODE>` : **Traduire en** pour une traduction, ou la langue des documents pour un
+    modèle qui ne la détecte pas (Tesseract).
+
+Les étapes sont numérotées à partir de 1, comme `workflows show` les numérote. Ce que l’éditeur ne
+proposerait pas est refusé avec la raison, et rien n’est enregistré. Avec `--json`, chaque
+changement écrit `workflow_saved` avec la chaîne et, pour chaque étape, ce qu’elle peut lire
+(`inputs`) et si une étape suivante la lit (`read`) :
+
+```json
+{"event":"workflow_saved","workflow":{"id":"workflow-…","name":"Lire et lister","version":2,"steps":[…],"updated_at":1797434084},"steps":[{"inputs":[{"kind":"sources"}],"read":true},{"inputs":[{"kind":"sources"},{"kind":"step","step":0}],"read":false}]}
+```
+
+Une chaîne écrite dans un fichier :
 
 ```bash
 kalamu-cli --json workflows show "Lire et lister" > lire-et-lister.json
@@ -1318,10 +1365,10 @@ Le code de sortie indique comment la commande s’est terminée :
 
 ## Pas dans cette version
 
-L’analyse d’une copie pseudonymisée, la carte des documents d’un projet, la
-construction d’une chaîne de traitement étape par étape (enregistrez-en une à partir d’un fichier
-à la place), le lancement d’une configuration ou d’une chaîne directement depuis un fichier
-exporté, un traitement sans configuration enregistrée, une chaîne exécutée sur les documents d’un
+L’analyse d’une copie pseudonymisée, la carte des documents d’un projet, une étape de
+chaîne faite d’un prompt seul (faites-en d’abord une configuration avec `pipelines new`), le
+lancement d’une configuration ou d’une chaîne directement depuis un fichier exporté (importez-le,
+puis lancez-le), un traitement sans configuration enregistrée, une chaîne exécutée sur les documents d’un
 projet, la création d’une configuration de plusieurs modèles (enregistrez-en une depuis
 **Nouveau traitement**, ou importez-en une, puis lancez-la avec `run`), la vérification
 interactive, la préparation d’une photo, plusieurs images lues comme un seul document, les limites
