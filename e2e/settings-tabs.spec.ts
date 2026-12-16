@@ -32,13 +32,13 @@ test('Storage holds the data folder, the stored answers and the safety copies', 
 	).toBeVisible();
 });
 
-test('General keeps processing, the model list and appearance, text size among it', async ({
+test('General keeps processing, the model list, appearance and the command line, text size among it', async ({
 	page
 }) => {
 	const main = await open(page, 'settings-general');
 	await expect
 		.poll(() => sections(page))
-		.toEqual(['Processing', 'Models', 'Appearance and language']);
+		.toEqual(['Processing', 'Models', 'Appearance and language', 'Command line']);
 	await expect(main.getByRole('heading', { name: 'Text size' })).toHaveCount(0);
 	await expect(main.getByRole('button', { name: 'Clear unused results' })).toHaveCount(0);
 	await expect(main.getByRole('button', { name: 'Move…' })).toHaveCount(0);
