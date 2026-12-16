@@ -1,0 +1,22 @@
+//! The commands that make and run work, each at the engine's level and through it alone: what
+//! the app's New job, Start and *Retry* do, with the same refusals, which live in the engine (a
+//! project kept on this computer, a spending ceiling, a missing key) or are asked of it (consent
+//! to send).
+
+mod again;
+mod consent;
+mod estimate;
+mod follow;
+mod models;
+mod run;
+mod sources;
+
+pub use again::{ResumeArgs, ResumeAsked, resume, retry};
+pub(crate) use consent::{agree, confirmed};
+pub(crate) use estimate::{estimate, estimate_only, estimate_usd};
+pub(crate) use follow::{Begin, follow};
+pub use models::models;
+#[cfg(test)]
+pub use run::RunAsked;
+pub use run::{RunArgs, TextOf, run};
+pub(crate) use sources::{frozen, inspect};
