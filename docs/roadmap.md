@@ -57,6 +57,14 @@ Windows or a Mac):
   `profiles`, `qda`, `units`. Four rules left the front end for Rust, each proven unchanged by a
   fixture: the comparison request, the workflow editor's steps, the interview's and the
   screening's jobs, and (for the command line only, #498) the set-up a new job starts with.
+- **Quick decision, the types** ([#494](https://github.com/fmadore/Kalamu/issues/494),
+  [decision](decisions/2026-12-16-quick-decision-types.md)): a task that asks each file the
+  same closed questions (yes or no, a choice, a scale) and keeps calibrated probabilities. Built
+  so far without anything a researcher can see: question sets and their checks, answers as
+  probabilities with the answer and confidence derived, pieces combined per file, a
+  `decision_models` list in the catalogue, saved question sets, the engine's path (cache,
+  resume, retries, cost, the kept-project check) and the CSV table. Google's Decisions API,
+  llama.cpp and Ollama, New job and the command line come next.
 
 **In 1.15.0 (release candidate):**
 
