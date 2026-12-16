@@ -699,5 +699,6 @@ Le code de sortie indique comment la commande s’est terminée :
 
 Les thèmes, la recherche et le dictionnaire d’un projet, les chaînes de traitement, les
 comparaisons de modèles (une configuration de plusieurs modèles), la vérification interactive, la
-préparation d’une photo, plusieurs images lues comme un seul document et la bascule d’un dossier
-des données déplacé restent dans l’application de bureau.
+préparation d’une photo, plusieurs images lues comme un seul document, l’ajout d’un serveur à
+vous ou d’un modèle hors ligne et la bascule d’un dossier des données déplacé restent dans
+l’application de bureau.

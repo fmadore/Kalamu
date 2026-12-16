@@ -6,7 +6,7 @@ lede: What the app sends, to whom, and what it keeps on your computer.
 description: Kalamu's privacy policy. What the app sends, to whom, and what it keeps on the computer.
 ---
 
-**Effective date:** 15 December 2026. For earlier versions and what changed in each, see
+**Effective date:** 16 December 2026. For earlier versions and what changed in each, see
 [Changes to this policy](#changes-to-this-policy) below.
 
 ## What this app is
@@ -645,6 +645,16 @@ jobs you run. For cloud providers, `kalamu-cli` checks the `KALAMU_<PROVIDER>_AP
 environment variable first and falls back to the system keychain; it never writes environment keys
 to disk or logs.
 
+The command line can also do what Settings does, with the same effects and nothing more:
+`keys save` and `keys remove` write and delete a provider's key in the system keychain
+(Credential Manager on Windows, the Keychain on macOS, the desktop's keyring on Linux), the key
+typed unseen or read from the standard input, never shown or logged; `keys test` sends that key
+to that provider only, which answers with the list of its models; `models --refresh` downloads
+the model list from Kalamu's repository on GitHub and sends nothing of yours; `diagnostics save`
+writes the diagnostics file on your computer, cut down as the app cuts it, and sends it nowhere;
+`about` makes no connection. The `projects`, `settings`, `spending`, `storage` and `copies`
+commands read and change only what is on your computer.
+
 ## Other connections
 
 Besides the provider the user chooses, the app connects to:
@@ -825,6 +835,10 @@ given release is the one dated for it in the repository.
   generated in memory, and transcription jobs send audio segments (with optional language hint and
   up to 600 characters of *Names and words to spell*) directly to the server's address, subject to
   the same network confirmation and *Keep on this computer* refusal rules as other server tasks.
+- **16 December 2026 (more of the app from the command line)**: `kalamu-cli` can now save, test
+  and remove a provider's key in the system keychain, check for an updated model list, write the
+  diagnostics file, and organise projects, settings, spending and storage on your computer, each
+  as the app's Settings and Projects pages already did. No new recipient and nothing new sent.
 - **14 December 2026 (Cohere Transcribe 2)**: adds Cohere Transcribe 2 (Nano and 2B, downloaded
   from pinned `handy-computer` repositories on Hugging Face into `cohere-models` alongside
   Silero VAD, verified by size and SHA-256) as a second offline transcription engine running

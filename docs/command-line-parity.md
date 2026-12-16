@@ -9,7 +9,8 @@ adds its line here unless the command line does it in the same pull request.
 
 Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_names.rs`,
 `src-tauri/src/commands/`) against `kalamu-cli`'s subcommands (`crates/cli/src/main.rs`) at
-1.16.0. The app's command names are given so a gap can be traced to the code that does it.
+1.16.0; brought up to date on 16 December 2026 with the first wave of gaps closed (jobs,
+projects, Settings and keys). The app's command names are given so a gap can be traced to the code that does it.
 
 - **Done**: `kalamu-cli` does it.
 - **Missing**: a researcher can do it in the app and not yet on the command line. Order within

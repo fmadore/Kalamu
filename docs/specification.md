@@ -1958,9 +1958,20 @@ same engine, never a second way of doing the work:
   in Settings › Storage included; `--data-dir` points elsewhere. The jobs it makes appear in the
   app's list, and the app's in its own.
 - **Commands:** `run --pipeline <name> <files…>` (a saved pipeline, by name or id, with
-  `--name` and `--out` for this run), `resume <job>`, `jobs`, `status <job>`,
-  `export <job> <format>`, `models` (with the reasoning levels each takes), `pipelines`, and
-  `pipelines show|new|delete`, `prompts`, `prompts show|new`. A pipeline is made from what is
+  `--name` and `--out` for this run; folders walked as New job walks them, what the task cannot
+  read set aside and named; `--dry-run` for the warnings and the estimate with nothing made or
+  sent; `--text-of <job>` to read a finished job's corrected text, frozen as *Use this text*
+  freezes it), `resume <job>`, `retry <job>` (its failed pieces), `jobs`, `status <job>`,
+  `rename`, `delete` (asked at a terminal, `--yes` in a script), `text <job>` (the corrected text
+  on the standard output), `export <job> <format>` (`--source` for one file), `models` (with the
+  reasoning levels each takes; `--refresh` checks for an updated model list), `pipelines`, and
+  `pipelines show|new|delete`, `prompts`, `prompts show|new`; `projects` (projects, documents,
+  collections, tags, jobs tied to documents, preferred results, a project saved as one file and
+  opened, originals found again, memos, and the exports of descriptions, answers and the review
+  list); `settings` and `settings set`, `keys` and `keys save|test|remove` (a key typed unseen
+  or read from the standard input, never an argument), `spending` and `spending export`,
+  `storage` (what the folder takes, unused answers and listening copies cleared), `copies` and
+  `copies bring-in`, `diagnostics` and `diagnostics save`, `about`. A pipeline is made from what is
   typed (`--model`, `--task`, `--prompt`, `--reasoning`, `--language`, `--pace`, `--format`,
   `--out`; `--pace economy` only where the provider batches the task with the model) and a
   prompt of the researcher's own from a text or Markdown file, each written where the app writes
@@ -1992,9 +2003,11 @@ same engine, never a second way of doing the work:
   use, 4 consent missing, 5 refused for a project kept on this computer, 6 finished with pieces
   failed or cancelled, 7 paused (a ceiling, the estimate, a provider), 8 a job, pipeline or file
   not found, 130 interrupted.
-- **Not in this version:** projects, workflows, comparisons and reviews; directories expanded as
-  New job expands them; a pipeline of several set-ups (a comparison) or with a page sample made
-  on the command line; a pipeline from a file; a daemon or a socket. The app's own launch duties
+- **Not in this version:** workflows, comparisons and reviews; a project's search, dictionary
+  and themes; servers of one's own and offline models added; a pipeline of several set-ups (a
+  comparison) or with a page sample made on the command line; a pipeline from a file; a daemon
+  or a socket. Consent to send is never saved from the command line, and the data folder is
+  never moved by it. The app's own launch duties
   (the day's copy of the database, batches collected, the catalogue refreshed) stay the app's.
 - **Settings › General › Command line** says where the program is and copies its path, and makes
   it reachable from a terminal, then undoes it: on Windows its folder added to or removed from the

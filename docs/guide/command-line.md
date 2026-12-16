@@ -640,5 +640,5 @@ The exit code tells a script how the command ended:
 
 A project's themes, search and dictionary, multi-step workflows, model comparisons (a pipeline
 of several models), interactive reviews, preparing a photograph, several images read as one
-document and switching a moved data
-folder stay in the desktop app.
+document, adding a server of your own or an offline model, and switching a moved data folder
+stay in the desktop app.
