@@ -1,7 +1,8 @@
 //! What both shells do around a project's calls, beyond the call itself: the provenance of the
 //! results already written made to name their documents as they now stand, the originals a
 //! project file copied in counted and removed, a project file saved or opened once the disk has
-//! room, a project's missing originals looked for in a folder. The app runs each away from the
+//! room, a project's missing originals looked for in a folder, a job made from an earlier one
+//! joined to the earlier one's projects. The app runs each away from the
 //! window's thread; the command line runs it in turn.
 
 use std::path::Path;
@@ -9,9 +10,9 @@ use std::path::Path;
 use kalamu_core::disk::{TooLittleRoom, room_to_take_in, room_to_write};
 use kalamu_core::originals::set_against;
 use kalamu_core::{
-    ArchivePlaces, JobId, OriginalsProgress, OriginalsSearch, ProjectArchive, ProjectError,
+    ArchivePlaces, Job, JobId, OriginalsProgress, OriginalsSearch, ProjectArchive, ProjectError,
     ProjectFileError, ProjectFileOpened, ProjectFileProgress, ProjectFileSaved, ProjectId,
-    SourceId, StopSignal,
+    SourceDocuments, SourceId, StopSignal,
 };
 use kalamu_engine::Engine;
 
@@ -43,6 +44,28 @@ pub fn rewrite_provenance(engine: &Engine, sources: &[(JobId, SourceId)]) {
     for (job, source) in sources {
         if let Err(e) = engine.rewrite_provenance(*job, *source) {
             tracing::warn!(job = %job, error = %e, "provenance not written again");
+        }
+    }
+}
+
+/// Links `made` to every project its files are documents of in the job `from` it was made from
+/// (the rest of a sample, a comparison), as a job started from the project is: its files are the
+/// same documents. A link that fails leaves the job as it is, to be added from its menu.
+pub fn join_projects(projects: &kalamu_projects::Projects, from: &Job, made: &Job) {
+    let mut joined = Vec::new();
+    for source in &made.sources {
+        let Ok(documents) = projects.documents(from.id, source.id) else {
+            continue;
+        };
+        for document in documents {
+            if !joined.contains(&document.project_id) {
+                joined.push(document.project_id);
+            }
+        }
+    }
+    for project in joined {
+        if let Err(e) = projects.link_job(project, made.id, None) {
+            tracing::warn!(job = %made.id, error = %e, "the job made from an earlier one joined no project");
         }
     }
 }

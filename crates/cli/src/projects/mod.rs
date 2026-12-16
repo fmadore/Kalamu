@@ -11,6 +11,7 @@ mod find;
 mod meaning;
 mod organise;
 mod search;
+pub(crate) mod selection;
 pub(crate) mod themes;
 mod ties;
 
@@ -240,6 +241,9 @@ enum Action {
         #[command(subcommand)]
         action: Option<themes::ThemesAction>,
     },
+    /// Whether documents chosen together can be compared with another model, from the one job
+    /// that read them; with --model, the comparison made on them and followed.
+    Compare(Box<selection::CompareArgs>),
 }
 
 #[derive(Subcommand)]
@@ -455,5 +459,6 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::RebuildSearchIndex => search::rebuild(c, out),
         Action::Meaning { project, action } => meaning::dispatch(c, &project, action, out),
         Action::Themes { project, action } => themes::dispatch(c, &project, action, out),
+        Action::Compare(asked) => selection::compare(c, *asked, out),
     }
 }

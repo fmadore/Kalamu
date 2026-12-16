@@ -61,6 +61,13 @@ pub struct RunArgs {
     /// nothing is sent.
     #[arg(long)]
     dry_run: bool,
+    /// Try a sample first: only this many pages of each document, then `kalamu-cli sample
+    /// rest` reads the rest without paying for them again.
+    #[arg(long, value_name = "PAGES")]
+    sample: Option<u32>,
+    /// With --sample: pages spread through each document rather than the first ones.
+    #[arg(long, requires = "sample")]
+    spread: bool,
 }
 
 impl RunArgs {
@@ -78,6 +85,7 @@ impl RunArgs {
             ceiling: crate::checked_ceiling(self.ceiling)?,
             allow_send: self.allow_send,
             dry_run: self.dry_run,
+            sample: crate::sample::pages(self.sample, self.spread)?,
         })
     }
 }
@@ -123,6 +131,8 @@ pub struct RunAsked {
     pub allow_send: bool,
     /// The warnings and the estimate only: nothing made, nothing sent.
     pub dry_run: bool,
+    /// A sample of so many pages of each document, spread through it when `true`.
+    pub sample: Option<(u32, bool)>,
 }
 
 /// The finished job whose corrected text a new job reads (`run --text-of`).
@@ -144,7 +154,7 @@ pub struct ResumeAsked {
 
 /// How a job followed to its end is set going.
 #[derive(Clone, Copy)]
-enum Begin {
+pub(crate) enum Begin {
     /// Started or resumed where it stopped.
     Start,
     /// Its failed pieces put back, then started.
@@ -170,6 +180,7 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
         let folder = std::path::absolute(folder).unwrap_or_else(|_| folder.clone());
         new.output.destination = OutputDestination::Folder(folder.display().to_string());
     }
+    crate::sample::apply(shell, &mut new, asked.sample)?;
     // A project kept on this computer first: its refusal says more than the consent's.
     shell.engine.check_kept_new(&new, None)?;
     if asked.dry_run {
@@ -549,7 +560,12 @@ fn set_aside(refused: &kalamu_media::Refused, task: Task, out: Out) {
 /// Starts the job (its failed pieces put back first, for [`Begin::Retry`]) and writes its
 /// progress until it ends; Ctrl+C pauses it, waits for the pieces in flight to finish (Ctrl+C
 /// again stops them at once), and ends with [`Code::Interrupted`].
-async fn follow(shell: &Shell, job: &Job, begin: Begin, out: Out) -> Result<Code, CliError> {
+pub(crate) async fn follow(
+    shell: &Shell,
+    job: &Job,
+    begin: Begin,
+    out: Out,
+) -> Result<Code, CliError> {
     let engine = &shell.engine;
     let files: HashMap<_, _> = job
         .sources

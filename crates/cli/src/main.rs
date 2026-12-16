@@ -15,6 +15,7 @@ mod about;
 mod catalog;
 mod choose;
 mod commands;
+mod compare;
 mod copies;
 mod diagnostics;
 mod exit;
@@ -26,6 +27,7 @@ mod output;
 mod pipelines;
 mod projects;
 mod prompts;
+mod sample;
 mod servers;
 mod settings;
 mod shell;
@@ -193,6 +195,11 @@ enum Command {
         #[command(subcommand)]
         action: Option<ollama::OllamaAction>,
     },
+    /// A finished job compared with another model; its scores, agreement and differences.
+    Compare(compare::CompareArgs),
+    /// After a sample: the rest of its pages, or another model on them; or a project's review
+    /// pages drawn at random.
+    Sample(sample::SampleArgs),
 }
 
 /// The stack the command line runs on. The system's own for a program's first thread (1 MB on
@@ -312,6 +319,8 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Servers { action } => servers::wired(&mut shell, action, keychain, out).await,
         Command::Offline { action } => offline::dispatch(&shell, action, out).await,
         Command::Ollama { action } => ollama::wired(&shell, action, out).await,
+        Command::Compare(asked) => compare::dispatch(&shell, asked, out).await,
+        Command::Sample(asked) => sample::dispatch(&shell, asked, out).await,
     }
 }
 

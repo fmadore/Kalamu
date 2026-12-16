@@ -25,6 +25,7 @@ use crate::prompts::{self, NewPrompt};
 use crate::shell::{Shell, Wiring};
 
 mod catalog;
+mod compare;
 mod copies;
 mod diagnostics;
 mod job_commands;
