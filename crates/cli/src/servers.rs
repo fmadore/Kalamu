@@ -45,7 +45,7 @@ pub enum ServersAction {
     Remove {
         /// The server, by its name (any case) or id.
         server: String,
-        /// Remove it without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },

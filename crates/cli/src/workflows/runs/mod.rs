@@ -48,7 +48,8 @@ enum RunsAction {
         /// The run's id, its first characters as `runs` lists them, or its name.
         #[arg(required_unless_present = "job", conflicts_with = "job")]
         run: Option<String>,
-        /// The run a job is a step of, and which step.
+        /// Show the run a job is a step of, and which step: the job by its id or its first
+        /// characters as `jobs` lists them.
         #[arg(long, value_name = "JOB")]
         job: Option<String>,
     },
@@ -59,7 +60,8 @@ enum RunsAction {
         run: String,
         /// The step, numbered from 1 as `runs show` numbers them.
         step: u32,
-        /// Agree, for this run, to send the files to the providers the later steps name.
+        /// Agree, for this run only, to send to providers you have not agreed to in the app. It
+        /// sends the files to the providers the later steps name.
         #[arg(long, visible_alias = "yes", short = 'y')]
         allow_send: bool,
     },
@@ -71,7 +73,8 @@ enum RunsAction {
         /// A new ceiling, in US dollars, for each step's job started again.
         #[arg(long, value_name = "USD")]
         ceiling: Option<f64>,
-        /// Agree, for this run, to send the files to the run's providers.
+        /// Agree, for this run only, to send to providers you have not agreed to in the app. It
+        /// sends the files to the run's providers.
         #[arg(long, visible_alias = "yes", short = 'y')]
         allow_send: bool,
     },
@@ -79,7 +82,7 @@ enum RunsAction {
     Cancel {
         /// The run's id, its first characters, or its name.
         run: String,
-        /// Cancel without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },
@@ -87,7 +90,7 @@ enum RunsAction {
     Delete {
         /// The run's id, its first characters, or its name.
         run: String,
-        /// Delete without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },

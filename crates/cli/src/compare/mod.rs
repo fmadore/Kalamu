@@ -36,13 +36,13 @@ enum CompareAction {
     /// The files of a finished job you corrected or marked as reviewed: what a comparison made
     /// from it is scored against.
     Reviewed {
-        /// The job's id, or its first characters as `jobs` lists them.
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
     },
     /// A job's error rates against the pages you corrected or marked as reviewed, set-up by
     /// set-up; with --file, one file's, and how far the set-ups agree page by page.
     Scores {
-        /// The job's id, or its first characters as `jobs` lists them.
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
         /// One file of the job, by its name as `status` lists it.
         #[arg(long, value_name = "FILE")]
@@ -50,22 +50,22 @@ enum CompareAction {
     },
     /// How far the set-ups of an analysis agree, field by field, over the whole job.
     Agreement {
-        /// The job's id, or its first characters as `jobs` lists them.
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
     },
     /// Where two set-ups of a job read one file differently, word by word, corrections
     /// included.
     Diff {
-        /// The job's id, or its first characters as `jobs` lists them.
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
         /// The file, by its name as `status` lists it; the job's only one by default.
         #[arg(long, value_name = "FILE")]
         file: Option<String>,
-        /// The set-up read first, by its label as `status` lists it.
-        #[arg(long, value_name = "LABEL")]
+        /// The set-up read first, by label or id, as `status` lists it.
+        #[arg(long, value_name = "SETUP")]
         setup: String,
-        /// The set-up compared with it.
-        #[arg(long, value_name = "LABEL")]
+        /// The set-up compared with it, by label or id.
+        #[arg(long, value_name = "SETUP")]
         with: String,
     },
     /// Where two text files differ, word by word, as the review sets two readings side by side.
@@ -98,14 +98,15 @@ pub struct WithArgs {
 /// The model a comparison adds, and how it is asked.
 #[derive(Args, Default)]
 pub struct Choice {
-    /// The model, as `kalamu-cli models` lists it: its id, or provider/id.
+    /// The model, as `models` lists it: its id, or provider/id.
     #[arg(long)]
     pub(crate) model: String,
-    /// Another prompt than the earlier job's, as `kalamu-cli prompts` lists them.
+    /// Another prompt than the earlier job's, as `prompts` lists them: its id or name, or the
+    /// end of a ready-made one's id.
     #[arg(long)]
     pub(crate) prompt: Option<String>,
-    /// How much the model thinks, among the levels `models` lists for it; the task's
-    /// suggestion otherwise.
+    /// How much the model thinks, among the levels `models` lists for it; otherwise the level
+    /// `models --task` stars for the job's task, whatever level the earlier job used.
     #[arg(long, value_name = "LEVEL")]
     pub(crate) reasoning: Option<String>,
 }
@@ -120,7 +121,8 @@ pub struct Go {
     /// The most the new job may spend, in US dollars; Settings' default ceiling otherwise.
     #[arg(long, value_name = "USD")]
     pub(crate) ceiling: Option<f64>,
-    /// Agree, for this run, to send the files to the providers named.
+    /// Agree, for this run only, to send to providers you have not agreed to in the app. It sends
+    /// the files to the providers of the models named.
     #[arg(long, visible_alias = "yes", short = 'y')]
     pub(crate) allow_send: bool,
     /// Only say what it would cost: no job is made and nothing is sent.

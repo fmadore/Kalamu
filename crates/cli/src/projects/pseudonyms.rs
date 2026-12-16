@@ -27,33 +27,46 @@ use crate::output::Out;
 pub enum PseudonymsAction {
     /// Give a row of the dictionary a replacement; with --none, take it away.
     Set {
+        /// The row: an entry by its label, one of its forms, or the first characters of its id.
         row: String,
         /// What the row's names are replaced by (Person 3, Village A…).
         #[arg(required_unless_present = "none", conflicts_with = "none")]
         replacement: Option<String>,
+        /// Take the row's replacement away: its names are left as written.
         #[arg(long)]
         none: bool,
-        /// The row's field, by its key or its label.
+        /// The field, by its key or its label; needed only when the analyses list several.
         #[arg(long)]
         field: Option<String>,
     },
     /// Suggest a replacement: the kind given and the next number no replacement uses with it.
-    Suggest { kind: String },
+    Suggest {
+        /// The kind of name the replacement starts with (Person, Village…).
+        kind: String,
+    },
     /// Write the replacement table (each name and what replaces it) as a workbook with a CSV
     /// beside it. It undoes every pseudonym: keep it apart from the copies.
-    Table { file: PathBuf },
+    Table {
+        /// The workbook to write (.xlsx is added); the CSV goes beside it.
+        file: PathBuf,
+    },
     /// Show a document's pseudonymised copy; with --names, each name found and where.
     Copy {
+        /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
+        /// List each name found in the copy, numbered, and where it is, rather than the text.
         #[arg(long)]
         names: bool,
     },
     /// Leave names of a document's copy as written, by their numbers as `copy --names` lists
     /// them; with --undo, replace them again.
     Leave {
+        /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
+        /// The names' numbers, as `copy --names` lists them.
         #[arg(required = true, value_name = "NAME")]
         names: Vec<u32>,
+        /// Replace them again.
         #[arg(long)]
         undo: bool,
         /// The fingerprint of the text the copy was shown from (`text_sha256` in `copy
@@ -65,16 +78,18 @@ pub enum PseudonymsAction {
     /// still identify someone (--check-identifiers): the copy is frozen as a text of its own,
     /// and only that text is sent.
     Analyse {
+        /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
         /// Look for what could still identify someone (the quasi_identifiers prompt) rather
         /// than analyse the interview.
         #[arg(long, conflicts_with = "prompt")]
         check_identifiers: bool,
-        /// The fingerprint of the text the copy was shown from: refused if it changed since.
+        /// The fingerprint of the text the copy was shown from (`text_sha256` in `copy
+        /// --json`): refused if the text changed since.
         #[arg(long)]
         shown: Option<String>,
-        /// The fingerprint of what made the copy shown: refused if the dictionary or the names
-        /// left as written changed since.
+        /// The fingerprint of what made the copy shown (`made_with` in `copy --json`): refused
+        /// if the dictionary or the names left as written changed since.
         #[arg(long)]
         made_with: Option<String>,
         #[command(flatten)]
@@ -82,9 +97,12 @@ pub enum PseudonymsAction {
     },
     /// Write a document's pseudonymised copy to a text file, its text alone.
     Export {
+        /// The document, by title or file name (any case) or the first characters of its id.
         document: String,
+        /// The text file to write.
         file: PathBuf,
-        /// The fingerprint of the text the copy was shown from: refused if it changed since.
+        /// The fingerprint of the text the copy was shown from (`text_sha256` in `copy
+        /// --json`): refused if the text changed since.
         #[arg(long)]
         shown: Option<String>,
         /// The fingerprint of what made the copy shown (`made_with` in `copy --json`): refused

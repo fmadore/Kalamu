@@ -41,7 +41,7 @@ pub enum CopiesAction {
         /// No second place any more.
         #[arg(long)]
         none: bool,
-        /// Choose it without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },

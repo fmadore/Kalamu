@@ -25,16 +25,18 @@ pub struct CompareArgs {
     /// The project, by name (any case) or the first characters of its id.
     project: String,
     /// The documents, by title or file name (any case) or the first characters of their ids.
-    #[arg(required = true)]
+    #[arg(required = true, value_name = "DOCUMENT")]
     documents: Vec<String>,
-    /// Compare them with this model, as `kalamu-cli models` lists it; without it, only say
+    /// Compare them with this model, as `models` lists it; without it, only say
     /// whether they can be compared, and from which job.
     #[arg(long)]
     model: Option<String>,
-    /// Another prompt than the earlier job's, as `kalamu-cli prompts` lists them.
+    /// Another prompt than the earlier job's, as `prompts` lists them: its id or name, or the
+    /// end of a ready-made one's id.
     #[arg(long, requires = "model")]
     prompt: Option<String>,
-    /// How much the model thinks, among the levels `models` lists for it.
+    /// How much the model thinks, among the levels `models` lists for it; otherwise the level
+    /// `models --task` stars for the job's task, whatever level the earlier job used.
     #[arg(long, value_name = "LEVEL", requires = "model")]
     reasoning: Option<String>,
     #[command(flatten)]
@@ -135,7 +137,8 @@ pub struct DrawArgs {
     /// Only this collection's documents.
     #[arg(long, conflicts_with = "documents")]
     collection: Option<String>,
-    /// Only these documents, repeated.
+    /// Only this document, by title or file name (any case) or the first characters of its id;
+    /// repeated for several.
     #[arg(long = "document", value_name = "DOCUMENT")]
     documents: Vec<String>,
     /// Remove the sample drawn over these documents.

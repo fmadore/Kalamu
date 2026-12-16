@@ -30,6 +30,7 @@ mod copies;
 mod diagnostics;
 mod dictionary;
 mod exports;
+mod help;
 mod job_commands;
 mod keys;
 mod library;

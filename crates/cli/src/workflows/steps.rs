@@ -22,7 +22,7 @@ pub enum StepAction {
     Add {
         /// The workflow, by name (any case) or id.
         workflow: String,
-        /// The saved pipeline, by name (any case) or id.
+        /// The pipeline, by name (any case) or id.
         pipeline: String,
     },
     /// Move a step: what each step reads follows the step it read, and a step that would then
@@ -32,15 +32,15 @@ pub enum StepAction {
         workflow: String,
         /// The step, numbered from 1 as `workflows show` numbers them.
         step: u32,
-        /// Its new place, numbered from 1.
-        #[arg(long)]
+        /// Its new place, numbered from 1 as `workflows show` numbers the steps.
+        #[arg(long, value_name = "PLACE")]
         to: u32,
     },
     /// Remove a step: a step that read it reads the files instead.
     Remove {
         /// The workflow, by name (any case) or id.
         workflow: String,
-        /// The step, numbered from 1.
+        /// The step, numbered from 1 as `workflows show` numbers them.
         step: u32,
     },
     /// Change a step: what it reads, whether the steps that read it wait for your review, its
@@ -52,7 +52,7 @@ pub enum StepAction {
 pub struct SetArgs {
     /// The workflow, by name (any case) or id.
     workflow: String,
-    /// The step, numbered from 1.
+    /// The step, numbered from 1 as `workflows show` numbers them.
     step: u32,
     /// What it reads: `files`, or the number of an earlier step whose text it reads.
     #[arg(long, value_name = "files|STEP")]

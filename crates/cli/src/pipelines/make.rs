@@ -40,11 +40,12 @@ pub struct Choices {
     /// or once per --model, in the same order.
     #[arg(long = "prompt", value_name = "PROMPT")]
     pub prompts: Vec<String>,
-    /// How much the model thinks, among the levels `models` lists for it; the task's suggestion
-    /// otherwise. Once for every model, or once per --model, in the same order.
+    /// How much the model thinks, among the levels `models` lists for it; the level `models
+    /// --task` stars for the task otherwise. Once for every model, or once per --model, in the
+    /// same order.
     #[arg(long = "reasoning", value_name = "LEVEL")]
     pub reasoning: Vec<String>,
-    /// The document's languages (fr, ar…), repeated or separated by commas; detected otherwise.
+    /// The documents' languages (fr, ar…), repeated or separated by commas; detected otherwise.
     #[arg(long = "language", value_name = "CODE", value_delimiter = ',')]
     pub languages: Vec<String>,
     /// fast, or economy (batch) for the provider's batch service: about half the price, results

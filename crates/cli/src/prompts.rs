@@ -85,7 +85,7 @@ pub enum PromptsAction {
         /// The task, when a name answers for several.
         #[arg(long)]
         task: Option<String>,
-        /// Delete without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },

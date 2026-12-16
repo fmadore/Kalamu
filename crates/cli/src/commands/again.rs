@@ -12,12 +12,13 @@ use crate::shell::Shell;
 /// What `resume` and `retry` take.
 #[derive(clap::Args)]
 pub struct ResumeArgs {
-    /// The job's id, or its first characters as `jobs` lists them.
+    /// The job, by its id or its first characters as `jobs` lists them.
     job: String,
     /// A new ceiling for the job, in US dollars.
     #[arg(long, value_name = "USD")]
     ceiling: Option<f64>,
-    /// Agree, for this run, to send the files to the job's providers.
+    /// Agree, for this run only, to send to providers you have not agreed to in the app. It sends
+    /// the files to the job's providers.
     #[arg(long, visible_alias = "yes", short = 'y')]
     allow_send: bool,
 }

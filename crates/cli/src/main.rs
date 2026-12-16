@@ -83,7 +83,7 @@ enum Command {
     Retry(commands::ResumeArgs),
     /// Give a job another name; the files it wrote keep theirs.
     Rename {
-        /// The job's id, or its first characters as `jobs` lists them.
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
         /// Its new name.
         name: String,
@@ -97,12 +97,12 @@ enum Command {
     Jobs,
     /// Say where one job stands.
     Status {
-        /// The job's id, or its first characters as `jobs` lists them.
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
     },
     /// Write a job's results in one format, from what is stored: nothing is sent.
     Export {
-        /// The job's id, or its first characters as `jobs` lists them.
+        /// The job, by its id or its first characters as `jobs` lists them.
         job: String,
         /// txt, markdown, docx, json, srt, vtt, csv, xlsx, searchable-pdf, alto or page-xml.
         format: String,

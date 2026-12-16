@@ -66,7 +66,7 @@ pub enum ProfilesAction {
     Delete {
         /// The profile, by name (any case) or id.
         profile: String,
-        /// Delete without asking.
+        /// Do not ask for confirmation first.
         #[arg(long, short = 'y')]
         yes: bool,
     },
