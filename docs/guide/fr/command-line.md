@@ -367,6 +367,119 @@ kalamu-cli pipelines new --name Journaux --model gemini-4-hydrogen --prompt "Mai
   prompt prêt à l’emploi n’est jamais remplacé ici : modifiez-le dans **Prompts**, dans
   l’application.
 
+### Les projets (`projects`)
+
+`kalamu-cli projects` organise les projets de la page **Projets**, avec le même code : ce que vous
+faites ici apparaît dans l’application, et inversement. Organiser n’appelle jamais un modèle :
+aucune de ces commandes n’envoie quoi que ce soit ni ne coûte quoi que ce soit. Un projet, un
+document, une collection ou un mémo se désigne par son nom (majuscules ou non), un document aussi
+par le nom de son fichier, ou par les premiers caractères de son identifiant, tels que
+`projects show` les affiche.
+
+```bash
+kalamu-cli projects                                  # lister les projets (--archived pour tous)
+kalamu-cli projects new "Entretiens" --description "Bamako, 2024"
+kalamu-cli projects show entretiens                  # collections, étiquettes, documents, traitements
+kalamu-cli projects update entretiens --name "Entretiens de Bamako"
+kalamu-cli projects archive entretiens               # et `restore` pour le lister à nouveau
+kalamu-cli projects keep entretiens                  # Garder sur cet ordinateur ; `lift-lock` lève le verrou
+kalamu-cli projects delete entretiens                # les traitements, les résultats et vos fichiers restent
+```
+
+- `keep` fait ce que fait **Garder sur cet ordinateur** : dès lors, les documents du projet ne sont
+  lus que par des moteurs installés sur cet ordinateur, et `run` comme `resume` refusent tout
+  travail qui les enverrait ailleurs (code de sortie `5`), y compris pour les traitements déjà
+  rattachés au projet. Rien n’est envoyé ni relu ; le fichier `provenance.json` des résultats déjà
+  écrits est réécrit pour le dire. `lift-lock` correspond à **Lever le verrou**.
+- `delete` supprime le projet et la façon dont il rangeait ses documents. Les fichiers d’origine
+  que Kalamu avait copiés dans son dossier des données à l’ouverture d’un fichier de projet sont
+  supprimés avec lui ; les fichiers gardés ailleurs ne sont jamais touchés.
+
+**Documents, collections et étiquettes.**
+
+```bash
+kalamu-cli projects add entretiens enregistrements/*.m4a --collection "Première visite"
+kalamu-cli projects document entretiens "Entretien 3"    # sa description et tous ses résultats
+kalamu-cli projects rename-document entretiens ent3.m4a "Entretien 3"
+kalamu-cli projects merge-documents entretiens ent3-copie.m4a "Entretien 3"
+kalamu-cli projects delete-documents entretiens ent3-copie.m4a
+kalamu-cli projects collections entretiens new "Première visite"   # aussi rename, delete, add, remove
+kalamu-cli projects tag entretiens "Kankan" "Entretien 3" "Entretien 4"
+kalamu-cli projects untag entretiens "Kankan" "Entretien 4"
+kalamu-cli projects rename-tag entretiens kankan "Kankan (Guinée)"
+```
+
+**Rattacher des traitements à des documents.** Un traitement lancé avec `run` n’est dans aucun
+projet tant qu’il n’y est pas rattaché, comme le fait **Ajouter un traitement existant** dans
+l’application :
+
+```bash
+kalamu-cli projects link entretiens 3f2a91c0 7b1e0d44     # chaque fichier à son document, ou à un nouveau
+kalamu-cli projects attach entretiens 3f2a91c0 --plan     # montrer ce qui serait rattaché, sans rien rattacher
+kalamu-cli projects attach entretiens 3f2a91c0 --choose ent3.m4a="Entretien 3" --choose ent9.m4a=skip
+kalamu-cli projects detach entretiens "Entretien 3" 3f2a91c0
+kalamu-cli projects prefer entretiens "Entretien 3" --task audio_transcription --job 3f2a91c0
+kalamu-cli projects prefer entretiens "Entretien 3" --task audio_transcription --none
+```
+
+`link` rattache tous les traitements nommés, ou aucun. `attach` suit, pour chaque fichier, ce que
+Kalamu propose (le document ajouté avec ce même fichier, celui dont vient son texte, ou le même
+fichier au même endroit, sinon un nouveau document) ; `--choose FICHIER=DOCUMENT`, `FICHIER=new`
+ou `FICHIER=skip` change le choix pour un fichier. `prefer` choisit le résultat par lequel un
+document est lu pour une tâche, avec `--setup` quand le traitement a fait tourner plusieurs
+modèles.
+
+**Un projet en un seul fichier.** `save` écrit le projet dans un fichier, comme **Enregistrer dans
+un fichier…**, avec `--with-originals` pour y mettre les numérisations et les enregistrements ;
+`--plan` dit seulement ce qu’il contiendrait. `open` ouvre un tel fichier comme un nouveau projet,
+comme **Ouvrir un fichier de projet…** ; `open --check` se contente de le vérifier, et se termine
+avec le code de sortie `1` si le fichier est abîmé. Les deux sont refusés, avant toute écriture,
+quand le disque manque de place.
+
+```bash
+kalamu-cli projects save entretiens entretiens.kalamu --with-originals
+kalamu-cli projects open entretiens.kalamu --check
+kalamu-cli projects open entretiens.kalamu
+kalamu-cli projects find-originals entretiens D:/terrain --relink
+```
+
+`find-originals` fait ce que fait **Retrouver les fichiers…** : il cherche dans un dossier et ses
+sous-dossiers les fichiers d’origine manquants d’après leur contenu, quel que soit leur nom, et
+liste ce qu’il a trouvé ; `--relink` fait ensuite pointer les documents et les traitements du
+projet vers eux. Rien n’est déplacé, copié ni modifié dans le dossier.
+
+**Mémos.**
+
+```bash
+kalamu-cli projects memos entretiens                                      # les lister
+kalamu-cli projects memos entretiens new --title "Cadre" --from note.md --document "Entretien 3"
+kalamu-cli projects memos entretiens new --from note.md --theme "Réseaux marchands"
+kalamu-cli projects memos entretiens new --memo 5c0a --from note.md       # remplacer le texte d’un mémo
+kalamu-cli projects memos entretiens delete cadre
+kalamu-cli projects memos entretiens export memos.md                      # comme Exporter les mémos (.md)…
+```
+
+`--from -` lit le mémo sur l’entrée standard. Un mémo sur une citation s’écrit dans l’application.
+
+**Exports.** Chacun écrit le fichier nommé et, à côté, le même tableau en `.xlsx` et en `.csv`,
+comme le fait l’application : un classeur ou un CSV à vous qui s’y trouve déjà n’est jamais
+remplacé, et le tableau prend alors le premier nom libre (`nom (2).csv`).
+
+```bash
+kalamu-cli projects export descriptions entretiens inventaire.json --collection "Première visite"
+kalamu-cli projects export descriptions entretiens inventaire.json --profile "Liste d’archives"
+kalamu-cli projects export answers entretiens 7b1e0d44 tri.xlsx
+kalamu-cli projects export review entretiens verification.json
+```
+
+- `descriptions` : **Exporter les descriptions**, chaque élément avec sa provenance, ou les
+  colonnes d’un profil d’export enregistré dans l’application (`--profile`).
+- `answers` : les réponses d’une analyse, une ligne par document, avec vos étiquettes (`--setup`
+  quand le traitement a fait tourner plusieurs modèles).
+- `review` : la liste de vérification du projet, d’une collection (`--collection`) ou de documents
+  (`--document`, répété) : ce qui vous attend, l’échantillon et ce que vous avez écarté, avec vos
+  décisions.
+
 ## Envoyer vos fichiers : consentement et clés
 
 L’application demande une fois, pour chaque fournisseur, avant de lui envoyer vos fichiers. Un
