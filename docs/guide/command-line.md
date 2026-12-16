@@ -100,6 +100,9 @@ kalamu-cli runs approve 7c41e2d9 1                   # go on after checking step
 kalamu-cli run --pipeline Letters scans/*.pdf        # run one on files and follow the job
 kalamu-cli run --pipeline Letters scans --dry-run    # a folder's warnings and estimate, nothing sent
 kalamu-cli run --pipeline Summary --text-of 3f2a91c0 # a new job on a finished job's corrected text
+kalamu-cli run --pipeline Letters --sample 3 scans   # try a sample first; sample rest reads the rest
+kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon # another model on a finished job
+kalamu-cli compare scores 9b1c22e4                   # error rates against your corrections
 kalamu-cli jobs                                      # list jobs, newest first
 kalamu-cli status 3f2a91c0                           # inspect one job
 kalamu-cli resume 3f2a91c0                           # resume a paused or interrupted job
@@ -160,6 +163,10 @@ follows the job to completion.
   the limit in **Settings › Spending**).
 - `--allow-send` (`--yes`, `-y`): agree, for this run only, to send files to providers you have not
   yet consented to in the app.
+- `--sample <PAGES>`: **Try a sample first**: only so many pages of each document, the first
+  ones, or with `--spread` pages spread through each document, as **Try on a few pages first**
+  chooses them. For a task that reads page by page (refused for a recording). Then `kalamu-cli
+  sample rest` reads the rest without paying for these pages again (see below).
 - `--dry-run`: read the files, say their warnings and what the job would cost, model by model,
   and which providers would still need your consent, then stop: no job is made and nothing is
   sent. A project marked **Keep on this computer** is refused here as it would be when run.
@@ -169,6 +176,11 @@ follows the job to completion.
   correction, a translation). `--setup <LABEL>` names the model of a comparison whose text to
   read, and `--source <FILE>` one file of the job alone. The new job's results go beside the
   original files unless the pipeline or `--out` names a folder.
+
+A pipeline saved with several models (a comparison, made in **New job** with **Compare with
+another model** and saved, or imported with `pipelines import`) runs every one of them on the same
+files: `--dry-run` prices each, consent is asked once for every provider it names, and the ceiling
+holds for the whole job. Each model's files are named after its label.
 
 A photograph you turned or cropped in **New job**'s **Turn or crop…** is read as you prepared it:
 `run` applies the preparation Kalamu kept for it, as the app does. Preparing a photograph is done
@@ -264,6 +276,66 @@ when the job compares several, and the task's ending, such as `letter.corrected.
 `--to` folder are numbered there, `scan` then `scan (2)`, and a file is never written over its
 source. `export` writes only the format you name: no `provenance.json` beside it, and the job's
 own files are left as they are.
+
+### Comparing models, and samples (`compare`, `sample`)
+
+What a job's page offers after a sample, and its **Compare with another model**, are done from
+finished work, through the same code as the app. Each new job copies the earlier job's models as
+they ran, so what they read comes from what Kalamu kept, at no cost: only the new model, or the
+pages not yet read, are paid for. Each says its price first; `--estimate` stops there, nothing made
+or sent. A project marked **Keep on this computer** is refused before anything else (exit `5`), and
+a provider you have not agreed to needs `--allow-send` (exit `4` otherwise). The job made joins the
+projects the earlier job's documents are in, then runs and is followed as `run` follows it
+(<kbd>Ctrl</kbd>+<kbd>C</kbd> pauses it; `resume` goes on). `--name` and `--ceiling` work as for
+`run`.
+
+```bash
+kalamu-cli run -p Letters --sample 3 --spread scans          # 3 pages of each document
+kalamu-cli sample rest 3f2a91c0 --estimate                   # what the rest costs, nothing sent
+kalamu-cli sample rest 3f2a91c0                              # every page, the sample's from the cache
+kalamu-cli sample compare 3f2a91c0 --model gemini-4-carbon   # another model on the sample's pages
+kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon --reasoning low
+kalamu-cli compare scores 9b1c22e4                           # error rates, model by model
+kalamu-cli compare diff 9b1c22e4 --file letter.pdf --setup "Gemini 4 Hydrogen" --with "Gemini 4 Carbon"
+```
+
+- `sample rest <JOB> [--setup <LABEL>]`: **Run the rest with** one of the sample's models (its
+  only one by default): every page of its documents, the pages it read taken from the cache. The
+  new job is named "… (every page)". Refused for a job that is not a sample.
+- `sample compare <JOB> --model <MODEL>`: another model on the sample's pages, beside its models
+  and asked the same thing. Named "… (compared)".
+- `compare with <JOB> --model <MODEL>`: a finished job compared with another model, or with the
+  same one asked otherwise: `--prompt` for another prompt than the job's, `--reasoning` for another
+  **Thinking** level. By default, as the app's dialog offers first, only the files you corrected
+  or marked as reviewed are compared (**Only the documents you corrected or reviewed**); `--all`
+  takes every file, `--file <FILE>` (repeated) the ones you name. The earlier job's corrections are
+  frozen as the comparison's reference when it is made, so its error rates are measured against
+  them. The same model asked the same way is refused: change its prompt or its Thinking level.
+- `projects compare <PROJECT> <DOCUMENT>...`: whether documents chosen together on a project's
+  page can be compared, and from which job: they must all be read by one job, with a reading
+  preferred where there are several (`projects prefer`). With `--model` (and `--prompt`,
+  `--reasoning`), the comparison is made on them, as `compare with` makes it.
+- `compare reviewed <JOB>`: the files of a job you corrected or marked as reviewed, and how many
+  pages: what a comparison made from it is scored against.
+- `compare scores <JOB>`: the job's character and word error rates (CER, WER), model by model,
+  over the whole job and file by file, as the job's page shows them, against the pages you
+  corrected or marked as reviewed (for a comparison made from finished work, against the
+  reference frozen when it was made). `--file <FILE>` gives one file's, with how far the models
+  differ page by page, as the review's **Scores**. For text read from pages and recordings.
+- `compare agreement <JOB>`: how far the models of an analysis agree, field by field: for a choice,
+  the share of documents given the same answer and Cohen's kappa; for a list, the overlap of the
+  items. Nothing for a job of one model.
+- `compare diff <JOB> --setup <LABEL> --with <LABEL> [--file <FILE>]`: where two models of a job
+  read one file differently, their texts as you corrected them compared word by word, as the
+  review sets them side by side. What only the first reads is marked `[-…-]`, what only the second
+  `{+…+}`; curly and straight quotes count as the same. `compare diff-files <LEFT> <RIGHT>` does
+  the same for two text files of your own.
+- `sample review <PROJECT> --size <PAGES> [--seed <NUMBER>]`: **Draw at random** in a project's
+  review list: pages that nothing flags, kept with the project for the review, and written in
+  `projects export review`'s list. `--collection` or `--document` (repeated) draws among those
+  documents only. The same seed draws the same pages from the same documents: note it to cite the
+  sample, or give a seed read in a manifest to draw them again (six digits at most). `--remove`
+  removes the sample (**Remove the sample**).
 
 ### Listing models (`models`)
 
@@ -908,7 +980,9 @@ those of a project's search (`search_document`, `search_done`, `search_prepared`
 `search_index_rebuilt`), search by meaning (`meaning_status`, `meaning_model_chosen`,
 `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`,
 `answer`, `neighbour`, `meaning_space_removed`) and themes (`theme`, `absent_guide_theme`,
-`theme_matrix`, `theme_synthesis`, `next_interview_brief`), `catalog`, `setting`,
+`theme_matrix`, `theme_synthesis`, `next_interview_brief`), those of comparisons and samples
+(`compare_estimate`, `rest_estimate`, `reviewed`, `scores`, `comparison`, `agreement`, `diff`,
+`selection_comparison`, `review_sample`, `review_sample_removed`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
 `storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
 `copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`,
@@ -940,6 +1014,15 @@ Typical lines on standard output:
 {"event":"text","job":"3f2a91c0-…","file":"letter.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
 ```
 
+`compare with`, `sample rest` and `sample compare` say the price first, then make the job as
+`run` does; `compare diff` writes one line with the differences:
+
+```json
+{"event":"compare_estimate","job":"3f2a91c0-…","provider":"gemini","model":"gemini-4-carbon","files":1,"estimate_usd":0.02,"cached_pieces":3,"read_again_pieces":0,"retired":[],"needs_consent":[],"estimate":{"rows":[…],"total_usd":0.02,"total_economy_usd":0.01}}
+{"event":"job_created","job":"9b1c22e4-…","name":"Letters (compared)","from_job":"3f2a91c0-…","setups":["Gemini 4 Hydrogen","Gemini 4 Carbon"],"files":1,"estimate_usd":0.02}
+{"event":"diff","job":"9b1c22e4-…","file":"letter.pdf","setup":"Gemini 4 Hydrogen","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
+```
+
 `runs start`, `runs approve` and `runs resume` say each step's start, its job's `progress` with the
 run and the step, and end with one `run_ended` line:
 
@@ -968,7 +1051,8 @@ The exit code tells a script how the command ended:
 
 A project's dictionary and pseudonymised copies, the map of its documents, building a workflow
 step by step (save one from a file instead), running a pipeline or a workflow straight from an
-exported file, a job without a saved pipeline, a workflow run on a project's documents, model
-comparisons (a pipeline of several models), interactive reviews, preparing a photograph, several
+exported file, a job without a saved pipeline, a workflow run on a project's documents, making a
+pipeline of several models (save one from **New job**, or import one, then `run` it), interactive
+reviews, preparing a photograph, several
 images read as one document, a server model's limits and prices, and switching a moved data
 folder stay in the desktop app.

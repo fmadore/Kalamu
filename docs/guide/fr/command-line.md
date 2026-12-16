@@ -110,6 +110,9 @@ kalamu-cli runs approve 7c41e2d9 1                   # continuer après avoir v�
 kalamu-cli run --pipeline Lettres scans/*.pdf        # en lancer une sur des fichiers et suivre le traitement
 kalamu-cli run --pipeline Lettres scans --dry-run    # avertissements et estimation d’un dossier, sans rien envoyer
 kalamu-cli run --pipeline Resume --text-of 3f2a91c0  # un nouveau traitement sur le texte corrigé d’un autre
+kalamu-cli run --pipeline Lettres --sample 3 scans   # faire d’abord un essai ; sample rest lit le reste
+kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon # un autre modèle sur un traitement terminé
+kalamu-cli compare scores 9b1c22e4                   # taux d’erreur par rapport à vos corrections
 kalamu-cli jobs                                      # lister les traitements, les plus récents d’abord
 kalamu-cli status 3f2a91c0                           # consulter l’état d’un traitement
 kalamu-cli resume 3f2a91c0                           # reprendre un traitement en pause ou interrompu
@@ -176,6 +179,11 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
   par défaut, le plafond fixé dans **Paramètres › Dépenses**).
 - `--allow-send` (`--yes`, `-y`) : accepter, pour cette exécution seulement, d’envoyer les fichiers
   aux fournisseurs que vous n’avez pas encore acceptés dans l’application.
+- `--sample <PAGES>` : **Faire d’abord un essai** : seulement ce nombre de pages de chaque
+  document, les premières, ou avec `--spread` des pages prises ici et là dans chaque document,
+  comme les choisit **Essayer d’abord sur quelques pages**. Pour une tâche qui lit page par page
+  (refusé pour un enregistrement). `kalamu-cli sample rest` lit ensuite le reste sans payer une
+  seconde fois ces pages (voir plus bas).
 - `--dry-run` : lire les fichiers, afficher leurs avertissements, ce que coûterait le traitement,
   modèle par modèle, et les fournisseurs qui attendent encore votre consentement, puis s’arrêter :
   aucun traitement n’est créé et rien n’est envoyé. Un projet marqué **Garder sur cet ordinateur**
@@ -187,6 +195,12 @@ affiche le coût estimé et suit le traitement jusqu’à sa fin.
   correction, une traduction). `--setup <LIBELLÉ>` désigne le modèle d’une comparaison dont lire
   le texte, et `--source <FICHIER>` un seul fichier du traitement. Les résultats vont à côté des
   fichiers d’origine, sauf si la configuration ou `--out` désigne un dossier.
+
+Une configuration enregistrée avec plusieurs modèles (une comparaison, faite dans **Nouveau
+traitement** avec **Comparer avec un autre modèle** puis enregistrée, ou importée avec
+`pipelines import`) les fait tous lire les mêmes fichiers : `--dry-run` donne le prix de chacun, le
+consentement est demandé une fois pour tous les fournisseurs qu’elle nomme, et le plafond vaut pour
+tout le traitement. Les fichiers de chaque modèle portent son libellé.
 
 Une photo que vous avez tournée ou recadrée avec **Tourner ou recadrer…** dans **Nouveau
 traitement** est lue telle que vous l’avez préparée : `run` applique ce que Kalamu a gardé pour
@@ -295,6 +309,75 @@ Deux sources dont les noms se rencontrent dans le dossier `--to` y sont numérot
 `scan (2)`, et un fichier n’est jamais écrit à la place de sa source. `export` n’écrit que le
 format demandé : pas de `provenance.json` à côté, et les fichiers du traitement restent tels
 quels.
+
+### Comparer des modèles, et les essais (`compare`, `sample`)
+
+Ce que propose la page d’un traitement après un essai, et son **Comparer avec un autre modèle**,
+se fait à partir d’un travail terminé, par le même code que l’application. Chaque nouveau
+traitement reprend les modèles du traitement précédent tels qu’ils ont tourné : ce qu’ils ont lu
+vient de ce que Kalamu a conservé, sans frais, et seul le nouveau modèle, ou les pages pas encore
+lues, sont payés. Chaque commande donne d’abord son prix ; `--estimate` s’arrête là, sans rien créer
+ni envoyer. Un projet marqué **Garder sur cet ordinateur** est refusé avant tout (code `5`), et un
+fournisseur que vous n’avez pas accepté demande `--allow-send` (sinon code `4`). Le traitement créé
+rejoint les projets où sont les documents du traitement précédent, puis il tourne et il est suivi
+comme `run` le suit (<kbd>Ctrl</kbd>+<kbd>C</kbd> le met en pause ; `resume` le reprend). `--name` et
+`--ceiling` s’emploient comme pour `run`.
+
+```bash
+kalamu-cli run -p Lettres --sample 3 --spread scans          # 3 pages de chaque document
+kalamu-cli sample rest 3f2a91c0 --estimate                   # ce que coûte le reste, rien d’envoyé
+kalamu-cli sample rest 3f2a91c0                              # toutes les pages, celles de l’essai conservées
+kalamu-cli sample compare 3f2a91c0 --model gemini-4-carbon   # un autre modèle sur les pages de l’essai
+kalamu-cli compare with 3f2a91c0 --model gemini-4-carbon --reasoning low
+kalamu-cli compare scores 9b1c22e4                           # taux d’erreur, modèle par modèle
+kalamu-cli compare diff 9b1c22e4 --file lettre.pdf --setup "Gemini 4 Hydrogen" --with "Gemini 4 Carbon"
+```
+
+- `sample rest <TRAITEMENT> [--setup <LIBELLÉ>]` : **Lancer le reste avec** l’un des modèles de
+  l’essai (le seul, par défaut) : toutes les pages de ses documents, celles qu’il a lues reprises de
+  ce que Kalamu a conservé. Le nouveau traitement s’appelle « … (every page) » : la ligne de
+  commande nomme en anglais. Refusé pour un traitement qui n’est pas un essai.
+- `sample compare <TRAITEMENT> --model <MODÈLE>` : un autre modèle sur les pages de l’essai, à côté
+  de ses modèles et avec la même demande. Il s’appelle « … (compared) ».
+- `compare with <TRAITEMENT> --model <MODÈLE>` : un traitement terminé comparé avec un autre modèle,
+  ou avec le même autrement réglé : `--prompt` pour un autre prompt que celui du traitement,
+  `--reasoning` pour un autre niveau de **Réflexion**. Par défaut, comme le propose d’abord la
+  fenêtre de l’application, seuls les fichiers que vous avez corrigés ou marqués comme relus sont
+  comparés (**Seulement les documents corrigés ou relus**) ; `--all` les prend tous, `--file
+  <FICHIER>` (répété) ceux que vous nommez. Les corrections du traitement précédent sont figées au
+  moment où la comparaison est créée et servent de référence : ses taux d’erreur sont mesurés par
+  rapport à elles. Le même modèle avec la même demande est refusé : changez son prompt ou sa
+  Réflexion.
+- `projects compare <PROJET> <DOCUMENT>...` : si des documents choisis ensemble sur la page d’un
+  projet peuvent être comparés, et à partir de quel traitement : ils doivent tous avoir été lus par
+  un même traitement, avec une lecture préférée quand il y en a plusieurs (`projects prefer`). Avec
+  `--model` (et `--prompt`, `--reasoning`), la comparaison est créée sur eux, comme avec
+  `compare with`.
+- `compare reviewed <TRAITEMENT>` : les fichiers d’un traitement que vous avez corrigés ou marqués
+  comme relus, et combien de pages : ce par rapport à quoi une comparaison créée à partir de lui est
+  évaluée.
+- `compare scores <TRAITEMENT>` : les taux d’erreur sur les caractères et sur les mots (CER, WER)
+  du traitement, modèle par modèle, sur tout le traitement et fichier par fichier, comme les montre
+  la page du traitement, par rapport aux pages que vous avez corrigées ou marquées comme relues (pour
+  une comparaison créée à partir d’un travail terminé, par rapport à la référence figée à sa
+  création). `--file <FICHIER>` donne ceux d’un fichier, avec l’écart entre les modèles page par
+  page, comme les **Scores** de la vérification. Pour le texte lu sur des pages et dans des
+  enregistrements.
+- `compare agreement <TRAITEMENT>` : à quel point les modèles d’une analyse s’accordent, champ par
+  champ : pour un choix, la part des documents qui ont reçu la même réponse et le kappa de Cohen ;
+  pour une liste, le recouvrement des éléments. Rien pour un traitement d’un seul modèle.
+- `compare diff <TRAITEMENT> --setup <LIBELLÉ> --with <LIBELLÉ> [--file <FICHIER>]` : là où deux
+  modèles d’un traitement lisent différemment un fichier, leurs textes tels que vous les avez
+  corrigés comparés mot à mot, comme la vérification les met côte à côte. Ce que seul le premier lit
+  est marqué `[-…-]`, ce que seul le second lit `{+…+}` ; les guillemets courbes et droits comptent
+  pour les mêmes. `compare diff-files <GAUCHE> <DROITE>` fait de même pour deux fichiers texte à
+  vous.
+- `sample review <PROJET> --size <PAGES> [--seed <NOMBRE>]` : **Tirer au hasard** dans la liste à
+  vérifier d’un projet : des pages que rien ne signale, gardées avec le projet pour la vérification
+  et écrites dans la liste de `projects export review`. `--collection` ou `--document` (répété) ne
+  tire que parmi ces documents. Le même **Numéro de tirage** tire les mêmes pages dans les mêmes
+  documents : notez-le pour citer l’échantillon, ou donnez un numéro lu dans un manifeste pour les
+  tirer de nouveau (six chiffres au plus). `--remove` retire le tirage (**Retirer le tirage**).
 
 ### Lister les modèles (`models`)
 
@@ -996,7 +1079,9 @@ ceux de la recherche d’un projet (`search_document`, `search_done`, `search_pr
 `search_index_rebuilt`), de la recherche par le sens (`meaning_status`, `meaning_model_chosen`,
 `meaning_progress`, `meaning_prepared`, `meaning_document`, `meaning_done`, `answer_estimate`,
 `answer`, `neighbour`, `meaning_space_removed`) et des thèmes (`theme`, `absent_guide_theme`,
-`theme_matrix`, `theme_synthesis`, `next_interview_brief`), `catalog`, `setting`,
+`theme_matrix`, `theme_synthesis`, `next_interview_brief`), ceux des comparaisons et des essais
+(`compare_estimate`, `rest_estimate`, `reviewed`, `scores`, `comparison`, `agreement`, `diff`,
+`selection_comparison`, `review_sample`, `review_sample_removed`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
 `storage`, `storage_part`, `unused_results`, `unused_cleared`, `listening_cleared`, `copy`,
 `copy_brought_in`, `second_place`, `second_place_checked`, `second_place_set`,
@@ -1026,6 +1111,15 @@ Exemples de lignes sur la sortie standard :
 ```json
 {"event":"estimate","name":"Lettres","pipeline":"…","files":12,"estimate_usd":0.42,"pace":"fast","needs_consent":["Google Gemini"],"estimate":{"rows":[…],"total_usd":0.42,"total_economy_usd":0.21}}
 {"event":"text","job":"3f2a91c0-…","file":"lettre.pdf","source":"…","setup":"Gemini 4 Hydrogen","original":false,"text":"--- Page 1 ---\n\n…"}
+```
+
+`compare with`, `sample rest` et `sample compare` donnent d’abord le prix, puis créent le
+traitement comme `run` ; `compare diff` écrit une ligne avec les différences :
+
+```json
+{"event":"compare_estimate","job":"3f2a91c0-…","provider":"gemini","model":"gemini-4-carbon","files":1,"estimate_usd":0.02,"cached_pieces":3,"read_again_pieces":0,"retired":[],"needs_consent":[],"estimate":{"rows":[…],"total_usd":0.02,"total_economy_usd":0.01}}
+{"event":"job_created","job":"9b1c22e4-…","name":"Lettres (compared)","from_job":"3f2a91c0-…","setups":["Gemini 4 Hydrogen","Gemini 4 Carbon"],"files":1,"estimate_usd":0.02}
+{"event":"diff","job":"9b1c22e4-…","file":"lettre.pdf","setup":"Gemini 4 Hydrogen","with":"Gemini 4 Carbon","differences":1,"spans":[{"kind":"same","text":"Le gouverneur est "},{"kind":"removed","text":"venu"},{"kind":"added","text":"parti"}]}
 ```
 
 `runs start`, `runs approve` et `runs resume` signalent le démarrage de chaque étape et le
@@ -1059,7 +1153,8 @@ Le dictionnaire d’un projet et ses copies pseudonymisées, la carte de ses doc
 construction d’une chaîne de traitement étape par étape (enregistrez-en une à partir d’un fichier
 à la place), le lancement d’une configuration ou d’une chaîne directement depuis un fichier
 exporté, un traitement sans configuration enregistrée, une chaîne exécutée sur les documents d’un
-projet, les comparaisons de modèles (une configuration de plusieurs modèles), la vérification
+projet, la création d’une configuration de plusieurs modèles (enregistrez-en une depuis
+**Nouveau traitement**, ou importez-en une, puis lancez-la avec `run`), la vérification
 interactive, la préparation d’une photo, plusieurs images lues comme un seul document, les limites
 et les prix d’un modèle de serveur et la bascule d’un dossier des données déplacé restent dans
 l’application de bureau.
