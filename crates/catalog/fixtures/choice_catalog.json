@@ -1,0 +1,2790 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-14",
+  "revision": 19,
+  "latest_version": "1.15.0",
+  "notes": "Prices are USD from each provider's published list, checked on the date above; they change, so the app shows estimates only. Models marked 'preview' may change or be withdrawn. Cached-input and cache-write prices apply to the part of a prompt the provider reads from or writes to its prompt cache; batch_discount is the share taken off every price in economy mode, through the provider's batch service. max_input_tokens is the most a model reads in one request, as its provider documents it (the whole window where the provider gives one for the request and the answer together); for the models run on this computer, what the offline engine sends them, at four characters a token.",
+  "providers": [
+    {
+      "id": "gemini",
+      "name": "Google Gemini",
+      "key_url": "https://aistudio.google.com/apikey",
+      "key_prefix": "AIza"
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "key_url": "https://platform.openai.com/api-keys",
+      "key_prefix": "sk-"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic Claude",
+      "key_url": "https://platform.claude.com/settings/keys",
+      "key_prefix": "sk-ant-"
+    },
+    {
+      "id": "mistral",
+      "name": "Mistral",
+      "key_url": "https://console.mistral.ai/api-keys",
+      "key_prefix": null
+    },
+    {
+      "id": "whisper",
+      "name": "Whisper (on this computer)",
+      "key_url": "",
+      "key_prefix": null,
+      "local": true,
+      "translations": {
+        "fr": {
+          "name": "Whisper (sur cet ordinateur)"
+        }
+      }
+    },
+    {
+      "id": "cohere-transcribe",
+      "name": "Cohere Transcribe (on this computer)",
+      "key_url": "",
+      "key_prefix": null,
+      "local": true,
+      "translations": {
+        "fr": {
+          "name": "Cohere Transcribe (sur cet ordinateur)"
+        }
+      }
+    },
+    {
+      "id": "tesseract",
+      "name": "Tesseract (on this computer)",
+      "key_url": "",
+      "key_prefix": null,
+      "local": true,
+      "translations": {
+        "fr": {
+          "name": "Tesseract (sur cet ordinateur)"
+        }
+      }
+    },
+    {
+      "id": "local-ocr",
+      "name": "OCR models (on this computer)",
+      "key_url": "",
+      "key_prefix": null,
+      "local": true,
+      "translations": {
+        "fr": {
+          "name": "Modèles OCR (sur cet ordinateur)"
+        }
+      }
+    },
+    {
+      "id": "local-llm",
+      "name": "Language models (on this computer)",
+      "key_url": "",
+      "key_prefix": null,
+      "local": true,
+      "translations": {
+        "fr": {
+          "name": "Modèles de langue (sur cet ordinateur)"
+        }
+      }
+    }
+  ],
+  "models": [
+    {
+      "provider": "gemini",
+      "id": "gemini-3.8-flash",
+      "name": "Gemini 3.8 Flash",
+      "description": "The previous Flash: Gemini 4 Hydrogen replaces it, quicker and soon at the same price. Google still serves it.",
+      "summary": "Previous Flash, replaced by Gemini 4 Hydrogen.",
+      "tasks": [
+        "text_extraction",
+        "audio_transcription",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm",
+        "video/x-youtube",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "successor": "gemini-4-hydrogen",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.75,
+        "output_per_mtok": 3.75,
+        "note": "Introductory price until 2026-12-31, then $1.50 / $7.50, and $0.15 for cached input.",
+        "cached_input_per_mtok": 0.075,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_output_tokens": 65536,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "translations": {
+        "fr": {
+          "description": "Le précédent Flash : Gemini 4 Hydrogen le remplace, plus rapide et bientôt au même prix. Google le sert toujours.",
+          "summary": "Ancien Flash, remplacé par Gemini 4 Hydrogen."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-4-hydrogen",
+      "name": "Gemini 4 Hydrogen",
+      "description": "Google's fast Gemini 4 model (November 2026), which replaces 3.8 Flash: quicker, reads print and handwriting well, at the price 3.8 Flash reaches in January 2027.",
+      "summary": "Fast; reads print and handwriting well.",
+      "tasks": [
+        "text_extraction",
+        "audio_transcription",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm",
+        "video/x-youtube",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [
+        "text_extraction",
+        "analysis"
+      ],
+      "provider_default_for": [
+        "text_extraction",
+        "analysis"
+      ],
+      "disable_cache_writes": true,
+      "pricing": {
+        "input_per_mtok": 1.5,
+        "output_per_mtok": 7.5,
+        "cached_input_per_mtok": 0.075,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_output_tokens": 65536,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default": "high"
+      },
+      "page_thinking": 1400,
+      "translations": {
+        "fr": {
+          "description": "Le modèle Gemini 4 rapide de Google (novembre 2026), qui remplace 3.8 Flash : plus rapide, il lit bien l’imprimé et l’écriture manuscrite, au prix que 3.8 Flash atteint en janvier 2027.",
+          "summary": "Rapide ; lit bien l’imprimé et l’écriture manuscrite."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-transcribe-1",
+      "name": "Gemini Transcribe 1",
+      "description": "Google's speech-to-text (December 2026), which replaces Gemini 3.5 Transcribe at a lower price: speakers and word timings, for the languages listed below. Takes no prompt.",
+      "summary": "Speech-to-text with speakers and word timings.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm"
+      ],
+      "languages": [
+        "af",
+        "ja",
+        "am",
+        "jv",
+        "ar",
+        "kea",
+        "hy",
+        "kn",
+        "as",
+        "kk",
+        "az",
+        "ko",
+        "be",
+        "ky",
+        "bn",
+        "lv",
+        "ln",
+        "bs",
+        "lt",
+        "bg",
+        "mk",
+        "rup",
+        "ms",
+        "my",
+        "ml",
+        "yue",
+        "mt",
+        "ca",
+        "zh",
+        "ceb",
+        "mr",
+        "km",
+        "mn",
+        "hr",
+        "ne",
+        "cs",
+        "nb",
+        "da",
+        "or",
+        "nl",
+        "pl",
+        "en",
+        "pt",
+        "pa",
+        "et",
+        "fa",
+        "ro",
+        "fil",
+        "ru",
+        "fi",
+        "sr",
+        "fr",
+        "sd",
+        "gl",
+        "sk",
+        "ka",
+        "sl",
+        "de",
+        "es",
+        "el",
+        "gu",
+        "sw",
+        "ha",
+        "sv",
+        "he",
+        "tg",
+        "hi",
+        "te",
+        "hu",
+        "th",
+        "is",
+        "tr",
+        "uk",
+        "id",
+        "uz",
+        "it",
+        "vi"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "audio_transcription"
+      ],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "pricing": {
+        "per_minute": 0.0032,
+        "input_per_mtok": 1.25,
+        "output_per_mtok": 7.5,
+        "note": "Google's estimate: $0.0019 a minute of audio read and $0.0013 written ($1.25 and $7.50 per million tokens). Billed by the tokens counted."
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_audio_minutes": 15,
+        "max_audio_minutes_without_speakers": 75
+      },
+      "translations": {
+        "fr": {
+          "description": "La reconnaissance vocale de Google (décembre 2026), qui remplace Gemini 3.5 Transcribe à moindre prix : locuteurs et minutage de chaque mot, pour les langues listées ci-dessous. Ne prend pas de prompt.",
+          "summary": "Reconnaissance vocale avec locuteurs et minutage des mots."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.5-transcribe",
+      "name": "Gemini 3.5 Transcribe",
+      "description": "Google's speech-to-text before Gemini Transcribe 1, which replaces it; Google still serves it. Speakers and word timings, for the languages listed below. Takes no prompt.",
+      "summary": "Speech-to-text with speakers and word timings.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm"
+      ],
+      "languages": [
+        "af",
+        "ja",
+        "am",
+        "jv",
+        "ar",
+        "kea",
+        "hy",
+        "kn",
+        "as",
+        "kk",
+        "az",
+        "ko",
+        "be",
+        "ky",
+        "bn",
+        "lv",
+        "ln",
+        "bs",
+        "lt",
+        "bg",
+        "mk",
+        "rup",
+        "ms",
+        "my",
+        "ml",
+        "yue",
+        "mt",
+        "ca",
+        "zh",
+        "ceb",
+        "mr",
+        "km",
+        "mn",
+        "hr",
+        "ne",
+        "cs",
+        "nb",
+        "da",
+        "or",
+        "nl",
+        "pl",
+        "en",
+        "pt",
+        "pa",
+        "et",
+        "fa",
+        "ro",
+        "fil",
+        "ru",
+        "fi",
+        "sr",
+        "fr",
+        "sd",
+        "gl",
+        "sk",
+        "ka",
+        "sl",
+        "de",
+        "es",
+        "el",
+        "gu",
+        "sw",
+        "ha",
+        "sv",
+        "he",
+        "tg",
+        "hi",
+        "te",
+        "hu",
+        "th",
+        "is",
+        "tr",
+        "uk",
+        "id",
+        "uz",
+        "it",
+        "vi"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "successor": "gemini-transcribe-1",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "pricing": {
+        "per_minute": 0.005,
+        "input_per_mtok": 2.0,
+        "output_per_mtok": 12.0,
+        "note": "Google's estimate: $0.003 a minute of audio read and $0.002 written ($2 and $12 per million tokens). Billed by the tokens counted, about $0.0054 a minute in a live run."
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_audio_minutes": 30
+      },
+      "translations": {
+        "fr": {
+          "description": "La reconnaissance vocale de Google avant Gemini Transcribe 1, qui la remplace ; Google la sert encore. Locuteurs et minutage de chaque mot, pour les langues listées ci-dessous. Ne prend pas de prompt.",
+          "summary": "Reconnaissance vocale avec locuteurs et minutage des mots."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-4-carbon",
+      "name": "Gemini 4 Carbon",
+      "description": "Google's strongest model (November 2026), for the hardest handwriting, degraded scans and long documents.",
+      "summary": "Google's strongest: hardest handwriting, degraded scans, long documents.",
+      "tasks": [
+        "text_extraction",
+        "audio_transcription",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm",
+        "video/x-youtube",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "disable_cache_writes": true,
+      "pricing": {
+        "input_per_mtok": 4.0,
+        "output_per_mtok": 20.0,
+        "cached_input_per_mtok": 0.2,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_output_tokens": 65536,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "page_thinking": 1900,
+      "translations": {
+        "fr": {
+          "description": "Le modèle le plus puissant de Google (novembre 2026), pour les écritures les plus difficiles, les numérisations abîmées et les longs documents.",
+          "summary": "Le plus puissant de Google : écritures difficiles, numérisations abîmées, longs documents."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-4-neon",
+      "name": "Gemini 4 Neon",
+      "description": "Google's second strongest Gemini 4 model (November 2026), below Carbon and above Hydrogen: made for deeper analysis and long documents, at twice Hydrogen's price. It has read one printed page and one handwritten page in Kalamu; on the handwriting it reads much as Gemini 4 Hydrogen does, at about twice the cost.",
+      "summary": "Deeper analysis and long documents, at twice Hydrogen's price.",
+      "tasks": [
+        "text_extraction",
+        "audio_transcription",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm",
+        "video/x-youtube",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "disable_cache_writes": true,
+      "pricing": {
+        "input_per_mtok": 3.0,
+        "output_per_mtok": 15.0,
+        "cached_input_per_mtok": 0.15,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_output_tokens": 65536,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "default": "high"
+      },
+      "page_thinking": 1900,
+      "translations": {
+        "fr": {
+          "description": "Le deuxième modèle Gemini 4 le plus puissant de Google (novembre 2026), sous Carbon et au-dessus de Hydrogen : conçu pour les analyses approfondies et les longs documents, pour le double du prix de Hydrogen. Il a lu une page imprimée et une page manuscrite dans Kalamu ; sur l’écriture manuscrite, il lit à peu près comme Gemini 4 Hydrogen, pour environ le double du prix.",
+          "summary": "Analyses approfondies et longs documents, au double du prix de Hydrogen."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-4-argon",
+      "name": "Gemini 4 Argon",
+      "description": "The earlier efficient Gemini 4 model (October 2026), deprecated: from 15 December 2026 Google answers its requests with Gemini 4 Carbon, at Carbon's prices (the same as Argon's) but often with more thinking. Gemini 4 Carbon replaces it, as Google recommends; Gemini 4 Neon is the faster, cheaper choice.",
+      "summary": "Earlier Gemini 4, replaced by Gemini 4 Carbon.",
+      "tasks": [
+        "text_extraction",
+        "audio_transcription",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm",
+        "video/x-youtube",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "deprecated",
+      "tier": "top",
+      "successor": "gemini-4-carbon",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "disable_cache_writes": true,
+      "pricing": {
+        "input_per_mtok": 4.0,
+        "output_per_mtok": 20.0,
+        "note": "Deprecated: Google is moving its requests to Gemini 4 Carbon, billed at Carbon's rates (the same as Argon's).",
+        "cached_input_per_mtok": 0.2,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_output_tokens": 32768,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "medium"
+      },
+      "page_thinking": 1400,
+      "translations": {
+        "fr": {
+          "description": "Le précédent modèle Gemini 4 efficace (octobre 2026), en fin de vie : à partir du 15 décembre 2026, Google répond à ses requêtes avec Gemini 4 Carbon, aux prix de Carbon (les mêmes que ceux d’Argon) mais souvent avec plus de réflexion. Gemini 4 Carbon le remplace, comme Google le recommande ; Gemini 4 Neon est le choix plus rapide et moins cher.",
+          "summary": "Ancien Gemini 4, remplacé par Gemini 4 Carbon."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.1-pro-preview",
+      "name": "Gemini 3.1 Pro",
+      "description": "The previous Pro model, still in preview. Google still serves it and names neither a replacement nor a shutdown date; Kalamu suggests Gemini 4 Neon in its place.",
+      "summary": "Previous Pro, in preview; Kalamu suggests Gemini 4 Neon.",
+      "tasks": [
+        "text_extraction",
+        "audio_transcription",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/aac",
+        "audio/webm",
+        "video/x-youtube",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "preview",
+      "tier": "top",
+      "successor": "gemini-4-neon",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 2.0,
+        "output_per_mtok": 12.0,
+        "note": "Up to 200k input tokens; $4 / $18 above.",
+        "cached_input_per_mtok": 0.2,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_output_tokens": 65536,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "high"
+      },
+      "translations": {
+        "fr": {
+          "description": "Le précédent modèle Pro, toujours en préversion. Google le sert toujours et n’annonce ni remplaçant ni date d’arrêt ; Kalamu suggère Gemini 4 Neon à sa place.",
+          "summary": "Ancien Pro, en préversion ; Kalamu suggère Gemini 4 Neon."
+        }
+      }
+    },
+    {
+      "provider": "gemini",
+      "id": "gemini-3.5-flash-lite",
+      "name": "Gemini 3.5 Flash-Lite",
+      "description": "The cheapest Gemini model, for clean printed text in bulk.",
+      "summary": "The cheapest Gemini, for clean printed text in bulk.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "image/heic",
+        "image/heif",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.3,
+        "output_per_mtok": 2.5,
+        "cached_input_per_mtok": 0.03,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_output_tokens": 65536,
+        "max_input_tokens": 1048576
+      },
+      "reasoning": {
+        "levels": [
+          "minimal",
+          "low",
+          "medium",
+          "high"
+        ],
+        "default": "minimal"
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle Gemini le moins cher, pour de grandes quantités de texte imprimé net.",
+          "summary": "Le Gemini le moins cher, pour beaucoup de texte imprimé net."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6.2-sol",
+      "name": "GPT-6.2 Sol",
+      "description": "OpenAI's main model (November 2026), which replaces GPT-6.1 Sol at the same price; reads PDFs and images. Not yet tried on historical documents.",
+      "summary": "OpenAI's main model; reads PDFs and images.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [
+        "text_extraction",
+        "analysis"
+      ],
+      "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $4 / $15, and cached input twice as much.",
+        "input_per_mtok": 2.0,
+        "output_per_mtok": 10.0,
+        "cached_input_per_mtok": 0.1,
+        "cache_write_per_mtok": 2.5,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 5.0
+      },
+      "limits": {
+        "max_request_mb": 32,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 922000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      },
+      "page_thinking": 100,
+      "image_page_tokens": 3000,
+      "translations": {
+        "fr": {
+          "description": "Le modèle principal d’OpenAI (novembre 2026), qui remplace GPT-6.1 Sol au même prix ; lit les PDF et les images. Pas encore essayé sur des documents anciens.",
+          "summary": "Le modèle principal d’OpenAI ; lit les PDF et les images."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6.1-sol",
+      "name": "GPT-6.1 Sol",
+      "description": "The previous Sol: GPT-6.2 Sol replaces it at the same price. OpenAI still serves it.",
+      "summary": "Previous Sol, replaced by GPT-6.2 Sol.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "successor": "gpt-6.2-sol",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $4 / $15, and cached input twice as much.",
+        "input_per_mtok": 2.0,
+        "output_per_mtok": 10.0,
+        "cached_input_per_mtok": 0.1,
+        "cache_write_per_mtok": 2.5,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 5.0
+      },
+      "limits": {
+        "max_request_mb": 32,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 922000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      },
+      "image_page_tokens": 3000,
+      "translations": {
+        "fr": {
+          "description": "Le précédent Sol : GPT-6.2 Sol le remplace au même prix. OpenAI le sert toujours.",
+          "summary": "Ancien Sol, remplacé par GPT-6.2 Sol."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6.1-terra",
+      "name": "GPT-6.1 Terra",
+      "description": "OpenAI's mid-range model (October 2026), at half GPT-6.2 Sol's price; reads PDFs and images. Not yet tried on historical documents.",
+      "summary": "Mid-range, at half Sol's price; reads PDFs and images.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $2 / $7.50, and cached input twice as much.",
+        "input_per_mtok": 1.0,
+        "output_per_mtok": 5.0,
+        "cached_input_per_mtok": 0.05,
+        "cache_write_per_mtok": 1.25,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 2.5
+      },
+      "limits": {
+        "max_request_mb": 32,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 922000
+      },
+      "reasoning": {
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      },
+      "image_page_tokens": 3000,
+      "translations": {
+        "fr": {
+          "description": "Le modèle intermédiaire d’OpenAI (octobre 2026), à la moitié du prix de GPT-6.2 Sol ; lit les PDF et les images. Pas encore essayé sur des documents anciens.",
+          "summary": "Intermédiaire, à moitié prix de Sol ; lit les PDF et les images."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6.3-astra",
+      "name": "GPT-6.3 Astra",
+      "description": "OpenAI's most capable and most expensive model (December 2026), for the most difficult material; it replaces GPT-6.2 Astra at the same price.",
+      "summary": "OpenAI's most capable and most expensive, for the hardest material.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $16 / $60, and cached input twice as much.",
+        "input_per_mtok": 8.0,
+        "output_per_mtok": 40.0,
+        "cached_input_per_mtok": 0.4,
+        "cache_write_per_mtok": 10.0,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 20.0
+      },
+      "limits": {
+        "max_request_mb": 32,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 922000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "page_thinking": 100,
+      "image_page_tokens": 3000,
+      "translations": {
+        "fr": {
+          "description": "Le modèle le plus puissant et le plus cher d’OpenAI (décembre 2026), pour les documents les plus difficiles ; il remplace GPT-6.2 Astra au même prix.",
+          "summary": "Le plus puissant et le plus cher d’OpenAI, pour les documents les plus difficiles."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6.2-astra",
+      "name": "GPT-6.2 Astra",
+      "description": "The previous Astra: GPT-6.3 Astra replaces it at the same price. OpenAI still serves it.",
+      "summary": "Previous Astra, replaced by GPT-6.3 Astra.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "successor": "gpt-6.3-astra",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $16 / $60, and cached input twice as much.",
+        "input_per_mtok": 8.0,
+        "output_per_mtok": 40.0,
+        "cached_input_per_mtok": 0.4,
+        "cache_write_per_mtok": 10.0,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 20.0
+      },
+      "limits": {
+        "max_request_mb": 32,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 922000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "page_thinking": 100,
+      "image_page_tokens": 3000,
+      "translations": {
+        "fr": {
+          "description": "Le précédent Astra : GPT-6.3 Astra le remplace au même prix. OpenAI le sert toujours.",
+          "summary": "Ancien Astra, remplacé par GPT-6.3 Astra."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6-astra",
+      "name": "GPT-6 Astra",
+      "description": "The previous Astra: GPT-6.2 Astra replaces it at a lower price. OpenAI still serves it.",
+      "summary": "Previous Astra, replaced by GPT-6.2 Astra.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "successor": "gpt-6.2-astra",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "pricing": {
+        "input_per_mtok": 10.0,
+        "output_per_mtok": 50.0,
+        "cached_input_per_mtok": 1.0,
+        "cache_write_per_mtok": 12.5,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 25.0
+      },
+      "limits": {
+        "max_request_mb": 32,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 922000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "image_detail": "original",
+      "image_page_tokens": 12000,
+      "translations": {
+        "fr": {
+          "description": "Le précédent Astra : GPT-6.2 Astra le remplace pour moins cher. OpenAI le sert toujours.",
+          "summary": "Ancien Astra, remplacé par GPT-6.2 Astra."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-6-luna",
+      "name": "GPT-6 Luna",
+      "description": "Small and inexpensive; for clean printed text.",
+      "summary": "Small and inexpensive, for clean printed text.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "note": "Up to 272k input tokens; above, the whole request costs $0.20 / $0.75, and cached input twice as much.",
+        "input_per_mtok": 0.1,
+        "output_per_mtok": 0.5,
+        "cached_input_per_mtok": 0.01,
+        "cache_write_per_mtok": 0.125,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 0.25
+      },
+      "limits": {
+        "max_request_mb": 32,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 922000
+      },
+      "reasoning": {
+        "levels": [
+          "none",
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ]
+      },
+      "image_page_tokens": 3000,
+      "translations": {
+        "fr": {
+          "description": "Petit et peu coûteux ; pour le texte imprimé net.",
+          "summary": "Petit et peu coûteux, pour le texte imprimé net."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-transcribe",
+      "name": "GPT Transcribe",
+      "description": "OpenAI's current speech-to-text: accurate on mixed languages, but plain text without speakers or timestamps. Takes no instructions: the names and words to spell go with each part of the recording as keywords. OpenAI documents the form of its language codes, not a list of languages.",
+      "summary": "Speech-to-text, good on mixed languages; no speakers or timings.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/webm"
+      ],
+      "languages": "any",
+      "two_letter_codes": true,
+      "language_codes": [
+        "eng",
+        "spa",
+        "yue",
+        "cmn",
+        "zh-cn",
+        "zh-tw",
+        "zh-hk"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "audio_transcription"
+      ],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "pricing": {
+        "per_minute": 0.0045
+      },
+      "limits": {
+        "max_request_mb": 25
+      },
+      "speakers": false,
+      "timestamps": false,
+      "translations": {
+        "fr": {
+          "description": "La reconnaissance vocale actuelle d’OpenAI : précise quand les langues se mêlent, mais en texte brut, sans locuteurs ni minutage. Ne prend pas d’instructions : les noms et mots à orthographier sont envoyés avec chaque partie de l’enregistrement comme mots-clés. OpenAI documente la forme de ses codes de langue, pas une liste de langues.",
+          "summary": "Reconnaissance vocale, bonne quand les langues se mêlent ; sans locuteurs ni minutage."
+        }
+      }
+    },
+    {
+      "provider": "openai",
+      "id": "gpt-4o-transcribe-diarize",
+      "name": "GPT-4o Transcribe (speakers)",
+      "description": "Speech-to-text with speaker labels and segment timestamps. OpenAI shuts it down on 2027-02-26 and has no other model that labels speakers. Takes no prompt.",
+      "summary": "Speech-to-text with speakers and timings; shut down on 2027-02-26.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/webm"
+      ],
+      "languages": "any",
+      "language_hints": "one",
+      "two_letter_codes": true,
+      "status": "deprecated",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "pricing": {
+        "input_per_mtok": 2.5,
+        "output_per_mtok": 10.0
+      },
+      "limits": {
+        "max_request_mb": 25
+      },
+      "translations": {
+        "fr": {
+          "description": "Reconnaissance vocale avec les locuteurs et le minutage de chaque passage. OpenAI l’arrête le 26 février 2027 et n’a aucun autre modèle qui identifie les locuteurs. Ne prend pas de prompt.",
+          "summary": "Reconnaissance vocale avec locuteurs et minutage ; arrêtée le 26 février 2027."
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-fable-5-2",
+      "name": "Claude Fable 5.2",
+      "description": "Anthropic's most capable model, at twice Opus's price; for the hardest manuscripts and long reports.",
+      "summary": "Anthropic's most capable, for the hardest manuscripts; twice Opus's price.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "refusal_fallback": true,
+      "pricing": {
+        "input_per_mtok": 8.0,
+        "output_per_mtok": 40.0,
+        "cached_input_per_mtok": 0.2,
+        "cache_write_per_mtok": 10.0,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 16.0
+      },
+      "limits": {
+        "max_request_mb": 128,
+        "max_pages": 600,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "high"
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle le plus puissant d’Anthropic, deux fois plus cher qu’Opus ; pour les manuscrits les plus difficiles et les longs rapports.",
+          "summary": "Le plus puissant d’Anthropic, pour les manuscrits les plus difficiles ; deux fois le prix d’Opus."
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-fable-5-1",
+      "name": "Claude Fable 5.1",
+      "description": "The previous Fable: Claude Fable 5.2 replaces it at a lower price. Anthropic still serves it.",
+      "summary": "Previous Fable, replaced by Claude Fable 5.2.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "successor": "claude-fable-5-2",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "costly": true,
+      "refusal_fallback": true,
+      "pricing": {
+        "input_per_mtok": 10.0,
+        "output_per_mtok": 50.0,
+        "cached_input_per_mtok": 0.25,
+        "cache_write_per_mtok": 12.5,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 20.0
+      },
+      "limits": {
+        "max_request_mb": 128,
+        "max_pages": 600,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "high"
+      },
+      "translations": {
+        "fr": {
+          "description": "Le Fable précédent : Claude Fable 5.2 le remplace pour moins cher. Anthropic le sert toujours.",
+          "summary": "Ancien Fable, remplacé par Claude Fable 5.2."
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-opus-5-5",
+      "name": "Claude Opus 5.5",
+      "description": "Anthropic's current Opus; strong on difficult layouts and multilingual material. Reads PDFs and images, not audio.",
+      "summary": "Strong on difficult layouts and multilingual material.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "refusal_fallback": true,
+      "pricing": {
+        "input_per_mtok": 4.0,
+        "output_per_mtok": 20.0,
+        "cached_input_per_mtok": 0.2,
+        "cache_write_per_mtok": 5.0,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 8.0
+      },
+      "limits": {
+        "max_request_mb": 128,
+        "max_pages": 600,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      },
+      "translations": {
+        "fr": {
+          "description": "L’Opus actuel d’Anthropic ; solide sur les mises en page difficiles et les documents en plusieurs langues. Lit les PDF et les images, pas l’audio.",
+          "summary": "Solide sur les mises en page difficiles et les documents en plusieurs langues."
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-sonnet-5-5",
+      "name": "Claude Sonnet 5.5",
+      "description": "Faster and cheaper than Opus.",
+      "summary": "Faster and cheaper than Opus.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "text_extraction",
+        "analysis"
+      ],
+      "refusal_fallback": true,
+      "pricing": {
+        "input_per_mtok": 2.0,
+        "output_per_mtok": 10.0,
+        "cached_input_per_mtok": 0.1,
+        "cache_write_per_mtok": 2.5,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 4.0
+      },
+      "limits": {
+        "max_request_mb": 128,
+        "max_pages": 600,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "high"
+      },
+      "translations": {
+        "fr": {
+          "description": "Plus rapide et moins cher qu’Opus.",
+          "summary": "Plus rapide et moins cher qu’Opus."
+        }
+      }
+    },
+    {
+      "provider": "anthropic",
+      "id": "claude-haiku-5-5",
+      "name": "Claude Haiku 5.5",
+      "description": "The cheapest Claude model, for clean printed text.",
+      "summary": "The cheapest Claude, for clean printed text.",
+      "tasks": [
+        "text_extraction",
+        "analysis"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp",
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.1,
+        "output_per_mtok": 0.5,
+        "note": "Prompts up to 100k tokens; $0.50 / $2.50 above.",
+        "cached_input_per_mtok": 0.01,
+        "cache_write_per_mtok": 0.125,
+        "batch_discount": 0.5,
+        "cache_write_hour_per_mtok": 0.2,
+        "long_prompt": {
+          "above_input_tokens": 100000,
+          "input_per_mtok": 0.5,
+          "output_per_mtok": 2.5,
+          "cached_input_per_mtok": 0.05,
+          "cache_write_per_mtok": 0.625,
+          "cache_write_hour_per_mtok": 1.0
+        }
+      },
+      "limits": {
+        "max_request_mb": 128,
+        "max_pages": 600,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high",
+          "xhigh",
+          "max"
+        ],
+        "default": "medium"
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle Claude le moins cher, pour le texte imprimé net.",
+          "summary": "Le Claude le moins cher, pour le texte imprimé net."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-ocr-4-1",
+      "name": "Mistral OCR 4.1",
+      "description": "Dedicated OCR returning Markdown with tables and layout blocks. Takes no prompt.",
+      "summary": "Dedicated OCR: Markdown with tables and layout. Takes no prompt.",
+      "tasks": [
+        "text_extraction"
+      ],
+      "inputs": [
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "text_extraction"
+      ],
+      "accepts_prompt": false,
+      "takes_language": false,
+      "layout": true,
+      "pricing": {
+        "per_page": 0.004,
+        "note": "$4 per 1,000 pages.",
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000
+      },
+      "translations": {
+        "fr": {
+          "description": "Reconnaissance de texte dédiée, qui rend du Markdown avec les tableaux et les blocs de mise en page. Ne prend pas de prompt.",
+          "summary": "Reconnaissance de texte dédiée : Markdown avec les tableaux. Sans prompt."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "voxtral-small-transcribe-3-0",
+      "name": "Voxtral Small Transcribe 3",
+      "description": "Mistral's most accurate speech-to-text (October 2026), speaker labels, 53 languages.",
+      "summary": "Mistral's most accurate speech-to-text, with speakers.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/webm"
+      ],
+      "languages": "any",
+      "language_hints": "one",
+      "two_letter_codes": true,
+      "status": "preview",
+      "tier": "balanced",
+      "recommended_for": [
+        "audio_transcription"
+      ],
+      "provider_default_for": [
+        "audio_transcription"
+      ],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "pricing": {
+        "per_minute": 0.004,
+        "batch_discount": 0.0
+      },
+      "limits": {
+        "max_audio_minutes": 20
+      },
+      "translations": {
+        "fr": {
+          "description": "La reconnaissance vocale la plus précise de Mistral (octobre 2026), avec les locuteurs, 53 langues.",
+          "summary": "La reconnaissance vocale la plus précise de Mistral, avec locuteurs."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "voxtral-mini-transcribe-3-0",
+      "name": "Voxtral Mini Transcribe 3",
+      "description": "Cheaper, faster Voxtral for large batches of recordings, 53 languages.",
+      "summary": "Cheaper, faster speech-to-text for large batches.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/mpeg",
+        "audio/wav",
+        "audio/mp4",
+        "audio/flac",
+        "audio/ogg",
+        "audio/webm"
+      ],
+      "languages": "any",
+      "language_hints": "one",
+      "two_letter_codes": true,
+      "status": "preview",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "pricing": {
+        "per_minute": 0.0035,
+        "batch_discount": 0.0
+      },
+      "limits": {
+        "max_audio_minutes": 20
+      },
+      "translations": {
+        "fr": {
+          "description": "Un Voxtral moins cher et plus rapide, pour de grands lots d’enregistrements, 53 langues.",
+          "summary": "Reconnaissance vocale moins chère et plus rapide, pour de grands lots."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-large-4-0",
+      "name": "Mistral Large 4",
+      "description": "Mistral's flagship (November 2026), for analyses of reports, articles and transcripts; reads up to a million tokens at once.",
+      "summary": "Mistral's flagship, for analyses; reads very long texts.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [
+        "analysis"
+      ],
+      "pricing": {
+        "input_per_mtok": 0.7,
+        "output_per_mtok": 2.1,
+        "cached_input_per_mtok": 0.07,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle phare de Mistral (novembre 2026), pour analyser rapports, articles et transcriptions ; lit jusqu’à un million de jetons d’un coup.",
+          "summary": "Le modèle phare de Mistral, pour les analyses ; lit de très longs textes."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-medium-3-5",
+      "name": "Mistral Medium 3.5",
+      "description": "Replaced by Mistral Large 4, which costs less; Mistral stops serving it on 2027-04-30.",
+      "summary": "Replaced by Mistral Large 4; shut down on 2027-04-30.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "deprecated",
+      "tier": "balanced",
+      "successor": "mistral-large-4-0",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 1.5,
+        "output_per_mtok": 7.5,
+        "cached_input_per_mtok": 0.15,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_input_tokens": 256000
+      },
+      "reasoning": {
+        "levels": [
+          "none",
+          "high"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Remplacé par Mistral Large 4, moins cher ; Mistral cesse de le servir le 30 avril 2027.",
+          "summary": "Remplacé par Mistral Large 4 ; arrêté le 30 avril 2027."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "mistral-small-2603",
+      "name": "Mistral Small 4",
+      "description": "Fast and inexpensive, for analyses over large collections.",
+      "summary": "Fast and inexpensive, for analyses over large collections.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.15,
+        "output_per_mtok": 0.6,
+        "cached_input_per_mtok": 0.015,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_input_tokens": 256000
+      },
+      "reasoning": {
+        "levels": [
+          "none",
+          "high"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Rapide et peu coûteux, pour analyser de grandes collections.",
+          "summary": "Rapide et peu coûteux, pour analyser de grandes collections."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "zai-glm-5-4",
+      "name": "Z.ai GLM 5.4",
+      "description": "Z.ai's newest model, run by Mistral on its own servers with the same key; reads up to a million tokens at once. Reads text, PDFs and images.",
+      "summary": "Z.ai's newest model, run by Mistral; reads text, PDFs and images.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 1.4,
+        "output_per_mtok": 4.4,
+        "cached_input_per_mtok": 0.14,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle le plus récent de Z.ai, que Mistral fait tourner sur ses propres serveurs avec la même clé ; lit jusqu’à un million de jetons d’un coup. Lit le texte, les PDF et les images.",
+          "summary": "Le modèle le plus récent de Z.ai, servi par Mistral ; lit le texte, les PDF et les images."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "zai-glm-5-3",
+      "name": "Z.ai GLM 5.3",
+      "description": "Z.ai's open model, run by Mistral on its own servers with the same key. Reads text only: extract the text of scans first.",
+      "summary": "Z.ai's open model, run by Mistral; reads text only.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "top",
+      "successor": "zai-glm-5-4",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 1.4,
+        "output_per_mtok": 4.4,
+        "cached_input_per_mtok": 0.14,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle ouvert de Z.ai, que Mistral fait tourner sur ses propres serveurs avec la même clé. Ne lit que du texte : extrayez d’abord le texte des numérisations.",
+          "summary": "Modèle ouvert de Z.ai, servi par Mistral ; ne lit que du texte."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "zai-glm-5-3-flash",
+      "name": "Z.ai GLM 5.3 Flash",
+      "description": "Z.ai's fast, inexpensive open model, run by Mistral on its own servers with the same key. Reads text, PDFs and images.",
+      "summary": "Z.ai's fast, inexpensive open model, run by Mistral.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.15,
+        "output_per_mtok": 0.5,
+        "cached_input_per_mtok": 0.03,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle ouvert rapide et peu coûteux de Z.ai, que Mistral fait tourner sur ses propres serveurs avec la même clé. Lit le texte, les PDF et les images.",
+          "summary": "Modèle ouvert rapide et peu coûteux de Z.ai, servi par Mistral."
+        }
+      }
+    },
+    {
+      "provider": "mistral",
+      "id": "deepseek-v4-1-flash-1017",
+      "name": "DeepSeek V4.1 Flash",
+      "description": "DeepSeek's fast, inexpensive open model, run by Mistral on its own servers with the same key; reads up to a million tokens at once. In preview, with tight rate limits. Reads text, PDFs and images.",
+      "summary": "DeepSeek's fast, inexpensive model, run by Mistral; in preview.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "application/pdf",
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ],
+      "languages": "any",
+      "status": "preview",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.3,
+        "output_per_mtok": 1.2,
+        "cached_input_per_mtok": 0.007,
+        "batch_discount": 0.5
+      },
+      "limits": {
+        "max_request_mb": 50,
+        "max_pages": 1000,
+        "max_output_tokens": 128000,
+        "max_input_tokens": 1000000
+      },
+      "reasoning": {
+        "levels": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "translations": {
+        "fr": {
+          "description": "Le modèle ouvert rapide et peu coûteux de DeepSeek, que Mistral fait tourner sur ses propres serveurs avec la même clé ; lit jusqu’à un million de jetons d’un coup. En préversion, avec des limites de débit serrées. Lit le texte, les PDF et les images.",
+          "summary": "Modèle rapide et peu coûteux de DeepSeek, servi par Mistral ; en préversion."
+        }
+      }
+    },
+    {
+      "provider": "whisper",
+      "id": "whisper-large-v3-turbo",
+      "name": "Whisper Large v3 Turbo",
+      "description": "Close to Large v3 accuracy at several times its speed; the best choice on most computers.",
+      "summary": "Offline. The best choice on most computers. 574 MB.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "ar",
+        "de",
+        "pt",
+        "es",
+        "it",
+        "nl",
+        "ha",
+        "yo",
+        "sw",
+        "so",
+        "am",
+        "ln",
+        "af",
+        "mg",
+        "fa",
+        "tr",
+        "ur",
+        "hi",
+        "ru",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "id",
+        "ms",
+        "he",
+        "el",
+        "la"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "audio_transcription"
+      ],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Presque aussi précis que Large v3, plusieurs fois plus rapide ; le meilleur choix sur la plupart des ordinateurs.",
+          "summary": "Hors ligne. Le meilleur choix sur la plupart des ordinateurs. 574 Mo."
+        }
+      }
+    },
+    {
+      "provider": "whisper",
+      "id": "whisper-large-v3",
+      "name": "Whisper Large v3",
+      "description": "The most accurate Whisper, and the slowest: expect about real time on a laptop.",
+      "summary": "Offline. The most accurate Whisper, and the slowest. 1.1 GB.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "ar",
+        "de",
+        "pt",
+        "es",
+        "it",
+        "nl",
+        "ha",
+        "yo",
+        "sw",
+        "so",
+        "am",
+        "ln",
+        "af",
+        "mg",
+        "fa",
+        "tr",
+        "ur",
+        "hi",
+        "ru",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "id",
+        "ms",
+        "he",
+        "el",
+        "la"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "translates": true,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Le plus précis des Whisper, et le plus lent : comptez environ la durée de l’enregistrement sur un portable.",
+          "summary": "Hors ligne. Le Whisper le plus précis, et le plus lent. 1,1 Go."
+        }
+      }
+    },
+    {
+      "provider": "whisper",
+      "id": "whisper-small",
+      "name": "Whisper Small",
+      "description": "Fast on any computer, for clear recordings in widely spoken languages.",
+      "summary": "Offline. Fast, for clear recordings. 190 MB.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "ar",
+        "de",
+        "pt",
+        "es",
+        "it",
+        "nl",
+        "ha",
+        "yo",
+        "sw",
+        "so",
+        "am",
+        "ln",
+        "af",
+        "mg",
+        "fa",
+        "tr",
+        "ur",
+        "hi",
+        "ru",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "id",
+        "ms",
+        "he",
+        "el",
+        "la"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "translates": true,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Rapide sur tout ordinateur, pour des enregistrements clairs dans des langues très parlées.",
+          "summary": "Hors ligne. Rapide, pour des enregistrements clairs. 190 Mo."
+        }
+      }
+    },
+    {
+      "provider": "whisper",
+      "id": "whisper-base",
+      "name": "Whisper Base",
+      "description": "Very fast and rough: a quick look at what a recording contains.",
+      "summary": "Offline. Very fast and rough, for a first look. 60 MB.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "ar",
+        "de",
+        "pt",
+        "es",
+        "it",
+        "nl",
+        "ha",
+        "yo",
+        "sw",
+        "so",
+        "am",
+        "ln",
+        "af",
+        "mg",
+        "fa",
+        "tr",
+        "ur",
+        "hi",
+        "ru",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "id",
+        "ms",
+        "he",
+        "el",
+        "la"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "vocabulary": true,
+      "translates": true,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Très rapide et approximatif : un premier aperçu de ce que contient un enregistrement.",
+          "summary": "Hors ligne. Très rapide et approximatif, pour un premier aperçu. 60 Mo."
+        }
+      }
+    },
+    {
+      "provider": "cohere-transcribe",
+      "id": "cohere-transcribe-2-nano",
+      "name": "Cohere Transcribe 2 Nano",
+      "description": "Faster and often more accurate than Whisper Large v3 Turbo on its fourteen languages (English, French, German, Spanish, Italian, Portuguese, Dutch, Polish, Greek, Arabic, Chinese, Japanese, Korean, Vietnamese).",
+      "summary": "Offline. Fast and accurate on 14 languages; runs on the processor. 528 MB.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "it",
+        "es",
+        "pt",
+        "el",
+        "nl",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "vi",
+        "ar"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "audio_transcription"
+      ],
+      "accepts_prompt": false,
+      "vocabulary": false,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Plus rapide et souvent plus précis que Whisper Large v3 Turbo dans ses quatorze langues (anglais, français, allemand, espagnol, italien, portugais, néerlandais, polonais, grec, arabe, chinois, japonais, coréen, vietnamien).",
+          "summary": "Hors ligne. Rapide et précis dans 14 langues ; tourne sur le processeur. 528 Mo."
+        }
+      }
+    },
+    {
+      "provider": "cohere-transcribe",
+      "id": "cohere-transcribe-2",
+      "name": "Cohere Transcribe 2",
+      "description": "The larger 2B model: more accurate than Nano across its fourteen languages, and slower.",
+      "summary": "Offline. Highest offline accuracy on 14 languages; slower on the processor. 1.4 GB.",
+      "tasks": [
+        "audio_transcription"
+      ],
+      "inputs": [
+        "audio/x-pcm-s16le-16k"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "it",
+        "es",
+        "pt",
+        "el",
+        "nl",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "vi",
+        "ar"
+      ],
+      "language_hints": "one",
+      "status": "stable",
+      "tier": "top",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "vocabulary": false,
+      "pricing": {
+        "per_minute": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Le grand modèle (2B) : plus précis que Nano dans ses quatorze langues, et plus lent.",
+          "summary": "Hors ligne. La meilleure précision hors ligne dans 14 langues ; plus lent. 1,4 Go."
+        }
+      }
+    },
+    {
+      "provider": "tesseract",
+      "id": "tesseract-5",
+      "name": "Tesseract 5",
+      "description": "For clean printed pages: each word comes back with its place on the page (ALTO, searchable PDF). Not for handwriting, and weak on damaged print, faded newspapers and complex layouts. From about a second to several seconds a page, depending on this computer's processor. Does not detect the language: each language chosen is downloaded once (3 to 15 MB; 100 MB for languages written in Latin letters without a model of their own, such as Hausa, Mooré or Wolof).",
+      "summary": "Offline and free, for clean printed pages; not for handwriting.",
+      "tasks": [
+        "text_extraction"
+      ],
+      "inputs": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "ar",
+        "de",
+        "pt",
+        "es",
+        "it",
+        "nl",
+        "yo",
+        "sw",
+        "am",
+        "af",
+        "fa",
+        "tr",
+        "ur",
+        "hi",
+        "ru",
+        "pl",
+        "zh",
+        "ja",
+        "ko",
+        "id",
+        "ms",
+        "he",
+        "el",
+        "la",
+        "ha",
+        "ig",
+        "ff",
+        "wo",
+        "bm",
+        "dyu",
+        "mos",
+        "ee",
+        "fon",
+        "tw",
+        "so",
+        "ln",
+        "zu",
+        "xh",
+        "mg"
+      ],
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [
+        "text_extraction"
+      ],
+      "accepts_prompt": false,
+      "detects_language": false,
+      "layout": true,
+      "pricing": {
+        "per_page": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Pour les pages imprimées nettes : chaque mot revient avec son emplacement sur la page (ALTO, PDF interrogeable). Pas pour l’écriture manuscrite, et faible sur l’imprimé abîmé, les journaux pâlis et les mises en page complexes. D’environ une seconde à plusieurs secondes par page, selon le processeur de cet ordinateur. Ne détecte pas la langue : chaque langue choisie se télécharge une fois (3 à 15 Mo ; 100 Mo pour les langues écrites en lettres latines sans modèle propre, comme le haoussa, le mooré ou le wolof).",
+          "summary": "Hors ligne et gratuit, pour les pages imprimées nettes ; pas pour l’écriture manuscrite."
+        }
+      }
+    },
+    {
+      "provider": "local-ocr",
+      "id": "lightonocr-3-1b",
+      "name": "LightOnOCR-3 1B",
+      "description": "Trained on whole pages, best in European languages: reads degraded print, old newspapers in columns, tables and forms, and places each block of text on the page (ALTO, searchable PDF, by block). Can write text that is not on the page.",
+      "summary": "Offline. Degraded print, old newspapers and tables; slower. 1.1 GB.",
+      "tasks": [
+        "text_extraction"
+      ],
+      "inputs": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": [
+        "en",
+        "fr",
+        "de",
+        "es",
+        "it",
+        "nl",
+        "pt",
+        "zh",
+        "ja"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "text_extraction"
+      ],
+      "accepts_prompt": false,
+      "takes_language": false,
+      "layout": true,
+      "pricing": {
+        "per_page": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "Entraîné sur des pages entières, au mieux dans les langues européennes : lit l’imprimé abîmé, les vieux journaux en colonnes, les tableaux et les formulaires, et place chaque bloc de texte sur la page (ALTO, PDF interrogeable, par bloc). Peut écrire du texte qui n’est pas sur la page.",
+          "summary": "Hors ligne. Imprimé abîmé, vieux journaux et tableaux ; plus lent. 1,1 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-ocr",
+      "id": "glm-ocr",
+      "name": "GLM-OCR",
+      "description": "Strong on tables, formulas and Chinese, Japanese and Korean as well as European languages; returns the text alone, without its place on the page. Can write text that is not on the page.",
+      "summary": "Offline. Tables, formulas, Chinese, Japanese, Korean; slower. 1.4 GB.",
+      "tasks": [
+        "text_extraction"
+      ],
+      "inputs": [
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": [
+        "zh",
+        "en",
+        "fr",
+        "es",
+        "ru",
+        "de",
+        "ja",
+        "ko"
+      ],
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "accepts_prompt": false,
+      "takes_language": false,
+      "layout": false,
+      "pricing": {
+        "per_page": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {},
+      "translations": {
+        "fr": {
+          "description": "À l’aise avec les tableaux, les formules et le chinois, le japonais et le coréen comme avec les langues européennes ; rend le texte seul, sans son emplacement sur la page. Peut écrire du texte qui n’est pas sur la page.",
+          "summary": "Hors ligne. Tableaux, formules, chinois, japonais, coréen ; plus lent. 1,4 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "gemma-4-e4b",
+      "name": "Gemma 4 E4B",
+      "description": "The better of the two Gemma models, best in widely spoken languages. Far weaker than the cloud models, and can miss or invent names and facts. Needs about 8 GB of free memory.",
+      "summary": "Offline analyses, nothing sent; far weaker than cloud models. 6.1 GB.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "balanced",
+      "recommended_for": [],
+      "provider_default_for": [
+        "analysis"
+      ],
+      "pricing": {
+        "input_per_mtok": 0.0,
+        "output_per_mtok": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {
+        "max_output_tokens": 8192,
+        "max_input_tokens": 16500
+      },
+      "translations": {
+        "fr": {
+          "description": "Le meilleur des deux Gemma, au mieux dans les langues très parlées. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 8 Go de mémoire libre.",
+          "summary": "Analyses hors ligne, sans rien envoyer ; bien moins bon qu’en ligne. 6,1 Go."
+        }
+      }
+    },
+    {
+      "provider": "local-llm",
+      "id": "gemma-4-e2b",
+      "name": "Gemma 4 E2B",
+      "description": "The smaller Gemma, for computers with less memory: faster than E4B, and noticeably weaker. Far weaker than the cloud models, and can miss or invent names and facts. Needs about 5 GB of free memory.",
+      "summary": "Offline. Smaller and faster than E4B, and weaker. 4.3 GB.",
+      "tasks": [
+        "analysis"
+      ],
+      "inputs": [
+        "text/plain",
+        "image/png",
+        "image/jpeg"
+      ],
+      "languages": "any",
+      "status": "stable",
+      "tier": "light",
+      "recommended_for": [],
+      "provider_default_for": [],
+      "pricing": {
+        "input_per_mtok": 0.0,
+        "output_per_mtok": 0.0,
+        "note": "Runs on this computer: free, and nothing is sent anywhere."
+      },
+      "limits": {
+        "max_output_tokens": 8192,
+        "max_input_tokens": 16500
+      },
+      "translations": {
+        "fr": {
+          "description": "Le plus petit des Gemma, pour les ordinateurs qui ont moins de mémoire : plus rapide que E4B, et nettement moins bon. Bien moins bon que les modèles en ligne, et peut oublier ou inventer des noms et des faits. Demande environ 5 Go de mémoire libre.",
+          "summary": "Hors ligne. Plus petit et plus rapide que E4B, et moins bon. 4,3 Go."
+        }
+      }
+    }
+  ],
+  "embedding_models": [
+    {
+      "id": "gemini-embedding-2",
+      "provider": "gemini",
+      "name": "Gemini Embedding 2",
+      "dimensions": [3072, 1536, 768],
+      "max_chars": 4000,
+      "input_price": 0.2,
+      "local": false,
+      "multilingual": true
+    },
+    {
+      "id": "text-embedding-3-large",
+      "provider": "openai",
+      "name": "text-embedding-3-large",
+      "dimensions": [3072, 1536, 1024, 256],
+      "max_chars": 4000,
+      "input_price": 0.13,
+      "local": false,
+      "multilingual": true
+    },
+    {
+      "id": "text-embedding-3-small",
+      "provider": "openai",
+      "name": "text-embedding-3-small",
+      "dimensions": [1536, 512],
+      "max_chars": 4000,
+      "input_price": 0.02,
+      "local": false,
+      "multilingual": true
+    },
+    {
+      "id": "mistral-embed",
+      "provider": "mistral",
+      "name": "Mistral Embed",
+      "dimensions": [1024],
+      "max_chars": 4000,
+      "input_price": 0.1,
+      "local": false,
+      "multilingual": false
+    },
+    {
+      "id": "embeddinggemma-2",
+      "provider": "local-llm",
+      "name": "EmbeddingGemma 2",
+      "dimensions": [768, 512, 256, 128],
+      "max_chars": 2000,
+      "input_price": null,
+      "local": true,
+      "multilingual": true
+    }
+  ],
+  "aliases": [
+    {
+      "provider": "mistral",
+      "id": "deepseek-v4p1-flash-1017",
+      "model": "deepseek-v4-1-flash-1017"
+    }
+  ],
+  "languages": [
+    {
+      "code": "en",
+      "name": "English"
+    },
+    {
+      "code": "fr",
+      "name": "French"
+    },
+    {
+      "code": "ar",
+      "name": "Arabic"
+    },
+    {
+      "code": "de",
+      "name": "German"
+    },
+    {
+      "code": "pt",
+      "name": "Portuguese"
+    },
+    {
+      "code": "es",
+      "name": "Spanish"
+    },
+    {
+      "code": "it",
+      "name": "Italian"
+    },
+    {
+      "code": "nl",
+      "name": "Dutch"
+    },
+    {
+      "code": "ha",
+      "name": "Hausa"
+    },
+    {
+      "code": "yo",
+      "name": "Yoruba"
+    },
+    {
+      "code": "ig",
+      "name": "Igbo"
+    },
+    {
+      "code": "ff",
+      "name": "Fula"
+    },
+    {
+      "code": "wo",
+      "name": "Wolof"
+    },
+    {
+      "code": "bm",
+      "name": "Bambara"
+    },
+    {
+      "code": "dyu",
+      "name": "Dioula"
+    },
+    {
+      "code": "mos",
+      "name": "Mooré"
+    },
+    {
+      "code": "ee",
+      "name": "Ewe"
+    },
+    {
+      "code": "fon",
+      "name": "Fon"
+    },
+    {
+      "code": "tw",
+      "name": "Twi"
+    },
+    {
+      "code": "sw",
+      "name": "Swahili"
+    },
+    {
+      "code": "so",
+      "name": "Somali"
+    },
+    {
+      "code": "am",
+      "name": "Amharic"
+    },
+    {
+      "code": "ln",
+      "name": "Lingala"
+    },
+    {
+      "code": "zu",
+      "name": "Zulu"
+    },
+    {
+      "code": "xh",
+      "name": "Xhosa"
+    },
+    {
+      "code": "af",
+      "name": "Afrikaans"
+    },
+    {
+      "code": "mg",
+      "name": "Malagasy"
+    },
+    {
+      "code": "fa",
+      "name": "Persian"
+    },
+    {
+      "code": "tr",
+      "name": "Turkish"
+    },
+    {
+      "code": "ur",
+      "name": "Urdu"
+    },
+    {
+      "code": "hi",
+      "name": "Hindi"
+    },
+    {
+      "code": "ru",
+      "name": "Russian"
+    },
+    {
+      "code": "pl",
+      "name": "Polish"
+    },
+    {
+      "code": "zh",
+      "name": "Chinese"
+    },
+    {
+      "code": "ja",
+      "name": "Japanese"
+    },
+    {
+      "code": "ko",
+      "name": "Korean"
+    },
+    {
+      "code": "vi",
+      "name": "Vietnamese"
+    },
+    {
+      "code": "id",
+      "name": "Indonesian"
+    },
+    {
+      "code": "ms",
+      "name": "Malay"
+    },
+    {
+      "code": "he",
+      "name": "Hebrew"
+    },
+    {
+      "code": "el",
+      "name": "Greek"
+    },
+    {
+      "code": "la",
+      "name": "Latin"
+    }
+  ]
+}

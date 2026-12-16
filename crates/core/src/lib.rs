@@ -155,7 +155,10 @@ pub use result::{
 };
 pub use sample::{MAX_SAMPLE, MAX_SEED, SampleCounts, SampleSpec};
 pub use search::{IndexSize, Passage, PassageKey, PassagePart, SearchIndex};
-pub use setup::{MergeModel, MergeStep, PromptSnapshot, Setup, SetupOptions, SetupRequest, Step};
+pub use setup::{
+    INTERVIEW_PRESET, INTERVIEW_PRESETS, MergeModel, MergeStep, PromptSnapshot, SCREENING_PRESET,
+    Setup, SetupOptions, SetupRequest, Step,
+};
 pub use snapshot::{
     Anchor, AnchorError, DerivedFrom, FrozenReference, Snapshot, SnapshotPart, Turn,
 };

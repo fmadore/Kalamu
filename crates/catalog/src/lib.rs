@@ -14,12 +14,14 @@ use thiserror::Error;
 use ts_rs::TS;
 
 mod checks;
+mod choice;
 mod cost;
 mod length;
 mod lineage;
 mod own;
 mod release;
 pub use checks::MAX_BYTES;
+pub use choice::{IMAGES, SetupChoice, needs_of, reads_input, vocabulary_of};
 pub use cost::{CostEstimate, Workload, embedding_cost};
 pub use length::{CHARS_PER_TOKEN, CHARS_PER_WORD, TooLong};
 pub use lineage::ModelAlias;
