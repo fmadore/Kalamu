@@ -24,6 +24,7 @@ mod answers;
 mod attention;
 mod batch;
 mod cited;
+mod compare_asked;
 mod compare_with;
 mod contents;
 mod cut_off;

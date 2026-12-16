@@ -14,6 +14,7 @@ mod batched;
 mod check;
 mod cited;
 mod compare;
+mod compare_asked;
 mod compare_with;
 mod contents;
 mod control;
@@ -86,6 +87,7 @@ pub use asked::PassageEstimate;
 pub use batched::AtOnce;
 pub use cited::{CitedSource, TextTooLong};
 pub use compare::{DiffKind, DiffSpan, diff, error_rate};
+pub use compare_asked::{CompareAsked, CompareDocuments};
 pub use compare_with::{CompareEstimate, CompareRequest};
 pub(crate) use control::Control;
 pub use cross_interview::{
