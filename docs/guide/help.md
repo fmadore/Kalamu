@@ -223,6 +223,9 @@ database, one made by a newer version, or one not fully downloaded yet is refuse
 changes. Once checked, the copy is listed as *From another folder* and Kalamu asks whether to
 open it, as **Open this copy…** does: Kalamu restarts, and the database it replaces is kept.
 
+From a terminal, `kalamu-cli copies` lists the copies, sets the second place and brings a copy in:
+see [Safety copies](command-line-settings.md#safety-copies-copies).
+
 ## Kalamu says its job database cannot be read
 
 If the file was damaged (a power cut, a failing disk), Kalamu says so as it starts, before its
@@ -265,6 +268,9 @@ Click **Save…**, choose where the file goes, then attach it to your report on 
 form asks for it, with your system (Windows x64, Windows ARM64, macOS or Linux) and where your copy
 came from. Kalamu sends nothing itself, and saving the file costs nothing. You can open the zip
 to see what it holds before you attach it.
+
+From a terminal, `kalamu-cli diagnostics save` writes the same file: see [Diagnostics and
+version](command-line-settings.md#diagnostics-and-version-diagnostics-about).
 
 ## Questions
 

@@ -74,6 +74,10 @@ recording) with every transcription, extraction and analysis made of it.
 ![The project's documents filtered to the relevant ones, each with its reason and passages](../store/screenshots/windows/en/07-screening.png)
 *The answers in the table: each document's answer, its reason, and the passages found in its text.*
 
+From a terminal, `kalamu-cli projects` organises projects, their documents, collections and tags
+with the same code: see [Projects from the command
+line](command-line-projects.md#projects-and-their-documents).
+
 ## Keep a project on this computer
 
 For material that must not leave your computer (interviews promised confidentiality, records an
@@ -339,6 +343,10 @@ before.
 > The answer is written only from the passages listed, not from every document, nor from what
 > the model knows. It is not kept with the project yet: copy it if you need it. There is no
 > chat: a new question is a new search.
+
+The word search, the search by meaning and its answers can also be run from a terminal, with the
+same index and the same consent rules: see [Searching a
+project](command-line-projects.md#searching-a-project) on the command line.
 
 ## The dictionary
 

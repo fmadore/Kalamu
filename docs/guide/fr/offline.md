@@ -57,6 +57,9 @@ et son bouton **Télécharger** prêt. Tesseract ne détecte pas la langue : ta
 langues des documents ne sont pas choisies et téléchargées, **Lancer** reste inactif et dit
 pourquoi juste en dessous.
 
+Depuis un terminal, `kalamu-cli offline download` télécharge les mêmes fichiers depuis les mêmes
+sources : voyez [Les modèles hors ligne](command-line-settings.md#hors-ligne).
+
 ## À quelle vitesse ? {#a-quelle-vitesse}
 
 Cela dépend de votre ordinateur, et surtout de son processeur graphique.

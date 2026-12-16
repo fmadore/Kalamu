@@ -210,6 +210,9 @@ the terminal (step 3 above).
   or been stopped.
 - **Removing a model** is not done from Kalamu: in a terminal, `ollama rm` and the model's name.
 
+From a terminal, `kalamu-cli ollama` and `ollama pull` do the same: see [Ollama on this
+computer](command-line-settings.md#ollama-on-this-computer-ollama).
+
 ## Add a server, step by step
 
 ### 1. Name and address
@@ -288,6 +291,9 @@ Below the models, **More choices for this server** holds **Requests at the same 
 to 8, one by default. More is faster only if the server answers several at once.
 
 Press **Try and add**.
+
+From a terminal, `kalamu-cli servers add` finds a server, tries its models in the same trial and
+saves it: see [Your own servers](command-line-settings.md#your-own-servers-servers).
 
 ## The trial, and what it decides
 

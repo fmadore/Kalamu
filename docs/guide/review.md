@@ -130,6 +130,9 @@ split at other times, say) is scored over the whole document, and pages that cou
 are counted under its score. When nothing was corrected or marked as reviewed, the dialog says
 there will be differences but no error rates.
 
+From a terminal, `kalamu-cli compare` makes the same comparison and prints its error rates,
+agreement and differences: see [Comparing models](command-line-jobs.md#comparing-models-compare).
+
 ## Check an analysis
 
 An analysis is reviewed field by field beside its document. Correct an answer, and for a list

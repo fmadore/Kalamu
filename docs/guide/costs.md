@@ -102,6 +102,10 @@ What you spent before Kalamu 1.12.0 was counted when Kalamu was updated, from th
 projects it held that day; jobs deleted before then are not counted, and Spending says so.
 The record stays on your computer: it is never sent, nor written into a project saved to a file.
 
+From a terminal, `kalamu-cli spending` adds up the same record and `spending export` writes the same
+spreadsheet: see [Spending](command-line-settings.md#spending-spending). The command line keeps to
+the same limits ([What it costs](command-line.md#what-it-costs)).
+
 ## Three ways to pay less
 
 - **Never pay twice.** Every page's result is saved as it arrives. A job that fails halfway, or

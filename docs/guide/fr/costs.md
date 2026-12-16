@@ -122,6 +122,10 @@ d’après les traitements et projets qu’il conservait ce jour-là ; les tra
 auparavant ne sont pas comptés, et l’onglet Dépenses le dit. Ce relevé reste sur votre
 ordinateur : il n’est jamais envoyé, ni écrit dans un projet enregistré dans un fichier.
 
+Depuis un terminal, `kalamu-cli spending` additionne le même relevé et `spending export` écrit le
+même tableur : voyez [Les dépenses](command-line-settings.md#depenses). La ligne de commande
+respecte les mêmes limites ([Ce que cela coûte](command-line.md#ce-que-cela-coute)).
+
 ## Trois façons de payer moins {#trois-facons-de-payer-moins}
 
 - **Ne jamais payer deux fois.** Le résultat de chaque page est enregistré dès qu’il arrive. Un

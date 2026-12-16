@@ -252,6 +252,9 @@ refusé, et rien ne change. Une fois vérifiée, la copie apparaît comme *Venue
 dossier*, et Kalamu vous demande s’il faut l’ouvrir, comme le fait **Ouvrir cette copie…** :
 Kalamu redémarre, et la base qu’elle remplace est gardée.
 
+Depuis un terminal, `kalamu-cli copies` liste les copies, choisit le second endroit et fait venir
+une copie : voyez [Les copies de sécurité](command-line-settings.md#copies-de-securite).
+
 ## Kalamu dit que sa base de données ne peut pas être lue
 
 Si le fichier a été abîmé (une coupure de courant, un disque qui lâche), Kalamu le dit au
@@ -299,6 +302,9 @@ sur GitHub : le formulaire de bogue le demande, avec votre système (Windows x6
 macOS ou Linux) et la provenance de votre copie. Kalamu n’envoie rien lui-même, et enregistrer le
 fichier ne coûte rien. Vous pouvez ouvrir le zip pour voir ce qu’il contient avant de le
 joindre.
+
+Depuis un terminal, `kalamu-cli diagnostics save` écrit le même fichier : voyez [Diagnostic et
+version](command-line-settings.md#diagnostic-et-version).
 
 ## Questions
 

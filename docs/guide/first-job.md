@@ -241,6 +241,8 @@ number follows it: `letter.lightonocr-3-1b (2).txt`.
 - If it is not: try another prompt or a stronger model on the same pages. Because results are
   cached, only what changes is paid for.
 - Put the documents in a [project](projects.md) to keep every reading of them together.
+- To run the same pipeline on folder after folder from a terminal, overnight or in a script, see
+  [the command line](command-line.md#a-first-run-end-to-end).
 
 ![New job with a 36-page PDF, offering to try the model on 3 pages first](images/en/sample-first.png)
 *A long PDF: New job offers to try the model on 3 pages first.*

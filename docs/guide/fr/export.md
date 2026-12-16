@@ -46,6 +46,9 @@ relue. Un registre lu avec **Lire chaque page avec la page précédente** a en p
 ([Entrées sur deux pages](tasks.md#entrees-sur-deux-pages)) : ce qui est écrit reste
 dans sa propre colonne.
 
+`kalamu-cli export` écrit les mêmes fichiers depuis un terminal, un format à la fois : voyez
+[Exporter les résultats](command-line-jobs.md#exporter).
+
 ## Pour NVivo, MAXQDA ou ATLAS.ti
 
 Une analyse dont les réponses citent le texte, comme **Analyser cet entretien**, peut passer
@@ -94,6 +97,9 @@ fichiers en annexe ou dans un dépôt :
 Pour une grosse collection relue par échantillon, exportez aussi la liste de relecture du
 projet : elle indique quelles pages ont été tirées et combien ont été vérifiées. Voir
 [Ce qu’il faut vérifier](projects.md#ce-quil-faut-verifier).
+
+`kalamu-cli pipelines export` écrit la même fiche depuis un terminal : voyez [Partager une
+configuration](command-line-pipelines.md#partager-une-configuration).
 
 ## Citer Kalamu
 
