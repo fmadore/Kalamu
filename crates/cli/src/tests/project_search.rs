@@ -435,6 +435,74 @@ fn a_synthesis_sends_every_quotation_of_its_theme_as_the_app_does() {
     assert_eq!(passages[0].description.as_deref(), Some("caravans"));
 }
 
+/// The same choices make the same request from the command line as from the app, the language
+/// included: with no `--language`, the interface's as Settings gives it, which the app sends;
+/// so an answer asked in one is found in the cache by the other. The app's requests are those
+/// its panels built in TypeScript before both shells built them in `headless/themes.rs`.
+#[test]
+fn a_synthesis_and_a_brief_ask_what_the_app_asks_in_the_interfaces_language() {
+    use kalamu_projects::ThemeMatrix;
+    let f = Folder::new();
+    std::fs::create_dir_all(f.data()).unwrap();
+    std::fs::write(f.data().join("settings.json"), r#"{ "language": "fr" }"#).unwrap();
+    let shell = f.shell();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../../src-tauri/src/headless/fixtures/theme_requests.json"
+    ))
+    .unwrap();
+    let matrix: ThemeMatrix = serde_json::from_value(fixture["matrix"].clone()).unwrap();
+    let asked = &fixture["asked"];
+    let text = |key: &str| asked[key].as_str().unwrap().to_string();
+    // The app asked with Gemini's model of the fixture; the stand-in's catalogue names another.
+    let app = |request: &str| {
+        let mut request = fixture[request].clone();
+        request["model"] = MODEL.into();
+        request
+    };
+    let mut model = themes::ModelArgs {
+        model: MODEL.into(),
+        language: None,
+        estimate: true,
+        allow_send: false,
+    };
+
+    let synthesis = themes::synthesis_request(
+        &shell,
+        matrix.project_id,
+        &matrix,
+        &text("theme"),
+        &model,
+        true,
+    )
+    .unwrap();
+    assert_eq!(serde_json::to_value(&synthesis).unwrap(), app("synthesis"));
+    // The leads typed one a line in the app, given one `--lead` each here.
+    let brief = themes::brief_request(
+        &shell,
+        matrix.project_id,
+        &matrix,
+        &model,
+        Some(text("research_question")),
+        Some(text("guide")),
+        vec!["les caravanes".into(), "  le sel  ".into()],
+    )
+    .unwrap();
+    assert_eq!(serde_json::to_value(&brief).unwrap(), app("brief"));
+
+    // A language asked wins.
+    model.language = Some("Bambara".into());
+    let synthesis = themes::synthesis_request(
+        &shell,
+        matrix.project_id,
+        &matrix,
+        &text("theme"),
+        &model,
+        true,
+    )
+    .unwrap();
+    assert_eq!(synthesis.language.as_deref(), Some("Bambara"));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_search_by_meaning_sends_only_what_was_agreed_for_the_run_and_records_no_consent() {
     let s = Set::new();

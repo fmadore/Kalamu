@@ -1,0 +1,321 @@
+{
+	"about": "What the app sent before the request was built in Rust: `matrix` as project_theme_matrix returned it, `asked` what the researcher chose, and `synthesis` and `brief` what ThemeSynthesisPanel.svelte's and NextInterviewBriefPanel.svelte's buildRequest made of them (made_with: how they were run).",
+	"matrix": {
+		"project_id": "7b0c6a52-3f4e-4d0a-9a51-1c2d3e4f5a60",
+		"documents": [
+			{
+				"id": "0d5e2f10-1111-4c3b-8a00-000000000001",
+				"title": "Mariam — atelier de couture",
+				"tags": []
+			},
+			{
+				"id": "0d5e2f10-1111-4c3b-8a00-000000000002",
+				"title": "Awa — marché du port",
+				"tags": []
+			},
+			{
+				"id": "0d5e2f10-1111-4c3b-8a00-000000000003",
+				"title": "Moussa — caravanes",
+				"tags": [],
+				"absent_guide_themes": [
+					"Banque"
+				]
+			}
+		],
+		"themes": [
+			{
+				"name": "Entraide financière (tontine)",
+				"document_count": 1,
+				"quotation_count": 1,
+				"cells": {
+					"0d5e2f10-1111-4c3b-8a00-000000000001": {
+						"count": 1,
+						"origins": [
+							"interview"
+						],
+						"descriptions": [],
+						"quotations": [
+							{
+								"document_id": "0d5e2f10-1111-4c3b-8a00-000000000001",
+								"document_name": "Mariam — atelier de couture",
+								"job_id": "5a5a5a5a-0000-4000-8000-0000000000a1",
+								"setup_id": "5a5a5a5a-0000-4000-8000-0000000000b1",
+								"source_id": "5a5a5a5a-0000-4000-8000-0000000000c1",
+								"field_key": "themes",
+								"origin": "interview",
+								"theme": "Entraide financière (tontine)",
+								"words": "Grâce à la tontine du quartier.",
+								"speaker": "Mariam",
+								"turn": 6,
+								"anchor": {
+									"part": 1,
+									"start": 420,
+									"end": 451
+								}
+							}
+						]
+					}
+				}
+			},
+			{
+				"name": "Apprentissage et transmission",
+				"document_count": 3,
+				"quotation_count": 4,
+				"cells": {
+					"0d5e2f10-1111-4c3b-8a00-000000000001": {
+						"count": 1,
+						"origins": [
+							"guide"
+						],
+						"descriptions": [
+							"Apprentissage chez la tante."
+						],
+						"quotations": [
+							{
+								"document_id": "0d5e2f10-1111-4c3b-8a00-000000000001",
+								"document_name": "Mariam — atelier de couture",
+								"job_id": "5a5a5a5a-0000-4000-8000-0000000000a1",
+								"setup_id": "5a5a5a5a-0000-4000-8000-0000000000b1",
+								"source_id": "5a5a5a5a-0000-4000-8000-0000000000c1",
+								"field_key": "themes",
+								"origin": "guide",
+								"theme": "Apprentissage et transmission",
+								"description": "Apprentissage chez la tante.",
+								"words": "J’ai appris la couture chez ma tante, à seize ans.",
+								"speaker": "Mariam",
+								"turn": 2,
+								"start_ms": 15000,
+								"end_ms": 62000,
+								"anchor": {
+									"part": 1,
+									"start": 100,
+									"end": 151
+								}
+							}
+						]
+					},
+					"0d5e2f10-1111-4c3b-8a00-000000000002": {
+						"count": 2,
+						"origins": [
+							"interview"
+						],
+						"descriptions": [],
+						"quotations": [
+							{
+								"document_id": "0d5e2f10-1111-4c3b-8a00-000000000002",
+								"document_name": "Awa — marché du port",
+								"job_id": "5a5a5a5a-0000-4000-8000-0000000000a2",
+								"setup_id": "5a5a5a5a-0000-4000-8000-0000000000b1",
+								"source_id": "5a5a5a5a-0000-4000-8000-0000000000c2",
+								"field_key": "themes",
+								"origin": "interview",
+								"theme": "apprentissage",
+								"words": "Au début, on ne savait pas.",
+								"speaker": "Awa",
+								"speakers": [
+									"Awa",
+									"Fatou"
+								],
+								"turn": 2,
+								"end_turn": 3,
+								"anchor": {
+									"part": 1,
+									"start": 80,
+									"end": 107
+								}
+							},
+							{
+								"document_id": "0d5e2f10-1111-4c3b-8a00-000000000002",
+								"document_name": "Awa — marché du port",
+								"job_id": "5a5a5a5a-0000-4000-8000-0000000000a2",
+								"setup_id": "5a5a5a5a-0000-4000-8000-0000000000b1",
+								"source_id": "5a5a5a5a-0000-4000-8000-0000000000c2",
+								"field_key": "themes",
+								"origin": "interview",
+								"theme": "apprentissage",
+								"description": "",
+								"words": "On regardait les anciennes.",
+								"turn": 9,
+								"anchor": {
+									"part": 1,
+									"start": 300,
+									"end": 327
+								}
+							}
+						]
+					},
+					"0d5e2f10-1111-4c3b-8a00-000000000003": {
+						"count": 1,
+						"origins": [
+							"added"
+						],
+						"descriptions": [],
+						"quotations": [
+							{
+								"document_id": "0d5e2f10-1111-4c3b-8a00-000000000003",
+								"document_name": "Moussa — caravanes",
+								"job_id": "5a5a5a5a-0000-4000-8000-0000000000a3",
+								"setup_id": "5a5a5a5a-0000-4000-8000-0000000000b1",
+								"source_id": "5a5a5a5a-0000-4000-8000-0000000000c3",
+								"field_key": "themes",
+								"origin": "added",
+								"theme": "Apprentissage et transmission",
+								"description": "Le métier du père.",
+								"words": "Mon père m’a montré la route.",
+								"speaker": "",
+								"turn": 0,
+								"anchor": {
+									"part": 1,
+									"start": 0,
+									"end": 29
+								}
+							}
+						]
+					}
+				}
+			}
+		],
+		"absent_guide_themes": {
+			"(autres)": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"2e mariage": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"Banque": [
+				"0d5e2f10-1111-4c3b-8a00-000000000003"
+			],
+			"Land use": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"Landed": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"Resume": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"Strasse": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"Straße": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"Zèbre": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"apprentissage": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"co-op": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"coop": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"resume": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"résumé": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"Éducation": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"école": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			],
+			"Œuvres": [
+				"0d5e2f10-1111-4c3b-8a00-000000000001"
+			]
+		}
+	},
+	"asked": {
+		"theme": "Apprentissage et transmission",
+		"provider": "gemini",
+		"model": "gemini-2.5-flash",
+		"counter_reading": true,
+		"research_question": "  Comment le métier se transmet-il ?  ",
+		"guide": "Héritage\r\n\n  Terre  \n\t\nBanque",
+		"leads": "les caravanes\n\n  le sel  \r\n",
+		"interface_language": "fr",
+		"locale_name": "Français"
+	},
+	"synthesis": {
+		"project_id": "7b0c6a52-3f4e-4d0a-9a51-1c2d3e4f5a60",
+		"theme": "Apprentissage et transmission",
+		"passages": [
+			{
+				"document_name": "Mariam — atelier de couture",
+				"speaker": "Mariam",
+				"turn": 2,
+				"quote": "J’ai appris la couture chez ma tante, à seize ans.",
+				"description": "Apprentissage chez la tante."
+			},
+			{
+				"document_name": "Awa — marché du port",
+				"speaker": "Awa, Fatou",
+				"turn": 2,
+				"quote": "Au début, on ne savait pas."
+			},
+			{
+				"document_name": "Awa — marché du port",
+				"turn": 9,
+				"quote": "On regardait les anciennes.",
+				"description": ""
+			},
+			{
+				"document_name": "Moussa — caravanes",
+				"speaker": "",
+				"turn": 0,
+				"quote": "Mon père m’a montré la route.",
+				"description": "Le métier du père."
+			}
+		],
+		"language": "Français",
+		"provider": "gemini",
+		"model": "gemini-2.5-flash",
+		"counter_reading": true
+	},
+	"brief": {
+		"project_id": "7b0c6a52-3f4e-4d0a-9a51-1c2d3e4f5a60",
+		"research_question": "Comment le métier se transmet-il ?",
+		"guide": "Héritage\nTerre\nBanque",
+		"covered_themes": [
+			[
+				"Entraide financière (tontine)",
+				1
+			],
+			[
+				"Apprentissage et transmission",
+				3
+			]
+		],
+		"absent_guide_themes": [
+			"(autres)",
+			"2e mariage",
+			"apprentissage",
+			"Banque",
+			"co-op",
+			"coop",
+			"école",
+			"Éducation",
+			"Land use",
+			"Landed",
+			"Œuvres",
+			"resume",
+			"Resume",
+			"résumé",
+			"Strasse",
+			"Straße",
+			"Zèbre"
+		],
+		"unexplored_leads": [
+			"les caravanes",
+			"le sel"
+		],
+		"language": "Français",
+		"provider": "gemini",
+		"model": "gemini-2.5-flash"
+	},
+	"made_with": "node v26.14.0, Intl locale fr-CA"
+}

@@ -23,9 +23,9 @@ pub async fn app_info(state: State<'_, AppState>) -> CmdResult<AppInfo> {
             data_dir: platform::shown_path(&data).display().to_string(),
             logs_dir: platform::shown_path(&logs).display().to_string(),
             interrupted: crate::lock(&INTERRUPTED).clone(),
-            // Asked of the system rather than the webview: WebKit gives an app only the
-            // languages its bundle declares.
-            system_languages: sys_locale::get_locales().collect(),
+            // Asked of the system rather than the webview (`headless::settings`), as a
+            // synthesis's language is.
+            system_languages: crate::headless::settings::system_languages(),
             app_store: platform::access().sandboxed,
             settings_set_aside: crate::lock(&SETTINGS_SET_ASIDE)
                 .clone()

@@ -69,16 +69,17 @@ pub enum ThemesAction {
 pub struct ModelArgs {
     /// The model, as `kalamu-cli models --task analysis` lists it: its id, or provider/id.
     #[arg(long)]
-    model: String,
-    /// The language to write in (a name or a code); the prompt's otherwise.
+    pub(crate) model: String,
+    /// The language to write in (a name or a code); otherwise the interface language set in
+    /// the app's Settings, as the app writes it.
     #[arg(long)]
-    language: Option<String>,
+    pub(crate) language: Option<String>,
     /// Only say what it would send and cost; nothing is sent.
     #[arg(long)]
-    estimate: bool,
+    pub(crate) estimate: bool,
     /// Agree, for this run only, to send the quotations to the model's provider.
     #[arg(long)]
-    allow_send: bool,
+    pub(crate) allow_send: bool,
 }
 
 /// The matrix's refusal as the command line says it.
@@ -126,16 +127,14 @@ pub fn dispatch(
             model,
             counter_reading,
         }) => {
-            let row = row(&matrix, &theme)?;
-            let (provider, id) = analysis_model(ctx.shell, &model.model)?;
-            let request = shared::synthesis_request(
+            let request = synthesis_request(
+                ctx.shell,
                 project.id,
-                row,
-                model.language.clone(),
-                provider,
-                id,
+                &matrix,
+                &theme,
+                &model,
                 counter_reading,
-            );
+            )?;
             synthesise(ctx.shell, request, model.estimate, model.allow_send, out)
         }
         Some(ThemesAction::NextInterview {
@@ -145,22 +144,59 @@ pub fn dispatch(
             leads,
         }) => {
             let guide = guide.map(|g| super::files::read_text(&g)).transpose()?;
-            let (provider, id) = analysis_model(ctx.shell, &model.model)?;
-            let request = shared::brief_request(
-                project.id,
-                &matrix,
-                BriefAsked {
-                    research_question: question,
-                    guide,
-                    leads,
-                    language: model.language.clone(),
-                    provider,
-                    model: id,
-                },
-            );
+            let request = brief_request(
+                ctx.shell, project.id, &matrix, &model, question, guide, leads,
+            )?;
             brief(ctx.shell, request, model.estimate, model.allow_send, out)
         }
     }
+}
+
+/// What synthesising `theme` sends, built as the app builds it (`headless::themes`): written in
+/// the language asked, else the interface's as Settings gives it.
+pub(crate) fn synthesis_request(
+    shell: &Shell,
+    project: ProjectId,
+    matrix: &ThemeMatrix,
+    theme: &str,
+    model: &ModelArgs,
+    counter_reading: bool,
+) -> Result<ThemeSynthesisRequest, CliError> {
+    let row = row(matrix, theme)?;
+    let (provider, id) = analysis_model(shell, &model.model)?;
+    Ok(shared::synthesis_request(
+        project,
+        row,
+        shared::language(model.language.clone(), &shell.settings.language),
+        provider,
+        id,
+        counter_reading,
+    ))
+}
+
+/// What the next interview's brief sends, built as the app builds it (`headless::themes`).
+pub(crate) fn brief_request(
+    shell: &Shell,
+    project: ProjectId,
+    matrix: &ThemeMatrix,
+    model: &ModelArgs,
+    question: Option<String>,
+    guide: Option<String>,
+    leads: Vec<String>,
+) -> Result<NextInterviewRequest, CliError> {
+    let (provider, id) = analysis_model(shell, &model.model)?;
+    Ok(shared::brief_request(
+        project,
+        matrix,
+        BriefAsked {
+            research_question: question,
+            guide,
+            leads,
+            language: shared::language(model.language.clone(), &shell.settings.language),
+            provider,
+            model: id,
+        },
+    ))
 }
 
 /// The themes, each with the interviews that raise it and its quotations; then the guide's
@@ -211,21 +247,16 @@ fn list(matrix: &ThemeMatrix, out: Out) -> Result<Code, CliError> {
     Ok(Code::Done)
 }
 
-/// The matrix's row named `asked`, any case.
+/// The matrix's row named `asked`, by its name or in any case (`headless::themes::row`).
 fn row<'a>(
     matrix: &'a ThemeMatrix,
     asked: &str,
 ) -> Result<&'a kalamu_projects::ThemeRow, CliError> {
-    let wanted = asked.trim().to_lowercase();
-    matrix
-        .themes
-        .iter()
-        .find(|r| r.name.to_lowercase() == wanted)
-        .ok_or_else(|| {
-            CliError::NotFound(format!(
-                "no theme “{asked}”: `kalamu-cli projects themes <project>` lists them"
-            ))
-        })
+    shared::row(matrix, asked).ok_or_else(|| {
+        CliError::NotFound(format!(
+            "no theme “{asked}”: `kalamu-cli projects themes <project>` lists them"
+        ))
+    })
 }
 
 /// The model named, as a provider and an id; whether it can write an analysis of text is the

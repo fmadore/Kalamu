@@ -3,13 +3,12 @@
 // builds.
 
 import type { CrossInterviewEstimate } from '../bindings/CrossInterviewEstimate.js';
+import type { CrossPassage } from '../bindings/CrossPassage.js';
 import type { Memo } from '../bindings/Memo.js';
 import type { MemoTarget } from '../bindings/MemoTarget.js';
 import type { NextInterviewBrief } from '../bindings/NextInterviewBrief.js';
-import type { NextInterviewRequest } from '../bindings/NextInterviewRequest.js';
 import type { SourceFile } from '../bindings/SourceFile.js';
 import type { ThemeMatrix } from '../bindings/ThemeMatrix.js';
-import type { ThemeSynthesisRequest } from '../bindings/ThemeSynthesisRequest.js';
 import type { ThemeSynthesisResult } from '../bindings/ThemeSynthesisResult.js';
 import { interviewText } from './mockInterview.js';
 
@@ -157,6 +156,35 @@ function sameTarget(a: MemoTarget, b: MemoTarget): boolean {
 	return false;
 }
 
+/** The sample theme's quotations as a synthesis sends them (the shell's
+ * `headless::themes::passages`). */
+function samplePassages(projectId: string, theme: string): CrossPassage[] {
+	const row = sampleMatrix(projectId).themes.find((r) => r.name === theme);
+	return Object.values(row?.cells ?? {})
+		.flatMap((c) => c.quotations)
+		.map((q) => ({
+			document_name: q.document_name,
+			speaker: q.speakers?.length ? q.speakers.join(', ') : q.speaker,
+			turn: q.turn,
+			quote: q.words,
+			description: q.description
+		}));
+}
+
+/** What the sample brief covers, from the sample matrix and the leads typed. */
+function sampleBrief(a: Record<string, unknown>) {
+	const matrix = sampleMatrix(String(a.project ?? ''));
+	return {
+		covered: matrix.themes.map((r): [string, number] => [r.name, r.document_count]),
+		absent: Object.keys(matrix.absent_guide_themes),
+		leads: String(a.leads ?? '')
+			.split('\n')
+			.map((l) => l.trim())
+			.filter(Boolean),
+		provider: String(a.provider ?? '')
+	};
+}
+
 export function themesCommand(cmd: string, a: Record<string, unknown>): unknown | undefined {
 	switch (cmd) {
 		case 'project_theme_matrix':
@@ -174,28 +202,31 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 		case 'export_project_qda':
 			return null;
 		case 'estimate_theme_synthesis': {
-			const req = a.request as ThemeSynthesisRequest;
+			const passages = samplePassages(String(a.project ?? ''), String(a.theme ?? ''));
+			const provider = String(a.provider ?? '');
 			const estimate: CrossInterviewEstimate = {
-				items: req.passages.length,
-				chars: req.passages.reduce((n, p) => n + p.quote.length + (p.description?.length ?? 0), 0),
-				usd: req.provider === 'ollama' ? undefined : 0.004,
-				offline: req.provider === 'ollama' || req.provider === 'llamacpp',
+				items: passages.length,
+				chars: passages.reduce((n, p) => n + p.quote.length + (p.description?.length ?? 0), 0),
+				usd: provider === 'ollama' ? undefined : 0.004,
+				offline: provider === 'ollama' || provider === 'llamacpp',
 				cached: false
 			};
 			return estimate;
 		}
 		case 'synthesise_theme': {
-			const req = a.request as ThemeSynthesisRequest;
-			const first = req.passages[0];
+			const theme = String(a.theme ?? '');
+			const passages = samplePassages(String(a.project ?? ''), theme);
+			const provider = String(a.provider ?? '');
+			const first = passages[0];
 			const result: ThemeSynthesisResult = {
-				theme: req.theme,
-				passages: req.passages,
+				theme,
+				passages,
 				outcome: 'answered',
 				answered: true,
 				sentences: first
 					? [
 							{
-								text: `Across interviews, ${req.theme} centres on concrete practice [P1].`,
+								text: `Across interviews, ${theme} centres on concrete practice [P1].`,
 								quotes: [
 									{
 										passage: 1,
@@ -209,37 +240,36 @@ export function themesCommand(cmd: string, a: Record<string, unknown>): unknown 
 					: [],
 				unchecked: [],
 				left_out: 0,
-				cost_usd: req.provider === 'ollama' ? undefined : 0.004,
+				cost_usd: provider === 'ollama' ? undefined : 0.004,
 				cached: false
 			};
 			return result;
 		}
 		case 'estimate_next_interview': {
-			const req = a.request as NextInterviewRequest;
+			const brief = sampleBrief(a);
 			const estimate: CrossInterviewEstimate = {
-				items:
-					req.covered_themes.length + req.absent_guide_themes.length + req.unexplored_leads.length,
+				items: brief.covered.length + brief.absent.length + brief.leads.length,
 				chars: 1200,
-				usd: req.provider === 'ollama' ? undefined : 0.002,
-				offline: req.provider === 'ollama' || req.provider === 'llamacpp',
+				usd: brief.provider === 'ollama' ? undefined : 0.002,
+				offline: brief.provider === 'ollama' || brief.provider === 'llamacpp',
 				cached: false
 			};
 			return estimate;
 		}
 		case 'next_interview_brief': {
-			const req = a.request as NextInterviewRequest;
+			const { covered, absent, leads, provider } = sampleBrief(a);
 			const brief: NextInterviewBrief = {
 				summary:
-					req.covered_themes.length > 0
-						? `Corpus covers ${req.covered_themes.map(([t]) => t).join(', ')}. Probe absent guide items next.`
+					covered.length > 0
+						? `Corpus covers ${covered.map(([t]) => t).join(', ')}. Probe absent guide items next.`
 						: 'Early fieldwork stage: follow interlocutor terms closely.',
-				well_covered: req.covered_themes.map(([t, c]) => `${t} (${c})`),
-				under_explored: req.absent_guide_themes,
-				follow_up_probes: req.absent_guide_themes.map(
+				well_covered: covered.map(([t, c]) => `${t} (${c})`),
+				under_explored: absent,
+				follow_up_probes: absent.map(
 					(t) => `Ask what role ${t.toLowerCase()} plays in day-to-day choices.`
 				),
-				emergent_leads: req.unexplored_leads,
-				cost_usd: req.provider === 'ollama' ? undefined : 0.002,
+				emergent_leads: leads,
+				cost_usd: provider === 'ollama' ? undefined : 0.002,
 				cached: false
 			};
 			return brief;

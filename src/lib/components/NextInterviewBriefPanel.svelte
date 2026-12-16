@@ -20,7 +20,6 @@
 		open,
 		projectId,
 		matrix,
-		absent,
 		keptHere,
 		catalog,
 		rule,
@@ -31,9 +30,8 @@
 	}: {
 		open: boolean;
 		projectId: string;
+		/** Read again by the pane after a change; the brief is estimated again. */
 		matrix: ThemeMatrix | null;
-		/** The guide's themes no interview raised. */
-		absent: string[];
 		keptHere: boolean;
 		catalog: Catalog | null;
 		rule: TaskRules;
@@ -62,31 +60,10 @@
 		estimate = null;
 	}
 
-	function buildRequest() {
-		const covered_themes: [string, number][] = (matrix?.themes ?? []).map((r) => [
-			r.name,
-			r.document_count
-		]);
-		const typedGuide = guideLines
-			.split('\n')
-			.map((l) => l.trim())
-			.filter(Boolean);
-		const guideText = typedGuide.length > 0 ? typedGuide.join('\n') : undefined;
-		const leads = leadLines
-			.split('\n')
-			.map((l) => l.trim())
-			.filter(Boolean);
-		return {
-			project_id: projectId,
-			research_question: researchQuestion.trim() || undefined,
-			guide: guideText,
-			covered_themes,
-			absent_guide_themes: absent,
-			unexplored_leads: leads,
-			language: m.locale.name,
-			provider,
-			model
-		};
+	/** What the shell builds the brief's request from: what was typed, beside the project's
+	 * matrix and the interface's language, read there. */
+	function asked() {
+		return [projectId, researchQuestion, guideLines, leadLines, provider, model] as const;
 	}
 
 	let ticket = 0;
@@ -96,13 +73,15 @@
 			estimating = false;
 			return;
 		}
-		const request = buildRequest();
+		// A matrix read again (a correction, a theme renamed) is estimated again.
+		void matrix;
+		const request = asked();
 		const mine = ++ticket;
 		let cancelled = false;
 		estimating = true;
 		const timer = setTimeout(() => {
 			citedApi
-				.estimateNextInterview(request)
+				.estimateNextInterview(...request)
 				.then((est) => {
 					if (!cancelled && mine === ticket) estimate = est;
 				})
@@ -124,7 +103,7 @@
 		running = true;
 		try {
 			if (!(await askConsent([provider], catalog))) return;
-			result = await citedApi.nextInterviewBrief(buildRequest());
+			result = await citedApi.nextInterviewBrief(...asked());
 		} catch (e) {
 			action.fail(e);
 		} finally {

@@ -187,6 +187,45 @@ pub const THEMES: [&str; 3] = ["system", "light", "dark"];
 /// together), besides `system`.
 pub const INTERFACE_LANGUAGES: [&str; 2] = ["en", "fr"];
 
+/// Each interface language by its own name, as its catalog's `locale.name` writes it (a test
+/// holds them together): what a synthesis or a brief asks the model to write in.
+const INTERFACE_LANGUAGE_NAMES: [(&str, &str); 2] = [("en", "English"), ("fr", "Français")];
+
+/// The system's languages, in its order of preference (`fr-CA`, `de-DE`…), as the app gives
+/// them to the interface: asked of the system, since WebKit gives an app only the languages its
+/// bundle declares.
+pub fn system_languages() -> Vec<String> {
+    sys_locale::get_locales().collect()
+}
+
+/// The interface language a setting (`system`, `en` or `fr`) gives on a system with these
+/// languages: the one chosen, or for `system` the first of the system's that Kalamu has, else
+/// English; `resolveLocale` in `src/lib/i18n/index.ts`, which a test holds to this.
+pub fn interface_language_in(setting: &str, system: &[String]) -> &'static str {
+    if let Some(chosen) = INTERFACE_LANGUAGES.into_iter().find(|l| *l == setting) {
+        return chosen;
+    }
+    for tag in system {
+        let base = tag.to_lowercase();
+        let base = base.split(['-', '_']).next().unwrap_or_default();
+        if let Some(found) = INTERFACE_LANGUAGES.into_iter().find(|l| *l == base) {
+            return found;
+        }
+    }
+    "en"
+}
+
+/// The name of the interface language `setting` gives on this computer (`English`,
+/// `Français`): the language the app's synthesis and brief are written in, and the command
+/// line's when none is asked.
+pub fn interface_language_name(setting: &str) -> &'static str {
+    let code = interface_language_in(setting, &system_languages());
+    INTERFACE_LANGUAGE_NAMES
+        .iter()
+        .find(|(c, _)| *c == code)
+        .map_or("English", |(_, name)| name)
+}
+
 /// A ceiling as Settings › Spending takes it (`parseCeiling` in `src/lib/spending.ts`): in
 /// whole cents, a cent at least; nothing, less or not a number is none.
 pub fn ceiling(typed: f64) -> Option<f64> {
@@ -388,6 +427,37 @@ mod tests {
             INTERFACE_LANGUAGES.map(|l| format!("'{l}'")).join(", ")
         );
         assert!(index.contains(&listed), "{listed} not in index.ts");
+    }
+
+    /// Each language's name is its catalog's, which the app sent before Rust chose it.
+    #[test]
+    fn each_interface_language_is_named_as_its_catalog_names_it() {
+        assert_eq!(INTERFACE_LANGUAGE_NAMES.len(), INTERFACE_LANGUAGES.len());
+        for ((code, name), catalog) in INTERFACE_LANGUAGE_NAMES.iter().zip([
+            include_str!("../../../src/lib/i18n/en/shell.ts"),
+            include_str!("../../../src/lib/i18n/fr/shell.ts"),
+        ]) {
+            let line = format!("{{ name: '{name}', tag: '{code}' }}");
+            assert!(catalog.contains(&line), "{line} not in {code}/shell.ts");
+        }
+    }
+
+    /// `resolveLocale`'s cases (`src/lib/i18n/index.test.ts`).
+    #[test]
+    fn the_interface_language_is_chosen_as_the_interface_chooses_it() {
+        let system = |tags: &[&str]| tags.iter().map(|t| t.to_string()).collect::<Vec<_>>();
+        assert_eq!(interface_language_in("fr", &system(&["en-US"])), "fr");
+        assert_eq!(interface_language_in("en", &system(&["fr-FR"])), "en");
+        assert_eq!(
+            interface_language_in("system", &system(&["de-DE", "fr-CA", "en"])),
+            "fr"
+        );
+        assert_eq!(interface_language_in("system", &system(&["FR_be"])), "fr");
+        assert_eq!(interface_language_in("system", &system(&["de-DE"])), "en");
+        assert_eq!(interface_language_in("system", &[]), "en");
+        assert_eq!(interface_language_in("de", &system(&["fr"])), "fr");
+        assert_eq!(interface_language_name("fr"), "Français");
+        assert_eq!(interface_language_name("en"), "English");
     }
 
     #[test]

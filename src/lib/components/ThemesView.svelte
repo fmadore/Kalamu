@@ -220,7 +220,6 @@
 		open={briefOpen}
 		{projectId}
 		{matrix}
-		absent={absentEntries.map(([name]) => name)}
 		{keptHere}
 		{catalog}
 		{rule}

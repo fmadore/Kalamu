@@ -8,10 +8,8 @@ import type { CrossInterviewEstimate } from './bindings/CrossInterviewEstimate.j
 import type { Memo } from './bindings/Memo.js';
 import type { MemoTarget } from './bindings/MemoTarget.js';
 import type { NextInterviewBrief } from './bindings/NextInterviewBrief.js';
-import type { NextInterviewRequest } from './bindings/NextInterviewRequest.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import type { ThemeMatrix } from './bindings/ThemeMatrix.js';
-import type { ThemeSynthesisRequest } from './bindings/ThemeSynthesisRequest.js';
 import type { ThemeSynthesisResult } from './bindings/ThemeSynthesisResult.js';
 import { invoke } from './tauriCore.js';
 
@@ -41,18 +39,72 @@ export const citedApi = {
 	/** Exports the whole project as a REFI-QDA package (`.qdpx`). */
 	exportProjectQda: (project: string, path: string) =>
 		invoke<void>('export_project_qda', { project, path }),
-	/** Estimates cost and size of synthesising a theme across interviews. */
-	estimateThemeSynthesis: (request: ThemeSynthesisRequest) =>
-		invoke<CrossInterviewEstimate>('estimate_theme_synthesis', { request }),
+	/** Estimates cost and size of synthesising a theme across interviews; the request is built
+	 * from the project's matrix in Rust, in the interface's language. */
+	estimateThemeSynthesis: (
+		project: string,
+		theme: string,
+		provider: string,
+		model: string,
+		counterReading: boolean
+	) =>
+		invoke<CrossInterviewEstimate>('estimate_theme_synthesis', {
+			project,
+			theme,
+			provider,
+			model,
+			counterReading
+		}),
 	/** Synthesises a reconciled theme across interviews with word-for-word quotation checks. */
-	synthesiseTheme: (request: ThemeSynthesisRequest) =>
-		invoke<ThemeSynthesisResult>('synthesise_theme', { request }),
-	/** Estimates cost and size of building the next-interview fieldwork brief. */
-	estimateNextInterview: (request: NextInterviewRequest) =>
-		invoke<CrossInterviewEstimate>('estimate_next_interview', { request }),
+	synthesiseTheme: (
+		project: string,
+		theme: string,
+		provider: string,
+		model: string,
+		counterReading: boolean
+	) =>
+		invoke<ThemeSynthesisResult>('synthesise_theme', {
+			project,
+			theme,
+			provider,
+			model,
+			counterReading
+		}),
+	/** Estimates cost and size of building the next-interview fieldwork brief, from the
+	 * project's matrix and what was typed (the guide and the leads one a line). */
+	estimateNextInterview: (
+		project: string,
+		researchQuestion: string,
+		guide: string,
+		leads: string,
+		provider: string,
+		model: string
+	) =>
+		invoke<CrossInterviewEstimate>('estimate_next_interview', {
+			project,
+			researchQuestion,
+			guide,
+			leads,
+			provider,
+			model
+		}),
 	/** Prepares a structured brief for the next fieldwork interview from corpus coverage. */
-	nextInterviewBrief: (request: NextInterviewRequest) =>
-		invoke<NextInterviewBrief>('next_interview_brief', { request }),
+	nextInterviewBrief: (
+		project: string,
+		researchQuestion: string,
+		guide: string,
+		leads: string,
+		provider: string,
+		model: string
+	) =>
+		invoke<NextInterviewBrief>('next_interview_brief', {
+			project,
+			researchQuestion,
+			guide,
+			leads,
+			provider,
+			model
+		}),
 	/** Lists a project's analytic memos, optionally filtered to one target. */
 	listMemos: (project: string, target: MemoTarget | null = null) =>
 		invoke<Memo[]>('list_memos', { project, target }),
