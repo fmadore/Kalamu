@@ -11,8 +11,9 @@ Inventory of 15 December 2026, from the app's commands (`src-tauri/src/command_n
 `src-tauri/src/commands/`) against `kalamu-cli`'s subcommands (`crates/cli/src/main.rs`) at
 1.16.0; brought up to date on 16 December 2026 with the first two waves of gaps closed (jobs,
 projects, Settings and keys; then pipelines, prompts, workflows and runs, a project's search
-and themes, servers and offline models) and the third's (among them descriptions, the dictionary
-and pseudonyms). The app's command names are given so a gap can be traced to the code that does it.
+and themes, servers and offline models; then comparisons and samples, descriptions, the
+dictionary and pseudonyms, the interview and screening starts, workflows built step by step, a
+project's documents and a library's volume, export profiles, QDA files and items). The app's command names are given so a gap can be traced to the code that does it.
 
 - **Done**: `kalamu-cli` does it.
 - **Missing**: a researcher can do it in the app and not yet on the command line. Order within

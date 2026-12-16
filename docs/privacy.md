@@ -669,7 +669,15 @@ computer to download a model from ollama.com, sending only the model's name. `co
 second-place` copies the job database, which holds every project, into the folder you name; a
 cloud service that syncs that folder will upload it, and the command is refused while a project
 is marked *Keep on this computer*. Workflow runs (`runs`) send what the same workflow sends
-from the app.
+from the app. So do the commands that make a job as one of the app's dialogs does: `run`
+without a saved pipeline or on a project's documents, `compare with` and `sample`, `interview`,
+`projects screen`, `projects pseudonyms … analyse` (which sends the pseudonymised text, never
+the names it replaced) and `projects dictionary … propose` (which sends the names listed, as
+the app's request does). `library` and `run --library` contact the library whose address you
+give, over `https` only and never an address on this computer or your network: the library sees
+your internet address and which pages you fetch, as it does from the app. The files these
+commands write (a pseudonymised copy, the replacement table, a `.qdpx` file, an undo record of
+filled descriptions) go only where you say.
 
 ## Other connections
 
@@ -857,7 +865,10 @@ given release is the one dated for it in the repository.
   as the app's Settings and Projects pages already did; and it can run a project's search by
   meaning, its theme synthesis and next-interview brief, workflow runs, add a server of your
   own, download offline models and Ollama's suggested models, and choose a second place for
-  safety copies. No new recipient and nothing sent that the app's own pages do not send.
+  safety copies; and it can make the jobs the app's dialogs make (comparisons, an interview's
+  analysis, a screening, a dictionary's proposals), fetch a volume from a library's IIIF address,
+  and write QDA files and pseudonymised copies. No new recipient and nothing sent that the app's
+  own pages do not send.
 - **14 December 2026 (Cohere Transcribe 2)**: adds Cohere Transcribe 2 (Nano and 2B, downloaded
   from pinned `handy-computer` repositories on Hugging Face into `cohere-models` alongside
   Silero VAD, verified by size and SHA-256) as a second offline transcription engine running
