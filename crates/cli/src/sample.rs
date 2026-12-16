@@ -1,7 +1,8 @@
 //! `kalamu-cli sample`: after a sample (#215), what its job's page offers, by the same code: the
 //! rest of its documents read with one of its set-ups, the pages it read taken from the cache
 //! at no cost ([`kalamu_engine::Engine::rest_of_sample`]); or another model on its pages beside
-//! its set-ups ([`kalamu_engine::Engine::compare_sample`]). Each is refused for a project kept
+//! its set-ups, as the banner's *Compare with another model* asks it (`compare with`'s request,
+//! [`kalamu_engine::Engine::compare_request`]). Each is refused for a project kept
 //! on this computer, priced, agreed to, then started and followed. And the review list's pages
 //! drawn at random (*Drawn at random*), kept with a project for the review and its manifest.
 //! A sample itself is made by `run --sample`.
@@ -12,7 +13,7 @@ use kalamu_engine::NewJob;
 use serde_json::json;
 
 use crate::commands::agree;
-use crate::compare::{self, Earlier, Go, at_pace, nothing_to_pay};
+use crate::compare::{self, Go, at_pace, nothing_to_pay};
 use crate::exit::{CliError, Code};
 use crate::jobs::{find_job, find_setup};
 use crate::output::{Out, short, usd};
@@ -41,14 +42,18 @@ enum SampleAction {
         go: Go,
     },
     /// Read the sample's pages again with another model beside its set-ups, asked the same
-    /// thing, then follow the job until it ends; only the new model is paid for. With
-    /// --estimate, only say what it would cost.
+    /// thing, on the files you corrected or reviewed if there are any, then follow the job until
+    /// it ends; only the new model is paid for. With --estimate, only say what it would cost.
     Compare {
         /// The sample's job, by its id or its first characters as `jobs` lists them.
         job: String,
         /// The model, as `kalamu-cli models` lists it: its id, or provider/id.
         #[arg(long)]
         model: String,
+        /// Every file of the sample, even when some were corrected or reviewed: by default only
+        /// those are compared, as the app's dialog offers first.
+        #[arg(long)]
+        all: bool,
         #[command(flatten)]
         go: Go,
     },
@@ -64,19 +69,21 @@ pub async fn dispatch(shell: &Shell, args: SampleArgs, out: Out) -> Result<Code,
         SampleAction::Rest { job, setup, go } => {
             rest(shell, &job, setup.as_deref(), &go, out).await
         }
-        SampleAction::Compare { job, model, go } => {
+        SampleAction::Compare {
+            job,
+            model,
+            all,
+            go,
+        } => {
             let earlier = a_sample(shell, &job)?;
-            let name = go
-                .name
-                .clone()
-                .filter(|n| !n.trim().is_empty())
-                .unwrap_or_else(|| compare::compared_name(&earlier));
             let choice = compare::Choice {
                 model,
                 ..compare::Choice::default()
             };
-            let request = compare::request(shell, &earlier, &choice, None, name)?;
-            compare::make(shell, &earlier, request, Earlier::Sample, &go, out).await
+            let documents = compare::scope(all);
+            let request =
+                compare::request(shell, &earlier, &choice, documents, go.name.as_deref(), out)?;
+            compare::make(shell, &earlier, request, &go, out).await
         }
         SampleAction::Review(asked) => crate::projects::selection::draw(shell, asked, out),
     }

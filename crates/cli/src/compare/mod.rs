@@ -18,7 +18,7 @@ use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
 
-pub(crate) use make::{Earlier, compared_name, make, request, started};
+pub(crate) use make::{make, request, scope, started};
 
 /// What `kalamu-cli compare` takes.
 #[derive(Args)]

@@ -7,12 +7,13 @@
 
 use clap::Args;
 use kalamu_core::SampleCounts;
+use kalamu_engine::CompareDocuments;
 use kalamu_projects::{QueueSelection, SelectionComparison};
 use serde_json::json;
 
 use super::search::wait;
 use super::{Ctx, find};
-use crate::compare::{self, Earlier, Go};
+use crate::compare::{self, Go};
 use crate::exit::{CliError, Code};
 use crate::headless::projects::NotRead;
 use crate::output::{Out, short};
@@ -81,21 +82,18 @@ pub fn compare(ctx: &Ctx, asked: CompareArgs, out: Out) -> Result<Code, CliError
         prompt: asked.prompt,
         reasoning: asked.reasoning,
     };
-    let name = asked
-        .go
-        .name
-        .clone()
-        .filter(|n| !n.trim().is_empty())
-        .unwrap_or_else(|| compare::compared_name(&earlier));
-    let request = compare::request(ctx.shell, &earlier, &choice, Some(sources.clone()), name)?;
-    wait(compare::make(
+    let documents = CompareDocuments::Chosen {
+        sources: sources.clone(),
+    };
+    let request = compare::request(
         ctx.shell,
         &earlier,
-        request,
-        Earlier::Job,
-        &asked.go,
+        &choice,
+        documents,
+        asked.go.name.as_deref(),
         out,
-    ))
+    )?;
+    wait(compare::make(ctx.shell, &earlier, request, &asked.go, out))
 }
 
 /// Why a selection cannot be compared at once, as the selection bar says it.

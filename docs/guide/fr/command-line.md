@@ -341,7 +341,9 @@ kalamu-cli compare diff 9b1c22e4 --file lettre.pdf --setup "Gemini 4 Hydrogen" -
   ce que Kalamu a conservé. Le nouveau traitement s’appelle « … (every page) » : la ligne de
   commande nomme en anglais. Refusé pour un traitement qui n’est pas un essai.
 - `sample compare <TRAITEMENT> --model <MODÈLE>` : un autre modèle sur les pages de l’essai, à côté
-  de ses modèles et avec la même demande. Il s’appelle « … (compared) ».
+  de ses modèles et avec la même demande. Comme le propose d’abord la fenêtre de l’application,
+  seuls les fichiers que vous avez corrigés ou marqués comme relus sont comparés s’il y en a ;
+  `--all` les prend tous. Il s’appelle « … (compared) ».
 - `compare with <TRAITEMENT> --model <MODÈLE>` : un traitement terminé comparé avec un autre modèle,
   ou avec le même autrement réglé : `--prompt` pour un autre prompt que celui du traitement,
   `--reasoning` pour un autre niveau de **Réflexion**. Par défaut, comme le propose d’abord la

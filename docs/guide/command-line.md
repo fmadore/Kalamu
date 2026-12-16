@@ -306,7 +306,9 @@ kalamu-cli compare diff 9b1c22e4 --file letter.pdf --setup "Gemini 4 Hydrogen" -
   only one by default): every page of its documents, the pages it read taken from the cache. The
   new job is named "… (every page)". Refused for a job that is not a sample.
 - `sample compare <JOB> --model <MODEL>`: another model on the sample's pages, beside its models
-  and asked the same thing. Named "… (compared)".
+  and asked the same thing. As the app's dialog offers first, only the files you corrected or
+  marked as reviewed are compared when there are any; `--all` takes every file. Named
+  "… (compared)".
 - `compare with <JOB> --model <MODEL>`: a finished job compared with another model, or with the
   same one asked otherwise: `--prompt` for another prompt than the job's, `--reasoning` for another
   **Thinking** level. By default, as the app's dialog offers first, only the files you corrected

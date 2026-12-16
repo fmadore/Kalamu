@@ -318,6 +318,68 @@ async fn a_finished_job_is_compared_and_scored_against_its_corrections() {
     assert_eq!(cli(&shell, &words).await.unwrap(), Code::Done);
 }
 
+/// What was typed makes the request the app's dialog makes of the same choices, through the
+/// engine's one builder: the files corrected or reviewed first, every one with `--all`, the
+/// earlier prompt sent as none, the name the earlier job's with what it is.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_comparison_is_asked_as_the_apps_dialog_asks_it() {
+    let f = Folder::new();
+    f.agree_in_settings();
+    let shell = f.shell();
+    let earlier = letters(&f, &shell, None).await;
+    let choice = |prompt: Option<&str>| compare::Choice {
+        model: OTHER.into(),
+        prompt: prompt.map(String::from),
+        reasoning: None,
+    };
+    let asked = |all: bool, prompt: Option<&str>, name: Option<&str>| {
+        compare::request(
+            &shell,
+            &earlier,
+            &choice(prompt),
+            compare::scope(all),
+            name,
+            OUT,
+        )
+        .unwrap()
+    };
+
+    // Nothing corrected: every file, as the dialog offers then.
+    let first = asked(false, None, Some("  "));
+    assert_eq!(first.sources, None);
+    assert_eq!(first.name, format!("{} (compared)", earlier.name));
+    assert_eq!(
+        (first.preset_id.as_ref(), first.options.as_ref()),
+        (None, None)
+    );
+
+    correct_first_page(&shell, &earlier);
+    assert_eq!(
+        asked(false, None, None).sources,
+        Some(vec![earlier.sources[0].id])
+    );
+    assert_eq!(asked(true, None, Some("Deux")).sources, None);
+    assert_eq!(asked(true, None, Some("Deux")).name, "Deux");
+
+    // The earlier job's own prompt is no other prompt.
+    if let Some(own) = earlier.setups[0].prompt.preset_id.as_deref() {
+        assert_eq!(asked(true, Some(own), None).preset_id, None);
+    }
+
+    // `sample compare --all` is understood, and only says the price with --estimate.
+    let sample = letters(&f, &shell, Some((1, false))).await;
+    let words = [
+        "sample",
+        "compare",
+        &short(&sample),
+        "--model",
+        OTHER,
+        "--all",
+        "--estimate",
+    ];
+    assert_eq!(cli(&shell, &words).await.unwrap(), Code::Done);
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_comparison_or_the_rest_is_not_sent_without_consent() {
     let f = Folder::new();
