@@ -6,10 +6,13 @@
 //! list exported. Organising never calls a model; the search, the search by meaning and the
 //! themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
+mod descriptions;
+mod dictionary;
 mod files;
 mod find;
 mod meaning;
 mod organise;
+mod pseudonyms;
 mod search;
 pub(crate) mod selection;
 pub(crate) mod themes;
@@ -244,6 +247,31 @@ enum Action {
     /// Whether documents chosen together can be compared with another model, from the one job
     /// that read them; with --model, the comparison made on them and followed.
     Compare(Box<selection::CompareArgs>),
+    /// Show a document's description, or the one its project's documents share; with --set or
+    /// --clear, write its parts.
+    Describe(Box<descriptions::DescribeArgs>),
+    /// Fill documents' descriptions from a bibliography file: read it first, nothing written;
+    /// then fill, and take back.
+    References {
+        project: String,
+        #[command(subcommand)]
+        action: descriptions::ReferencesAction,
+    },
+    /// The project's dictionary: the names its analyses listed, field by field; or rows
+    /// merged, split, renamed, reviewed, kept apart; a model's proposals; the dictionary
+    /// written as files.
+    Dictionary {
+        project: String,
+        #[command(subcommand)]
+        action: Option<dictionary::DictionaryAction>,
+    },
+    /// The replacements set in the project's dictionary; or one set, a document's
+    /// pseudonymised copy shown or written, names in it left as written, the replacement table.
+    Pseudonyms {
+        project: String,
+        #[command(subcommand)]
+        action: Option<pseudonyms::PseudonymsAction>,
+    },
 }
 
 #[derive(Subcommand)]
@@ -460,5 +488,11 @@ pub fn dispatch(shell: &Shell, args: ProjectsArgs, out: Out) -> Result<Code, Cli
         Action::Meaning { project, action } => meaning::dispatch(c, &project, action, out),
         Action::Themes { project, action } => themes::dispatch(c, &project, action, out),
         Action::Compare(asked) => selection::compare(c, *asked, out),
+        Action::Describe(args) => descriptions::describe(c, *args, out),
+        Action::References { project, action } => {
+            descriptions::references(c, &project, action, out)
+        }
+        Action::Dictionary { project, action } => dictionary::dispatch(c, &project, action, out),
+        Action::Pseudonyms { project, action } => pseudonyms::dispatch(c, &project, action, out),
     }
 }

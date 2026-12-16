@@ -28,6 +28,7 @@ mod catalog;
 mod compare;
 mod copies;
 mod diagnostics;
+mod dictionary;
 mod job_commands;
 mod keys;
 mod offline;
