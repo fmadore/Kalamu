@@ -43,6 +43,12 @@ Windows or a Mac):
   `settings`, `keys`, `spending`, `storage`, `copies`, `diagnostics`, `about`,
   `models --refresh`. What the app's commands did around those calls moved into the engine and
   `headless/`, so both shells run it.
+- **Command-line gaps, second wave**
+  ([decision](decisions/2026-12-16-command-line-parity-second-wave.md)): pipelines exported and
+  imported; prompts edited, duplicated, deleted, exported, imported; `workflows` and `runs`
+  (exit code 9 when a step waits for approval); a project's `search`, `meaning` and `themes`;
+  `servers`, `ollama`, `offline`; `copies second-place`. Consent to the search by meaning can
+  be held for one run without being recorded.
 
 **In 1.15.0 (release candidate):**
 
@@ -177,9 +183,9 @@ In priority order: keeping shipped workflows reliable comes before new features.
 - **`kalamu-cli`** ([#345](https://github.com/fmadore/Kalamu/issues/345)): carried in the direct
   installers with Settings › General › *Command line* (see above, to try on a real Windows PC
   and Mac). Still open: the gaps left in
-  [command-line-parity.md](command-line-parity.md) after the first wave (pipelines and prompts
-  exported and imported, workflows and their runs, a project's search, dictionary and themes,
-  servers and offline models, samples and comparisons, IIIF, `run --project`), the AppImage, the handoff to the app when it
+  [command-line-parity.md](command-line-parity.md) after the first two waves (a project's dictionary and pseudonymised
+  copies, descriptions filled from a bibliography, samples and comparisons, IIIF,
+  `run --project`, a workflow built step by step, QDA export and export profiles), the AppImage, the handoff to the app when it
   is open on the same data folder, and the store packages last (an MSIX execution alias; a
   sandboxed program for the Mac App Store).
 - **Windows signing, winget and Homebrew** ([#290](https://github.com/fmadore/Kalamu/issues/290),
