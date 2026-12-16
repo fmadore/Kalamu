@@ -3,14 +3,26 @@
 //! the system keychain's entry the app's Settings wrote (`headless::keychain`), unless
 //! `--no-keychain`. Each key is read once, when a request first needs it, and kept in memory
 //! only: never printed, logged or written.
+//!
+//! `keys` says which providers have a key and where it comes from; `keys save`, `keys test` and
+//! `keys remove` do what Settings › API keys' Save, Test and Remove do, through the same entries
+//! and checks (`headless::keychain`). A key to save is read from the standard input, or typed
+//! unseen at a terminal: never an argument, which the shell's history and the process list
+//! would keep.
 
 use std::collections::HashMap;
+use std::io::{IsTerminal, Read};
 use std::sync::Mutex;
 
+use clap::Subcommand;
 use kalamu_core::{ApiKey, ProviderId};
 use kalamu_engine::KeySource;
+use serde_json::json;
 
+use crate::exit::{CliError, Code};
 use crate::headless::keychain;
+use crate::output::Out;
+use crate::shell::Shell;
 
 /// The environment variable that holds a provider's key: `KALAMU_GEMINI_API_KEY`.
 pub fn env_name(provider: &ProviderId) -> String {
@@ -91,6 +103,281 @@ impl KeySource for CliKeys {
             .or_insert_with(|| self.read(provider))
             .clone()
             .map(ApiKey::new)
+    }
+}
+
+#[derive(Subcommand)]
+pub enum KeysAction {
+    /// Save a provider's key in the system keychain, as Settings › API keys saves it. The key
+    /// is read from the standard input, or typed unseen at a terminal.
+    Save {
+        /// The provider, as `keys` lists it (gemini, openai, anthropic, mistral…).
+        provider: String,
+    },
+    /// Ask the provider which models its key opens, which proves the key works: the key is
+    /// sent to the provider, as Settings' Test sends it.
+    Test {
+        /// The provider, as `keys` lists it.
+        provider: String,
+    },
+    /// Remove a provider's key from the system keychain.
+    Remove {
+        /// The provider, as `keys` lists it.
+        provider: String,
+    },
+}
+
+/// The system keychain as the key commands use it; tests give one in memory, so that no test
+/// ever reads or writes the real one.
+pub trait Keychain {
+    fn read(&self, provider: &ProviderId) -> Result<Option<String>, String>;
+    fn save(&self, provider: &ProviderId, key: &str) -> Result<(), String>;
+    fn remove(&self, provider: &ProviderId) -> Result<(), String>;
+}
+
+/// The system's own keychain, through the entries the app writes.
+pub struct SystemKeychain;
+
+impl Keychain for SystemKeychain {
+    fn read(&self, provider: &ProviderId) -> Result<Option<String>, String> {
+        keychain::read(provider).map_err(|e| e.to_string())
+    }
+
+    fn save(&self, provider: &ProviderId, key: &str) -> Result<(), String> {
+        keychain::save(provider, key).map_err(|e| e.to_string())
+    }
+
+    fn remove(&self, provider: &ProviderId) -> Result<(), String> {
+        keychain::remove(provider).map_err(|e| e.to_string())
+    }
+}
+
+/// What the key commands are handed: the keychain, unless `--no-keychain`; how the environment
+/// is read; the keys a test reads, from the environment then the keychain.
+pub struct KeyPlaces<'a> {
+    pub keychain: Option<&'a dyn Keychain>,
+    pub env: &'a dyn Fn(&str) -> Option<String>,
+    pub keys: &'a dyn KeySource,
+}
+
+/// `keys`, or `keys save`, `keys test`, `keys remove`. `typed` gives the key to save.
+pub async fn dispatch(
+    shell: &Shell,
+    action: Option<KeysAction>,
+    places: &KeyPlaces<'_>,
+    typed: &dyn Fn(&str) -> Result<String, CliError>,
+    out: Out,
+) -> Result<Code, CliError> {
+    match action {
+        None => status(shell, places, out),
+        Some(KeysAction::Save { provider }) => {
+            let provider = keyed_provider(shell, &provider)?;
+            let Some(keychain) = places.keychain else {
+                return Err(CliError::Usage(
+                    "--no-keychain reads keys from the environment only: a key is saved in the \
+                     system keychain, so run keys save without it"
+                        .into(),
+                ));
+            };
+            let name = provider_name(shell, &provider);
+            let typed = typed(&name)?;
+            let key = keychain::checked(&typed)
+                .map_err(|refused| CliError::Usage(format!("the key is refused: {refused}")))?;
+            keychain.save(&provider, key).map_err(|e| {
+                CliError::Other(format!(
+                    "the key could not be saved in the keychain ({e}); without a keychain, set {} \
+                     instead",
+                    env_name(&provider)
+                ))
+            })?;
+            out.say(
+                format!("Saved the {name} key in the system keychain"),
+                json!({ "event": "key_saved", "provider": provider }),
+            );
+            Ok(Code::Done)
+        }
+        Some(KeysAction::Remove { provider }) => {
+            let provider = keyed_provider(shell, &provider)?;
+            let Some(keychain) = places.keychain else {
+                return Err(CliError::Usage(
+                    "--no-keychain never touches the system keychain: run keys remove without it"
+                        .into(),
+                ));
+            };
+            keychain.remove(&provider).map_err(|e| {
+                CliError::Other(format!(
+                    "the key could not be removed from the keychain: {e}"
+                ))
+            })?;
+            let name = provider_name(shell, &provider);
+            out.say(
+                format!("Removed the {name} key from the system keychain"),
+                json!({ "event": "key_removed", "provider": provider }),
+            );
+            if (places.env)(&env_name(&provider)).is_some_and(|k| !k.trim().is_empty()) {
+                out.note(format!(
+                    "{} is still set: the command line goes on reading the key from it.",
+                    env_name(&provider)
+                ));
+            }
+            Ok(Code::Done)
+        }
+        Some(KeysAction::Test { provider }) => test(shell, &provider, places.keys, out).await,
+    }
+}
+
+/// Where each provider's key comes from, as Settings › API keys says Saved or No key.
+fn status(shell: &Shell, places: &KeyPlaces<'_>, out: Out) -> Result<Code, CliError> {
+    let catalog = shell.engine.catalog();
+    for p in &catalog.providers {
+        // An offline engine needs no key, nor a server of the researcher's own that asks for
+        // none: always usable.
+        let keyless = p.local || p.own.as_ref().is_some_and(|own| !own.key);
+        let variable = env_name(&p.id);
+        let from = if keyless {
+            "not_needed"
+        } else if (places.env)(&variable).is_some_and(|k| !k.trim().is_empty()) {
+            "environment"
+        } else {
+            match places.keychain.map(|k| k.read(&p.id)) {
+                Some(Ok(Some(_))) => "keychain",
+                Some(Ok(None)) => "none",
+                Some(Err(e)) => {
+                    tracing::warn!(provider = %p.id, error = %e, "the keychain could not be read");
+                    "unreadable"
+                }
+                None => "none",
+            }
+        };
+        let words = match from {
+            "not_needed" => "needs no key".to_string(),
+            "environment" => format!("key from {variable}"),
+            "keychain" => "key saved in the system keychain".to_string(),
+            "unreadable" => "the keychain could not be read".to_string(),
+            _ if places.keychain.is_none() => format!("no key in {variable} (keychain not read)"),
+            _ => "no key".to_string(),
+        };
+        out.say(
+            format!("{:<16} {:<28} {words}", p.id.as_str(), p.name),
+            json!({
+                "event": "key",
+                "provider": p.id,
+                "name": p.name,
+                "from": from,
+                "variable": (!keyless).then_some(variable),
+            }),
+        );
+    }
+    Ok(Code::Done)
+}
+
+/// The provider's models listed with its key, as Settings' Test lists them: the key works.
+async fn test(
+    shell: &Shell,
+    asked: &str,
+    keys: &dyn KeySource,
+    out: Out,
+) -> Result<Code, CliError> {
+    let id = catalogue_provider(shell, asked)?;
+    let p = shell.engine.provider(&id)?;
+    // A server of the researcher's own that asks for no key is asked without one.
+    let key = if !p.needs_key() && p.server().is_some() {
+        ApiKey::new("")
+    } else if !p.needs_key() {
+        return Err(CliError::Usage(format!(
+            "{id} runs on this computer and needs no key"
+        )));
+    } else {
+        keys.key(&id).ok_or_else(|| {
+            CliError::NotFound(format!(
+                "no key for {id}: set {} or save one with keys save {id}",
+                env_name(&id)
+            ))
+        })?
+    };
+    let models = p
+        .list_models(&key)
+        .await
+        .map_err(|e| CliError::Other(format!("the key did not work: {e}")))?;
+    let name = provider_name(shell, &id);
+    out.say(
+        format!(
+            "The {name} key works: {} {} available",
+            models.len(),
+            if models.len() == 1 { "model" } else { "models" }
+        ),
+        json!({ "event": "key_works", "provider": id, "models": models }),
+    );
+    Ok(Code::Done)
+}
+
+/// A provider of the catalogue, by its id in any case.
+fn catalogue_provider(shell: &Shell, asked: &str) -> Result<ProviderId, CliError> {
+    let catalog = shell.engine.catalog();
+    catalog
+        .providers
+        .iter()
+        .find(|p| p.id.as_str().eq_ignore_ascii_case(asked.trim()))
+        .map(|p| p.id.clone())
+        .ok_or_else(|| {
+            CliError::NotFound(format!(
+                "no provider is named {asked}: {}",
+                catalog
+                    .providers
+                    .iter()
+                    .map(|p| p.id.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ))
+        })
+}
+
+/// A provider whose key is saved or removed here: an online one of the catalogue. An offline
+/// engine needs none, and a server of the researcher's own keeps its key with the server, so
+/// that the server's entry and the keychain always agree (as the app refuses it,
+/// `SERVER_KEY_ELSEWHERE`).
+fn keyed_provider(shell: &Shell, asked: &str) -> Result<ProviderId, CliError> {
+    let id = catalogue_provider(shell, asked)?;
+    if kalamu_catalog::is_own_id(id.as_str()) {
+        return Err(CliError::Usage(format!(
+            "{id} is a server of your own: its key is saved with the server, in the app's \
+             Settings › Ollama and other servers"
+        )));
+    }
+    if shell
+        .engine
+        .catalog()
+        .providers
+        .iter()
+        .any(|p| p.id == id && p.local)
+    {
+        return Err(CliError::Usage(format!(
+            "{id} runs on this computer and needs no key"
+        )));
+    }
+    Ok(id)
+}
+
+fn provider_name(shell: &Shell, id: &ProviderId) -> String {
+    shell
+        .engine
+        .catalog()
+        .providers
+        .iter()
+        .find(|p| p.id == *id)
+        .map_or_else(|| id.to_string(), |p| p.name.clone())
+}
+
+/// The key to save: typed unseen at a terminal, or read whole from the standard input (a pipe,
+/// a file), never echoed.
+pub fn read_typed(name: &str) -> Result<String, CliError> {
+    let unread = |e: std::io::Error| CliError::Other(format!("the key could not be read: {e}"));
+    if std::io::stdin().is_terminal() {
+        rpassword::prompt_password(format!("{name} key (not shown): ")).map_err(unread)
+    } else {
+        let mut key = String::new();
+        std::io::stdin().read_to_string(&mut key).map_err(unread)?;
+        Ok(key)
     }
 }
 

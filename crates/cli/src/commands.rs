@@ -702,6 +702,13 @@ fn belongs(event: &ProgressEvent, id: JobId) -> bool {
 /// task or all, with the reasoning levels each takes.
 pub fn models(shell: &Shell, task: Option<&str>, out: Out) -> Result<Code, CliError> {
     let task: Option<Task> = task.map(crate::choose::task).transpose()?;
+    // As Settings says under its list's date: the list kept from the last check is not used.
+    if crate::headless::catalog::kept_refused(&shell.data.join("catalog.json")) {
+        out.note(
+            "The latest model list from Kalamu's repository failed Kalamu's checks, so it is not \
+             used: the list bundled with Kalamu is.",
+        );
+    }
     let catalog = shell.engine.catalog();
     for model in catalog
         .models

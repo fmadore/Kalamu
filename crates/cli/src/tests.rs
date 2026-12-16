@@ -24,8 +24,15 @@ use crate::pipelines::{self, NewPipeline};
 use crate::prompts::{self, NewPrompt};
 use crate::shell::{Shell, Wiring};
 
+mod catalog;
+mod copies;
+mod diagnostics;
 mod job_commands;
+mod keys;
 mod projects;
+mod settings;
+mod spending;
+mod storage;
 mod youtube;
 
 /// The model the stand-in answers as: a priced one, so that a ceiling can be reached.

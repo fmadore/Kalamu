@@ -11,8 +11,12 @@
 #[path = "../../../src-tauri/src/headless/mod.rs"]
 mod headless;
 
+mod about;
+mod catalog;
 mod choose;
 mod commands;
+mod copies;
+mod diagnostics;
 mod exit;
 mod jobs;
 mod keys;
@@ -20,7 +24,10 @@ mod output;
 mod pipelines;
 mod projects;
 mod prompts;
+mod settings;
 mod shell;
+mod spending;
+mod storage;
 #[cfg(test)]
 mod tests;
 
@@ -104,6 +111,9 @@ enum Command {
         /// level a job of it starts at is starred.
         #[arg(long)]
         task: Option<String>,
+        /// Check Kalamu's repository for an updated model list first, and keep it when newer.
+        #[arg(long)]
+        refresh: bool,
     },
     /// List the saved pipelines, or show, make or delete one.
     Pipelines {
@@ -121,6 +131,41 @@ enum Command {
     /// List the projects, or show, make, change or delete one; its documents, collections,
     /// tags, memos, ties to jobs, project file and exports.
     Projects(projects::ProjectsArgs),
+    /// List the settings, the app's, or change one.
+    Settings {
+        #[command(subcommand)]
+        action: Option<settings::SettingsAction>,
+    },
+    /// What your work cost, by month, provider, model and project; or the ledger exported.
+    Spending {
+        #[command(subcommand)]
+        action: Option<spending::SpendingAction>,
+        /// Only this year.
+        #[arg(long)]
+        year: Option<i32>,
+    },
+    /// Which providers have a key, and where it comes from; or save, test or remove one.
+    Keys {
+        #[command(subcommand)]
+        action: Option<keys::KeysAction>,
+    },
+    /// What the data folder takes, part by part; or unused answers and listening copies cleared.
+    Storage {
+        #[command(subcommand)]
+        action: Option<storage::StorageAction>,
+    },
+    /// What a diagnostics file for a bug report holds; or the file saved.
+    Diagnostics {
+        #[command(subcommand)]
+        action: Option<diagnostics::DiagnosticsAction>,
+    },
+    /// The job database's safety copies and their second place; or a copy brought in.
+    Copies {
+        #[command(subcommand)]
+        action: Option<copies::CopiesAction>,
+    },
+    /// This version, its folders, and a newer release when the model list names one.
+    About,
 }
 
 #[derive(Subcommand)]
@@ -273,6 +318,7 @@ async fn main() -> ExitCode {
 }
 
 async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
+    let keychain = !cli.no_keychain;
     let mut shell = Shell::open(&Choices {
         data_dir: cli.data_dir,
         keychain: !cli.no_keychain,
@@ -292,7 +338,12 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
             to,
             source,
         } => jobs::export(&shell, &job, &format, &to, source.as_deref(), out),
-        Command::Models { task } => commands::models(&shell, task.as_deref(), out),
+        Command::Models { task, refresh } => {
+            if refresh {
+                catalog::refresh(&shell, kalamu_catalog::UPDATE_URL, out).await?;
+            }
+            commands::models(&shell, task.as_deref(), out)
+        }
         Command::Pipelines { action } => match action {
             None => pipelines::list(&shell, out),
             Some(PipelinesAction::Show { pipeline }) => pipelines::show(&shell, &pipeline, out),
@@ -337,6 +388,25 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
             ),
         },
         Command::Projects(asked) => projects::dispatch(&shell, asked, out),
+        Command::Settings { action } => settings::dispatch(&mut shell, action, out),
+        Command::Spending { action, year } => spending::dispatch(&shell, action, year, out),
+        Command::Keys { action } => {
+            let system = keys::SystemKeychain;
+            let env = |name: &str| std::env::var(name).ok();
+            let read = keys::CliKeys::new(keychain);
+            let places = keys::KeyPlaces {
+                keychain: keychain.then_some(&system as &dyn keys::Keychain),
+                env: &env,
+                keys: &read,
+            };
+            keys::dispatch(&shell, action, &places, &keys::read_typed, out).await
+        }
+        Command::Storage { action } => storage::dispatch(&shell, action, out),
+        Command::Diagnostics { action } => {
+            diagnostics::dispatch(&shell, action, &diagnostics::app_logs(&shell), out)
+        }
+        Command::Copies { action } => copies::dispatch(&shell, action, out),
+        Command::About => about::about(&shell, &diagnostics::app_logs(&shell), out),
     }
 }
 
