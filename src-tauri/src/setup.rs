@@ -232,36 +232,12 @@ fn assemble(
     let projects = kalamu_projects::Projects::new(store.clone(), store.clone());
     let dictionary =
         kalamu_dictionary::Dictionary::new(store.clone(), store.clone(), store.clone());
-    // The search index is a file of its own, made again from the job database when it is
-    // lost or cannot be read; it holds nothing the database does not.
-    let index: Arc<dyn kalamu_core::SearchIndex> =
-        match kalamu_store::SqliteIndex::open(&data.join("search.sqlite")) {
-            Ok(index) => Arc::new(index),
-            Err(e) => {
-                tracing::warn!(error = %e, "search index kept in memory only");
-                Arc::new(
-                    kalamu_store::SqliteIndex::in_memory()
-                        .map_err(|e| StartError::new(Cause::Database, e))?,
-                )
-            }
-        };
-    // The search by meaning's vectors, a file of their own too: lost, they cost only what
-    // embedding the text again costs, which the researcher is shown before anything is sent.
-    let vectors: Arc<dyn kalamu_core::VectorIndex> =
-        match kalamu_store::SqliteVectors::open(&data.join("vectors.sqlite")) {
-            Ok(vectors) => Arc::new(vectors),
-            Err(e) => {
-                tracing::warn!(error = %e, "vector index kept in memory only");
-                Arc::new(
-                    kalamu_store::SqliteVectors::in_memory()
-                        .map_err(|e| StartError::new(Cause::Database, e))?,
-                )
-            }
-        };
-    let search = Arc::new(
-        kalamu_search::Search::new(store.clone(), store.clone(), index)
-            .with_vectors(vectors.clone()),
-    );
+    // The search index and the search by meaning's vectors, each a file of its own made again
+    // from the job database when lost (`headless::search`, as `kalamu-cli` opens them).
+    let index = headless::search::index(&data).map_err(|e| StartError::new(Cause::Database, e))?;
+    let vectors =
+        headless::search::vectors(&data).map_err(|e| StartError::new(Cause::Database, e))?;
+    let search = headless::search::search(&store, index, vectors.clone());
     // Passages of jobs deleted while the index could not be told.
     let pruning = search.clone();
     std::thread::spawn(move || match pruning.prune() {
@@ -349,7 +325,7 @@ fn assemble(
     // Limits a minute, spending rules, and the projects (whose documents a source is, which are
     // kept on this computer), as `kalamu-cli` gives them (`headless::engine`).
     headless::engine::configure(&engine, &settings, &store);
-    let embedders = embedding(&http, &addresses, &embedder);
+    let embedders = headless::search::embedders(&http, &addresses, &embedder);
     let meaning = kalamu_engine::Meaning::new(
         engine.clone(),
         search.clone(),
@@ -423,16 +399,6 @@ fn assemble(
 /// The embedders the search by meaning calls, given to the engine as values so that it never
 /// matches on a provider's or a model's name. THE ONE PLACE they are gathered: the cloud
 /// providers', then the one run on this computer. The models offered are the catalogue's.
-fn embedding(
-    http: &reqwest::Client,
-    addresses: &kalamu_providers::Addresses,
-    local: &Arc<kalamu_offline::LocalEmbedder>,
-) -> Vec<Arc<dyn kalamu_core::Embedder>> {
-    let mut embedders = kalamu_providers::embedders_at(http.clone(), addresses);
-    embedders.push(local.clone());
-    embedders
-}
-
 /// The search by meaning's progress to the interface.
 fn forward_meaning(app: &tauri::App, meaning: &Arc<kalamu_engine::Meaning>) {
     let mut events = meaning.subscribe();

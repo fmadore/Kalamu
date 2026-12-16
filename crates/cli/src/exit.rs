@@ -50,6 +50,10 @@ pub enum CliError {
          with --allow-send to agree for this run"
     )]
     Consent(String),
+    /// Text other than a job's files (a project's passages, its quotations) that would be sent
+    /// without the researcher's consent: the sentence saying what, to whom, and how to agree.
+    #[error("{0}")]
+    SendRefused(String),
     #[error("{0}")]
     NotFound(String),
     #[error("{0}")]
@@ -64,7 +68,7 @@ impl CliError {
     pub fn code(&self) -> Code {
         match self {
             Self::InUse(_) => Code::InUse,
-            Self::Consent(_) => Code::Consent,
+            Self::Consent(_) | Self::SendRefused(_) => Code::Consent,
             Self::NotFound(_) => Code::NotFound,
             Self::Usage(_) => Code::Usage,
             Self::Engine(e) => engine_code(e),

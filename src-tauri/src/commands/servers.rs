@@ -8,8 +8,6 @@
 //! the trial the providers'. Only the downloaded model list is ever written to its cache: the
 //! catalogue with the servers merged in is never stored as one.
 
-use std::sync::Arc;
-
 use kalamu_catalog::{
     Catalog, DraftError, FoundServer, KeyFrom, ModelTrial, OwnServer, OwnServers, OwnTrial,
     ServerDraft, TrialModel, TrialReason, TrialServer,
@@ -26,7 +24,7 @@ use crate::{CATALOG_CHANGED_EVENT, lock};
 
 // Read at launch by both shells (`headless`): the file, and the entries as the providers take
 // them.
-pub(crate) use crate::headless::servers::{configs, load, providers};
+pub(crate) use crate::headless::servers::{configs, embedders, load, providers};
 
 /// The catalogue the engine is handed: `list`, the model list in use (bundled, kept or
 /// downloaded), with the researcher's servers merged in.
@@ -43,14 +41,6 @@ pub(crate) fn use_catalog(state: &AppState, list: &Catalog) -> Catalog {
     // The search by meaning's models with it: a server's embedding models come and go too.
     state.meaning.set_models(merged.embedding_models().to_vec());
     merged
-}
-
-/// The search by meaning's embedders of the servers, one per server that can embed (#373).
-pub(crate) fn embedders(
-    http: &reqwest::Client,
-    servers: &OwnServers,
-) -> Vec<Arc<dyn kalamu_core::Embedder>> {
-    own::embedders(http.clone(), &configs(servers))
 }
 
 /// After any change to the servers: the engine is handed the providers and the catalogue

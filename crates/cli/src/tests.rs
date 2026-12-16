@@ -29,6 +29,7 @@ mod copies;
 mod diagnostics;
 mod job_commands;
 mod keys;
+mod project_search;
 mod projects;
 mod settings;
 mod spending;

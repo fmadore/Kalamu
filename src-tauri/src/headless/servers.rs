@@ -59,6 +59,14 @@ pub fn configs(servers: &OwnServers) -> Vec<ServerConfig> {
         .collect()
 }
 
+/// The search by meaning's embedders of the servers, one per server that can embed (#373).
+pub fn embedders(
+    http: &reqwest::Client,
+    servers: &OwnServers,
+) -> Vec<Arc<dyn kalamu_core::Embedder>> {
+    own::embedders(http.clone(), &configs(servers))
+}
+
 /// The providers the engine is handed: the fixed ones, then one per server.
 pub fn providers(
     fixed: &[Arc<dyn Provider>],

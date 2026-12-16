@@ -221,7 +221,7 @@ pub fn find_originals(
 }
 
 /// The text of a memo: a file, or the standard input for `-`.
-fn read_text(from: &Path) -> Result<String, CliError> {
+pub(super) fn read_text(from: &Path) -> Result<String, CliError> {
     if from.as_os_str() == "-" {
         let mut text = String::new();
         std::io::stdin()
@@ -346,7 +346,7 @@ fn written(out: Out, file: &Path) {
 }
 
 /// A table export written where asked, its files said, renamed ones too.
-fn table(
+pub(super) fn table(
     ctx: &Ctx,
     file: &Path,
     asked: Asked,

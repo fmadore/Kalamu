@@ -13,6 +13,20 @@ use tauri::State;
 use super::AppState;
 use crate::errors::{AppError, CmdResult, id};
 
+/// The matrix as both shells read it (`headless::themes`).
+fn matrix(
+    projects: &kalamu_projects::Projects,
+    dictionary: &kalamu_dictionary::Dictionary,
+    project: ProjectId,
+) -> Result<ThemeMatrix, AppError> {
+    use crate::headless::projects::NotRead;
+    crate::headless::themes::matrix(projects, dictionary, project).map_err(|e| match e {
+        NotRead::Project(e) => e.into(),
+        NotRead::Engine(e) => e.into(),
+        NotRead::Dictionary(e) => e.into(),
+    })
+}
+
 /// Case × Theme matrix over all documents of a project, reconciled through the dictionary.
 #[tauri::command]
 pub async fn project_theme_matrix(
@@ -21,11 +35,7 @@ pub async fn project_theme_matrix(
 ) -> CmdResult<ThemeMatrix> {
     let projects = state.projects.clone();
     let dictionary = state.dictionary.clone();
-    super::off_thread(move || {
-        let labels = dictionary.label_map(project, "themes")?;
-        Ok(projects.theme_matrix(project, &labels)?)
-    })
-    .await
+    super::off_thread(move || matrix(&projects, &dictionary, project)).await
 }
 
 /// Exports the Case × Theme matrix as an Excel workbook with a CSV beside it.
@@ -39,8 +49,7 @@ pub async fn export_theme_matrix_csv(
     let dictionary = state.dictionary.clone();
     let ledger = state.exports.clone();
     super::off_thread(move || {
-        let labels = dictionary.label_map(project, "themes")?;
-        let matrix = projects.theme_matrix(project, &labels)?;
+        let matrix = matrix(&projects, &dictionary, project)?;
         let table = theme_matrix_table(&matrix);
         super::write_table(
             Path::new(&path),
@@ -65,8 +74,7 @@ pub async fn export_theme_quotations_csv(
     let dictionary = state.dictionary.clone();
     let ledger = state.exports.clone();
     super::off_thread(move || {
-        let labels = dictionary.label_map(project, "themes")?;
-        let matrix = projects.theme_matrix(project, &labels)?;
+        let matrix = matrix(&projects, &dictionary, project)?;
         let table = theme_quotations_table(&matrix, theme.as_deref());
         super::write_table(
             Path::new(&path),
