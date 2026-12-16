@@ -57,6 +57,13 @@ Windows or a Mac):
   `profiles`, `qda`, `units`. Four rules left the front end for Rust, each proven unchanged by a
   fixture: the comparison request, the workflow editor's steps, the interview's and the
   screening's jobs, and (for the command line only, #498) the set-up a new job starts with.
+- **A server reached through an SSH tunnel** ([#502](https://github.com/fmadore/Kalamu/issues/502),
+  [decision](decisions/2026-12-16-a-server-reached-through-a-tunnel.md)): *This address leads
+  to another computer (for example an SSH tunnel)*, offered for an address of this computer,
+  makes the server one on the network for consent, a project kept on this computer and the
+  search by meaning, by one rule; downloads stay offered, to the server's disk, with suggestions
+  for the server's memory as typed; `servers --another-computer` and `ollama --server`. Not yet
+  tried on a real tunnel or a Mac.
 
 **In 1.15.0 (release candidate):**
 

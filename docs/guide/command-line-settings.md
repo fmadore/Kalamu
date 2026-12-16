@@ -79,6 +79,7 @@ kalamu-cli servers add http://192.168.1.20:11434 --name "Lab"  # find, try every
 kalamu-cli servers add http://localhost:11434 --name Ollama --model glm-ocr
 kalamu-cli servers try Lab                                     # try its models again
 kalamu-cli servers try Lab --address http://192.168.1.30:11434 # a new address, tried again
+kalamu-cli servers add http://localhost:11435 --name "Mac mini" --another-computer --memory 64
 kalamu-cli servers remove Lab
 ```
 
@@ -91,6 +92,14 @@ kalamu-cli servers remove Lab
 - `servers try <SERVER>` tries a saved server's models again (`--model` for some, or a new one,
   `--drop` to take one off), and changes its name (`--name`), its address (`--address`) or how many
   requests it is sent at once (`--at-once`).
+- `--another-computer` (to `add` or `try`) says that an address on this computer leads to
+  another computer, such as an SSH tunnel's end, as the box **This address leads to another
+  computer (for example an SSH tunnel)** does in the app
+  ([Ollama on another computer, through an SSH tunnel](other-servers.md#ollama-on-another-computer-through-an-ssh-tunnel)):
+  the server then counts as on the network, its consent is asked, and a project kept on this
+  computer is refused it. `--memory <GB>` gives that server's memory, which Ollama does not say;
+  `try --no-memory` forgets it, and `try --this-computer` unticks the box. `servers` lists where
+  each server is (*on this computer*, *on another computer*, *on the network*) and its memory.
 - `servers remove <SERVER>` removes the server and its key; its jobs and results stay. It asks
   first, or takes `--yes`.
 
@@ -99,7 +108,7 @@ yours. A model that earns nothing is not saved, and a server with no such model 
 A trial lasts only while the command runs, so finding, trying and saving are one command;
 <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it, and nothing is saved.
 
-**A new address, or a server removed,** withdraws the consent you gave a project's search by meaning
+**A new address, the box ticked or unticked, or a server removed,** withdraws the consent you gave a project's search by meaning
 to send its text to that server, as in the app. A model's limits and prices, under **More
 choices**, are set in the app.
 
@@ -127,6 +136,19 @@ keeps its models has room, and shows its progress. The download is Ollama's, fro
 sends Ollama only the model's name. <kbd>Ctrl</kbd>+<kbd>C</kbd> stops it; Ollama keeps what came
 down, and pulling again goes on from there. Then add the model with `servers add`, or with
 `servers try` if Ollama is already added.
+
+`--server <SERVER>` asks a saved Ollama server instead, by its name or id, one whose address is on
+this computer, such as an SSH tunnel's end (a server on the network is refused, as in the app):
+
+```bash
+kalamu-cli ollama --server "Mac mini"
+kalamu-cli ollama pull gemma4:26b --server "Mac mini"
+```
+
+For a server said to lead to another computer, the suggestions are marked as fitting its memory
+or not when you gave it (`servers add --memory`), and none is recommended otherwise; the model is
+downloaded by the server's Ollama and kept on the server's own disk, whose room Kalamu does not
+check. When the server cannot reach ollama.com, `kalamu-cli` says so, with Ollama's own words.
 
 ## Offline models (`offline`)
 
