@@ -238,6 +238,8 @@ pub fn run() {
             commands::jobs::estimate_cost,
             commands::jobs::create_job,
             commands::jobs::prompt_fingerprints,
+            commands::jobs::interview_job,
+            commands::jobs::screening_job,
             commands::jobs::start_job,
             commands::jobs::providers_ahead,
             commands::spending::set_job_ceiling,

@@ -1,13 +1,12 @@
-// Which of a project's documents speak of the researcher's question (#51): the setup the
-// screening runs with, the documents' filter by what an analysis answered (any analysis with a
-// choice, never one known by its prompt's name), and the researcher's own decision, kept as one
-// of two tags so the model's answer is never changed. Pure, so it is tested without the app.
+// Which of a project's documents speak of the researcher's question (#51): the documents' filter
+// by what an analysis answered (any analysis with a choice, never one known by its prompt's
+// name), and the researcher's own decision, kept as one of two tags so the model's answer is
+// never changed. Pure, so it is tested without the app.
 
 import type { ChoiceAnswers } from './bindings/ChoiceAnswers.js';
 import type { CitedEvidence } from './bindings/CitedEvidence.js';
 import type { Estimate } from './bindings/Estimate.js';
 import type { Catalog } from './bindings/Catalog.js';
-import type { SetupRequest } from './bindings/SetupRequest.js';
 import { modelNameOf } from './catalogText.js';
 import {
 	choiceLabel,
@@ -21,13 +20,6 @@ import { raiseContext, withRaise } from './servers.js';
 
 /** The ready-made prompt that reads a document against the researcher's question. */
 export const SCREENING_PRESET = 'analysis.screening';
-
-/** The setup a screening runs with: the draft's, with the question typed (left out when empty,
- * as the engine's cache keys expect). */
-export function screeningRequest(request: SetupRequest, question: string): SetupRequest {
-	const asked = question.trim();
-	return asked ? { ...request, options: { ...request.options, question: asked } } : request;
-}
 
 /** The documents the model chosen cannot read even in parts, one passage of each alone too long
  * for it, as the estimate measured the texts it would send: they are left out of the job, and

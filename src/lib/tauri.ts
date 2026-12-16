@@ -59,6 +59,8 @@ import type { JobSources } from './bindings/JobSources.js';
 import type { KeyStatus } from './bindings/KeyStatus.js';
 import type { ListedAdded } from './bindings/ListedAdded.js';
 import type { NewJob } from './bindings/NewJob.js';
+import type { InterviewAsk } from './bindings/InterviewAsk.js';
+import type { ScreeningAsk } from './bindings/ScreeningAsk.js';
 import type { OfflineStatus } from './bindings/OfflineStatus.js';
 import type { PagePreview } from './bindings/PagePreview.js';
 import type { PhotoChecks } from './bindings/PhotoChecks.js';
@@ -227,6 +229,12 @@ export const api = {
 		invoke<Job>('create_job', { job, project }),
 	/** The fingerprint of the prompt each set-up would freeze, nothing created. */
 	promptFingerprints: (job: NewJob) => invoke<string[]>('prompt_fingerprints', { job }),
+	/** The job *Analyse this interview* makes of what was chosen, as the engine makes it;
+	 * nothing created. */
+	interviewJob: (ask: InterviewAsk) => invoke<NewJob>('interview_job', { ask }),
+	/** The job *Which of these speak of my question?* makes of what was chosen; nothing
+	 * created. */
+	screeningJob: (ask: ScreeningAsk) => invoke<NewJob>('screening_job', { ask }),
 	startJob: (id: string) => invoke<void>('start_job', { id }),
 	/** The providers starting the job now would send to, the workflow steps it may start
 	 * included: asked consent for before it is started, resumed or retried. */

@@ -10,7 +10,8 @@
 //! documents and its descriptions filled and undone (`references`); a server of the
 //! researcher's own found, tried, saved and removed (`servers`), the offline engines' model files
 //! (`offline`), Ollama on this computer and a suggested model downloaded (`ollama`), the second
-//! place of the safety copies (`second_place`).
+//! place of the safety copies (`second_place`); an interview's analysis and a screening made into jobs
+//! with Settings' usual formats, and a project's documents frozen for a screening (`starts`).
 //! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
 //! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
 //! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
@@ -38,4 +39,5 @@ pub mod search;
 pub mod second_place;
 pub mod servers;
 pub mod settings;
+pub mod starts;
 pub mod themes;

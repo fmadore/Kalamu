@@ -101,6 +101,8 @@ pub const COMMANDS: &[&str] = &[
     "estimate_cost",
     "create_job",
     "prompt_fingerprints",
+    "interview_job",
+    "screening_job",
     "start_job",
     "providers_ahead",
     "set_job_ceiling",

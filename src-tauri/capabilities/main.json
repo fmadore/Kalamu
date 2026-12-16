@@ -108,6 +108,8 @@
     "allow-estimate-cost",
     "allow-create-job",
     "allow-prompt-fingerprints",
+    "allow-interview-job",
+    "allow-screening-job",
     "allow-start-job",
     "allow-providers-ahead",
     "allow-set-job-ceiling",

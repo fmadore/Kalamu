@@ -27,6 +27,7 @@
 	import { modelsFor, providerDefault } from '#lib/newJobModels.js';
 	import { NEW_RESEARCH } from '#lib/research.js';
 	import { canRun, go, type FromProject } from '#lib/state.svelte.js';
+	import { api } from '#lib/tauri.js';
 
 	let {
 		jobId,
@@ -65,11 +66,27 @@
 	);
 	const ignored = $derived(takesLanguage(a.model) ? [] : [a.model?.name ?? '']);
 
+	// The job the engine makes of the choices, asked again as they change: the estimate prices
+	// its set-up. An older, slower answer is dropped.
+	let asking = 0;
+	$effect(() => {
+		const ask = a.ask($state.snapshot(a.sources) ?? []);
+		const ticket = ++asking;
+		api
+			.interviewJob(ask)
+			.then((job) => {
+				if (ticket === asking) a.made = job;
+			})
+			.catch(() => {
+				if (ticket === asking) a.made = null;
+			});
+	});
+
 	followEstimate(
 		() => ({
 			task: 'analysis',
 			sources: a.draft.model ? (a.sources ?? []) : [],
-			setups: [a.request],
+			setups: a.made?.setups ?? [],
 			sample_pages: null
 		}),
 		(estimate) => {

@@ -132,3 +132,63 @@ pub fn exported_text(
     let text = shown_text(projects, engine, project, document)?;
     Ok(dictionary.pseudonymised_text(project, document, &text, sha256, made_with)?)
 }
+
+/// The pseudonymised copy shown for a document frozen as a text a new analysis reads
+/// (*Analyse this pseudonymised copy…*), the document and its text left unchanged and the
+/// original file's path kept out of the frozen text's provenance. A result's speakers keep their
+/// roles under their pseudonyms. Refused, as an export is, when the text or the dictionary no
+/// longer make the copy shown (`sha256`, `made_with`), or when there is no text any more.
+pub fn snapshot(
+    projects: &Projects,
+    engine: &Engine,
+    dictionary: &Dictionary,
+    project: ProjectId,
+    document: DocumentId,
+    sha256: &str,
+    made_with: &str,
+) -> Result<kalamu_core::SourceFile, NotRead> {
+    let Some(chosen) = projects.document_texts(project, &[document])?.pop() else {
+        return Err(DictionaryError::CopyChanged.into());
+    };
+    match chosen.text {
+        TextOf::Result {
+            job_id,
+            setup_id,
+            source_id,
+        } => {
+            let text = engine.corrected_text(job_id, setup_id, source_id)?;
+            let copy =
+                dictionary.pseudonymised_text(project, document, &text, sha256, made_with)?;
+            let mut roles = std::collections::BTreeMap::new();
+            if let Some(piece) = engine
+                .source_pieces(job_id, source_id)?
+                .into_iter()
+                .find(|p| p.setup_id == setup_id)
+            {
+                let resolved = kalamu_core::speakers::resolved_speaker_roles(
+                    &piece.speaker_names,
+                    &piece.speaker_roles,
+                );
+                let mapped =
+                    dictionary.pseudonymise_labels(project, resolved.keys().map(String::as_str))?;
+                roles.extend(mapped.into_iter().zip(resolved.into_values()));
+            }
+            Ok(engine.snapshot_pseudonymised(
+                job_id,
+                setup_id,
+                source_id,
+                copy,
+                made_with.to_string(),
+                roles,
+            )?)
+        }
+        TextOf::Own(source) => {
+            let text = engine.own_text(&source)?;
+            let copy =
+                dictionary.pseudonymised_text(project, document, &text, sha256, made_with)?;
+            let file_name = format!("{}-pseudonymised.txt", chosen.title);
+            Ok(engine.snapshot_pseudonymised_own(&source, file_name, copy)?)
+        }
+        TextOf::Undecided | TextOf::Nothing => Err(DictionaryError::CopyChanged.into()),
+    }
+}

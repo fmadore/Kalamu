@@ -6,15 +6,16 @@
 // does (`launch`), tied to the project it was opened from. A description of the research can be
 // kept as a prompt of the researcher's own and chosen again (`research.ts`). A transcript too long
 // for the model chosen is said where the cost would be, from the same estimate, and Start waits
-// for another model (`tooLongOf`).
+// for another model (`tooLongOf`). What the job is made of (its set-up, settings, formats and
+// name) the engine decides from what was chosen (`interview_job`, `kalamu_engine::interview_job`),
+// as `kalamu-cli interview` does; this file only gathers the choices.
 
 import type { Catalog } from './bindings/Catalog.js';
 import type { Estimate } from './bindings/Estimate.js';
-import type { ExportFormat } from './bindings/ExportFormat.js';
+import type { InterviewAsk } from './bindings/InterviewAsk.js';
 import type { KeptProject } from './bindings/KeptProject.js';
 import type { NewJob } from './bindings/NewJob.js';
 import type { Preset } from './bindings/Preset.js';
-import type { SetupRequest } from './bindings/SetupRequest.js';
 import type { SourceFile } from './bindings/SourceFile.js';
 import { modelNameOf, providerNameOf } from './catalogText.js';
 import { mayStart } from './dialogs.js';
@@ -22,9 +23,8 @@ import { describeError } from './errors.js';
 import { messages, type Messages } from './i18n/index.js';
 import { catalogFor, isKept } from './keptHere.js';
 import { raiseContext, withRaise } from './servers.js';
-import { takesLanguage } from './languages.js';
-import { jobSettings, offeredFormats, pagesPerCallOf, rulesFor } from './newJob.js';
-import { modelInfo, modelsFor, newDraft, toRequest, type Draft } from './newJobModels.js';
+import { rulesFor } from './newJob.js';
+import { modelInfo, modelsFor, newDraft, type Draft } from './newJobModels.js';
 import { launch } from './newJobStart.svelte.js';
 import {
 	firstChoice,
@@ -50,59 +50,6 @@ export const INTERVIEW_PRESETS = [
 	'analysis.interview_focus_group',
 	'analysis.quasi_identifiers'
 ] as const;
-
-/** What an interview's analysis writes beside the transcript, whatever the usual formats in
- * Settings: a memo to read (Markdown, each quotation with its speaker and time), the JSON file,
- * and a table with one row per quotation (`.analysis.quotations.xlsx` and `.csv`, beside the
- * answer's own `.xlsx` and `.csv`): every table Kalamu writes as CSV is also written as an Excel
- * workbook. The dialog offers no choice of formats, so these are what it promises. */
-export const INTERVIEW_FORMATS: ExportFormat[] = ['markdown', 'json', 'xlsx', 'csv'];
-
-/** The interview's formats the task can write, then the researcher's usual ones (Settings) it
- * can write too; its first format should none be. */
-export function interviewFormats(
-	offered: ExportFormat[],
-	usual: readonly ExportFormat[] = []
-): ExportFormat[] {
-	const formats = [...INTERVIEW_FORMATS, ...usual].filter(
-		(f, i, all) => offered.includes(f) && all.indexOf(f) === i
-	);
-	return formats.length > 0 ? formats : offered.slice(0, 1);
-}
-
-/** The setup an interview is analysed with: the draft's, the researcher's question and their
- * own themes added when they typed them (each left out when empty, as the engine's cache keys
- * expect). */
-export function interviewRequest(
-	request: SetupRequest,
-	question: string,
-	themes = ''
-): SetupRequest {
-	const asked = question.trim();
-	const listed = themes.trim();
-	if (!asked && !listed) return request;
-	return {
-		...request,
-		options: {
-			...request.options,
-			...(asked ? { question: asked } : {}),
-			...(listed ? { themes: listed } : {})
-		}
-	};
-}
-
-/** The researcher's themes typed for this interview, added to a kept description's setup (they
- * replace the prompt's own); the setup as it is when none were typed. */
-export function withThemes(request: SetupRequest, themes: string): SetupRequest {
-	const listed = themes.trim();
-	return listed ? { ...request, options: { ...request.options, themes: listed } } : request;
-}
-
-/** The setup with a kept description's prompt in place of the ready-made one, whose question
- * the engine sends as if it had been typed. */
-export function withPrompt(request: SetupRequest, presetId: string): SetupRequest {
-	return request.preset_id === null ? request : { ...request, preset_id: presetId };
-}
 
 /** The sentence saying the transcript is too long for a model, when the estimate says so: the
  * engine measured the text it would send, and would refuse the job for it. */
@@ -177,15 +124,29 @@ export class InterviewAnalysis {
 	readonly kept = $derived(researchPrompts(this.presets));
 	/** The kept description chosen, if one is. */
 	readonly chosen = $derived(this.kept.find((p) => p.id === this.choice) ?? null);
-	readonly request = $derived.by(() => {
-		const base = toRequest(this.catalog, 'analysis', this.draft);
-		const withCounter: SetupRequest = this.counterReading
-			? { ...base, options: { ...base.options, counter_reading: true } }
-			: base;
-		return this.chosen
-			? withThemes(withPrompt(withCounter, this.chosen.id), this.themes)
-			: interviewRequest(withPrompt(withCounter, this.presetId), this.question, this.themes);
-	});
+	/** The job the engine makes of the choices as they stand, for the estimate; asked again as
+	 * they change (`InterviewDialog`). */
+	made = $state<NewJob | null>(null);
+
+	/** What was chosen, as the engine makes the job of it: the model, the prompt (a kept
+	 * description's, or `kept` just saved from what was typed), the question typed (none with a
+	 * kept description, whose prompt holds its own), the themes, the counter-reading, the
+	 * language of the answers, and the job's name in the interface's words. */
+	ask(sources: SourceFile[], kept: string | null = null): InterviewAsk {
+		return {
+			sources,
+			setup: $state.snapshot(this.draft),
+			prompt: kept ?? this.chosen?.id ?? this.presetId,
+			question: kept || !this.chosen ? this.question : '',
+			themes: this.themes,
+			counter_reading: this.counterReading,
+			languages:
+				this.languageMode === 'explicit'
+					? { mode: 'explicit', languages: [...this.languages] }
+					: { mode: 'auto' },
+			name: messages().interview.jobName('{file}')
+		};
+	}
 
 	/** Chooses one of the built-in ethnographic/interview presets. */
 	choosePreset(id: string): void {
@@ -297,53 +258,19 @@ export class InterviewAnalysis {
 	}
 
 	/** Saves what was typed as a prompt of the researcher's own, when they asked to keep it;
-	 * the setup to start then names it. */
-	async keepTyped(request: SetupRequest, project: string | undefined): Promise<SetupRequest> {
+	 * its id, which the job to start then names, or none. */
+	async keepTyped(project: string | undefined): Promise<string | null> {
 		const base =
 			this.presets.find((p) => p.id === this.presetId) ??
 			this.presets.find((p) => p.id === INTERVIEW_PRESET);
-		if (this.chosen || !this.keep || !this.question.trim() || !base) return request;
+		if (this.chosen || !this.keep || !this.question.trim() || !base) return null;
 		const name = this.keptName.trim() || suggestedName(this.question, project);
 		const saved = await api.savePreset(
 			keptPrompt($state.snapshot(base), name, this.question, this.themes)
 		);
 		this.presets = [...this.presets, saved];
 		this.choice = saved.id;
-		return withThemes(withPrompt(request, saved.id), this.themes);
-	}
-
-	/** The job as New job would make it from these choices. */
-	job(sources: SourceFile[], request: SetupRequest = this.request): NewJob {
-		const m = messages();
-		const draft = this.draft;
-		return {
-			// Named after the recording, not the frozen transcript's `.txt`, which reads as the
-			// file another job wrote beside the recording (1.13.0-rc2's C9), as New job does.
-			name: m.interview.jobName((sources[0]?.file_name ?? '').replace(/\.txt$/, '')),
-			task: 'analysis',
-			sources,
-			setups: [request],
-			settings: jobSettings({
-				languageMode: this.languageMode,
-				languages: this.languages,
-				languagesTaken: takesLanguage(this.model),
-				sample: false,
-				samplePages: 3,
-				paged: false,
-				lineBreaks: 'running_text',
-				linesTaken: false,
-				pace: 'fast',
-				pagesPerCall: pagesPerCallOf(this.rule, 'one', 1)
-			}),
-			output: {
-				formats: interviewFormats(
-					offeredFormats(this.catalog, this.rule, [draft], sources),
-					app.settings!.text_formats
-				),
-				destination: { kind: 'beside_sources' },
-				options: $state.snapshot(app.settings!.export_options)
-			}
-		};
+		return saved.id;
 	}
 
 	/** Creates and starts the analysis, then opens its page; false when the researcher declined
@@ -354,10 +281,12 @@ export class InterviewAnalysis {
 		this.busy = true;
 		this.error = null;
 		try {
-			if (!(await mayStart([this.request], this.catalog, sources, true))) return false;
-			const request = await this.keepTyped($state.snapshot(this.request), project?.name);
+			const asked = await api.interviewJob(this.ask(sources));
+			if (!(await mayStart(asked.setups, this.catalog, sources, true))) return false;
+			const kept = await this.keepTyped(project?.name);
 			keepChoice(this.choice);
-			const job = await api.createJob(this.job(sources, request), project?.id ?? null);
+			const made = kept ? await api.interviewJob(this.ask(sources, kept)) : asked;
+			const job = await api.createJob(made, project?.id ?? null);
 			await launch(job.id, project);
 			go({ name: 'jobs', jobId: job.id });
 			return true;
