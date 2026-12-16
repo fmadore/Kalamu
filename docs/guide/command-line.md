@@ -698,7 +698,8 @@ kalamu-cli settings set pause_past_estimate on
 Values are kept as the app keeps them: pages at once between 1 and 8, a limit a minute of at most
 10,000 (`0` or `none` for no limit), an amount in whole cents (`none`, `0` or less for no ceiling).
 `theme` and `language` (**Theme** and **Language of the interface** in **Settings › General**) can
-be changed too, but only for the window: messages from `kalamu-cli` stay in English. Consent to send
+be changed too, but only for the window: messages from `kalamu-cli` stay in English, though `language` also
+chooses the language a synthesis or a next interview's brief is written in without `--language`. Consent to send
 your files to a provider is given in the app only; `run --allow-send` agrees for one run. A few
 listed settings have no control in the app (the formats and folder New job starts from, the export
 choices) and are not changed here either.

@@ -37,6 +37,14 @@ process, or consent the app records, which the command line by
 - **`headless/` keeps growing by what a shell does around a call** (`search.rs`, `themes.rs`,
   `servers.rs`, `offline.rs`, `ollama.rs`, `second_place.rs`); the app's commands keep the
   thread, the event and the error id.
+- **A theme synthesis and a next interview's brief are built once, in Rust.** The app's panels
+  built the request in TypeScript and the command line in Rust; the app's commands now take what
+  the researcher chose and build it through `headless/themes.rs`, as the command line does. A
+  fixture made by running the panels' code before it was removed proves the request, and so its
+  cache key, is unchanged. The guide's absent themes keep the interface's order through
+  `core::collate`, which follows the default Unicode rules and not a language's own (Swedish
+  `ä` after `z`): there a brief may be asked once more. Without `--language` the command line
+  writes in the interface's language, as the app does.
 
 ## Consequences
 

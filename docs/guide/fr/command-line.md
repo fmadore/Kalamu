@@ -770,7 +770,8 @@ Les valeurs sont gardées comme l’application les garde : de 1 à 8 pages à 
 minute de 10 000 au plus (`0` ou `none` pour aucune limite), un montant au centime près (`none`,
 `0` ou moins pour aucun plafond). `theme` et `language` (**Thème** et **Langue de l’interface**
 dans **Paramètres › Général**) se changent aussi, mais seulement pour la fenêtre : les messages de
-`kalamu-cli` restent en anglais. Le consentement à envoyer vos fichiers à un fournisseur ne se
+`kalamu-cli` restent en anglais ; `language` choisit toutefois la langue dans laquelle une
+synthèse ou une note de préparation est écrite sans `--language`. Le consentement à envoyer vos fichiers à un fournisseur ne se
 donne que dans l’application ; `run --allow-send` l’accorde pour un seul lancement. Quelques
 paramètres listés n’ont pas de commande dans l’application (les formats et le dossier dont part un
 nouveau traitement, les choix d’export) et ne se changent pas ici non plus.
