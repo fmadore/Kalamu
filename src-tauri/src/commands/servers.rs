@@ -18,7 +18,6 @@ use kalamu_core::ApiKey;
 use kalamu_core::ProviderId;
 use kalamu_core::address::checked_address;
 use kalamu_engine::KeySource;
-use kalamu_providers::own;
 use tauri::{AppHandle, Emitter, State};
 
 use super::AppState;
