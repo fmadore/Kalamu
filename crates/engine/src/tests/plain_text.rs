@@ -92,3 +92,29 @@ async fn speakers_are_copied_under_the_names_the_researcher_gave_them() {
     // A document of one page carries no marker either.
     assert_eq!(plain(&f, &job, 0, None), "Imam Traoré: page 1");
 }
+
+#[tokio::test]
+async fn a_text_source_is_read_again_from_its_file_and_a_scan_has_none() {
+    let f = fixture();
+    let path = f.dir.path().join("notes.txt");
+    std::fs::write(&path, "Nous partions tôt.\n").unwrap_or_else(|e| panic!("{e}"));
+    let notes = kalamu_media::inspect(&path, None).unwrap_or_else(|e| panic!("{e}"));
+    let job = f.new_job_for(Task::Analysis, vec![notes], &["fake-model"]);
+    let text = f
+        .engine
+        .source_text(job.id, job.sources[0].id)
+        .unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(text.trim_end(), "Nous partions tôt.");
+    assert!(matches!(
+        f.engine.source_text(job.id, kalamu_core::SourceId::new()),
+        Err(EngineError::Store(kalamu_core::StoreError::NotFound))
+    ));
+
+    let scan = f.new_job(vec![f.pdf("bulletin.pdf", 1)], &["fake-model"]);
+    assert!(matches!(
+        f.engine.source_text(scan.id, scan.sources[0].id),
+        Err(EngineError::Media(
+            kalamu_media::MediaError::UnsupportedKind
+        ))
+    ));
+}

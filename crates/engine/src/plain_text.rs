@@ -1,5 +1,6 @@
 //! The plain text the review copies: one piece, or the whole document, exactly as the `.txt`
-//! export writes it, so Kalamu has one plain text and not two.
+//! export writes it, so Kalamu has one plain text and not two; and a text source's own text,
+//! as the review shows it beside its analysis.
 
 use kalamu_core::{ExportFormat, JobId, SetupId, SourceId, StoreError};
 
@@ -34,5 +35,22 @@ impl Engine {
             .map_err(|e| EngineError::Output(e.to_string()))?;
         let text = String::from_utf8(bytes).map_err(|e| EngineError::Output(e.to_string()))?;
         Ok(text.strip_suffix('\n').unwrap_or(&text).to_string())
+    }
+
+    /// The text of one of a job's text sources (plain text, Markdown, CSV, Word) as Kalamu reads
+    /// it, for reviewing its analysis beside it: read again from the file, never from a result.
+    /// A source the job does not have is [`StoreError::NotFound`]; a source that is not a text,
+    /// or a file that cannot be read, a [`kalamu_media::MediaError`].
+    pub fn source_text(&self, job_id: JobId, source_id: SourceId) -> Result<String, EngineError> {
+        let job = self.store.job(job_id)?;
+        let source = job
+            .sources
+            .into_iter()
+            .find(|s| s.id == source_id)
+            .ok_or(EngineError::Store(StoreError::NotFound))?;
+        match kalamu_media::OpenSource::open(&source, None)? {
+            kalamu_media::OpenSource::Text(text) => Ok(text.text()?),
+            _ => Err(kalamu_media::MediaError::UnsupportedKind.into()),
+        }
     }
 }
