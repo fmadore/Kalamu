@@ -13,7 +13,8 @@
 //! the offline engines' model files (`offline`), Ollama on this computer and a suggested model
 //! downloaded (`ollama`), the second place of the safety copies (`second_place`); an interview's
 //! analysis and a screening made into jobs with Settings' usual formats, and a project's
-//! documents frozen for a screening (`starts`).
+//! documents frozen for a screening (`starts`); a volume's pages fetched from a library's IIIF
+//! manifest and made one document (`library`).
 //! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
 //! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
 //! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
@@ -31,6 +32,7 @@ pub mod engine;
 pub mod exports;
 pub mod folders;
 pub mod keychain;
+pub mod library;
 pub mod offline;
 pub mod ollama;
 pub mod profiles;

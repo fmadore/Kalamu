@@ -52,13 +52,13 @@ impl Provider for Flaky {
 
 /// The data folder of [`Folder`], with a scans folder of two letters and a stray archive, and
 /// the provider that fails when asked.
-struct Desk {
-    f: Folder,
+pub(super) struct Desk {
+    pub(super) f: Folder,
     flaky: Arc<Flaky>,
 }
 
 impl Desk {
-    fn new() -> Self {
+    pub(super) fn new() -> Self {
         let f = Folder::new();
         f.agree_in_settings();
         let scans = f.dir.path().join("scans");
@@ -77,11 +77,11 @@ impl Desk {
         }
     }
 
-    fn scans(&self) -> PathBuf {
+    pub(super) fn scans(&self) -> PathBuf {
         self.f.dir.path().join("scans")
     }
 
-    fn shell(&self) -> Shell {
+    pub(super) fn shell(&self) -> Shell {
         Shell::assemble(
             self.f.data(),
             None,
@@ -93,12 +93,12 @@ impl Desk {
         .unwrap()
     }
 
-    fn calls(&self) -> u32 {
+    pub(super) fn calls(&self) -> u32 {
         self.flaky.calls.load(Ordering::SeqCst)
     }
 
     /// *Letters* on `files`, results in the folder of results.
-    fn run(&self, files: Vec<PathBuf>) -> RunAsked {
+    pub(super) fn run(&self, files: Vec<PathBuf>) -> RunAsked {
         RunAsked {
             pipeline: "letters".into(),
             files,
@@ -108,14 +108,14 @@ impl Desk {
     }
 
     /// The one job there is.
-    fn job(&self, shell: &Shell) -> kalamu_core::Job {
+    pub(super) fn job(&self, shell: &Shell) -> kalamu_core::Job {
         let jobs = shell.engine.jobs().unwrap();
         assert_eq!(jobs.len(), 1, "{jobs:?}");
         shell.engine.job(jobs[0].id).unwrap()
     }
 
     /// `source` made a document of a project kept on this computer, as the app keeps one.
-    fn kept_here(
+    pub(super) fn kept_here(
         &self,
         shell: &Shell,
         source: kalamu_core::SourceFile,

@@ -21,6 +21,7 @@ mod diagnostics;
 mod exit;
 mod jobs;
 mod keys;
+mod library;
 mod offline;
 mod ollama;
 mod output;
@@ -72,9 +73,10 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Run a saved pipeline on files, folders or a finished job's text, and follow the job
-    /// until it ends; or, with --dry-run, only say what it would cost.
-    Run(commands::RunArgs),
+    /// Run a saved pipeline on files, folders, a finished job's text, a project's documents or
+    /// a library's volume, and follow the job until it ends; or, with --dry-run, only say what
+    /// it would cost.
+    Run(Box<commands::RunArgs>),
     /// Go on with a paused or interrupted job where it stopped.
     Resume(commands::ResumeArgs),
     /// Put a job's failed pieces back and follow it until it ends.
@@ -217,6 +219,9 @@ enum Command {
     /// A table of contents' items: listed, made from its entries, changed one by one, or
     /// exported as PDFs with their list.
     Units(units::UnitsArgs),
+    /// What a library's IIIF manifest address holds: a volume's pages and description, or a
+    /// collection's volumes. Nothing is fetched; `run --library` fetches and reads it.
+    Library(library::LibraryArgs),
 }
 
 /// The stack the command line runs on. The system's own for a program's first thread (1 MB on
@@ -287,7 +292,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         keychain: !cli.no_keychain,
     })?;
     match cli.command {
-        Command::Run(args) => commands::run(&shell, args.asked()?, out).await,
+        Command::Run(args) => commands::run(&shell, (*args).asked()?, out).await,
         Command::Resume(args) => commands::resume(&shell, args.asked()?, out).await,
         Command::Retry(args) => commands::retry(&shell, args.asked()?, out).await,
         Command::Rename { job, name } => jobs::rename(&shell, &job, &name, out),
@@ -342,6 +347,7 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Profiles { action } => projects::profiles::dispatch(&shell, action, out),
         Command::Qda(asked) => projects::qda::job(&shell, asked, out),
         Command::Units(asked) => units::dispatch(&shell, asked, out),
+        Command::Library(asked) => library::read(&shell, &library::client(), asked, out).await,
     }
 }
 

@@ -2,9 +2,10 @@
 //! and *Which of these speak of my question?*. The engine makes the job of what was chosen
 //! ([`kalamu_engine::interview_job`], [`kalamu_engine::screening_job`]); this file gives it the
 //! researcher's usual formats and export choices from Settings, and freezes the chosen documents
-//! of a project into the texts a screening reads.
+//! of a project into the texts a screening reads. And a workflow run started from a project:
+//! each step's job tied to its documents as it starts.
 
-use kalamu_core::{DocumentId, ProjectId, SourceFile};
+use kalamu_core::{DocumentId, JobId, ProjectId, RunId, SourceFile};
 use kalamu_engine::{Engine, InterviewAsk, NewJob, ScreeningAsk, Usual};
 use kalamu_projects::{Projects, TextOf};
 use serde::Serialize;
@@ -77,4 +78,19 @@ pub fn document_sources(
         }
     }
     Ok(out)
+}
+
+/// Ties a workflow step's job to the documents of the project its run was started from, as a
+/// job started from the project is tied; nothing for a run started on files. Both shells call
+/// it when a step starts ([`kalamu_core::ProgressEvent::StepStarted`]): the app for every run,
+/// `kalamu-cli` for the runs it follows. A failure is logged, and the step runs all the same.
+pub fn link_step(engine: &Engine, projects: &Projects, run: RunId, job: JobId) {
+    let Ok(view) = engine.run_view(run) else {
+        return;
+    };
+    if let Some(project) = view.run.project
+        && let Err(e) = projects.link_job(project, job, view.run.collection)
+    {
+        tracing::warn!(run = %run, job = %job, error = %e, "workflow step not tied to its project");
+    }
 }

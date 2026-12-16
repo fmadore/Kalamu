@@ -3060,6 +3060,7 @@ dependencies = [
  "kalamu-dictionary",
  "kalamu-engine",
  "kalamu-export",
+ "kalamu-iiif",
  "kalamu-media",
  "kalamu-offline",
  "kalamu-projects",

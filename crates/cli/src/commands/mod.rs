@@ -16,7 +16,7 @@ pub(crate) use consent::{agree, confirmed};
 pub(crate) use estimate::{estimate, estimate_only, estimate_usd};
 pub(crate) use follow::{Begin, follow};
 pub use models::models;
-#[cfg(test)]
-pub use run::RunAsked;
 pub use run::{RunArgs, TextOf, run};
+#[cfg(test)]
+pub use run::{RunAsked, run_with};
 pub(crate) use sources::{frozen, inspect};

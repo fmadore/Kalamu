@@ -6,6 +6,11 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 
+[features]
+# A client to a stand-in library on this computer, for the tests of the shells that fetch a
+# volume (`kalamu-cli`); never in a build that ships.
+test-support = []
+
 [dependencies]
 hex.workspace = true
 kalamu-core.workspace = true

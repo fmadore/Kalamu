@@ -15,7 +15,7 @@ async fn cli(shell: &mut Shell, words: &[&str]) -> Result<Code, CliError> {
     let parsed = Cli::try_parse_from(std::iter::once("kalamu-cli").chain(words.iter().copied()))
         .unwrap_or_else(|e| panic!("{words:?} not understood: {e}"));
     match parsed.command {
-        Command::Run(args) => commands::run(shell, args.asked()?, OUT).await,
+        Command::Run(args) => commands::run(shell, (*args).asked()?, OUT).await,
         Command::Pipelines { action } => pipelines::dispatch(shell, action, OUT),
         _ => panic!("not a command these tests run"),
     }

@@ -82,6 +82,17 @@ pub struct DocumentRow {
     pub last_run: Option<Timestamp>,
 }
 
+impl DocumentRow {
+    /// The file a new job reads for this document when it is chosen on the *Projects* page (its
+    /// *New job with these* and *Run a workflow*): its original, where it was added.
+    /// None when the file is no longer there, or for a YouTube video, which has no file. The
+    /// interface's `selectionPaths` (`src/lib/projects.ts`) says the same for its selection bar.
+    pub fn file_for_new_job(&self) -> Option<&str> {
+        (!self.missing && self.document.source.kind != kalamu_core::InputKind::YouTube)
+            .then_some(self.document.source.path.as_str())
+    }
+}
+
 /// One task's results for a document, counted.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
 #[ts(export)]

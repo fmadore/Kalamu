@@ -1,10 +1,13 @@
 //! `run`: what it is asked, and a job made of it as New job makes one, refused as the app
-//! refuses it, started and followed.
+//! refuses it, started and followed. It reads files, a finished job's text, a project's
+//! documents (`--project`, as the *Projects* page's *New job with these*) or a library's volume
+//! (`--library`, as New job's *Add from a digital library*).
 
 use std::path::PathBuf;
 
 use kalamu_core::{OutputDestination, SourceFile};
 use kalamu_engine::NewJob;
+use kalamu_iiif::Library;
 use serde_json::json;
 
 use super::{Begin, agree, estimate_only, estimate_usd, follow, frozen, inspect};
@@ -26,14 +29,18 @@ pub struct RunArgs {
     /// names a folder).
     #[arg(
         value_name = "FILE",
-        required_unless_present = "text_of",
-        conflicts_with = "text_of"
+        required_unless_present_any = ["text_of", "project", "address"],
+        conflicts_with_all = ["text_of", "project", "address"]
     )]
     files: Vec<PathBuf>,
     /// Read a finished job's text instead of files: its corrected text, frozen as the app's
     /// *Use this text* freezes it, so later corrections do not change what this job reads.
-    #[arg(long, value_name = "JOB")]
+    #[arg(long, value_name = "JOB", conflicts_with_all = ["project", "address"])]
     text_of: Option<String>,
+    #[command(flatten)]
+    project: crate::projects::chosen::FromProject,
+    #[command(flatten)]
+    library: crate::library::FromLibrary,
     /// With --text-of: the set-up of a comparison whose text to read, by its label.
     #[arg(long, value_name = "LABEL", requires = "text_of")]
     setup: Option<String>,
@@ -78,6 +85,8 @@ impl RunArgs {
             pipeline: self.pipeline.unwrap_or_default(),
             choices: self.choices,
             files: self.files,
+            project: self.project,
+            library: self.library,
             text_of: self.text_of.map(|job| TextOf {
                 job,
                 setup: self.setup,
@@ -101,8 +110,12 @@ pub struct RunAsked {
     pub pipeline: String,
     /// The set-up's choices when no pipeline is named, as `pipelines new` takes them.
     pub choices: crate::pipelines::Choices,
-    /// Files, folders and YouTube links; none with `text_of`.
+    /// Files, folders and YouTube links; none with `text_of`, `project` or `library`.
     pub files: Vec<PathBuf>,
+    /// A project's documents to read instead of files, the job tied to the project.
+    pub project: crate::projects::chosen::FromProject,
+    /// A library's volume to read instead of files.
+    pub library: crate::library::FromLibrary,
     /// A finished job's corrected text to read instead of files.
     pub text_of: Option<TextOf>,
     /// The job's name; the pipeline's when absent.
@@ -129,10 +142,21 @@ pub struct TextOf {
 }
 
 /// A saved pipeline, or a set-up made of what was typed, run on `files` (or on a finished
-/// job's text): a job made as New job makes one, refused as the app refuses it, started, and
-/// followed until it ends. With `dry_run`, only what New job shows before Start: each file's
-/// warnings and the estimate.
+/// job's text, a project's documents, a library's volume): a job made as New job makes one,
+/// refused as the app refuses it, started, and followed until it ends. With `dry_run`, only what
+/// New job shows before Start: each file's warnings and the estimate (a library's pages are
+/// fetched first, as the app fetches them before its estimate).
 pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliError> {
+    run_with(shell, asked, &crate::library::client(), out).await
+}
+
+/// [`run`], a library's volume fetched through `library`.
+pub async fn run_with(
+    shell: &Shell,
+    asked: RunAsked,
+    library: &Library,
+    out: Out,
+) -> Result<Code, CliError> {
     let saved = match asked.pipeline.trim() {
         "" => None,
         name => Some(crate::pipelines::find(shell, name)?),
@@ -141,10 +165,40 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
         Some(pipeline) => pipeline.task,
         None => crate::pipelines::task_of(shell, &asked.choices)?,
     };
-    let sources = match &asked.text_of {
-        Some(of) => frozen(shell, of, out)?,
-        None => inspect(&shell.engine, &asked.files, task, out)?,
+    // Said before the pages are fetched: the engine refuses it when the job is made. Without a
+    // pipeline, the destination is Settings', as `pipelines::made` takes it.
+    let destination = match &saved {
+        Some(pipeline) => &pipeline.destination,
+        None => &shell.settings.destination,
     };
+    if asked.library.address.is_some()
+        && asked.out.is_none()
+        && *destination == OutputDestination::BesideSources
+    {
+        return Err(CliError::Usage(
+            "a library's pages are kept in Kalamu's data folder, so their results need a folder \
+             of your choice: give --out"
+                .into(),
+        ));
+    }
+    let chosen = match asked.project.project {
+        Some(_) => Some(crate::projects::chosen::chosen(shell, &asked.project, out)?),
+        None => None,
+    };
+    let sources = if let Some(of) = &asked.text_of {
+        frozen(shell, of, out)?
+    } else if let Some(chosen) = &chosen {
+        inspect(&shell.engine, &chosen.files, task, out)?
+    } else if asked.library.address.is_some() {
+        let name = asked.name.as_deref();
+        match crate::library::sources(shell, library, &asked.library, name, out).await? {
+            Some(sources) => sources,
+            None => return Ok(Code::Interrupted),
+        }
+    } else {
+        inspect(&shell.engine, &asked.files, task, out)?
+    };
+    let project = chosen.as_ref().map(|c| c.project);
     let pipeline = match saved {
         Some(pipeline) => pipeline,
         None => {
@@ -167,7 +221,7 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
     }
     crate::sample::apply(shell, &mut new, asked.sample)?;
     // A project kept on this computer first: its refusal says more than the consent's.
-    shell.engine.check_kept_new(&new, None)?;
+    shell.engine.check_kept_new(&new, project)?;
     let pipeline_id = (!pipeline.id.is_empty()).then_some(pipeline.id.as_str());
     if asked.dry_run {
         return estimate_only(shell, &new, (&what, pipeline_id), out);
@@ -179,7 +233,7 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
         out,
     )?;
     let estimate_usd = estimate_usd(shell, &new);
-    let job = shell.engine.create_job_for(new, None)?;
+    let job = shell.engine.create_job_for(new, project)?;
     if asked.ceiling.is_some() {
         shell.engine.set_job_ceiling(job.id, asked.ceiling)?;
     }
@@ -200,6 +254,10 @@ pub async fn run(shell: &Shell, asked: RunAsked, out: Out) -> Result<Code, CliEr
             "estimate_usd": estimate_usd,
         }),
     );
+    // Tied before it starts, as the app's Start ties it.
+    if let Some(chosen) = &chosen {
+        crate::projects::chosen::tie(shell, chosen, job.id, out);
+    }
     follow(shell, &job, Begin::Start, out).await
 }
 

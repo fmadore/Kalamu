@@ -6,6 +6,7 @@
 //! list exported. Organising never calls a model; the search, the search by meaning and the
 //! themes (`search`, `meaning`, `themes`) send only what the researcher agreed to send.
 
+pub(crate) mod chosen;
 mod descriptions;
 mod dictionary;
 mod files;

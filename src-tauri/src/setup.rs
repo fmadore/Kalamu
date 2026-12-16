@@ -427,7 +427,7 @@ fn forward_progress(app: &tauri::App, engine: &Arc<Engine>, store: &Arc<SqliteSt
             match events.recv().await {
                 Ok(event) => {
                     if let kalamu_core::ProgressEvent::StepStarted { run_id, job_id, .. } = &event {
-                        link_step(&runs, &linker, *run_id, *job_id);
+                        crate::headless::starts::link_step(&runs, &linker, *run_id, *job_id);
                     }
                     let _ = handle.emit(PROGRESS_EVENT, &event);
                 }
@@ -613,21 +613,4 @@ Kalamu {} ({}), anchor kalamu_lib::setup::record_panics at {anchor:p}
         tracing::error!("{info}");
         previous(info);
     }));
-}
-
-/// Ties a workflow step's job to the documents of the project its run was started from.
-fn link_step(
-    engine: &Engine,
-    projects: &kalamu_projects::Projects,
-    run: kalamu_core::RunId,
-    job: kalamu_core::JobId,
-) {
-    let Ok(view) = engine.run_view(run) else {
-        return;
-    };
-    if let Some(project) = view.run.project
-        && let Err(e) = projects.link_job(project, job, view.run.collection)
-    {
-        tracing::warn!(run = %run, job = %job, error = %e, "workflow step not tied to its project");
-    }
 }
