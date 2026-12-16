@@ -29,7 +29,7 @@ impl Preset {
             Task::Contents => self.schema.as_ref().map(kalamu_core::contents::page_schema),
             Task::TextCorrection => Some(kalamu_core::correction::schema()),
             Task::Translation => Some(kalamu_core::correction::translation_schema()),
-            Task::TextExtraction | Task::AudioTranscription => None,
+            Task::TextExtraction | Task::AudioTranscription | Task::QuickDecision => None,
         };
         // The fields are described in words as well as sent as a schema: the schema fixes the
         // answer's shape, the words carry what belongs in each field.

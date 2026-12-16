@@ -27,18 +27,30 @@ pub enum Task {
     /// Text that already exists (a PDF's text layer, a text file, an earlier result's text)
     /// written in another language page by page, nothing summarised or left out.
     Translation,
+    /// A fixed set of closed questions asked of each file (yes or no, one choice among options,
+    /// a level on a scale), answered by a decision model with probabilities rather than text
+    /// ([`crate::decision`]).
+    QuickDecision,
 }
 
 impl Task {
-    /// Every task, in the order New job offers them.
-    pub const ALL: [Task; 6] = [
+    /// Every task, in the order New job offers them. Quick decision is last and not offered
+    /// yet ([`Task::offered`]): nothing serves it until its first provider.
+    pub const ALL: [Task; 7] = [
         Self::TextExtraction,
         Self::TextCorrection,
         Self::Translation,
         Self::Analysis,
         Self::Contents,
         Self::AudioTranscription,
+        Self::QuickDecision,
     ];
+
+    /// Whether New job and the lists a researcher picks a task from offer it: every task but
+    /// Quick decision, which no provider serves yet.
+    pub fn offered(self) -> bool {
+        self != Self::QuickDecision
+    }
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -48,13 +60,15 @@ impl Task {
             Self::Contents => "contents",
             Self::TextCorrection => "text_correction",
             Self::Translation => "translation",
+            Self::QuickDecision => "quick_decision",
         }
     }
 
-    /// The kind of call a provider makes for this task. Providers know three: reading a page,
-    /// transcribing, and answering in fields. A table of contents, a correction and a
+    /// The kind of call a provider makes for this task. Providers know four: reading a page,
+    /// transcribing, answering in fields, and deciding. A table of contents, a correction and a
     /// translation are made of answers in fields (the entries on a page, the corrected or
-    /// translated text), so they reach providers as analyses and need nothing new from them.
+    /// translated text), so they reach providers as analyses and need nothing new from them; a
+    /// quick decision is a call of its own, to a decision model.
     pub fn request_task(self) -> Task {
         match self {
             Self::Contents | Self::TextCorrection | Self::Translation => Self::Analysis,
@@ -98,6 +112,9 @@ impl Task {
                 InputKind::YouTube,
             ],
             Self::AudioTranscription => &[InputKind::Audio, InputKind::Video, InputKind::YouTube],
+            // What a decision model reads: pictures, PDFs and text. Recordings and videos come
+            // with the providers that read them.
+            Self::QuickDecision => &[InputKind::Image, InputKind::Pdf, InputKind::Text],
         }
     }
 
@@ -142,6 +159,8 @@ impl Task {
                 PageXml,
             ],
             Self::Contents => &[Markdown, Docx, Xlsx, Csv, Txt, Json],
+            // A table of every probability; the other formats come with the interface.
+            Self::QuickDecision => &[Csv, Json],
         }
     }
 
@@ -247,7 +266,10 @@ mod tests {
     fn every_task_reads_some_sources_and_writes_some_formats() {
         for task in Task::ALL {
             assert!(!task.source_kinds().is_empty(), "{}", task.as_str());
-            assert!(task.formats().contains(&ExportFormat::Txt) || task == Task::Contents);
+            assert!(
+                task.formats().contains(&ExportFormat::Txt)
+                    || matches!(task, Task::Contents | Task::QuickDecision)
+            );
             assert!(task.formats().contains(&ExportFormat::Json));
         }
         assert!(Task::AudioTranscription.reads_source(InputKind::YouTube));

@@ -1468,5 +1468,28 @@
     "splits_spreads": false,
     "reads_text_layer": false,
     "page_documents": false
+  },
+  {
+    "task": "quick_decision",
+    "sources": [
+      "image",
+      "pdf",
+      "text"
+    ],
+    "formats": [
+      "csv",
+      "json"
+    ],
+    "answers_in_language": false,
+    "needs_language": false,
+    "models": [],
+    "merge_models": [],
+    "yields_text": false,
+    "line_breaks": false,
+    "samples": false,
+    "pages_per_call": false,
+    "splits_spreads": false,
+    "reads_text_layer": false,
+    "page_documents": false
   }
 ]

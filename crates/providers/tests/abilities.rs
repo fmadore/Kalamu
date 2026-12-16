@@ -71,6 +71,7 @@ async fn sent(
         LanguageChoice::Explicit(vec![LanguageCode::new("fr"), LanguageCode::new("en")]);
     let options = SetupOptions::default();
     let request = ProcessRequest {
+        questions: None,
         task,
         model,
         prompt: "Transcribe diplomatically.",
@@ -282,6 +283,7 @@ async fn gemini_opts_out_of_cache_writes_from_the_catalogue_not_the_name() {
     let languages = LanguageChoice::Auto;
     let options = SetupOptions::default();
     let batch_request = ProcessRequest {
+        questions: None,
         task: Task::TextExtraction,
         model: "gemini-next",
         prompt: "Transcribe diplomatically.",

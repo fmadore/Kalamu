@@ -29,6 +29,7 @@
 	import Laptop from '@lucide/svelte/icons/laptop';
 	import Library from '@lucide/svelte/icons/library';
 	import List from '@lucide/svelte/icons/list';
+	import ListChecks from '@lucide/svelte/icons/list-checks';
 	import ListTree from '@lucide/svelte/icons/list-tree';
 	import ChartScatter from '@lucide/svelte/icons/chart-scatter';
 	import Link from '@lucide/svelte/icons/link';
@@ -110,6 +111,7 @@
 		contents: ListTree,
 		text_correction: SpellCheck,
 		translation: Languages,
+		quick_decision: ListChecks,
 		workflow: WorkflowIcon,
 		'zoom-in': ZoomIn,
 		'zoom-out': ZoomOut

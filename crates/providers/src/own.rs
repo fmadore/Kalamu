@@ -177,6 +177,9 @@ impl OwnServer {
     }
 
     fn settings(&self, task: Task, limits: &Limits, tuning: &Tuning) -> Vec<RequestSetting> {
+        if task == Task::QuickDecision {
+            return Vec::new();
+        }
         if task == Task::AudioTranscription {
             return match self.config.dialect {
                 Dialect::OpenAi => transcribe::settings(),
@@ -251,6 +254,14 @@ impl OwnServer {
                         self.config.name
                     ))),
                 };
+            }
+            // A server of the researcher's own earns a quick decision in a trial of its own,
+            // which comes later.
+            Task::QuickDecision => {
+                return Err(ProviderError::Unsupported(format!(
+                    "{} does not answer quick decisions yet",
+                    self.config.name
+                )));
             }
             Task::TextExtraction => None,
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => {
@@ -372,6 +383,7 @@ impl Provider for OwnServer {
                 Dialect::OpenAi => &transcribe::AUDIO_INPUTS,
                 Dialect::Ollama => &[],
             },
+            Task::QuickDecision => &[],
             Task::TextExtraction
             | Task::Analysis
             | Task::Contents
@@ -395,7 +407,7 @@ impl Provider for OwnServer {
             settings.push(RequestSetting::new("image_max_side", side));
         }
         // The temperature sent, or left to the server, and the seed never sent ([`sampling`]).
-        if request.task != Task::AudioTranscription {
+        if !matches!(request.task, Task::AudioTranscription | Task::QuickDecision) {
             settings.extend(sampling::recorded(self.config.dialect, request.options));
         }
         settings

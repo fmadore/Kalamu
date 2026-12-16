@@ -209,6 +209,7 @@ impl OpenAi {
             });
         }
         Ok(ProcessOutput {
+            decisions: Vec::new(),
             text,
             segments: Vec::new(),
             detected_language: None,
@@ -311,6 +312,7 @@ impl OpenAi {
                 .collect(),
         );
         Ok(ProcessOutput {
+            decisions: Vec::new(),
             text: response
                 .get("text")
                 .and_then(Value::as_str)
@@ -386,6 +388,8 @@ impl Provider for OpenAi {
             Task::TextExtraction => &["application/pdf", "image/png", "image/jpeg", "image/webp"],
             // The formats the speech-to-text guide lists (October 2026): not FLAC or Ogg.
             Task::AudioTranscription => &["audio/mpeg", "audio/wav", "audio/mp4", "audio/webm"],
+            // OpenAI has no decision model.
+            Task::QuickDecision => &[],
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => &[
                 "text/plain",
                 "application/pdf",
@@ -415,7 +419,7 @@ impl Provider for OpenAi {
                 settings.push(RequestSetting::new("store", false));
                 settings
             }
-            Task::AudioTranscription => Vec::new(),
+            Task::AudioTranscription | Task::QuickDecision => Vec::new(),
         }
     }
 
@@ -465,6 +469,9 @@ impl Provider for OpenAi {
                 Self::read(context, &response)
             }
             Task::AudioTranscription => self.transcribe(key, &request).await,
+            Task::QuickDecision => Err(ProviderError::Unsupported(
+                "OpenAI has no decision model for quick decisions".into(),
+            )),
         }
     }
 
@@ -479,7 +486,7 @@ impl Provider for OpenAi {
     }
 
     fn batches(&self, task: Task, _model: &str) -> bool {
-        task != Task::AudioTranscription
+        !matches!(task, Task::AudioTranscription | Task::QuickDecision)
     }
 
     /// 200 MB of JSON Lines a batch, with pages as base64 data URLs (a third larger).

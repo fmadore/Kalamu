@@ -193,6 +193,7 @@ impl Engine {
                         options: &setup.options,
                         tuning: &tuning,
                         analysis: setup.prompt.schema.as_ref(),
+                        questions: crate::check::questions_of(job.task, &setup.options),
                         stop,
                     },
                 )

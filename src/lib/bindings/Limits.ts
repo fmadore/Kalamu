@@ -22,4 +22,9 @@ max_output_tokens?: number,
  * A text surely longer is refused before the job starts ([`ModelInfo::too_long`]). `None`
  * when the catalogue gives none: nothing is refused, and the provider says so itself.
  */
-max_input_tokens?: number, };
+max_input_tokens?: number, 
+/**
+ * For a decision model, the most questions one request takes; written in the catalogue
+ * file as its entry's `max_questions` ([`DecisionEntry`]). `None` for every other model.
+ */
+max_questions?: number, };

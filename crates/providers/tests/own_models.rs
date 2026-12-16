@@ -89,6 +89,7 @@ async fn think_false_is_sent_and_recorded_only_where_the_catalogue_says_so() {
             ..Tuning::default()
         };
         let request = || ProcessRequest {
+            questions: None,
             task: Task::TextExtraction,
             model: MODEL,
             prompt: "",
@@ -149,6 +150,7 @@ async fn the_reasoning_level_is_sent_as_think_and_recorded() {
             ..Tuning::default()
         };
         let request = || ProcessRequest {
+            questions: None,
             task: Task::TextExtraction,
             model: MODEL,
             prompt: "",
@@ -296,6 +298,7 @@ async fn every_request_reads_in_the_model_s_context_and_a_picture_s_side_is_reco
             ..Tuning::default()
         };
         let request = || ProcessRequest {
+            questions: None,
             task: Task::TextExtraction,
             model: MODEL,
             prompt: "",

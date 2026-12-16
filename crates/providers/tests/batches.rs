@@ -48,6 +48,7 @@ fn requests<'a>(
             (
                 format!("p{i}"),
                 ProcessRequest {
+                    questions: None,
                     task: Task::TextExtraction,
                     model,
                     prompt: "Transcribe diplomatically.",
@@ -1103,6 +1104,7 @@ fn transcriptions<'a>(
             (
                 format!("p{i}"),
                 ProcessRequest {
+                    questions: None,
                     task: Task::AudioTranscription,
                     model: "voxtral-mini-transcribe-3-0",
                     prompt: "",

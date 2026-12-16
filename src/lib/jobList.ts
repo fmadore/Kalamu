@@ -118,7 +118,8 @@ const TASKS: Record<Task, true> = {
 	analysis: true,
 	contents: true,
 	text_correction: true,
-	translation: true
+	translation: true,
+	quick_decision: true
 };
 const STATES: Record<JobStatus, true> = {
 	pending: true,

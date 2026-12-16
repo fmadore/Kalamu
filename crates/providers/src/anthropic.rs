@@ -90,7 +90,7 @@ fn sends_fallbacks(tuning: &Tuning, batched: bool) -> bool {
 
 /// The settings a request carries, decided as `body` decides them.
 fn settings(task: Task, tuning: &Tuning, batched: bool) -> Vec<RequestSetting> {
-    if task == Task::AudioTranscription {
+    if matches!(task, Task::AudioTranscription | Task::QuickDecision) {
         return Vec::new();
     }
     let (effort, max) = tuned(tuning);
@@ -299,6 +299,7 @@ impl Anthropic {
             return Err(ProviderError::Other("Claude returned no text".into()));
         }
         Ok(ProcessOutput {
+            decisions: Vec::new(),
             text,
             segments: Vec::new(),
             detected_language: None,
@@ -365,7 +366,8 @@ impl Provider for Anthropic {
     fn accepted_inputs(&self, task: Task) -> &'static [&'static str] {
         match task {
             Task::TextExtraction => &["application/pdf", "image/png", "image/jpeg", "image/webp"],
-            Task::AudioTranscription => &[],
+            // Claude hears no recording and has no decision model.
+            Task::AudioTranscription | Task::QuickDecision => &[],
             Task::Analysis | Task::Contents | Task::TextCorrection | Task::Translation => &[
                 "text/plain",
                 "application/pdf",
@@ -392,6 +394,11 @@ impl Provider for Anthropic {
         if request.task == Task::AudioTranscription {
             return Err(ProviderError::Unsupported(
                 "Claude does not accept audio".into(),
+            ));
+        }
+        if request.task == Task::QuickDecision {
+            return Err(ProviderError::Unsupported(
+                "Claude has no decision model for quick decisions".into(),
             ));
         }
         let mut http = self
@@ -423,7 +430,7 @@ impl Provider for Anthropic {
     }
 
     fn batches(&self, task: Task, _model: &str) -> bool {
-        task != Task::AudioTranscription
+        !matches!(task, Task::AudioTranscription | Task::QuickDecision)
     }
 
     /// 256 MB of requests a batch, with pages sent as base64 (a third larger).

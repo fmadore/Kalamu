@@ -8,6 +8,7 @@ mod alto;
 mod cited;
 mod contents;
 mod csv_export;
+mod decisions;
 mod docx;
 mod geometry;
 mod json;

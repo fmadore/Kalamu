@@ -110,7 +110,7 @@ impl From<ProjectCallError> for EngineError {
 /// How the call ended.
 enum Called {
     /// The answer, with the settings its request carried, as provenance records them.
-    Answer(ProcessOutput, Vec<RequestSetting>),
+    Answer(Box<ProcessOutput>, Vec<RequestSetting>),
     Stopped,
     Failed(ProviderError),
     /// The month's ceiling reached before an attempt after the first.
@@ -196,7 +196,7 @@ impl Engine {
     ) -> Result<ProjectCallDone, ProjectCallError> {
         let started = Instant::now();
         let (mut output, sent) = match self.call_project_model(&call, &api_key).await {
-            Called::Answer(output, sent) => (output, sent),
+            Called::Answer(output, sent) => (*output, sent),
             Called::Stopped => return Err(ProjectCallError::Provider(ProviderError::Interrupted)),
             Called::Failed(e) => return Err(ProjectCallError::Provider(e)),
             Called::Ceiling => return Err(ProjectCallError::MonthCeiling),
@@ -277,6 +277,7 @@ impl Engine {
                 options: &setup.options,
                 tuning: &tuning,
                 analysis: Some(&call.schema),
+                questions: None,
                 stop: &stop,
             };
             let sent = call.provider.sent_settings(&request, false);
@@ -286,7 +287,7 @@ impl Engine {
                 Err(e) => Told::Failed(e),
             });
             match answer {
-                Ok(output) => return Called::Answer(output, sent),
+                Ok(output) => return Called::Answer(Box::new(output), sent),
                 Err(ProviderError::Interrupted) => return Called::Stopped,
                 Err(e) => {
                     if let Some(usage) = e.billed() {

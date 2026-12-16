@@ -408,6 +408,7 @@ impl OwnModel {
                 max_audio_minutes_without_speakers: None,
                 max_output_tokens: (!audio_only).then_some(self.max_output),
                 max_input_tokens: if audio_only { None } else { reads },
+                max_questions: None,
             },
             // A model with levels is sent the one chosen, never the fixed `think`.
             think: if audio_only || thinks.is_some() {
@@ -448,6 +449,9 @@ impl Catalog {
         merged
             .embedding_models
             .retain(|m| !earlier.contains(&m.provider));
+        merged
+            .decision_models
+            .retain(|m| !earlier.contains(&m.0.provider));
         for server in &servers.servers {
             if !is_own_id(server.id.as_str()) || merged.provider(&server.id).is_some() {
                 continue;

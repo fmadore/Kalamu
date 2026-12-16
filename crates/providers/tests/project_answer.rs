@@ -115,6 +115,7 @@ async fn read_by_every_provider(answer: &str) -> Vec<Vec<FieldAnswer>> {
             .process(
                 &ApiKey::new("k"),
                 ProcessRequest {
+                    questions: None,
                     task: Task::Analysis,
                     model,
                     prompt: project_answer::INSTRUCTIONS,

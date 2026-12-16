@@ -542,10 +542,10 @@ impl OutputNames {
     }
 
     /// Where a source's results go and the name they share: its name in the job, with the
-    /// set-up's label in comparison mode, and `.analysis`, `.contents`, `.corrected` or
-    /// `.translated.` and the language's code after it so they never replace the transcription
-    /// or extraction they read, the text file corrected, or a translation of the same text into
-    /// another language.
+    /// set-up's label in comparison mode, and `.analysis`, `.contents`, `.corrected`,
+    /// `.decision` or `.translated.` and the language's code after it so they never replace the
+    /// transcription or extraction they read, the text file corrected, or a translation of the
+    /// same text into another language.
     pub(crate) fn base(
         &self,
         job: &Job,
@@ -592,6 +592,8 @@ impl OutputNames {
                     base.push_str(&code);
                 }
             }
+            // A quick decision's table and answers never replace another task's files.
+            Task::QuickDecision => base.push_str(".decision"),
             Task::TextExtraction | Task::AudioTranscription => {}
         }
         (dir, base)

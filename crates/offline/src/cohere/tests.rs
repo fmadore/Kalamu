@@ -158,6 +158,7 @@ async fn process_refuses_translation_and_wrong_mime() {
         file_name: "a.pcm".into(),
     };
     let req = ProcessRequest {
+        questions: None,
         task: Task::AudioTranscription,
         model: "cohere-transcribe-2-nano",
         input: &pcm_input,
@@ -182,6 +183,7 @@ async fn process_refuses_translation_and_wrong_mime() {
     };
     let default_options = SetupOptions::default();
     let req_bad_mime = ProcessRequest {
+        questions: None,
         task: Task::AudioTranscription,
         model: "cohere-transcribe-2-nano",
         input: &bad_input,
@@ -260,6 +262,7 @@ async fn smoke() {
         .process(
             &ApiKey::new(""),
             ProcessRequest {
+                questions: None,
                 task: Task::AudioTranscription,
                 model: "cohere-transcribe-2-nano",
                 prompt: "",

@@ -79,21 +79,24 @@ impl Engine {
         let awake = self.stay_awake();
         self.store.set_job_status(job_id, JobStatus::Running)?;
         self.reopen_unsent(job_id)?;
-        // Set-ups sent as batches; the others, and every set-up of a fast job, go one by one.
-        let batched: HashSet<SetupId> = if job.settings.pace == Pace::Economy {
-            let mut batched = HashSet::new();
-            for setup in &job.setups {
-                if self
-                    .provider(&setup.provider)?
-                    .batches(job.task, &setup.model)
-                {
-                    batched.insert(setup.id);
+        // Set-ups sent as batches; the others, and every set-up of a fast job, go one by one. A
+        // quick decision never goes in a batch: no decision service has one, and its answers
+        // are checked against its questions as each comes back.
+        let batched: HashSet<SetupId> =
+            if job.settings.pace == Pace::Economy && job.task != kalamu_core::Task::QuickDecision {
+                let mut batched = HashSet::new();
+                for setup in &job.setups {
+                    if self
+                        .provider(&setup.provider)?
+                        .batches(job.task, &setup.model)
+                    {
+                        batched.insert(setup.id);
+                    }
                 }
-            }
-            batched
-        } else {
-            HashSet::new()
-        };
+                batched
+            } else {
+                HashSet::new()
+            };
         let existing: Existing = self
             .store
             .pieces(job_id)?

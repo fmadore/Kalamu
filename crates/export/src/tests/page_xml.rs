@@ -28,6 +28,7 @@ fn placed() -> TextRegion {
 
 fn part(number: u32, text: &str, regions: Vec<TextRegion>) -> ExportPart {
     ExportPart {
+        decisions: Vec::new(),
         piece: PieceRef::page(number),
         text: text.into(),
         segments: vec![],

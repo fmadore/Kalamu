@@ -8,9 +8,11 @@ mod beside;
 mod consolidation;
 mod defaults;
 mod dictionary;
+mod file_kind;
 mod folder;
 mod pipelines;
 mod profiles;
+mod questions;
 mod record;
 mod render;
 mod snapshot;
@@ -23,6 +25,7 @@ pub use consolidation::CONSOLIDATION_REQUEST;
 pub use dictionary::DICTIONARY_MERGES;
 pub use pipelines::{Pipeline, PipelineLibrary};
 pub use profiles::{ProfileFile, ProfileLibrary};
+pub use questions::{QuestionLibrary, SavedQuestions};
 pub use record::{PipelineFile, SetupRecord};
 pub use render::{RenderContext, describe, render};
 pub use snapshot::MERGE_REQUEST;
@@ -37,7 +40,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use kalamu_core::{AnalysisSchema, InputKind, SchemaError, Task};
+use kalamu_core::{AnalysisSchema, DecisionError, InputKind, SchemaError, Task};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use ts_rs::TS;
@@ -123,6 +126,13 @@ pub enum PromptError {
     /// An edit of a workflow's steps the editor would not offer.
     #[error(transparent)]
     Step(#[from] StepEditError),
+    /// A question set that cannot be asked.
+    #[error(transparent)]
+    Decision(#[from] DecisionError),
+    #[error("A question set needs a name")]
+    IncompleteQuestions,
+    #[error("This is not a Kalamu question sets file: {0}")]
+    NotQuestions(String),
 }
 
 impl PromptError {
@@ -143,6 +153,9 @@ impl PromptError {
             Self::Workflow(e) => e.code(),
             Self::Profile(e) => e.code(),
             Self::InvalidImport(_) => "prompt.invalid_file",
+            Self::Decision(_) => "questions.invalid",
+            Self::IncompleteQuestions => "questions.unnamed",
+            Self::NotQuestions(_) => "questions.invalid_file",
             _ => "prompt.invalid",
         }
     }
@@ -156,9 +169,9 @@ struct PresetFile {
     presets: Vec<Preset>,
 }
 
-const FILE_FORMAT: &str = "kalamu-prompts";
+pub(crate) const FILE_FORMAT: &str = "kalamu-prompts";
 /// Files shared before the app was renamed from Scriptorium.
-const LEGACY_FILE_FORMAT: &str = "scriptorium-prompts";
+pub(crate) const LEGACY_FILE_FORMAT: &str = "scriptorium-prompts";
 
 pub struct PromptLibrary {
     dir: Option<PathBuf>,
@@ -291,10 +304,12 @@ impl PromptLibrary {
                     return Err(PromptError::Incomplete);
                 }
             }
+            // A quick decision is asked its question set; a prompt saved for it has neither.
             Task::TextExtraction
             | Task::AudioTranscription
             | Task::TextCorrection
-            | Task::Translation => {
+            | Task::Translation
+            | Task::QuickDecision => {
                 preset.schema = None;
                 preset.merge_instructions = None;
             }
@@ -368,11 +383,15 @@ impl PromptLibrary {
     /// Adds the presets in a shared file as new user presets, so they never overwrite the
     /// user's own.
     pub fn import(&mut self, json: &str) -> Result<Vec<Preset>, PromptError> {
+        // What the file says it is, before it is read as presets: a file of question sets is
+        // refused saying so, rather than for a list it lacks.
+        let format =
+            file_kind::file_format(json).map_err(|e| PromptError::InvalidImport(e.to_string()))?;
+        if format != FILE_FORMAT && format != LEGACY_FILE_FORMAT {
+            return Err(PromptError::InvalidImport(file_kind::what_file(&format)));
+        }
         let file: PresetFile =
             serde_json::from_str(json).map_err(|e| PromptError::InvalidImport(e.to_string()))?;
-        if file.format != FILE_FORMAT && file.format != LEGACY_FILE_FORMAT {
-            return Err(PromptError::InvalidImport(file.format));
-        }
         file.presets
             .into_iter()
             .map(|mut preset| {

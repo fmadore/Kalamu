@@ -95,6 +95,7 @@ fn part(
         .collect::<Vec<_>>()
         .join("\n\n");
     ExportPart {
+        decisions: Vec::new(),
         piece,
         text,
         segments: vec![],

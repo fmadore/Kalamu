@@ -228,6 +228,7 @@ impl Gemini {
             _ => {}
         }
         Ok(ProcessOutput {
+            decisions: Vec::new(),
             text,
             segments: Vec::new(),
             detected_language: None,
@@ -297,13 +298,15 @@ impl Provider for Gemini {
                 "image/heic",
                 "image/heif",
             ],
+            // Google's Decisions API comes with its own call; not yet.
+            Task::QuickDecision => &[],
         }
     }
 
     fn request_settings(&self, task: Task, _model: &str, tuning: &Tuning) -> Vec<RequestSetting> {
         // Its speakers and word timings are the set-up's own options, which the record states
         // apart; it sends nothing else a pipeline could set.
-        if transcribe::transcriber(tuning) {
+        if transcribe::transcriber(tuning) || task == Task::QuickDecision {
             return Vec::new();
         }
         // As for a page, which every task but a transcription, a correction or a translation
@@ -327,6 +330,11 @@ impl Provider for Gemini {
         key: &ApiKey,
         request: ProcessRequest<'_>,
     ) -> Result<ProcessOutput, ProviderError> {
+        if request.task == Task::QuickDecision {
+            return Err(ProviderError::Unsupported(
+                "Gemini does not answer quick decisions yet".into(),
+            ));
+        }
         let limit = inline_limit(&request.input.mime);
         if request.input.bytes.len() > limit {
             let what = if request.input.mime == "application/pdf" {
@@ -397,7 +405,7 @@ impl Provider for Gemini {
     }
 
     fn batches(&self, task: Task, _model: &str) -> bool {
-        task != Task::AudioTranscription
+        !matches!(task, Task::AudioTranscription | Task::QuickDecision)
     }
 
     /// A batch above the 20 MB sent inline goes as a file, of up to 2 GB, with pages as base64

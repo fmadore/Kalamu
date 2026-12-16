@@ -92,6 +92,7 @@ async fn a_job_s_request_to_this_computer_keeps_the_model_loaded_and_records_its
         StopSignal::default(),
     );
     let request = || ProcessRequest {
+        questions: None,
         task: Task::TextExtraction,
         model: MODEL,
         prompt: "",

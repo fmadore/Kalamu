@@ -89,6 +89,12 @@ pub struct SetupOptions {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
     pub with_page: bool,
+    /// For a quick decision, the questions asked of each file, frozen with the set-up so that
+    /// the job, its cache keys and provenance hold the ones asked: a question changed is asked
+    /// again. Left out for every other task, so cache keys made before it existed stay valid.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub questions: Option<crate::QuestionSet>,
 }
 
 /// The ready-made prompt that reads a document against the researcher's question (#51): a

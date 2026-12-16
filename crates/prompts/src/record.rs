@@ -396,6 +396,7 @@ pub(crate) fn task_name(task: Task) -> &'static str {
         Task::Contents => "detailed table of contents",
         Task::TextCorrection => "correction of existing text",
         Task::Translation => "translation",
+        Task::QuickDecision => "quick decision",
     }
 }
 

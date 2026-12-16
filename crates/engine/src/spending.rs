@@ -71,7 +71,11 @@ pub(crate) fn priced_here(listed: &Catalog, providers: &[Arc<dyn Provider>]) -> 
             .any(|p| &p.id() == provider && p.reach() == Reach::ThisComputer)
     };
     let mut priced = listed.clone();
-    for model in &mut priced.models {
+    for model in priced
+        .models
+        .iter_mut()
+        .chain(priced.decision_models.iter_mut().map(|d| &mut d.0))
+    {
         if model.pricing.is_unset() && here(&model.provider) {
             model.pricing = Pricing::nothing();
         }

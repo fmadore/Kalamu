@@ -110,6 +110,7 @@ static NEVER: std::sync::LazyLock<StopSignal> = std::sync::LazyLock::new(StopSig
 
 fn request<'a>(task: Task, input: &'a PreparedInput, stop: &'a StopSignal) -> ProcessRequest<'a> {
     ProcessRequest {
+        questions: None,
         task,
         model: MODEL,
         prompt: "Transcribe diplomatically.",
@@ -1916,6 +1917,7 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
     let tuning = Tuning::default();
     let stop = StopSignal::default();
     let request = ProcessRequest {
+        questions: None,
         task: Task::AudioTranscription,
         model: "whisper-large-v3",
         prompt: "",
@@ -1962,6 +1964,7 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
 
     let fallback_server = OwnServer::new(client(), config(&fallback_mock.uri(), Dialect::OpenAi));
     let request = ProcessRequest {
+        questions: None,
         task: Task::AudioTranscription,
         model: "whisper-large-v3",
         prompt: "",
@@ -1983,6 +1986,7 @@ async fn an_openai_style_server_transcribes_audio_with_verbose_json_and_json_fal
     let ollama = OwnServer::new(client(), config(&mock.uri(), Dialect::Ollama));
     assert!(ollama.accepted_inputs(Task::AudioTranscription).is_empty());
     let request = ProcessRequest {
+        questions: None,
         task: Task::AudioTranscription,
         model: MODEL,
         prompt: "",

@@ -54,7 +54,8 @@ pub(crate) enum Input {
 /// How a call ended, after its retries.
 pub(crate) enum Called {
     Answer {
-        output: ProcessOutput,
+        // Boxed: an answer is far larger than the enum's other variants.
+        output: Box<ProcessOutput>,
         /// What the request carried, for provenance.
         sent: Vec<RequestSetting>,
         duration_ms: u64,
@@ -290,7 +291,7 @@ impl Engine {
                 sent,
                 duration_ms,
             } => {
-                let output = finish(job.task, output);
+                let output = finish(job.task, *output);
                 let paid = Paid {
                     job: state.job_id,
                     source: state.source_id,
@@ -532,6 +533,7 @@ impl Engine {
                 options,
                 tuning: &tuning,
                 analysis,
+                questions: crate::check::questions_of(job.task, options),
                 stop,
             };
             let mut sent = provider.sent_settings(&request, false);
@@ -565,6 +567,9 @@ impl Engine {
                     // with no quotations at all, which is exactly the empty answer refused here.
                     let kept = crate::check::refuse_empty(job.task, analysis, Some(input), output);
                     empty = kept.is_err();
+                    // A quick decision's answer is kept only when it answers its questions.
+                    let kept = kept
+                        .and_then(|output| crate::check::fits_questions(job.task, options, output));
                     match check {
                         Some(check) => kept.and_then(|output| crate::check::checked(check, output)),
                         None => kept,
@@ -581,7 +586,7 @@ impl Engine {
             match answer {
                 Ok(output) => {
                     return Ok(Called::Answer {
-                        output,
+                        output: Box::new(output),
                         sent,
                         duration_ms: started.elapsed().as_millis() as u64,
                     });

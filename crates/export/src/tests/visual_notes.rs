@@ -14,6 +14,7 @@ fn video() -> ExportDocument {
         Task::AudioTranscription,
         source,
         vec![ExportPart {
+            decisions: Vec::new(),
             piece: kalamu_core::PieceRef::Whole,
             text: "[00:00:02] Speaker 1: Bienvenue à cette conférence.\n\n\
                    [00:00:06] [Visual: a slide titled \"Les écoles coloniales, 1945\"]\n\n\

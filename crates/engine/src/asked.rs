@@ -263,7 +263,7 @@ impl Engine {
                 sent,
                 duration_ms,
             } => {
-                let output = crate::piece::finish(job.task, output);
+                let output = crate::piece::finish(job.task, *output);
                 if let Some(reason) = judge.refusal(&output.text) {
                     // Paid for, though nothing is kept: charged to the piece reviewed.
                     self.bill(

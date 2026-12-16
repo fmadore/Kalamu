@@ -110,6 +110,7 @@ fn screened() -> ExportDocument {
         Task::Analysis,
         source,
         vec![ExportPart {
+            decisions: Vec::new(),
             piece: PieceRef::Whole,
             text: schema.render(&fields),
             segments: vec![],

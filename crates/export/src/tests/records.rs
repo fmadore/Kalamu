@@ -57,6 +57,7 @@ fn page(
         context: None,
     }];
     ExportPart {
+        decisions: Vec::new(),
         piece: PieceRef::page(number),
         text: schema.render(&fields),
         segments: vec![],

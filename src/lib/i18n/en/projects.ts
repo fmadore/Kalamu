@@ -206,7 +206,8 @@ export const projects = {
 			translation: 'Translation',
 			audio_transcription: 'Transcription',
 			analysis: 'Analysis',
-			contents: 'Table of contents'
+			contents: 'Table of contents',
+			quick_decision: 'Quick decision'
 		},
 		resultValues: {
 			status: (task: string) => `${task}: how far reviewed`,

@@ -274,6 +274,15 @@ impl Catalog {
                     None
                 }
             }
+            // A quick decision reads each page, picture or text with its questions, and writes
+            // nothing to pay for: input tokens alone.
+            Task::QuickDecision => {
+                let tokens_in = f64::from(work.pages) * INPUT_TOKENS_PER_PAGE
+                    + work.text_chars as f64 / CHARS_PER_TOKEN as f64
+                    + f64::from(work.documents.max(1)) * prompt_tokens;
+                p.input_per_mtok
+                    .map(|input| tokens_in * input / 1_000_000.0)
+            }
         };
         with_economy(model, usd)
     }

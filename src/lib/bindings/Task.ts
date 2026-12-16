@@ -3,4 +3,4 @@
 /**
  * What a job does with its sources.
  */
-export type Task = "text_extraction" | "audio_transcription" | "analysis" | "contents" | "text_correction" | "translation";
+export type Task = "text_extraction" | "audio_transcription" | "analysis" | "contents" | "text_correction" | "translation" | "quick_decision";

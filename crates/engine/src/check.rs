@@ -13,7 +13,8 @@
 //! back their times). Numbered lines ([`crate::aligned::Passage`]) are the first check.
 
 use kalamu_core::{
-    AnalysisSchema, PreparedInput, ProcessOutput, ProviderError, RequestSetting, Task, structured,
+    AnalysisSchema, PreparedInput, ProcessOutput, ProviderError, QuestionSet, RequestSetting,
+    SetupOptions, Task, structured,
 };
 
 pub(crate) trait AnswerCheck: Send + Sync {
@@ -81,6 +82,41 @@ pub(crate) fn refuse_empty_of(
     match (task, fields) {
         (Task::Analysis, Some(fields)) => structured::refuse_empty(output, fields, words),
         _ => Ok(output),
+    }
+}
+
+/// The questions a request asks: a quick decision's set-up's, none for any other task.
+pub(crate) fn questions_of(task: Task, options: &SetupOptions) -> Option<&QuestionSet> {
+    options
+        .questions
+        .as_ref()
+        .filter(|_| task == Task::QuickDecision)
+}
+
+/// A quick decision's answer, kept only when it answers each of its questions once, in the
+/// question's kind, with probabilities between 0 and 1
+/// ([`QuestionSet::check_answers`]): one that does not is refused as a broken answer, billed,
+/// asked again within the attempts and the piece's failure when none fits, never a stored
+/// result. A quick decision with no questions frozen has nothing to answer and is refused too.
+/// Every other task's answer is kept as it is.
+pub(crate) fn fits_questions(
+    task: Task,
+    options: &SetupOptions,
+    output: ProcessOutput,
+) -> Result<ProcessOutput, ProviderError> {
+    if task != Task::QuickDecision {
+        return Ok(output);
+    }
+    let fits = match &options.questions {
+        Some(questions) => questions.check_answers(&output.decisions),
+        None => Err(kalamu_core::DecisionError::NoQuestion),
+    };
+    match fits {
+        Ok(()) => Ok(output),
+        Err(e) => Err(ProviderError::InvalidAnswer {
+            reason: e.to_string(),
+            usage: output.usage,
+        }),
     }
 }
 

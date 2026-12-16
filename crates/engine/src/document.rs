@@ -110,6 +110,7 @@ impl Engine {
                     &drawn.on(&state.piece),
                 );
                 parts.push(ExportPart {
+                    decisions: Vec::new(),
                     piece: state.piece.clone(),
                     text: String::new(),
                     segments: Vec::new(),
@@ -306,6 +307,8 @@ impl Engine {
                 )
             };
             parts.push(ExportPart {
+                // A quick decision's probabilities, as the model gave them: never corrected.
+                decisions: result.output.decisions.clone(),
                 piece: state.piece.clone(),
                 text,
                 segments,
@@ -332,6 +335,7 @@ impl Engine {
                     .map_or_else(|| state.piece.label(), |t| t.part_name(&state.piece));
                 let error = state.error.clone().unwrap_or_default();
                 parts.push(ExportPart {
+                    decisions: Vec::new(),
                     piece: state.piece.clone(),
                     text: String::new(),
                     segments: Vec::new(),

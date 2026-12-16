@@ -15,6 +15,7 @@ pub mod collate;
 pub mod contents;
 pub mod correction;
 pub mod cut_off;
+pub mod decision;
 pub mod dictionary;
 pub mod disk;
 pub mod embedding;
@@ -87,6 +88,9 @@ pub use attention::{
 pub use batch::{
     BATCH_WINDOW_MS, BatchCleanup, BatchContext, BatchItem, BatchLimits, BatchPhase, BatchProgress,
     BatchRecord, UploadList, UploadLog,
+};
+pub use decision::{
+    Decision, DecisionError, DecisionLimits, Probabilities, Question, QuestionKind, QuestionSet,
 };
 pub use dictionary::{
     DictionaryError, DictionaryStore, Entry, KeptApart, Labels, ProposalGroup, ProposalRequest,
@@ -224,7 +228,7 @@ mod interface_lists {
             "description_fields": crate::DescriptionField::ALL,
             "description_fields_archival": crate::DescriptionField::ARCHIVAL,
             "description_fields_fieldwork": crate::DescriptionField::FIELDWORK,
-            "tasks": Task::ALL,
+            "tasks": Task::ALL.iter().filter(|t| t.offered()).collect::<Vec<_>>(),
             "text_tasks": Task::ALL
                 .iter()
                 .filter(|t| t.yields_text())

@@ -12,6 +12,7 @@ fn line(start_ms: u64, end_ms: u64, speaker: Option<&str>, text: &str) -> Segmen
 
 fn part(piece: PieceRef, text: &str, segments: Vec<Segment>) -> ExportPart {
     ExportPart {
+        decisions: Vec::new(),
         piece,
         text: text.into(),
         segments,

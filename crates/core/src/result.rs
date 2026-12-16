@@ -366,6 +366,12 @@ pub struct ProcessOutput {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub timing: Option<crate::AnswerTiming>,
+    /// A quick decision's answers, one per question, as probabilities alone
+    /// ([`crate::decision`]); empty for every other task, and then left out of the stored
+    /// answer, so results written before it read and write unchanged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<crate::Decision>>")]
+    pub decisions: Vec<crate::Decision>,
 }
 
 /// A cached result, keyed by [`crate::CacheKey`].

@@ -113,6 +113,7 @@ async fn live_llama_server_single_model_and_router() {
         .process(
             &key,
             ProcessRequest {
+                questions: None,
                 task: Task::TextExtraction,
                 model: &model.id,
                 prompt: "Transcribe diplomatically.",

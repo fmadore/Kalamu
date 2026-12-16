@@ -226,6 +226,9 @@ export function stagesFor(d: Diagram, m: Messages): Stage[] {
 					? { art: 'fields', caption: m.pipeline.youtubeAnswer[ask], note: more }
 					: { art: 'transcript', caption: m.pipeline.youtubeAnswer[ask], note: more }
 			];
+		// Not offered in New job yet (#494): nothing to draw.
+		case 'quick_decision':
+			return [];
 	}
 }
 
