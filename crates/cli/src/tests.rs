@@ -29,6 +29,7 @@ mod compare;
 mod copies;
 mod diagnostics;
 mod dictionary;
+mod exports;
 mod job_commands;
 mod keys;
 mod new_job;

@@ -36,6 +36,7 @@ mod starts;
 mod storage;
 #[cfg(test)]
 mod tests;
+mod units;
 mod workflows;
 
 use std::path::PathBuf;
@@ -204,6 +205,18 @@ enum Command {
     /// Analyse a finished job's interview transcript for its themes and quotations, with your
     /// research question, as the app's *Analyse this interview* does.
     Interview(Box<starts::InterviewArgs>),
+    /// Export profiles: the columns of a project's descriptions export, listed, shown, made,
+    /// saved from a file, checked, copied, deleted, shared or imported.
+    Profiles {
+        #[command(subcommand)]
+        action: Option<projects::profiles::ProfilesAction>,
+    },
+    /// Write an analysis that quotes the text as a project for QDA software (NVivo, MAXQDA,
+    /// ATLAS.ti): a REFI-QDA .qdpx file.
+    Qda(projects::qda::QdaArgs),
+    /// A table of contents' items: listed, made from its entries, changed one by one, or
+    /// exported as PDFs with their list.
+    Units(units::UnitsArgs),
 }
 
 /// The stack the command line runs on. The system's own for a program's first thread (1 MB on
@@ -326,6 +339,9 @@ async fn dispatch(cli: Cli, out: Out) -> Result<Code, CliError> {
         Command::Compare(asked) => compare::dispatch(&shell, asked, out).await,
         Command::Sample(asked) => sample::dispatch(&shell, asked, out).await,
         Command::Interview(asked) => starts::interview_of_job(&shell, *asked, out).await,
+        Command::Profiles { action } => projects::profiles::dispatch(&shell, action, out),
+        Command::Qda(asked) => projects::qda::job(&shell, asked, out),
+        Command::Units(asked) => units::dispatch(&shell, asked, out),
     }
 }
 

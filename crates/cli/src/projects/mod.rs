@@ -12,8 +12,10 @@ mod files;
 mod find;
 mod meaning;
 mod organise;
+pub(crate) mod profiles;
 mod pseudonyms;
 mod screen;
+pub(crate) mod qda;
 mod search;
 pub(crate) mod selection;
 pub(crate) mod themes;
@@ -222,7 +224,8 @@ enum Action {
         #[command(subcommand)]
         action: Option<MemoAction>,
     },
-    /// Write a project's descriptions, an analysis's answers or its review list to files.
+    /// Write a project's descriptions, an analysis's answers, its review list or the whole
+    /// project for QDA software to files.
     Export {
         #[command(subcommand)]
         what: ExportAction,
@@ -362,6 +365,8 @@ enum ExportAction {
         #[arg(long = "document", value_name = "DOCUMENT")]
         documents: Vec<String>,
     },
+    /// The whole project for QDA software (NVivo, MAXQDA, ATLAS.ti), as a REFI-QDA .qdpx file.
+    Qda { project: String, file: PathBuf },
 }
 
 /// What every action reaches: the shell, and the project calls the app's commands make.

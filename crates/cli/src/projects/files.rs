@@ -22,7 +22,7 @@ use crate::output::{Out, short};
 /// No progress is drawn: a command waits for the file, then says what it holds.
 fn quiet(_: ProjectFileProgress) {}
 
-fn room(room: TooLittleRoom) -> CliError {
+pub(super) fn room(room: TooLittleRoom) -> CliError {
     const MB: u64 = 1_000_000;
     CliError::Other(format!(
         "too little room on the disk: {} MB free where {} MB are needed; nothing was written",
@@ -38,7 +38,7 @@ fn file_refused(e: FileRefused) -> CliError {
     }
 }
 
-fn not_read(e: NotRead) -> CliError {
+pub(super) fn not_read(e: NotRead) -> CliError {
     match e {
         NotRead::Project(e) => refused(e),
         NotRead::Engine(e) => e.into(),
@@ -47,7 +47,7 @@ fn not_read(e: NotRead) -> CliError {
 }
 
 /// Absolute, so that what is said names the file wherever the command ran.
-fn absolute(path: &Path) -> PathBuf {
+pub(super) fn absolute(path: &Path) -> PathBuf {
     std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
@@ -390,7 +390,7 @@ pub fn export(ctx: &Ctx, what: ExportAction, out: Out) -> Result<Code, CliError>
                 .map(|c| find::collection(&view, &c))
                 .transpose()?;
             let profile = match profile {
-                Some(asked) => Some(profile_named(ctx, &asked)?),
+                Some(asked) => Some(super::profiles::named(ctx.shell, &asked)?),
                 None => None,
             };
             let store = ctx.shell.store.clone();
@@ -447,21 +447,6 @@ pub fn export(ctx: &Ctx, what: ExportAction, out: Out) -> Result<Code, CliError>
             let json = manifest.json().map_err(refused)?;
             table(ctx, &file, Asked::Json(json), &manifest.table(), out)
         }
+        ExportAction::Qda { project, file } => super::qda::project(ctx, &project, &file, out),
     }
-}
-
-/// The saved export profile named `asked`, by name (any case) or id.
-fn profile_named(ctx: &Ctx, asked: &str) -> Result<kalamu_core::ExportProfile, CliError> {
-    let library = kalamu_prompts::ProfileLibrary::open(&ctx.shell.data.join("export-profiles"))
-        .map_err(|e| CliError::Other(format!("the export profiles cannot be opened: {e}")))?;
-    let wanted = asked.trim().to_lowercase();
-    library
-        .list()
-        .into_iter()
-        .find(|p| p.id == asked.trim() || p.name.to_lowercase() == wanted)
-        .ok_or_else(|| {
-            CliError::NotFound(format!(
-                "no export profile “{asked}”: make one in the app's *Export profiles*"
-            ))
-        })
 }
