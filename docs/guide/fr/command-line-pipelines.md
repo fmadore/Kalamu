@@ -263,7 +263,7 @@ proposerait pas est refusé avec la raison, et rien n’est enregistré.
 - `workflows new <NAME> --step <PIPELINE>...` fait ce que fait **Nouvelle chaîne**, un `--step` par
   étape, dans l’ordre. Un nom déjà pris est refusé : changez plutôt les étapes de cette chaîne.
 - `workflows step add <WORKFLOW> <PIPELINE>` fait ce que fait **Ajouter une étape**, en dernier.
-- `workflows step move <WORKFLOW> <STEP> --to <N>` correspond à **Monter l’étape *n*** et
+- `workflows step move <WORKFLOW> <STEP> --to <PLACE>` correspond à **Monter l’étape *n*** et
   **Descendre l’étape *n***, vers n’importe quelle place. Ce que lit chaque étape suit l’étape
   qu’elle lisait ; une étape qui lirait alors une étape placée après elle lit les fichiers.
 - `workflows step remove <WORKFLOW> <STEP>` correspond à **Retirer l’étape *n*** ; une étape qui la

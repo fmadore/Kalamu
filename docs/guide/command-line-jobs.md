@@ -173,7 +173,7 @@ kalamu-cli run -p Letters --sample 3 --spread scans
 `--text-of <JOB>` reads a finished job's text as you corrected it instead of files, frozen as
 **Use this text in a new job** freezes it: corrections made later do not reach the new job, and the
 files are not read again. It is for a pipeline whose task reads text: an analysis, a correction, a
-translation. `--setup <LABEL>` names the model of a comparison whose text to read, and
+translation. `--setup <SETUP>` names the model of a comparison whose text to read, and
 `--source <FILE>` one file of the job. The results go beside the original files unless the pipeline
 or `--out` names a folder.
 
@@ -232,7 +232,7 @@ kalamu-cli text 9b1c22e4 --setup "Gemini 4 Carbon" --source letter.pdf
 ```
 
 - `--source <FILE>`: one file of the job, by its name as `status` lists it.
-- `--setup <LABEL>`: the model whose text to write, in a job that compares several (needed then).
+- `--setup <SETUP>`: the model whose text to write, in a job that compares several (needed then).
 - `--original`: the text of the file itself as Kalamu read it, for a text, Markdown, CSV or Word
   file, rather than a result.
 
@@ -317,7 +317,7 @@ Nothing is sent by any of these.
 - `compare agreement <JOB>`: how far the models of an analysis agree, field by field: for a choice,
   the share of documents given the same answer and Cohen's kappa; for a list, the overlap of the
   items. Nothing for a job of one model.
-- `compare diff <JOB> --setup <LABEL> --with <LABEL>`: where two models of a job read one file
+- `compare diff <JOB> --setup <SETUP> --with <SETUP>`: where two models of a job read one file
   differently, their texts as you corrected them compared word by word, as the review sets them side
   by side. `--file` names the file when the job read several. What only the first reads is marked
   `[-…-]`, what only the second `{+…+}`; curly and straight quotes count as the same.
@@ -338,7 +338,7 @@ kalamu-cli sample compare 3f2a91c0 --model gemini-4-carbon
 ```
 
 - `sample rest <JOB>` is **Run the rest with** one of the sample's models: every page of its
-  documents, the pages it read taken from what Kalamu kept. `--setup <LABEL>` chooses the model
+  documents, the pages it read taken from what Kalamu kept. `--setup <SETUP>` chooses the model
   when the sample ran several. The new job is named "… (every page)". A job that is not a sample is
   refused.
 - `sample compare <JOB> --model <MODEL>` reads the sample's pages again with another model, beside
@@ -366,7 +366,7 @@ kalamu-cli interview 3f2a91c0 --prompt interview_life_history --project intervie
   `interview_interactional`, `interview_life_history`, `interview_focus_group` or
   `quasi_identifiers`, or a description you kept in the app, which holds its own question.
 - `--project` ties the job to a project, as when the dialog is opened from it.
-- `--setup <LABEL>` reads one model's text in a comparison, `--source <FILE>` one file of the job.
+- `--setup <SETUP>` reads one model's text in a comparison, `--source <FILE>` one file of the job.
 - `--model` chooses the model (the dialog's first choice otherwise), and `--language` the languages
   to answer in (the text's own otherwise).
 
@@ -397,7 +397,7 @@ kalamu-cli units 5d0b9e13 delete 7
 kalamu-cli units 5d0b9e13 export items --unit 3 --unit 4
 ```
 
-- `--source <FILE>` names the job's file when it read several, `--setup <LABEL>` the model when it
+- `--source <FILE>` names the job's file when it read several, `--setup <SETUP>` the model when it
   compared several.
 - `seed` is **Make items from the entries**: one item per entry of the corrected table of contents,
   with its title, pages and fields; the entries it could not place are named. It works once:
@@ -423,6 +423,6 @@ whether you checked it. Nothing is sent.
 kalamu-cli qda 7b1e0d44 interviews-themes.qdpx
 ```
 
-`--setup <LABEL>` names the model of a comparison when several quote. A job of another task, or a
+`--setup <SETUP>` names the model of a comparison when several quote. A job of another task, or a
 model whose fields quote nothing, is refused (exit `2`). The whole project's file is
 [`projects export qda`](command-line-projects.md#exports).

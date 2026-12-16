@@ -189,7 +189,7 @@ kalamu-cli run -p Lettres --sample 3 --spread scans
 corrigé, figé comme le fige **Utiliser ce texte dans un nouveau traitement** : les corrections
 faites ensuite ne parviennent pas au nouveau traitement, et les fichiers ne sont pas relus. C’est
 pour une configuration dont la tâche lit du texte : une analyse, une correction, une traduction.
-`--setup <LABEL>` désigne le modèle d’une comparaison dont lire le texte, et `--source <FILE>` un
+`--setup <SETUP>` désigne le modèle d’une comparaison dont lire le texte, et `--source <FILE>` un
 seul fichier du traitement. Les résultats vont à côté des fichiers d’origine, sauf si la
 configuration ou `--out` désigne un dossier.
 
@@ -252,7 +252,7 @@ kalamu-cli text 9b1c22e4 --setup "Gemini 4 Carbon" --source lettre.pdf
 ```
 
 - `--source <FILE>` : un seul fichier du traitement, par son nom tel que `status` le liste.
-- `--setup <LABEL>` : le modèle dont écrire le texte, dans un traitement qui en compare plusieurs
+- `--setup <SETUP>` : le modèle dont écrire le texte, dans un traitement qui en compare plusieurs
   (nécessaire alors).
 - `--original` : le texte du fichier lui-même tel que Kalamu l’a lu, pour un fichier texte,
   Markdown, CSV ou Word, plutôt qu’un résultat.
@@ -343,7 +343,7 @@ Aucune de ces commandes n’envoie quoi que ce soit.
 - `compare agreement <JOB>` : à quel point les modèles d’une analyse s’accordent, champ par champ :
   pour un choix, la part des documents qui reçoivent la même réponse et le kappa de Cohen ; pour une
   liste, le recouvrement des éléments. Rien pour un traitement d’un seul modèle.
-- `compare diff <JOB> --setup <LABEL> --with <LABEL>` : là où deux modèles d’un traitement lisent un
+- `compare diff <JOB> --setup <SETUP> --with <SETUP>` : là où deux modèles d’un traitement lisent un
   fichier différemment, leurs textes tels que vous les avez corrigés comparés mot à mot, comme la
   relecture les met côte à côte. `--file` désigne le fichier quand le traitement en a lu plusieurs.
   Ce que seul le premier lit est marqué `[-…-]`, ce que seul le second lit `{+…+}` ; guillemets
@@ -366,7 +366,7 @@ kalamu-cli sample compare 3f2a91c0 --model gemini-4-carbon
 
 - `sample rest <JOB>` fait ce que fait **Lancer le reste avec** l’un des modèles de l’essai : toutes
   les pages de ses documents, celles qu’il a lues prises dans ce que Kalamu a gardé.
-  `--setup <LABEL>` choisit le modèle quand l’essai en a fait tourner plusieurs. Le nouveau
+  `--setup <SETUP>` choisit le modèle quand l’essai en a fait tourner plusieurs. Le nouveau
   traitement s’appelle « … (every page) ». Un traitement qui n’est pas un essai est refusé.
 - `sample compare <JOB> --model <MODEL>` relit les pages de l’essai avec un autre modèle, à côté des
   siens et interrogé de la même façon. Comme la fenêtre de l’application le propose d’abord, seuls
@@ -395,7 +395,7 @@ kalamu-cli interview 3f2a91c0 --prompt interview_life_history --project entretie
   `interview_interactional`, `interview_life_history`, `interview_focus_group` ou
   `quasi_identifiers`, ou une description gardée dans l’application, qui porte sa propre question.
 - `--project` lie le traitement à un projet, comme quand la fenêtre est ouverte depuis lui.
-- `--setup <LABEL>` lit le texte d’un modèle dans une comparaison, `--source <FILE>` un seul fichier
+- `--setup <SETUP>` lit le texte d’un modèle dans une comparaison, `--source <FILE>` un seul fichier
   du traitement.
 - `--model` choisit le modèle (sinon le premier choix de la fenêtre), et `--language` les langues
   dans lesquelles répondre (sinon celle du texte).
@@ -427,7 +427,7 @@ kalamu-cli units 5d0b9e13 delete 7
 kalamu-cli units 5d0b9e13 export pieces --unit 3 --unit 4
 ```
 
-- `--source <FILE>` désigne le fichier du traitement quand il en a lu plusieurs, `--setup <LABEL>`
+- `--source <FILE>` désigne le fichier du traitement quand il en a lu plusieurs, `--setup <SETUP>`
   le modèle quand il en a comparé plusieurs.
 - `seed` fait ce que fait **Créer les pièces à partir des entrées** : une pièce par entrée de la
   table des matières corrigée, avec son titre, ses pages et ses champs ; les entrées qu’il n’a pas
@@ -455,6 +455,6 @@ le modèle l’a proposée et si vous l’avez vérifiée. Rien n’est envoyé.
 kalamu-cli qda 7b1e0d44 entretiens-themes.qdpx
 ```
 
-`--setup <LABEL>` désigne le modèle d’une comparaison quand plusieurs citent. Un traitement d’une
+`--setup <SETUP>` désigne le modèle d’une comparaison quand plusieurs citent. Un traitement d’une
 autre tâche, ou un modèle dont les champs ne citent rien, est refusé (code `2`). Le fichier de tout
 un projet s’écrit avec [`projects export qda`](command-line-projects.md#exports).

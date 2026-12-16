@@ -237,7 +237,7 @@ refused with the reason, and nothing is saved.
 - `workflows new <NAME> --step <PIPELINE>...` is **New workflow**, one `--step` for each step, in
   order. A name already used is refused: change that workflow's steps instead.
 - `workflows step add <WORKFLOW> <PIPELINE>` is **Add a step**, as the last one.
-- `workflows step move <WORKFLOW> <STEP> --to <N>` is **Move step *n* up** and **Move step *n*
+- `workflows step move <WORKFLOW> <STEP> --to <PLACE>` is **Move step *n* up** and **Move step *n*
   down**, to any place. What each step reads follows the step it read; a step that would then read
   one after it reads the files.
 - `workflows step remove <WORKFLOW> <STEP>` is **Remove step *n***; a step that read it reads the
