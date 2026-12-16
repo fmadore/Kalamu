@@ -125,6 +125,8 @@ kalamu-cli rename 3f2a91c0 "Carton 12"               # renommer un traitement
 kalamu-cli delete 3f2a91c0                           # supprimer un traitement (ses fichiers restent)
 kalamu-cli text 3f2a91c0 > carton12.txt              # le texte d’un traitement, avec vos corrections
 kalamu-cli export 3f2a91c0 docx --to resultats       # exporter les résultats enregistrés dans un format
+kalamu-cli qda 7b1e0d44 themes.qdpx                  # une analyse qui cite, pour NVivo, MAXQDA, ATLAS.ti
+kalamu-cli units 5d0b9e13                            # les pièces d’une table des matières ; seed, edit, export
 kalamu-cli models --task text_extraction             # lister les modèles et leurs niveaux de réflexion
 kalamu-cli projects                                  # lister les projets ; en afficher, ranger, exporter un (voir plus bas)
 kalamu-cli projects search entretiens "prière"      # chercher dans le texte d’un projet, rien n’est envoyé
@@ -134,6 +136,7 @@ kalamu-cli projects describe entretiens "Entretien 3" # une description ; refere
 kalamu-cli projects dictionary entretiens            # son dictionnaire des noms ; fusionner, proposer, exporter
 kalamu-cli projects pseudonyms entretiens            # remplacements ; la copie pseudonymisée d’un document
 kalamu-cli projects screen entretiens --question "…" # Lesquels parlent de ma question ?
+kalamu-cli profiles                                  # les profils d’export ; en créer, enregistrer, partager, importer un
 kalamu-cli settings                                  # lister les paramètres ; settings set <nom> <valeur>
 kalamu-cli keys                                      # quels fournisseurs ont une clé ; keys save/test/remove
 kalamu-cli servers                                   # vos serveurs ; en trouver, ajouter, essayer, retirer un
@@ -335,6 +338,53 @@ Deux sources dont les noms se rencontrent dans le dossier `--to` y sont numérot
 `scan (2)`, et un fichier n’est jamais écrit à la place de sa source. `export` n’écrit que le
 format demandé : pas de `provenance.json` à côté, et les fichiers du traitement restent tels
 quels.
+
+### Pour les logiciels d’analyse qualitative, et les pièces d’une table des matières (`qda`, `units`)
+
+`kalamu-cli qda <TRAITEMENT> <FICHIER>` écrit une analyse dont les champs citent le texte pour
+NVivo, MAXQDA ou ATLAS.ti, comme **Exporter comme projet REFI-QDA…** sous **Pour NVivo, MAXQDA ou
+ATLAS.ti** sur la page du traitement : un seul fichier `.qdpx` (l’extension est ajoutée quand le
+nom en a une autre), avec le texte de chaque document et chaque citation comme un passage codé
+sous l’analyse, son champ et son thème, en indiquant que le modèle l’a proposé et si vous l’avez
+vérifié. `--setup <LIBELLÉ>` désigne le modèle d’une comparaison quand plusieurs citent. Un
+traitement d’une autre tâche, ou un modèle dont les champs ne citent rien, est refusé (code `2`).
+Rien n’est envoyé. Le fichier du projet entier est `projects export qda`
+([plus bas](#les-projets-projects)).
+
+```bash
+kalamu-cli qda 7b1e0d44 themes-entretiens.qdpx
+```
+
+`kalamu-cli units <TRAITEMENT>` liste les **Pièces** d’une table des matières, chaque article,
+lettre ou pièce sous la forme de pages de son document, numérotées comme dans la liste de la
+vérification, et fait ce que fait cette liste. `--source <FICHIER>` désigne le fichier du
+traitement quand il en a lu plusieurs, `--setup <LIBELLÉ>` le modèle quand il en a comparé
+plusieurs. Les pages s’écrivent comme Kalamu les lit, dans l’ordre de lecture, les moitiés de page
+en anglais : `1, 3-5, 8 (left)` pour la gauche, `(right)` pour la droite. Rien n’est envoyé.
+
+```bash
+kalamu-cli units 5d0b9e13                         # les pièces, leurs pages, les pages qu’elles partagent
+kalamu-cli units 5d0b9e13 seed                    # Créer les pièces à partir des entrées, une fois
+kalamu-cli units 5d0b9e13 edit 3 --title "Lettre de Kankan" --pages "4-5"
+kalamu-cli units 5d0b9e13 add --title "Avis" --pages 9
+kalamu-cli units 5d0b9e13 join 4                  # la pièce 4 et celle qui la suit
+kalamu-cli units 5d0b9e13 split 6 --at 2          # la pièce 6 garde ses deux premières pages
+kalamu-cli units 5d0b9e13 delete 7
+kalamu-cli units 5d0b9e13 export pieces --unit 3 --unit 4   # toutes les pièces sans --unit
+```
+
+- `seed` correspond à **Créer les pièces à partir des entrées** : une pièce par entrée de la table
+  des matières corrigée, avec son titre, ses pages et ses champs ; les entrées qui n’ont pas pu
+  être placées sont nommées. Cela ne se fait qu’une fois : ensuite, les pièces sont à vous, et
+  corriger les entrées ne les modifie pas.
+- `edit` correspond à **Corriger** (le titre, les pages, ou les deux), `add` à **Ajouter une
+  pièce**, `join` à **Joindre à la suivante**, `split` à **Scinder**, la seconde pièce commençant
+  après les pages que garde la première (`--at`), et `delete` à **Retirer**. Une pièce se désigne
+  par son numéro dans la liste ou par les premiers caractères de son identifiant.
+- `export` correspond à **Exporter** : les pages de chaque pièce en PDF dans le dossier, avec leur
+  liste en tableur Excel, en CSV et en JSON (`<document> units.xlsx`…) ; les fichiers déjà
+  présents sont gardés et les nouveaux numérotés. Seules les pièces d’un PDF sont découpées pour
+  l’instant.
 
 ### Comparer des modèles, et les essais (`compare`, `sample`)
 
@@ -842,12 +892,69 @@ kalamu-cli projects export review entretiens verification.json
 ```
 
 - `descriptions` : **Exporter les descriptions**, chaque élément avec sa provenance, ou les
-  colonnes d’un profil d’export enregistré dans l’application (`--profile`).
+  colonnes d’un profil d’export (`--profile`, créé dans l’application ou avec
+  [`profiles`](#les-profils-dexport-profiles)).
 - `answers` : les réponses d’une analyse, une ligne par document, avec vos étiquettes (`--setup`
   quand le traitement a fait tourner plusieurs modèles).
 - `review` : la liste de vérification du projet, d’une collection (`--collection`) ou de documents
   (`--document`, répété) : ce qui vous attend, l’échantillon et ce que vous avez écarté, avec vos
   décisions.
+
+`projects export qda` écrit le projet entier pour NVivo, MAXQDA ou ATLAS.ti, comme **Exporter le
+projet (.qdpx)…** dans l’onglet **Thèmes** : un seul fichier REFI-QDA (`.qdpx` est ajouté quand le
+nom a une autre extension), avec le texte de chaque document, ses citations codées sous les
+libellés du dictionnaire, sa description en variables, vos mémos, et ses collections et
+étiquettes en ensembles. Il est écrit d’un seul tenant, remplace un fichier de ce nom, et il est
+refusé avant toute écriture quand le disque manque de place. Rien n’est envoyé.
+
+```bash
+kalamu-cli projects export qda entretiens entretiens.qdpx
+```
+
+### Les profils d’export (`profiles`)
+
+Un profil d’export, ce sont les colonnes qu’écrit **Exporter les descriptions**, dans votre ordre
+et sous vos intitulés, enregistrées dans la fenêtre **Exporter les descriptions** de
+l’application et gardées pour tous les projets. `kalamu-cli profiles` se sert des mêmes profils :
+un profil créé ici est proposé dans l’application, et inversement. `projects export descriptions
+--profile` écrit avec l’un d’eux.
+
+```bash
+kalamu-cli profiles                                   # les lister
+kalamu-cli profiles new "Liste d’archives" --from dublin-core   # ou --from every (par défaut)
+kalamu-cli profiles show "Liste d’archives" --json > liste.json # le profil dans un fichier
+kalamu-cli profiles check liste.json                  # ce qui l’empêche d’être enregistré, s’il y a lieu
+kalamu-cli profiles save liste.json --replace         # le réenregistrer par-dessus lui-même
+kalamu-cli profiles fields entretiens                 # les champs auxquels les analyses d’un projet ont répondu
+kalamu-cli profiles duplicate "Liste d’archives" --name "Import Omeka"
+kalamu-cli profiles share "Liste d’archives" liste-archives --fixed-texts
+kalamu-cli profiles import liste-archives.json
+kalamu-cli profiles delete "Import Omeka"
+```
+
+- `new` crée un profil à partir des colonnes de départ d’un nouveau profil, comme **Nouveau
+  profil** : **À partir de toutes les colonnes** (`--from every`) ou **À partir des termes Dublin
+  Core** (`--from dublin-core`), et l’enregistre. Un nom déjà pris demande `--replace`.
+- `show --json` écrit le profil lui-même ; modifiez ses colonnes dans un éditeur de texte, puis
+  réenregistrez-le avec `save` (`--replace` pour l’enregistrer à la place du profil de même nom ou
+  de même identifiant, `-` pour lire l’entrée standard). `save` accepte aussi un fichier partagé,
+  et un profil écrit à la main n’a pas besoin d’`id`. Chaque colonne a un `heading` (son intitulé)
+  et une `value` : `{"kind": "title"}`, `{"kind": "part", "field": "creator"}`,
+  `{"kind": "fixed", "text": "Fonds Diallo"}`, `{"kind": "text", "task": "text_extraction"}`,
+  `{"kind": "answer", "key": "people"}`, `{"kind": "labelled", "key": "people"}` (avec les
+  libellés du dictionnaire) et les autres que propose l’application. `list_separator`, `missing`
+  et `join_lines` correspondent à **Entre les éléments d’une liste**, **Texte d’une cellule vide**
+  et **Remplacer les retours à la ligne d’une valeur par une espace**.
+- `check` et `save` refusent un profil comme le fait **Enregistrer le profil** (pas de nom, pas de
+  colonne, un intitulé manquant ou en double, une valeur que Kalamu ne peut pas donner), en
+  nommant la colonne en cause (code `2`).
+- `fields` liste, par clé, les champs auxquels les analyses du projet ont répondu : ce que nomme
+  une colonne `answer` ou `labelled`.
+- `share` correspond à **Partager…** : un fichier qu’un autre Kalamu importe (`.json` est ajouté),
+  ses textes fixes laissés vides sauf avec `--fixed-texts`, car ils peuvent être propres à un
+  projet ; un fichier déjà présent demande `--replace`. `import` correspond à **Importer un
+  profil…**, sous un nom encore libre. `delete` demande d’abord confirmation dans un terminal, et
+  il lui faut `--yes` dans un script ; les fichiers déjà exportés restent tels quels.
 
 ### Chercher dans un projet (`projects search`, `meaning`, `themes`)
 
@@ -1371,7 +1478,10 @@ ceux de la recherche d’un projet (`search_document`, `search_done`, `search_pr
 `match`, `several`, `document_alone`, `reference_alone`, `references`, `filled`, `unfilled`), du
 dictionnaire (`field`, `row`, `dictionary`, `evidence`, `entry`, `split`, `reviewed`, `apart`,
 `request`, `proposal`, `forgotten`) et des pseudonymes (`replacement`, `replacements`,
-`suggested`, `pseudonymised_copy`, `left_as_written`), ceux des comparaisons et des essais
+`suggested`, `pseudonymised_copy`, `left_as_written`), des profils d’export (`profile`,
+`profile_saved`, `profile_problem`, `profile_checked`, `profile_deleted`, `profile_shared`,
+`profile_imported`, `answer_field`), des pièces d’une table des matières (`unit`, `units`,
+`units_made`, `seed_problem`, `unit_removed`), ceux des comparaisons et des essais
 (`compare_estimate`, `rest_estimate`, `reviewed`, `scores`, `comparison`, `agreement`, `diff`,
 `selection_comparison`, `review_sample`, `review_sample_removed`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
@@ -1448,6 +1558,8 @@ d’abord une configuration avec `pipelines new`), le lancement d’une configur
 directement depuis un fichier exporté (importez-le, puis lancez-le), une chaîne exécutée sur les
 documents d’un projet, le libellé propre d’une configuration et ses autres options de
 **Nouveau traitement** (noms à orthographier, traduction, page précédente), la vérification
-interactive, la préparation d’une photo, plusieurs images lues comme un seul document, les limites
+interactive, la lecture des pièces d’une table des matières dans un nouveau traitement
+(**Extraire le texte** et **Analyser** sous **Pièces**), la préparation d’une photo, plusieurs
+images lues comme un seul document, les limites
 et les prix d’un modèle de serveur et la bascule d’un dossier des données déplacé restent dans
 l’application de bureau.

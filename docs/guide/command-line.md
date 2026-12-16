@@ -115,6 +115,8 @@ kalamu-cli rename 3f2a91c0 "Box 12"                  # rename a job
 kalamu-cli delete 3f2a91c0                           # delete a job (its files stay)
 kalamu-cli text 3f2a91c0 > box12.txt                 # a job's text, with your corrections
 kalamu-cli export 3f2a91c0 docx --to results         # export stored results in one format
+kalamu-cli qda 7b1e0d44 themes.qdpx                  # an analysis that quotes, for NVivo, MAXQDA, ATLAS.ti
+kalamu-cli units 5d0b9e13                            # a table of contents' items; seed, edit, export
 kalamu-cli models --task text_extraction             # list models and their Thinking levels
 kalamu-cli projects                                  # list projects; show, organise, export one (see below)
 kalamu-cli projects search interviews "prayer"        # search a project's text, nothing sent
@@ -124,6 +126,7 @@ kalamu-cli projects describe interviews "Interview 3" # a description; reference
 kalamu-cli projects dictionary interviews            # its dictionary of names; merge, propose, export
 kalamu-cli projects pseudonyms interviews            # replacements; a document's pseudonymised copy
 kalamu-cli projects screen interviews --question "…" # Which of these speak of my question?
+kalamu-cli profiles                                  # export profiles; new, save, share, import one
 kalamu-cli settings                                  # list Settings; settings set <name> <value>
 kalamu-cli keys                                      # which providers have a key; keys save/test/remove
 kalamu-cli servers                                   # your own servers; find, add, try, remove one
@@ -301,6 +304,49 @@ when the job compares several, and the task's ending, such as `letter.corrected.
 `--to` folder are numbered there, `scan` then `scan (2)`, and a file is never written over its
 source. `export` writes only the format you name: no `provenance.json` beside it, and the job's
 own files are left as they are.
+
+### For QDA software, and a table of contents' items (`qda`, `units`)
+
+`kalamu-cli qda <JOB> <FILE>` writes an analysis whose fields quote the text for NVivo, MAXQDA or
+ATLAS.ti, as **Export as a REFI-QDA project…** does under **For NVivo, MAXQDA or ATLAS.ti** on
+the job's page: one `.qdpx` file (the extension is added when the name has another), with each
+document's text and each quotation as a passage coded under the analysis, its field and its
+theme, saying the model proposed it and whether you checked it. `--setup <LABEL>` names the model
+of a comparison when several quote. A job of another task, or a model whose fields quote nothing,
+is refused (exit `2`). Nothing is sent. The whole project's file is `projects export qda`
+([above](#projects-projects)).
+
+```bash
+kalamu-cli qda 7b1e0d44 interviews-themes.qdpx
+```
+
+`kalamu-cli units <JOB>` lists a table of contents' **Items**, each article, letter or item as
+pages of its document, numbered as the review's list numbers them, and does what that list does.
+`--source <FILE>` names the job's file when it read several, `--setup <LABEL>` the model when it
+compared several. Pages are written as Kalamu reads them, in reading order: `1, 3-5, 8 (left)`.
+Nothing is sent.
+
+```bash
+kalamu-cli units 5d0b9e13                         # the items, their pages, pages they share
+kalamu-cli units 5d0b9e13 seed                    # Make items from the entries, once
+kalamu-cli units 5d0b9e13 edit 3 --title "Letter from Kankan" --pages "4-5"
+kalamu-cli units 5d0b9e13 add --title "Notice" --pages 9
+kalamu-cli units 5d0b9e13 join 4                  # item 4 and the one after it
+kalamu-cli units 5d0b9e13 split 6 --at 2          # item 6 keeps its first two pages
+kalamu-cli units 5d0b9e13 delete 7
+kalamu-cli units 5d0b9e13 export items --unit 3 --unit 4   # every item without --unit
+```
+
+- `seed` is **Make items from the entries**: one item per entry of the corrected table of
+  contents, with its title, pages and fields; the entries it could not place are named. It works
+  once: afterwards the items are yours, and correcting the entries does not change them.
+- `edit` is **Correct** (its title, its pages, or both), `add` **Add an item**, `join` **Join with
+  the next**, `split` **Split**, the second item starting after the pages the first keeps
+  (`--at`), and `delete` **Remove**. An item is named by its number in the list or the first
+  characters of its id.
+- `export` is **Export**: each item's pages as a PDF in the folder, with the list of them as an
+  Excel spreadsheet, a CSV and JSON (`<document> units.xlsx`…); files already there are kept and
+  the new ones numbered. Only a PDF's items are cut out for now.
 
 ### Comparing models, and samples (`compare`, `sample`)
 
@@ -764,12 +810,64 @@ kalamu-cli projects export review interviews review.json
 ```
 
 - `descriptions`: **Export descriptions**, every part with where it came from, or the columns of
-  an export profile saved in the app (`--profile`).
+  an export profile (`--profile`, made in the app or with [`profiles`](#export-profiles-profiles)).
 - `answers`: one analysis's answers, a row per document, with your tags (`--setup` when the job
   ran several models).
 - `review`: the review list of the project, a collection (`--collection`) or documents
   (`--document`, repeated): what needs you, the sample, and what you set aside, with your
   decisions.
+
+`projects export qda` writes the whole project for NVivo, MAXQDA or ATLAS.ti, as the **Themes**
+tab's **Export project (.qdpx)…** does: one REFI-QDA file (`.qdpx` is added when the name has
+another extension), with each document's text, its quotations coded under the dictionary's
+labels, its description as variables, your memos, and its collections and tags as sets. It is
+written whole, a file of that name replaced, and refused before anything is written when the
+disk has too little room. Nothing is sent.
+
+```bash
+kalamu-cli projects export qda interviews interviews.qdpx
+```
+
+### Export profiles (`profiles`)
+
+An export profile is the columns **Export descriptions** writes, in your order and under your
+headings, saved in the app's **Export descriptions** window and kept for every project. `kalamu-cli
+profiles` uses the same profiles: one made here is offered in the app, and the other way round.
+`projects export descriptions --profile` writes with one.
+
+```bash
+kalamu-cli profiles                                   # list them
+kalamu-cli profiles new "Archive list" --from dublin-core   # or --from every (the default)
+kalamu-cli profiles show "Archive list" --json > list.json  # the profile as a file
+kalamu-cli profiles check list.json                   # what keeps it from being saved, if anything
+kalamu-cli profiles save list.json --replace          # saved back over itself
+kalamu-cli profiles fields interviews                 # the fields a project's analyses answered
+kalamu-cli profiles duplicate "Archive list" --name "Omeka import"
+kalamu-cli profiles share "Archive list" archive-list --fixed-texts
+kalamu-cli profiles import archive-list.json
+kalamu-cli profiles delete "Omeka import"
+```
+
+- `new` makes a profile from the columns a new one starts with, as **New profile** does: **From
+  every column** (`--from every`) or **From Dublin Core terms** (`--from dublin-core`), and saves
+  it. A name already used asks for `--replace`.
+- `show --json` writes the profile itself; change its columns in a text editor, then `save` it
+  back (`--replace` to save over the profile of its name or id, `-` to read standard input).
+  `save` takes a shared file too, and a profile written by hand needs no `id`. Each column is a
+  `heading` and a `value`: `{"kind": "title"}`, `{"kind": "part", "field": "creator"}`,
+  `{"kind": "fixed", "text": "Fonds Diallo"}`, `{"kind": "text", "task": "text_extraction"}`,
+  `{"kind": "answer", "key": "people"}`, `{"kind": "labelled", "key": "people"}` (under the
+  dictionary's labels) and the others the app offers. `list_separator`, `missing` and `join_lines` are **Between
+  the items of a list**, **What an empty cell holds** and **Line breaks inside a value made a
+  space**.
+- `check` and `save` refuse a profile as **Save profile** does (no name, no columns, a heading
+  missing or used twice, a value Kalamu cannot give), naming the column at fault (exit `2`).
+- `fields` lists the fields the project's analyses answered, by key: what an `answer` or
+  `labelled` column names.
+- `share` is **Share…**: a file another Kalamu imports (`.json` is added), its fixed texts left
+  empty unless `--fixed-texts`, since they may belong to one project; a file already there asks for
+  `--replace`. `import` is **Import a profile…**, under a name not yet taken. `delete` asks first
+  at a terminal, and needs `--yes` in a script; files already exported stay as they are.
 
 ### Searching a project (`projects search`, `meaning`, `themes`)
 
@@ -1252,7 +1350,10 @@ those of a project's search (`search_document`, `search_done`, `search_prepared`
 `match`, `several`, `document_alone`, `reference_alone`, `references`, `filled`, `unfilled`), the
 dictionary (`field`, `row`, `dictionary`, `evidence`, `entry`, `split`, `reviewed`, `apart`,
 `request`, `proposal`, `forgotten`) and pseudonyms (`replacement`, `replacements`, `suggested`,
-`pseudonymised_copy`, `left_as_written`), those of comparisons and samples
+`pseudonymised_copy`, `left_as_written`), export profiles (`profile`, `profile_saved`,
+`profile_problem`, `profile_checked`, `profile_deleted`, `profile_shared`, `profile_imported`,
+`answer_field`), a table of contents' items (`unit`, `units`, `units_made`, `seed_problem`,
+`unit_removed`), those of comparisons and samples
 (`compare_estimate`, `rest_estimate`, `reviewed`, `scores`, `comparison`, `agreement`, `diff`,
 `selection_comparison`, `review_sample`, `review_sample_removed`), `catalog`, `setting`,
 `setting_saved`, `key`, `key_saved`, `key_works`, `key_removed`, `spending`, `spending_total`,
@@ -1327,6 +1428,7 @@ The map of a project's documents, a workflow step made from a prompt alone (make
 with `pipelines new` first), running a pipeline or a workflow straight from an exported file
 (import it, then run it), a workflow run on a project's documents, a set-up's own label and its
 other **New job** options (names to spell, translation, the page before), interactive
-reviews, preparing a photograph, several
+reviews, a table of contents' items read in a new job (**Extract the text** and **Analyse** under
+**Items**), preparing a photograph, several
 images read as one document, a server model's limits and prices, and switching a moved data
 folder stay in the desktop app.
