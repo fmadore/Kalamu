@@ -1,9 +1,10 @@
-//! Saved workflows: listed, shown, saved from a file, copied, deleted, exported to cite or share
-//! and imported, through the app's workflow library in the same folder (`workflows/`), so the
-//! app's Workflows offers what is saved here and the other way round. Their runs are in
-//! [`runs`].
+//! Saved workflows: listed, shown, made from saved pipelines and changed step by step
+//! ([`steps`]), saved from a file, copied, deleted, exported to cite or share and imported,
+//! through the app's workflow library in the same folder (`workflows/`), so the app's Workflows
+//! offers what is saved here and the other way round. Their runs are in [`runs`].
 
 pub mod runs;
+pub mod steps;
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -25,6 +26,21 @@ pub enum WorkflowsAction {
     Show {
         /// The workflow, by name (any case) or id.
         workflow: String,
+    },
+    /// Make a workflow from saved pipelines, one --step each, in order: each step reads the
+    /// latest text before it that it can read, as Workflows' editor adds steps.
+    New {
+        /// The workflow's name.
+        name: String,
+        /// A saved pipeline as the next step, by name (any case) or id; repeat for each step.
+        #[arg(long = "step", value_name = "PIPELINE", required = true)]
+        steps: Vec<String>,
+    },
+    /// Add, move, remove or change a saved workflow's steps, as Workflows' editor does; each
+    /// change is saved as the workflow's next version.
+    Step {
+        #[command(subcommand)]
+        action: steps::StepAction,
     },
     /// Save a workflow from a JSON file: one `workflows show --json` wrote, changed, or written
     /// by hand. Saving under a workflow's name makes its next version.
@@ -78,6 +94,8 @@ pub fn dispatch(
     match action {
         None => list(shell, out),
         Some(WorkflowsAction::Show { workflow }) => show(shell, &workflow, out),
+        Some(WorkflowsAction::New { name, steps }) => steps::new(shell, &name, &steps, out),
+        Some(WorkflowsAction::Step { action }) => steps::dispatch(shell, action, out),
         Some(WorkflowsAction::Save { file, replace }) => save(shell, &file, replace, out),
         Some(WorkflowsAction::Duplicate { workflow, name }) => {
             duplicate(shell, &workflow, &name, out)
