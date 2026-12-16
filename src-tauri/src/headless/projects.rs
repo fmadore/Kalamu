@@ -1,0 +1,265 @@
+//! What both shells do around a project's calls, beyond the call itself: the provenance of the
+//! results already written made to name their documents as they now stand, the originals a
+//! project file copied in counted and removed, a project file saved or opened once the disk has
+//! room, a project's missing originals looked for in a folder. The app runs each away from the
+//! window's thread; the command line runs it in turn.
+
+use std::path::Path;
+
+use kalamu_core::disk::{TooLittleRoom, room_to_take_in, room_to_write};
+use kalamu_core::originals::set_against;
+use kalamu_core::{
+    ArchivePlaces, JobId, OriginalsProgress, OriginalsSearch, ProjectArchive, ProjectError,
+    ProjectFileError, ProjectFileOpened, ProjectFileProgress, ProjectFileSaved, ProjectId,
+    SourceId, StopSignal,
+};
+use kalamu_engine::Engine;
+
+/// The frozen texts' folder (the engine's, set up beside the job database), the folder the
+/// originals a file carries are written to, and the one an older file is brought up to date
+/// in, emptied at the app's launch (#274).
+pub fn places(data: &Path) -> ArchivePlaces {
+    ArchivePlaces {
+        snapshots: data.join("snapshots"),
+        originals: data.join("originals"),
+        working: data.join("project-file-scratch"),
+        app_version: env!("CARGO_PKG_VERSION").into(),
+    }
+}
+
+/// Every source of a job, as [`rewrite_provenance`] takes them; none when the job is gone.
+pub fn sources_of_job(engine: &Engine, job: JobId) -> Vec<(JobId, SourceId)> {
+    match engine.job(job) {
+        Ok(job) => job.sources.iter().map(|s| (job.id, s.id)).collect(),
+        Err(_) => Vec::new(),
+    }
+}
+
+/// Writes again the provenance of these job sources' results, so that it names their
+/// documents as they now stand (their titles, descriptions, projects, ties, whether their
+/// project is kept on this computer). Only files already written are; a failure is logged, the
+/// change it follows kept.
+pub fn rewrite_provenance(engine: &Engine, sources: &[(JobId, SourceId)]) {
+    for (job, source) in sources {
+        if let Err(e) = engine.rewrite_provenance(*job, *source) {
+            tracing::warn!(job = %job, error = %e, "provenance not written again");
+        }
+    }
+}
+
+/// How many original files deleting the project would remove (#274); 0, logged, when they
+/// cannot be counted.
+pub fn copied_originals(
+    archive: &dyn ProjectArchive,
+    id: ProjectId,
+    places: &ArchivePlaces,
+) -> u32 {
+    archive.copied_originals(id, places).unwrap_or_else(|e| {
+        tracing::warn!(project = %id, error = %e, "copied-in originals not counted");
+        0
+    })
+}
+
+/// Removes, once the project is deleted, the original files Kalamu copied into its data folder
+/// when it was opened from a file (#274): only its own folder there, never a file kept
+/// elsewhere. A file that cannot be removed is logged and tried again at the app's next launch;
+/// the project stays deleted. Returns how many could not be removed.
+pub fn remove_copied_originals(
+    archive: &dyn ProjectArchive,
+    id: ProjectId,
+    places: &ArchivePlaces,
+) -> u32 {
+    match archive.remove_copied_originals(id, places) {
+        Ok(done) if done.failed > 0 => {
+            tracing::warn!(
+                project = %id,
+                failed = done.failed,
+                "copied-in originals not all removed: tried again at the next launch"
+            );
+            done.failed
+        }
+        Ok(_) => 0,
+        Err(e) => {
+            tracing::warn!(
+                project = %id,
+                error = %e,
+                "copied-in originals not removed: tried again at the next launch"
+            );
+            1
+        }
+    }
+}
+
+/// A project file not saved or not opened.
+#[derive(Debug)]
+pub enum FileRefused {
+    /// The disk has too little room: nothing was written.
+    Room(TooLittleRoom),
+    File(ProjectFileError),
+}
+
+impl From<ProjectFileError> for FileRefused {
+    fn from(e: ProjectFileError) -> Self {
+        Self::File(e)
+    }
+}
+
+/// Saves the project to `path`, its originals in it when asked; refused before anything is
+/// written when the disk there has too little room for what the plan says the file takes.
+pub fn save_project_file(
+    archive: &dyn ProjectArchive,
+    project: ProjectId,
+    path: &Path,
+    with_originals: bool,
+    places: &ArchivePlaces,
+    tell: &dyn Fn(ProjectFileProgress),
+) -> Result<ProjectFileSaved, FileRefused> {
+    // A plan that cannot be made leaves the save to say why.
+    if let Ok(plan) = archive.plan_project_file(project, places) {
+        let originals = if with_originals {
+            plan.originals_bytes
+        } else {
+            0
+        };
+        let bytes = plan.results_bytes.saturating_add(originals);
+        super::disk::room_at(path, room_to_write(bytes)).map_err(FileRefused::Room)?;
+    }
+    Ok(archive.save_project_file(project, path, with_originals, places, tell)?)
+}
+
+/// Opens the file at `path` as a new project; refused before anything is written when the
+/// data folder's disk (`data`) would keep less than the room every job keeps once the file's
+/// contents are in.
+pub fn open_project_file(
+    archive: &dyn ProjectArchive,
+    path: &Path,
+    data: &Path,
+    places: &ArchivePlaces,
+    tell: &dyn Fn(ProjectFileProgress),
+) -> Result<ProjectFileOpened, FileRefused> {
+    if let Ok(meta) = std::fs::metadata(path) {
+        super::disk::room_at(data, room_to_take_in(meta.len())).map_err(FileRefused::Room)?;
+    }
+    Ok(archive.open_project_file(path, places, tell)?)
+}
+
+/// A project's originals not looked for.
+#[derive(Debug)]
+pub enum NotLookedFor {
+    Project(ProjectError),
+    /// The folder could not be read.
+    Folder(kalamu_media::MediaError),
+}
+
+/// Looks through `folder` and its sub-folders for the project's missing originals, by their
+/// fingerprints, until `stop` is raised; `tell` hears how far it has got. Nothing is changed:
+/// what is found is only shown until the shell relinks it (`ProjectArchive::relink_originals`).
+pub fn find_originals(
+    projects: &kalamu_projects::Projects,
+    project: ProjectId,
+    folder: &str,
+    stop: &StopSignal,
+    tell: &mut dyn FnMut(OriginalsProgress),
+) -> Result<OriginalsSearch, NotLookedFor> {
+    let missing = projects
+        .missing_originals(project)
+        .map_err(NotLookedFor::Project)?;
+    if missing.is_empty() {
+        return Ok(set_against(folder, missing, Default::default()));
+    }
+    let looked = kalamu_media::look_for(
+        Path::new(folder),
+        &missing,
+        kalamu_media::Bounds::default(),
+        stop,
+        tell,
+    )
+    .map_err(NotLookedFor::Folder)?;
+    tracing::info!(
+        looked_at = looked.looked_at,
+        stopped = looked.stopped,
+        cut_short = looked.cut_short,
+        "looked for a project's originals"
+    );
+    Ok(set_against(folder, missing, looked))
+}
+
+/// A review queue, a manifest or descriptions not read.
+#[derive(Debug)]
+pub enum NotRead {
+    Project(ProjectError),
+    Engine(kalamu_engine::EngineError),
+    Dictionary(kalamu_core::DictionaryError),
+}
+
+impl From<ProjectError> for NotRead {
+    fn from(e: ProjectError) -> Self {
+        Self::Project(e)
+    }
+}
+
+impl From<kalamu_engine::EngineError> for NotRead {
+    fn from(e: kalamu_engine::EngineError) -> Self {
+        Self::Engine(e)
+    }
+}
+
+impl From<kalamu_core::DictionaryError> for NotRead {
+    fn from(e: kalamu_core::DictionaryError) -> Self {
+        Self::Dictionary(e)
+    }
+}
+
+/// The pages and answers that need the researcher over `selection`, read from what is stored:
+/// no model is called. The project chooses the results, the engine says what each needs.
+pub fn review_queue(
+    projects: &kalamu_projects::Projects,
+    engine: &Engine,
+    project: ProjectId,
+    selection: &kalamu_projects::QueueSelection,
+) -> Result<(kalamu_projects::QueuePlan, kalamu_core::ReviewQueue), NotRead> {
+    let plan = projects.queue_plan(project, selection)?;
+    let queue = engine.review_queue(&plan.scope)?;
+    Ok((plan, queue))
+}
+
+/// The review manifest of the queue over `selection`: every item, the sample included, with
+/// its identities, reasons and the researcher's decisions, and the results set aside.
+pub fn review_manifest(
+    projects: &kalamu_projects::Projects,
+    engine: &Engine,
+    project: ProjectId,
+    selection: &kalamu_projects::QueueSelection,
+) -> Result<kalamu_projects::ReviewManifest, NotRead> {
+    let (plan, queue) = review_queue(projects, engine, project, selection)?;
+    Ok(projects.review_manifest(project, selection, &queue, &plan.choices)?)
+}
+
+/// The documents' descriptions as their export writes them: the JSON, and the table beside it.
+/// Every part with where it came from, or the columns of a saved export profile, the
+/// dictionary read only when a column writes through its labels.
+pub fn descriptions(
+    projects: &kalamu_projects::Projects,
+    dictionary: &kalamu_dictionary::Dictionary,
+    project: ProjectId,
+    collection: Option<kalamu_core::CollectionId>,
+    profile: Option<&kalamu_core::ExportProfile>,
+) -> Result<(String, kalamu_core::Table), NotRead> {
+    Ok(match profile {
+        Some(profile) => {
+            let labels = if profile.columns.iter().any(|c| c.value.reads_labels()) {
+                dictionary.labels(project)?
+            } else {
+                kalamu_core::Labels::default()
+            };
+            (
+                projects.export_profiled_json(project, collection, profile, &labels)?,
+                projects.profiled_table(project, collection, profile, &labels)?,
+            )
+        }
+        None => (
+            projects.export_descriptions_json(project, collection)?,
+            projects.descriptions_table(project, collection)?,
+        ),
+    })
+}

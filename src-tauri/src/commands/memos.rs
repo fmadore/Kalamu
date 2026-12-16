@@ -1,10 +1,8 @@
 //! Analytic memos and fieldnotes attached to documents, themes or quotations.
 
-use std::collections::HashMap;
 use std::path::PathBuf;
 
 use kalamu_core::{Memo, MemoId, MemoTarget, ProjectId};
-use kalamu_projects::memos_markdown;
 use tauri::State;
 
 use super::AppState;
@@ -50,14 +48,7 @@ pub async fn export_memos_markdown(
 ) -> CmdResult<()> {
     let projects = state.projects.clone();
     super::off_thread(move || {
-        let view = projects.view(project)?;
-        let memos = projects.memos(project, None)?;
-        let doc_titles: HashMap<_, _> = view
-            .documents
-            .iter()
-            .map(|d| (d.document.id, d.document.title.clone()))
-            .collect();
-        let md = memos_markdown(&view.project.name, &memos, &doc_titles);
+        let md = projects.memos_export(project)?;
         super::write_text(PathBuf::from(path), md)
     })
     .await

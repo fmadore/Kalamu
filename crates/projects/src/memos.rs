@@ -71,6 +71,20 @@ impl Projects {
         self.store.delete_memo(id)?;
         self.touch(project)
     }
+
+    /// Every memo of `project` as Markdown ([`memos_markdown`]), each document's named by its
+    /// title: what the app's export and the command line's write.
+    pub fn memos_export(&self, project: ProjectId) -> Result<String, ProjectError> {
+        let name = self.store.project(project).map_err(missing)?.name;
+        let memos = self.memos(project, None)?;
+        let titles: HashMap<DocumentId, String> = self
+            .store
+            .documents(project)?
+            .into_iter()
+            .map(|d| (d.id, d.title))
+            .collect();
+        Ok(memos_markdown(&name, &memos, &titles))
+    }
 }
 
 /// Renders a project's analytic memos as clean Markdown grouped by attachment kind.
