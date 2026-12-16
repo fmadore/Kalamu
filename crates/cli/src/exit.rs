@@ -13,6 +13,7 @@
 //! | 6 | The job ended unfinished: some pieces failed, or it was cancelled. |
 //! | 7 | The job is paused: a spending ceiling was reached, or Kalamu paused it (a lost connection, a disk too full). |
 //! | 8 | Not found: the pipeline, the job or the format named. |
+//! | 9 | A workflow run waits for you: a step to review, then `kalamu-cli runs approve`. |
 //! | 130 | Stopped with Ctrl+C: the job is paused, and `kalamu-cli resume` goes on with it. |
 
 use kalamu_engine::EngineError;
@@ -29,6 +30,8 @@ pub enum Code {
     Unfinished = 6,
     Paused = 7,
     NotFound = 8,
+    /// A workflow run stopped at a step that waits for the researcher's review.
+    Waiting = 9,
     Interrupted = 130,
 }
 

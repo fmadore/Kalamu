@@ -334,20 +334,24 @@ fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
     crate::headless::exports::write_whole(path, bytes).map_err(crate::errors::file_error)
 }
 
-/// Writes a pipeline's or a workflow's record: the JSON at `path`, whose name the researcher
-/// chose (the save dialog asked before replacing it), and the Markdown beside it, which never
-/// replaces a file an export did not write ([`kalamu_prompts::markdown_beside`]). Returns the
-/// Markdown file's path, for the interface to name when it is not `name.md`.
+/// Writes a pipeline's or a workflow's record ([`crate::headless::exports::write_record`], shared
+/// with the command line): the JSON at `path`, whose name the researcher chose (the save dialog
+/// asked before replacing it), and the Markdown beside it, which never replaces a file an export
+/// did not write. Returns the Markdown file's path, for the interface to name when it is not
+/// `name.md`.
 fn write_record(
     path: &std::path::Path,
     json: String,
     markdown: String,
 ) -> Result<String, AppError> {
-    let json_path = path.with_extension("json");
-    let markdown_path = kalamu_prompts::markdown_beside(&json_path)
-        .ok_or_else(|| AppError::new(crate::errors::id::FILE, json_path.display()))?;
-    write_text(json_path, json)?;
-    write_text(markdown_path.clone(), markdown)?;
+    use crate::headless::exports::RecordNotWritten;
+    let (_, markdown_path) = crate::headless::exports::write_record(path, &json, &markdown)
+        .map_err(|e| match e {
+            RecordNotWritten::NoName(json_path) => {
+                AppError::new(crate::errors::id::FILE, json_path.display())
+            }
+            RecordNotWritten::File(e) => crate::errors::file_error(e),
+        })?;
     Ok(markdown_path.display().to_string())
 }
 

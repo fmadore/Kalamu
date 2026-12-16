@@ -142,6 +142,33 @@ pub fn write_table(
     Ok(written)
 }
 
+/// Why a pipeline's or a workflow's record was not written.
+#[derive(Debug)]
+pub enum RecordNotWritten {
+    /// No free name was left beside the JSON file for the Markdown: the JSON file's path.
+    NoName(PathBuf),
+    /// A file could not be written.
+    File(std::io::Error),
+}
+
+/// Writes a pipeline's or a workflow's record, shared by both shells: the JSON at `path` with
+/// its extension, whose name the researcher chose (the shell asks before replacing it), and the
+/// same as Markdown beside it, for a methods section, which never replaces a file an export did
+/// not write ([`kalamu_prompts::markdown_beside`]). Each is written whole. Returns both paths,
+/// the JSON first, for the shell to name the Markdown when it is not `name.md`.
+pub fn write_record(
+    path: &Path,
+    json: &str,
+    markdown: &str,
+) -> Result<(PathBuf, PathBuf), RecordNotWritten> {
+    let json_path = path.with_extension("json");
+    let markdown_path = kalamu_prompts::markdown_beside(&json_path)
+        .ok_or_else(|| RecordNotWritten::NoName(json_path.clone()))?;
+    write_whole(&json_path, json.as_bytes()).map_err(RecordNotWritten::File)?;
+    write_whole(&markdown_path, markdown.as_bytes()).map_err(RecordNotWritten::File)?;
+    Ok((json_path, markdown_path))
+}
+
 /// Writes `bytes` at `path` through a temporary file in the same folder, renamed at the end, so
 /// a failure leaves whatever stood there whole.
 pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<()> {

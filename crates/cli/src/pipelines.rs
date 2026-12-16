@@ -1,9 +1,11 @@
-//! Saved pipelines: listed, shown, made from what is typed, replaced and deleted. A pipeline
-//! made here is the file New job's **Save as a pipeline** writes, in the same folder, so the app
-//! offers it too and `run` runs it by name.
+//! Saved pipelines: listed, shown, made from what is typed, replaced and deleted, exported to
+//! cite or share and imported. A pipeline made here is the file New job's **Save as a pipeline**
+//! writes, in the same folder, so the app offers it too and `run` runs it by name; one exported
+//! here is the record the app's *Export* writes, and the app imports it.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use clap::{Args, Subcommand};
 use kalamu_core::{
     ExportFormat, JobSettings, OutputDestination, Pace, SetupOptions, SetupRequest, Task, Timestamp,
 };
@@ -14,6 +16,116 @@ use crate::choose;
 use crate::exit::{CliError, Code};
 use crate::output::Out;
 use crate::shell::Shell;
+
+#[derive(Subcommand)]
+pub enum PipelinesAction {
+    /// Show one pipeline: its model, prompt, reasoning, languages, formats and folder.
+    Show {
+        /// The pipeline, by name (any case) or id.
+        pipeline: String,
+    },
+    /// Save a pipeline made of a model, a prompt and their settings, for `run`.
+    New(Box<NewPipelineArgs>),
+    /// Delete a saved pipeline; the jobs made with it keep what they ran.
+    Delete {
+        /// The pipeline, by name (any case) or id.
+        pipeline: String,
+    },
+    /// Write a pipeline's record to cite or share: a JSON file another Kalamu imports, and the
+    /// same as Markdown beside it, for a methods section.
+    Export {
+        /// The pipeline, by name (any case) or id.
+        pipeline: String,
+        /// The JSON file to write (.json is added); the Markdown goes beside it.
+        file: PathBuf,
+        /// Replace the JSON file when one is already there.
+        #[arg(long)]
+        replace: bool,
+    },
+    /// Add a pipeline shared as a JSON file, with the prompts it brings.
+    Import {
+        /// The JSON file a Kalamu exported.
+        file: PathBuf,
+    },
+}
+
+/// What `pipelines new` takes; boxed in [`PipelinesAction`], which is otherwise small.
+#[derive(Args)]
+pub struct NewPipelineArgs {
+    /// The pipeline's name, as `run --pipeline` takes it.
+    #[arg(long)]
+    name: String,
+    /// The model, as `models` lists it: its id, or provider/id.
+    #[arg(long)]
+    model: String,
+    /// The task (text_extraction for OCR and HTR); the prompt's, or the model's only one,
+    /// by default.
+    #[arg(long)]
+    task: Option<String>,
+    /// The prompt, as `prompts` lists it: its id or name, or the end of a ready-made one's
+    /// id (handwritten, printed, newspaper); the task's default otherwise.
+    #[arg(long)]
+    prompt: Option<String>,
+    /// How much the model thinks, among the levels `models` lists for it; the task's
+    /// suggestion otherwise.
+    #[arg(long, value_name = "LEVEL")]
+    reasoning: Option<String>,
+    /// The document's languages (fr, ar…), repeated or separated by commas; detected
+    /// otherwise.
+    #[arg(long = "language", value_name = "CODE", value_delimiter = ',')]
+    languages: Vec<String>,
+    /// fast, or economy (batch) for the provider's batch service: about half the price,
+    /// results within a day. Fast otherwise.
+    #[arg(long, value_name = "PACE")]
+    pace: Option<String>,
+    /// The formats to write (txt, docx, alto, page-xml…), repeated or separated by commas;
+    /// those New job ticks for the task otherwise.
+    #[arg(long = "format", value_name = "FORMAT", value_delimiter = ',')]
+    formats: Vec<String>,
+    /// Write the results into this folder; beside the files read otherwise.
+    #[arg(long, value_name = "FOLDER")]
+    out: Option<PathBuf>,
+    /// Replace the pipeline already saved under this name.
+    #[arg(long)]
+    replace: bool,
+}
+
+impl From<NewPipelineArgs> for NewPipeline {
+    fn from(a: NewPipelineArgs) -> Self {
+        Self {
+            name: a.name,
+            model: a.model,
+            task: a.task,
+            prompt: a.prompt,
+            reasoning: a.reasoning,
+            languages: a.languages,
+            pace: a.pace,
+            formats: a.formats,
+            out: a.out,
+            replace: a.replace,
+        }
+    }
+}
+
+/// `pipelines` and its subcommands.
+pub fn dispatch(
+    shell: &mut Shell,
+    action: Option<PipelinesAction>,
+    out: Out,
+) -> Result<Code, CliError> {
+    match action {
+        None => list(shell, out),
+        Some(PipelinesAction::Show { pipeline }) => show(shell, &pipeline, out),
+        Some(PipelinesAction::New(asked)) => new(shell, (*asked).into(), out),
+        Some(PipelinesAction::Delete { pipeline }) => delete(shell, &pipeline, out),
+        Some(PipelinesAction::Export {
+            pipeline,
+            file,
+            replace,
+        }) => export(shell, &pipeline, &file, replace, out),
+        Some(PipelinesAction::Import { file }) => import(shell, &file, out),
+    }
+}
 
 /// What `pipelines new` was asked.
 #[derive(Debug, Default)]
@@ -297,6 +409,102 @@ pub fn delete(shell: &mut Shell, asked: &str, out: Out) -> Result<Code, CliError
         json!({ "event": "pipeline_deleted", "id": pipeline.id, "name": pipeline.name }),
     );
     Ok(Code::Done)
+}
+
+/// A pipeline's record written as the app's *Export* writes it ([`Engine::pipeline_file`]): the
+/// JSON another Kalamu imports at `file`, and the Markdown beside it for a methods section.
+///
+/// [`Engine::pipeline_file`]: kalamu_engine::Engine::pipeline_file
+pub fn export(
+    shell: &Shell,
+    asked: &str,
+    file: &Path,
+    replace: bool,
+    out: Out,
+) -> Result<Code, CliError> {
+    let pipeline = find(shell, asked)?;
+    let record = shell.engine.pipeline_file(pipeline.clone())?;
+    let json = record
+        .to_json()
+        .map_err(|e| CliError::Other(format!("the pipeline's record cannot be made: {e}")))?;
+    let (json_path, markdown_path) = write_record(file, replace, &json, &record.to_markdown())?;
+    out.say(
+        format!(
+            "Exported pipeline “{}” to {} and {}.",
+            pipeline.name,
+            json_path.display(),
+            markdown_path.display()
+        ),
+        json!({
+            "event": "pipeline_exported",
+            "id": pipeline.id,
+            "name": pipeline.name,
+            "json": json_path,
+            "markdown": markdown_path,
+        }),
+    );
+    Ok(Code::Done)
+}
+
+/// A pipeline shared as a JSON file added, with the prompts it brings, as the app's *Import*
+/// adds it: under a name not yet taken, a prompt identical to one here used as it is, any other
+/// a new prompt of the researcher's own; never replacing a pipeline or a prompt.
+pub fn import(shell: &mut Shell, file: &Path, out: Out) -> Result<Code, CliError> {
+    let json = read_file(file)?;
+    let pipelines = &mut shell.pipelines;
+    let saved = shell
+        .engine
+        .with_prompts(|prompts| pipelines.import(&json, prompts))
+        .map_err(|e| CliError::Other(format!("{} cannot be imported: {e}", file.display())))?;
+    out.say(
+        format!("Imported pipeline “{}”.", saved.name),
+        json!({ "event": "pipeline_imported", "pipeline": saved }),
+    );
+    if !out.json {
+        for line in describe(shell, &saved).into_iter().skip(1) {
+            out.note(line);
+        }
+    }
+    Ok(Code::Done)
+}
+
+/// A pipeline's or a workflow's record written at `file` (`.json` added) and beside it as
+/// Markdown, through the app's code ([`crate::headless::exports::write_record`]). The JSON file
+/// is the researcher's choice, replaced only with `replace` as the app's save dialog asks
+/// first; the Markdown never replaces a file an export did not write.
+pub(crate) fn write_record(
+    file: &Path,
+    replace: bool,
+    json: &str,
+    markdown: &str,
+) -> Result<(PathBuf, PathBuf), CliError> {
+    use crate::headless::exports::RecordNotWritten;
+    let json_path = file.with_extension("json");
+    if json_path.exists() && !replace {
+        return Err(CliError::Usage(format!(
+            "{} is already there: add --replace to replace it",
+            json_path.display()
+        )));
+    }
+    crate::headless::exports::write_record(file, json, markdown).map_err(|e| match e {
+        RecordNotWritten::NoName(path) => CliError::Other(format!(
+            "no free name is left beside {} for the Markdown",
+            path.display()
+        )),
+        RecordNotWritten::File(e) => {
+            CliError::Other(format!("{} cannot be written: {e}", json_path.display()))
+        }
+    })
+}
+
+/// A file's text, for an import.
+pub(crate) fn read_file(file: &Path) -> Result<String, CliError> {
+    std::fs::read_to_string(file).map_err(|e| match e.kind() {
+        std::io::ErrorKind::NotFound => {
+            CliError::NotFound(format!("{} cannot be found", file.display()))
+        }
+        _ => CliError::Other(format!("{} cannot be read: {e}", file.display())),
+    })
 }
 
 /// The saved pipeline named `asked`, ignoring case, or with that id.

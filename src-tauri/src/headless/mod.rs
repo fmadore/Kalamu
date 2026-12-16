@@ -1,10 +1,11 @@
 //! What a shell does that needs no window: at launch, where the data folder is, the researcher's
 //! settings and servers, the keychain's entries, the providers and the engine built from them;
 //! then what both do alike: around a project's calls (`projects`), a table export written, with
-//! the list of files exports wrote (`exports`), the room on a disk asked (`disk`), a key checked
-//! and saved (`keychain`), the model list checked for an update (`catalog`), the diagnostics
-//! file gathered (`diagnostics`); a project's search index, vectors and embedders opened
-//! (`search`); its theme matrix and what a synthesis or a brief sends (`themes`).
+//! the list of files exports wrote, and a pipeline's or a workflow's record (`exports`), the
+//! room on a disk asked (`disk`), a key checked and saved (`keychain`), the model list checked
+//! for an update (`catalog`), the diagnostics file gathered (`diagnostics`); a project's search
+//! index, vectors and embedders opened (`search`); its theme matrix and what a synthesis or a
+//! brief sends (`themes`).
 //! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
 //! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
 //! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).

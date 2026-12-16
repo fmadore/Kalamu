@@ -31,9 +31,11 @@ mod job_commands;
 mod keys;
 mod project_search;
 mod projects;
+mod records;
 mod settings;
 mod spending;
 mod storage;
+mod workflows;
 mod youtube;
 
 /// The model the stand-in answers as: a priced one, so that a ceiling can be reached.
