@@ -677,7 +677,10 @@ kalamu-cli projects themes interviews next-interview --model gemini/gemini-4-hyd
   this computer unless the model is on it (exit `5`), need your consent to send to the model's
   provider (`--allow-send` for the run, exit `4` otherwise), stop at **Stop all work in a month at
   (USD)**, and are kept: asking the same again shows the same answer at no cost. `--language`
-  names the language to write in.
+  names the language to write in. Without it, the answer is written in the language the app
+  writes it in, its **Language of the interface** (**Settings › General**): English or Français,
+  and for **Same as the system**, the first of this computer's languages that Kalamu has, else
+  English. So the same synthesis or brief asked in the app and here is paid for once.
 
 ### Settings (`settings`)
 

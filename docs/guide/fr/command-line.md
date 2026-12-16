@@ -747,7 +747,10 @@ kalamu-cli projects themes entretiens next-interview --model gemini/gemini-4-hyd
   consentement pour envoyer au fournisseur du modèle (`--allow-send` pour ce lancement, sinon code
   `4`), s’arrêtent à **Arrêter tout travail dans un mois à ($US)**, et sont gardées : demander à
   nouveau la même chose affiche la même réponse sans frais. `--language` indique la langue dans
-  laquelle écrire.
+  laquelle écrire. Sans lui, la réponse est écrite dans la langue où l’application l’écrit, sa
+  **Langue de l’interface** (**Paramètres › Général**) : English ou Français, et pour **Celle du
+  système**, la première des langues de cet ordinateur que Kalamu connaît, sinon l’anglais. La
+  même synthèse ou la même note demandée dans l’application et ici n’est donc payée qu’une fois.
 
 ### Les paramètres (`settings`)
 
