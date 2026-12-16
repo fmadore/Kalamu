@@ -334,6 +334,17 @@ fn write_whole(path: &Path, bytes: &[u8]) -> Result<(), AppError> {
     crate::headless::exports::write_whole(path, bytes).map_err(crate::errors::file_error)
 }
 
+/// Writes a REFI-QDA project at `path` ([`crate::headless::qda::write`], shared with the command
+/// line): whole, refused before anything is written when the disk has too little room.
+fn write_qdpx(path: &Path, project: &kalamu_core::qda::QdaProject) -> Result<(), AppError> {
+    use crate::headless::qda::QdaNotWritten;
+    crate::headless::qda::write(path, project).map_err(|e| match e {
+        QdaNotWritten::Made(message) => AppError::new(crate::errors::id::FILE, message),
+        QdaNotWritten::Room(room) => room.into(),
+        QdaNotWritten::File(e) => crate::errors::file_error(e),
+    })
+}
+
 /// Writes a pipeline's or a workflow's record ([`crate::headless::exports::write_record`], shared
 /// with the command line): the JSON at `path`, whose name the researcher chose (the save dialog
 /// asked before replacing it), and the Markdown beside it, which never replaces a file an export

@@ -402,13 +402,8 @@ pub async fn export_qda(
 ) -> CmdResult<()> {
     let engine = state.engine.clone();
     off_thread(move || {
-        let origin = format!("Kalamu {}", env!("CARGO_PKG_VERSION"));
-        let project = engine.qda_project(job_id, setup_id, &origin)?;
-        let bytes = kalamu_export::qdpx(&project)
-            .map_err(|e| crate::errors::AppError::new(crate::errors::id::FILE, e))?;
-        let path = std::path::Path::new(&path);
-        crate::storage::room_at(path, kalamu_core::disk::room_to_write(bytes.len() as u64))?;
-        super::write_whole(path, &bytes)
+        let project = crate::headless::qda::job(&engine, job_id, setup_id)?;
+        super::write_qdpx(std::path::Path::new(&path), &project)
     })
     .await
 }

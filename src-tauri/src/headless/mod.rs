@@ -7,11 +7,13 @@
 //! index, vectors and embedders opened (`search`); its theme matrix and what a synthesis or a
 //! brief sends (`themes`); a project's dictionary asked for proposals (`dictionary`), a
 //! document's pseudonymised copy (`pseudonyms`), a bibliography file read against a project's
-//! documents and its descriptions filled and undone (`references`); a server of the
-//! researcher's own found, tried, saved and removed (`servers`), the offline engines' model files
-//! (`offline`), Ollama on this computer and a suggested model downloaded (`ollama`), the second
-//! place of the safety copies (`second_place`); an interview's analysis and a screening made into jobs
-//! with Settings' usual formats, and a project's documents frozen for a screening (`starts`).
+//! documents and its descriptions filled and undone (`references`); a project or an analysis
+//! written for qualitative analysis software (`qda`); export profiles kept, shared and imported
+//! (`profiles`); a server of the researcher's own found, tried, saved and removed (`servers`),
+//! the offline engines' model files (`offline`), Ollama on this computer and a suggested model
+//! downloaded (`ollama`), the second place of the safety copies (`second_place`); an interview's
+//! analysis and a screening made into jobs with Settings' usual formats, and a project's
+//! documents frozen for a screening (`starts`).
 //! Compiled into the app and, by path, into `kalamu-cli` (`crates/cli`), as
 //! `helpers/whisper-vulkan` includes `offline`'s engine file, so that the two shells cannot
 //! drift ([decision](../../../docs/decisions/2026-12-12-a-command-line-beside-the-app.md)).
@@ -31,9 +33,11 @@ pub mod folders;
 pub mod keychain;
 pub mod offline;
 pub mod ollama;
+pub mod profiles;
 pub mod projects;
 pub mod providers;
 pub mod pseudonyms;
+pub mod qda;
 pub mod references;
 pub mod search;
 pub mod second_place;

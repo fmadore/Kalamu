@@ -147,5 +147,5 @@ pub fn log_launch() {
     }
 }
 
-/// The room on a disk, shared with the command line.
-pub use crate::headless::disk::{free_space, room_at};
+/// The free space on a disk, shared with the command line.
+pub use crate::headless::disk::free_space;
