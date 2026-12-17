@@ -252,6 +252,7 @@ fn assemble(
     let workflows =
         kalamu_prompts::WorkflowLibrary::open(&data.join("workflows")).map_err(library)?;
     let profiles = headless::profiles::open(&data).map_err(library)?;
+    let questions = headless::questions::open(&data).map_err(library)?;
     // The researcher's servers, merged into the model list the engine starts with, and each a
     // provider beside the fixed ones.
     let servers = commands::servers::load(&paths.servers);
@@ -389,6 +390,7 @@ fn assemble(
         pipelines: Arc::new(Mutex::new(pipelines)),
         workflows: Arc::new(Mutex::new(workflows)),
         profiles: Arc::new(Mutex::new(profiles)),
+        questions: Arc::new(Mutex::new(questions)),
         quitting: std::sync::atomic::AtomicBool::new(false),
         draft_open: std::sync::atomic::AtomicBool::new(false),
     };

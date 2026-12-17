@@ -104,6 +104,27 @@ export function tableExported(message: string, renamed: string[] | null | undefi
 	return `${message} ${m.common.tableBeside(names, renamed.length)}`;
 }
 
+/** A file of shared question sets to import, as Prompts › Question sets › Export writes it. */
+export async function pickQuestionsFile(): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { open } = await dialogPlugin();
+	const picked = await open({
+		multiple: false,
+		filters: [{ name: messages().questions.fileType, extensions: ['json'] }]
+	});
+	return typeof picked === 'string' ? picked : null;
+}
+
+/** Where to write the question set named `name`, to share. */
+export async function pickQuestionsSave(name: string): Promise<string | null> {
+	if (!isTauri()) return null;
+	const { save } = await dialogPlugin();
+	return save({
+		defaultPath: `${name}.json`,
+		filters: [{ name: messages().questions.fileType, extensions: ['json'] }]
+	});
+}
+
 export async function pickPresetFile(): Promise<string | null> {
 	if (!isTauri()) return null;
 	const { open } = await dialogPlugin();

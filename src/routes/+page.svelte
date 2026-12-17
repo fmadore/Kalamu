@@ -438,7 +438,11 @@
 						project={app.view.project}
 					/>
 				{:else if app.view.name === 'prompts'}
-					<PromptsView presetId={app.view.presetId} />
+					<PromptsView
+						presetId={app.view.presetId}
+						tab={app.view.tab}
+						questionSetId={app.view.questionSetId}
+					/>
 				{:else if app.view.name === 'settings'}
 					<SettingsView />
 				{:else if app.view.name === 'glossary'}

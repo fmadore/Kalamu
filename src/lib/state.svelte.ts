@@ -101,7 +101,13 @@ export type View =
 			sources?: SourceFile[];
 			project?: FromProject;
 	  }
-	| { name: 'prompts'; presetId?: string }
+	| {
+			name: 'prompts';
+			presetId?: string;
+			/** The question sets' tab, a set open in it when one is named. */
+			tab?: 'prompts' | 'questions';
+			questionSetId?: string;
+	  }
 	| {
 			name: 'settings';
 			tab?: SettingsTab;
