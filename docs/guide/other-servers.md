@@ -283,7 +283,8 @@ Under **Models on this server**, each model shows what the server says of it: wh
 *loaded* or *not loaded* when the server reports it, its size on disk,
 its size in parameters and how its weights are stored, as the server gives them (*loaded · 3.4 GB · 3.9B
 parameters · Q4_K_M*), then *reads images, the server says*, or *does not read images, the
-server says* (or *the server does not say whether it reads images*). Tick the models to use. A model that *Runs at ollama.com, not on this server, so
+server says* (or *the server does not say whether it reads images*). Tick the models to use, or
+**Select all the models** to tick every one that can be ticked (again to untick them all). A model that *Runs at ollama.com, not on this server, so
 it cannot be added.* cannot be ticked: Ollama would pass your pages on to a company's servers,
 unseen behind an address on your own computer.
 

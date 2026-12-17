@@ -302,7 +302,8 @@ Sous **Modèles de ce serveur**, chaque modèle indique ce que le serveur en dit
 le disque, son nombre de paramètres et la façon dont ses poids sont stockés, tels que le serveur les
 donne (*chargé · 3,4 Go · 3.9B paramètres · Q4_K_M*), puis *lit les images, selon le serveur*, ou *ne
 lit pas les images, selon le serveur* (ou *le serveur ne dit pas s’il lit les images*). Cochez les
-modèles à utiliser. Un modèle qui *S’exécute chez ollama.com, pas sur ce serveur : il ne peut
+modèles à utiliser, ou **Sélectionner tous les modèles** pour cocher tous ceux qui peuvent l’être
+(une seconde fois pour tout décocher). Un modèle qui *S’exécute chez ollama.com, pas sur ce serveur : il ne peut
 donc pas être ajouté.* ne peut pas être coché : Ollama transmettrait vos pages aux serveurs
 d’une entreprise, sans que rien ne le montre derrière une adresse de votre propre ordinateur.
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Catalog } from './bindings/Catalog.js';
 import type { FoundServer } from './bindings/FoundServer.js';
+import type { FoundServerModel } from './bindings/FoundServerModel.js';
 import type { OwnServer } from './bindings/OwnServer.js';
 import type { ProviderInfo } from './bindings/ProviderInfo.js';
 import { staysHere } from './catalogText.js';
@@ -21,7 +22,11 @@ import {
 	forWork,
 	foundWords,
 	keptModel,
+	keptOnConnect,
 	limitsProblem,
+	nameTaken,
+	tickAll,
+	type ModelChoices,
 	modelDraft,
 	offeredFor,
 	trialModel,
@@ -502,5 +507,157 @@ describe('a server saved', () => {
 				image_max_side: 1600
 			}
 		]);
+	});
+});
+
+describe('the form connected again', () => {
+	const model = (id: string, more: Partial<FoundServerModel> = {}): FoundServerModel => ({
+		id,
+		vision: null,
+		audio: null,
+		trained_context: null,
+		elsewhere: null,
+		size_bytes: null,
+		digest: `sha-${id}`,
+		think: null,
+		think_values: [],
+		parameter_size: null,
+		quantisation: null,
+		apart: null,
+		embeds: false,
+		vector_length: null,
+		context: 8192,
+		max_output: 2048,
+		image_max_side: 1600,
+		added: false,
+		loaded: null,
+		...more
+	});
+	const at = (address: string, models: FoundServerModel[], more: Partial<FoundServer> = {}) => ({
+		...found,
+		address,
+		models,
+		...more
+	});
+	const fill = (x: FoundServerModel): ModelChoices => ({
+		context: x.context,
+		max_output: x.max_output,
+		input_price: null,
+		output_price: null,
+		image_side: x.image_max_side
+	});
+	const typed: ModelChoices = {
+		context: 4096,
+		max_output: 1024,
+		input_price: '0.2',
+		output_price: null,
+		image_side: 1024
+	};
+
+	it('ticks the models already added on the first connect, and fills every choice', () => {
+		const first = keptOnConnect(
+			null,
+			at('http://localhost:11434', [
+				model('a', { added: true }),
+				model('b'),
+				model('c', { added: true, elsewhere: 'https://ollama.com:443' })
+			]),
+			fill
+		);
+		expect(first.ticked).toEqual({ a: true });
+		expect(first.choices.b).toEqual(fill(model('b')));
+		expect(first.trials).toEqual({});
+	});
+
+	it('keeps ticks, choices and trials when only the box changed', () => {
+		const models = [model('a', { added: true }), model('b'), model('c')];
+		const before = {
+			found: at('http://localhost:11435', models),
+			ticked: { a: false, b: true },
+			choices: { a: fill(models[0]!), b: typed, c: fill(models[2]!) },
+			trials: { b: 'done' }
+		};
+		const again = keptOnConnect(
+			before,
+			at('http://localhost:11435', models, { another_computer: true, this_computer: false }),
+			fill
+		);
+		// An added model the researcher unticked stays unticked.
+		expect(again.ticked).toEqual({ b: true });
+		expect(again.choices.b).toBe(typed);
+		expect(again.trials).toEqual({ b: 'done' });
+	});
+
+	it('drops a model no longer listed, ticks a new one only when added, and a changed trial', () => {
+		const before = {
+			found: at('http://localhost:11434', [model('a'), model('b'), model('gone')]),
+			ticked: { a: true, b: true, gone: true },
+			choices: { a: typed, b: typed, gone: typed },
+			trials: { a: 'done', b: 'done', gone: 'done' }
+		};
+		const again = keptOnConnect(
+			before,
+			at('http://LOCALHOST:11434/', [
+				model('a'),
+				model('b', { digest: 'sha-other' }),
+				model('new', { added: true })
+			]),
+			fill
+		);
+		expect(again.ticked).toEqual({ a: true, b: true, new: true });
+		expect(again.choices.new).toEqual(fill(model('new')));
+		// The same address, written otherwise: a's trial holds; b is another model now.
+		expect(again.trials).toEqual({ a: 'done' });
+		expect('gone' in again.choices).toBe(false);
+	});
+
+	it('keeps ticks and choices at another address listing the same models, but no trial', () => {
+		const models = [model('a'), model('b')];
+		const before = {
+			found: at('http://localhost:11434', models),
+			ticked: { a: true },
+			choices: { a: typed, b: fill(models[1]!) },
+			trials: { a: 'done' }
+		};
+		const again = keptOnConnect(before, at('http://localhost:11435', models), fill);
+		expect(again.ticked).toEqual({ a: true });
+		expect(again.choices.a).toBe(typed);
+		expect(again.trials).toEqual({});
+	});
+
+	it('never ticks a model that now runs elsewhere or is set apart', () => {
+		const before = {
+			found: at('http://localhost:11434', [model('a'), model('b')]),
+			ticked: { a: true, b: true },
+			choices: { a: typed, b: typed },
+			trials: {}
+		};
+		const again = keptOnConnect(
+			before,
+			at('http://localhost:11434', [
+				model('a', { elsewhere: 'https://ollama.com:443' }),
+				model('b', { apart: 'speech' as FoundServerModel['apart'] })
+			]),
+			fill
+		);
+		expect(again.ticked).toEqual({});
+	});
+
+	it('selects every model that may be ticked, then none', () => {
+		const models = [
+			model('a'),
+			model('b', { embeds: true }),
+			model('c', { elsewhere: 'https://ollama.com:443' })
+		];
+		const all = tickAll(models, { a: true });
+		expect(all).toEqual({ a: true, b: true });
+		expect(tickAll(models, all)).toEqual({ a: false, b: false });
+		expect(tickAll([model('c', { elsewhere: 'x' })], {})).toEqual({});
+	});
+
+	it('says a name another server has, as the shell compares names', () => {
+		expect(nameTaken('  ollama ON this computer ', ['Ollama on this computer'])).toBe(true);
+		expect(nameTaken('Mac mini', ['Ollama on this computer'])).toBe(false);
+		expect(nameTaken('  ', ['  '])).toBe(false);
 	});
 });

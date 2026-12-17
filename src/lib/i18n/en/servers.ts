@@ -48,6 +48,8 @@ export const servers = {
 		'This address starts with http://: your files and the key travel over the network unencrypted. Use it only on a network you trust, or ask whoever runs the server for an https:// address.',
 	modelsTitle: 'Models on this server',
 	modelsHint: 'Tick the models to use. Kalamu tries each one before offering it.',
+	/** Ticks every model that may be ticked, or none when all are. */
+	selectAll: 'Select all the models',
 	noModels: 'This server has no models yet. Add one on the server, then connect again.',
 	/** What the server says of a model, beside its name. */
 	readsImages: 'reads images, the server says',
